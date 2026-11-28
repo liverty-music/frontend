@@ -133,7 +133,7 @@ const PRIVACY_DISCLOSURES = {
 			'fanart.tv (アーティスト画像の配信)',
 			'送信先：fanart.tv',
 			'送信先：Google (Google Fonts)',
-			'送信先：Stripe (購入手続きと抽選申込の画面)',
+			'送信先：Stripe (購入手続き、抽選申込および公式リセール申込の画面)',
 		],
 		crossBorder:
 			'利用状況の分析データおよびエラー情報を、オランダの Klant Solutions B.V. が運営する PostHog Cloud EU に移転します',
@@ -163,7 +163,7 @@ const PRIVACY_DISCLOSURES = {
 			'fanart.tv (delivery of artist images)',
 			'Recipient: fanart.tv',
 			'Recipient: Google (Google Fonts)',
-			'Recipient: Stripe (on the checkout and lottery entry screens)',
+			'Recipient: Stripe (on the checkout, lottery entry and official resale entry screens)',
 		],
 		crossBorder:
 			'transfers usage analytics data and error reports to PostHog Cloud EU',

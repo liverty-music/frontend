@@ -834,7 +834,7 @@
 						"To provide the Service's features and to analyze usage, the Service transmits information directly from your device to the following external services:",
 						"- Recipient: fanart.tv / Information transmitted: IP address, browser type, etc. / Purpose: display of artist images",
 						"- Recipient: Google (Google Fonts) / Information transmitted: IP address, browser type, etc. / Purpose: display of fonts",
-						"- Recipient: Stripe (on the checkout and lottery entry screens) / Information transmitted: IP address, browser information, the card details you enter, etc. / Purpose: processing card payments and preventing fraudulent use",
+						"- Recipient: Stripe (on the checkout, lottery entry and official resale entry screens) / Information transmitted: IP address, browser information, the card details you enter, etc. / Purpose: processing card payments and preventing fraudulent use",
 						"- Recipient: PostHog / Information transmitted: usage data recorded in cookies, localStorage, etc., and error reports / Purpose: improving the Service, measuring advertising effectiveness, and detecting and fixing defects"
 					]
 				},
