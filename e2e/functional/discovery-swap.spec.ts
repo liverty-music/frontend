@@ -205,25 +205,47 @@ test.describe('Discovery swap tile', () => {
 			.poll(async () => (await drawn(page)).bubbles.length, { timeout: 20_000 })
 			.toBeGreaterThan(20)
 		// The orb grows one stage per follow made in this visit; grow it to its
-		// largest (the narrow-screen ceiling, 56px) as ten follows would.
-		await page.evaluate(() => {
-			const el = document.querySelector('artist-bubbles') as HTMLElement & {
-				$au: Record<string, { viewModel: unknown }>
-			}
-			const vm = el.$au['au:resource:custom-element'].viewModel as {
-				activationLevel: number
-				applyLevel(level: number): void
-			}
-			vm.activationLevel = 10
-			vm.applyLevel(10)
-		})
+		// largest (the narrow-screen ceiling, 56px) as ten follows would, one
+		// stage at a time. Each stage lifts the floor a few px and the engine
+		// pushes the resting bubbles up with it; lifting it by all ten at once
+		// leaves small bubbles under it, which no follow can do.
+		for (let level = 1; level <= 10; level++) {
+			await page.evaluate((level) => {
+				const el = document.querySelector('artist-bubbles') as HTMLElement & {
+					$au: Record<string, { viewModel: unknown }>
+				}
+				const vm = el.$au['au:resource:custom-element'].viewModel as {
+					activationLevel: number
+					applyLevel(level: number): void
+				}
+				vm.activationLevel = level
+				vm.applyLevel(level)
+			}, level)
+			await page.clock.runFor(200)
+		}
 		await expect
 			.poll(async () => Math.round((await drawn(page)).orb.r), {
 				timeout: 10_000,
 			})
 			.toBe(56)
+		const under = () =>
+			page.evaluate(() => {
+				const el = document.querySelector('artist-bubbles') as HTMLElement & {
+					$au: Record<string, { viewModel: unknown }>
+				}
+				const vm = el.$au['au:resource:custom-element'].viewModel as {
+					physics: {
+						bottomWall: { bounds: { min: { y: number } } }
+						getBubbles(): { body: { position: { y: number } } }[]
+					}
+				}
+				const floor = vm.physics.bottomWall.bounds.min.y
+				return vm.physics.getBubbles().filter((b) => b.body.position.y > floor)
+					.length
+			})
 		// The physics field needs time to settle around the tile before it is sampled.
 		await page.clock.runFor(2500)
+		expect(await under()).toBe(0)
 
 		const t = await tileBox(page)
 		const c = centre(t)
