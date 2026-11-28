@@ -75,7 +75,7 @@ const PRIVACY_COLLECTED = {
 			'購入に関する情報を用いたチケットの発行、入場時の購入者の本人確認および返金の対応',
 			'どの紹介リンクから購入されたかの計測、および紹介コードごとの購入数の公演の主催者への報告',
 		],
-		lastUpdated: '2026年10月27日',
+		lastUpdated: '2026年11月29日',
 	},
 	en: {
 		categories: [
@@ -94,7 +94,7 @@ const PRIVACY_COLLECTED = {
 			"Issuing tickets, checking the buyer's identity at entry, and handling refunds, using the purchase information",
 			'Measuring which referral links led to purchases, and reporting the number of purchases per referral code to the organizer of the event',
 		],
-		lastUpdated: 'October 27, 2026',
+		lastUpdated: 'November 29, 2026',
 	},
 } as const
 
@@ -129,7 +129,9 @@ const PRIVACY_DISCLOSURES = {
 			'Resend（メール配信）',
 			'Google（Firebase Cloud Messaging / Web Push によるプッシュ通知配信）',
 			'Google（Gemini / Vertex AI によるライブ情報の検索）',
-			'Last.fm（アーティスト情報の取得',
+			'Last.fm (アーティスト情報の取得)。当方のサーバーから通信します',
+			'fanart.tv (アーティスト画像の配信)',
+			'送信先：fanart.tv',
 		],
 		crossBorder:
 			'利用状況の分析データおよびエラー情報を、オランダの Klant Solutions B.V. が運営する PostHog Cloud EU に移転します',
@@ -155,7 +157,9 @@ const PRIVACY_DISCLOSURES = {
 			'Resend (email delivery)',
 			'Google (push notification delivery via Firebase Cloud Messaging / Web Push)',
 			'Google (concert information search via Gemini / Vertex AI)',
-			'Last.fm (retrieval of artist information',
+			'Last.fm (retrieval of artist information). Our server communicates with it',
+			'fanart.tv (delivery of artist images)',
+			'Recipient: fanart.tv',
 		],
 		crossBorder:
 			'transfers usage analytics data and error reports to PostHog Cloud EU',
