@@ -823,7 +823,7 @@
 						"- Resend (email delivery)",
 						"- Google (push notification delivery via Firebase Cloud Messaging / Web Push)",
 						"- Google (concert information search via Gemini / Vertex AI)",
-						"- Last.fm (retrieval of artist information). Our server communicates with it: it sends the words entered in the search field and artist names, but neither information identifying you nor your IP address",
+						"- Last.fm (retrieval of artist information). Our server communicates with it: it sends the words entered in the search field, artist names, the country inferred from your device's time zone and the genre you select, but neither information identifying you nor your IP address",
 						"- fanart.tv (delivery of artist images). Your browser loads the images from it directly, so your IP address and similar information are transmitted",
 						"Our authentication platform (Zitadel) is operated on servers we manage ourselves and does not constitute provision to a third party."
 					]
