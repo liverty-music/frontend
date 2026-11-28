@@ -748,7 +748,12 @@ describe('ApprovalQueueRoute', () => {
 			await vm.adoptCandidate()
 
 			expect(vm.conflictView).not.toBeNull()
-			expect(vm.conflictError).toContain('Choose Keep existing')
+			expect(vm.conflictError).toContain(
+				'keeps its listed venue name and times',
+			)
+			expect(vm.conflictError).toContain(
+				'Choose Keep existing, or cancel and reject the candidate.',
+			)
 			expect(vm.groups).toHaveLength(1)
 		})
 
