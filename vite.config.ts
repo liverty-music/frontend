@@ -2,7 +2,6 @@ import { fileURLToPath } from 'node:url'
 import aurelia from '@aurelia/vite-plugin'
 import posthog from '@posthog/rollup-plugin'
 import { defineConfig, loadEnv } from 'vite'
-import { nodePolyfills } from 'vite-plugin-node-polyfills'
 import { VitePWA } from 'vite-plugin-pwa'
 import { zoneNames } from './scripts/vite-plugin-zone-names'
 
@@ -180,7 +179,6 @@ export default defineConfig({
 			],
 		}),
 		zoneNames(),
-		nodePolyfills(),
 		VitePWA({
 			registerType: 'prompt',
 			strategies: 'injectManifest',

@@ -67,8 +67,7 @@ const unitProjectFor = ({
 				environment,
 				...(include ? { include } : {}),
 				// scripts/ tests run in the `scripts` project because they import
-				// `node:fs` / `node:os` directly and need to bypass the SPA build's
-				// `nodePolyfills` plugin.
+				// `node:fs` / `node:os` directly and need no SPA build plugin.
 				// `.claude/**`: Claude Code worktrees live under .claude/worktrees/ in
 				// the main checkout (gitignored), each a full copy of the repo. The
 				// default include matched their specs too, so a run from the main
@@ -108,9 +107,8 @@ const unitNodeProject = unitProjectFor({
 
 // The `scripts` project runs the Node-API script tests. It deliberately does
 // NOT merge the app `vite.config.ts`: those tests import `node:fs` / `node:os`
-// directly and the SPA build's `nodePolyfills` plugin would rewrite them to
-// browser shims. As a bare project (no plugins) `node:*` resolves to the real
-// Node modules, so the previously standalone `vitest.scripts.config.ts` folds
+// directly and need none of the SPA build's plugins. As a bare project
+// (no plugins) `node:*` resolves to the real Node modules, so the previously standalone `vitest.scripts.config.ts` folds
 // in cleanly here (OQ1 resolved: fold in).
 const scriptsProject = defineProject({
 	test: {
@@ -129,9 +127,7 @@ const scriptsProject = defineProject({
 
 // The `storybook` project runs CSF stories as component tests in real Chromium
 // via `@storybook/addon-vitest`. It deliberately does NOT `extends` the app
-// `vite.config.ts` (D6 / Risk R2): that config's `nodePolyfills` rewrites
-// `node:*` to browser shims and breaks `@storybook/addon-vitest`'s Node-side
-// setup, and its VitePWA / multi-entry `input` are app-build concerns. Instead
+// `vite.config.ts` (D6 / Risk R2): that config's VitePWA / multi-entry `input` are app-build concerns. Instead
 // we add ONLY the `virtual:zone-names` module the app code imports and the
 // Aurelia plugin so component `.ts`/`.html` pairs get their convention
 // transform (without it, stories fail with AUR0760 "No element definition
