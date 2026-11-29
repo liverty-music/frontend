@@ -132,6 +132,8 @@ export class ArtistMbidsRoute {
 	public verifiedName = ''
 
 	/** Bound via `ref` to the confirmation dialog and its Cancel control. */
+	/** Bound via `ref` to the namesakes panel, which `select` scrolls into view. */
+	public namesakePanel?: HTMLElement
 	public choiceDialog?: HTMLDialogElement
 	public choiceCancelButton?: HTMLButtonElement
 
@@ -165,6 +167,14 @@ export class ArtistMbidsRoute {
 		this.mbidError = ''
 		this.choiceError = ''
 		this.verifiedName = ''
+		// The panel renders after this turn; bring it into view so a click on a
+		// row far down the list visibly does something.
+		requestAnimationFrame(() => {
+			this.namesakePanel?.scrollIntoView?.({
+				block: 'nearest',
+				behavior: 'smooth',
+			})
+		})
 		await this.loadNamesakes()
 	}
 

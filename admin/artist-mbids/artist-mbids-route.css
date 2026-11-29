@@ -99,10 +99,15 @@
 			}
 		}
 
+		/* The list holds hundreds of artists; it scrolls on its own so the
+		   namesakes below it stay within reach of the page. */
 		.artist-mbids-list {
+			overflow-y: auto;
 			display: flex;
 			flex-direction: column;
 			gap: var(--space-xs);
+
+			max-block-size: 40dvh;
 		}
 
 		.artist-mbids-artist {

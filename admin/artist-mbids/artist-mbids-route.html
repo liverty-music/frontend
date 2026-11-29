@@ -43,7 +43,7 @@
     </ul>
   </template>
 
-  <section if.bind="selected" class="[ artist-mbids-panel ] [ flow ]" data-testid="artist-mbids-namesakes">
+  <section if.bind="selected" ref="namesakePanel" class="[ artist-mbids-panel ] [ flow ]" data-testid="artist-mbids-namesakes">
     <h2 class="artist-mbids-section-title">Namesakes of ${selected.name}</h2>
 
     <output if.bind="namesakePhase === 'loading'" class="artist-mbids-muted" role="status" aria-busy="true">

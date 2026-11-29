@@ -488,6 +488,17 @@ describe('ArtistMbidsRoute', () => {
 		expect(q(fixture, 'artist-mbids-site')).toBeNull()
 	})
 
+	it('brings the namesakes into view when an artist far down the list is selected', async () => {
+		const scrollIntoView = vi.fn()
+		Element.prototype.scrollIntoView = scrollIntoView
+		const fixture = await build(clients())
+		q<HTMLButtonElement>(fixture, 'artist-mbids-artist')?.click()
+		await vi.waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1))
+		expect(scrollIntoView.mock.contexts[0]).toBe(
+			q(fixture, 'artist-mbids-namesakes'),
+		)
+	})
+
 	it('keeps the selection on the artist whose MBID is being set', async () => {
 		let resolveCorrect: (a: Artist) => void = () => {}
 		const yama = artist('019e3029-f15b-77ce-ab29-4fe2cb0d6a5f', 'Yama', JP_BAND)
