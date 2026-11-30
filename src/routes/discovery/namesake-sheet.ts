@@ -59,8 +59,14 @@ export class NamesakeSheet {
 		this.finish(null)
 	}
 
-	/** The fan dismissed the sheet (swipe, tap outside, Escape). */
+	/**
+	 * The fan dismissed the sheet (swipe, tap outside, Escape). A dismissal
+	 * arrives with the sheet still open; one that arrives after this class
+	 * closed it (a choice, a cancel, or a new question) answers nothing: the
+	 * question it belonged to is already settled, and the open one is another.
+	 */
 	public onSheetClosed(): void {
+		if (!this.isOpen) return
 		this.close()
 		this.finish(null)
 	}
@@ -80,10 +86,12 @@ export class NamesakeSheet {
 
 	private close(): void {
 		if (!this.isOpen) return
-		this.isOpen = false
+		// Before the sheet is told to close: with reduced motion it finishes
+		// closing, and says so, within the assignment below.
 		this.closing = new Promise((resolve) => {
 			this.markHidden = resolve
 		})
+		this.isOpen = false
 	}
 
 	public label(namesake: CatalogArtist): string {

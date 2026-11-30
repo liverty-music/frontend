@@ -111,6 +111,44 @@ describe('NamesakeSheet', () => {
 		await expect(second).resolves.toBe(lisaBP)
 	})
 
+	it('lets a new question open when the sheet finishes closing within the close itself', async () => {
+		const sut = new NamesakeSheet()
+		const first = sut.ask('Lisa', [lisaJP, lisaBP])
+		// With reduced motion the bottom sheet reports it is hidden as soon as
+		// it is told to close.
+		let isOpen = true
+		Object.defineProperty(sut, 'isOpen', {
+			get: () => isOpen,
+			set: (value: boolean) => {
+				isOpen = value
+				if (!value) sut.onSheetHidden()
+			},
+		})
+
+		sut.cancel()
+		await expect(first).resolves.toBeNull()
+
+		const second = sut.ask('Eve', [lisaJP, lisaBP])
+		await vi.waitFor(() => expect(sut.heading).toContain('Eve'))
+		sut.choose(lisaBP)
+		await expect(second).resolves.toBe(lisaBP)
+	})
+
+	it('ignores the dismissal of a sheet it already closed, so it answers the new question', async () => {
+		const sut = new NamesakeSheet()
+		void sut.ask('Lisa', [lisaJP, lisaBP])
+		// The fan swipes the sheet away: the bottom sheet starts to dismiss
+		// and reports it only when it has finished.
+		const second = sut.ask('Eve', [lisaJP, lisaBP])
+		sut.onSheetClosed()
+		sut.onSheetHidden()
+		await vi.waitFor(() => expect(sut.isOpen).toBe(true))
+		expect(sut.heading).toContain('Eve')
+
+		sut.choose(lisaJP)
+		await expect(second).resolves.toBe(lisaJP)
+	})
+
 	it('answers an open question with nothing when a new one is asked', async () => {
 		const sut = new NamesakeSheet()
 		const first = sut.ask('Lisa', [lisaJP, lisaBP])
