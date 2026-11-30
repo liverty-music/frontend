@@ -26,6 +26,8 @@ export function createMockArtistServiceClient(): Partial<IArtistStore> {
 		listSimilar: vi.fn().mockResolvedValue([]),
 		search: vi.fn().mockResolvedValue([]),
 		revalidateLastTop: vi.fn().mockResolvedValue(undefined),
+		listNamesakes: vi.fn().mockResolvedValue([]),
+		chooseNamesake: vi.fn(),
 		getClient: vi.fn().mockReturnValue({
 			getTopArtists: vi.fn().mockResolvedValue({ artists: [] }),
 			getSimilarArtists: vi.fn().mockResolvedValue({ artists: [] }),

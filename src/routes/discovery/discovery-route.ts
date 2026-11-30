@@ -48,6 +48,7 @@ import { IOnboardingService } from '../../services/onboarding-service'
 import { IResumeRevalidator } from '../../services/resume-revalidator'
 import { IUserStore } from '../../services/user-store'
 import { GenreFilterController } from './genre-filter-controller'
+import type { NamesakeSheet } from './namesake-sheet'
 import { detectRevealEntry, RevealTiming } from './reveal-timing'
 import { SearchController } from './search-controller'
 
@@ -103,6 +104,8 @@ export class DiscoveryRoute {
 
 	/** Help sheet ref; its trigger lives in the FAB launcher. */
 	public pageHelp: PageHelp | undefined
+	/** The sheet that asks which namesake a fan means. */
+	public namesakeSheet: NamesakeSheet | undefined
 	/** Disposer for this route's contributed FAB actions. */
 	private fabDisposer: (() => void) | null = null
 
@@ -621,7 +624,13 @@ export class DiscoveryRoute {
 		}
 	}
 
-	public async onFollowFromSearch(artist: Artist): Promise<void> {
+	public async onFollowFromSearch(result: Artist): Promise<void> {
+		if (this.followedIds.has(result.id)) return
+		const artist =
+			result.mbidStatus === 'ambiguous'
+				? await this.chooseNamesake(result)
+				: result
+		if (!artist) return
 		const artistId = artist.id
 		if (this.followedIds.has(artistId)) return
 		this.guide.acted('discovery.follow')
@@ -650,6 +659,36 @@ export class DiscoveryRoute {
 		this.artistBubbles.spawnAndAbsorbAfterSearch(artist)
 
 		void this.searchConcertsForArtist(artistId, artist.name)
+	}
+
+	/**
+	 * Asks which of an Ambiguous search result's recorded namesakes the fan
+	 * means and returns the artist that namesake is registered as, or null
+	 * when the fan closes the sheet. With one namesake recorded nothing is
+	 * asked. When reading the namesakes or the choice fails, or none is
+	 * recorded (the server offers such an artist in no search, so it changed
+	 * since), it says the follow failed and returns null: nothing is followed.
+	 */
+	private async chooseNamesake(result: Artist): Promise<Artist | null> {
+		try {
+			const namesakes = await this.artistClient.listNamesakes(result.id)
+			if (namesakes.length === 0) {
+				throw new Error('no namesake is recorded for the artist')
+			}
+			const chosen =
+				namesakes.length === 1
+					? namesakes[0]
+					: await this.namesakeSheet?.ask(result.name, namesakes)
+			if (!chosen) return null
+			return await this.artistClient.chooseNamesake(result.id, chosen.mbid)
+		} catch (err) {
+			this.logger.warn('Choosing a namesake failed', {
+				artistId: result.id,
+				error: err,
+			})
+			this.publishFollowFailed(result)
+			return null
+		}
 	}
 
 	private publishFollowFailed(artist: Artist): void {

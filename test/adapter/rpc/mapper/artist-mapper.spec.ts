@@ -1,15 +1,12 @@
 // @vitest-environment node
 
-import { describe, expect, it, vi } from 'vitest'
-
-vi.mock(
-	'@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/artist_pb.js',
-	() => ({}),
-)
-
-const { artistFrom, fanartFrom } = await import(
-	'../../../../src/adapter/rpc/mapper/artist-mapper'
-)
+import { ArtistMbidStatus } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/artist_pb.js'
+import { describe, expect, it } from 'vitest'
+import {
+	artistFrom,
+	catalogArtistFrom,
+	fanartFrom,
+} from '../../../../src/adapter/rpc/mapper/artist-mapper'
 
 describe('artistFrom', () => {
 	it('maps all fields from proto to entity', () => {
@@ -48,6 +45,52 @@ describe('artistFrom', () => {
 		expect(result.id).toBe('')
 		expect(result.name).toBe('')
 		expect(result.mbid).toBe('')
+	})
+})
+
+describe('artistFrom mbidStatus', () => {
+	it.each([
+		[ArtistMbidStatus.UNVERIFIED, 'unverified'],
+		[ArtistMbidStatus.VERIFIED, 'verified'],
+		[ArtistMbidStatus.AMBIGUOUS, 'ambiguous'],
+		[ArtistMbidStatus.UNSPECIFIED, undefined],
+	])('maps %s to %s', (status, want) => {
+		expect(artistFrom({ mbidStatus: status } as any).mbidStatus).toBe(want)
+	})
+})
+
+describe('catalogArtistFrom', () => {
+	it('maps the Japanese name, description, country and begin year', () => {
+		const result = catalogArtistFrom({
+			mbid: { value: 'm-jp' },
+			name: { value: 'LiSA' },
+			localName: { value: 'LiSA' },
+			description: { value: '日本の歌手' },
+			country: { value: 'JP' },
+			begin: { value: { year: 1987, month: 0, day: 0 } },
+		} as any)
+
+		expect(result).toEqual({
+			mbid: 'm-jp',
+			name: 'LiSA',
+			localName: 'LiSA',
+			description: '日本の歌手',
+			disambiguation: undefined,
+			country: 'JP',
+			beginYear: 1987,
+		})
+	})
+
+	it('leaves out what the catalog and the knowledge base did not record', () => {
+		const result = catalogArtistFrom({
+			mbid: { value: 'm' },
+			name: { value: 'Lisa' },
+		} as any)
+
+		expect(result.localName).toBeUndefined()
+		expect(result.description).toBeUndefined()
+		expect(result.country).toBeUndefined()
+		expect(result.beginYear).toBeUndefined()
 	})
 })
 

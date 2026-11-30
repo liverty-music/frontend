@@ -15,6 +15,12 @@ export class ListItem {
 	@bindable public label = ''
 	/** A second line below the label; empty for a one-line row. */
 	@bindable public supporting = ''
+	/**
+	 * The supporting text stays on one line, cut with an ellipsis when it does
+	 * not fit (rows that are told apart by their first words, such as
+	 * namesakes); otherwise it wraps.
+	 */
+	@bindable public supportingOneLine = false
 	/** The current value, at the trailing edge. */
 	@bindable public value = ''
 	/** A chevron at the trailing edge: the row opens something. */

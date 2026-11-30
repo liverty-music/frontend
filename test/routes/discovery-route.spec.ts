@@ -7,6 +7,7 @@ import { Snack } from '../../shared/ui/snack-bar/snack'
 import { IHistory } from '../../src/adapter/browser/history'
 import { IAppConfig } from '../../src/config/app-config'
 import type { Artist } from '../../src/entities/artist'
+import type { CatalogArtist } from '../../src/entities/catalog-artist'
 import {
 	Events,
 	IAnalyticsService,
@@ -524,6 +525,159 @@ describe('DiscoveryRoute', () => {
 			// animation to the canvas (which owns the rAF + zero-rect guard).
 			expect(sut.artistBubbles.spawnAndAbsorbAfterSearch).toHaveBeenCalledWith(
 				artist,
+			)
+		})
+	})
+
+	describe('onFollowFromSearch with an Ambiguous result', () => {
+		const lisa: Artist = {
+			id: 'lisa',
+			name: 'Lisa',
+			mbid: 'm-it',
+			mbidStatus: 'ambiguous',
+		}
+		const namesakes: CatalogArtist[] = [
+			{
+				mbid: 'm-jp',
+				name: 'LiSA',
+				localName: 'LiSA',
+				description: '日本の歌手',
+				country: 'JP',
+				beginYear: 1987,
+			},
+			{
+				mbid: 'm-bp',
+				name: 'LISA',
+				localName: 'リサ',
+				description: 'BLACKPINKのメンバー',
+			},
+		]
+		const chosenLiSA: Artist = {
+			id: 'lisa-jp',
+			name: 'LiSA',
+			mbid: 'm-jp',
+			mbidStatus: 'verified',
+		}
+		let ask: ReturnType<typeof vi.fn>
+
+		beforeEach(() => {
+			ask = vi.fn()
+			sut.namesakeSheet = { ask } as never
+			;(
+				mockArtistClient.listNamesakes as ReturnType<typeof vi.fn>
+			).mockResolvedValue(namesakes)
+			;(
+				mockArtistClient.chooseNamesake as ReturnType<typeof vi.fn>
+			).mockResolvedValue(chosenLiSA)
+		})
+
+		// @spec components/infrastructure/fan/web/route/discovery "Two namesakes"
+		it('asks which namesake the fan means and follows nothing yet', async () => {
+			ask.mockReturnValue(new Promise(() => {}))
+
+			void sut.onFollowFromSearch(lisa)
+			await vi.waitFor(() => expect(ask).toHaveBeenCalled())
+
+			expect(mockArtistClient.listNamesakes).toHaveBeenCalledWith('lisa')
+			expect(ask).toHaveBeenCalledWith('Lisa', namesakes)
+			expect(mockFollowClient.follow).not.toHaveBeenCalled()
+		})
+
+		// @spec components/infrastructure/fan/web/route/discovery "Namesake chosen"
+		it('follows the artist ChooseNamesake returns and absorbs it as a search result', async () => {
+			ask.mockResolvedValue(namesakes[0])
+			sut.search.isSearchMode = true
+			sut.search.searchQuery = 'Lisa'
+
+			await sut.onFollowFromSearch(lisa)
+
+			expect(mockArtistClient.chooseNamesake).toHaveBeenCalledWith(
+				'lisa',
+				'm-jp',
+			)
+			expect(mockFollowClient.follow).toHaveBeenCalledWith(chosenLiSA)
+			expect(sut.search.searchQuery).toBe('')
+			expect(sut.artistBubbles.spawnAndAbsorbAfterSearch).toHaveBeenCalledWith(
+				chosenLiSA,
+			)
+			expect(mockConcert.listByArtist).toHaveBeenCalledWith('lisa-jp')
+		})
+
+		// @spec components/infrastructure/fan/web/route/discovery "Sheet closed"
+		it('follows nothing when the fan closes the sheet', async () => {
+			ask.mockResolvedValue(null)
+
+			await sut.onFollowFromSearch(lisa)
+
+			expect(mockArtistClient.chooseNamesake).not.toHaveBeenCalled()
+			expect(mockFollowClient.follow).not.toHaveBeenCalled()
+			expect(mockEa.published).toHaveLength(0)
+		})
+
+		// @spec components/infrastructure/fan/web/route/discovery "One namesake recorded"
+		it('follows the one recorded namesake without asking', async () => {
+			;(
+				mockArtistClient.listNamesakes as ReturnType<typeof vi.fn>
+			).mockResolvedValue([namesakes[1]])
+			const registered: Artist = {
+				id: 'blackpink-lisa',
+				name: 'LISA',
+				mbid: 'm-bp',
+				mbidStatus: 'verified',
+			}
+			;(
+				mockArtistClient.chooseNamesake as ReturnType<typeof vi.fn>
+			).mockResolvedValue(registered)
+
+			await sut.onFollowFromSearch(lisa)
+
+			expect(ask).not.toHaveBeenCalled()
+			expect(mockArtistClient.chooseNamesake).toHaveBeenCalledWith(
+				'lisa',
+				'm-bp',
+			)
+			expect(mockFollowClient.follow).toHaveBeenCalledWith(registered)
+		})
+
+		it('says the follow failed and follows nothing when reading the namesakes fails', async () => {
+			;(
+				mockArtistClient.listNamesakes as ReturnType<typeof vi.fn>
+			).mockRejectedValue(new Error('network'))
+
+			await sut.onFollowFromSearch(lisa)
+
+			expect(mockFollowClient.follow).not.toHaveBeenCalled()
+			expect(mockEa.published).toHaveLength(1)
+			expect(mockEa.published[0].message).toBe(
+				'discovery.followFailed name=Lisa',
+			)
+		})
+
+		it('says the follow failed and follows nothing when no namesake is recorded', async () => {
+			;(
+				mockArtistClient.listNamesakes as ReturnType<typeof vi.fn>
+			).mockResolvedValue([])
+
+			await sut.onFollowFromSearch(lisa)
+
+			expect(ask).not.toHaveBeenCalled()
+			expect(mockFollowClient.follow).not.toHaveBeenCalled()
+			expect(mockEa.published[0].message).toBe(
+				'discovery.followFailed name=Lisa',
+			)
+		})
+
+		it('says the follow failed and follows nothing when the choice fails', async () => {
+			ask.mockResolvedValue(namesakes[0])
+			;(
+				mockArtistClient.chooseNamesake as ReturnType<typeof vi.fn>
+			).mockRejectedValue(new Error('network'))
+
+			await sut.onFollowFromSearch(lisa)
+
+			expect(mockFollowClient.follow).not.toHaveBeenCalled()
+			expect(mockEa.published[0].message).toBe(
+				'discovery.followFailed name=Lisa',
 			)
 		})
 	})

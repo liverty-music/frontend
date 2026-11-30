@@ -7,9 +7,22 @@ export interface Artist {
 	readonly name: string
 	readonly mbid: string
 	readonly fanart?: ArtistFanart
+	/**
+	 * Whether the artist's MBID was checked against the music catalog's other
+	 * artists of the same name. Following an `ambiguous` artist first asks the
+	 * fan which of its recorded namesakes they mean. Absent on an artist not
+	 * read from the server (a guest's follow stored before this field existed).
+	 */
+	readonly mbidStatus?: ArtistMbidStatus
 	/** Prototype-only flag: marks a placeholder bubble shown during loading. */
 	readonly isGhost?: true
 }
+
+/**
+ * Whether an Artist's MBID was checked against its namesakes.
+ * @source proto/liverty_music/entity/v1/artist.proto — ArtistMbidStatus
+ */
+export type ArtistMbidStatus = 'unverified' | 'verified' | 'ambiguous'
 
 /**
  * A followed artist projected with the count of its upcoming concerts in the
