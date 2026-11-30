@@ -85,11 +85,30 @@ describe('NamesakeSheet', () => {
 		const cancelled = sut.ask('Lisa', [lisaJP, lisaBP])
 		sut.cancel()
 		await expect(cancelled).resolves.toBeNull()
+		sut.onSheetHidden()
 
 		const dismissed = sut.ask('Lisa', [lisaJP, lisaBP])
+		await vi.waitFor(() => expect(sut.isOpen).toBe(true))
 		sut.onSheetClosed()
 		await expect(dismissed).resolves.toBeNull()
 		expect(sut.isOpen).toBe(false)
+	})
+
+	it('opens for a new question only once the previous close has finished', async () => {
+		const sut = new NamesakeSheet()
+		const first = sut.ask('Lisa', [lisaJP, lisaBP])
+		sut.cancel()
+		await expect(first).resolves.toBeNull()
+
+		const second = sut.ask('Eve', [lisaJP, lisaBP])
+		await Promise.resolve()
+		expect(sut.isOpen).toBe(false)
+		sut.onSheetHidden()
+		await vi.waitFor(() => expect(sut.isOpen).toBe(true))
+		expect(sut.heading).toContain('Eve')
+
+		sut.choose(lisaBP)
+		await expect(second).resolves.toBe(lisaBP)
 	})
 
 	it('answers an open question with nothing when a new one is asked', async () => {

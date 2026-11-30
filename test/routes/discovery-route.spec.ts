@@ -653,6 +653,20 @@ describe('DiscoveryRoute', () => {
 			)
 		})
 
+		it('says the follow failed and follows nothing when no namesake is recorded', async () => {
+			;(
+				mockArtistClient.listNamesakes as ReturnType<typeof vi.fn>
+			).mockResolvedValue([])
+
+			await sut.onFollowFromSearch(lisa)
+
+			expect(ask).not.toHaveBeenCalled()
+			expect(mockFollowClient.follow).not.toHaveBeenCalled()
+			expect(mockEa.published[0].message).toBe(
+				'discovery.followFailed name=Lisa',
+			)
+		})
+
 		it('says the follow failed and follows nothing when the choice fails', async () => {
 			ask.mockResolvedValue(namesakes[0])
 			;(

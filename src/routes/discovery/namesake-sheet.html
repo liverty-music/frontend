@@ -2,7 +2,7 @@
 <import from="../../components/bottom-sheet/bottom-sheet"></import>
 <import from="../../components/list-item/list-item"></import>
 
-<bottom-sheet open.bind="isOpen" sheet-closed.trigger="onSheetClosed()" heading.bind="heading">
+<bottom-sheet open.bind="isOpen" sheet-closed.trigger="onSheetClosed()" sheet-hidden.trigger="onSheetHidden()" heading.bind="heading">
   <div class="namesake-sheet">
     <ul class="namesake-rows" role="list">
       <li repeat.for="namesake of namesakes; key.bind: namesake.mbid">

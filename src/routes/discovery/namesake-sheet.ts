@@ -17,43 +17,73 @@ export class NamesakeSheet {
 
 	private readonly i18n = resolve(I18N)
 	private settle: ((choice: CatalogArtist | null) => void) | null = null
+	/**
+	 * Settles once the sheet has finished closing (`sheet-hidden`); null
+	 * while it is not closing. The bottom sheet ignores an open while its
+	 * close is still scrolling, so a new question waits for it.
+	 */
+	private closing: Promise<void> | null = null
+	private markHidden: (() => void) | null = null
 
 	/**
 	 * Opens the sheet for the artist of the given name and resolves with the
 	 * namesake the fan chooses, or null when they cancel or close it. A new
 	 * question answers the one still open with null.
 	 */
-	public ask(
+	public async ask(
 		name: string,
 		namesakes: readonly CatalogArtist[],
 	): Promise<CatalogArtist | null> {
 		this.finish(null)
+		const answer = new Promise<CatalogArtist | null>((resolve) => {
+			this.settle = resolve
+		})
+		const settle = this.settle
+		if (this.isOpen) this.close()
+		if (this.closing) await this.closing
+		// Answered meanwhile: a newer question took its place.
+		if (this.settle !== settle) return answer
 		this.heading = this.i18n.tr('discovery.namesakes.title', { name })
 		this.namesakes = namesakes
 		this.isOpen = true
-		return new Promise((resolve) => {
-			this.settle = resolve
-		})
+		return answer
 	}
 
 	public choose(namesake: CatalogArtist): void {
-		this.isOpen = false
+		this.close()
 		this.finish(namesake)
 	}
 
 	public cancel(): void {
-		this.isOpen = false
+		this.close()
 		this.finish(null)
 	}
 
 	/** The fan dismissed the sheet (swipe, tap outside, Escape). */
 	public onSheetClosed(): void {
-		this.isOpen = false
+		this.close()
 		this.finish(null)
+	}
+
+	/** The sheet has finished closing: a next question may open it. */
+	public onSheetHidden(): void {
+		const markHidden = this.markHidden
+		this.markHidden = null
+		this.closing = null
+		markHidden?.()
 	}
 
 	public detaching(): void {
 		this.finish(null)
+		this.onSheetHidden()
+	}
+
+	private close(): void {
+		if (!this.isOpen) return
+		this.isOpen = false
+		this.closing = new Promise((resolve) => {
+			this.markHidden = resolve
+		})
 	}
 
 	public label(namesake: CatalogArtist): string {

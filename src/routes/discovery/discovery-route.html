@@ -18,6 +18,10 @@
        buttons replay the guide moment of the view on screen. -->
   <page-help component.ref="pageHelp" page="discovery" view.bind="view"></page-help>
 
+  <!-- Asks which namesake a fan means when they follow an Ambiguous search
+       result. Outside the layout, as the help sheet: it lays out no row. -->
+  <namesake-sheet component.ref="namesakeSheet"></namesake-sheet>
+
   <main class="[ discovery-layout ]" data-search-mode.bind="search.isSearchMode" data-view.bind="view" data-revealing.bind="revealing">
 
     <!-- Decorative stars behind the rows -->
@@ -61,10 +65,6 @@
       followed-ids.bind="followedIds"
       follow.trigger="$event.detail.waitUntil(onFollowFromSearch($event.detail.artist))"
     ></discovery-search-results>
-
-    <!-- Asks which namesake a fan means when they follow an Ambiguous
-         search result. -->
-    <namesake-sheet component.ref="namesakeSheet"></namesake-sheet>
 
     <!-- Concerts view: in place of the search bar, the genre chips and the
          bubbles, which keep their size underneath (the field is not rebuilt). -->

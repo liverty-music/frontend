@@ -665,12 +665,16 @@ export class DiscoveryRoute {
 	 * Asks which of an Ambiguous search result's recorded namesakes the fan
 	 * means and returns the artist that namesake is registered as, or null
 	 * when the fan closes the sheet. With one namesake recorded nothing is
-	 * asked. When reading the namesakes or the choice fails, it says the follow
-	 * failed and returns null: nothing is followed.
+	 * asked. When reading the namesakes or the choice fails, or none is
+	 * recorded (the server offers such an artist in no search, so it changed
+	 * since), it says the follow failed and returns null: nothing is followed.
 	 */
 	private async chooseNamesake(result: Artist): Promise<Artist | null> {
 		try {
 			const namesakes = await this.artistClient.listNamesakes(result.id)
+			if (namesakes.length === 0) {
+				throw new Error('no namesake is recorded for the artist')
+			}
 			const chosen =
 				namesakes.length === 1
 					? namesakes[0]
