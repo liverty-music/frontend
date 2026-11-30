@@ -294,6 +294,11 @@
 		"resetFailed": "Failed to reset discovery view",
 		"genreLoadFailed": "Couldn't load {{tag}} artists",
 		"searchFailed": "Search couldn't complete — your connection may be unstable. Wait a moment and try again.",
+		"namesakes": {
+			"title": "There is more than one “{{name}}”. Choose the artist to follow.",
+			"since": "since {{year}}",
+			"cancel": "Cancel"
+		},
 		"swap": {
 			"toConcerts": "Concerts",
 			"toArtists": "Artists"

@@ -1,6 +1,8 @@
 import { DI, resolve } from 'aurelia'
 import { IArtistRpcClient } from '../adapter/rpc/client/artist-client'
+import { ICatalogArtistRpcClient } from '../adapter/rpc/client/catalog-artist-client'
 import type { Artist } from '../entities/artist'
+import type { CatalogArtist } from '../entities/catalog-artist'
 import { CachedResource } from './cache/cached-resource'
 
 export const IArtistStore = DI.createInterface<IArtistStore>(
@@ -32,6 +34,7 @@ interface TopInput {
  */
 export class ArtistStore {
 	private readonly rpcClient = resolve(IArtistRpcClient)
+	private readonly catalogClient = resolve(ICatalogArtistRpcClient)
 
 	private readonly top = new CachedResource<TopInput, Artist[]>(
 		({ country, tag, limit }) => `${country}|${tag}|${limit}`,
@@ -70,5 +73,15 @@ export class ArtistStore {
 	/** Uncached pass-through: search must stay network-first (TIER 3). */
 	public async search(query: string, signal: AbortSignal): Promise<Artist[]> {
 		return this.rpcClient.search(query, signal)
+	}
+
+	/** Uncached pass-through: the namesakes recorded for an Ambiguous artist. */
+	public async listNamesakes(artistId: string): Promise<CatalogArtist[]> {
+		return this.catalogClient.listByArtist(artistId)
+	}
+
+	/** Uncached pass-through: the artist a fan chose among the namesakes. */
+	public async chooseNamesake(artistId: string, mbid: string): Promise<Artist> {
+		return this.rpcClient.chooseNamesake(artistId, mbid)
 	}
 }

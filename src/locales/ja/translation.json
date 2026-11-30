@@ -294,6 +294,11 @@
 		"resetFailed": "ディスカバリービューのリセットに失敗しました",
 		"genreLoadFailed": "{{tag}}のアーティストを読み込めませんでした",
 		"searchFailed": "検索が完了しませんでした。ネットワークが不安定なようです。少し時間を置いてもう一度お試しください。",
+		"namesakes": {
+			"title": "「{{name}}」は複数います。フォローするアーティストを選んでください。",
+			"since": "{{year}}〜",
+			"cancel": "キャンセル"
+		},
 		"swap": {
 			"toConcerts": "ライブ",
 			"toArtists": "アーティスト"

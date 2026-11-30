@@ -200,6 +200,37 @@ export const TwoLines = {
 } satisfies Story
 
 /**
+ * A row whose supporting line is cut to one line with an ellipsis, as the
+ * namesake rows of Discovery's sheet show it at a phone's width.
+ */
+export const SupportingOneLine = {
+	globals: { viewport: { value: 'mobile1' } },
+	args: {
+		icon: '',
+		label: 'リサ',
+		supporting:
+			'タイ出身の韓国の歌手、ラッパー、ダンサー、ファッションモデル、BLACKPINKのメンバー ・ 韓国',
+		value: '',
+		caret: false,
+	},
+	render: (args) =>
+		defineAureliaStory({
+			template:
+				'<list-item label.bind="label" supporting.bind="supporting" supporting-one-line.bind="true" click.trigger="tapped()"></list-item>',
+			props: args,
+			register: [ListItem],
+		}),
+	play: async ({ canvasElement }) => {
+		const row = within(canvasElement).getByRole('button', { name: /リサ/ })
+		const supporting = row.querySelector('.list-item-supporting') as HTMLElement
+		await expect(getComputedStyle(supporting).textOverflow).toBe('ellipsis')
+		await expect(getComputedStyle(supporting).whiteSpace).toBe('nowrap')
+		await expect(supporting.scrollWidth).toBeGreaterThan(supporting.clientWidth)
+		await expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth)
+	},
+} satisfies Story
+
+/**
  * A Settings row and an the Concerts view filter row: the same list item in a
  * Settings card and in a plain list on a sheet's surface.
  */

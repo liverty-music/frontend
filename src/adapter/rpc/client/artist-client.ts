@@ -52,4 +52,19 @@ export class ArtistRpcClient {
 		const resp = await this.client.search({ query }, { signal })
 		return resp.artists.map(artistFrom)
 	}
+
+	/**
+	 * The artist the fan chose among an Ambiguous artist's recorded
+	 * namesakes, registered on the server when it was not yet.
+	 */
+	public async chooseNamesake(artistId: string, mbid: string): Promise<Artist> {
+		const resp = await this.client.chooseNamesake({
+			artistId: { value: artistId },
+			mbid: { value: mbid },
+		})
+		if (!resp.artist) {
+			throw new Error('ChooseNamesake returned no artist')
+		}
+		return artistFrom(resp.artist)
+	}
 }

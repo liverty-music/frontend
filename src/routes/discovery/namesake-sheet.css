@@ -1,0 +1,16 @@
+@layer block {
+	@scope (namesake-sheet) {
+		/* The rows are list items reaching both edges of the sheet, as a
+		   Material 3 list does (cf. area-filter-sheet); the cancel button
+		   sits below them at the sheet's padding. */
+		.namesake-sheet {
+			padding-block-end: var(--space-m);
+		}
+
+		.namesake-actions {
+			justify-content: flex-end;
+			padding-block-start: var(--space-xs);
+			padding-inline: var(--space-s);
+		}
+	}
+}

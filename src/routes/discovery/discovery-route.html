@@ -9,6 +9,7 @@
   <import from="./discovery-search-bar"></import>
   <import from="./discovery-genre-bar"></import>
   <import from="./discovery-search-results"></import>
+  <import from="./namesake-sheet"></import>
 
   <!-- The page title ("Discovery") is owned by the shell-hosted <page-header>,
        driven from the route's data.titleKey. -->
@@ -60,6 +61,10 @@
       followed-ids.bind="followedIds"
       follow.trigger="$event.detail.waitUntil(onFollowFromSearch($event.detail.artist))"
     ></discovery-search-results>
+
+    <!-- Asks which namesake a fan means when they follow an Ambiguous
+         search result. -->
+    <namesake-sheet component.ref="namesakeSheet"></namesake-sheet>
 
     <!-- Concerts view: in place of the search bar, the genre chips and the
          bubbles, which keep their size underneath (the field is not rebuilt). -->

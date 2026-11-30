@@ -98,7 +98,7 @@
 		},
 		{
 			"name": "@babel/runtime",
-			"version": "7.29.14",
+			"version": "7.29.16",
 			"license": "MIT",
 			"publisher": "The Babel Team (https://babel.dev/team)",
 			"repository": "https://github.com/babel/babel",
@@ -122,7 +122,7 @@
 		},
 		{
 			"name": "@buf/liverty-music_schema.bufbuild_es",
-			"version": "2.17.0-20261128085411-417a30383c20.1",
+			"version": "2.17.0-20261130122145-2c1aaf8dd541.1",
 			"license": "UNKNOWN",
 			"publisher": null,
 			"repository": null,
@@ -314,7 +314,7 @@
 		},
 		{
 			"name": "@posthog/browser-common",
-			"version": "0.14.0",
+			"version": "0.14.2",
 			"license": "MIT",
 			"publisher": null,
 			"repository": "https://github.com/PostHog/posthog-js",
@@ -330,7 +330,7 @@
 		},
 		{
 			"name": "@posthog/types",
-			"version": "1.427.1",
+			"version": "1.427.2",
 			"license": "MIT",
 			"publisher": null,
 			"repository": "https://github.com/PostHog/posthog-js",
@@ -370,7 +370,7 @@
 		},
 		{
 			"name": "@types/react",
-			"version": "19.3.0",
+			"version": "19.3.3",
 			"license": "MIT",
 			"publisher": null,
 			"repository": "https://github.com/DefinitelyTyped/DefinitelyTyped",
@@ -450,7 +450,7 @@
 		},
 		{
 			"name": "colord",
-			"version": "2.13.0",
+			"version": "2.14.1",
 			"license": "MIT",
 			"publisher": "Vlad Shilov <omgovich@ya.ru>",
 			"repository": "https://github.com/omgovich/colord",
@@ -466,7 +466,7 @@
 		},
 		{
 			"name": "csstype",
-			"version": "3.2.3",
+			"version": "3.2.4",
 			"license": "MIT",
 			"publisher": "Fredrik Nicol <fredrik.nicol@gmail.com>",
 			"repository": "https://github.com/frenic/csstype",
@@ -482,7 +482,7 @@
 		},
 		{
 			"name": "dompurify",
-			"version": "3.4.18",
+			"version": "3.5.0",
 			"license": "(MPL-2.0 OR Apache-2.0)",
 			"publisher": "Dr.-Ing. Mario Heiderich, Cure53 <mario@cure53.de> (https://cure53.de/)",
 			"repository": "git://github.com/cure53/DOMPurify",
@@ -498,7 +498,7 @@
 		},
 		{
 			"name": "es-module-lexer",
-			"version": "3.0.4",
+			"version": "3.0.5",
 			"license": "MIT",
 			"publisher": "Guy Bedford",
 			"repository": "https://github.com/guybedford/es-module-lexer",
@@ -530,7 +530,7 @@
 		},
 		{
 			"name": "i18next",
-			"version": "27.1.2",
+			"version": "27.2.10",
 			"license": "MIT",
 			"publisher": "Jan Mühlemann <jan.muehlemann@gmail.com> (https://github.com/jamuhl)",
 			"repository": "https://github.com/i18next/i18next",
@@ -554,7 +554,7 @@
 		},
 		{
 			"name": "import-in-the-middle",
-			"version": "3.6.0",
+			"version": "3.7.0",
 			"license": "Apache-2.0",
 			"publisher": "Bryan English <bryan.english@datadoghq.com>",
 			"repository": "ssh://git@github.com/nodejs/import-in-the-middle",
@@ -642,7 +642,7 @@
 		},
 		{
 			"name": "posthog-js",
-			"version": "1.454.5",
+			"version": "1.455.4",
 			"license": "(Apache-2.0 AND MIT)",
 			"publisher": "engineering@posthog.com",
 			"repository": "https://github.com/PostHog/posthog-js",

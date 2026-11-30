@@ -1,0 +1,22 @@
+<import from="./namesake-sheet.css"></import>
+<import from="../../components/bottom-sheet/bottom-sheet"></import>
+<import from="../../components/list-item/list-item"></import>
+
+<bottom-sheet open.bind="isOpen" sheet-closed.trigger="onSheetClosed()" heading.bind="heading">
+  <div class="namesake-sheet">
+    <ul class="namesake-rows" role="list">
+      <li repeat.for="namesake of namesakes; key.bind: namesake.mbid">
+        <list-item
+          label.bind="label(namesake)"
+          supporting.bind="supporting(namesake)"
+          supporting-one-line.bind="true"
+          test-id="namesake-row"
+          click.trigger="choose(namesake)"
+        ></list-item>
+      </li>
+    </ul>
+    <div class="[ namesake-actions ] [ cluster ]">
+      <button type="button" class="[ button ] [ state-layer ]" data-variant="outlined" data-testid="namesake-cancel" click.trigger="cancel()" t="discovery.namesakes.cancel"></button>
+    </div>
+  </div>
+</bottom-sheet>
