@@ -101,8 +101,8 @@ function describe(row: NamesakeRow): string {
 /**
  * The admin console's Artist MBIDs screen (OpenSpec change
  * `verify-artist-mbid`, spec `route/artist-mbids`): it lists the artists whose
- * MBID could not be verified automatically, shows the music catalog's
- * namesakes of the selected one, and sets the MBID the admin chooses or
+ * MBID could not be verified automatically, shows the namesakes recorded for
+ * the selected one, and sets the MBID the admin chooses or
  * enters, after a confirmation.
  *
  * Every value it shows comes from `ArtistService.ListByMbidStatus` and

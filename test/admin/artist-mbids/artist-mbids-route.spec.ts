@@ -308,17 +308,17 @@ describe('ArtistMbidsRoute', () => {
 		).toBe('to 2002')
 	})
 
-	it(`@spec ${ROUTE_SPEC} "Catalog unreachable"`, async () => {
+	it(`@spec ${ROUTE_SPEC} "Namesakes not loaded"`, async () => {
 		const c = clients()
 		c.catalog.listByArtist.mockRejectedValueOnce(
-			new ConnectError('musicbrainz down', Code.Unavailable),
+			new ConnectError('namesakes read failed', Code.Internal),
 		)
 		const fixture = await build(c)
 		await selectFirst(fixture)
 
 		const error = q(fixture, 'artist-mbids-namesake-error')
 		expect(text(error)).toContain(
-			'The music catalog could not be reached. Try again.',
+			'The namesakes could not be loaded. Try again.',
 		)
 		const retry = error?.querySelector('button')
 		expect(text(retry)).toBe('Try again')
