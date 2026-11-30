@@ -16,9 +16,10 @@ export const ICatalogArtistClient = DI.createInterface<ICatalogArtistClient>(
 export interface ICatalogArtistClient extends CatalogArtistClient {}
 
 /**
- * Admin-local wrapper for the admin `CatalogArtistService`: the music
- * catalog's artists that share a registered artist's name, for the Artist
- * MBIDs screen. Errors propagate so the screen can offer a retry.
+ * Admin-local wrapper for the admin `CatalogArtistService`: the catalog
+ * artists that shared a registered artist's name when its MBID was found
+ * ambiguous (recorded then, not read from the catalog), for the Artist MBIDs
+ * screen. Errors propagate so the screen can offer a retry.
  */
 export class CatalogArtistClient {
 	private readonly logger = resolve(ILogger).scopeTo('CatalogArtistClient')
