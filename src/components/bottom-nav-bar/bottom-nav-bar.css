@@ -55,6 +55,13 @@
 			}
 		}
 
+		/* A deliberate departure from Material 3: M3's navigation bar holds no
+		   FAB, and the bottom app bar that once docked one is deprecated. The
+		   bottom-nav-bar spec ("Centre slot and notch around the action menu")
+		   keeps the four tabs at fixed positions through the centre slot and
+		   requires this notch, so the sunk action menu reads as resting in its
+		   socket. It is not a brand shape; do not remove it to match M3. */
+
 		/* While the FAB is shown, cut a notch around it in the bar's top edge.
 		   Masking the whole bar also cuts its gradient top line, so the edge
 		   stays one shape. Only alpha matters in a mask. The notch stays cut
