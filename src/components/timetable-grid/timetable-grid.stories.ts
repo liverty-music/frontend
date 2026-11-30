@@ -1907,7 +1907,10 @@ export const ScrollingUpFromRestoredDate = {
 			`,
 			props: {
 				dateGroups: DEAL_GROUPS,
-				anchor: { dateKey: DEAL_GROUPS[30].dateKey, offset: 0 },
+				// The nearest start that still adds earlier dates more than once on the way
+				// up (14 adds them once and fails the check below). Every step settles for
+				// frames, so a deeper start only makes the run slower on a slow runner.
+				anchor: { dateKey: DEAL_GROUPS[15].dateKey, offset: 0 },
 			},
 			register: [TimetableGrid, ConcertCard, BeamVarsCustomAttribute],
 		}),

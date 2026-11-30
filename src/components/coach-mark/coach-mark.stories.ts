@@ -223,7 +223,17 @@ export const LinkTarget = {
 		await expect(clicks.filter((c) => c.target === link)).toEqual([
 			{ target: link, navigates: true },
 		])
-		await waitFor(() => expect(overlayIsGone(canvasElement)).toBe(true))
+		// The overlay fades out, then `display` takes it away. Wait for its own
+		// transitions to finish, not for a clock: a slow runner stretches the
+		// fade, and a fixed wait would end before it. `getAnimations()` is read
+		// after `hidden` is set, which is what starts the fade.
+		const overlay = canvasElement.querySelector<HTMLElement>(
+			'.coach-mark-overlay',
+		)
+		if (!overlay) throw new Error('coach-mark overlay not rendered')
+		await waitFor(() => expect(overlay.hidden).toBe(true))
+		await Promise.all(overlay.getAnimations().map((a) => a.finished))
+		await expect(overlayIsGone(canvasElement)).toBe(true)
 	},
 } satisfies Story
 

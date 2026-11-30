@@ -117,6 +117,23 @@ with springs for components (transitions still use easing and duration).
   that the value comes from the site.
 - Where the guideline and a page of this app differ on purpose, record the reason in a comment next to
   the rule, so a later reader does not "fix" it back.
+- **Do not add `@material/web`.** Its components are shadow-root elements that fit neither the oklch tokens
+  nor the CUBE `@layer` chain without a rewrite (archived change `adopt-m3-cube-ui-foundation`, design.md,
+  Non-Goals), and the library has been in maintenance mode since June 2024 with no further work planned
+  (material-components/material-web discussion #5642). M3 values come from the guideline and the
+  `m3-design` skill, built in this app's own CSS.
+
+## Brand expression and copy voice
+
+Rules only; values live in `src/styles/tokens.css` and the fan `design-tokens` spec.
+
+- **Voice.** Guides, dialogs and snack bars use a short, playful friend voice (Discord-like), not explanatory or formal sentences. After a tap, never ask again for the intent the tap already showed: acknowledge it and name the one step left.
+- **Polite text stays** on purchase, refusal, money and settings screens. A bulk rewrite into the friend voice was rejected on 2026-11-21; do not propose one unless the owner raises it.
+- **English labels.** The sign-up action is "Sign Up"; common labels (Install, Follow, Hype) stay in English.
+- **Reference strings.** Before writing a fan-facing string, compare it with `welcome.hero` and `timetable.celebration` in `src/locales/ja/translation.json`, and ask what the fan has already decided at that moment.
+- **Look.** One dark "stage-lit" theme; light values are a change of their own. Magenta, electric blue and lime map to `primary`, `secondary` and `tertiary`. Use `--color-brand-primary` only where no text sits on it; text on a magenta fill uses the darker `primary` role. Glows are brand-coloured light, not elevation: use one only where the surface's own spec describes it. Display and headline styles use Righteous. Artist bubbles, celebration, the virtual ticket and the FAB's equalizer glyph have no M3 counterpart and are the brand; their specs decide how they look.
+- **Not a brand element:** the navigation bar's notch around the FAB departs from M3 because the `bottom-nav-bar` spec requires fixed tab positions and a sunk action menu that rests in its socket (see the comment in `bottom-nav-bar.css`).
+- **Organizer console** keeps its own rule (magenta only for the page's primary action, the focus ring and the logo; organizer `design-tokens` spec).
 
 ## Component Stories & Testing (Storybook + Vitest)
 
