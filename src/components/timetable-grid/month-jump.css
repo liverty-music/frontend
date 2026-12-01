@@ -18,8 +18,8 @@
 			block-size: 0;
 		}
 
-		/* Translucent, with a thin light edge: the cards' glow shows through
-		   and the icon keeps 3:1 over it (story "MonthJumpOverLitCard"). */
+		/* Translucent with a light edge; icon 3:1 over any glow (MonthJump
+		   stories). No backdrop-filter: it cost 25% of 4x-CPU scroll frames. */
 		.month-jump-capsule {
 			--_edge: oklch(100% 0 0deg / 20%);
 
