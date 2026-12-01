@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { useViewerZone } from '../../../test/helpers/viewer-zone'
 import type { Concert } from '../../entities/concert'
-import { eventCalendarUrl, eventZoneText } from './concert-sheet-utils'
+import {
+	eventBackgroundUrl,
+	eventCalendarUrl,
+	eventZoneText,
+} from './concert-sheet-utils'
 
 const concert = (o: Partial<Concert> = {}): Concert =>
 	({
@@ -43,5 +47,27 @@ describe('the concert sheet’s calendar link and zone', () => {
 
 	it('shows no zone for a show in Japan', () => {
 		expect(eventZoneText(concert({ timeZone: 'Asia/Tokyo' }), 'ja')).toBe('')
+	})
+})
+
+describe('the concert sheet’s hero address', () => {
+	// @spec components/infrastructure/fan/web/global/concert-sheet "Small copy requested"
+	it("is the smaller copy of the artist's background image", () => {
+		const event = concert({
+			artist: {
+				fanart: {
+					artistBackground:
+						'https://assets.fanart.tv/fanart/music/abc/artistbackground/x.jpg',
+				},
+			},
+		} as Partial<Concert>)
+
+		expect(eventBackgroundUrl(event)).toBe(
+			'https://assets.fanart.tv/bigpreview/music/abc/artistbackground/x.jpg',
+		)
+	})
+
+	it('is undefined for an artist without a background image', () => {
+		expect(eventBackgroundUrl(concert())).toBeUndefined()
 	})
 })

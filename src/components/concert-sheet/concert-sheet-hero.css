@@ -3,17 +3,28 @@
 	@scope (.sheet-hero) {
 		:scope {
 			position: relative;
+
 			overflow: hidden;
+
+			/* The box has its final size before the image is there, so nothing moves
+			   when it arrives. While it loads it takes the shared skeleton, and the
+			   image fades in over it. */
+			aspect-ratio: 16 / 9;
 			/* stylelint-disable-next-line property-disallowed-list -- the hero bleeds through the content's inline padding to the sheet's edges; the padding stays for every other section, so only a negative margin widens this one */
 			margin-inline: calc(-1 * var(--space-m));
 
-			/* The box shows while the image loads, and the image fades in over it. */
 			background: var(--md-sys-color-surface-container-high);
 		}
 
+		/* A failed image removes the hero, so the sheet reads as it does for an
+		   artist without a background image. */
+		:scope[data-state="failed"] {
+			display: none;
+		}
+
 		img {
-			aspect-ratio: 16 / 9;
 			inline-size: 100%;
+			block-size: 100%;
 			object-fit: cover;
 		}
 

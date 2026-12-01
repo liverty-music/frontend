@@ -1,21 +1,25 @@
-import { bestBackgroundUrl } from '../../entities/artist'
 import {
 	addWallMinutes,
 	dateKey,
 	parseTimeKey,
 	timeKey,
 } from '../../../shared/lib/zoned-time/zoned-time'
+import { bestBackgroundUrl, fanartPreviewUrl } from '../../entities/artist'
 import type { Concert } from '../../entities/concert'
 import {
 	displayLanguage,
 	formatEventTimes,
 } from '../../lib/time-format/time-format'
 
-/** Background image URL from the event's resolved artist, or undefined. */
+/**
+ * The hero image address from the event's resolved artist, or undefined: the
+ * smaller copy of the background image, never the original.
+ */
 export function eventBackgroundUrl(
 	event: Concert | null | undefined,
 ): string | undefined {
-	return bestBackgroundUrl(event?.artist)
+	const url = bestBackgroundUrl(event?.artist)
+	return url ? fanartPreviewUrl(url) : undefined
 }
 
 /** Google Maps search URL for the event's venue. */

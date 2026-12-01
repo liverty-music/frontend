@@ -1,13 +1,16 @@
 <template>
   <import from="./concert-sheet-hero.css"></import>
 
+  <!-- No <img> while src is empty: an empty src fires `error`. -->
   <img
+    if.bind="src"
     src.bind="src"
     alt=""
     loading="lazy"
     decoding="async"
     class="[ sheet-hero-img ] [ image-arrive ]"
     data-loaded.bind="loaded"
-    load.trigger="loaded = true"
+    load.trigger="onLoad($event)"
+    error.trigger="onError()"
   />
 </template>

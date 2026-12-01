@@ -18,6 +18,7 @@
 	"src/components/discovery-concerts/date-presets.spec.ts",
 	"src/components/page-help/page-help.spec.ts",
 	"src/constants/storage-keys.spec.ts",
+	"src/entities/artist.spec.ts",
 	"src/entities/resale-listing.spec.ts",
 	"src/entities/ticket-journey.spec.ts",
 	"src/lib/analytics/long-frame-reporter.spec.ts",
