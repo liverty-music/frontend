@@ -227,6 +227,7 @@ export const SelectionShowsPill = {
 			resolveRadius(canvasElement, 'var(--md-sys-shape-corner-full)'),
 		)
 		await expect(pillStyle(home).backgroundColor).toBe(fill)
+		await expect(pillStyle(home).opacity).toBe('1')
 
 		const tabRadius = getComputedStyle(discovery).borderTopLeftRadius
 		await expect(tabRadius).toBe('0px')
@@ -257,6 +258,7 @@ export const SelectionShowsPill = {
 		)
 		await Promise.all(running.map((a) => a.finished))
 		await expect(pillStyle(discovery).backgroundColor).toBe(fill)
+		await expect(pillStyle(discovery).opacity).toBe('1')
 		await expect(getComputedStyle(discovery).color).toBe(accent)
 		await expect(
 			getComputedStyle(discovery.querySelector('.nav-label') as Element)
@@ -268,9 +270,7 @@ export const SelectionShowsPill = {
 		// Nothing along the top edge: the tab has no ::after.
 		await expect(getComputedStyle(discovery, '::after').content).toBe('none')
 		// The tab that lost the selection drops its pill fill.
-		await waitFor(() =>
-			expect(pillStyle(home).backgroundColor).toBe('rgba(0, 0, 0, 0)'),
-		)
+		await waitFor(() => expect(pillStyle(home).opacity).toBe('0'))
 		homeRoute.isActive = true
 		discoveryRoute.isActive = false
 	},
@@ -302,7 +302,7 @@ export const SelectionIgnoresHover = {
 		if (hovered) await expect(discovery.matches(':hover')).toBe(true)
 		await new Promise((r) => setTimeout(r, 500))
 		await expect(discovery.dataset.active).toBe('false')
-		await expect(pillStyle(discovery).backgroundColor).toBe('rgba(0, 0, 0, 0)')
+		await expect(pillStyle(discovery).opacity).toBe('0')
 		await expect(getComputedStyle(discovery).color).toBe(color)
 
 		// The selected tab's treatment does not depend on the pointer.

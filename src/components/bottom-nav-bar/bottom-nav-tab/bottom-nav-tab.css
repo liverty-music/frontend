@@ -29,7 +29,7 @@
 		   .active-indicator: 56 x 32, corner full) behind the icon only. Its
 		   fill (::before, so its scale leaves the icon alone) fades in and
 		   widens from the centre on the effects spring, round from its first
-		   frame; the tab keeps no radius and draws no top-edge line. */
+		   frame; no tab radius, no top-edge line. Colour: bottom-nav-bar.css. */
 		.nav-indicator {
 			position: relative;
 
@@ -48,10 +48,10 @@
 
 				border-radius: var(--md-sys-shape-corner-full);
 
-				background: transparent;
+				opacity: 0;
 
 				transition:
-					background-color var(--md-sys-motion-spring-effects-duration)
+					opacity var(--md-sys-motion-spring-effects-duration)
 					var(--md-sys-motion-spring-effects),
 					scale var(--md-sys-motion-spring-effects-duration)
 					var(--md-sys-motion-spring-effects);
@@ -65,9 +65,9 @@
 		.nav-tab[data-active="true"] {
 			color: var(--color-brand-accent);
 
-			/* Its fill colour is drawn by bottom-nav-bar.css. */
 			& .nav-indicator::before {
 				scale: 1;
+				opacity: 1;
 			}
 		}
 
