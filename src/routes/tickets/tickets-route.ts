@@ -153,13 +153,19 @@ export class TicketsRoute {
 	)
 
 	// ── Virtual ticket ───────────────────────────────────────────────────────
-	/** The ticket whose virtual ticket is open, and its event. */
-	public ticketGroup: WalletEventGroup | null = null
-	public openedTicket: TicketView | null = null
+	/**
+	 * The ticket whose virtual ticket is open, and its event, as they were
+	 * when it was tapped. `openedTicket` and `ticketGroup` read them from the
+	 * current list, so a live read or a poll that lands while the dialog is
+	 * open updates what it offers.
+	 */
+	private opened: { group: WalletEventGroup; ticket: TicketView } | null = null
 	/** Press the open ticket's stamp with its animation (first showing on this device). */
 	public pressStamp = false
 	/** The open ticket's design, as the fan chose it on this device. */
 	public ticketPreset: TicketPreset = 'default'
+	/** Bound via `ref`: the virtual ticket's dialog content, while open. */
+	public ticketSheet?: HTMLElement
 	/** Bound via `component.ref`: the open virtual ticket. */
 	public virtualTicket?: VirtualTicket
 	/** The share image is being made. */
@@ -593,7 +599,27 @@ export class TicketsRoute {
 	// ── Virtual ticket ───────────────────────────────────────────────────────
 
 	public get isTicketOpen(): boolean {
-		return this.openedTicket !== null
+		return this.opened !== null
+	}
+
+	/** The open ticket's event, as the list now has it. */
+	public get ticketGroup(): WalletEventGroup | null {
+		const opened = this.opened
+		if (!opened) return null
+		return (
+			this.groups.find((g) => g.eventId === opened.group.eventId) ??
+			opened.group
+		)
+	}
+
+	/** The open ticket, as the list now has it. */
+	public get openedTicket(): TicketView | null {
+		const opened = this.opened
+		if (!opened) return null
+		return (
+			this.ticketGroup?.tickets.find((t) => t.id === opened.ticket.id) ??
+			opened.ticket
+		)
 	}
 
 	/** A tap on a ticket's row opens its virtual ticket. */
@@ -614,8 +640,7 @@ export class TicketsRoute {
 		this.shareFailed = false
 		this.pressStamp = ticket.state === 'entered' && !stamped.has(ticket.id)
 		this.ticketPreset = loadTicketPreset(ticket.id)
-		this.ticketGroup = group
-		this.openedTicket = ticket
+		this.opened = { group, ticket }
 	}
 
 	/** Keep the design the fan chose for the open ticket on this device. */
@@ -626,10 +651,7 @@ export class TicketsRoute {
 
 	public closeTicket(): void {
 		this.cancelListing()
-		// The ticket first: it takes the sheet's content away before the
-		// bindings that read the group could see it gone.
-		this.openedTicket = null
-		this.ticketGroup = null
+		this.opened = null
 		this.pressStamp = false
 	}
 
@@ -755,6 +777,25 @@ export class TicketsRoute {
 		this.listingTicket = null
 	}
 
+	/**
+	 * Close the confirmation and give focus back to the ticket's resale
+	 * button (withdraw once listed), which the confirmation replaced.
+	 */
+	public closeListing(): void {
+		this.cancelListing()
+		queueMicrotask(() => {
+			const sheet = this.ticketSheet
+			const target = [
+				'tickets-virtual-withdraw',
+				'tickets-virtual-list-for-resale',
+				'tickets-virtual-share',
+			]
+				.map((id) => sheet?.querySelector<HTMLElement>(`[data-testid="${id}"]`))
+				.find((el) => el)
+			target?.focus()
+		})
+	}
+
 	public get isListingOpen(): boolean {
 		return this.listingTicket !== null
 	}
@@ -771,7 +812,7 @@ export class TicketsRoute {
 			)
 			this.listings = [listing, ...this.listings]
 			this.saveSnapshot()
-			this.cancelListing()
+			this.closeListing()
 		} catch (err) {
 			this.logger.warn('Listing failed', { ticketId: ticket.id, error: err })
 			this.resaleMessage = {
@@ -781,7 +822,7 @@ export class TicketsRoute {
 						? 'tickets.resale.cannotList'
 						: 'tickets.resale.failed',
 			}
-			this.cancelListing()
+			this.closeListing()
 		} finally {
 			this.resaleBusy = false
 		}

@@ -1624,6 +1624,7 @@ describe('TicketsRoute', () => {
 			expect(fixture.appHost.textContent).not.toContain(ja.tickets.resale.list)
 			expect(state()).toBe('未入場')
 
+			const row = $('tickets-row')
 			await openFirst()
 			const sheet = $('tickets-virtual')
 			const list = $('tickets-virtual-list-for-resale')
@@ -1642,6 +1643,8 @@ describe('TicketsRoute', () => {
 			expect(sut.isTicketOpen).toBe(true)
 			const confirm = $('tickets-resale-confirm')
 			expect(sheet?.contains(confirm)).toBe(true)
+			// Focus moves to the confirmation, which replaced the ticket.
+			expect(document.activeElement).toBe(confirm?.querySelector('h2'))
 			expect(confirm?.textContent).toContain('5,000円')
 			expect(confirm?.textContent).toContain('500円')
 			expect(confirm?.textContent).toContain('4,500円')
@@ -1661,10 +1664,37 @@ describe('TicketsRoute', () => {
 			expect($('tickets-listed-note')?.textContent).toContain(
 				'11月20日(金) 12:00',
 			)
+			// Focus is back on the ticket's resale button, now withdraw.
+			await vi.waitFor(() =>
+				expect(document.activeElement).toBe($('tickets-virtual-withdraw')),
+			)
+			// The row the fan opened is the same element, so closing the
+			// dialog can give focus back to it.
+			expect($('tickets-row')).toBe(row)
 
 			$('tickets-virtual-withdraw')?.click()
 			await vi.waitFor(() => expect(state()).toBe('未入場'))
 			expect(sut.isTicketOpen).toBe(true)
+			await fixture.stop(true)
+		})
+
+		it('updates the open dialog when a live read changes the ticket', async () => {
+			ticketClient.list.mockResolvedValue([protoTicket(1)])
+			saleClient.listByEvent.mockResolvedValue(firstCome())
+			const { fixture, sut, $, openFirst } = await renderWithTicket()
+			await openFirst()
+			expect($('tickets-virtual-list-for-resale')).not.toBeNull()
+
+			// Admitted while the dialog is open: the next read says so.
+			ticketClient.list.mockResolvedValue([
+				protoTicket(1, { admitted: jst(10, 12) }),
+			])
+			await sut.refreshStates()
+			await tasksSettled()
+
+			expect(sut.openedTicket?.state).toBe('entered')
+			expect($('tickets-virtual-list-for-resale')).toBeNull()
+			expect($('tickets-virtual-code')).toBeNull()
 			await fixture.stop(true)
 		})
 

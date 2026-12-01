@@ -40,7 +40,7 @@
 	<ul class="tickets-rows" role="list">
 		<li
 			class="tickets-row"
-			repeat.for="row of rows"
+			repeat.for="row of rows; key.bind: row.id"
 			data-state.bind="row.state"
 			data-testid="tickets-row"
 		>
