@@ -544,6 +544,49 @@ describe('TimetableGrid', () => {
 			}
 		})
 
+		it('ends an upward jump at the top of the list, though the target is not aligned', () => {
+			vi.useFakeTimers()
+			try {
+				const { top } = openAt(
+					sut,
+					months(['2026-11', 30], ['2026-12', 31]),
+					'2026-12-05',
+				)
+				sut.jumpToMonth(-1)
+				const jumping = () => (sut as unknown as { jumping: boolean }).jumping
+				vi.advanceTimersByTime(20)
+
+				// The fan flicks up past the target: the fake scroll container is at its
+				// top (`scrollTop` 0) with the target two dates below the top edge.
+				top.key = '2026-11-03'
+				expect(jumping()).toBe(true)
+				sut.onScrollEnd()
+				expect(jumping()).toBe(false)
+			} finally {
+				vi.useRealTimers()
+			}
+		})
+
+		it('keeps a downward jump going at the top of the list', () => {
+			vi.useFakeTimers()
+			try {
+				const { top } = openAt(
+					sut,
+					months(['2026-11', 30], ['2026-12', 31]),
+					'2026-11-14',
+				)
+				sut.jumpToMonth(1)
+				vi.advanceTimersByTime(20)
+
+				// A scroll that ends at the top is not the jump's: it runs down.
+				top.key = '2026-11-29'
+				sut.onScrollEnd()
+				expect((sut as unknown as { jumping: boolean }).jumping).toBe(true)
+			} finally {
+				vi.useRealTimers()
+			}
+		})
+
 		// @spec components/infrastructure/fan/web/route/timetable "No month in that direction"
 		it('offers no next month from the last month with loaded dates', () => {
 			const { top } = openAt(

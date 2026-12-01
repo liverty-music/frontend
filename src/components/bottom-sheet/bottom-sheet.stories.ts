@@ -658,7 +658,9 @@ export const StableWhileContentChanges = {
 			await waitFor(() =>
 				expect(canvasElement.querySelector('#extra') !== null).toBe(shown),
 			)
-			await restAfter(area, () => {})
+			// A bounded absence window: a re-snap the guard failed to prevent starts
+			// within it, and no signal marks the end of something that must not happen.
+			await pause(150)
 			await expect(flush()).toBeLessThan(1)
 			await expect(area.getBoundingClientRect().top).toBeCloseTo(0, 0)
 		}

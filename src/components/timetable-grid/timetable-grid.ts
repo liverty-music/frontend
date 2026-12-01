@@ -150,6 +150,7 @@ export class TimetableGrid {
 	private endJump: (() => void) | null = null
 	private jumpArmed = false
 	private jumpTarget: HTMLElement | null = null
+	private jumpStep: 1 | -1 = 1
 	private jumpTimer: ReturnType<typeof setTimeout> | undefined
 
 	public binding(): void {
@@ -231,6 +232,7 @@ export class TimetableGrid {
 			below.scrollIntoView({ block: 'start', behavior: 'instant' })
 		}
 		this.jumpTarget = groups[at]
+		this.jumpStep = step
 		groups[at].scrollIntoView({ block: 'start', inline: 'nearest' })
 	}
 
@@ -243,7 +245,8 @@ export class TimetableGrid {
 
 	/**
 	 * Whether the list has reached where the jump was sent: the target date is
-	 * at the top, or the list is at its end and cannot take it any higher. A
+	 * at the top, or the list is at the end the jump runs towards (the bottom
+	 * going down, the top going up) and cannot take the target any closer. A
 	 * `scrollend` that comes before that is not the jump's own (the instant
 	 * placement's, or a scroll the fan started just before) and must not end
 	 * it: growth would resume and its scroll restore would cancel the smooth
@@ -257,7 +260,11 @@ export class TimetableGrid {
 			Math.abs(
 				target.getBoundingClientRect().top - el.getBoundingClientRect().top,
 			) <= 1
-		return aligned || el.scrollTop >= el.scrollHeight - el.clientHeight - 1
+		const atEnd =
+			this.jumpStep === 1
+				? el.scrollTop >= el.scrollHeight - el.clientHeight - 1
+				: el.scrollTop <= 1
+		return aligned || atEnd
 	}
 
 	/**
