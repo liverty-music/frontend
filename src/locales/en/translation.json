@@ -288,6 +288,7 @@
 		"srArtistsAvailable": "{{count}} artists available",
 		"srFollowed": "{{count}} artists followed",
 		"resetBubbles": "Reset to top artists",
+		"genreActive": "Filtered by {{tag}}",
 		"resetFailed": "Failed to reset discovery view",
 		"genreLoadFailed": "Couldn't load {{tag}} artists",
 		"searchFailed": "Search couldn't complete — your connection may be unstable. Wait a moment and try again.",

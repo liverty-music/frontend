@@ -54,7 +54,7 @@ export class DiscoverySearchBar {
 	}
 
 	/**
-	 * A tap on a chip or on Clear leaves the focus where it is. Safari does
+	 * A tap on a chip, Clear or Reset leaves the focus where it is. Safari does
 	 * not focus a button on a tap, so without this the input would lose the
 	 * focus, and the chips close, before the click arrives.
 	 */

@@ -24,8 +24,9 @@
       aria-label.bind="$this.i18n?.tr('discovery.searchPlaceholder') ?? ''"
     >
     <!-- The trailing slot holds one control: Clear while there is a query,
-         Reset otherwise. Clear keeps the focus in the input (no keyboard
-         flicker on a phone); Reset carries a small badge while a genre is
+         Reset otherwise. A press on either leaves the focus where it
+         is (no keyboard flicker on a phone, and Reset does not open the
+         chips on its way); Reset carries a small badge while a genre is
          active, so the filter shows while the chips are closed. -->
     <button
       if.bind="search.searchQuery"
@@ -41,12 +42,17 @@
       else
       type="button"
       class="[ icon-button reset-button ] [ state-layer ]"
+      pointerdown.trigger="keepFocus($event)"
       click.trigger="reset()"
       disabled.bind="genre.isLoadingTag"
       aria-label.bind="$this.i18n?.tr('discovery.resetBubbles') ?? ''"
+      aria-describedby.bind="genre.activeTag ? 'discovery-genre-active' : null"
     >
       <svg-icon name="rotate-ccw"></svg-icon>
-      <span if.bind="genre.activeTag" class="reset-badge" aria-hidden="true"></span>
+      <!-- The badge is the filter seen; its text, the filter heard. -->
+      <span if.bind="genre.activeTag" class="reset-badge">
+        <span id="discovery-genre-active" class="visually-hidden">${$this.i18n?.tr('discovery.genreActive', { tag: genre.activeTag }) ?? ''}</span>
+      </span>
     </button>
   </search>
 

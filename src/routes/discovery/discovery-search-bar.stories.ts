@@ -320,7 +320,8 @@ export const GenreActive = {
 		const badge = p.badge() as HTMLElement
 		await expect(badge).not.toBeNull()
 		await expect(badge).toBeVisible()
-		await expect(badge).toHaveAttribute('aria-hidden', 'true')
+		// Heard as well as seen: Reset is described by the active genre.
+		await expect(p.reset()).toHaveAccessibleDescription('Rock で絞り込み中')
 		// A Material 3 small badge: 6 px, inside the 24 px icon's top
 		// trailing corner.
 		const dot = badge.getBoundingClientRect()
@@ -353,9 +354,18 @@ export const ResetClearsGenre = {
 		await userEvent.click(p.reset())
 		await expect(onReset).toHaveBeenCalledTimes(1)
 		await waitFor(() => expect(p.badge()).toBeNull())
+		await expect(p.reset()).not.toHaveAttribute('aria-describedby')
 		for (const chip of p.chips().querySelectorAll('button')) {
 			await expect(chip).toHaveAttribute('aria-pressed', 'false')
 		}
+		// A press on Reset does not move the focus, so the chips do not
+		// open on its way to the click.
+		const press = new PointerEvent('pointerdown', {
+			bubbles: true,
+			cancelable: true,
+		})
+		p.reset().dispatchEvent(press)
+		await expect(press.defaultPrevented).toBe(true)
 		// Reset leaves the bar: the chips do not open on its tap.
 		await expect(isOpen(p.chips())).toBe(false)
 	},
