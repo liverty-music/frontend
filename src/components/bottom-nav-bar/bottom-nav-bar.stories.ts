@@ -309,6 +309,7 @@ export const SelectionIgnoresHover = {
 		await expect(home.dataset.active).toBe('true')
 		await expect(home.matches(':hover')).toBe(false)
 		await expect(pillStyle(home).backgroundColor).toBe(pillFill(canvasElement))
+		await expect(pillStyle(home).opacity).toBe('1')
 		await expect(getComputedStyle(home).color).toBe(
 			resolveColor(canvasElement, 'var(--color-brand-accent)'),
 		)
