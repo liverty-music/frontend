@@ -20,7 +20,6 @@ import {
 	displayLanguage,
 	formatPastMoment,
 } from '../../lib/time-format/time-format'
-import { toDomesticDisplay } from '../../lib/to-e164'
 import {
 	type DeviceReadiness,
 	ITicketWallet,
@@ -29,17 +28,18 @@ import { IUserStore } from '../../services/user-store'
 import {
 	type ConcertPageConcert,
 	eventFromConcert,
-	formatEventDate,
-	eventTimesText,
+	performerNames,
 	resaleDeadlineLabel,
 	resaleDeadlineOf,
 } from '../concert/concert-page'
 import { AdmissionCodeSession } from './admission-code-session'
+import type { TicketRow } from './ticket-event/ticket-event'
 import {
 	enterableTickets,
 	groupByEvent,
 	listingOf,
 	presentedTickets,
+	restoreSnapshot,
 	type ShownTicketState,
 	type StockResale,
 	shownState,
@@ -48,7 +48,6 @@ import {
 	type WalletEventGroup,
 	type WalletPersonalDetails,
 	type WalletSnapshot,
-	restoreSnapshot,
 } from './ticket-view'
 import { IShareImage, shareImageScale } from './virtual-ticket/share-image'
 import type { TicketPreset } from './virtual-ticket/ticket-presets'
@@ -73,9 +72,10 @@ export type DeviceState = 'checking' | DeviceReadiness
 export const ADMISSION_POLL_MS = 5000
 
 /**
- * The fan's tickets screen (`/tickets`): tickets grouped by event with their
- * covered-ticket face and state, and the entry QR code the device makes for
- * the tickets entering together.
+ * The fan's tickets screen (`/tickets`): tickets grouped by event, each event
+ * with its artist, title, date, times and venue, and one row per ticket with
+ * its seat type and state (`ticket-event`), and the entry QR code the device
+ * makes for the tickets entering together.
  *
  * - The last loaded list is saved on the device and shown at once on the next
  *   visit, so it stays viewable without a connection.
@@ -90,10 +90,12 @@ export const ADMISSION_POLL_MS = 5000
  *   together.
  * - The code is signed on the device every 15 seconds, with or without a
  *   connection, while the display is kept awake.
- * - Tapping a ticket opens its virtual ticket: the face as a collectible,
- *   with an admission stamp once it is 入場済み (pressed with an animation the
- *   first time the device shows it), and an image of it to share without the
- *   fan's personal details.
+ * - Tapping a ticket's row opens its virtual ticket: the covered-ticket face
+ *   (the eligible person's name and phone number on its back) as a
+ *   collectible, with an admission stamp once it is 入場済み (pressed with an
+ *   animation the first time the device shows it), and an image of it to
+ *   share without the fan's personal details. The ticket's actions (the QR
+ *   code, official resale, its order) are below it in the same dialog.
  */
 export class TicketsRoute {
 	private readonly logger = resolve(ILogger).scopeTo('TicketsRoute')
@@ -151,13 +153,19 @@ export class TicketsRoute {
 	)
 
 	// ── Virtual ticket ───────────────────────────────────────────────────────
-	/** The ticket whose virtual ticket is open, and its event. */
-	public ticketGroup: WalletEventGroup | null = null
-	public openedTicket: TicketView | null = null
+	/**
+	 * The ticket whose virtual ticket is open, and its event, as they were
+	 * when it was tapped. `openedTicket` and `ticketGroup` read them from the
+	 * current list, so a live read or a poll that lands while the dialog is
+	 * open updates what it offers.
+	 */
+	private opened: { group: WalletEventGroup; ticket: TicketView } | null = null
 	/** Press the open ticket's stamp with its animation (first showing on this device). */
 	public pressStamp = false
 	/** The open ticket's design, as the fan chose it on this device. */
 	public ticketPreset: TicketPreset = 'default'
+	/** Bound via `ref`: the virtual ticket's dialog content, while open. */
+	public ticketSheet?: HTMLElement
 	/** Bound via `component.ref`: the open virtual ticket. */
 	public virtualTicket?: VirtualTicket
 	/** The share image is being made. */
@@ -457,6 +465,12 @@ export class TicketsRoute {
 		return group ? this.presented.map((t) => this.ticketNumber(group, t)) : []
 	}
 
+	/** The performing artists of the event whose code is open, or ''. */
+	public get codeArtist(): string {
+		const event = this.codeGroup?.event
+		return event ? performerNames(event) : ''
+	}
+
 	/** The QR image of the current code, or empty when none may be shown. */
 	public get codeImage(): string {
 		const text = this.session.text
@@ -585,21 +599,33 @@ export class TicketsRoute {
 	// ── Virtual ticket ───────────────────────────────────────────────────────
 
 	public get isTicketOpen(): boolean {
-		return this.openedTicket !== null
+		return this.opened !== null
 	}
 
-	/**
-	 * A tap on a ticket's card opens its virtual ticket; a tap on one of the
-	 * card's buttons or links does only what that control does.
-	 */
-	public onCardClick(
-		event: MouseEvent,
-		group: WalletEventGroup,
-		ticket: TicketView,
-	): void {
-		const target = event.target
-		if (target instanceof Element && target.closest('button, a')) return
-		void this.openTicket(group, ticket)
+	/** The open ticket's event, as the list now has it. */
+	public get ticketGroup(): WalletEventGroup | null {
+		const opened = this.opened
+		if (!opened) return null
+		return (
+			this.groups.find((g) => g.eventId === opened.group.eventId) ??
+			opened.group
+		)
+	}
+
+	/** The open ticket, as the list now has it. */
+	public get openedTicket(): TicketView | null {
+		const opened = this.opened
+		if (!opened) return null
+		return (
+			this.ticketGroup?.tickets.find((t) => t.id === opened.ticket.id) ??
+			opened.ticket
+		)
+	}
+
+	/** A tap on a ticket's row opens its virtual ticket. */
+	public openTicketById(group: WalletEventGroup, ticketId: string): void {
+		const ticket = group.tickets.find((t) => t.id === ticketId)
+		if (ticket) void this.openTicket(group, ticket)
 	}
 
 	/**
@@ -614,8 +640,7 @@ export class TicketsRoute {
 		this.shareFailed = false
 		this.pressStamp = ticket.state === 'entered' && !stamped.has(ticket.id)
 		this.ticketPreset = loadTicketPreset(ticket.id)
-		this.ticketGroup = group
-		this.openedTicket = ticket
+		this.opened = { group, ticket }
 	}
 
 	/** Keep the design the fan chose for the open ticket on this device. */
@@ -625,10 +650,8 @@ export class TicketsRoute {
 	}
 
 	public closeTicket(): void {
-		// The ticket first: it takes the sheet's content away before the
-		// bindings that read the group could see it gone.
-		this.openedTicket = null
-		this.ticketGroup = null
+		this.cancelListing()
+		this.opened = null
 		this.pressStamp = false
 	}
 
@@ -645,15 +668,6 @@ export class TicketsRoute {
 		if (!group) return
 		this.closeTicket()
 		this.openCode(group)
-	}
-
-	/** Ask to list the open ticket (the ticket closes for the confirmation). */
-	public askToListFromTicket(): void {
-		const group = this.ticketGroup
-		const ticket = this.openedTicket
-		if (!group || !ticket) return
-		this.closeTicket()
-		this.askToList(group, ticket)
 	}
 
 	/**
@@ -712,25 +726,24 @@ export class TicketsRoute {
 	}
 
 	/**
-	 * Whether to say that official resale opens only when the seat type sells
-	 * out for the event: online, before the resale deadline, with a 未入場 ticket
-	 * whose stock is read and not open for resale.
+	 * Whether to say, below the ticket, that official resale opens only when
+	 * its seat type sells out for the event: online, before the resale
+	 * deadline, for a 未入場 ticket whose stock is read and not open for resale.
 	 */
 	@computed
-	public explainsNoResale(group: WalletEventGroup): boolean {
+	public explainsNoResale(
+		group: WalletEventGroup,
+		ticket: TicketView,
+	): boolean {
 		const deadline = group.event ? resaleDeadlineOf(group.event) : undefined
-		return (
-			!this.offline &&
-			deadline !== undefined &&
-			Date.now() < deadline.getTime() &&
-			group.tickets.some((t) => {
-				if (shownState(t, this.listings) !== 'not-entered') return false
-				const resale = t.ticketStockId
-					? this.resaleByStock.get(t.ticketStockId)
-					: undefined
-				return resale !== undefined && !resale.open
-			})
-		)
+		if (this.offline || !deadline || Date.now() >= deadline.getTime()) {
+			return false
+		}
+		if (shownState(ticket, this.listings) !== 'not-entered') return false
+		const resale = ticket.ticketStockId
+			? this.resaleByStock.get(ticket.ticketStockId)
+			: undefined
+		return resale !== undefined && !resale.open
 	}
 
 	/** The price a listing of the ticket would have: its seat type's, in yen. */
@@ -764,6 +777,27 @@ export class TicketsRoute {
 		this.listingTicket = null
 	}
 
+	/**
+	 * Close the confirmation and give focus back to the ticket's resale
+	 * button (withdraw once listed), which the confirmation replaced. The
+	 * ticket's block is shown again at once (`hidden.bind`, a plain attribute
+	 * write); focus waits a microtask for the button's own `if` to render.
+	 */
+	public closeListing(): void {
+		this.cancelListing()
+		queueMicrotask(() => {
+			const sheet = this.ticketSheet
+			const target = [
+				'tickets-virtual-withdraw',
+				'tickets-virtual-list-for-resale',
+				'tickets-virtual-share',
+			]
+				.map((id) => sheet?.querySelector<HTMLElement>(`[data-testid="${id}"]`))
+				.find((el) => el)
+			target?.focus()
+		})
+	}
+
 	public get isListingOpen(): boolean {
 		return this.listingTicket !== null
 	}
@@ -780,7 +814,7 @@ export class TicketsRoute {
 			)
 			this.listings = [listing, ...this.listings]
 			this.saveSnapshot()
-			this.cancelListing()
+			this.closeListing()
 		} catch (err) {
 			this.logger.warn('Listing failed', { ticketId: ticket.id, error: err })
 			this.resaleMessage = {
@@ -790,7 +824,7 @@ export class TicketsRoute {
 						? 'tickets.resale.cannotList'
 						: 'tickets.resale.failed',
 			}
-			this.cancelListing()
+			this.closeListing()
 		} finally {
 			this.resaleBusy = false
 		}
@@ -852,16 +886,9 @@ export class TicketsRoute {
 
 	// ── Labels ───────────────────────────────────────────────────────────────
 
-	/** The ticket's 1-based position within its event, as shown on its card. */
+	/** The ticket's 1-based position within its event. */
 	public ticketNumber(group: WalletEventGroup, ticket: TicketView): number {
 		return group.tickets.findIndex((t) => t.id === ticket.id) + 1
-	}
-
-	/** The fan's phone number as a fan in Japan writes it. */
-	public get phoneNumberDisplay(): string {
-		return this.personalDetails?.phoneNumber
-			? toDomesticDisplay(this.personalDetails.phoneNumber)
-			: ''
 	}
 
 	@computed
@@ -877,37 +904,30 @@ export class TicketsRoute {
 			: 'neutral'
 	}
 
-	public eventDate(group: WalletEventGroup): string {
-		return group.event
-			? formatEventDate(group.event, this.userStore.currentLanguage)
-			: ''
-	}
-
-	/** The open time at the Venue, or ''. */
-	@computed
-	public openText(group: WalletEventGroup): string {
-		return group.event
-			? eventTimesText(group.event, this.userStore.currentLanguage).open
-			: ''
-	}
-
-	/** The start time at the Venue, or ''. */
-	@computed
-	public startText(group: WalletEventGroup): string {
-		return group.event
-			? eventTimesText(group.event, this.userStore.currentLanguage).start
-			: ''
+	/** The viewer's language, for the event's date and times. */
+	public get language(): string {
+		return this.userStore.currentLanguage
 	}
 
 	/**
-	 * The Venue zone's name and the fan's own times, shown once after the
-	 * times; '' when the fan's zone has the Venue's offset.
+	 * The rows of an event's tickets: seat type, state and admit time, and
+	 * what the row opens for a screen reader (the ticket's position and the
+	 * event's title).
 	 */
 	@computed
-	public zoneText(group: WalletEventGroup): string {
-		return group.event
-			? eventTimesText(group.event, this.userStore.currentLanguage).zone
-			: ''
+	public rows(group: WalletEventGroup): TicketRow[] {
+		return group.tickets.map((ticket, i) => ({
+			id: ticket.id,
+			seatTypeName: ticket.seatTypeName ?? '',
+			state: this.shownState(ticket),
+			stateLabel: this.stateLabel(ticket),
+			tone: this.stateTone(ticket),
+			admitted: ticket.state === 'entered' ? this.admitted(ticket) : '',
+			openLabel: this.i18n.tr('tickets.virtual.open', {
+				title: group.event?.title ?? '',
+				n: i + 1,
+			}),
+		}))
 	}
 
 	/**

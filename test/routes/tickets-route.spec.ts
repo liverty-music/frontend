@@ -1,6 +1,7 @@
 import { I18nConfiguration } from '@aurelia/i18n'
 import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
+import { ArtistSchema } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/artist_pb.js'
 import { ConcertSchema } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/concert_pb.js'
 import {
 	PublishState,
@@ -135,6 +136,11 @@ function protoConcert(
 			},
 			seriesId: { value: 'series-1' },
 		},
+		artistIds: [{ value: 'artist-1' }],
+	})
+	const artist = create(ArtistSchema, {
+		id: { value: 'artist-1' },
+		name: { value: '米津玄師' },
 	})
 	const series = create(SeriesSchema, {
 		id: { value: 'series-1' },
@@ -143,7 +149,7 @@ function protoConcert(
 		organizerId: { value: 'org-1' },
 		publishState: PublishState.PUBLISHED,
 	})
-	return concertResolver([series], [])(concert)
+	return concertResolver([series], [artist])(concert)
 }
 
 function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
@@ -354,9 +360,8 @@ describe('TicketsRoute', () => {
 		vi.useRealTimers()
 	})
 
-	describe('tickets grouped by event with their face', () => {
-		it('shows one event with its three tickets, each with the face and 未入場', async () => {
-			// @spec components/infrastructure/fan/web/route/tickets "Fan opens their tickets"
+	describe('tickets grouped by event', () => {
+		it('reads one event with its three tickets, each S席 and 未入場', async () => {
 			ticketClient.list.mockResolvedValue([
 				protoTicket(1),
 				protoTicket(2),
@@ -372,11 +377,8 @@ describe('TicketsRoute', () => {
 			const [group] = sut.groups
 			expect(group.event?.title).toBe('LIVE 20')
 			expect(group.event?.venueName).toBe('Shibuya WWW')
-			expect(sut.openText(group)).toBe('17:30')
-			expect(sut.startText(group)).toBe('18:30')
 			expect(group.tickets).toHaveLength(3)
 			expect(sut.personalDetails?.fullName).toBe('山田太郎')
-			expect(sut.phoneNumberDisplay).toBe('090-1234-5678')
 			for (const t of group.tickets) {
 				expect(t.state).toBe('not-entered')
 				expect(t.userId).toBe(USER)
@@ -384,26 +386,9 @@ describe('TicketsRoute', () => {
 				expect(t.seatTypeName).toBe('S席')
 				expect(sut.stateLabel(t)).toBe('tickets.state.not-entered')
 			}
-			expect(ja.tickets.state['not-entered']).toBe('未入場')
-			expect(ja.tickets.resaleProhibited).toContain('転売')
-			expect(ja.tickets.field.noSeat).toBe('指定なし')
 			// One read per event, not per ticket, and one per Order.
 			expect(concertClient.get).toHaveBeenCalledTimes(1)
 			expect(orderClient.get).toHaveBeenCalledTimes(1)
-		})
-
-		it("shows the User's new phone number on every ticket after a change", async () => {
-			// @spec components/infrastructure/fan/web/route/tickets "Fan corrected their phone number"
-			ticketClient.list.mockResolvedValue([protoTicket(1), protoTicket(2)])
-			userStore.current = {
-				id: USER,
-				fullName: '山田太郎',
-				phoneNumber: '+818011112222',
-			}
-			const sut = await open()
-
-			expect(sut.groups[0].tickets).toHaveLength(2)
-			expect(sut.phoneNumberDisplay).toBe('080-1111-2222')
 		})
 
 		it('lists the nearest event first, past events after upcoming ones', async () => {
@@ -473,7 +458,7 @@ describe('TicketsRoute', () => {
 
 			expect(sut.offline).toBe(true)
 			expect(sut.personalDetails?.fullName).toBe('山田太郎')
-			expect(sut.phoneNumberDisplay).toBe('090-1234-5678')
+			expect(sut.personalDetails?.phoneNumber).toBe('+819012345678')
 		})
 
 		it('shows the error state when offline with nothing saved', async () => {
@@ -745,7 +730,8 @@ describe('TicketsRoute', () => {
 			sut.closeCode()
 		})
 
-		it('presents all three tickets and renders no way to leave one out', async () => {
+		it('presents all three tickets, names the event and its artist, and renders no way to leave one out', async () => {
+			// @spec components/infrastructure/fan/web/route/tickets "Whole group"
 			// @spec components/infrastructure/fan/web/route/tickets "No ticket left out"
 			ticketClient.list.mockResolvedValue([
 				protoTicket(1),
@@ -791,6 +777,14 @@ describe('TicketsRoute', () => {
 			expect(code?.ticketIds).toEqual([ticketId(1), ticketId(2), ticketId(3)])
 			const sheet = fixture.appHost.querySelector('.tickets-code')
 			expect(sheet?.textContent).toContain('3名')
+			// Which event it is for: the title and the artist.
+			expect(
+				sheet?.querySelector('[data-testid="tickets-code-event"]')?.textContent,
+			).toBe('LIVE 20')
+			expect(
+				sheet?.querySelector('[data-testid="tickets-code-artist"]')
+					?.textContent,
+			).toBe('米津玄師')
 			const presented = [
 				...(sheet?.querySelectorAll('.tickets-code-tickets li') ?? []),
 			].map((li) => li.textContent?.trim())
@@ -953,6 +947,97 @@ describe('TicketsRoute', () => {
 			await vi.advanceTimersByTimeAsync(ADMISSION_POLL_MS)
 		}
 
+		it('shows the event with its artist, title, details and entry-code button, then one row per ticket without personal details', async () => {
+			// @spec components/infrastructure/fan/web/route/tickets "Fan opens their tickets"
+			// @spec components/infrastructure/fan/web/route/tickets "The artist is named"
+			ticketClient.list.mockResolvedValue([
+				protoTicket(1),
+				protoTicket(2),
+				protoTicket(3),
+			])
+			saleClient.listByEvent.mockResolvedValue(
+				salesWith({ state: 'available', resaleOpen: false }),
+			)
+			const { fixture, $, $$ } = await render()
+
+			const events = fixture.appHost.querySelectorAll('.tickets-event')
+			expect(events).toHaveLength(1)
+			const [event] = events
+			const heading = event.querySelector('h2')
+			expect(heading?.textContent?.trim()).toBe('LIVE 20')
+			expect(event.getAttribute('aria-labelledby')).toBe(heading?.id)
+			// The artist under the title, as in the concert sheet.
+			const artist = $('tickets-event-artist')
+			expect(artist?.textContent?.trim()).toBe('米津玄師')
+			expect(
+				heading &&
+					artist &&
+					heading.compareDocumentPosition(artist) &
+						Node.DOCUMENT_POSITION_FOLLOWING,
+			).toBeTruthy()
+			// Date, times and venue with the map and calendar links.
+			expect($('event-date')?.textContent?.trim()).toBe('2026年11月20日(金)')
+			expect($('event-times')?.textContent).toContain('17:30')
+			expect($('event-times')?.textContent).toContain('18:30')
+			expect($('event-venue')?.textContent?.trim()).toBe('Shibuya WWW')
+			expect($('event-prefecture')?.textContent?.trim()).toBe('東京都')
+			expect($<HTMLAnchorElement>('event-maps')?.href).toContain(
+				'google.com/maps',
+			)
+			const calendar = new URL(
+				$<HTMLAnchorElement>('add-to-calendar')?.href ?? '',
+			)
+			expect(calendar.searchParams.get('dates')).toBe(
+				'20261120T183000/20261120T203000',
+			)
+			// The entry-code button, above the rows.
+			const code = $('tickets-show-code')
+			const list = event.querySelector('.tickets-rows')
+			expect(code?.textContent?.trim()).toBe(ja.tickets.code.show)
+			expect(
+				code &&
+					list &&
+					code.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING,
+			).toBeTruthy()
+
+			// Three rows, each S席 and 未入場, with none of the face's details.
+			const rows = $$('tickets-row')
+			expect(rows).toHaveLength(3)
+			for (const row of rows) {
+				expect(
+					row.querySelector('[data-testid="tickets-seat-type"]')?.textContent,
+				).toBe('S席')
+				expect(
+					row
+						.querySelector('[data-testid="tickets-state"]')
+						?.textContent?.trim(),
+				).toBe('未入場')
+				expect(row.querySelectorAll('button')).toHaveLength(1)
+			}
+			const listText = list?.textContent ?? ''
+			for (const absent of [
+				'山田太郎',
+				'090-1234-5678',
+				ja.tickets.resaleProhibited,
+				ja.tickets.field.noSeat,
+			]) {
+				expect(listText).not.toContain(absent)
+			}
+			// No visible 「チケット N」: the position is only in the button's
+			// hidden name.
+			for (const row of rows) {
+				const visible = [
+					...row.querySelectorAll('span:not(.visually-hidden)'),
+				].map((el) => el.textContent ?? '')
+				expect(visible.join(' ')).not.toContain('チケット')
+			}
+			// Nor any of a ticket's actions: no resale, no order link.
+			expect(event.querySelectorAll('a[href^="/orders/"]')).toHaveLength(0)
+			expect(event.textContent).not.toContain(ja.tickets.resale.list)
+			expect(event.textContent).not.toContain(ja.tickets.resale.onlyWhenSoldOut)
+			await fixture.stop(true)
+		})
+
 		it('opens the tapped ticket as a virtual ticket with the QR code button below the face', async () => {
 			// @spec components/infrastructure/fan/web/route/tickets "Fan taps a ticket"
 			ticketClient.list.mockResolvedValue([protoTicket(1), protoTicket(2)])
@@ -962,9 +1047,9 @@ describe('TicketsRoute', () => {
 			const { fixture, sut, $, $$ } = await render()
 			expect($('tickets-virtual')).toBeNull()
 
-			// A tap on the card itself, not on one of its controls.
-			$$('tickets-card')[1]
-				.querySelector('dl')
+			// A tap anywhere on the row: here on its seat type's name.
+			$$('tickets-row')[1]
+				.querySelector('.tickets-row-seat')
 				?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
 			await vi.waitFor(() => expect(sut.isTicketOpen).toBe(true))
 			await tasksSettled()
@@ -1020,29 +1105,59 @@ describe('TicketsRoute', () => {
 			await fixture.stop(true)
 		})
 
-		it('opens the virtual ticket from the keyboard through the ticket number', async () => {
-			ticketClient.list.mockResolvedValue([protoTicket(1)])
-			const { fixture, sut, $ } = await render()
-			const button = $<HTMLButtonElement>('tickets-open-virtual')
+		it("opens the virtual ticket from the keyboard through the row's button, named by its seat type, state, position and title", async () => {
+			ticketClient.list.mockResolvedValue([protoTicket(1), protoTicket(2)])
+			saleClient.listByEvent.mockResolvedValue(salesWith())
+			const { fixture, sut, $$ } = await render()
+			const button = $$('tickets-open-virtual')[1]
 			expect(button?.tagName).toBe('BUTTON')
-			expect(button?.getAttribute('aria-label')).toContain('LIVE 20')
+			const name = (button?.textContent ?? '').replace(/\s+/g, ' ').trim()
+			expect(name).toBe(
+				'S席 未入場 LIVE 20 のチケット 2 をバーチャルチケットで見る',
+			)
 			button?.click()
-			await vi.waitFor(() => expect(sut.openedTicket?.id).toBe(ticketId(1)))
+			await vi.waitFor(() => expect(sut.openedTicket?.id).toBe(ticketId(2)))
 			await fixture.stop(true)
 		})
 
-		it('runs a list button without opening the virtual ticket', async () => {
+		it('opens the entry code from the list without opening a virtual ticket', async () => {
 			// @spec components/infrastructure/fan/web/route/tickets "Tapping a button in the list"
 			ticketClient.list.mockResolvedValue([protoTicket(1)])
-			saleClient.listByEvent.mockResolvedValue(salesWith())
 			const { fixture, sut, $ } = await render()
 
-			$('tickets-list-for-resale')?.click()
+			$('tickets-show-code')?.click()
 			await tasksSettled()
 
-			expect(sut.isListingOpen).toBe(true)
+			expect(sut.isCodeOpen).toBe(true)
 			expect(sut.isTicketOpen).toBe(false)
 			expect($('tickets-virtual')).toBeNull()
+			sut.closeCode()
+			await fixture.stop(true)
+		})
+
+		it("shows the User's new phone number on the back of the virtual ticket", async () => {
+			// @spec components/infrastructure/fan/web/route/tickets "Fan corrected their phone number"
+			ticketClient.list.mockResolvedValue([protoTicket(1), protoTicket(2)])
+			userStore.current = {
+				id: USER,
+				fullName: '山田太郎',
+				phoneNumber: '+818011112222',
+			}
+			const { fixture, sut, $ } = await render()
+			$('tickets-open-virtual')?.click()
+			await vi.waitFor(() => expect(sut.isTicketOpen).toBe(true))
+			await tasksSettled()
+
+			$('virtual-ticket-flip')?.click()
+			await tasksSettled()
+			expect(
+				$('tickets-virtual')
+					?.querySelector('.virtual-ticket-card')
+					?.getAttribute('data-side'),
+			).toBe('back')
+			expect($('virtual-ticket-phone-number')?.textContent?.trim()).toBe(
+				'080-1111-2222',
+			)
 			await fixture.stop(true)
 		})
 
@@ -1351,7 +1466,7 @@ describe('TicketsRoute', () => {
 			const group = sut.groups[0]
 
 			expect(sut.offersListing(group.tickets[0])).toBe(false)
-			expect(sut.explainsNoResale(group)).toBe(true)
+			expect(sut.explainsNoResale(group, group.tickets[0])).toBe(true)
 			expect(ja.tickets.resale.onlyWhenSoldOut).toContain(
 				'この席種が完売した場合にのみ',
 			)
@@ -1366,7 +1481,7 @@ describe('TicketsRoute', () => {
 			const group = sut.groups[0]
 
 			expect(sut.offersListing(group.tickets[0])).toBe(false)
-			expect(sut.explainsNoResale(group)).toBe(false)
+			expect(sut.explainsNoResale(group, group.tickets[0])).toBe(false)
 		})
 
 		it('shows a withdrawn ticket as 未入場 again', async () => {
@@ -1450,13 +1565,8 @@ describe('TicketsRoute', () => {
 			expect(sut.canShowCode).toBe(true)
 		})
 
-		it('renders 出品中 once a ticket is listed and 未入場 once withdrawn', async () => {
-			ticketClient.list.mockResolvedValue([protoTicket(1)])
-			saleClient.listByEvent.mockResolvedValue(firstCome())
-			resaleClient.create.mockResolvedValue(listing(1))
-			resaleClient.withdraw.mockResolvedValue(
-				listing(1, { status: 'withdrawn' }),
-			)
+		/** The screen rendered with its sheets passed through and the virtual ticket. */
+		async function renderWithTicket() {
 			const fixture = await createFixture(
 				'<tickets-route component.ref="route"></tickets-route>',
 				class Host {
@@ -1470,6 +1580,8 @@ describe('TicketsRoute', () => {
 						}
 					}),
 					TicketsRoute,
+					VirtualTicket,
+					AdmissionStamp,
 					BottomSheetStub,
 					Registration.instance(ITicketRpcClient, ticketClient),
 					Registration.instance(IWalletPublicKeyRpcClient, keyClient),
@@ -1488,30 +1600,143 @@ describe('TicketsRoute', () => {
 			sut.loading()
 			await vi.waitFor(() => expect(sut.step).toBe('loaded'))
 			await tasksSettled()
-			const state = () =>
-				fixture.appHost
-					.querySelector('[data-testid="tickets-state"]')
-					?.textContent?.trim()
-			const listButton = () =>
-				fixture.appHost.querySelector('[data-testid="tickets-list-for-resale"]')
-			expect(state()).toBe('未入場')
-			expect(listButton()).not.toBeNull()
-			// The ticket's face names its seat type.
-			expect(
-				fixture.appHost.querySelector('[data-testid="tickets-seat-type"]')
-					?.textContent,
-			).toBe('S席')
+			const $ = <T extends Element = HTMLElement>(testId: string) =>
+				fixture.appHost.querySelector<T>(`[data-testid="${testId}"]`)
+			const openFirst = async () => {
+				$('tickets-open-virtual')?.click()
+				await vi.waitFor(() => expect(sut.isTicketOpen).toBe(true))
+				await tasksSettled()
+			}
+			return { fixture, sut, $, openFirst }
+		}
 
-			const group = sut.groups[0]
-			sut.askToList(group, group.tickets[0])
-			await sut.confirmListing()
+		it('lists and withdraws from the dialog below the ticket, which stays open', async () => {
+			// @spec components/infrastructure/fan/web/route/tickets "Resale from the dialog"
+			ticketClient.list.mockResolvedValue([protoTicket(1)])
+			saleClient.listByEvent.mockResolvedValue(firstCome())
+			resaleClient.create.mockResolvedValue(listing(1))
+			resaleClient.withdraw.mockResolvedValue(
+				listing(1, { status: 'withdrawn' }),
+			)
+			const { fixture, sut, $, openFirst } = await renderWithTicket()
+			const state = () => $('tickets-state')?.textContent?.trim()
+			// The list offers no resale: only the dialog does.
+			expect(fixture.appHost.textContent).not.toContain(ja.tickets.resale.list)
+			expect(state()).toBe('未入場')
+
+			const row = $('tickets-row')
+			await openFirst()
+			const sheet = $('tickets-virtual')
+			const list = $('tickets-virtual-list-for-resale')
+			expect(list?.textContent?.trim()).toBe(ja.tickets.resale.list)
+			// Below the ticket, outside it.
+			const face = sheet?.querySelector('.virtual-ticket')
+			expect(face?.contains(list)).toBe(false)
+			// The order link is there too.
+			expect($('tickets-virtual-order')?.getAttribute('href')).toBe(
+				'/orders/order-1',
+			)
+
+			// The confirmation opens in the same dialog.
+			list?.click()
 			await tasksSettled()
+			expect(sut.isTicketOpen).toBe(true)
+			const confirm = $('tickets-resale-confirm')
+			expect(sheet?.contains(confirm)).toBe(true)
+			// Focus moves to the confirmation, which replaced the ticket.
+			expect(document.activeElement).toBe(confirm?.querySelector('h2'))
+			expect(confirm?.textContent).toContain('5,000円')
+			expect(confirm?.textContent).toContain('500円')
+			expect(confirm?.textContent).toContain('4,500円')
+			$('tickets-resale-confirm-list')?.click()
+			await vi.waitFor(() => expect(sut.isListingOpen).toBe(false))
+			await tasksSettled()
+
+			// Listed: the dialog is still open, says until when, offers withdraw.
+			expect(resaleClient.create).toHaveBeenCalledWith(
+				ticketId(1),
+				expect.anything(),
+			)
+			expect(sut.isTicketOpen).toBe(true)
+			expect($('tickets-resale-confirm')).toBeNull()
 			expect(state()).toBe('出品中')
-			expect(listButton()).toBeNull()
+			expect($('tickets-virtual-list-for-resale')).toBeNull()
+			expect($('tickets-listed-note')?.textContent).toContain(
+				'11月20日(金) 12:00',
+			)
+			// Focus is back on the ticket's resale button, now withdraw.
+			await vi.waitFor(() =>
+				expect(document.activeElement).toBe($('tickets-virtual-withdraw')),
+			)
+			// The row the fan opened is the same element, so closing the
+			// dialog can give focus back to it.
+			expect($('tickets-row')).toBe(row)
 
-			await sut.withdraw(group.tickets[0])
+			$('tickets-virtual-withdraw')?.click()
+			await vi.waitFor(() => expect(state()).toBe('未入場'))
+			expect(sut.isTicketOpen).toBe(true)
+			await fixture.stop(true)
+		})
+
+		it('updates the open dialog when a live read changes the ticket', async () => {
+			ticketClient.list.mockResolvedValue([protoTicket(1)])
+			saleClient.listByEvent.mockResolvedValue(firstCome())
+			const { fixture, sut, $, openFirst } = await renderWithTicket()
+			await openFirst()
+			expect($('tickets-virtual-list-for-resale')).not.toBeNull()
+
+			// Admitted while the dialog is open: the next read says so.
+			ticketClient.list.mockResolvedValue([
+				protoTicket(1, { admitted: jst(10, 12) }),
+			])
+			await sut.refreshStates()
 			await tasksSettled()
-			expect(state()).toBe('未入場')
+
+			expect(sut.openedTicket?.state).toBe('entered')
+			expect($('tickets-virtual-list-for-resale')).toBeNull()
+			expect($('tickets-virtual-code')).toBeNull()
+			await fixture.stop(true)
+		})
+
+		it('says in the dialog that official resale opens only when the seat type sells out', async () => {
+			// @spec components/infrastructure/fan/web/route/tickets "Event not sold out"
+			ticketClient.list.mockResolvedValue([protoTicket(1)])
+			saleClient.listByEvent.mockResolvedValue(
+				firstCome({ state: 'available', resaleOpen: false }),
+			)
+			const { fixture, $, openFirst } = await renderWithTicket()
+			expect($('tickets-resale-only-sold-out')).toBeNull()
+
+			await openFirst()
+			expect($('tickets-resale-only-sold-out')?.textContent?.trim()).toBe(
+				ja.tickets.resale.onlyWhenSoldOut,
+			)
+			expect($('tickets-virtual-list-for-resale')).toBeNull()
+			await fixture.stop(true)
+		})
+
+		it('shows a resold ticket as リセール済み in the list and its refund in the dialog', async () => {
+			// @spec components/infrastructure/fan/web/route/tickets "Resold ticket"
+			ticketClient.list.mockResolvedValue([
+				protoTicket(1, { status: TicketStatus.VOIDED }),
+			])
+			saleClient.listByEvent.mockResolvedValue(firstCome())
+			resaleClient.list.mockResolvedValue([
+				listing(1, {
+					status: 'sold',
+					sellTime: jst(12, 20),
+					refundTime: jst(12, 20, 1),
+				}),
+			])
+			const { fixture, $, openFirst } = await renderWithTicket()
+			expect($('tickets-state')?.textContent?.trim()).toBe('リセール済み')
+			expect($('tickets-show-code')).toBeNull()
+			expect($('tickets-resold')).toBeNull()
+
+			await openFirst()
+			expect($('tickets-resold')?.textContent).toContain('4,500円')
+			expect($('tickets-resold')?.textContent).toContain('11/12 返金済み')
+			expect($('tickets-virtual-code')).toBeNull()
 			await fixture.stop(true)
 		})
 
@@ -1682,31 +1907,20 @@ describe('TicketsRoute', () => {
 			)
 			sut.onStampPressed()
 			sut.openCodeFromTicket()
-			sut.askToListFromTicket()
 			await sut.shareTicket()
 			expect(shareImage.share).not.toHaveBeenCalled()
 			expect(sut.isTicketOpen).toBe(false)
 		})
 
-		it('opens a ticket from a tap on its card but not from a tap on a control inside it', async () => {
+		it('opens a ticket from its row by id, and nothing for an id it does not hold', async () => {
 			ticketClient.list.mockResolvedValue([protoTicket(1)])
 			const sut = await open()
 			const group = sut.groups[0]
-			const ticket = group.tickets[0]
-			const button = document.createElement('button')
-			const inner = document.createElement('span')
-			button.append(inner)
-			const onButton = new MouseEvent('click')
-			Object.defineProperty(onButton, 'target', { value: inner })
-			sut.onCardClick(onButton, group, ticket)
+			sut.openTicketById(group, ticketId(9))
 			await tasksSettled()
 			expect(sut.isTicketOpen).toBe(false)
 
-			const onCard = new MouseEvent('click')
-			Object.defineProperty(onCard, 'target', {
-				value: document.createElement('div'),
-			})
-			sut.onCardClick(onCard, group, ticket)
+			sut.openTicketById(group, ticketId(1))
 			await vi.waitFor(() => expect(sut.isTicketOpen).toBe(true))
 			sut.closeTicket()
 			expect(sut.isTicketOpen).toBe(false)

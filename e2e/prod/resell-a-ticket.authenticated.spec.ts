@@ -152,18 +152,28 @@ test.describe('resell a ticket (signed in)', () => {
 	}) => {
 		// @spec components/infrastructure/fan/web/route/tickets "Fan lists a ticket"
 		// @spec stories/resell-a-ticket "One of two tickets listed"
-		const cards = await concertCards(page)
-		await expect(cards).toHaveCount(2)
-		await cards.nth(0).getByTestId('tickets-list-for-resale').click()
+		// @spec components/infrastructure/fan/web/route/tickets "Resale from the dialog"
+		const rows = await concertRows(page)
+		await expect(rows).toHaveCount(2)
+		// The list offers no resale: the ticket's dialog does, below it.
+		await expect(rows.getByTestId('tickets-list-for-resale')).toHaveCount(0)
+		await rows.nth(0).click()
+		const sheet = page.getByTestId('tickets-virtual')
+		await sheet.getByTestId('tickets-virtual-list-for-resale').click()
 
-		const confirm = page.getByTestId('tickets-resale-confirm')
+		const confirm = sheet.getByTestId('tickets-resale-confirm')
 		await expect(confirm).toContainText('5,000')
 		await expect(confirm).toContainText(/[^,\d]500/)
 		await expect(confirm).toContainText('4,500')
 		await confirm.getByTestId('tickets-resale-confirm-list').click()
 
-		await expect(cards.nth(0).getByTestId('tickets-state')).toHaveText(LISTED)
-		await expect(cards.nth(1).getByTestId('tickets-state')).toHaveText(
+		// The dialog stays open on the listed ticket.
+		await expect(sheet.getByTestId('tickets-listed-note')).toBeVisible()
+		await expect(sheet.getByTestId('tickets-virtual-withdraw')).toBeVisible()
+		await sheet.getByRole('button', { name: '閉じる' }).click()
+		await expect(sheet).toHaveCount(0)
+		await expect(rows.nth(0).getByTestId('tickets-state')).toHaveText(LISTED)
+		await expect(rows.nth(1).getByTestId('tickets-state')).toHaveText(
 			NOT_ENTERED,
 		)
 
@@ -204,10 +214,16 @@ test.describe('resell a ticket (signed in)', () => {
 		page,
 	}) => {
 		// @spec components/infrastructure/fan/web/route/tickets "Fan withdraws"
-		const cards = await concertCards(page)
-		await expect(cards.nth(0).getByTestId('tickets-state')).toHaveText(LISTED)
-		await cards.nth(0).getByTestId('tickets-withdraw').click()
-		await expect(cards.nth(0).getByTestId('tickets-state')).toHaveText(
+		const rows = await concertRows(page)
+		await expect(rows.nth(0).getByTestId('tickets-state')).toHaveText(LISTED)
+		await rows.nth(0).click()
+		const sheet = page.getByTestId('tickets-virtual')
+		await sheet.getByTestId('tickets-virtual-withdraw').click()
+		await expect(
+			sheet.getByTestId('tickets-virtual-list-for-resale'),
+		).toBeVisible()
+		await sheet.getByRole('button', { name: '閉じる' }).click()
+		await expect(rows.nth(0).getByTestId('tickets-state')).toHaveText(
 			NOT_ENTERED,
 		)
 
@@ -268,12 +284,12 @@ async function accessToken(page: Page): Promise<string> {
 	})
 }
 
-/** The fan's ticket cards for the event, on a freshly loaded Tickets screen. */
-async function concertCards(page: Page): Promise<Locator> {
+/** The fan's ticket rows for the event, on a freshly loaded Tickets screen. */
+async function concertRows(page: Page): Promise<Locator> {
 	await page.goto('/tickets')
 	const section = page.locator(
 		`section[aria-labelledby="tickets-event-${EVENT_ID}"]`,
 	)
 	await expect(section).toBeVisible({ timeout: 30_000 })
-	return section.locator('li.tickets-card')
+	return section.getByTestId('tickets-row')
 }

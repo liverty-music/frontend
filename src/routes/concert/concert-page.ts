@@ -1,27 +1,27 @@
 import { PublishState } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/series_pb.js'
+import {
+	addWallMinutes,
+	dateKey as civilDateKey,
+	offsetMsAt,
+	timeKey,
+	type WallTime,
+	wallToInstant,
+} from '../../../shared/lib/zoned-time/zoned-time'
 import type { ResolvedConcert } from '../../adapter/rpc/client/concert-client'
 import { resaleDeadline } from '../../entities/resale-listing'
 import { displayName } from '../../entities/user'
 import {
 	type CivilDate,
 	displayLanguage,
+	type EventTimesText,
 	eventInstant,
 	formatEventDay,
-	formatInstantAtVenue,
 	formatEventTimes,
-	type EventTimesText,
+	formatInstantAtVenue,
 	formatSaleMoment,
 	formatTabDay,
 	todayAtVenue,
 } from '../../lib/time-format/time-format'
-import {
-	type WallTime,
-	addWallMinutes,
-	dateKey as civilDateKey,
-	offsetMsAt,
-	timeKey,
-	wallToInstant,
-} from '../../../shared/lib/zoned-time/zoned-time'
 
 /** A performer of the event, with what a follow control needs. */
 export interface ConcertPerformer {
@@ -207,6 +207,26 @@ export function googleMapsUrl(event: ConcertPageConcert, lang: string): string {
 	const area = prefectureLabel(event, lang)
 	const query = area ? `${event.venueName} ${area}` : event.venueName
 	return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`
+}
+
+/** The event's performers' names joined as the virtual ticket prints them, e.g. "The Band / Guest". */
+export function performerNames(event: ConcertPageConcert): string {
+	return event.performers.map((p) => p.name).join(' / ')
+}
+
+/**
+ * A Google Calendar link that adds the event, as the concert sheet's
+ * (`eventCalendarUrl`): from its start time, or 19:00 without one, for two
+ * hours, at the Venue's wall clock in its zone (`ctz`).
+ */
+export function googleCalendarUrl(event: ConcertPageConcert): string {
+	const start = {
+		...event.localDate,
+		...(event.startTime ?? { hour: 19, minute: 0 }),
+	}
+	const end = addWallMinutes(start, CALENDAR_DURATION_MINUTES)
+	const ctz = event.timeZone ? `&ctz=${encodeURIComponent(event.timeZone)}` : ''
+	return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(event.title)}&dates=${icsLocal(start)}/${icsLocal(end)}${ctz}&location=${encodeURIComponent(event.venueName)}`
 }
 
 /** How the Series' dates are offered: tabs for 2–4 Events, a list above 4. */

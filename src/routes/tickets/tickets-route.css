@@ -2,7 +2,7 @@
 	@scope (tickets-route) {
 		:scope {
 			--flow-space: var(--space-m);
-			--skeleton-row-block-size: 44.8rem;
+			--skeleton-row-block-size: 28.9375rem;
 
 			overflow-y: auto;
 			display: flex;
@@ -14,7 +14,7 @@
 			padding-inline: var(--space-m);
 		}
 
-		/* The `card` block draws the panels and the event groups. */
+		/* The `card` block draws the panels (and each `ticket-event`). */
 		.tickets-panel {
 			--wrapper-max: var(--page-max-inline-size);
 
@@ -31,42 +31,8 @@
 			inline-size: 100%;
 		}
 
-		.tickets-lead,
-		.tickets-admitted {
+		.tickets-lead {
 			color: var(--md-sys-color-on-surface-variant);
-		}
-
-		/* One event and its tickets */
-		.tickets-event {
-			--flow-space: var(--space-s);
-		}
-
-		.tickets-event-head {
-			--flow-space: var(--space-xs);
-		}
-
-		/* Individual ticket card (the covered-ticket face); a tap on it opens
-		   its virtual ticket. */
-		.tickets-card {
-			--flow-space: var(--space-xs);
-
-			cursor: pointer;
-
-			padding: var(--space-s);
-			border: 1px solid var(--md-sys-color-outline-variant);
-			border-radius: var(--md-sys-shape-corner-large);
-
-			background: var(--md-sys-color-surface);
-
-			/* Void and entered tickets are de-emphasised */
-			&[data-state="void"],
-			&[data-state="entered"] {
-				opacity: 0.7;
-			}
-		}
-
-		.tickets-card-head {
-			--cluster-gap: var(--space-xs);
 		}
 
 		/* Virtual ticket sheet: the face, then its actions */

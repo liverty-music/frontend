@@ -221,7 +221,7 @@ test(`@spec ${UI} "List loads" tickets`, async ({ page }) => {
 	const [event] = await heights(page, '.tickets-event')
 	const tickets = await heights(
 		page,
-		'.tickets-event [data-testid="tickets-card"]',
+		'.tickets-event [data-testid="tickets-row"]',
 	)
 	console.log(
 		'tickets skeleton rows',

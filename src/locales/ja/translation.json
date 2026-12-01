@@ -493,8 +493,7 @@
 			"date": "日付",
 			"venue": "会場",
 			"open": "開場",
-			"start": "開演",
-			"timeZone": "タイムゾーン"
+			"start": "開演"
 		},
 		"ticketN": "チケット {{n}}",
 		"state": {
@@ -505,8 +504,6 @@
 			"resold": "リセール済み"
 		},
 		"field": {
-			"fullName": "お名前",
-			"phoneNumber": "電話番号",
 			"seatType": "席種",
 			"seat": "座席",
 			"noSeat": "指定なし"
