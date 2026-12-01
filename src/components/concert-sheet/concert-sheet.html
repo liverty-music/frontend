@@ -49,7 +49,7 @@
            its map link: the shared concert details. -->
       <concert-details
         class="sheet-details"
-        date-key.bind="event.date.toISOString()"
+        date-key.bind="dateKey"
         date-label.bind="event.date | date:'long'"
         open-time-label.bind="event.openTime ?? ''"
         start-time-label.bind="event.startTime"

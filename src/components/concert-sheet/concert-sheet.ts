@@ -43,6 +43,7 @@ import type { ConfirmDialog } from '../confirm-dialog/confirm-dialog'
 import {
 	eventBackgroundUrl,
 	eventCalendarUrl,
+	eventDateKey,
 	eventGoogleMapsUrl,
 	eventZoneText,
 } from './concert-sheet-utils'
@@ -716,6 +717,11 @@ export class ConcertSheet {
 	}
 
 	/** The Venue zone's name with the viewer's times, when the offsets differ. */
+	/** The concert's date as `YYYY-MM-DD`, for the details' `<time>`. */
+	public get dateKey(): string {
+		return eventDateKey(this.event)
+	}
+
 	public get zoneText(): string {
 		return eventZoneText(this.event, currentLanguage(this.i18n))
 	}

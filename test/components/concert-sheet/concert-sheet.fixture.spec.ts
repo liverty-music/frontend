@@ -181,14 +181,17 @@ describe('ConcertSheet (fixture)', () => {
 		expect(text).toContain('Zepp Haneda')
 		expect(text).toContain('東京都')
 		expect(text).not.toContain('JP-13')
+
+		expect(
+			withArea.appHost.querySelector('[data-testid="event-prefecture"]')
+				?.textContent,
+		).toBe('東京都')
 		await withArea.stop(true)
 
 		const without = await render(event({ locationLabel: '' }))
 		expect(
-			[...without.appHost.querySelectorAll('.detail-secondary')].map((e) =>
-				e.textContent?.trim(),
-			),
-		).not.toContain('')
+			without.appHost.querySelector('[data-testid="event-prefecture"]'),
+		).toBeNull()
 		await without.stop(true)
 	})
 
@@ -272,6 +275,12 @@ describe('ConcertSheet ticket section (fixture)', () => {
 		// The event title is the sheet's heading, the artist under it.
 		expect(root.querySelector('h2')?.classList).toContain('sheet-event-title')
 		expect(textOf(root, 'h2')).toBe(event().title)
+		// The date's machine value is the concert's local calendar date.
+		expect(
+			root
+				.querySelector('[data-testid="event-date"]')
+				?.getAttribute('datetime'),
+		).toBe('2026-11-20')
 		const order = [
 			'.sheet-event-title',
 			'.sheet-artist-name',

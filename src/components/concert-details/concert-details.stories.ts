@@ -67,6 +67,10 @@ export const Full = {
 		await expect(canvas.getByTestId('event-date')).toHaveTextContent(
 			'2026年11月20日(金)',
 		)
+		await expect(canvas.getByTestId('event-date')).toHaveAttribute(
+			'datetime',
+			'2026-11-20',
+		)
 		await expect(canvas.getByTestId('event-times')).toHaveTextContent('19:00')
 		await expect(canvas.getByTestId('event-prefecture')).toBeVisible()
 		await expect(canvas.queryByTestId('add-to-calendar')).toBeNull()

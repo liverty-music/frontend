@@ -4,7 +4,7 @@
   <div class="concert-details-row">
     <svg-icon name="calendar" size="lg" class="concert-details-icon"></svg-icon>
     <div>
-      <time datetime.bind="dateKey" class="[ concert-details-primary ] [ md-typescale-title-medium ]" data-testid="event-date">${dateLabel}</time>
+      <time datetime.attr="dateKey" class="[ concert-details-primary ] [ md-typescale-title-medium ]" data-testid="event-date">${dateLabel}</time>
       <p class="event-times" data-testid="event-times">
         <span if.bind="openTimeLabel"><span t="concert.open"></span> ${openTimeLabel}</span>
         <span if.bind="startTimeLabel"><span t="concert.start"></span> ${startTimeLabel}</span>
