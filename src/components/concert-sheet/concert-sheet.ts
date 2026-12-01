@@ -415,6 +415,8 @@ export class ConcertSheet {
 		isConcertsView = false,
 	): void {
 		this.event = event
+		// A hero that failed for an earlier event is tried again for this one.
+		this.failedHeroUrl = undefined
 		this.isConcertsView = isConcertsView
 		this.followedHere = false
 		if (this.widened?.eventId !== event.id) this.widened = null
