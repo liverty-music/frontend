@@ -1301,6 +1301,50 @@ export const MonthJumpMoves = {
 } satisfies Story
 
 /**
+ * A `scrollend` that is not the jump's own can arrive while the jump scrolls:
+ * the instant placement before the smooth scroll sends one, and under load it
+ * can come after the frame in which the component starts taking `scrollend`s
+ * for the jump (the same goes for one left over from an earlier scroll). It
+ * must not end the jump: the list lands on the month's first date, and the
+ * window does not grow in the middle of the jump's scroll.
+ */
+export const MonthJumpIgnoresAnEarlierScrollEnd = {
+	render: () => monthJumpStory('2026-11-07'),
+	play: async ({ canvasElement }) => {
+		await ready(canvasElement)
+		const scroll = canvasElement.querySelector<HTMLElement>('.concert-scroll')
+		if (!scroll) throw new Error('concert-scroll not rendered')
+		if (getComputedStyle(scroll).scrollBehavior !== 'smooth') return
+		const topKey = () => {
+			const edge = scroll.getBoundingClientRect().top
+			return [...scroll.querySelectorAll<HTMLElement>('[data-date-key]')].find(
+				(g) => g.getBoundingClientRect().bottom > edge + 0.5,
+			)?.dataset.dateKey
+		}
+		const next = canvasElement.querySelector<HTMLElement>(
+			'.month-jump-button[data-direction="next"]',
+		)
+		if (!next) throw new Error('no next-month button')
+		const rest = watchScrollRest(scroll)
+		next.click()
+		// Once the smooth scroll has begun, a `scrollend` that is not its own.
+		await waitFor(() => expect(scroll.scrollTop).toBeGreaterThan(50), {
+			timeout: 10_000,
+		})
+		await expect(rest.atRest, 'the jump is still scrolling').toBe(false)
+		scroll.dispatchEvent(new Event('scrollend'))
+		await waitFor(
+			() => {
+				expect(topKey(), 'the list lands on the next month').toBe('2026-12-01')
+				expect(rest.atRest, 'the list is at rest').toBe(true)
+			},
+			{ timeout: 10_000 },
+		)
+		rest.stop()
+	},
+} satisfies Story
+
+/**
  * Rows for the deal-in: two cards on HOME, one on NEAR, two on AWAY, and
  * every third row with an empty AWAY lane.
  */

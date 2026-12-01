@@ -149,6 +149,7 @@ export class TimetableGrid {
 	private jumping = false
 	private endJump: (() => void) | null = null
 	private jumpArmed = false
+	private jumpTarget: HTMLElement | null = null
 	private jumpTimer: ReturnType<typeof setTimeout> | undefined
 
 	public binding(): void {
@@ -229,14 +230,34 @@ export class TimetableGrid {
 			const below = groups[Math.min(at + WINDOW_CONTEXT, groups.length - 1)]
 			below.scrollIntoView({ block: 'start', behavior: 'instant' })
 		}
+		this.jumpTarget = groups[at]
 		groups[at].scrollIntoView({ block: 'start', inline: 'nearest' })
 	}
 
 	/** A scroll of the timetable ended (`scrollend` on the scroll container). */
 	public onScrollEnd(): void {
 		this.moved = true
-		if (this.jumpArmed) this.endJump?.()
+		if (this.jumpArmed && this.jumpLanded()) this.endJump?.()
 		this.updateMonthJump(this.scrollAnchor?.dateKey ?? null)
+	}
+
+	/**
+	 * Whether the list has reached where the jump was sent: the target date is
+	 * at the top, or the list is at its end and cannot take it any higher. A
+	 * `scrollend` that comes before that is not the jump's own (the instant
+	 * placement's, or a scroll the fan started just before) and must not end
+	 * it: growth would resume and its scroll restore would cancel the smooth
+	 * scroll still on its way, stranding the list near the window's top.
+	 */
+	private jumpLanded(): boolean {
+		const el = this.scrollEl
+		const target = this.jumpTarget
+		if (!el || !target) return true
+		const aligned =
+			Math.abs(
+				target.getBoundingClientRect().top - el.getBoundingClientRect().top,
+			) <= 1
+		return aligned || el.scrollTop >= el.scrollHeight - el.clientHeight - 1
 	}
 
 	/**
@@ -270,6 +291,7 @@ export class TimetableGrid {
 			scroller?.removeEventListener('scroll', quiet)
 			this.endJump = null
 			this.jumpArmed = false
+			this.jumpTarget = null
 			this.jumping = false
 			if (this.isAttached) this.reobserveEdges()
 		}

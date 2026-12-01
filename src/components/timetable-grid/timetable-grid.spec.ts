@@ -220,12 +220,17 @@ describe('TimetableGrid', () => {
 		function mount(sut: TimetableGrid, top: { key: string }) {
 			const scrolls: string[] = []
 			scrollListeners = []
+			// A node reads where the top edge is when asked, as a real box does.
 			const node = (dateKey: string, i: number, at: number) => ({
 				dataset: { dateKey },
-				getBoundingClientRect: () => ({
-					top: (i - at) * 100,
-					bottom: (i - at) * 100 + 100,
-				}),
+				getBoundingClientRect: () => {
+					const keys = sut.visibleGroups.map((g) => g.dateKey)
+					const now = keys.includes(top.key) ? keys.indexOf(top.key) : at
+					return {
+						top: (i - now) * 100,
+						bottom: (i - now) * 100 + 100,
+					}
+				},
 				scrollIntoView: (o: ScrollIntoViewOptions) => {
 					scrolls.push(`into ${dateKey} ${o.behavior ?? 'css'}`)
 				},
@@ -498,6 +503,38 @@ describe('TimetableGrid', () => {
 
 				// One from a later frame ends the jump's smooth scroll.
 				vi.advanceTimersByTime(20)
+				sut.onScrollEnd()
+				// @ts-expect-error -- the edge observer's callback
+				sut.onEdgesSeen([{ isIntersecting: true, target: sut.topEdge }])
+				expect(built(sut).length).toBeGreaterThan(after.length)
+			} finally {
+				vi.useRealTimers()
+			}
+		})
+
+		it('ignores a scroll end that comes before the jump has landed', () => {
+			vi.useFakeTimers()
+			try {
+				sut.topEdge = {} as HTMLElement
+				const { top } = openAt(
+					sut,
+					months(['2026-11', 30], ['2026-12', 31]),
+					'2026-11-14',
+				)
+				sut.jumpToMonth(1)
+				const after = built(sut)
+				vi.advanceTimersByTime(20)
+
+				// An earlier scroll's end, with the list still above the target:
+				// letting it end the jump would resume growth and cancel the scroll.
+				top.key = '2026-11-29'
+				sut.onScrollEnd()
+				// @ts-expect-error -- the edge observer's callback
+				sut.onEdgesSeen([{ isIntersecting: true, target: sut.topEdge }])
+				expect(built(sut)).toEqual(after)
+
+				// The scroll's own end, with the target at the top.
+				top.key = '2026-12-01'
 				sut.onScrollEnd()
 				// @ts-expect-error -- the edge observer's callback
 				sut.onEdgesSeen([{ isIntersecting: true, target: sut.topEdge }])
