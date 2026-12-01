@@ -3,7 +3,7 @@ import {
 	type Meta,
 	type StoryObj,
 } from '@aurelia/storybook'
-import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import { fanartPreviewUrl } from '../../entities/artist'
 import { ConcertSheetHero } from './concert-sheet-hero'
 
@@ -27,6 +27,9 @@ const IMAGE = `data:image/svg+xml,${encodeURIComponent(
 	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 9"><rect width="16" height="9" fill="#345"/></svg>',
 )}`
 
+/** Records each `hero-failed` the hero sends to its parent. */
+const heroFailed = fn()
+
 // Bytes that are not an image: the browser fires `error`.
 const BROKEN = 'data:image/png;base64,AAAA'
 
@@ -37,11 +40,11 @@ const BROKEN = 'data:image/png;base64,AAAA'
 const render: Story['render'] = (args) =>
 	defineAureliaStory({
 		template: `<div style="inline-size: 390px; padding-inline: var(--space-m); box-sizing: border-box; background: var(--md-sys-color-surface-container)">
-			<div as-element="concert-sheet-hero" class="sheet-hero" role="presentation" data-testid="hero" src.bind="src"></div>
+			<div as-element="concert-sheet-hero" class="sheet-hero" role="presentation" data-testid="hero" src.bind="src" hero-failed.trigger="onFailed()"></div>
 			<p data-testid="below">Below the hero</p>
 			<button type="button" data-testid="load" click.trigger="src = image">Load</button>
 		</div>`,
-		props: { ...args, image: IMAGE },
+		props: { ...args, image: IMAGE, onFailed: heroFailed },
 		register: [ConcertSheetHero],
 	})
 
@@ -58,6 +61,10 @@ export const Loading = {
 		const below = within(canvasElement).getByTestId('below')
 		await expect(box).toHaveAttribute('data-state', 'loading')
 		await expect(box).toHaveClass('skeleton')
+		// The skeleton's shimmer image must not be reset by the hero's own styles.
+		await expect(getComputedStyle(box).backgroundImage).toContain(
+			'linear-gradient',
+		)
 		await expect(canvasElement.querySelector('img')).toBeNull()
 		const height = box.getBoundingClientRect().height
 		await expect(height).toBeGreaterThan(0)
@@ -132,6 +139,8 @@ export const Failed = {
 		await waitFor(() => expect(box).toHaveAttribute('data-state', 'failed'))
 		await expect(getComputedStyle(box).display).toBe('none')
 		await expect(box).not.toHaveClass('skeleton')
+		// The parent is told, so it can drop the hero from its content.
+		await expect(heroFailed).toHaveBeenCalled()
 	},
 	// The removed hero is the point of the story.
 	parameters: { fitsScreen: { disable: 'the hero is removed on purpose' } },

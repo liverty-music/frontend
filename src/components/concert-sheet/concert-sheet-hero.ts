@@ -8,7 +8,7 @@ type HeroState = 'loading' | 'loaded' | 'failed'
  *
  * The host shows one of three states in `data-state`: `loading` (the shared
  * skeleton, also while `src` is empty), `loaded` (the image has been decoded
- * and fades in) and `failed` (the hero is removed, so the sheet reads as it
+ * and fades in) and `failed` (the hero is hidden and tells the sheet with `hero-failed`, so the sheet reads as it
  * does for an artist without a background image).
  */
 export class ConcertSheetHero {
@@ -47,6 +47,7 @@ export class ConcertSheetHero {
 	public onError(): void {
 		this.logger.warn('The hero image could not be loaded', { src: this.src })
 		this.setState('failed')
+		this.host.dispatchEvent(new CustomEvent('hero-failed'))
 	}
 
 	private setState(state: HeroState): void {

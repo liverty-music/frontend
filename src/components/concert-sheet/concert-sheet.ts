@@ -275,6 +275,14 @@ export class ConcertSheet {
 		return eventBackgroundUrl(this.event)
 	}
 
+	/** The hero address that could not be loaded; the hero is left out for it. */
+	public failedHeroUrl: string | undefined
+
+	/** The hero image failed: take it out of the content, so nothing keeps its place. */
+	public onHeroFailed(): void {
+		this.failedHeroUrl = this.backgroundUrl
+	}
+
 	public get googleMapsUrl(): string {
 		return eventGoogleMapsUrl(this.event)
 	}

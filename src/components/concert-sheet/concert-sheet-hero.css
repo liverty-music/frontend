@@ -7,17 +7,19 @@
 			overflow: hidden;
 
 			/* The box has its final size before the image is there, so nothing moves
-			   when it arrives. While it loads it takes the shared skeleton, and the
-			   image fades in over it. */
+			   when it arrives. While it loads it takes the shared skeleton (its
+			   background-color and shimmer image: a `background` shorthand here would
+			   reset the image), and the image fades in over it. */
 			aspect-ratio: 16 / 9;
 			/* stylelint-disable-next-line property-disallowed-list -- the hero bleeds through the content's inline padding to the sheet's edges; the padding stays for every other section, so only a negative margin widens this one */
 			margin-inline: calc(-1 * var(--space-m));
 
-			background: var(--md-sys-color-surface-container-high);
+			background-color: var(--md-sys-color-surface-container-high);
 		}
 
-		/* A failed image removes the hero, so the sheet reads as it does for an
-		   artist without a background image. */
+		/* A failed image hides the hero; the sheet then drops it from its content
+		   (`hero-failed`), so the sheet reads as it does for an artist without a
+		   background image. */
 		:scope[data-state="failed"] {
 			display: none;
 		}
