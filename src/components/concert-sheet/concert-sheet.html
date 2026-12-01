@@ -17,10 +17,11 @@
       <!-- Hero background image -->
       <div
         as-element="concert-sheet-hero"
-        if.bind="backgroundUrl"
+        if.bind="backgroundUrl && backgroundUrl !== failedHeroUrl"
         class="sheet-hero"
         role="presentation"
         src.bind="backgroundUrl"
+        hero-failed.trigger="onHeroFailed()"
       ></div>
 
       <!-- Artist name header. In the Concerts view a signed-in fan's follow

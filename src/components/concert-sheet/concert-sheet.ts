@@ -275,6 +275,14 @@ export class ConcertSheet {
 		return eventBackgroundUrl(this.event)
 	}
 
+	/** The hero address that could not be loaded; the hero is left out for it. */
+	public failedHeroUrl: string | undefined
+
+	/** The hero image failed: take it out of the content, so nothing keeps its place. */
+	public onHeroFailed(): void {
+		this.failedHeroUrl = this.backgroundUrl
+	}
+
 	public get googleMapsUrl(): string {
 		return eventGoogleMapsUrl(this.event)
 	}
@@ -407,6 +415,8 @@ export class ConcertSheet {
 		isConcertsView = false,
 	): void {
 		this.event = event
+		// A hero that failed for an earlier event is tried again for this one.
+		this.failedHeroUrl = undefined
 		this.isConcertsView = isConcertsView
 		this.followedHere = false
 		if (this.widened?.eventId !== event.id) this.widened = null

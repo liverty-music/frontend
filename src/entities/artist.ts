@@ -52,3 +52,30 @@ export function bestBackgroundUrl(
 ): string | undefined {
 	return artist?.fanart?.artistBackground
 }
+
+/**
+ * The path segment of fanart.tv's smaller copy that the hero requests:
+ * `bigpreview` is at most 400 px wide, `preview` at most 200 px. One constant,
+ * so a softer-but-lighter copy is a one-line change.
+ */
+export const FANART_PREVIEW_SEGMENT = 'bigpreview'
+
+const FANART_IMAGE_HOST = 'assets.fanart.tv'
+
+/**
+ * The smaller copy fanart.tv publishes of an original image: the first path
+ * segment `/fanart/` becomes `/<FANART_PREVIEW_SEGMENT>/` and the rest of the
+ * address is kept. Any other address is returned unchanged.
+ */
+export function fanartPreviewUrl(url: string): string {
+	let parsed: URL
+	try {
+		parsed = new URL(url)
+	} catch {
+		return url
+	}
+	if (parsed.hostname !== FANART_IMAGE_HOST) return url
+	if (!parsed.pathname.startsWith('/fanart/')) return url
+	parsed.pathname = `/${FANART_PREVIEW_SEGMENT}/${parsed.pathname.slice('/fanart/'.length)}`
+	return parsed.toString()
+}
