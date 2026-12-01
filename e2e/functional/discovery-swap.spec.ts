@@ -338,7 +338,11 @@ test.describe('Discovery swap tile', () => {
 		await expect(view).toHaveCount(0)
 		await expect(page).toHaveURL(/\/discovery$/)
 		await expect(page.locator('.search-bar')).toBeVisible()
-		await expect(page.locator('.genre-bar')).toBeVisible()
+		// At rest: Reset in the bar's trailing slot; the chips open on focus.
+		await expect(page.locator('.reset-button')).toBeVisible()
+		await expect(page.locator('.genre-chips')).toBeHidden()
+		await page.locator('.search-input').focus()
+		await expect(page.locator('.genre-chips')).toBeVisible()
 		await expect(tile(page)).toHaveAccessibleName('ライブ')
 	})
 

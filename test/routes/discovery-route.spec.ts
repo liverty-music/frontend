@@ -455,6 +455,39 @@ describe('DiscoveryRoute', () => {
 		})
 	})
 
+	describe('onReset', () => {
+		// @spec components/infrastructure/fan/web/route/discovery "Reset restores global Top 50"
+		it('replaces the field with the top 50, without the follow-seeded path and without followed artists', async () => {
+			const followed = makeArtist('f1', 'Followed')
+			simulateFollow(mockFollowClient, followed)
+			;(mockArtistClient.listTop as ReturnType<typeof vi.fn>).mockResolvedValue(
+				[followed, makeArtist('t1', 'Top')],
+			)
+			;(mockArtistClient.listSimilar as ReturnType<typeof vi.fn>).mockClear()
+
+			await sut.onReset()
+
+			expect(mockArtistClient.listTop).toHaveBeenLastCalledWith('Japan', '', 50)
+			expect(mockArtistClient.listSimilar).not.toHaveBeenCalled()
+			expect(sut.bubbleStore.field.map((a) => a.id)).toEqual(['t1'])
+		})
+
+		// @spec components/infrastructure/fan/web/route/discovery "Reset clears active genre filter"
+		it('clears the active genre, so no chip stays pressed and the badge goes', async () => {
+			;(mockArtistClient.listTop as ReturnType<typeof vi.fn>).mockResolvedValue(
+				[],
+			)
+			await sut.onGenreSelected('Rock')
+			expect(sut.genre.activeTag).toBe('Rock')
+
+			await sut.onReset()
+
+			// The chips' aria-pressed and Reset's badge both read activeTag.
+			expect(sut.genre.activeTag).toBe('')
+			expect(mockArtistClient.listTop).toHaveBeenLastCalledWith('Japan', '', 50)
+		})
+	})
+
 	describe('onFollowFromSearch', () => {
 		// @spec components/infrastructure/fan/web/route/discovery "Concert check after follow uses List RPC"
 		// @spec components/infrastructure/fan/web/route/discovery "Onboarding user searches for an artist"
@@ -1373,7 +1406,7 @@ describe('DiscoveryRoute', () => {
 		})
 
 		// @spec components/infrastructure/fan/web/route/discovery "Onboarding guidance overlay"
-		it('is shown under the genre chips while onboarding', () => {
+		it('is shown directly under the search bar while onboarding', () => {
 			expect(sut.showProgressRow).toBe(true)
 		})
 	})

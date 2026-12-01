@@ -6,6 +6,7 @@ import {
 import { CustomElement, Registration } from 'aurelia'
 import { expect, waitFor } from 'storybook/test'
 import { resolveColor } from '../../../.storybook/contrast'
+import ja from '../../locales/ja/translation.json'
 import { IAuthService } from '../../services/auth-service'
 import { IGuideService } from '../../services/guide-service'
 import { PageHelp } from './page-help'
@@ -113,5 +114,67 @@ export const MyArtists = {
 			'[data-testid="help-replay-hype"]',
 		)
 		await expect(replay?.textContent).toBe('チュートリアル')
+	},
+} satisfies Story
+
+/**
+ * The Discovery help sheet for a signed-in fan on the artist bubbles: how to
+ * find artists (the genre chips open from the search bar), the Concerts
+ * view, and unfollowing.
+ */
+export const Discovery = {
+	// The same bottom sheet scroll area as above.
+	parameters: {
+		a11y: {
+			config: {
+				rules: [{ id: 'scrollable-region-focusable', enabled: false }],
+			},
+		},
+	},
+	globals: { viewport: { value: 'mobile1', isRotated: false } },
+	// The sheet opens, and its tips read, with reduced motion and at more
+	// contrast too.
+	tags: ['reduced-motion', 'more-contrast'],
+	render: () =>
+		defineAureliaStory({
+			template:
+				'<page-help page="discovery" view="artists" has-artists.bind="true"></page-help>',
+			register: [PageHelp],
+			items: [
+				Registration.instance(IAuthService, { isAuthenticated: true }),
+				Registration.instance(IGuideService, { replay() {} }),
+			],
+		}),
+	play: async ({ canvasElement }) => {
+		const host = canvasElement.querySelector('page-help')
+		if (!host) throw new Error('no help')
+		CustomElement.for<PageHelp>(host).viewModel.open()
+		const doc = canvasElement.ownerDocument
+		const tips = await waitFor(() => {
+			const found = [...doc.querySelectorAll<HTMLElement>('.page-help-tips li')]
+			if (found.length !== 2 || found[0].getBoundingClientRect().width === 0) {
+				throw new Error('help sheet not open yet')
+			}
+			return found
+		})
+		const t = ja.pageHelp.discovery
+		// @spec components/infrastructure/fan/web/global/page-help "Discovery help content"
+		// The first tip says that tapping the search bar opens the genre chips.
+		await expect(tips.map((li) => li.textContent)).toEqual([
+			t.genreTip,
+			t.searchTip,
+		])
+		await expect(t.genreTip).toContain('検索バーをタップ')
+		// The sheet fades in (a fade alone under reduced motion).
+		await waitFor(() => expect(tips[0]).toBeVisible())
+		await expect(
+			[...doc.querySelectorAll('.help-section-title')].map(
+				(h) => h.textContent,
+			),
+		).toEqual([
+			t.findingSectionTitle,
+			t.concertsSectionTitle,
+			t.unfollowSectionTitle,
+		])
 	},
 } satisfies Story

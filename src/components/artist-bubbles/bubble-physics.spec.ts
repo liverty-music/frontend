@@ -7,6 +7,7 @@ import type { BubbleArtistParams, PhysicsBubble } from './bubble-physics'
 import {
 	BubblePhysics,
 	findClosestBubble,
+	randomSpawnPoint,
 	SPAWNS_PER_FRAME,
 } from './bubble-physics'
 
@@ -235,6 +236,26 @@ describe('BubblePhysics.reconcile', () => {
 		// An unplaced add stays instant (no spawn animation).
 		const a = physics.getBubbles().find((x) => x.artist.id === 'a')
 		expect(a?.isSpawning).toBe(false)
+	})
+})
+
+describe('randomSpawnPoint', () => {
+	afterEach(() => vi.restoreAllMocks())
+
+	/** The lowest point a bubble can spawn at, with Math.random at its top. */
+	function lowest(width: number, height: number): number {
+		vi.spyOn(Math, 'random').mockReturnValue(0.999999)
+		return randomSpawnPoint(width, height).y
+	}
+
+	// @spec components/infrastructure/fan/web/route/discovery "Bubble field fills toward the orb on narrow screens"
+	it('spawns bubbles down to 80% of a canvas narrower than 390 px, toward the orb', () => {
+		expect(lowest(375, 500)).toBeCloseTo(0.8 * 500 + 50, 2)
+	})
+
+	// @spec components/infrastructure/fan/web/route/discovery "Bubble distribution is unchanged on wider screens"
+	it('keeps spawning bubbles in the upper half of a canvas 390 px or wider', () => {
+		expect(lowest(390, 500)).toBeCloseTo(0.5 * 500 + 50, 2)
 	})
 })
 

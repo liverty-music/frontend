@@ -655,7 +655,7 @@
 		"discovery": {
 			"findingSectionTitle": "Finding Artists",
 			"description": "Tap a bubble to follow an artist.",
-			"genreTip": "Filter by genre using the tabs",
+			"genreTip": "Tap the search bar to pick a genre!",
 			"searchTip": "Search by name using the search bar",
 			"concertsSectionTitle": "Concerts",
 			"concertsDesc": "Tap the tile beside the orb to see the concerts in an area and period you choose, including artists you don’t follow yet. Open a concert to follow its artist.",

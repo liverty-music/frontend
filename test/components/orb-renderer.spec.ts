@@ -32,6 +32,26 @@ describe('OrbRenderer', () => {
 		})
 	})
 
+	// @spec components/infrastructure/fan/web/route/discovery "Discovery Orb grows from a fixed bottom baseline on narrow screens"
+	describe('narrow canvas baseline', () => {
+		it('keeps the orb bottom on one baseline and grows it upward from a small seed', () => {
+			const orb = new OrbRenderer()
+			orb.init(360, 600)
+			orb.applyLevel(0)
+			const seed = orb.orbRadius
+			const bottom = orb.orbY + orb.orbRadius
+
+			orb.applyLevel(5)
+			for (let i = 0; i < 100; i++) orb.update(16)
+
+			expect(seed).toBe(24)
+			expect(orb.orbRadius).toBeGreaterThan(seed)
+			expect(orb.orbY + orb.orbRadius).toBeCloseTo(bottom, 5)
+			// The baseline sits a fixed gap above the canvas floor.
+			expect(600 - bottom).toBe(12)
+		})
+	})
+
 	describe('injectColor', () => {
 		it('should inject particles with the given hue while keeping total at maxParticles', () => {
 			const renderer = createRenderer()

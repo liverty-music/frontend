@@ -1,0 +1,72 @@
+/* The genre chips under the search bar: a manual popover in the top layer,
+   shown while focus is within the bar and the chips and the query is empty
+   (discovery-search-bar.ts). Anchored under the bar and as wide as the
+   Discovery column, they draw over the progress row and the top of the bubble
+   field without moving or resizing either: the field would re-seed its
+   physics on a resize. A positioned row in the page could not do this: the
+   progress row and the bubble area come later and are positioned (the area
+   is masked, its own stacking context), so they would paint over it, and the
+   project sets no z-index. */
+@layer block {
+	@scope (discovery-search-bar) {
+		.search-group {
+			display: contents;
+		}
+
+		.search-bar {
+			anchor-name: --discovery-search-bar;
+		}
+
+		.genre-chips {
+			scrollbar-width: none;
+
+			position: fixed;
+			inset-block: anchor(--discovery-search-bar bottom) auto;
+			inset-inline: calc(anchor(--discovery-search-bar start) - var(--space-s))
+				calc(anchor(--discovery-search-bar end) - var(--space-s));
+
+			overflow: hidden;
+			overflow-inline: auto;
+			display: flex;
+			gap: var(--space-2xs);
+
+			inline-size: auto;
+
+			/* 32 px chips and 12 px above and below: 56 px, the height of the
+			   onboarding progress row it covers while open. The chips' 48 px
+			   targets (src/styles/chip.css) fit inside it. */
+			padding-block: var(--space-xs);
+			padding-inline: var(--space-s);
+			border: none;
+
+			background: var(--md-sys-color-surface-container);
+
+			/* Enter and exit: the row fades in and out (M3 motion > transitions
+			   > enter and exit; an opacity change takes the effects spring). A
+			   popover leaves the top layer and `display` flips only after the
+			   exit, so both are transitioned discretely. */
+			transition:
+				opacity var(--md-sys-motion-spring-effects-duration)
+				var(--md-sys-motion-spring-effects),
+				display var(--md-sys-motion-spring-effects-duration) allow-discrete,
+				overlay var(--md-sys-motion-spring-effects-duration) allow-discrete;
+
+			/* The row's own `display` outranks the browser's hiding of a
+			   closed popover, so it is restated here. */
+			&:not(:popover-open) {
+				display: none;
+				opacity: 0;
+			}
+
+			@starting-style {
+				&:popover-open {
+					opacity: 0;
+				}
+			}
+		}
+
+		.genre-chips > .chip {
+			flex-shrink: 0;
+		}
+	}
+}

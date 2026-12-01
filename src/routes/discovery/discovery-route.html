@@ -7,7 +7,6 @@
   <import from="../../components/discovery-swap-tile/discovery-swap-tile"></import>
   <import from="./discovery-starfield"></import>
   <import from="./discovery-search-bar"></import>
-  <import from="./discovery-genre-bar"></import>
   <import from="./discovery-search-results"></import>
   <import from="./namesake-sheet"></import>
 
@@ -27,14 +26,15 @@
     <!-- Decorative stars behind the rows -->
     <discovery-starfield aria-hidden="true"></discovery-starfield>
 
-    <discovery-search-bar search.bind="search" search-clear.trigger="clearSearch()"></discovery-search-bar>
-
-    <!-- Genre row (hidden during search) -->
-    <discovery-genre-bar
+    <!-- The search bar, with Reset or Clear in its trailing slot; the genre
+         chips open over the rows below while focus is on it. -->
+    <discovery-search-bar
+      search.bind="search"
       genre.bind="genre"
+      search-clear.trigger="clearSearch()"
       bubbles-reset.trigger="onReset()"
       genre-select.trigger="onGenreSelected($event.detail)"
-    ></discovery-genre-bar>
+    ></discovery-search-bar>
 
     <!-- Onboarding progress row: outside the bubble field so it never covers a
          bubble or the orb (hidden during search and after onboarding) -->
@@ -66,7 +66,7 @@
       follow.trigger="$event.detail.waitUntil(onFollowFromSearch($event.detail.artist))"
     ></discovery-search-results>
 
-    <!-- Concerts view: in place of the search bar, the genre chips and the
+    <!-- Concerts view: in place of the search bar and the
          bubbles, which keep their size underneath (the field is not rebuilt). -->
     <discovery-concerts
       component.ref="discoveryConcerts"

@@ -1,0 +1,30 @@
+/* The search bar's trailing slot: Clear while there is a query, Reset
+   otherwise, one at a time (Material 3 search bar, which swaps its trailing
+   icons by state). Both are the app's small icon button (40 px container,
+   24 px icon, 48 px target; shared/styles/icon-button.css). */
+@layer block {
+	@scope (discovery-search-bar) {
+		.clear-button,
+		.reset-button {
+			/* stylelint-disable-next-line no-unknown-custom-properties -- the bar sets its tints on its host (discovery-search-bar.css) */
+			--icon-button-color: var(--_white-70);
+		}
+
+		/* Material 3 small badge (md.comp.badge.size 6dp, corner full,
+		   md.comp.badge.color = error): anchored inside the icon's box, its
+		   bottom leading corner 6x6dp from the icon's top trailing corner, so
+		   it sits in that corner. The 24 px icon is centred in the 40 px
+		   button, 8 px from each edge. */
+		.reset-badge {
+			position: absolute;
+			inset-block-start: var(--space-2xs);
+			inset-inline-end: var(--space-2xs);
+
+			inline-size: 6px;
+			block-size: 6px;
+			border-radius: var(--md-sys-shape-corner-full);
+
+			background: var(--md-sys-color-error);
+		}
+	}
+}

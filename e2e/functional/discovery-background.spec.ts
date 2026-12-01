@@ -116,7 +116,7 @@ test(`@spec ${DISCOVERY} "Background visual depth"`, async ({ page }) => {
 	expect(Math.max(...alphas)).toBeLessThanOrEqual(0.5)
 	// It never takes a tap and is drawn under the rows of the Artists view.
 	expect(seen.pointerEvents).toBe('none')
-	await expectUnderRows(page, ['.search-bar', '.genre-bar', '.bubble-area'])
+	await expectUnderRows(page, ['.search-bar', '.bubble-area'])
 })
 
 test(`@spec ${DISCOVERY} "Background visual depth" (onboarding and search)`, async ({
@@ -130,7 +130,7 @@ test(`@spec ${DISCOVERY} "Background visual depth" (onboarding and search)`, asy
 	await expect(page.locator('onboarding-progress')).toBeVisible({
 		timeout: 30_000,
 	})
-	await expectUnderRows(page, ['.search-bar', '.genre-bar', '.progress-row'])
+	await expectUnderRows(page, ['.search-bar', '.progress-row'])
 
 	await page.locator('.search-input').fill('a')
 	await expect(page.locator('.search-results')).toBeVisible()
