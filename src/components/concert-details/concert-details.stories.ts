@@ -19,6 +19,10 @@ const meta = {
 		},
 		venueName: { control: 'text', description: "The venue's name." },
 		prefecture: { control: 'text', description: "The venue's prefecture." },
+		calendarUrl: {
+			control: 'text',
+			description: "The add-to-calendar link; '' shows none.",
+		},
 	},
 	args: {
 		dateKey: '2026-11-20',
@@ -29,6 +33,7 @@ const meta = {
 		venueName: 'Zepp DiverCity',
 		prefecture: '東京都',
 		mapsUrl: 'https://maps.google.com/?q=Zepp',
+		calendarUrl: '',
 	},
 } satisfies Meta<typeof ConcertDetails>
 
@@ -47,6 +52,7 @@ const render: Story['render'] = (args) =>
 				venue-name.bind="venueName"
 				prefecture.bind="prefecture"
 				maps-url.bind="mapsUrl"
+				calendar-url.bind="calendarUrl"
 			></concert-details>
 		</div>`,
 		props: args,
@@ -63,6 +69,34 @@ export const Full = {
 		)
 		await expect(canvas.getByTestId('event-times')).toHaveTextContent('19:00')
 		await expect(canvas.getByTestId('event-prefecture')).toBeVisible()
+		await expect(canvas.queryByTestId('add-to-calendar')).toBeNull()
+	},
+} satisfies Story
+
+/**
+ * With a calendar link, as the concert sheet and the tickets screen show
+ * it: the link sits under the times, and opening it tells the surface.
+ */
+export const WithCalendarLink = {
+	render,
+	args: { calendarUrl: 'https://calendar.google.com/calendar/render' },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement)
+		const link = canvas.getByTestId('add-to-calendar')
+		await expect(link).toHaveAttribute(
+			'href',
+			'https://calendar.google.com/calendar/render',
+		)
+		await expect(
+			canvas.getByTestId('event-times').compareDocumentPosition(link) &
+				Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy()
+		let opened = 0
+		canvasElement.addEventListener('calendar-opened', () => opened++)
+		// Keep the story on the page: the link opens a new tab.
+		link.addEventListener('click', (e) => e.preventDefault(), { once: true })
+		link.click()
+		await expect(opened).toBe(1)
 	},
 } satisfies Story
 

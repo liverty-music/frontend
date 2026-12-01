@@ -77,10 +77,3 @@ export function eventZoneText(
 		displayLanguage(lang),
 	).zone
 }
-
-/** Open-time string or an em-dash fallback when none is recorded. */
-export function eventOpenTimeOrFallback(
-	event: Concert | null | undefined,
-): string {
-	return event?.openTime ?? '—'
-}

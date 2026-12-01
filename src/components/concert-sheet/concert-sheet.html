@@ -6,6 +6,7 @@
   <import from="./journey-status-row"></import>
   <import from="./concert-follow-cta"></import>
   <import from="../confirm-dialog/confirm-dialog"></import>
+  <import from="../concert-details/concert-details"></import>
 
   <bottom-sheet
     open.bind="isOpen"
@@ -24,14 +25,14 @@
         hero-failed.trigger="onHeroFailed()"
       ></div>
 
-      <!-- Artist name header. In the Concerts view a signed-in fan's follow
-           action sits on the right of the name, seen without scrolling; a long
-           name wraps while the button keeps its size. -->
-      <header class="[ sheet-artist-header ] [ flow ]">
+      <!-- The event title is the heading; the artist is under it. In the
+           Concerts view a signed-in fan's follow action sits on the right of
+           the artist's name, seen without scrolling; a long name wraps while
+           the button keeps its size. -->
+      <header class="[ sheet-header ] [ flow ]">
+        <h2 class="[ sheet-event-title ] [ md-typescale-headline-small ]">${event.title}</h2>
         <div class="sheet-artist-row">
-          <h2 class="[ sheet-artist-name ] [ md-typescale-headline-small ]">
-            ${event.artistName}
-          </h2>
+          <p class="[ sheet-artist-name ] [ md-typescale-title-medium ]">${event.artistName}</p>
           <div
             as-element="concert-follow-cta"
             if.bind="showFollowAction"
@@ -42,52 +43,23 @@
             follow.trigger="follow()"
           ></div>
         </div>
-        <p class="[ sheet-event-title ] [ md-typescale-body-medium ]">${event.title}</p>
       </header>
 
-      <!-- Event details -->
-      <section class="[ sheet-details ] [ stack ]">
-        <!-- Date & Time, with the add-to-calendar link -->
-        <div class="detail-row">
-          <span class="detail-icon"><svg-icon name="calendar" size="lg"></svg-icon></span>
-          <div>
-            <time datetime.bind="event.date.toISOString()" class="[ detail-primary ] [ md-typescale-title-medium ]">${event.date | date:'long'}</time>
-            <p
-              class="[ detail-secondary ] [ md-typescale-body-medium ]"
-              t="concertSheet.openStart"
-              t-params.bind="{ open: openTimeOrFallback, start: event.startTime }"
-            ></p>
-            <p if.bind="zoneText" class="[ detail-secondary ] [ md-typescale-body-medium ]" data-testid="event-zone">${zoneText}</p>
-            <a
-              href.bind="calendarUrl"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="[ text-link ] [ md-typescale-body-medium ]"
-              data-variant="standalone"
-              data-testid="add-to-calendar"
-              click.trigger="onCalendarOpened()"
-              t="concertSheet.addToCalendar"
-            ></a>
-          </div>
-        </div>
-
-        <!-- Venue -->
-        <div class="detail-row">
-          <span class="detail-icon"><svg-icon name="map-pin" size="lg"></svg-icon></span>
-          <div>
-            <p class="[ detail-primary ] [ md-typescale-title-medium ]">${event.venueName}</p>
-            <p if.bind="event.locationLabel" class="[ detail-secondary ] [ md-typescale-body-medium ]">${event.locationLabel}</p>
-            <a
-              href.bind="googleMapsUrl"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="[ text-link ] [ md-typescale-body-medium ]"
-              data-variant="standalone"
-              t="concertSheet.openInGoogleMaps"
-            ></a>
-          </div>
-        </div>
-      </section>
+      <!-- Date and times with the add-to-calendar link, then the venue with
+           its map link: the shared concert details. -->
+      <concert-details
+        class="sheet-details"
+        date-key.bind="event.date.toISOString()"
+        date-label.bind="event.date | date:'long'"
+        open-time-label.bind="event.openTime ?? ''"
+        start-time-label.bind="event.startTime"
+        zone-label.bind="zoneText"
+        venue-name.bind="event.venueName"
+        prefecture.bind="event.locationLabel"
+        maps-url.bind="googleMapsUrl"
+        calendar-url.bind="calendarUrl"
+        calendar-opened.trigger="onCalendarOpened()"
+      ></concert-details>
 
       <!-- Out-of-range notice: the fan's hype level does not match the concert -->
       <section

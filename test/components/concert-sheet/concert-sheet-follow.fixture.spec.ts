@@ -140,8 +140,17 @@ async function render(ev: Concert, isConcertsView: boolean, o: Options = {}) {
 
 describe('ConcertSheet follow CTA (fixture)', () => {
 	// @spec components/infrastructure/fan/web/global/bottom-sheet "Follow button visible for unfollowed artist in Concerts view context"
-	it('shows the follow button beside the artist name, above the date and venue', async () => {
+	// @spec components/infrastructure/fan/web/global/concert-sheet "Order of the sheet"
+	it('shows the follow button beside the artist name, under the event title and above the date and venue', async () => {
 		const { fixture, button, header } = await render(event(), true)
+
+		// The event title is the heading and comes before the artist's row.
+		const title = fixture.appHost.querySelector('h2.sheet-event-title')
+		expect(title).not.toBeNull()
+		expect(
+			title?.compareDocumentPosition(header() as Node) &
+				Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy()
 
 		expect(button()?.textContent).toBe('discoveryConcerts.follow.action')
 		// In the header row with the name, before the details.

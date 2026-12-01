@@ -10,6 +10,17 @@
         <span if.bind="startTimeLabel"><span t="concert.start"></span> ${startTimeLabel}</span>
         <span if.bind="zoneLabel" data-testid="event-zone">${zoneLabel}</span>
       </p>
+      <a
+        if.bind="calendarUrl"
+        href.bind="calendarUrl"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="text-link"
+        data-variant="standalone"
+        data-testid="add-to-calendar"
+        click.trigger="onCalendarOpened()"
+        t="concertSheet.addToCalendar"
+      ></a>
     </div>
   </div>
 
