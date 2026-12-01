@@ -1,5 +1,8 @@
 import { expect, test } from '../support/test'
 
+/** How long the sheet is watched for a close after it has settled. */
+const ABSENCE_WINDOW_MS = 1500
+
 /**
  * WebKit regression guard for the "flash then close" bottom-sheet defect.
  *
@@ -65,7 +68,14 @@ test('page-help sheet opens and stays open (not auto-dismissed)', async ({
 		window.addEventListener(
 			'toggle',
 			(e) => {
-				if ((e as ToggleEvent).newState === 'closed') w.__sheet.closes++
+				// Only the page-help sheet: the FAB's own panel closes when the help
+				// action runs, and that is not a defect.
+				const target = e.target as Element
+				if (
+					(e as ToggleEvent).newState === 'closed' &&
+					target.closest('page-help')
+				)
+					w.__sheet.closes++
 			},
 			true,
 		)
@@ -105,6 +115,14 @@ test('page-help sheet opens and stays open (not auto-dismissed)', async ({
 			),
 		)
 		.toBe(false)
+
+	// The late close of the buggy build comes from the observer's next rendering
+	// step, which nothing orders after the settle signal: keep watching for a
+	// bounded window (a wait that proves something does not happen).
+	await page.evaluate(
+		(ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+		ABSENCE_WINDOW_MS,
+	)
 
 	// It never closed, and it is open now.
 	expect(
