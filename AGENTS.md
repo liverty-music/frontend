@@ -60,6 +60,21 @@ BSR gen completes, as CI will fail on the missing types.
   `Timestamp.fromDate()` are gone).
 - Enums remain TypeScript `enum`s, unchanged from v1.
 
+## Supported browsers
+
+The app supports the latest release of Chrome, Safari and Firefox, on the latest OS (the specs
+"Supported browsers" of `fan/web/route/tickets` and `organizer/web/route/scanner` say the same).
+CI's WebKit is Playwright's newest, so no older version is ever tested; code does not branch on a
+browser version below the latest, and an `'onscrollend' in window` or `typeof IntersectionObserver`
+guard is dead weight.
+
+Engine differences are not version differences and stay, each with its reason where it is written:
+the `@supports (timeline-trigger ...)` and `(animation-timeline: ...)` fallbacks (and the
+`initial-snap` keyframe stand-in for `scroll-initial-target`), the `requestIdleCallback`
+`setTimeout` fallback (Safari has no `requestIdleCallback`), and `-webkit-` spellings that are
+still the recommended form. The build `target` and the TypeScript `lib` follow the supported
+browsers (ES2024).
+
 ## Aurelia 2 Conventions
 
 General Aurelia 2 guidance comes from the `aurelia` skill (web-frontend plugin) and the docs
@@ -190,6 +205,18 @@ it runs, such as `reduced-motion`.
   Most stories run at the Vitest default width, so a component's layout on a phone is checked only by
   a story that sets a narrow viewport (`globals: { viewport: { value: 'mobile1' } }`, 320 px); give
   a component that holds text one (cf. `celebration-overlay.stories.ts`).
+- **Wait on what the browser reports, never on a guess.** A story or spec that waits for
+  something to finish uses the signal for it, bounded only by a failure deadline that says what
+  was awaited: a scroll, `scrollEnded(scroll, action)` or `watchScrollRest(scroll)`
+  (`.storybook/scroll-ended.ts`; `scrollend` is not sent for a scroll that moves nothing, so the
+  helper rejects instead of hanging); a transition or animation, `transitionsEnded(el)`
+  (`.storybook/transitions-ended.ts`, awaits each `Animation.finished`; it returns at once while
+  the element has no animation yet, so wait for the state that starts it first, such as
+  `hidden`); a state the component changes later, `waitFor(..., { timeout })` in a story (the
+  default bound is 1 s, so state one) and a web-first assertion (`expect(locator)...`) in
+  Playwright. A story does not count frames or `pause(n)` to wait for something to finish;
+  `nextPaint()` (`.storybook/motion.ts`) is for reading what has been painted. A wait that
+  proves something does *not* happen stays a bounded absence check.
 - Shared config (i18n, global `svg-icon`/`bottom-sheet` registration, a11y param) lives in
   `definePreview(...)` in `.storybook/preview.ts`. `@storybook/addon-vitest` applies that file, with the
   framework's and the addons' previews, to every story it runs. `.storybook/vitest.setup.ts` must not apply

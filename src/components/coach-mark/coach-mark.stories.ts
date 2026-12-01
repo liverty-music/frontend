@@ -5,8 +5,8 @@ import {
 } from '@aurelia/storybook'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import {
-	nextPaint,
 	finishMotion,
+	nextPaint,
 	pausableAnimations,
 } from '../../../.storybook/motion'
 import { transitionsEnded } from '../../../.storybook/transitions-ended'
@@ -188,6 +188,24 @@ export const CutoutPadding = {
 	},
 } satisfies Story
 
+/**
+ * Waits until the overlay has gone: hidden first (the binding that hides it
+ * runs a task after the tap, and until then it has no animations to wait for),
+ * then its fade has ended on the animation's own `finished`, then it is no
+ * longer rendered. A timer-bound wait cannot survive a main-thread stall; this
+ * does, and its bounds only end a wait that cannot succeed.
+ */
+async function overlayGone(canvasElement: HTMLElement): Promise<void> {
+	const overlay = canvasElement.querySelector<HTMLElement>(
+		'.coach-mark-overlay',
+	)
+	if (overlay) {
+		await waitFor(() => expect(overlay.hidden).toBe(true), { timeout: 10_000 })
+		await transitionsEnded(overlay)
+	}
+	await expect(overlayIsGone(canvasElement)).toBe(true)
+}
+
 // A highlighted link: the tap lands on the coach mark's interceptor, which
 // performs the link's own navigation and closes the coach mark.
 export const LinkTarget = {
@@ -223,17 +241,7 @@ export const LinkTarget = {
 		await expect(clicks.filter((c) => c.target === link)).toEqual([
 			{ target: link, navigates: true },
 		])
-		// The overlay fades out, then `display` takes it away. Wait for its own
-		// transitions to finish, not for a clock: a slow runner stretches the
-		// fade, and a fixed wait would end before it. `getAnimations()` is read
-		// after `hidden` is set, which is what starts the fade.
-		const overlay = canvasElement.querySelector<HTMLElement>(
-			'.coach-mark-overlay',
-		)
-		if (!overlay) throw new Error('coach-mark overlay not rendered')
-		await waitFor(() => expect(overlay.hidden).toBe(true))
-		await Promise.all(overlay.getAnimations().map((a) => a.finished))
-		await expect(overlayIsGone(canvasElement)).toBe(true)
+		await overlayGone(canvasElement)
 	},
 } satisfies Story
 
@@ -258,12 +266,14 @@ export const OutsideTap = {
 		const overlay = canvasElement.querySelector<HTMLElement>(
 			'.coach-mark-overlay',
 		)
-		await waitFor(() => expect(overlay?.hidden).toBe(true))
+		await waitFor(() => expect(overlay?.hidden).toBe(true), {
+			timeout: 10_000,
+		})
 		await expect(overlay?.inert).toBe(true)
 		await expect(
 			getComputedStyle(overlay as HTMLElement).transitionProperty,
 		).toContain('opacity')
-		await waitFor(() => expect(overlayIsGone(canvasElement)).toBe(true))
+		await overlayGone(canvasElement)
 		// The coach mark never touched page scrolling.
 		await expect(getComputedStyle(document.documentElement).overflow).toBe(
 			rootOverflow,
@@ -302,14 +312,17 @@ export const TapOutsideFades = {
 			)
 		await nextPaint()
 		// Paused as soon as it is found, so it cannot run out under the checks.
-		const fade = await waitFor(() => {
-			const found = fadeOf()
-			expect(found).toHaveLength(1)
-			// The `display` transition too: running out, it would take the
-			// overlay out of rendering.
-			for (const a of pausableAnimations(overlay)) a.pause()
-			return found
-		})
+		const fade = await waitFor(
+			() => {
+				const found = fadeOf()
+				expect(found).toHaveLength(1)
+				// The `display` transition too: running out, it would take the
+				// overlay out of rendering.
+				for (const a of pausableAnimations(overlay)) a.pause()
+				return found
+			},
+			{ timeout: 10_000 },
+		)
 		await expect(overlay.hidden).toBe(true)
 		await expect(overlay.inert).toBe(true)
 		await expect(Number(fade[0].effect?.getComputedTiming().duration)).toBe(200)
@@ -322,7 +335,7 @@ export const TapOutsideFades = {
 		// Fading out, towards nothing.
 		await expect(getComputedStyle(overlay).opacity).not.toBe('1')
 		finishMotion(pausableAnimations(overlay))
-		await waitFor(() => expect(overlayIsGone(canvasElement)).toBe(true))
+		await overlayGone(canvasElement)
 	},
 } satisfies Story
 

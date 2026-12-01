@@ -6,6 +6,8 @@ import {
 import { CustomElement } from 'aurelia'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { resolveColor } from '../../../.storybook/contrast'
+import { watchScrollRest } from '../../../.storybook/scroll-ended'
+import { transitionsEnded } from '../../../.storybook/transitions-ended'
 import { ArtistFilterBar } from './artist-filter-bar'
 
 const meta = {
@@ -46,8 +48,6 @@ const render =
 			register: [ArtistFilterBar],
 		})
 
-const pause = (ms: number) => new Promise((r) => setTimeout(r, ms))
-
 const barOf = (root: HTMLElement) =>
 	CustomElement.for<ArtistFilterBar>(
 		root.querySelector('artist-filter-bar') as HTMLElement,
@@ -55,21 +55,30 @@ const barOf = (root: HTMLElement) =>
 
 /** Opens the sheet as the launcher's filter action does, and waits for it. */
 async function openFilter(root: HTMLElement): Promise<HTMLDialogElement> {
+	const area = root.querySelector('.scroll-area') as HTMLElement
+	// Watched before the sheet opens, so the `scrollend` that ends its slide-in
+	// is not missed.
+	const rest = watchScrollRest(area)
 	barOf(root).openSheet()
 	const dialog = root.querySelector('dialog') as HTMLDialogElement
-	await waitFor(() => expect(dialog.matches(':popover-open')).toBe(true))
+	await waitFor(() => expect(dialog.matches(':popover-open')).toBe(true), {
+		timeout: 10_000,
+	})
 	const body = root.querySelector('.sheet-body') as HTMLElement
 	// The sheet slides in over 400 ms, which a loaded runner can stretch past
-	// the default one-second wait.
+	// the default one-second wait: it is in place when its body rests on the
+	// bottom of the window and the scroll that put it there has ended.
 	await waitFor(
-		() =>
+		() => {
 			expect(
 				Math.abs(body.getBoundingClientRect().bottom - innerHeight),
-			).toBeLessThan(1),
-		{ timeout: 5000 },
+			).toBeLessThan(1)
+			expect(rest.atRest).toBe(true)
+		},
+		{ timeout: 10_000 },
 	)
-	// The scroll that put the sheet there has ended.
-	await pause(300)
+	rest.stop()
+	await transitionsEnded(dialog)
 	return dialog
 }
 
@@ -80,7 +89,7 @@ async function dismiss(root: HTMLElement): Promise<void> {
 		hidden = true
 	})
 	await userEvent.click(root.querySelector('.dismiss-zone') as HTMLElement)
-	await waitFor(() => expect(hidden).toBe(true), { timeout: 3000 })
+	await waitFor(() => expect(hidden).toBe(true), { timeout: 10_000 })
 }
 
 const chipOf = (root: HTMLElement, name: string) =>

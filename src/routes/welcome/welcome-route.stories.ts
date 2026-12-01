@@ -6,6 +6,7 @@ import {
 } from '@aurelia/storybook'
 import { CustomElement, Registration } from 'aurelia'
 import { expect, userEvent, waitFor } from 'storybook/test'
+import { scrollEnded } from '../../../.storybook/scroll-ended'
 import { IHistory } from '../../adapter/browser/history'
 import { ILocalStorage } from '../../adapter/storage/local-storage'
 import { ConcertSheet } from '../../components/concert-sheet/concert-sheet'
@@ -116,19 +117,23 @@ export const RevealingThePreview = {
 
 			// @spec components/infrastructure/fan/web/route/welcome "Tapping the scroll affordance reveals the preview"
 			// @spec components/infrastructure/fan/web/route/welcome "Reduced motion preference disables smooth scroll"
-			await userEvent.click(button)
-			if (reduce) {
-				// At rest at the demo within a frame.
-				await new Promise(requestAnimationFrame)
-				await expect(Math.abs(gap())).toBeLessThanOrEqual(1)
-			} else {
-				// Still on its way a frame after the tap, then at the demo.
-				await new Promise(requestAnimationFrame)
-				await expect(gap()).toBeGreaterThan(1)
-				await waitFor(() => expect(Math.abs(gap())).toBeLessThanOrEqual(1), {
-					timeout: 3000,
-				})
+			// The `scroll` events are counted: a smooth scroll is many of them, an
+			// instant jump one. `scrollend` is awaited from before the tap, so it
+			// is not missed.
+			let scrolls = 0
+			const count = () => {
+				scrolls++
 			}
+			route.addEventListener('scroll', count)
+			await scrollEnded(route, () => {
+				void userEvent.click(button)
+			})
+			route.removeEventListener('scroll', count)
+			await expect(Math.abs(gap())).toBeLessThanOrEqual(1)
+			// Smooth by default, so it took more than one step; an instant jump
+			// under reduced motion is a single one.
+			if (reduce) await expect(scrolls).toBe(1)
+			else await expect(scrolls).toBeGreaterThan(1)
 		} finally {
 			history.replaceState(null, '', originalUrl)
 		}

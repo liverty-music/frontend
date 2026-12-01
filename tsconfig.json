@@ -7,11 +7,11 @@
     // from it; ES2022 or later would switch class fields (Aurelia's @bindable /
     // @observable) to define semantics. Keep it.
     "target": "ES2017",
-    // The built-ins the code may use. Vite 7's default build target
-    // (baseline-widely-available: Chrome/Edge 107, Firefox 104, Safari 16)
-    // ships every ES2022 built-in (Array.prototype.at, Object.hasOwn), and
-    // Vite adds no polyfills, so the library matches the browsers served.
-    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    // The built-ins the code may use. The app supports the latest release of
+    // Chrome, Safari and Firefox (AGENTS.md, "Supported browsers"), which all
+    // ship the ES2024 built-ins (Array.prototype.toSorted), and Vite adds no
+    // polyfills, so the library matches the browsers served.
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
     "esModuleInterop": true,
     "resolveJsonModule": true,
     "importHelpers": true,

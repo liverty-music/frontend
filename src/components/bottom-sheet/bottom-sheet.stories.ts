@@ -19,6 +19,7 @@ import {
 	pausableAnimations,
 	seekMotion,
 } from '../../../.storybook/motion'
+import { watchScrollRest } from '../../../.storybook/scroll-ended'
 import { transitionsEnded } from '../../../.storybook/transitions-ended'
 import { atWidth } from '../../../.storybook/viewport'
 import { BottomSheet } from './bottom-sheet'
@@ -371,6 +372,20 @@ function countEvents(root: HTMLElement, type: string): { n: number } {
 
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
+/**
+ * Runs `action` (a scroll) and waits until the sheet's scroll area is at rest
+ * again: a paint for the scroll to begin, then the `scrollend` that follows the
+ * last `scroll`. An action that moves nothing is at rest at once, so this does
+ * not hang on it as a bare `scrollend` wait would.
+ */
+async function restAfter(area: HTMLElement, action: () => void): Promise<void> {
+	const rest = watchScrollRest(area)
+	action()
+	await nextPaint()
+	await waitFor(() => expect(rest.atRest).toBe(true), { timeout: 10_000 })
+	rest.stop()
+}
+
 /** Maximum scrollTop of the sheet's scroll area: the body's height. */
 const maxScroll = (area: HTMLElement) => area.scrollHeight - area.clientHeight
 
@@ -382,9 +397,10 @@ function jumpTo(area: HTMLElement, top: number): void {
 
 /** Gives scroll snapping back and settles on the sheet body. */
 async function snapBack(area: HTMLElement): Promise<void> {
-	area.style.scrollSnapType = ''
-	area.scrollTo({ top: maxScroll(area), behavior: 'instant' })
-	await pause(50)
+	await restAfter(area, () => {
+		area.style.scrollSnapType = ''
+		area.scrollTo({ top: maxScroll(area), behavior: 'instant' })
+	})
 }
 
 /** The sheet as a user touching it would have it: the first gesture latched. */
@@ -431,11 +447,24 @@ async function finish(root: HTMLElement): Promise<void> {
  * `scrollend`.
  */
 async function ready(root: HTMLElement): Promise<HTMLElement> {
+	// Watched from the start, so a scroll still going when this is called is
+	// seen to end.
+	const rest = watchScrollRest(scrollAreaOf(root))
 	const dialog = await openSheet(root)
 	// The sheet rises into place (a 400 ms keyframe on the scroll area); a
 	// busy runner can still be partway through it after a fixed pause.
 	await transitionsEnded(dialog)
-	await pause(300)
+	// Then the sheet stands at the bottom stop (the snap the end of the keyframe
+	// causes) and the scroll that put it there has sent its `scrollend`.
+	const area = scrollAreaOf(root)
+	await waitFor(
+		() => {
+			expect(Math.abs(area.scrollTop - maxScroll(area))).toBeLessThan(1)
+			expect(rest.atRest).toBe(true)
+		},
+		{ timeout: 10_000 },
+	)
+	rest.stop()
 	return dialog
 }
 
@@ -629,6 +658,8 @@ export const StableWhileContentChanges = {
 			await waitFor(() =>
 				expect(canvasElement.querySelector('#extra') !== null).toBe(shown),
 			)
+			// A bounded absence window: a re-snap the guard failed to prevent starts
+			// within it, and no signal marks the end of something that must not happen.
 			await pause(150)
 			await expect(flush()).toBeLessThan(1)
 			await expect(area.getBoundingClientRect().top).toBeCloseTo(0, 0)
@@ -793,8 +824,7 @@ export const NoRatioHeuristics = {
 
 		// @spec components/infrastructure/fan/web/global/bottom-sheet "Early close on pointerup at dismiss threshold"
 		// The old pointerup rule closed below a quarter of the scroll range.
-		jumpTo(area, maxScroll(area) * 0.2)
-		await pause(150)
+		await restAfter(area, () => jumpTo(area, maxScroll(area) * 0.2))
 		area.dispatchEvent(new Event('pointerup'))
 		await pause(400)
 		await expect(dialog.matches(':popover-open')).toBe(true)
@@ -819,19 +849,22 @@ export const IgnoresProgrammaticScroll = {
 		const closed = countEvents(canvasElement, 'sheet-closed')
 
 		// @spec components/infrastructure/fan/web/global/bottom-sheet "Dismiss detection ignores programmatic and initial-snap scroll"
-		// Past the initial-snap animation and a settle on the body, untouched.
-		await pause(600)
+		// Past the initial-snap animation and a settle on the body (`ready`),
+		// untouched.
 		await expect(dialog.matches(':popover-open')).toBe(true)
 		// A script moves the sheet to the dismiss zone: still no dismiss.
-		jumpTo(area, 0)
+		await restAfter(area, () => jumpTo(area, 0))
+		// Nothing may follow: a dismiss, if one were wrongly taken, comes within
+		// this bounded window.
 		await pause(500)
 		await expect(dialog.matches(':popover-open')).toBe(true)
 		await expect(closed.n).toBe(0)
 		// A person touches it: the body settles again, then leaves, and that closes.
 		touch(area)
-		area.style.scrollSnapType = ''
-		area.scrollTo({ top: maxScroll(area), behavior: 'instant' })
-		await pause(200)
+		await restAfter(area, () => {
+			area.style.scrollSnapType = ''
+			area.scrollTo({ top: maxScroll(area), behavior: 'instant' })
+		})
 		area.scrollTo({ top: 0, behavior: 'instant' })
 		await waitFor(() => expect(closed.n).toBe(1), { timeout: 3000 })
 		await expect(dialog.matches(':popover-open')).toBe(false)
@@ -888,12 +921,16 @@ export const NoBounceBack = {
 		const hides = watchHide(canvasElement)
 
 		// @spec components/infrastructure/fan/web/global/bottom-sheet "Bounce-back prevention after dismiss-zone snap"
+		const rest = watchScrollRest(area)
 		const dragged = await swipeVertically('.sheet-body', [
 			Math.round(maxScroll(area) * 0.4),
 			0,
 		])
 		if (!dragged) return
-		await pause(300)
+		// The snap back after the drag has ended before the checks.
+		await nextPaint()
+		await waitFor(() => expect(rest.atRest).toBe(true), { timeout: 10_000 })
+		rest.stop()
 		await expect(dialog.matches(':popover-open')).toBe(true)
 		await expect(hides).toHaveLength(0)
 		await expect(closed.n).toBe(0)

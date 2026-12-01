@@ -94,6 +94,19 @@ if (hasDOM) {
 		} as unknown as typeof ResizeObserver
 	}
 
+	// jsdom does not implement `IntersectionObserver` either; the same inert
+	// stub (it never reports). A test that needs a report replaces it.
+	if (typeof globalThis.IntersectionObserver !== 'function') {
+		globalThis.IntersectionObserver = class {
+			observe(): void {}
+			unobserve(): void {}
+			disconnect(): void {}
+			takeRecords(): IntersectionObserverEntry[] {
+				return []
+			}
+		} as unknown as typeof IntersectionObserver
+	}
+
 	// jsdom has no View Transitions. The app calls `startViewTransition`
 	// without a feature check (it is Baseline), so give it one that runs the
 	// update at once and reports the transition as done. A test that needs

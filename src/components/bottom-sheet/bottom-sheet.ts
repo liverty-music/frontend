@@ -3,12 +3,12 @@ import { IBottomSheetTracker } from '../../services/bottom-sheet-tracker'
 
 /**
  * How long a dismiss scroll may stay silent (no `scroll` event) before the
- * close is finished without a `scrollend`. An engine that fires `scrollend`
- * gets the long period: there the timer is only a safety net, and a busy page
- * can go quiet for longer than the short one while the sheet is still moving.
+ * close is finished without a `scrollend`. The timer is only a safety net for a
+ * `scrollend` that never comes (a scroll that moves nothing, a sheet removed
+ * mid-scroll), so the period is long: a busy page can go quiet for longer than
+ * a short one while the sheet is still moving.
  */
-const SCROLL_QUIET_MS = 400
-const SCROLL_QUIET_WITH_SCROLLEND_MS = 1500
+const SCROLL_QUIET_MS = 1500
 
 /**
  * Bottom-sheet primitive built on the web.dev `navigation-drawer` pattern
@@ -228,8 +228,7 @@ export class BottomSheet {
 			return
 		}
 		// Smooth scroll: finalize when it settles. `scrollend` ends the wait. A
-		// quiet-period timer stands in where it never comes (an engine without
-		// it, a scroll that moves nothing because the sheet is already at the
+		// quiet-period timer stands in where it never comes (a scroll that moves nothing because the sheet is already at the
 		// top, or a sheet removed mid-scroll). Every `scroll` event restarts the
 		// timer, so a scroll that outlasts it on a busy page is not cut short:
 		// a fixed timer from the start closed the sheet while it was on screen.
@@ -246,12 +245,7 @@ export class BottomSheet {
 		}
 		const quiet = (): void => {
 			clearTimeout(this.scrollFallbackTimer)
-			this.scrollFallbackTimer = setTimeout(
-				finish,
-				'onscrollend' in window
-					? SCROLL_QUIET_WITH_SCROLLEND_MS
-					: SCROLL_QUIET_MS,
-			)
+			this.scrollFallbackTimer = setTimeout(finish, SCROLL_QUIET_MS)
 		}
 		this.scrollEndHandler = ended
 		this.scrollMovedHandler = quiet
@@ -331,7 +325,7 @@ export class BottomSheet {
 	}
 
 	private armObserver(): void {
-		if (typeof IntersectionObserver === 'undefined' || !this.sheetBody) return
+		if (!this.sheetBody) return
 		this.io?.disconnect()
 		this.io = new IntersectionObserver(this.onIntersect, {
 			threshold: [0, 0.1, 0.9, 1],

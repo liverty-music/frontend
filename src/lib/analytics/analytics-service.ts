@@ -461,7 +461,7 @@ export class AnalyticsService implements IAnalyticsService {
 	/**
 	 * Schedules the actual SDK import + init for the next idle slot. Using
 	 * `requestIdleCallback` keeps PostHog's dynamic import off the critical
-	 * path so it cannot regress INP / LCP. Safari < 16 lacks
+	 * path so it cannot regress INP / LCP. Safari has no
 	 * `requestIdleCallback`; fall back to `setTimeout(0)`.
 	 */
 	private scheduleInit(): void {

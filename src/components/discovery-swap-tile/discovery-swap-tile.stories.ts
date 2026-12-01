@@ -4,6 +4,7 @@ import {
 	type StoryObj,
 } from '@aurelia/storybook'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { transitionsEnded } from '../../../.storybook/transitions-ended'
 import { DiscoverySwapTile, type DiscoveryView } from './discovery-swap-tile'
 
 const meta = {
@@ -76,9 +77,9 @@ function slots(canvasElement: HTMLElement) {
 /** Lets the swap motion finish (instant under reduced motion). */
 async function settled(canvasElement: HTMLElement, large: DiscoveryView) {
 	await waitFor(() => expect(slots(canvasElement).large).toBe(large), {
-		timeout: 2000,
+		timeout: 10_000,
 	})
-	await new Promise((r) => setTimeout(r, 700))
+	await transitionsEnded(canvasElement)
 }
 
 /** On the artist bubbles: the bubbles large, the ticket on the badge. */

@@ -53,20 +53,31 @@ export const LicenseTextOpens = {
 		})
 		const closed = details.getBoundingClientRect().height
 
-		// Open it and sample its height every frame until it stops changing.
+		// Open it. The section's content (`::details-content`) transitions its
+		// `block-size`, and the browser exposes that transition neither in
+		// `getAnimations()` nor as an event (measured: the height changes over
+		// several frames while both stay empty). So the story waits for the state
+		// the transition ends in (the section as tall as its closed height plus
+		// its text), bounded, and a `ResizeObserver` records each height the
+		// section takes on the way.
 		const summary = details.querySelector('summary')
-		if (!summary) throw new Error('no summary')
-		await userEvent.click(summary)
-		const heights = await new Promise<number[]>((resolve) => {
-			const seen: number[] = []
-			const tick = () => {
-				seen.push(details.getBoundingClientRect().height)
-				if (seen.length < 40) requestAnimationFrame(tick)
-				else resolve(seen)
-			}
-			requestAnimationFrame(tick)
+		const text = details.querySelector('.licenses-text-body')
+		if (!summary || !text) throw new Error('no summary or text')
+		const heights: number[] = []
+		const watch = new ResizeObserver(() => {
+			heights.push(details.getBoundingClientRect().height)
 		})
-		const open = heights[heights.length - 1]
+		watch.observe(details)
+		await userEvent.click(summary)
+		await waitFor(
+			() =>
+				expect(details.getBoundingClientRect().height).toBeGreaterThanOrEqual(
+					closed + text.getBoundingClientRect().height - 1,
+				),
+			{ timeout: 10_000 },
+		)
+		watch.disconnect()
+		const open = details.getBoundingClientRect().height
 		await expect(open).toBeGreaterThan(closed + 50)
 		const between = heights.filter((h) => h > closed + 1 && h < open - 1)
 		await expect(between.length).toBeGreaterThan(2)

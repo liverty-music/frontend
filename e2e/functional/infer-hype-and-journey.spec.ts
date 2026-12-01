@@ -2,6 +2,7 @@ import { concertWire } from '../support/concert-wire'
 import { fakeId } from '../support/fake-id'
 import { callsOf, FAN_EMAIL, FAN_SUB, mockFanRpc } from '../support/fan-auth'
 import { expect, type Page, test } from '../support/test'
+import { nextPaint } from '../support/timetable'
 
 // The first page load compiles the app on the dev server; allow for it.
 test.describe.configure({ timeout: 90_000 })
@@ -85,12 +86,7 @@ async function expectNoSnackAfterReReads(
 	await expect
 		.poll(() => callsOf(calls, 'FollowService/List').length)
 		.toBeGreaterThanOrEqual(readsBefore + 2 * saves)
-	await page.evaluate(
-		() =>
-			new Promise<void>((resolve) =>
-				requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-			),
-	)
+	await nextPaint(page)
 }
 
 /** Mock the backend with the server's rules, starting from `server`. */

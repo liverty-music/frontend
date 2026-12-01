@@ -15,6 +15,9 @@ import type { Page, TestInfo } from '@playwright/test'
 
 export const layoutDir = process.env.LAYOUT_DIR
 
+/** Motion longer than this is a cue loop, not something a step started. */
+const LONGEST_STEP_MOTION_MS = 5000
+
 /** Blocks web fonts, so both recordings draw text in the same fallback. */
 export async function blockWebFonts(page: Page): Promise<void> {
 	await page.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.abort())
@@ -26,17 +29,22 @@ export async function recordLayout(
 	testInfo: TestInfo,
 	dir: string,
 ): Promise<void> {
-	// Let transitions and finite animations the last step started finish
-	// (looping ones never do, so the wait is capped).
-	await page.evaluate(async () => {
+	// Let transitions and finite animations the last step started finish. Left
+	// out: the endless ones (they never finish), scroll-driven ones (their
+	// timeline is not time) and cue loops that run longer than any step's
+	// motion (`banner-cue` runs about a minute), which would outlast the test.
+	// The rest end on their own, so the wait has no timer of its own.
+	await page.evaluate(async (stepMs) => {
 		const finite = document
 			.getAnimations()
-			.filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
-		await Promise.race([
-			Promise.allSettled(finite.map((a) => a.finished)),
-			new Promise((resolve) => setTimeout(resolve, 2000)),
-		])
-	})
+			.filter(
+				(a) =>
+					a.effect?.getComputedTiming().iterations !== Infinity &&
+					a.timeline instanceof DocumentTimeline &&
+					Number(a.effect?.getComputedTiming().endTime) <= stepMs,
+			)
+		await Promise.allSettled(finite.map((a) => a.finished))
+	}, LONGEST_STEP_MOTION_MS)
 	const boxes = await page.evaluate(() => {
 		const out: Record<string, number[]> = {}
 		const visit = (root: ParentNode, prefix: string) => {

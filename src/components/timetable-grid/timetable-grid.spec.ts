@@ -11,11 +11,7 @@ vi.mock('aurelia', async (importOriginal) => {
 })
 
 import type { Concert, DateGroup } from '../../entities/concert'
-import {
-	JUMP_SETTLE_MS,
-	JUMP_SETTLE_WITH_SCROLLEND_MS,
-	TimetableGrid,
-} from './timetable-grid'
+import { JUMP_SETTLE_MS, TimetableGrid } from './timetable-grid'
 
 const fakeElement = {
 	querySelector: vi.fn((): unknown => null),
@@ -42,9 +38,8 @@ function makeConcert(overrides: Partial<Concert>): Concert {
 	}
 }
 
-/** The quiet period the code under test uses in this environment. */
-const QUIET_MS =
-	'onscrollend' in window ? JUMP_SETTLE_WITH_SCROLLEND_MS : JUMP_SETTLE_MS
+/** The quiet period the code under test uses. */
+const QUIET_MS = JUMP_SETTLE_MS
 
 describe('TimetableGrid', () => {
 	let sut: TimetableGrid
@@ -225,12 +220,17 @@ describe('TimetableGrid', () => {
 		function mount(sut: TimetableGrid, top: { key: string }) {
 			const scrolls: string[] = []
 			scrollListeners = []
+			// A node reads where the top edge is when asked, as a real box does.
 			const node = (dateKey: string, i: number, at: number) => ({
 				dataset: { dateKey },
-				getBoundingClientRect: () => ({
-					top: (i - at) * 100,
-					bottom: (i - at) * 100 + 100,
-				}),
+				getBoundingClientRect: () => {
+					const keys = sut.visibleGroups.map((g) => g.dateKey)
+					const now = keys.includes(top.key) ? keys.indexOf(top.key) : at
+					return {
+						top: (i - now) * 100,
+						bottom: (i - now) * 100 + 100,
+					}
+				},
 				scrollIntoView: (o: ScrollIntoViewOptions) => {
 					scrolls.push(`into ${dateKey} ${o.behavior ?? 'css'}`)
 				},
@@ -512,6 +512,81 @@ describe('TimetableGrid', () => {
 			}
 		})
 
+		it('ignores a scroll end that comes before the jump has landed', () => {
+			vi.useFakeTimers()
+			try {
+				sut.topEdge = {} as HTMLElement
+				const { top } = openAt(
+					sut,
+					months(['2026-11', 30], ['2026-12', 31]),
+					'2026-11-14',
+				)
+				sut.jumpToMonth(1)
+				const after = built(sut)
+				vi.advanceTimersByTime(20)
+
+				// An earlier scroll's end, with the list still above the target:
+				// letting it end the jump would resume growth and cancel the scroll.
+				top.key = '2026-11-29'
+				sut.onScrollEnd()
+				// @ts-expect-error -- the edge observer's callback
+				sut.onEdgesSeen([{ isIntersecting: true, target: sut.topEdge }])
+				expect(built(sut)).toEqual(after)
+
+				// The scroll's own end, with the target at the top.
+				top.key = '2026-12-01'
+				sut.onScrollEnd()
+				// @ts-expect-error -- the edge observer's callback
+				sut.onEdgesSeen([{ isIntersecting: true, target: sut.topEdge }])
+				expect(built(sut).length).toBeGreaterThan(after.length)
+			} finally {
+				vi.useRealTimers()
+			}
+		})
+
+		it('ends an upward jump at the top of the list, though the target is not aligned', () => {
+			vi.useFakeTimers()
+			try {
+				const { top } = openAt(
+					sut,
+					months(['2026-11', 30], ['2026-12', 31]),
+					'2026-12-05',
+				)
+				sut.jumpToMonth(-1)
+				const jumping = () => (sut as unknown as { jumping: boolean }).jumping
+				vi.advanceTimersByTime(20)
+
+				// The fan flicks up past the target: the fake scroll container is at its
+				// top (`scrollTop` 0) with the target two dates below the top edge.
+				top.key = '2026-11-03'
+				expect(jumping()).toBe(true)
+				sut.onScrollEnd()
+				expect(jumping()).toBe(false)
+			} finally {
+				vi.useRealTimers()
+			}
+		})
+
+		it('keeps a downward jump going at the top of the list', () => {
+			vi.useFakeTimers()
+			try {
+				const { top } = openAt(
+					sut,
+					months(['2026-11', 30], ['2026-12', 31]),
+					'2026-11-14',
+				)
+				sut.jumpToMonth(1)
+				vi.advanceTimersByTime(20)
+
+				// A scroll that ends at the top is not the jump's: it runs down.
+				top.key = '2026-11-29'
+				sut.onScrollEnd()
+				expect((sut as unknown as { jumping: boolean }).jumping).toBe(true)
+			} finally {
+				vi.useRealTimers()
+			}
+		})
+
 		// @spec components/infrastructure/fan/web/route/timetable "No month in that direction"
 		it('offers no next month from the last month with loaded dates', () => {
 			const { top } = openAt(
@@ -636,7 +711,13 @@ describe('TimetableGrid', () => {
 			// group out; a component-side nudge was tried and measured to change
 			// nothing (18 of 40 live either way).
 			expect(fakeElement.querySelectorAll).not.toHaveBeenCalled()
-			expect(fakeElement.querySelector).not.toHaveBeenCalled()
+			// The one lookup allowed is the scroll container, the edge observer's
+			// root (jsdom now has an observer, as every supported browser does).
+			expect(
+				(fakeElement.querySelector.mock.calls as unknown[][]).filter(
+					([selector]) => selector !== '.concert-scroll',
+				),
+			).toEqual([])
 			expect(rafSpy).not.toHaveBeenCalled()
 		})
 	})

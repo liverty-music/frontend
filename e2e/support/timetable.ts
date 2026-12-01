@@ -85,30 +85,45 @@ export async function openTimetable(
 	})
 	await page.goto('/timetable')
 	await page.locator('[data-live-card]').first().waitFor({ timeout: 15_000 })
-	await frames(page)
+	await nextPaint(page)
 }
 
-export function frames(page: Page, n = 4): Promise<void> {
+/**
+ * Waits for what was just measured to have been painted: two frames, so the
+ * observers (intersection, resize) have reported after layout. For anything
+ * that has an event or a state to wait on, use that instead (`scrollend`,
+ * `expect.poll`, a web-first assertion); this is the one place frames are
+ * counted.
+ */
+export function nextPaint(page: Page): Promise<void> {
 	return page.evaluate(
-		(count) =>
-			new Promise<void>((r) => {
-				let i = 0
-				const tick = () => (++i >= count ? r() : requestAnimationFrame(tick))
-				requestAnimationFrame(tick)
-			}),
-		n,
+		() =>
+			new Promise<void>((resolve) =>
+				requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+			),
 	)
 }
 
-/** Scroll the timetable as a finger does: no smooth scrolling. */
+/**
+ * Scroll the timetable as a finger does (no smooth scrolling) and wait for the
+ * browser's `scrollend`. A scroll that moves nothing sends none, so it returns
+ * at once.
+ */
 export async function scrollBy(page: Page, top: number): Promise<void> {
-	await page.evaluate((y) => {
-		const s = document.querySelector(
-			'timetable-grid .concert-scroll',
-		) as HTMLElement
-		s.scrollBy({ top: y, behavior: 'instant' })
-	}, top)
-	await frames(page)
+	await page.evaluate(
+		(y) =>
+			new Promise<void>((resolve) => {
+				const s = document.querySelector(
+					'timetable-grid .concert-scroll',
+				) as HTMLElement
+				const before = s.scrollTop
+				s.addEventListener('scrollend', () => resolve(), { once: true })
+				s.scrollBy({ top: y, behavior: 'instant' })
+				if (s.scrollTop === before) resolve()
+			}),
+		top,
+	)
+	await nextPaint(page)
 }
 
 /** The date group at the top edge of the timetable. */
