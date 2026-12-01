@@ -1645,18 +1645,24 @@ export const DealInWhenRowsArrive = {
 		// The jump has landed once the list has come to rest on a later month.
 		// The jump scrolls twice (an instant step, then the smooth one) and each
 		// can send its own `scrollend`, so a rest right after the click may be the
-		// first step's. A paint later, the smooth scroll has begun if it is going
-		// to, and the second wait is for its end. Where the list lands is not what
-		// this story checks, only that it has stopped.
+		// first step's. The component holds `jumping` from the click until its
+		// own scroll has ended (or its quiet period has passed), which is false
+		// only once the jump is over; where the list lands is not what this story
+		// checks, only that the jump has finished and the list has stopped.
+		const host = canvasElement.querySelector<HTMLElement>('timetable-grid')
+		if (!host) throw new Error('timetable-grid not rendered')
+		const grid = CustomElement.for<TimetableGrid>(host)
+			.viewModel as unknown as { jumping: boolean }
 		const rest = watchScrollRest(scroll)
 		next.click()
-		const atRestOnLaterMonth = () => {
-			expect(prev.checkVisibility()).toBe(true)
-			expect(rest.atRest).toBe(true)
-		}
-		await waitFor(atRestOnLaterMonth, { timeout: 10_000 })
-		await nextPaint()
-		await waitFor(atRestOnLaterMonth, { timeout: 10_000 })
+		await waitFor(
+			() => {
+				expect(grid.jumping).toBe(false)
+				expect(prev.checkVisibility()).toBe(true)
+				expect(rest.atRest).toBe(true)
+			},
+			{ timeout: 10_000 },
+		)
 		rest.stop()
 		// Let every deal-in finish first, so that one running afterwards was
 		// started by what follows. Then upward, by more than the list is tall:

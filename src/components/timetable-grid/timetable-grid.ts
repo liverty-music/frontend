@@ -252,10 +252,11 @@ export class TimetableGrid {
 		const frame = requestAnimationFrame(() => {
 			this.jumpArmed = true
 		})
-		// A quiet-period timer stands in where `scrollend` never comes (a jump that moves nothing such as reduced motion, a list
-		// already in place or too short to scroll). Every `scroll` event restarts
-		// it, so a jump that outlasts it on a busy page is not cut short: a fixed
-		// timer from the start lifted the pause while the list was still moving.
+		// A quiet-period timer stands in where `scrollend` never comes (a jump that
+		// moves nothing such as reduced motion, a list already in place or too
+		// short to scroll). Every `scroll` event restarts it, so a jump that
+		// outlasts it on a busy page is not cut short: a fixed timer from the
+		// start lifted the pause while the list was still moving.
 		const quiet = () => {
 			clearTimeout(this.jumpTimer)
 			this.jumpTimer = setTimeout(() => this.endJump?.(), JUMP_SETTLE_MS)
