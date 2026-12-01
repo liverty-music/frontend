@@ -91,8 +91,10 @@
 	/* The content that replaces a skeleton fades in where the skeleton was
 	   (ui-primitives "Content that loads shows a skeleton and fades in"). One
 	   element takes `content-arrive`; a list or grid takes `content-arrive-rows`
-	   and its rows arrive one after another, a short step apart (capped, so a
-	   long list is not slow to finish), by their position among their siblings.
+	   and its rows arrive one after another, a short step apart, by their
+	   position among their siblings. The steps stop at the fourth row, so the
+	   whole fade ends within 400 ms however long the list (ui-primitives "A
+	   row-by-row fade ends within 400 ms": 3 x 50 ms + 250 ms).
 	   Nothing moves: only the opacity changes, so the skeleton's space is the
 	   content's space and the layout stays put. Where `sibling-index()` is
 	   unknown the rows arrive together. */
@@ -113,7 +115,7 @@
 		animation: content-arrive var(--md-sys-motion-duration-medium1)
 			var(--md-sys-motion-easing-standard-decelerate) both;
 		animation-delay: calc(
-			(min(sibling-index(), 8) - 1) *
+			(min(sibling-index(), 4) - 1) *
 			var(--md-sys-motion-duration-short1)
 		);
 	}
@@ -131,23 +133,22 @@
 		opacity: 1;
 	}
 
-	/* ── Selection spring-morph (M3) ──
-	   Selected controls (nav tabs, filter chips) morph rounder with a spatial
-	   spring plus a persistent selected state layer, driven by a real
-	   selection attribute (never hover). Applied via `data-selected-morph`;
-	   components layer their own selected color on top. */
+	/* ── Persistent selected state layer (M3) ──
+	   A selected control keeps a 12% selected state layer, driven by a real
+	   selection attribute (never hover), and the hover layer stacks on it
+	   (design-tokens "Selected state persists and stacks"). Applied via
+	   `data-selected-morph`; components layer their own selected colour on
+	   top. The attribute's name is historical: no selection control morphs
+	   its shape any more (bottom-nav-bar "Selection controls show their
+	   selected state"), so the layer changes nothing but its fill. */
 	[data-selected-morph] {
-		transition:
-			background-color var(--md-sys-motion-duration-medium1)
-			var(--md-sys-motion-spring-effects),
-			border-radius var(--md-sys-motion-duration-medium1)
-			var(--md-sys-motion-spring-spatial);
+		transition: background-color var(--md-sys-motion-duration-medium1)
+			var(--md-sys-motion-spring-effects);
 	}
 
 	[data-selected-morph][aria-selected="true"],
 	[data-selected-morph][aria-pressed="true"],
 	[data-selected-morph][data-selected] {
-		border-radius: var(--md-sys-shape-corner-large-increased);
 		background: color-mix(
 			in oklab,
 			currentcolor var(--md-state-selected),
