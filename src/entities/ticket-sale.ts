@@ -115,7 +115,7 @@ export function currentSale(
 		.filter((s) => s.saleStartTime.getTime() > t)
 		.sort((a, b) => a.saleStartTime.getTime() - b.saleStartTime.getTime())
 	if (upcoming.length > 0) return upcoming[0]
-	const ended = [...sales].sort(
+	const ended = sales.toSorted(
 		(a, b) => b.saleEndTime.getTime() - a.saleEndTime.getTime(),
 	)
 	return ended[0] ?? null

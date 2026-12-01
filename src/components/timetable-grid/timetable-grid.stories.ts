@@ -8,6 +8,8 @@ import { CustomElement, Registration } from 'aurelia'
 import { expect, waitFor } from 'storybook/test'
 import { composite, contrast, resolveColor } from '../../../.storybook/contrast'
 import { noGuide } from '../../../.storybook/guide'
+import { nextPaint } from '../../../.storybook/motion'
+import { scrollEnded, watchScrollRest } from '../../../.storybook/scroll-ended'
 import { transitionsEnded } from '../../../.storybook/transitions-ended'
 import { artistHue } from '../../adapter/view/artist-color'
 import { BeamVarsCustomAttribute } from '../../custom-attributes/beam-vars'
@@ -15,7 +17,7 @@ import type { Concert, DateGroup, LaneType } from '../../entities/concert'
 import { IActionMenuService } from '../../services/action-menu-service'
 import { ActionMenu } from '../action-menu/action-menu'
 import { ConcertCard } from './concert-card'
-import { TimetableGrid } from './timetable-grid'
+import { EDGE_REACH, TimetableGrid } from './timetable-grid'
 
 let seq = 0
 function ev(
@@ -885,7 +887,7 @@ export const TurningBeamsOn = {
 		const host = canvasElement.querySelector<HTMLElement>('timetable-grid')
 		if (!host) throw new Error('timetable-grid not rendered')
 		const vm = CustomElement.for<TimetableGrid>(host).viewModel
-		await frames()
+		await ready(canvasElement)
 		await expect(canvasElement.querySelectorAll('.laser-beam')).toHaveLength(0)
 
 		// Tag the built nodes so a rebuild would show up as untagged nodes.
@@ -1074,48 +1076,52 @@ function monthJumpStory(dateKey: string | null) {
 	})
 }
 
-async function frames(n = 3): Promise<void> {
-	for (let i = 0; i < n; i++) {
-		await new Promise((r) => requestAnimationFrame(() => r(null)))
-	}
+/**
+ * Waits until the timetable has built its first dates and painted them, so a
+ * story reads it after its first layout.
+ */
+async function ready(root: HTMLElement): Promise<void> {
+	await waitFor(() => expect(builtKeys(root).length).toBeGreaterThan(0), {
+		timeout: 10_000,
+	})
+	await nextPaint()
 }
 
 /**
- * Waits until the list has come to rest: its scroll position has not changed
- * for five frames in a row (a smooth scroll ends when it stops moving, however
- * long a loaded runner takes to get there).
+ * Waits for the window to grow toward an edge while that edge's marker is
+ * within the observer's reach and dates remain beyond it. The growth is
+ * reported after layout, later than `scrollend`, so the scroll ending does not
+ * say the list has grown; a growth that never comes ends at the bound, with
+ * the condition in the message.
  */
-async function scrollAtRest(scroll: HTMLElement, timeout = 10_000) {
-	const deadline = performance.now() + timeout
-	let last = Number.NaN
-	let still = 0
-	while (still < 5) {
-		if (performance.now() > deadline) throw new Error('the list kept moving')
-		await new Promise((r) => requestAnimationFrame(r))
-		still = scroll.scrollTop === last ? still + 1 : 0
-		last = scroll.scrollTop
+async function growsInReach(
+	scroll: HTMLElement,
+	groups: DateGroup[],
+	edge: 'top' | 'bottom',
+): Promise<void> {
+	const built = () => [
+		...scroll.querySelectorAll<HTMLElement>('.date-group[data-date-key]'),
+	]
+	const marker = () => {
+		const markers = scroll.querySelectorAll<HTMLElement>('.window-edge')
+		return edge === 'top' ? markers[0] : markers[markers.length - 1]
 	}
-}
-
-/**
- * Waits until the timetable has taken in the last scroll: its scroll position,
- * its height and the dates built have not changed for two frames in a row (the
- * window grows a frame or more after the edge comes into view, later on a busy
- * machine). A fixed number of frames either waits too little there or too long
- * on a quick one.
- */
-async function settled(scroll: HTMLElement, timeout = 8000) {
-	const deadline = performance.now() + timeout
-	const state = () =>
-		`${scroll.scrollTop}|${scroll.scrollHeight}|${scroll.querySelectorAll('.date-group[data-date-key]').length}`
-	let last = ''
-	let still = 0
-	while (still < 2) {
-		if (performance.now() > deadline) throw new Error('the list kept changing')
-		await new Promise((r) => requestAnimationFrame(r))
-		const now = state()
-		still = now === last ? still + 1 : 0
-		last = now
+	const nearEdge = () => {
+		const box = scroll.getBoundingClientRect()
+		const at = marker().getBoundingClientRect()
+		return edge === 'top'
+			? at.bottom > box.top - box.height * EDGE_REACH
+			: at.top < box.bottom + box.height * EDGE_REACH
+	}
+	const end = () => (edge === 'top' ? built()[0] : built()[built().length - 1])
+	const remain = () =>
+		end()?.dataset.dateKey !==
+		groups[edge === 'top' ? 0 : groups.length - 1].dateKey
+	while (nearEdge() && remain()) {
+		const was = end()?.dataset.dateKey
+		await waitFor(() => expect(end()?.dataset.dateKey).not.toBe(was), {
+			timeout: 10_000,
+		})
 	}
 }
 
@@ -1134,7 +1140,7 @@ export const MonthJumpBeforeScrolling = {
 	render: () => monthJumpStory(null),
 	play: async ({ canvasElement }) => {
 		// @spec components/infrastructure/fan/web/route/timetable "Not shown before the fan scrolls"
-		await frames()
+		await ready(canvasElement)
 		await expect(CSS.supports('container-type: scroll-state')).toBe(true)
 		await expect(shownJumps(canvasElement)).toEqual([])
 
@@ -1142,9 +1148,10 @@ export const MonthJumpBeforeScrolling = {
 		// the list starts in its first month.
 		const scroll = canvasElement.querySelector<HTMLElement>('.concert-scroll')
 		if (!scroll) throw new Error('concert-scroll not rendered')
-		scroll.scrollTo({ top: 40, behavior: 'instant' })
-		await frames()
-		await expect(shownJumps(canvasElement)).toEqual(['next'])
+		await scrollEnded(scroll, () =>
+			scroll.scrollTo({ top: 40, behavior: 'instant' }),
+		)
+		await waitFor(() => expect(shownJumps(canvasElement)).toEqual(['next']))
 
 		// The icon-only button shows its name as a tooltip on hover and focus.
 		const [next] = [
@@ -1159,8 +1166,10 @@ export const MonthJumpBeforeScrolling = {
 export const MonthJumpBoth = {
 	render: () => monthJumpStory('2026-12-07'),
 	play: async ({ canvasElement }) => {
-		await frames()
-		await expect(shownJumps(canvasElement)).toEqual(['prev', 'next'])
+		await ready(canvasElement)
+		await waitFor(() =>
+			expect(shownJumps(canvasElement)).toEqual(['prev', 'next']),
+		)
 
 		// Each button is named with its own target month.
 		const [prev, next] =
@@ -1192,8 +1201,8 @@ export const MonthJumpBoth = {
 export const MonthJumpPreviousOnly = {
 	render: () => monthJumpStory('2027-01-10'),
 	play: async ({ canvasElement }) => {
-		await frames()
-		await expect(shownJumps(canvasElement)).toEqual(['prev'])
+		await ready(canvasElement)
+		await waitFor(() => expect(shownJumps(canvasElement)).toEqual(['prev']))
 	},
 } satisfies Story
 
@@ -1201,8 +1210,8 @@ export const MonthJumpPreviousOnly = {
 export const MonthJumpNextOnly = {
 	render: () => monthJumpStory('2026-11-07'),
 	play: async ({ canvasElement }) => {
-		await frames()
-		await expect(shownJumps(canvasElement)).toEqual(['next'])
+		await ready(canvasElement)
+		await waitFor(() => expect(shownJumps(canvasElement)).toEqual(['next']))
 
 		// @spec components/infrastructure/fan/web/route/timetable "Named for assistive technology"
 		// A November date at the top: the next-month button, icon-only, is
@@ -1228,7 +1237,7 @@ export const MonthJumpMoves = {
 		if (import.meta.env.MODE === 'test') {
 			await expect(reduce).toBe(globals.reducedMotion)
 		}
-		await frames()
+		await ready(canvasElement)
 		const scroll = canvasElement.querySelector<HTMLElement>('.concert-scroll')
 		if (!scroll) throw new Error('concert-scroll not rendered')
 		const topKey = () => {
@@ -1238,10 +1247,17 @@ export const MonthJumpMoves = {
 			)?.dataset.dateKey
 		}
 		// The jump starts a smooth scroll: wait for the list to come to rest at
-		// the date it was sent to, not for a fixed time.
+		// the date it was sent to (`scrollend`, with the date at the top), not
+		// for a fixed time. Started before the click, so no event is missed.
+		const rest = watchScrollRest(scroll)
 		const settled = async (key: string) => {
-			await waitFor(() => expect(topKey()).toBe(key), { timeout: 10_000 })
-			await scrollAtRest(scroll)
+			await waitFor(
+				() => {
+					expect(topKey()).toBe(key)
+					expect(rest.atRest).toBe(true)
+				},
+				{ timeout: 10_000 },
+			)
 		}
 
 		const next = canvasElement.querySelector<HTMLElement>(
@@ -1255,7 +1271,7 @@ export const MonthJumpMoves = {
 		if (reduce) {
 			// @spec components/infrastructure/fan/web/route/timetable "Reduced motion"
 			// One frame later the target is already at the top: no scrolling there.
-			await frames(1)
+			await nextPaint()
 			await expect(topKey()).toBe('2026-12-01')
 			// The jump adds no history entry and leaves the address alone.
 			await expect(history.length).toBe(historyLength)
@@ -1280,6 +1296,7 @@ export const MonthJumpMoves = {
 		// capsule stays, with the next-month button the fan came back with.
 		await expect(scroll.scrollTop).toBe(0)
 		await expect(shownJumps(canvasElement)).toEqual(['next'])
+		rest.stop()
 	},
 } satisfies Story
 
@@ -1419,7 +1436,8 @@ export const DealIn = {
 			// Wait for the motion itself to end, not a fixed time: on a loaded
 			// runner the row is triggered, and its frames advance, late.
 			full.scrollIntoView({ block: 'start', behavior: 'instant' })
-			await frames()
+			// The row's motion starts a paint later; its own `finished` follows.
+			await nextPaint()
 			await Promise.all(
 				full
 					.getAnimations({ subtree: true })
@@ -1436,14 +1454,16 @@ export const DealIn = {
 			}
 		}
 
-		await frames()
+		await ready(canvasElement)
 		const first = rowsInView()
 		await check(first.full, first.empty)
 
 		// Grow the window by scrolling, then check rows added on the way.
 		for (let i = 1; i <= 6; i++) {
-			scroll.scrollTo({ top: i * scroll.clientHeight, behavior: 'instant' })
-			await frames()
+			await scrollEnded(scroll, () =>
+				scroll.scrollTo({ top: i * scroll.clientHeight, behavior: 'instant' }),
+			)
+			await growsInReach(scroll, DEAL_GROUPS, 'bottom')
 		}
 		await expect(
 			scroll.querySelectorAll('.date-group[data-date-key]').length,
@@ -1465,12 +1485,12 @@ export const DealInWhenRowsArrive = {
 	play: async ({ canvasElement }) => {
 		const scroll = canvasElement.querySelector<HTMLElement>('.concert-scroll')
 		if (!scroll) throw new Error('concert-scroll not rendered')
-		await frames()
+		await ready(canvasElement)
 
-		const scrollBy = async (dy: number) => {
-			scroll.scrollBy({ top: dy, behavior: 'instant' })
-			await frames()
-		}
+		const scrollBy = (dy: number) =>
+			scrollEnded(scroll, () =>
+				scroll.scrollBy({ top: dy, behavior: 'instant' }),
+			)
 
 		/**
 		 * The deal-in animations of the first row wholly inside the scroll area,
@@ -1550,16 +1570,18 @@ export const DealInWhenRowsArrive = {
 			pick: () => ReturnType<typeof rowInView>,
 			stage: string,
 		): Promise<NonNullable<ReturnType<typeof rowInView>>> => {
-			const deadline = performance.now() + 8000
-			for (;;) {
-				const row = pick()
-				if (row && row.cards[0].playState !== 'paused') return row
-				if (performance.now() > deadline)
-					throw new Error(
-						`${stage}: the row has not started (${JSON.stringify(row?.cards[0])})`,
-					)
-				await new Promise((r) => requestAnimationFrame(r))
-			}
+			let row: ReturnType<typeof rowInView> = null
+			await waitFor(
+				() => {
+					row = pick()
+					if (!row || row.cards[0].playState === 'paused')
+						throw new Error(
+							`${stage}: the row has not started (${JSON.stringify(row?.cards[0])})`,
+						)
+				},
+				{ timeout: 8000 },
+			)
+			return row as unknown as NonNullable<ReturnType<typeof rowInView>>
 		}
 
 		// Where the system under test cannot start an animation when an element
@@ -1620,12 +1642,32 @@ export const DealInWhenRowsArrive = {
 			'.month-jump-button[data-direction="prev"]',
 		)
 		if (!next || !prev) throw new Error('month jump buttons not rendered')
-		next.click()
 		// The jump has landed once the list has come to rest on a later month.
-		await waitFor(() => expect(prev.checkVisibility()).toBe(true), {
-			timeout: 10_000,
-		})
-		await scrollAtRest(scroll)
+		// The jump scrolls twice (an instant step, then the smooth one), each with
+		// its own `scrollend`, so the date at the top says which one this is.
+		const topKey = () => {
+			const edge = scroll.getBoundingClientRect().top
+			return [...scroll.querySelectorAll<HTMLElement>('[data-date-key]')].find(
+				(g) => g.getBoundingClientRect().bottom > edge + 0.5,
+			)?.dataset.dateKey
+		}
+		const from = new Date(`${topKey()}T00:00:00Z`)
+		const target = new Date(
+			Date.UTC(from.getUTCFullYear(), from.getUTCMonth() + 1, 1),
+		)
+			.toISOString()
+			.slice(0, 10)
+		const rest = watchScrollRest(scroll)
+		next.click()
+		await waitFor(
+			() => {
+				expect(topKey()).toBe(target)
+				expect(prev.checkVisibility()).toBe(true)
+				expect(rest.atRest).toBe(true)
+			},
+			{ timeout: 10_000 },
+		)
+		rest.stop()
 		// Let every deal-in finish first, so that one running afterwards was
 		// started by what follows. Then upward, by more than the list is tall:
 		// rows come in at the top edge, built by the upward growth.
@@ -1644,6 +1686,7 @@ export const DealInWhenRowsArrive = {
 		)
 		const before = rowInView()
 		await scrollBy(-2 * scroll.clientHeight)
+		await growsInReach(scroll, DEAL_GROUPS, 'top')
 		const row = await started(rowInView, 'scrolling up after a jump')
 		if (!before) throw new Error('no row in view')
 		await expect(row.key < before.key).toBe(true)
@@ -1696,8 +1739,10 @@ export const MonthJumpHiddenWhileFabOpen = {
 		}),
 	play: async ({ canvasElement }) => {
 		// @spec components/infrastructure/fan/web/route/timetable "Hidden while the action menu is open"
-		await frames()
-		await expect(shownJumps(canvasElement)).toEqual(['prev', 'next'])
+		await ready(canvasElement)
+		await waitFor(() =>
+			expect(shownJumps(canvasElement)).toEqual(['prev', 'next']),
+		)
 		const fab = await waitFor(() => {
 			const el = canvasElement.querySelector<HTMLButtonElement>(
 				'action-menu .action-menu-toggle',
@@ -1765,7 +1810,7 @@ export const WindowIsIndependentOfListLength = {
 	render: () => highwayStory(LONG_GROUPS),
 	play: async ({ canvasElement }) => {
 		// @spec components/infrastructure/fan/web/route/timetable "Only the window is built"
-		await frames()
+		await ready(canvasElement)
 		const long = builtKeys(canvasElement).length
 		await expect(long).toBeGreaterThan(0)
 		await expect(long).toBeLessThanOrEqual(24)
@@ -1774,7 +1819,8 @@ export const WindowIsIndependentOfListLength = {
 		if (!host) throw new Error('timetable-grid not rendered')
 		const vm = CustomElement.for<TimetableGrid>(host).viewModel
 		vm.dateGroups = LONG_GROUPS.slice(0, 40)
-		await frames(5)
+		// The new, shorter list is built a paint later.
+		await nextPaint()
 		await expect(builtKeys(canvasElement).length).toBe(long)
 	},
 } satisfies Story
@@ -1791,7 +1837,7 @@ export const WindowGrowsWhileScrolling = {
 	play: async ({ canvasElement }) => {
 		const scroll = canvasElement.querySelector<HTMLElement>('.concert-scroll')
 		if (!scroll) throw new Error('concert-scroll not rendered')
-		await frames()
+		await ready(canvasElement)
 
 		// Layout shifts of the timetable, the way CLS counts them.
 		let shift = 0
@@ -1824,22 +1870,26 @@ export const WindowGrowsWhileScrolling = {
 		// Later dates arrive before the end of the built content is reached:
 		// stop half a screen short of it and the window has already grown.
 		const shiftBefore = shift
-		scroll.scrollTo({
-			top: scroll.scrollHeight - scroll.clientHeight * 1.4,
-			behavior: 'instant',
-		})
+		await scrollEnded(scroll, () =>
+			scroll.scrollTo({
+				top: scroll.scrollHeight - scroll.clientHeight * 1.4,
+				behavior: 'instant',
+			}),
+		)
 		await waitFor(() =>
 			expect(builtKeys(canvasElement).length).toBeGreaterThan(first.length),
 		)
 		const last = LONG_GROUPS[39].dateKey
 		for (let i = 0; i < 400 && !builtKeys(canvasElement).includes(last); i++) {
-			scroll.scrollTo({ top: scroll.scrollHeight, behavior: 'instant' })
-			await settled(scroll)
+			await scrollEnded(scroll, () =>
+				scroll.scrollTo({ top: scroll.scrollHeight, behavior: 'instant' }),
+			)
+			await growsInReach(scroll, LONG_GROUPS.slice(0, 40), 'bottom')
 		}
 		await expect(builtKeys(canvasElement)).toContain(last)
 
 		// @spec components/infrastructure/fan/web/route/timetable "Viewport-scoping off-screen content does not regress sticky headers or shift layout"
-		await settled(scroll)
+		await nextPaint()
 		await expect(shift - shiftBefore).toBe(0)
 		observer.disconnect()
 		const separators = [
@@ -1874,11 +1924,13 @@ export const TwoLanesWhileScrolling = {
 		// test/components/discovery-concerts.spec.ts, which carries the scenario.
 		const scroll = canvasElement.querySelector<HTMLElement>('.concert-scroll')
 		if (!scroll) throw new Error('concert-scroll not rendered')
-		await frames()
+		await ready(canvasElement)
 		await expect(builtKeys(canvasElement).length).toBeLessThanOrEqual(24)
 		for (let i = 0; i < 12; i++) {
-			scroll.scrollBy({ top: scroll.clientHeight, behavior: 'instant' })
-			await settled(scroll)
+			await scrollEnded(scroll, () =>
+				scroll.scrollBy({ top: scroll.clientHeight, behavior: 'instant' }),
+			)
+			await growsInReach(scroll, DEAL_GROUPS, 'bottom')
 		}
 		await assertLanesAlignWithStageHeader(canvasElement, 2, true)
 		await expect(canvasElement.querySelector('[data-lane="away"]')).toBeNull()
@@ -1908,8 +1960,8 @@ export const ScrollingUpFromRestoredDate = {
 			props: {
 				dateGroups: DEAL_GROUPS,
 				// The nearest start that still adds earlier dates more than once on the way
-				// up (14 adds them once and fails the check below). Every step settles for
-				// frames, so a deeper start only makes the run slower on a slow runner.
+				// up (14 adds them once and fails the check below). A deeper start only
+				// adds steps, each ending on its own `scrollend`.
 				anchor: { dateKey: DEAL_GROUPS[15].dateKey, offset: 0 },
 			},
 			register: [TimetableGrid, ConcertCard, BeamVarsCustomAttribute],
@@ -1918,10 +1970,13 @@ export const ScrollingUpFromRestoredDate = {
 		// @spec components/infrastructure/fan/web/route/timetable "Scrolling up from a restored date reaches earlier dates without a jump"
 		const scroll = canvasElement.querySelector<HTMLElement>('.concert-scroll')
 		if (!scroll) throw new Error('concert-scroll not rendered')
-		await settled(scroll)
 		const groups = () => [
 			...scroll.querySelectorAll<HTMLElement>('.date-group[data-date-key]'),
 		]
+		await waitFor(() => expect(scroll.scrollTop).toBeGreaterThan(0), {
+			timeout: 10_000,
+		})
+		await growsInReach(scroll, DEAL_GROUPS, 'top')
 		const out: { grew: boolean; drift: number }[] = []
 		for (let i = 0; i < 400 && scroll.scrollTop > 0; i++) {
 			const edge = scroll.getBoundingClientRect().top
@@ -1930,10 +1985,15 @@ export const ScrollingUpFromRestoredDate = {
 			const key = top.dataset.dateKey
 			const before = top.getBoundingClientRect().top
 			const firstBefore = groups()[0].dataset.dateKey
-			const scrollBefore = scroll.scrollTop
-			scroll.scrollBy({ top: -240, behavior: 'instant' })
-			const scrolled = scrollBefore - scroll.scrollTop
-			await settled(scroll)
+			let scrolled = 0
+			await scrollEnded(scroll, () => {
+				// An instant scroll has moved by the time `scrollBy` returns; the
+				// window may grow, and put the list back in place, before `scrollend`.
+				const scrollBefore = scroll.scrollTop
+				scroll.scrollBy({ top: -240, behavior: 'instant' })
+				scrolled = scrollBefore - scroll.scrollTop
+			})
+			await growsInReach(scroll, DEAL_GROUPS, 'top')
 			const same = groups().find((g) => g.dataset.dateKey === key)
 			out.push({
 				grew: groups()[0].dataset.dateKey !== firstBefore,

@@ -358,7 +358,7 @@ describe('WelcomeRoute', () => {
 			expect(sut.demoExiting).toBe(true)
 			// A second tap while the notification leaves does nothing.
 			sut.onNotificationTap()
-			vi.advanceTimersByTime(380)
+			vi.advanceTimersByTime(760)
 			expect(sut.demoExiting).toBe(false)
 			expect(sut.demoPhase).toBe('timetable')
 			vi.advanceTimersByTime(5000)

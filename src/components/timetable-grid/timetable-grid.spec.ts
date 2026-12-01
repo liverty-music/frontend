@@ -11,11 +11,7 @@ vi.mock('aurelia', async (importOriginal) => {
 })
 
 import type { Concert, DateGroup } from '../../entities/concert'
-import {
-	JUMP_SETTLE_MS,
-	JUMP_SETTLE_WITH_SCROLLEND_MS,
-	TimetableGrid,
-} from './timetable-grid'
+import { JUMP_SETTLE_MS, TimetableGrid } from './timetable-grid'
 
 const fakeElement = {
 	querySelector: vi.fn((): unknown => null),
@@ -42,9 +38,8 @@ function makeConcert(overrides: Partial<Concert>): Concert {
 	}
 }
 
-/** The quiet period the code under test uses in this environment. */
-const QUIET_MS =
-	'onscrollend' in window ? JUMP_SETTLE_WITH_SCROLLEND_MS : JUMP_SETTLE_MS
+/** The quiet period the code under test uses. */
+const QUIET_MS = JUMP_SETTLE_MS
 
 describe('TimetableGrid', () => {
 	let sut: TimetableGrid
@@ -636,7 +631,13 @@ describe('TimetableGrid', () => {
 			// group out; a component-side nudge was tried and measured to change
 			// nothing (18 of 40 live either way).
 			expect(fakeElement.querySelectorAll).not.toHaveBeenCalled()
-			expect(fakeElement.querySelector).not.toHaveBeenCalled()
+			// The one lookup allowed is the scroll container, the edge observer's
+			// root (jsdom now has an observer, as every supported browser does).
+			expect(
+				(fakeElement.querySelector.mock.calls as unknown[][]).filter(
+					([selector]) => selector !== '.concert-scroll',
+				),
+			).toEqual([])
 			expect(rafSpy).not.toHaveBeenCalled()
 		})
 	})

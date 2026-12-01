@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '../support/test'
-import { frames, openTimetable, scrollBy } from '../support/timetable'
+import { openTimetable, scrollBy } from '../support/timetable'
 
 /**
  * The deal-in of the timetable's concert cards on the timetable, in a browser
@@ -106,12 +106,10 @@ test.describe('deal-in, scroll-linked (no scroll triggers)', () => {
 		// Down until well over 40% of it has left through the top: it deals out.
 		const { top, height } = await state()
 		await scrollBy(page, top + height * 0.8)
-		await frames(page)
-		expect((await state()).opacity).toBeLessThan(1)
+		await expect.poll(async () => (await state()).opacity).toBeLessThan(1)
 
 		// Back up until it is in view again: dealt in from the top.
 		await scrollBy(page, -(height * 0.8 + 40))
-		await frames(page)
-		expect((await state()).opacity).toBe(1)
+		await expect.poll(async () => (await state()).opacity).toBe(1)
 	})
 })

@@ -36,7 +36,7 @@ export class FrameTimings {
 		this.finished = true
 		const n = this.samples.length
 		if (n < MIN_FRAME_SAMPLES) return null
-		const sorted = [...this.samples].sort((a, b) => a - b)
+		const sorted = this.samples.toSorted((a, b) => a - b)
 		const at = (p: number) => sorted[Math.min(n - 1, Math.floor(n * p))]
 		return {
 			frames: n,

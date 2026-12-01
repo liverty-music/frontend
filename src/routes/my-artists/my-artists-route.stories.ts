@@ -10,8 +10,11 @@ import { expectAriaTree } from '../../../.storybook/aria'
 import { resolveColor } from '../../../.storybook/contrast'
 import { hoverPointer } from '../../../.storybook/gestures'
 import { noGuide } from '../../../.storybook/guide'
+import { nextPaint } from '../../../.storybook/motion'
 import { capturePixels, expectScreenshot } from '../../../.storybook/screenshot'
+import { scrollEnded } from '../../../.storybook/scroll-ended'
 import { expectTargets } from '../../../.storybook/target-size'
+import { transitionsEnded } from '../../../.storybook/transitions-ended'
 import { artistColor } from '../../adapter/view/artist-color'
 import { HomeAreaSelector } from '../../components/home-area-selector/home-area-selector'
 import { PageHelp } from '../../components/page-help/page-help'
@@ -259,9 +262,10 @@ export const FortyArtists = {
 
 		// @spec components/infrastructure/fan/web/route/my-artists "Header remains visible during scroll"
 		const before = thead.getBoundingClientRect()
-		tbody.scrollTop = 300
-		await waitFor(() => expect(tbody.scrollTop).toBe(300))
-		await new Promise(requestAnimationFrame)
+		await scrollEnded(tbody, () => {
+			tbody.scrollTop = 300
+		})
+		await expect(tbody.scrollTop).toBe(300)
 		const after = thead.getBoundingClientRect()
 		await expect(after.top).toBe(before.top)
 		await expect(after.left).toBe(before.left)
@@ -417,16 +421,17 @@ export const Widths = {
 		const longName = firstRow.querySelector('.artist-row-name')
 		if (!longName) throw new Error('no artist name rendered')
 		longName.textContent = 'Official髭男dism'
-		await new Promise(requestAnimationFrame)
 		const cell = firstRow.querySelector<HTMLElement>('.artist-name-cell')
 		if (!cell) throw new Error('no artist name cell rendered')
 		await expect(cell.querySelector('.artist-row-indicator')).toBeNull()
 		const style = getComputedStyle(cell)
-		const room =
+		const room = () =>
 			cell.getBoundingClientRect().width -
 			Number.parseFloat(style.paddingInlineStart) -
 			Number.parseFloat(style.paddingInlineEnd)
-		await expect(room).toBeGreaterThanOrEqual(80)
+		await waitFor(() => expect(room()).toBeGreaterThanOrEqual(80), {
+			timeout: 10_000,
+		})
 	},
 } satisfies Story
 
@@ -794,23 +799,6 @@ const fades = (pseudo: string) =>
 		frames.some((k) => 'opacity' in k),
 	)
 
-/** Two frames, so the transition's pseudo-elements and animations exist. */
-const transitionStarted = () =>
-	new Promise<void>((resolve) =>
-		requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-	)
-
-/** Lets the running transition end, so the next edit starts clean. */
-async function transitionEnded(): Promise<void> {
-	await waitFor(
-		() => {
-			if (document.getAnimations().some((a) => a.playState === 'running'))
-				throw new Error('still running')
-		},
-		{ timeout: 5000 },
-	)
-}
-
 /**
  * Edit mode and undo are View Transitions: entering edit mode cross-fades each
  * row's dots into its remove button and fades the Done bar in; undo fades the
@@ -830,7 +818,7 @@ export const EditModeAndUndoMotion = {
 
 		// @spec components/infrastructure/fan/web/route/my-artists "Entering edit mode"
 		edit.invoke()
-		await transitionStarted()
+		await nextPaint()
 		const row = (n: number) => `artist-artist-${n}`
 		for (const n of [1, 2, 3]) {
 			// Old and new snapshots of the row both fade: a cross-fade.
@@ -841,7 +829,10 @@ export const EditModeAndUndoMotion = {
 		await waitFor(() =>
 			expect(canvasElement.querySelector('.artist-remove-btn')).not.toBeNull(),
 		)
-		await transitionEnded()
+		// A paint first, so the view transition's pseudo-elements and their
+		// animations exist; they are under the root's `getAnimations`.
+		await nextPaint()
+		await transitionsEnded(document.documentElement)
 
 		// Remove the second artist, then undo it.
 		await userEvent.click(
@@ -850,14 +841,17 @@ export const EditModeAndUndoMotion = {
 		await waitFor(() =>
 			expect(canvasElement.querySelectorAll('.artist-row')).toHaveLength(5),
 		)
-		await transitionEnded()
+		// A paint first, so the view transition's pseudo-elements and their
+		// animations exist; they are under the root's `getAnimations`.
+		await nextPaint()
+		await transitionsEnded(document.documentElement)
 		const host = canvasElement.querySelector('my-artists-route') as Element
 		const route = CustomElement.for<MyArtistsRoute>(host)
 			.viewModel as unknown as { undo(): void }
 
 		// @spec components/infrastructure/fan/web/route/my-artists "Undo restores a row without a jump"
 		route.undo()
-		await transitionStarted()
+		await nextPaint()
 		// The restored row fades in (it has no old snapshot to fade out) ...
 		await expect(fades(`::view-transition-new(${row(2)})`)).toBe(true)
 		await expect(
@@ -875,7 +869,10 @@ export const EditModeAndUndoMotion = {
 			expect(canvasElement.querySelector('.artist-remove-btn')).not.toBeNull(),
 		)
 		await expect(canvasElement.querySelectorAll('.artist-row')).toHaveLength(6)
-		await transitionEnded()
+		// A paint first, so the view transition's pseudo-elements and their
+		// animations exist; they are under the root's `getAnimations`.
+		await nextPaint()
+		await transitionsEnded(document.documentElement)
 	},
 } satisfies Story
 

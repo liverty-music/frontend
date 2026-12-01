@@ -5,8 +5,8 @@ import { toDomesticDisplay } from '../../../lib/to-e164'
 import { currentLanguage } from '../../../util/change-locale'
 import {
 	type ConcertPageConcert,
-	formatEventDate,
 	eventTimesText,
+	formatEventDate,
 	prefectureLabel,
 } from '../../concert/concert-page'
 import type { TicketView, WalletPersonalDetails } from '../ticket-view'
@@ -258,8 +258,7 @@ export class VirtualTicket {
 		const canvas = this.canvas
 		const face = this.face
 		const fit = this.fit
-		if (!canvas || !face || !fit || typeof ResizeObserver === 'undefined')
-			return
+		if (!canvas || !face || !fit) return
 		try {
 			const { TicketRenderer } = await import('./ticket-renderer')
 			const renderer = await TicketRenderer.create({

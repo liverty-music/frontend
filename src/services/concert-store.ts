@@ -1,4 +1,5 @@
 import { DI, IEventAggregator, ILogger, observable, resolve } from 'aurelia'
+import { dateKey } from '../../shared/lib/zoned-time/zoned-time'
 import {
 	type CalendarDate,
 	IConcertRpcClient,
@@ -20,7 +21,6 @@ import {
 } from '../entities/concert'
 import { DEFAULT_HYPE, type Hype } from '../entities/follow'
 import { todayAtVenue } from '../lib/time-format/time-format'
-import { dateKey } from '../../shared/lib/zoned-time/zoned-time'
 import { IAuthService } from './auth-service'
 import { CachedResource } from './cache/cached-resource'
 import { HomeChanged } from './events/home-changed'
@@ -581,7 +581,7 @@ function proximityKey(
 	countryCode: string,
 	level1: string,
 ): string {
-	return `${[...artistIds].sort().join(',')}|${countryCode}|${level1}`
+	return `${artistIds.toSorted().join(',')}|${countryCode}|${level1}`
 }
 
 /**

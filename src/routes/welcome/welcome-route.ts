@@ -49,11 +49,14 @@ type DemoPhase = 'notification' | 'timetable'
 const DEMO_AUTO_ADVANCE_MS = 5000
 
 /**
- * How long the notification's exit animation runs before the timetable appears.
- * The two are sequential (dismiss fully completes, then the timetable enters),
- * so this must match the exit keyframe duration in CSS.
+ * The most the demo waits for the notification's exit animation to end before
+ * it moves on. The two are sequential (dismiss fully completes, then the
+ * timetable enters), and the end is the animation's own `animationend`; this
+ * deadline only keeps the demo from stalling if that event never comes (the
+ * element left the page, the animation was cancelled). It is twice the exit
+ * keyframe's 380 ms in `welcome-notification-demo.css`, so it need not match it.
  */
-const NOTIF_EXIT_MS = 380
+const NOTIF_EXIT_DEADLINE_MS = 760
 
 /**
  * Wait after the timetable appears before nudging with the coach-mark — a
@@ -113,6 +116,7 @@ export class WelcomeRoute implements IRouteViewModel {
 	private autoAdvanceTimer: ReturnType<typeof setTimeout> | null = null
 	private coachTimer: ReturnType<typeof setTimeout> | null = null
 	private exitTimer: ReturnType<typeof setTimeout> | null = null
+	private exitCleanup: (() => void) | null = null
 
 	/**
 	 * Active UI language for the language picker's `checked.bind`, projected from
@@ -136,10 +140,7 @@ export class WelcomeRoute implements IRouteViewModel {
 		this.clearAutoAdvance()
 		this.clearCoachTimer()
 		this.coachActive = false
-		if (this.exitTimer) {
-			clearTimeout(this.exitTimer)
-			this.exitTimer = null
-		}
+		this.exitCleanup?.()
 		this.demoObserver?.disconnect()
 		this.demoObserver = null
 	}
@@ -229,13 +230,31 @@ export class WelcomeRoute implements IRouteViewModel {
 			return
 		}
 
-		this.demoExiting = true
-		this.exitTimer = setTimeout(() => {
-			this.exitTimer = null
+		const notification = this.host.querySelector<HTMLElement>(
+			'.welcome-demo-notification',
+		)
+		const swap = (): void => {
+			this.exitCleanup?.()
 			this.demoExiting = false
 			this.demoPhase = 'timetable'
 			this.activateCoachAfterRender()
-		}, NOTIF_EXIT_MS)
+		}
+		// Registered before the flag is set: the exit starts a task after it, and
+		// `getAnimations()` is empty until then, so waiting on the animation list
+		// right here would skip the exit. Without a notification element there is
+		// nothing to end, and the deadline moves the demo on.
+		const onEnd = (e: AnimationEvent): void => {
+			if (e.target === notification && e.animationName === 'notif-exit') swap()
+		}
+		notification?.addEventListener('animationend', onEnd)
+		this.exitTimer = setTimeout(swap, NOTIF_EXIT_DEADLINE_MS)
+		this.exitCleanup = () => {
+			notification?.removeEventListener('animationend', onEnd)
+			if (this.exitTimer) clearTimeout(this.exitTimer)
+			this.exitTimer = null
+			this.exitCleanup = null
+		}
+		this.demoExiting = true
 	}
 
 	/**

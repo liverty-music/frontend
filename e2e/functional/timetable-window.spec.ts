@@ -1,6 +1,7 @@
 import { concertWire } from '../support/concert-wire'
 import { fakeId } from '../support/fake-id'
 import { expect, type Page, test } from '../support/test'
+import { nextPaint } from '../support/timetable'
 
 /**
  * The timetable's date window across a route change, on a timetable the size of
@@ -123,16 +124,7 @@ async function openTimetable(page: Page): Promise<void> {
 }
 
 /** Let observers report and the browser lay out. */
-async function settle(page: Page): Promise<void> {
-	await page.evaluate(
-		() =>
-			new Promise<void>((r) => {
-				let n = 0
-				const tick = () => (++n >= 4 ? r() : requestAnimationFrame(tick))
-				requestAnimationFrame(tick)
-			}),
-	)
-}
+const settle = nextPaint
 
 function builtKeys(page: Page): Promise<string[]> {
 	return page.evaluate(() =>

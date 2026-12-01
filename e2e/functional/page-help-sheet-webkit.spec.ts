@@ -51,6 +51,31 @@ test('page-help sheet opens and stays open (not auto-dismissed)', async ({
 
 	const helpBtn = page.locator('action-menu [data-action-id="help"]')
 	await expect(helpBtn).toBeVisible()
+
+	// Record every popover close and every scroll of the sheet from before it
+	// opens, so nothing that happens while it settles is missed. (`toggle` does
+	// not bubble, but it reaches a capturing listener on the window.) On the
+	// buggy build the dismiss heuristics fire on the programmatic initial
+	// re-snap and close the sheet before the user has interacted.
+	await page.evaluate(() => {
+		const w = window as unknown as {
+			__sheet: { closes: number; scrolling: boolean }
+		}
+		w.__sheet = { closes: 0, scrolling: false }
+		window.addEventListener(
+			'toggle',
+			(e) => {
+				if ((e as ToggleEvent).newState === 'closed') w.__sheet.closes++
+			},
+			true,
+		)
+		window.addEventListener('scroll', () => (w.__sheet.scrolling = true), true)
+		window.addEventListener(
+			'scrollend',
+			() => (w.__sheet.scrolling = false),
+			true,
+		)
+	})
 	await helpBtn.click()
 
 	// Wait for the bottom-sheet popover to open. Scope every locator to
@@ -60,22 +85,36 @@ test('page-help sheet opens and stays open (not auto-dismissed)', async ({
 	const popover = page.locator('page-help bottom-sheet [popover]').first()
 	await expect(popover).toBeVisible()
 
-	// Sample :popover-open over ~1.5 s (15 × 100 ms intervals).
-	// On the buggy build this fails within the first few samples because the
-	// dismiss heuristics fire on the programmatic initial re-snap and close the
-	// sheet before the user has interacted.
-	const samples: boolean[] = []
-	for (let i = 0; i < 15; i++) {
-		// biome-ignore lint/suspicious/noPlaywrightWaitForTimeout: samples the popover state at intervals
-		await page.waitForTimeout(100)
-		const isOpen = await popover.evaluate((el) => el.matches(':popover-open'))
-		samples.push(isOpen)
-	}
+	// The sheet has risen into place: its body rests on the bottom of the window
+	// and the scroll that put it there has sent its `scrollend`. Only then does
+	// the initial re-snap that used to close it lie behind.
+	const body = page.locator('page-help .sheet-body')
+	await expect
+		.poll(() =>
+			body.evaluate((el) =>
+				Math.abs(el.getBoundingClientRect().bottom - innerHeight),
+			),
+		)
+		.toBeLessThan(1)
+	await expect
+		.poll(() =>
+			page.evaluate(
+				() =>
+					(window as unknown as { __sheet: { scrolling: boolean } }).__sheet
+						.scrolling,
+			),
+		)
+		.toBe(false)
 
-	// Every sample must be true — the popover must stay open the entire 1.5 s.
-	for (const [i, isOpen] of samples.entries()) {
-		expect(isOpen, `popover was not open at sample ${i + 1}`).toBe(true)
-	}
+	// It never closed, and it is open now.
+	expect(
+		await page.evaluate(
+			() =>
+				(window as unknown as { __sheet: { closes: number } }).__sheet.closes,
+		),
+		'the popover closed while it settled',
+	).toBe(0)
+	expect(await popover.evaluate((el) => el.matches(':popover-open'))).toBe(true)
 
 	// Also verify that sheet CONTENT is visible, not merely the popover element.
 	// If WebKit parks the scroll on the dismiss zone (ratio 0) after the

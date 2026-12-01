@@ -11,12 +11,18 @@ export const WINDOW_SIZE = 12
 export const WINDOW_CONTEXT = 2
 /**
  * How long a month jump may stay silent (no `scroll` event, no `scrollend`)
- * before it lets the window grow again. A browser that fires `scrollend` gets
- * the long period: there the timer is only a safety net, and a busy page can
- * go quiet for longer than the short one while the list is still moving.
+ * before it lets the window grow again. The timer is only a safety net for a
+ * `scrollend` that never comes, so the period is long: a busy page can go quiet
+ * for longer than a short one while the list is still moving.
  */
-export const JUMP_SETTLE_MS = 600
-export const JUMP_SETTLE_WITH_SCROLLEND_MS = 1500
+export const JUMP_SETTLE_MS = 1500
+
+/**
+ * How far beyond the scroll box an edge marker counts as in reach, as a share of
+ * the box's height: the window grows when a marker comes within it. A story
+ * reads the same value to know whether more dates are still on their way.
+ */
+export const EDGE_REACH = 0.5
 
 /** The month of a date key: "2026-11-14" → "2026-11" (sorts as a string). */
 function monthOf(dateKey: string): string {
@@ -246,19 +252,13 @@ export class TimetableGrid {
 		const frame = requestAnimationFrame(() => {
 			this.jumpArmed = true
 		})
-		// A quiet-period timer stands in where `scrollend` never comes (a browser
-		// without it, a jump that moves nothing such as reduced motion, a list
+		// A quiet-period timer stands in where `scrollend` never comes (a jump that moves nothing such as reduced motion, a list
 		// already in place or too short to scroll). Every `scroll` event restarts
 		// it, so a jump that outlasts it on a busy page is not cut short: a fixed
 		// timer from the start lifted the pause while the list was still moving.
 		const quiet = () => {
 			clearTimeout(this.jumpTimer)
-			this.jumpTimer = setTimeout(
-				() => this.endJump?.(),
-				'onscrollend' in window
-					? JUMP_SETTLE_WITH_SCROLLEND_MS
-					: JUMP_SETTLE_MS,
-			)
+			this.jumpTimer = setTimeout(() => this.endJump?.(), JUMP_SETTLE_MS)
 		}
 		const scroller = this.scrollEl
 		scroller?.addEventListener('scroll', quiet)
@@ -386,12 +386,11 @@ export class TimetableGrid {
 	 * `keepingPlace`); dates added below cannot move it.
 	 */
 	private observeEdges(): void {
-		if (typeof IntersectionObserver === 'undefined') return
 		const root = this.scrollEl
 		if (!root) return
 		this.edgeObserver = new IntersectionObserver(
 			(entries) => this.onEdgesSeen(entries),
-			{ root, rootMargin: '50% 0px' },
+			{ root, rootMargin: `${EDGE_REACH * 100}% 0px` },
 		)
 		if (this.topEdge) this.edgeObserver.observe(this.topEdge)
 		if (this.bottomEdge) this.edgeObserver.observe(this.bottomEdge)

@@ -29,6 +29,9 @@ export class AmbientGlowCustomAttribute {
 	 *  a fresh radial gradient every frame. */
 	private sprite: HTMLCanvasElement | null = null
 
+	/** Re-measures when the canvas's own box changes size, whatever caused it. */
+	private resizeObserver: ResizeObserver | null = null
+
 	// Arrow functions so add/removeEventListener share the same reference.
 	private readonly onResize = (): void => {
 		this.resize()
@@ -51,9 +54,12 @@ export class AmbientGlowCustomAttribute {
 		this.resize()
 		this.seed()
 
-		// Always listen for resize: it re-seeds if the canvas started at 0×0
-		// (unlaid-out / bfcache) and repaints the static frame under reduced motion.
-		window.addEventListener('resize', this.onResize)
+		// Always observe the canvas: it re-seeds if the canvas started at 0×0
+		// (unlaid-out / bfcache; the observer reports when it first has a size)
+		// and repaints the static frame under reduced motion. The canvas, not the
+		// window, because its box can change while the window does not.
+		this.resizeObserver = new ResizeObserver(this.onResize)
+		this.resizeObserver.observe(this.canvas)
 
 		if (prefersReducedMotion()) {
 			// Paint one static frame; no animation loop.
@@ -67,7 +73,8 @@ export class AmbientGlowCustomAttribute {
 
 	public detaching(): void {
 		this.stop()
-		window.removeEventListener('resize', this.onResize)
+		this.resizeObserver?.disconnect()
+		this.resizeObserver = null
 		document.removeEventListener('visibilitychange', this.onVisibility)
 	}
 

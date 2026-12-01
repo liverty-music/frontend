@@ -26,16 +26,19 @@ export async function recordLayout(
 	testInfo: TestInfo,
 	dir: string,
 ): Promise<void> {
-	// Let transitions and finite animations the last step started finish
-	// (looping ones never do, so the wait is capped).
+	// Let transitions and finite animations the last step started finish. Only
+	// the endless ones are left out (they never finish), as are scroll-driven
+	// ones (their timeline is not time); the rest end on their own, so the wait
+	// has no timer of its own.
 	await page.evaluate(async () => {
 		const finite = document
 			.getAnimations()
-			.filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
-		await Promise.race([
-			Promise.allSettled(finite.map((a) => a.finished)),
-			new Promise((resolve) => setTimeout(resolve, 2000)),
-		])
+			.filter(
+				(a) =>
+					a.effect?.getComputedTiming().iterations !== Infinity &&
+					a.timeline instanceof DocumentTimeline,
+			)
+		await Promise.allSettled(finite.map((a) => a.finished))
 	})
 	const boxes = await page.evaluate(() => {
 		const out: Record<string, number[]> = {}
