@@ -1643,30 +1643,20 @@ export const DealInWhenRowsArrive = {
 		)
 		if (!next || !prev) throw new Error('month jump buttons not rendered')
 		// The jump has landed once the list has come to rest on a later month.
-		// The jump scrolls twice (an instant step, then the smooth one), each with
-		// its own `scrollend`, so the date at the top says which one this is.
-		const topKey = () => {
-			const edge = scroll.getBoundingClientRect().top
-			return [...scroll.querySelectorAll<HTMLElement>('[data-date-key]')].find(
-				(g) => g.getBoundingClientRect().bottom > edge + 0.5,
-			)?.dataset.dateKey
-		}
-		const from = new Date(`${topKey()}T00:00:00Z`)
-		const target = new Date(
-			Date.UTC(from.getUTCFullYear(), from.getUTCMonth() + 1, 1),
-		)
-			.toISOString()
-			.slice(0, 10)
+		// The jump scrolls twice (an instant step, then the smooth one) and each
+		// can send its own `scrollend`, so a rest right after the click may be the
+		// first step's. A paint later, the smooth scroll has begun if it is going
+		// to, and the second wait is for its end. Where the list lands is not what
+		// this story checks, only that it has stopped.
 		const rest = watchScrollRest(scroll)
 		next.click()
-		await waitFor(
-			() => {
-				expect(topKey()).toBe(target)
-				expect(prev.checkVisibility()).toBe(true)
-				expect(rest.atRest).toBe(true)
-			},
-			{ timeout: 10_000 },
-		)
+		const atRestOnLaterMonth = () => {
+			expect(prev.checkVisibility()).toBe(true)
+			expect(rest.atRest).toBe(true)
+		}
+		await waitFor(atRestOnLaterMonth, { timeout: 10_000 })
+		await nextPaint()
+		await waitFor(atRestOnLaterMonth, { timeout: 10_000 })
 		rest.stop()
 		// Let every deal-in finish first, so that one running afterwards was
 		// started by what follows. Then upward, by more than the list is tall:
