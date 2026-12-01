@@ -44,13 +44,10 @@
 			min-block-size: 3.5rem;
 			padding-block: var(--_list-item-block-space);
 			padding-inline: var(--space-s);
-			border: 0;
 			border-radius: var(--md-sys-shape-corner-none);
 
 			color: var(--md-sys-color-on-surface);
 			text-align: start;
-
-			background: transparent;
 		}
 
 		.tickets-row-admitted {
