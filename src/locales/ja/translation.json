@@ -288,6 +288,7 @@
 		"srArtistsAvailable": "{{count}}件のアーティストが利用可能",
 		"srFollowed": "{{count}}アーティストをフォロー中",
 		"resetBubbles": "トップアーティストにリセット",
+		"genreActive": "{{tag}} で絞り込み中",
 		"resetFailed": "ディスカバリービューのリセットに失敗しました",
 		"genreLoadFailed": "{{tag}}のアーティストを読み込めませんでした",
 		"searchFailed": "検索が完了しませんでした。ネットワークが不安定なようです。少し時間を置いてもう一度お試しください。",
@@ -653,7 +654,7 @@
 		"discovery": {
 			"findingSectionTitle": "アーティストの探し方",
 			"description": "バブルをタップしてフォローしましょう。",
-			"genreTip": "ジャンルタブで絞り込めます",
+			"genreTip": "検索バーをタップするとジャンルが選べるよ！",
 			"searchTip": "検索バーで名前からも探せます",
 			"concertsSectionTitle": "ライブ",
 			"concertsDesc": "オーブの横のタイルで、選んだエリアと期間のライブをまとめて見られます。まだフォローしていないアーティストのライブも並び、ライブの詳細からそのアーティストをフォローできます。",

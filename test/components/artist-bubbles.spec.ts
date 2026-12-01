@@ -352,6 +352,38 @@ describe('ArtistBubbles', () => {
 		})
 	})
 
+	describe('bubble count on the canvas', () => {
+		const fifty = () =>
+			Array.from({ length: 50 }, (_, i) => makeArtist(`a${i}`, `A${i}`))
+
+		async function reconciledOn(width: number) {
+			;(
+				mockElement.getBoundingClientRect as ReturnType<typeof vi.fn>
+			).mockReturnValue({ width, height: 600, top: 0, left: 0 })
+			await sut.attached()
+			const reconcile = vi.spyOn((sut as any).physics, 'reconcile')
+			// A follow reconciles the field to its new members.
+			sut.artistsChanged(fifty())
+			return reconcile.mock.calls[0][0] as { radius: number }[]
+		}
+
+		// @spec components/infrastructure/fan/web/route/discovery "Bubble count is capped on narrow screens"
+		it('renders at most 30 bubbles on a canvas narrower than 390 px, at the same size', async () => {
+			const shown = await reconciledOn(375)
+			expect(shown).toHaveLength(30)
+			// The size range is the same on every width (toBubbleParams).
+			for (const { radius } of shown) {
+				expect(radius).toBeGreaterThanOrEqual(30)
+				expect(radius).toBeLessThanOrEqual(45)
+			}
+		})
+
+		// @spec components/infrastructure/fan/web/route/discovery "Bubble count is uncapped on wider screens"
+		it('renders up to 50 bubbles on a canvas 390 px wide or wider', async () => {
+			expect(await reconciledOn(390)).toHaveLength(50)
+		})
+	})
+
 	describe('artistsChanged — reconcile placements', () => {
 		it('forwards the bound placement hints to physics.reconcile', async () => {
 			await sut.attached()

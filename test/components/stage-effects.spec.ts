@@ -92,6 +92,21 @@ describe('getStageParams', () => {
 			expect(p10.orbRadius).toBeLessThanOrEqual(90)
 		})
 
+		// @spec components/infrastructure/fan/web/route/discovery "Discovery Orb radius is constrained on narrow screens"
+		it('keeps the orb radius at most 70 px on a canvas narrower than 390 px', () => {
+			for (let follows = 0; follows <= 30; follows++) {
+				expect(getStageParams(follows, 389).orbRadius).toBeLessThanOrEqual(70)
+			}
+		})
+
+		// @spec components/infrastructure/fan/web/route/discovery "Discovery Orb radius follows follow-count on wider screens"
+		it('grows the orb with the follow count up to 90 px on a canvas 390 px or wider', () => {
+			const radii = [0, 1, 2, 3, 4, 10].map(
+				(n) => getStageParams(n, 390).orbRadius,
+			)
+			expect(radii).toEqual([60, 67.5, 75, 82.5, 90, 90])
+		})
+
 		it('should still compute valid params at 20 follows', () => {
 			const p = getStageParams(20)
 			expect(p.orbRadius).toBeLessThanOrEqual(120)

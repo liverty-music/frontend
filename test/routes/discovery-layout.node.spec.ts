@@ -21,8 +21,9 @@ function layoutRows(): string[] {
 
 describe('Discovery layout', () => {
 	// @spec components/infrastructure/fan/web/route/discovery "The row never overlaps the bubble field"
+	// @spec components/infrastructure/fan/web/route/discovery "Default Artists view display"
 	it('gives the progress row its own grid row above the bubble area, outside it', () => {
-		expect(layoutRows()).toEqual(['search', 'genre', 'progress', 'bubbles'])
+		expect(layoutRows()).toEqual(['search', 'progress', 'bubbles'])
 		expect(css).toMatch(/\.progress-row \{[^}]*grid-area: progress;/)
 
 		const progress = html.indexOf('<onboarding-progress')
@@ -34,10 +35,19 @@ describe('Discovery layout', () => {
 		expect(bubblesEnd).toBeGreaterThan(bubbles)
 	})
 
+	// @spec components/infrastructure/fan/web/route/discovery "Bubble area top edge fades gracefully"
+	it('fades the bubble area out along its top edge, toward the search bar and the progress row', () => {
+		expect(css).toMatch(
+			/\.bubble-area \{[\s\S]*?mask-image: linear-gradient\(to bottom, transparent, black var\(--space-m\)\);/,
+		)
+		// The rows above it are not inside it: the fade is the area's own edge.
+		expect(layoutRows().slice(-2)).toEqual(['progress', 'bubbles'])
+	})
+
 	// @spec components/infrastructure/fan/web/route/discovery "Search bar display"
 	it('puts the search bar in the top row', () => {
 		expect(layoutRows()[0]).toBe('search')
-		expect(html).toMatch(/<discovery-search-bar /)
+		expect(html).toMatch(/<discovery-search-bar\s/)
 		expect(searchBarCss).toMatch(/\.search-bar \{[\s\S]*?grid-area: search;/)
 		expect(searchBarHtml).toMatch(
 			/<search class="\[ search-bar \] \[ state-layer \]">/,
@@ -45,7 +55,7 @@ describe('Discovery layout', () => {
 	})
 
 	// @spec components/infrastructure/fan/web/route/discovery "Search mode"
-	it('hides the swap tile with the genre chips while searching', () => {
+	it('hides the swap tile with the bubbles while searching', () => {
 		const tile = html.indexOf('<discovery-swap-tile')
 		expect(html.lastIndexOf('<main', tile)).toBeGreaterThan(-1)
 		expect(html).toMatch(
@@ -55,7 +65,7 @@ describe('Discovery layout', () => {
 			/\.discovery-layout\[data-search-mode="true"\] \.swap-tile-slot \{\s*display: none;/,
 		)
 		expect(css).toMatch(
-			/\.discovery-layout\[data-search-mode="true"\] :is\(\.genre-bar, \.bubble-area\) \{\s*display: none;/,
+			/\.discovery-layout\[data-search-mode="true"\] \.bubble-area \{\s*display: none;/,
 		)
 	})
 

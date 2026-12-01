@@ -1,8 +1,8 @@
 /* The Concerts view and the swap tile that switches to it, on Discovery. */
 @layer block {
 	@scope (discovery-route) {
-		/* The Concerts view covers the whole column, over the search bar,
-		   the genre chips and the bubbles, which keep their size underneath.
+		/* The Concerts view covers the whole column, over the search bar
+		   and the bubbles, which keep their size underneath.
 		   Positioned like the bubble area, so DOM order puts it on top. */
 		.concerts-view {
 			position: relative;
@@ -38,15 +38,14 @@
 			margin-inline: 0 calc(50% + var(--orb-max-r) + var(--space-s));
 		}
 
-		/* Hidden with the genre chips while searching. */
+		/* Hidden with the bubbles while searching. */
 		.discovery-layout[data-search-mode="true"] .swap-tile-slot {
 			display: none;
 		}
 
 		/* Under the Concerts view the bubble field keeps its layout (the
 		   canvas is not resized) but is neither seen nor reachable. */
-		.discovery-layout[data-view="concerts"]
-			:is(.search-bar, .genre-bar, .bubble-area) {
+		.discovery-layout[data-view="concerts"] :is(.search-bar, .bubble-area) {
 			visibility: hidden;
 		}
 

@@ -91,6 +91,11 @@ describe('page help content', () => {
 				(li) => li.textContent,
 			),
 		).toEqual([t.genreTip, t.searchTip])
+		// The genre chips open from the search bar; there is no genre tab.
+		expect(t.genreTip).toBe('検索バーをタップするとジャンルが選べるよ！')
+		expect(en.pageHelp.discovery.genreTip).toBe(
+			'Tap the search bar to pick a genre!',
+		)
 		expect(text).toContain(t.unfollowDesc)
 		// On the bubbles each section with a moment ends with 「チュートリアル」.
 		const { replays } = await render('discovery')
