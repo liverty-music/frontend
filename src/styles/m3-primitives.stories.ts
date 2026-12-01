@@ -112,15 +112,65 @@ export const SkeletonToContent = {
 			for (const p of placeholders) {
 				await expect(getComputedStyle(p).animationName).toBe('skeleton-shimmer')
 			}
+			// @spec components/infrastructure/fan/web/global/ui-primitives "A short list"
 			// One step after another: 0, 50, 100 ms.
 			await expect(delays).toEqual(['0s', '0.05s', '0.1s'])
 		}
 	},
 } satisfies Story
 
-// ── Selection spring-morph primitive ([data-selected-morph]) ─────────────────
-// Rendered on a surface with real ink so the persistent selected state layer
-// and rounder shape are visible (and axe sees a real fg/bg pair).
+/** Seconds from a computed `animation-delay` or `animation-duration`. */
+const seconds = (value: string) => Number.parseFloat(value)
+
+/**
+ * A long list (20 rows) fades in row by row and is done within 400 ms of its
+ * first row starting, the rows still starting in order: the steps stop at the
+ * fourth row and the rest start with it. Under reduced motion all rows fade
+ * together in 100 ms at most. Runs in both Storybook projects.
+ */
+export const LongListArrivesWithin400ms = {
+	tags: ['reduced-motion'],
+	render: () =>
+		defineAureliaStory({
+			template: `
+				<ul class="content-list content-arrive-rows" style="display:grid; gap:0.25rem; inline-size:20rem; margin:0; padding:1rem; list-style:none">
+					${Array.from({ length: 20 }, (_, i) => `<li style="block-size:1.5rem">Row ${i + 1}</li>`).join('')}
+				</ul>
+			`,
+		}),
+	play: async ({ canvasElement }) => {
+		const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+		const rows = [
+			...canvasElement.querySelectorAll<HTMLElement>('.content-list > li'),
+		]
+		await expect(rows).toHaveLength(20)
+		const starts = rows.map((r) => seconds(getComputedStyle(r).animationDelay))
+		const ends = rows.map(
+			(r, i) => starts[i] + seconds(getComputedStyle(r).animationDuration),
+		)
+
+		if (reduce) {
+			// @spec components/infrastructure/fan/web/global/ui-primitives "Reduced motion"
+			await expect(new Set(starts)).toEqual(new Set([0]))
+			await expect(Math.max(...ends)).toBeLessThanOrEqual(0.1)
+			return
+		}
+		// @spec components/infrastructure/fan/web/global/ui-primitives "A long list"
+		await expect(starts[0]).toBe(0)
+		// In order: no row starts before the one above it.
+		for (let i = 1; i < starts.length; i++) {
+			await expect(starts[i]).toBeGreaterThanOrEqual(starts[i - 1])
+		}
+		// The first four step apart; the 20th is done within 400 ms.
+		await expect(starts.slice(0, 4)).toEqual([0, 0.05, 0.1, 0.15])
+		await expect(ends[19]).toBeLessThanOrEqual(0.4)
+		await expect(Math.max(...ends)).toBeLessThanOrEqual(0.4)
+	},
+} satisfies Story
+
+// ── Persistent selected state layer ([data-selected-morph]) ──────────────────
+// Rendered on a surface with real ink so the selected state layer is visible
+// (and axe sees a real fg/bg pair). The shape does not change.
 export const SelectionMorph = {
 	render: () =>
 		defineAureliaStory({
