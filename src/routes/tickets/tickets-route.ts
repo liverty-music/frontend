@@ -779,7 +779,9 @@ export class TicketsRoute {
 
 	/**
 	 * Close the confirmation and give focus back to the ticket's resale
-	 * button (withdraw once listed), which the confirmation replaced.
+	 * button (withdraw once listed), which the confirmation replaced. The
+	 * ticket's block is shown again at once (`hidden.bind`, a plain attribute
+	 * write); focus waits a microtask for the button's own `if` to render.
 	 */
 	public closeListing(): void {
 		this.cancelListing()
