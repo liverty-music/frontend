@@ -57,6 +57,7 @@
         "playwright-core"
       ],
       "automerge": false,
+      "rebaseWhen": "conflicted",
       "groupName": "playwright"
     },
     {
