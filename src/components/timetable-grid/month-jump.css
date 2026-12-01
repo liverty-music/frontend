@@ -18,7 +18,7 @@
 			block-size: 0;
 		}
 
-		/* Translucent with a light edge; icon 3:1 over any glow (MonthJump
+		/* Translucent with a light edge; icon 3:1 even over white text (MonthJump
 		   stories). No backdrop-filter: it cost 25% of 4x-CPU scroll frames. */
 		.month-jump-capsule {
 			--_edge: oklch(100% 0 0deg / 20%);
@@ -30,7 +30,7 @@
 
 			background: color-mix(
 				in oklab,
-				var(--md-sys-color-surface) 40%,
+				var(--md-sys-color-surface) 55%,
 				transparent
 			);
 			box-shadow: var(--md-sys-elevation-level1);

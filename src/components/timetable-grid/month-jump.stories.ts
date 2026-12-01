@@ -112,9 +112,10 @@ export const MonthJumpTranslucent = {
 
 /**
  * Over a lit card: the card's colour shows through the capsule, and the icon
- * keeps at least 3:1 against the capsule over the brightest light the card
- * casts (its neon border and the top of its spotlight beam), in every hue an
- * artist can have.
+ * keeps at least 3:1 against the capsule over the brightest thing a card
+ * puts under it: its neon border, the top of its spotlight beam (in every
+ * hue an artist can have) and the artist's name, white, at the card's
+ * bottom edge where the capsule floats.
  */
 export const MonthJumpOverLitCard = {
 	render,
@@ -129,6 +130,13 @@ export const MonthJumpOverLitCard = {
 		// @spec components/infrastructure/fan/web/route/timetable "Over a lit card"
 		const surface = getComputedStyle(capsule).backgroundColor
 		const icon = composite(getComputedStyle(button).color)
+		const name = card.querySelector<HTMLElement>('.artist-name')
+		if (!name) throw new Error('no artist name')
+		const white = composite(getComputedStyle(name).color)
+		await expect(
+			contrast(icon, composite(`rgb(${white.join(' ')})`, surface)),
+			'over the white artist name',
+		).toBeGreaterThanOrEqual(3)
 		for (let hue = 0; hue < 360; hue += 15) {
 			card.style.setProperty('--artist-hue', String(hue))
 			// The spotlight's colours, as concert-card-spotlight.css paints them:
