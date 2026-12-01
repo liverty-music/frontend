@@ -18,13 +18,22 @@
 			block-size: 0;
 		}
 
+		/* Translucent with a light edge; icon 3:1 even over white text (MonthJump
+		   stories). No backdrop-filter: it cost 25% of 4x-CPU scroll frames. */
 		.month-jump-capsule {
+			--_edge: oklch(100% 0 0deg / 20%);
+
 			display: flex;
 
+			border: 1px solid var(--_edge);
 			border-radius: var(--md-sys-shape-corner-full);
 
-			background: var(--md-sys-color-menu-surface);
-			box-shadow: var(--md-sys-elevation-level2);
+			background: color-mix(
+				in oklab,
+				var(--md-sys-color-surface) 55%,
+				transparent
+			);
+			box-shadow: var(--md-sys-elevation-level1);
 
 			/* Enter and exit: the capsule fades in when the list is first
 			   scrolled and out when the FAB opens or the list is back at its

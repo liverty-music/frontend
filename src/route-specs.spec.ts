@@ -27,8 +27,14 @@ function modulePath(name: string): string {
 	return name.includes('/') ? `${name}-route` : `${name}/${name}-route`
 }
 
+// Eager: every route module is loaded once while the file is collected, not
+// inside a test. A route's first import transforms its whole module graph,
+// which on a loaded machine took longer than a test's 5 s (the welcome route
+// timed out in the pre-push gate on 2026-12-01); the tests then only compare
+// modules that are already loaded.
 const modules = import.meta.glob<Record<string, unknown>>(
 	'./routes/**/*-route.ts',
+	{ eager: true },
 )
 
 /** The module the route's component imports, eager or lazy. */
@@ -75,7 +81,7 @@ describe('route specs', () => {
 			const path = `./routes/${modulePath(name)}.ts`
 			expect(Object.keys(modules)).toContain(path)
 			const module = await componentModule(route())
-			const expected = await modules[path]()
+			const expected = modules[path]
 			expect(module).toBe(expected)
 			expect(Object.keys(module)).toContain(className(name))
 		})
