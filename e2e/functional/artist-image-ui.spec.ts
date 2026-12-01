@@ -6,7 +6,10 @@ import { expect, type Page, test } from '../support/test'
  *
  * Verifies:
  * - 5.1: Event cards show the artist name as text, with or without fanart
- * - 5.2: Detail sheet shows hero image when backgroundUrl exists
+ * - 5.2: Detail sheet shows the hero image when the artist has a hero, and asks
+ *   for the width that fits the screen (Phone at three times density, Phone at
+ *   twice density, Wide window at one times density, Hero with fewer images than
+ *   the screen needs, No request to the image catalog)
  * - 5.3: Grid tiles show thumbnail background when available, gradient when not
  *
  * Uses completed onboarding + fake OIDC auth so the RPC path is exercised
@@ -20,6 +23,42 @@ const FANART_BG_URL =
 const FANART_THUMB_URL =
 	'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
 
+// The artist's hero: its own copies on the app's CDN, one per width. The
+// catalog's own address (the artist's background) is also sent, to see that the
+// sheet never requests it.
+const CDN_HOST = 'https://cdn.liverty-music.app'
+const CATALOG_BACKGROUND = 'https://assets.fanart.tv/fanart/music/x/bg.jpg'
+const heroWire = (widths: number[]) => ({
+	images: widths.map((width) => ({
+		url: { value: `${CDN_HOST}/cdn/artists/a1/10361/${width}.webp` },
+		width,
+	})),
+})
+const FOUR_WIDTHS = [640, 960, 1280, 1920]
+const ONE_PIXEL_PNG = Buffer.from(FANART_BG_URL.split(',')[1], 'base64')
+
+/** Serves the hero's copies and records every request for an artist image. */
+async function mockArtistImages(page: Page): Promise<string[]> {
+	const requested: string[] = []
+	await page.route(`${CDN_HOST}/**`, (route) => {
+		requested.push(route.request().url())
+		return route.fulfill({
+			status: 200,
+			contentType: 'image/png',
+			body: ONE_PIXEL_PNG,
+		})
+	})
+	await page.route('https://assets.fanart.tv/**', (route) => {
+		requested.push(route.request().url())
+		return route.fulfill({
+			status: 200,
+			contentType: 'image/png',
+			body: ONE_PIXEL_PNG,
+		})
+	})
+	return requested
+}
+
 const tomorrow = new Date()
 tomorrow.setDate(tomorrow.getDate() + 1)
 
@@ -28,7 +67,7 @@ tomorrow.setDate(tomorrow.getDate() + 1)
  *  - artist 2 (Vaundy): has no fanart
  *  - artist 3 (Ado): has only artist_thumb (no artist_background)
  */
-function listFollowedResponse() {
+function listFollowedResponse(heroWidths: number[] = FOUR_WIDTHS) {
 	return {
 		artists: [
 			{
@@ -37,8 +76,9 @@ function listFollowedResponse() {
 					name: { value: 'YOASOBI' },
 					mbid: { value: '00000000-0000-4000-8000-b00000000001' },
 					fanart: {
-						artistBackground: { value: FANART_BG_URL },
+						artistBackground: { value: CATALOG_BACKGROUND },
 						artistThumb: { value: FANART_THUMB_URL },
+						artistHero: heroWire(heroWidths),
 					},
 				},
 				hype: 4, // AWAY
@@ -143,7 +183,10 @@ function listByFollowerResponse() {
 }
 
 /** Mock all RPC routes with fanart-enriched data. */
-async function mockRpcRoutes(page: Page): Promise<void> {
+async function mockRpcRoutes(
+	page: Page,
+	heroWidths: number[] = FOUR_WIDTHS,
+): Promise<void> {
 	await page.route('**/liverty_music.rpc.**', (route) => {
 		const url = route.request().url()
 
@@ -177,7 +220,7 @@ async function mockRpcRoutes(page: Page): Promise<void> {
 			return route.fulfill({
 				status: 200,
 				contentType: 'application/json',
-				body: JSON.stringify(listFollowedResponse()),
+				body: JSON.stringify(listFollowedResponse(heroWidths)),
 			})
 		}
 
@@ -278,33 +321,43 @@ test.describe('Event detail sheet hero image', () => {
 		await page.addInitScript(seedAuthenticatedState())
 	})
 
-	test('5.2a: detail sheet shows hero image when backgroundUrl exists', async ({
+	test('5.2a: detail sheet shows the hero image when the artist has a hero', async ({
 		page,
 	}) => {
+		await mockArtistImages(page)
 		await page.goto('/timetable')
 
-		// Wait for cards and click the one with fanart (YOASOBI)
+		// Wait for cards and click the one with a hero (YOASOBI)
 		const cards = page.locator('[data-live-card]')
 		await expect(cards.first()).toBeVisible({ timeout: 15_000 })
-
-		// Click the YOASOBI card (has fanart/backgroundUrl) to open detail sheet
 		const yoasobiCard = cards
 			.filter({ has: page.locator('.artist-name', { hasText: 'YOASOBI' }) })
 			.first()
 		await expect(yoasobiCard).toBeVisible({ timeout: 5_000 })
 		await yoasobiCard.click()
 
-		// Detail sheet should open with hero image
+		// The image offers the hero's four widths for the whole screen width.
 		const heroImg = page.locator('.sheet-hero-img')
 		await expect(heroImg).toBeVisible({ timeout: 5_000 })
-		await expect(heroImg).toHaveAttribute('src', FANART_BG_URL)
+		await expect(heroImg).toHaveAttribute(
+			'src',
+			`${CDN_HOST}/cdn/artists/a1/10361/640.webp`,
+		)
+		await expect(heroImg).toHaveAttribute('sizes', '100vw')
+		const srcset = (await heroImg.getAttribute('srcset')) ?? ''
+		expect(srcset.split(', ').map((c) => c.split(' ')[1])).toEqual([
+			'640w',
+			'960w',
+			'1280w',
+			'1920w',
+		])
 
 		// Hero container should exist
 		const heroSection = page.locator('.sheet-hero')
 		await expect(heroSection).toBeVisible()
 	})
 
-	test('5.2b: detail sheet has no hero image when backgroundUrl absent', async ({
+	test('5.2b: detail sheet has no hero image when the artist has no hero', async ({
 		page,
 	}) => {
 		await page.goto('/timetable')
@@ -324,3 +377,85 @@ test.describe('Event detail sheet hero image', () => {
 		await expect(heroSection).toHaveCount(0)
 	})
 })
+
+// ---------------------------------------------------------------------------
+// 5.2c: the hero asks for the width the screen needs
+// ---------------------------------------------------------------------------
+
+const SCREENS = [
+	{
+		scenario: 'Phone at three times density',
+		viewport: { width: 390, height: 844 },
+		scale: 3,
+		widths: FOUR_WIDTHS,
+		fetched: '1280.webp',
+	},
+	{
+		scenario: 'Phone at twice density',
+		viewport: { width: 390, height: 844 },
+		scale: 2,
+		widths: FOUR_WIDTHS,
+		fetched: '960.webp',
+	},
+	{
+		scenario: 'Wide window at one times density',
+		viewport: { width: 1440, height: 900 },
+		scale: 1,
+		widths: FOUR_WIDTHS,
+		fetched: '1920.webp',
+	},
+	{
+		scenario: 'Hero with fewer images than the screen needs',
+		viewport: { width: 390, height: 844 },
+		scale: 3,
+		widths: [500],
+		fetched: '500.webp',
+	},
+]
+
+for (const screen of SCREENS) {
+	test.describe(`Hero width: ${screen.scenario}`, () => {
+		test.use({
+			viewport: screen.viewport,
+			deviceScaleFactor: screen.scale,
+		})
+
+		test(`5.2c: fetches the ${screen.fetched} image and no other, and nothing from the image catalog`, async ({
+			page,
+		}) => {
+			// @spec components/infrastructure/fan/web/global/concert-sheet "${screen.scenario}"
+			// @spec components/infrastructure/fan/web/global/concert-sheet "No request to the image catalog"
+			const requested = await mockArtistImages(page)
+			// The page's CSP (index.html) no longer lists the image catalog's host.
+			const violations: string[] = []
+			page.on('console', (message) => {
+				if (message.text().includes('Content Security Policy'))
+					violations.push(message.text())
+			})
+			await mockRpcRoutes(page, screen.widths)
+			await page.addInitScript(seedAuthenticatedState())
+			await page.goto('/timetable')
+
+			const cards = page.locator('[data-live-card]')
+			await expect(cards.first()).toBeVisible({ timeout: 15_000 })
+			const yoasobi = cards
+				.filter({ has: page.locator('.artist-name', { hasText: 'YOASOBI' }) })
+				.first()
+			// The cards settle after they appear; a tap in that moment is lost.
+			await expect(async () => {
+				await yoasobi.click()
+				await expect(page.locator('.sheet-content')).toBeVisible({
+					timeout: 1_500,
+				})
+			}).toPass({ timeout: 10_000 })
+
+			await expect(
+				page.locator('.sheet-hero[data-state="loaded"]'),
+			).toBeVisible({ timeout: 10_000 })
+			expect(requested).toEqual([
+				`${CDN_HOST}/cdn/artists/a1/10361/${screen.fetched}`,
+			])
+			expect(violations).toEqual([])
+		})
+	})
+}

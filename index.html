@@ -18,7 +18,7 @@
     style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
     font-src 'self' data: https://fonts.gstatic.com;
     connect-src 'self' https://*.zitadel.cloud https://*.liverty-music.app https://eu.i.posthog.com https://eu-assets.i.posthog.com https://api.stripe.com;
-    img-src 'self' data: blob: https://assets.fanart.tv https://beat.liverty-music.app https://eu.i.posthog.com https://cdn.liverty-music.app https://cdn.dev.liverty-music.app;
+    img-src 'self' data: blob: https://beat.liverty-music.app https://eu.i.posthog.com https://cdn.liverty-music.app https://cdn.dev.liverty-music.app;
     frame-src https://*.zitadel.cloud https://js.stripe.com https://hooks.stripe.com;
     worker-src 'self' blob:;
   ">
@@ -46,7 +46,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <!-- The concert sheet's hero image is a no-CORS <img>, so no crossorigin here. -->
-  <link rel="preconnect" href="https://assets.fanart.tv">
+  <link rel="preconnect" href="https://cdn.liverty-music.app">
   <!-- Noto Sans JP sets every style; Righteous only display and headline,
        falling back to Noto Sans JP for the characters it lacks. Google Fonts
        splits Noto Sans JP by Unicode range, so a page fetches only the

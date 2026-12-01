@@ -6,6 +6,7 @@ import type { CatalogArtist as ProtoCatalogArtist } from '@buf/liverty-music_sch
 import type {
 	Artist,
 	ArtistFanart,
+	ArtistHeroImage,
 	ArtistMbidStatus as MbidStatus,
 } from '../../../entities/artist'
 import type { CatalogArtist } from '../../../entities/catalog-artist'
@@ -53,5 +54,19 @@ export function fanartFrom(proto: ProtoFanart): ArtistFanart {
 		artistThumb: proto.artistThumb?.value,
 		artistBackground: proto.artistBackground?.value,
 		musicBanner: proto.musicBanner?.value,
+		artistHero: heroFrom(proto.artistHero),
 	}
+}
+
+/**
+ * The hero's images in the order the server sends them (narrowest first), or
+ * undefined when the artist has no hero or none of its images has an address.
+ */
+function heroFrom(
+	proto: ProtoFanart['artistHero'],
+): ArtistHeroImage[] | undefined {
+	const images = (proto?.images ?? []).flatMap((image) =>
+		image.url?.value ? [{ url: image.url.value, width: image.width }] : [],
+	)
+	return images.length > 0 ? images : undefined
 }

@@ -344,7 +344,7 @@
 		"about": "このアプリについて",
 		"termsOfService": "利用規約",
 		"privacyPolicy": "プライバシーポリシー",
-		"ossLicenses": "OSSライセンス",
+		"licensesAndCredits": "ライセンスとクレジット",
 		"contact": "お問い合わせ",
 		"account": "アカウント",
 		"personalDetails": {
@@ -470,7 +470,7 @@
 		"consent": "Privacy & Analytics",
 		"legalTerms": "Terms of Service",
 		"legalPrivacy": "Privacy Policy",
-		"legalLicenses": "OSS Licenses",
+		"legalLicenses": "Licenses & Credits",
 		"signInCallback": "Signing In",
 		"identityVerificationCallback": "Identity Verification",
 		"passkeysCallback": "Passkeys",
@@ -883,10 +883,16 @@
 			]
 		},
 		"licenses": {
-			"title": "OSSライセンス",
+			"title": "ライセンスとクレジット",
 			"intro": "本サービスは、以下のオープンソースソフトウェアを利用しています。各ソフトウェアの著作権はそれぞれの権利者に帰属します。この一覧は配布物の依存関係から自動生成されています。",
 			"sourceLabel": "ソースを表示",
-			"viewLicenseText": "ライセンス全文を表示"
+			"viewLicenseText": "ライセンス全文を表示",
+			"imageCredits": {
+				"title": "画像提供",
+				"body": "アーティスト画像は、fanart.tv のコミュニティが投稿したものです。Creative Commons Attribution 3.0 (CC BY 3.0) ライセンスのもとで提供されています。",
+				"sourceLink": "fanart.tv を開く",
+				"licenseLink": "ライセンス全文 (CC BY 3.0) を開く"
+			}
 		}
 	},
 	"discoveryConcerts": {

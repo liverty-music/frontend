@@ -289,7 +289,7 @@ describe('Privacy Policy discloses what remains after withdrawal', () => {
 	}
 })
 
-describe('OSS licenses page renders in ja and en', () => {
+describe('Licenses and Credits page renders in ja and en', () => {
 	for (const lng of ['ja', 'en'] as const) {
 		it(`renders the generated package list in ${lng}`, async () => {
 			const fixture = await createFixture
@@ -298,11 +298,58 @@ describe('OSS licenses page renders in ja and en', () => {
 				.build().started
 
 			const text = fixture.appHost.textContent ?? ''
-			expect(text).toContain(lng === 'ja' ? 'OSSライセンス' : 'OSS Licenses')
+			expect(text).toContain(
+				lng === 'ja' ? 'ライセンスとクレジット' : 'Licenses & Credits',
+			)
 			// The build-time generated artifact yielded a non-empty list.
 			expect(
 				fixture.appHost.querySelectorAll('.licenses-item').length,
 			).toBeGreaterThan(0)
+		})
+	}
+})
+
+describe('the image credit on the Licenses and Credits page', () => {
+	const EXPECTED = {
+		ja: { heading: '画像提供' },
+		en: { heading: 'Image credits' },
+	} as const
+
+	for (const lng of ['ja', 'en'] as const) {
+		// @spec components/infrastructure/fan/web/global/legal-document "Credit shown"
+		// @spec components/infrastructure/fan/web/global/legal-document "Language"
+		it(`names fanart.tv and the licence, and links to both, in ${lng}`, async () => {
+			const fixture = await createFixture
+				.html('<licenses-route></licenses-route>')
+				.deps(i18nFor(lng), LicensesRoute)
+				.build().started
+
+			const section = fixture.appHost.querySelector(
+				'section[aria-labelledby="image-credits-title"]',
+			)
+			expect(section).not.toBeNull()
+			expect(section?.querySelector('h2')?.textContent).toBe(
+				EXPECTED[lng].heading,
+			)
+			expect(section?.textContent).toContain('fanart.tv')
+			expect(section?.textContent).toContain('Creative Commons Attribution 3.0')
+			const links = [...(section?.querySelectorAll('a') ?? [])].map((a) => ({
+				href: a.getAttribute('href'),
+				rel: a.getAttribute('rel'),
+				target: a.getAttribute('target'),
+			}))
+			expect(links).toEqual([
+				{
+					href: 'https://fanart.tv',
+					rel: 'noopener noreferrer',
+					target: '_blank',
+				},
+				{
+					href: 'https://creativecommons.org/licenses/by/3.0/',
+					rel: 'noopener noreferrer',
+					target: '_blank',
+				},
+			])
 		})
 	}
 })

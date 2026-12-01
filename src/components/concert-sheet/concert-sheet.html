@@ -15,13 +15,14 @@
     t="[aria-label]concertSheet.ariaLabel"
   >
     <div if.bind="event" class="[ sheet-content ] [ flow ]">
-      <!-- Hero background image -->
+      <!-- Hero image: the artist's own copies, in the widths the screen can choose from -->
       <div
         as-element="concert-sheet-hero"
-        if.bind="backgroundUrl && backgroundUrl !== failedHeroUrl"
+        if.bind="heroSources && heroSources.src !== failedHeroUrl"
         class="sheet-hero"
         role="presentation"
-        src.bind="backgroundUrl"
+        src.bind="heroSources.src"
+        srcset.bind="heroSources.srcset"
         hero-failed.trigger="onHeroFailed()"
       ></div>
 

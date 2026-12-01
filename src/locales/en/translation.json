@@ -344,7 +344,7 @@
 		"about": "About this app",
 		"termsOfService": "Terms of Service",
 		"privacyPolicy": "Privacy Policy",
-		"ossLicenses": "OSS Licenses",
+		"licensesAndCredits": "Licenses & credits",
 		"contact": "Contact",
 		"account": "Account",
 		"personalDetails": {
@@ -472,7 +472,7 @@
 		"consent": "Privacy & Analytics",
 		"legalTerms": "Terms of Service",
 		"legalPrivacy": "Privacy Policy",
-		"legalLicenses": "OSS Licenses",
+		"legalLicenses": "Licenses & Credits",
 		"signInCallback": "Signing In",
 		"identityVerificationCallback": "Identity Verification",
 		"passkeysCallback": "Passkeys",
@@ -886,10 +886,16 @@
 			]
 		},
 		"licenses": {
-			"title": "OSS Licenses",
+			"title": "Licenses & Credits",
 			"intro": "The Service uses the open-source software listed below. Copyright in each piece of software belongs to its respective rights owners. This list is generated automatically from the distributed dependency tree.",
 			"sourceLabel": "View source",
-			"viewLicenseText": "View full license text"
+			"viewLicenseText": "View full license text",
+			"imageCredits": {
+				"title": "Image credits",
+				"body": "The artist images come from the fanart.tv community and are shared under the Creative Commons Attribution 3.0 (CC BY 3.0) licence.",
+				"sourceLink": "Open fanart.tv",
+				"licenseLink": "Open the licence text (CC BY 3.0)"
+			}
 		}
 	},
 	"discoveryConcerts": {

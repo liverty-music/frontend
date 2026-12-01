@@ -83,3 +83,28 @@ export const LicenseTextOpens = {
 		await expect(between.length).toBeGreaterThan(2)
 	},
 } satisfies Story
+
+/** The hand-written image credit under the generated list: its name, licence and two links. */
+export const ImageCredit = {
+	render,
+	play: async ({ canvasElement }) => {
+		// @spec components/infrastructure/fan/web/global/legal-document "Credit shown"
+		const section = await waitFor(() => {
+			const el = canvasElement.querySelector(
+				'section[aria-labelledby="image-credits-title"]',
+			)
+			if (!el) throw new Error('no image credit rendered yet')
+			return el
+		})
+		await expect(section.querySelector('h2')).toHaveTextContent(/.+/)
+		await expect(section).toHaveTextContent('fanart.tv')
+		await expect(section).toHaveTextContent('Creative Commons Attribution 3.0')
+		const hrefs = [...section.querySelectorAll('a')].map((a) =>
+			a.getAttribute('href'),
+		)
+		await expect(hrefs).toEqual([
+			'https://fanart.tv',
+			'https://creativecommons.org/licenses/by/3.0/',
+		])
+	},
+} satisfies Story
