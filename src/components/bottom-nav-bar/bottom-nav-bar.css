@@ -81,11 +81,11 @@
 			grid-column-start: 4;
 		}
 
-		/* The selected tab's persistent state layer (bottom-nav-tab draws the
-		   rest of the selected treatment). The fan-local --md-state-selected
-		   opacity is read through a local property until that token joins the
+		/* The selected tab's pill fill (bottom-nav-tab draws the pill's shape
+		   and motion): the brand accent at the fan-local --md-state-selected
+		   opacity, read through a local property until that token joins the
 		   shared --md-sys-state-* family. */
-		bottom-nav-tab > .nav-tab[data-active="true"] {
+		bottom-nav-tab > .nav-tab[data-active="true"] .nav-indicator::before {
 			--_selected: color-mix(
 				in oklab,
 				var(--color-brand-accent) var(--md-state-selected),

@@ -181,100 +181,134 @@ export const NarrowWindow = {
 	},
 } satisfies Story
 
-/** The radius token a selected tab rounds to, as the browser computes it. */
-const selectedRadius = (root: HTMLElement) => {
-	const probe = document.createElement('span')
-	probe.style.borderRadius = 'var(--md-sys-shape-corner-large-increased)'
-	root.append(probe)
-	const value = getComputedStyle(probe).borderTopLeftRadius
-	probe.remove()
-	return value
-}
+const indicator = (tab: HTMLElement) =>
+	tab.querySelector('.nav-indicator') as HTMLElement
+
+/** The pill's fill, drawn on the indicator's ::before. */
+const pillStyle = (tab: HTMLElement) =>
+	getComputedStyle(indicator(tab), '::before')
+
+/** The pill's fill when selected, as the browser computes it. */
+const pillFill = (root: HTMLElement) =>
+	resolveColor(
+		root,
+		'color-mix(in oklab, var(--color-brand-accent) var(--md-state-selected), transparent)',
+	)
 
 /**
- * Selecting a tab: the tab that becomes selected takes the rounder shape and
- * the accent colour through transitions, the radius on the spatial spring,
- * not as a static switch. The selected attribute drives it.
+ * Selecting a tab: a 56 x 32 pill appears behind the newly selected tab's
+ * icon (not its label), round from its first frame. The tab's own corner
+ * radius stays 0 before, during and after the switch, and nothing is drawn
+ * along its top edge. The selected attribute drives it.
  */
-export const SelectionSprings = {
+export const SelectionShowsPill = {
 	render: render(),
 	play: async ({ canvasElement }) => {
 		const tabs = await tabsShown(canvasElement)
 		const [home, discovery] = tabs
-		const rounded = selectedRadius(canvasElement)
-		await expect(rounded).not.toBe('0px')
-		await expect(getComputedStyle(home).borderTopLeftRadius).toBe(rounded)
-		await expect(getComputedStyle(discovery).borderTopLeftRadius).toBe('0px')
+		const fill = pillFill(canvasElement)
 
-		// The transition is declared on the tab: colour and a spring on the radius.
-		const declared = getComputedStyle(discovery)
-		await expect(declared.transitionProperty).toContain('border-radius')
-		await expect(declared.transitionProperty).toContain('color')
-		// The radius is the second of the two: its curve overshoots (a control
-		// point above 1), the spatial spring; colour's does not.
-		const [colourCurve, radiusCurve] =
-			declared.transitionTimingFunction.split(/,\s*(?=cubic-bezier)/)
-		const rise = (curve: string) =>
-			Math.max(
-				...[...curve.matchAll(/,\s*(-?[\d.]+)\s*(?=,)/g)].map((m) =>
-					Number(m[1]),
-				),
-			)
-		await expect(rise(radiusCurve)).toBeGreaterThan(1)
-		await expect(rise(colourCurve)).toBeLessThanOrEqual(1)
+		// @spec components/infrastructure/fan/web/global/bottom-nav-bar "Selecting a nav tab shows its pill"
+		const pill = indicator(home)
+		const icon = (
+			home.querySelector('svg-icon') as HTMLElement
+		).getBoundingClientRect()
+		const box = pill.getBoundingClientRect()
+		await expect(box.width).toBe(56)
+		await expect(box.height).toBe(32)
+		// Behind the icon, not the label.
+		await expect(icon.top).toBeGreaterThanOrEqual(box.top)
+		await expect(icon.bottom).toBeLessThanOrEqual(box.bottom)
+		const label = (
+			home.querySelector('.nav-label') as HTMLElement
+		).getBoundingClientRect()
+		await expect(label.top).toBeGreaterThanOrEqual(box.bottom)
+		await expect(pillStyle(home).borderTopLeftRadius).toBe(
+			resolveRadius(canvasElement, 'var(--md-sys-shape-corner-full)'),
+		)
+		await expect(pillStyle(home).backgroundColor).toBe(fill)
 
-		// @spec components/infrastructure/fan/web/global/bottom-nav-bar "Selecting a nav tab springs into state"
-		const before = resolveColor(canvasElement, 'var(--color-brand-accent)')
+		const tabRadius = getComputedStyle(discovery).borderTopLeftRadius
+		await expect(tabRadius).toBe('0px')
+		const accent = resolveColor(canvasElement, 'var(--color-brand-accent)')
+
 		// The router's navigation model marks the new route current; the bar's
 		// own binding sets the attribute.
 		const [homeRoute, discoveryRoute] = TABS
 		homeRoute.isActive = false
 		discoveryRoute.isActive = true
 		await waitFor(() => expect(discovery.dataset.active).toBe('true'))
-		const running = discovery
-			.getAnimations()
-			.filter((a): a is CSSTransition => a instanceof CSSTransition)
-		// The radius shorthand runs as its four corner longhands.
-		await expect(running.map((a) => a.transitionProperty)).toContain(
-			'border-top-left-radius',
+		const target = indicator(discovery)
+		// No corner radius runs as a transition, on the tab or its pill: the
+		// pill is round from its first frame.
+		const running = [discovery, target].flatMap((el) =>
+			el.getAnimations({ subtree: true }),
+		)
+		for (const a of running) {
+			await expect((a as CSSTransition).transitionProperty).not.toMatch(
+				/radius/,
+			)
+		}
+		await expect(pillStyle(discovery).borderTopLeftRadius).toBe(
+			pillStyle(home).borderTopLeftRadius,
+		)
+		await expect(getComputedStyle(discovery).borderTopLeftRadius).toBe(
+			tabRadius,
 		)
 		await Promise.all(running.map((a) => a.finished))
-		await expect(getComputedStyle(discovery).borderTopLeftRadius).toBe(rounded)
-		await expect(getComputedStyle(discovery).color).toBe(before)
-		await expect(getComputedStyle(home).borderTopLeftRadius).toBe('0px')
+		await expect(pillStyle(discovery).backgroundColor).toBe(fill)
+		await expect(getComputedStyle(discovery).color).toBe(accent)
+		await expect(
+			getComputedStyle(discovery.querySelector('.nav-label') as Element)
+				.fontWeight,
+		).toBe('600')
+		await expect(getComputedStyle(discovery).borderTopLeftRadius).toBe(
+			tabRadius,
+		)
+		// Nothing along the top edge: the tab has no ::after.
+		await expect(getComputedStyle(discovery, '::after').content).toBe('none')
+		// The tab that lost the selection drops its pill fill.
+		await waitFor(() =>
+			expect(pillStyle(home).backgroundColor).toBe('rgba(0, 0, 0, 0)'),
+		)
 		homeRoute.isActive = true
 		discoveryRoute.isActive = false
 	},
 } satisfies Story
 
+/** A radius token as the browser computes it. */
+const resolveRadius = (root: HTMLElement, value: string) => {
+	const probe = document.createElement('span')
+	probe.style.borderRadius = value
+	root.append(probe)
+	const computed = getComputedStyle(probe).borderTopLeftRadius
+	probe.remove()
+	return computed
+}
+
 /**
  * Hover alone selects nothing: a pointer over an unselected tab leaves its
- * shape and colour as they were, while the tab that is selected keeps its
- * treatment with no pointer over it. Only the state attribute changes either.
+ * pill empty and its colour as it was, while the tab that is selected keeps
+ * its pill with no pointer over it. Only the state attribute changes either.
  */
 export const SelectionIgnoresHover = {
 	render: render(),
 	play: async ({ canvasElement }) => {
 		const [home, discovery] = await tabsShown(canvasElement)
-		const unselected = getComputedStyle(discovery)
-		const shape = unselected.borderTopLeftRadius
-		const color = unselected.color
+		const color = getComputedStyle(discovery).color
 
 		// @spec components/infrastructure/fan/web/global/bottom-nav-bar "Selection is driven by state, not hover"
 		const hovered = await hoverPointer(discovery)
 		if (hovered) await expect(discovery.matches(':hover')).toBe(true)
 		await new Promise((r) => setTimeout(r, 500))
 		await expect(discovery.dataset.active).toBe('false')
-		await expect(getComputedStyle(discovery).borderTopLeftRadius).toBe(shape)
+		await expect(pillStyle(discovery).backgroundColor).toBe('rgba(0, 0, 0, 0)')
 		await expect(getComputedStyle(discovery).color).toBe(color)
-		await expect(shape).toBe('0px')
 
 		// The selected tab's treatment does not depend on the pointer.
 		await expect(home.dataset.active).toBe('true')
 		await expect(home.matches(':hover')).toBe(false)
-		await expect(getComputedStyle(home).borderTopLeftRadius).toBe(
-			selectedRadius(canvasElement),
-		)
+		await expect(pillStyle(home).backgroundColor).toBe(pillFill(canvasElement))
 		await expect(getComputedStyle(home).color).toBe(
 			resolveColor(canvasElement, 'var(--color-brand-accent)'),
 		)

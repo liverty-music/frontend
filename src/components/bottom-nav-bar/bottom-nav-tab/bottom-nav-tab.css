@@ -21,47 +21,64 @@
 
 			block-size: 100%;
 
-			/* Selection spring-morph (design 2.6): the corner radius rounds with a
-			   spatial spring (overshoot) when selected; color/box-shadow use the
-			   non-bouncy effects family. Owned here (not via the shared
-			   [data-selected-morph] utility) because the component's own
-			   transition would otherwise clobber the utility's. */
-			transition:
-				color var(--md-sys-motion-duration-medium1)
-				var(--md-sys-motion-spring-effects),
-				border-radius var(--md-sys-motion-spring-spatial-duration)
-				var(--md-sys-motion-spring-spatial);
+			transition: color var(--md-sys-motion-duration-medium1)
+				var(--md-sys-motion-spring-effects);
 		}
 
-		/* Active tab: 3-layer treatment so "current page" reads instantly:
-		   1) brand-accent color, 2) bolder label weight,
-		   3) a 2px accent bar at the top edge as a visual anchor. */
-		.nav-tab[data-active="true"] {
-			/* Rounder shape (spring-morphed via the transition above) + a persistent
-			   selected state layer, per the M3 selection treatment. */
-			border-radius: var(--md-sys-shape-corner-large-increased);
-			color: var(--color-brand-accent);
+		/* Material 3 active indicator (md.comp.nav-bar.item.vertical
+		   .active-indicator: 56 x 32, corner full) behind the icon only. Its
+		   fill (::before, so its scale leaves the icon alone) fades in and
+		   widens from the centre on the effects spring, round from its first
+		   frame; the tab keeps no radius and draws no top-edge line. */
+		.nav-indicator {
+			position: relative;
 
-			/* Its selected state layer is drawn by bottom-nav-bar.css. */
+			display: grid;
+			place-items: center;
 
-			/* On ::after: the shared state layer takes ::before. */
-			&::after {
+			inline-size: 56px;
+			block-size: 32px;
+
+			&::before {
 				content: "";
 
 				position: absolute;
-				inset-block-start: 0;
-				inset-inline: 25%;
+				inset: 0;
+				scale: 0.5 1;
 
-				block-size: 2px;
-				border-radius: 0 0 var(--md-sys-shape-corner-small)
-					var(--md-sys-shape-corner-small);
+				border-radius: var(--md-sys-shape-corner-full);
 
-				background: var(--color-brand-accent);
+				background: transparent;
+
+				transition:
+					background-color var(--md-sys-motion-spring-effects-duration)
+					var(--md-sys-motion-spring-effects),
+					scale var(--md-sys-motion-spring-effects-duration)
+					var(--md-sys-motion-spring-effects);
+			}
+
+			& > svg-icon {
+				position: relative;
+			}
+		}
+
+		.nav-tab[data-active="true"] {
+			color: var(--color-brand-accent);
+
+			/* Its fill colour is drawn by bottom-nav-bar.css. */
+			& .nav-indicator::before {
+				scale: 1;
 			}
 		}
 
 		.nav-tab[data-active="false"] {
 			color: var(--md-sys-color-on-surface-variant);
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			.nav-indicator::before {
+				scale: 1;
+			}
 		}
 
 		/* Below 360 px the four tabs beside the FAB's 72 px slot are 62 px

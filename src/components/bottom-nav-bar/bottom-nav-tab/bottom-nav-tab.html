@@ -6,6 +6,8 @@
   class="[ nav-tab ] [ state-layer ]"
   data-active.bind="active"
 >
-  <svg-icon name.bind="tab.data.icon" size="lg" class="nav-icon"></svg-icon>
+  <span class="nav-indicator">
+    <svg-icon name.bind="tab.data.icon" size="lg" class="nav-icon"></svg-icon>
+  </span>
   <span class="[ nav-label ] [ md-typescale-label-medium ]" md-typescale-label-medium-emphasized.class="active" t.bind="tab.data.labelKey"></span>
 </a>
