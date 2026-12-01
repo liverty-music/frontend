@@ -774,7 +774,7 @@
 		},
 		"privacy": {
 			"title": "Privacy Policy",
-			"lastUpdated": "November 29, 2026",
+			"lastUpdated": "December 2, 2026",
 			"intro": "pannpers.dev (\"we\" or \"us\") establishes this Privacy Policy (the \"Policy\") regarding the handling of users' personal information in the application \"Liverty Music\" (the \"Service\"), as set out below. We comply with Japan's Act on the Protection of Personal Information (the \"APPI\") and other applicable laws.",
 			"sections": [
 				{
@@ -824,7 +824,6 @@
 						"- Google (push notification delivery via Firebase Cloud Messaging / Web Push)",
 						"- Google (concert information search via Gemini / Vertex AI)",
 						"- Last.fm (retrieval of artist information). Our server communicates with it: it sends the words entered in the search field, artist names, the country inferred from your device's time zone and the genre you select, but neither information identifying you nor your IP address",
-						"- fanart.tv (delivery of artist images). Your browser loads the images from it directly, so your IP address and similar information are transmitted",
 						"Our authentication platform (Zitadel) is operated on servers we manage ourselves and does not constitute provision to a third party."
 					]
 				},
@@ -832,7 +831,6 @@
 					"heading": "5. External Transmission (Use of Cookies, etc.)",
 					"body": [
 						"To provide the Service's features and to analyze usage, the Service transmits information directly from your device to the following external services:",
-						"- Recipient: fanart.tv / Information transmitted: IP address, browser type, etc. / Purpose: display of artist images",
 						"- Recipient: Google (Google Fonts) / Information transmitted: IP address, browser type, etc. / Purpose: display of fonts",
 						"- Recipient: Stripe (on the checkout, lottery entry and official resale entry screens) / Information transmitted: IP address, browser information, the card details you enter, etc. / Purpose: processing card payments and preventing fraudulent use",
 						"- Recipient: PostHog / Information transmitted: usage data recorded in cookies, localStorage, etc., and error reports / Purpose: improving the Service, measuring advertising effectiveness, and detecting and fixing defects"
