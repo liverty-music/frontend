@@ -41,7 +41,7 @@ const render =
 const tab = (root: HTMLElement) =>
 	root.querySelector('.nav-tab') as HTMLAnchorElement
 
-/** Not selected: on-surface-variant, no accent bar, the plain label weight. */
+/** Not selected: on-surface-variant, an empty pill, the plain label weight. */
 export const Unselected = {
 	render: render(false),
 	play: async ({ canvasElement }) => {
@@ -53,13 +53,20 @@ export const Unselected = {
 	},
 } satisfies Story
 
-/** Selected: brand accent, a 2 px accent bar on top, the emphasized label. */
+/**
+ * Selected: brand accent, a 56 x 32 pill behind the icon, nothing on the
+ * top edge, the emphasized label.
+ */
 export const Selected = {
 	render: render(true),
 	play: async ({ canvasElement }) => {
 		const link = tab(canvasElement)
 		await expect(link.dataset.active).toBe('true')
-		await expect(getComputedStyle(link, '::after').height).toBe('2px')
+		await expect(getComputedStyle(link, '::after').content).toBe('none')
+		const pill = (
+			link.querySelector('.nav-indicator') as HTMLElement
+		).getBoundingClientRect()
+		await expect([pill.width, pill.height]).toEqual([56, 32])
 		const label = link.querySelector('.nav-label') as Element
 		await expect(getComputedStyle(label).fontWeight).toBe('600')
 	},
