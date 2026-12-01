@@ -1,7 +1,7 @@
 @layer block {
 	@scope (concert-sheet) {
 		:scope {
-			--_event-title-color: oklch(100% 0 0deg / 80%);
+			--_artist-color: oklch(100% 0 0deg / 80%);
 			--_border-light: oklch(100% 0 0deg / 20%);
 		}
 
@@ -11,45 +11,28 @@
 			padding-inline: var(--space-m);
 		}
 
-		.sheet-artist-header {
+		.sheet-header {
 			--flow-space: var(--space-s);
 
 			padding: var(--space-s);
 		}
 
-		.sheet-artist-name {
+		.sheet-event-title {
 			color: var(--color-white);
 			overflow-wrap: anywhere;
 		}
 
-		.sheet-event-title {
+		.sheet-artist-row {
 			--flow-space: var(--space-3xs);
+		}
 
-			color: var(--_event-title-color);
+		.sheet-artist-name {
+			color: var(--_artist-color);
+			overflow-wrap: anywhere;
 		}
 
 		.sheet-details {
 			--flow-space: var(--space-s);
-			--stack-gap: var(--space-xs);
-		}
-
-		.detail-row {
-			display: flex;
-			gap: var(--space-2xs);
-			align-items: start;
-		}
-
-		/* The 24 px icon is as tall as the title-medium line beside it. */
-		.detail-icon {
-			color: var(--md-sys-color-on-surface-variant);
-		}
-
-		.detail-primary {
-			color: var(--md-sys-color-on-surface);
-		}
-
-		.detail-secondary {
-			color: var(--md-sys-color-on-surface-variant);
 		}
 
 		/* Ticket section: notification button, status row, push line, official site */

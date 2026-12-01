@@ -26,9 +26,9 @@ const SHORT_NAME = 'Vaundy'
 const LONG_NAME = 'Hump Back Orchestra and the Midnight Ramblers'
 
 /**
- * The detail sheet's header row on a phone `screen` px wide: the sheet's
- * content and the header take their side padding, and the follow action sits
- * on the right of the artist name.
+ * The detail sheet's artist row, under the event title, on a phone `screen`
+ * px wide: the sheet's content and the header take their side padding, and
+ * the follow action sits on the right of the artist name.
  */
 function render(screen: number, names: readonly string[]): Story['render'] {
 	return (args) =>
@@ -37,7 +37,7 @@ function render(screen: number, names: readonly string[]): Story['render'] {
 				${names
 					.map(
 						(name, i) => `<div class="sheet-artist-row" data-testid="row-${i}">
-					<h2 class="[ sheet-artist-name ] [ md-typescale-headline-small ]">${name}</h2>
+					<p class="[ sheet-artist-name ] [ md-typescale-title-medium ]">${name}</p>
 					<div
 						as-element="concert-follow-cta"
 						class="sheet-follow"

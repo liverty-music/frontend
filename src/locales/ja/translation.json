@@ -136,7 +136,6 @@
 	},
 	"concertSheet": {
 		"ariaLabel": "ライブ詳細",
-		"openStart": "開場 {{open}} / 開演 {{start}}",
 		"openInGoogleMaps": "Google Maps で開く",
 		"ticketSection": "チケット",
 		"notify": {
@@ -145,9 +144,7 @@
 			"active": "🔔 チケット販売の通知を受け取り中 ✓"
 		},
 		"pushLine": {
-			"none": "販売開始と抽選の締め切りをプッシュ通知で受け取れます",
-			"trackingOn": "販売開始と抽選の締め切りをプッシュ通知します🔔",
-			"trackingOff": "販売開始と抽選の締め切りをプッシュ通知で受け取ろう🔔",
+			"trackingOff": "通知がオフだよ",
 			"appliedOn": "発表日がわかる抽選は、結果発表の日にプッシュ通知します🔔",
 			"appliedOff": "発表日がわかる抽選は、結果発表の日のプッシュ通知を受け取ろう🔔",
 			"unpaid": "期限までに入金を済ませましょう"

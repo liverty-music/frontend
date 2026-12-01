@@ -53,6 +53,16 @@ export function eventCalendarUrl(event: Concert | null | undefined): string {
 	return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(e.title)}&dates=${local(start)}/${local(end)}${ctz}&location=${encodeURIComponent(e.venueName)}`
 }
 
+/** The concert's calendar date as `YYYY-MM-DD` (`Concert.date` is local midnight). */
+export function eventDateKey(event: Concert | null | undefined): string {
+	if (!event) return ''
+	return dateKey({
+		year: event.date.getFullYear(),
+		month: event.date.getMonth() + 1,
+		day: event.date.getDate(),
+	})
+}
+
 /**
  * The Venue zone's name and the viewer's times, shown after the open and start
  * times, or '' when the viewer's zone has the Venue's offset.
@@ -76,11 +86,4 @@ export function eventZoneText(
 		},
 		displayLanguage(lang),
 	).zone
-}
-
-/** Open-time string or an em-dash fallback when none is recorded. */
-export function eventOpenTimeOrFallback(
-	event: Concert | null | undefined,
-): string {
-	return event?.openTime ?? '—'
 }

@@ -181,14 +181,17 @@ describe('ConcertSheet (fixture)', () => {
 		expect(text).toContain('Zepp Haneda')
 		expect(text).toContain('東京都')
 		expect(text).not.toContain('JP-13')
+
+		expect(
+			withArea.appHost.querySelector('[data-testid="event-prefecture"]')
+				?.textContent,
+		).toBe('東京都')
 		await withArea.stop(true)
 
 		const without = await render(event({ locationLabel: '' }))
 		expect(
-			[...without.appHost.querySelectorAll('.detail-secondary')].map((e) =>
-				e.textContent?.trim(),
-			),
-		).not.toContain('')
+			without.appHost.querySelector('[data-testid="event-prefecture"]'),
+		).toBeNull()
 		await without.stop(true)
 	})
 
@@ -266,13 +269,24 @@ const statusButton = (status: JourneyStatus) =>
 describe('ConcertSheet ticket section (fixture)', () => {
 	// @spec components/infrastructure/fan/web/global/concert-sheet "Order of the sheet"
 	// @spec components/infrastructure/fan/web/route/timetable "Ticket / official info link"
-	it('shows the date with the calendar link, the venue, then the ticket section ending with the official site button', async () => {
+	it('shows the event title, the artist, the date with the calendar link, the venue with its map link, then the ticket section ending with the official site button', async () => {
 		const fixture = await render(event(), { signedIn: true, japanese: true })
 		const root = fixture.appHost
+		// The event title is the sheet's heading, the artist under it.
+		expect(root.querySelector('h2')?.classList).toContain('sheet-event-title')
+		expect(textOf(root, 'h2')).toBe(event().title)
+		// The date's machine value is the concert's local calendar date.
+		expect(
+			root
+				.querySelector('[data-testid="event-date"]')
+				?.getAttribute('datetime'),
+		).toBe('2026-11-20')
 		const order = [
-			'.sheet-artist-header',
+			'.sheet-event-title',
+			'.sheet-artist-name',
 			'[data-testid="add-to-calendar"]',
-			'.detail-row + .detail-row',
+			'[data-testid="event-venue"]',
+			'[data-testid="event-maps"]',
 			'.sheet-tickets',
 		].map((selector) => root.querySelector(selector))
 		for (const [i, el] of order.entries()) {
@@ -627,17 +641,29 @@ describe('ConcertSheet push line (fixture)', () => {
 	const line = '[data-testid="push-line"]'
 
 	// @spec components/infrastructure/fan/web/global/concert-sheet "Tracking with push on"
-	it('says what Tracking pushes when push is on', async () => {
+	it('shows no line for Tracking when push is on: the button already says it', async () => {
 		const fixture = await render(event(), {
 			signedIn: true,
 			status: 'tracking',
 			push: 'on',
 			japanese: true,
 		})
-		expect(textOf(fixture.appHost, line)).toBe(
-			'販売開始と抽選の締め切りをプッシュ通知します🔔',
+		expect(fixture.appHost.querySelector(notify)).not.toBeNull()
+		expect(fixture.appHost.querySelector(line)).toBeNull()
+		await fixture.stop(true)
+	})
+
+	// @spec components/infrastructure/fan/web/global/concert-sheet "No status shows no line"
+	it('shows the notification button and no line for no status', async () => {
+		const fixture = await render(event(), {
+			signedIn: true,
+			push: 'offerable',
+			japanese: true,
+		})
+		expect(textOf(fixture.appHost, notify)).toBe(
+			'🔔 チケット販売の通知を受け取る',
 		)
-		expect(fixture.appHost.querySelector(`${line} button`)).toBeNull()
+		expect(fixture.appHost.querySelector(line)).toBeNull()
 		await fixture.stop(true)
 	})
 
@@ -652,9 +678,7 @@ describe('ConcertSheet push line (fixture)', () => {
 			japanese: true,
 		})
 		const root = fixture.appHost
-		expect(textOf(root, `${line} span`)).toBe(
-			'販売開始と抽選の締め切りをプッシュ通知で受け取ろう🔔',
-		)
+		expect(textOf(root, `${line} span`)).toBe('通知がオフだよ')
 		expect(textOf(root, `${line} button`)).toBe('オンにする')
 
 		;(root.querySelector(`${line} button`) as HTMLButtonElement).click()
@@ -681,7 +705,7 @@ describe('ConcertSheet push line (fixture)', () => {
 	})
 
 	it.each([
-		[undefined, '販売開始と抽選の締め切りをプッシュ通知で受け取れます'],
+		[undefined, undefined],
 		['unpaid', '期限までに入金を済ませましょう'],
 		['paid', undefined],
 		['lost', undefined],

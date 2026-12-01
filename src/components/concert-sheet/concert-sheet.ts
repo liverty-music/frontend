@@ -43,8 +43,8 @@ import type { ConfirmDialog } from '../confirm-dialog/confirm-dialog'
 import {
 	eventBackgroundUrl,
 	eventCalendarUrl,
+	eventDateKey,
 	eventGoogleMapsUrl,
-	eventOpenTimeOrFallback,
 	eventZoneText,
 } from './concert-sheet-utils'
 
@@ -575,13 +575,11 @@ export class ConcertSheet {
 		if (!this.isAuthenticated || this.demo) return null
 		const on = this.pushState === 'on'
 		switch (this.status) {
-			case undefined:
-				return { key: 'concertSheet.pushLine.none', offer: false }
 			case 'tracking':
-				if (this.pushState === null) return null
-				return on
-					? { key: 'concertSheet.pushLine.trackingOn', offer: false }
-					: { key: 'concertSheet.pushLine.trackingOff', offer: true }
+				// The notification button already says the fan gets this
+				// concert's notifications; the line speaks only when push is off.
+				if (this.pushState === null || on) return null
+				return { key: 'concertSheet.pushLine.trackingOff', offer: true }
 			case 'applied':
 				if (this.pushState === null) return null
 				return on
@@ -719,12 +717,13 @@ export class ConcertSheet {
 	}
 
 	/** The Venue zone's name with the viewer's times, when the offsets differ. */
-	public get zoneText(): string {
-		return eventZoneText(this.event, currentLanguage(this.i18n))
+	/** The concert's date as `YYYY-MM-DD`, for the details' `<time>`. */
+	public get dateKey(): string {
+		return eventDateKey(this.event)
 	}
 
-	public get openTimeOrFallback(): string {
-		return eventOpenTimeOrFallback(this.event)
+	public get zoneText(): string {
+		return eventZoneText(this.event, currentLanguage(this.i18n))
 	}
 
 	public async setJourneyStatus(status: JourneyStatus): Promise<void> {

@@ -40,7 +40,6 @@ describe('event detail sheet copy', () => {
 	it('defines every required concertSheet key in both locales', () => {
 		const required = [
 			'concertSheet.ariaLabel',
-			'concertSheet.openStart',
 			'concertSheet.openInGoogleMaps',
 			'concertSheet.ticketSection',
 			'concertSheet.notify.start',
