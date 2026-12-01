@@ -16,6 +16,17 @@ import {
 	VirtualTicket,
 } from '../../src/routes/tickets/virtual-ticket/virtual-ticket'
 
+// jsdom has no WebGL, so the real renderer always fails to start; it is
+// replaced by one that fails at once. Loading the real module (its first
+// import transforms the whole WebGL graph) took longer than a test's 5 s on a
+// loaded machine, and the stamp test, which waits for the renderers to have
+// failed, timed out in the pre-push gate on 2026-12-01.
+vi.mock('../../src/routes/tickets/virtual-ticket/ticket-renderer', () => ({
+	TicketRenderer: {
+		create: () => Promise.reject(new Error('no WebGL in jsdom')),
+	},
+}))
+
 const i18n = I18nConfiguration.customize((options) => {
 	options.initOptions = {
 		lng: 'ja',
