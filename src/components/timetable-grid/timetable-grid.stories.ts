@@ -1657,9 +1657,11 @@ export const DealInWhenRowsArrive = {
 		next.click()
 		await waitFor(
 			() => {
-				expect(grid.jumping).toBe(false)
-				expect(prev.checkVisibility()).toBe(true)
-				expect(rest.atRest).toBe(true)
+				expect(grid.jumping, 'the jump is over').toBe(false)
+				expect(prev.checkVisibility(), 'the previous-month button shows').toBe(
+					true,
+				)
+				expect(rest.atRest, 'the list is at rest').toBe(true)
 			},
 			{ timeout: 10_000 },
 		)
@@ -1685,7 +1687,10 @@ export const DealInWhenRowsArrive = {
 		await growsInReach(scroll, DEAL_GROUPS, 'top')
 		const row = await started(rowInView, 'scrolling up after a jump')
 		if (!before) throw new Error('no row in view')
-		await expect(row.key < before.key).toBe(true)
+		await expect(
+			row.key < before.key,
+			`scrolling up reaches an earlier row: ${row.key} after ${before.key}`,
+		).toBe(true)
 		await expectDealing(row.cards, 'scrolling up after a jump')
 	},
 } satisfies Story
