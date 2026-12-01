@@ -69,8 +69,8 @@ test('a fan opens a ticket, is admitted while showing the code, sees the stamp p
 	})
 	const backend = await mockBackend(page)
 	await page.goto('/tickets')
-	const cards = page.getByTestId('tickets-card')
-	await expect(cards).toHaveCount(2, { timeout: 30_000 })
+	const rows = page.getByTestId('tickets-row')
+	await expect(rows).toHaveCount(2, { timeout: 30_000 })
 
 	// The list offers the code as before the virtual ticket ("iPhone").
 	await page
@@ -86,8 +86,8 @@ test('a fan opens a ticket, is admitted while showing the code, sees the stamp p
 		.click()
 	await expect(page.locator('.tickets-code-image')).toHaveCount(0)
 
-	// Tap the first ticket: its virtual ticket opens with the cover.
-	await cards.first().locator('dl').click()
+	// Tap the first ticket's row: its virtual ticket opens with the cover.
+	await rows.first().click()
 	const sheet = page.getByTestId('tickets-virtual')
 	const face = sheet.locator('.virtual-ticket')
 	await expect(face).toContainText('Autumn Tour 2026')
@@ -207,23 +207,24 @@ test('a fan opens a ticket, is admitted while showing the code, sees the stamp p
 	await expect(card).toHaveAttribute('data-preset', 'rock')
 })
 
-// @spec components/infrastructure/fan/web/route/tickets "A ticket card answers a pointer"
-test('a ticket card shows the state layer under a pointer', async ({
-	page,
-}) => {
+// @spec components/infrastructure/fan/web/route/tickets "A ticket row answers a pointer"
+test('a ticket row shows the state layer under a pointer', async ({ page }) => {
 	await mockBackend(page)
 	await page.goto('/tickets')
-	const card = page.getByTestId('tickets-card').first()
-	await expect(card).toBeVisible({ timeout: 30_000 })
-	// A tap on the card opens the ticket, so a pointer over it shows the
+	const row = page.getByTestId('tickets-row').first()
+	await expect(row).toBeVisible({ timeout: 30_000 })
+	// The row is its button, so a pointer anywhere over it shows the button's
 	// state layer, as on any control.
+	const button = row.getByTestId('tickets-open-virtual')
+	const rowBox = await row.boundingBox()
+	const buttonBox = await button.boundingBox()
+	expect(buttonBox?.width).toBe(rowBox?.width)
+	expect(buttonBox?.height).toBe(rowBox?.height)
 	const layer = () =>
-		card.evaluate((el) => Number(getComputedStyle(el, '::before').opacity))
+		button.evaluate((el) => Number(getComputedStyle(el, '::before').opacity))
 	expect(await layer()).toBe(0)
-	await card.locator('.tickets-card-head').hover()
+	await row.hover({ position: { x: 4, y: 4 } })
 	await expect.poll(layer).toBeGreaterThan(0)
-	// Over one of its own controls, which the card ignores, only the control
-	// answers.
-	await card.getByTestId('tickets-open-virtual').hover()
+	await page.mouse.move(0, 0)
 	await expect.poll(layer).toBe(0)
 })

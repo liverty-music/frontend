@@ -494,8 +494,7 @@
 			"date": "Date",
 			"venue": "Venue",
 			"open": "Doors",
-			"start": "Start",
-			"timeZone": "Time zone"
+			"start": "Start"
 		},
 		"ticketN": "Ticket {{n}}",
 		"state": {
@@ -506,8 +505,6 @@
 			"resold": "Resold"
 		},
 		"field": {
-			"fullName": "Name",
-			"phoneNumber": "Phone number",
 			"seatType": "Seat type",
 			"seat": "Seat",
 			"noSeat": "Not assigned"

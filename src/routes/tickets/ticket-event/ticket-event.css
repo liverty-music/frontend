@@ -1,0 +1,65 @@
+@layer block {
+	@scope (ticket-event) {
+		/* The host is the list's flow item; the section fills it. The page gives
+		   the look of the entry-code button (`.tickets-action`). */
+		:scope {
+			display: block;
+		}
+
+		.tickets-event {
+			--flow-space: var(--space-s);
+		}
+
+		.tickets-event-head {
+			--flow-space: var(--space-3xs);
+		}
+
+		.tickets-event-title,
+		.tickets-event-artist {
+			overflow-wrap: anywhere;
+		}
+
+		.tickets-event-artist {
+			color: var(--md-sys-color-on-surface-variant);
+		}
+
+		/* The rows follow Material 3 "Lists" (md.comp.list tokens): one line
+		   56 dp high (list-item.one-line.container.height), 16 dp at the start
+		   and end (leading-space, trailing-space), 10 dp above and below
+		   (top-space, bottom-space), 12 dp between the parts (between-space),
+		   and a divider between rows (outline-variant). */
+		.tickets-row + .tickets-row {
+			border-block-start: 1px solid var(--md-sys-color-outline-variant);
+		}
+
+		.tickets-row-button {
+			--_list-item-block-space: 0.625rem;
+
+			display: grid;
+			grid-template-columns: 1fr auto auto;
+			gap: var(--space-xs);
+			align-items: center;
+
+			inline-size: 100%;
+			min-block-size: 3.5rem;
+			padding-block: var(--_list-item-block-space);
+			padding-inline: var(--space-s);
+			border: 0;
+			border-radius: var(--md-sys-shape-corner-none);
+
+			color: var(--md-sys-color-on-surface);
+			text-align: start;
+
+			background: transparent;
+		}
+
+		.tickets-row-admitted {
+			color: var(--md-sys-color-on-surface-variant);
+		}
+
+		/* Void and entered tickets are de-emphasised. */
+		.tickets-row:is([data-state="void"], [data-state="entered"]) {
+			opacity: 0.7;
+		}
+	}
+}

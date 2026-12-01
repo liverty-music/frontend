@@ -36,6 +36,7 @@
 			--cluster-gap: var(--space-xs);
 		}
 
+		.tickets-code-artist,
 		.tickets-code-who-title {
 			color: var(--md-sys-color-on-surface-variant);
 		}

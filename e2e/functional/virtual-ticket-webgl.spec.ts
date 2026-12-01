@@ -31,9 +31,9 @@ test('the art is drawn under the page’s Content-Security-Policy and the ticket
 }) => {
 	await mockBackend(page)
 	await page.goto('/tickets')
-	const cards = page.getByTestId('tickets-card')
-	await expect(cards).toHaveCount(2, { timeout: 30_000 })
-	await cards.first().locator('dl').click()
+	const rows = page.getByTestId('tickets-row')
+	await expect(rows).toHaveCount(2, { timeout: 30_000 })
+	await rows.first().click()
 	const sheet = page.getByTestId('tickets-virtual')
 	const face = sheet.locator('.virtual-ticket')
 	await expect(face).toContainText('Autumn Tour 2026')

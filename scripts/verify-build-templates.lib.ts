@@ -29,7 +29,7 @@ export const ROUTE_MARKERS: readonly RouteMarker[] = [
 	{ route: 'my-artists', marker: 'empty-subtitle' },
 	{ route: 'not-found', marker: 'not-found-code' },
 	{ route: 'settings', marker: 'settings-section-title' },
-	{ route: 'tickets', marker: 'tickets-card' },
+	{ route: 'tickets', marker: 'tickets-resale-terms' },
 	{ route: 'order', marker: 'order-ticket-card' },
 	{ route: 'concert', marker: 'event-sale-name' },
 	{ route: 'checkout', marker: 'checkout-seat-type' },

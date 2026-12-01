@@ -7,6 +7,7 @@ import {
 	type ConcertPageConcert,
 	eventTimesText,
 	formatEventDate,
+	performerNames,
 	prefectureLabel,
 } from '../../concert/concert-page'
 import type { TicketView, WalletPersonalDetails } from '../ticket-view'
@@ -521,7 +522,7 @@ export class VirtualTicket {
 	}
 
 	public get performers(): string {
-		return (this.event?.performers ?? []).map((p) => p.name).join(' / ')
+		return this.event ? performerNames(this.event) : ''
 	}
 
 	private get lang(): string {

@@ -1,6 +1,9 @@
 <import from="./ticket-entry-code.css"></import>
 
-<p class="[ tickets-code-event ] [ md-typescale-title-medium ]">${eventTitle}</p>
+<!-- Which event the code is for: its title, the artist under it (the
+     concert sheet's order), then how many people it admits. -->
+<p class="[ tickets-code-event ] [ md-typescale-title-medium ]" data-testid="tickets-code-event">${eventTitle}</p>
+<p class="[ tickets-code-artist ] [ md-typescale-body-medium ]" if.bind="artist" data-testid="tickets-code-artist">${artist}</p>
 
 <p class="[ tickets-code-count ] [ md-typescale-headline-large ]" if.bind="numbers.length > 0">
 	<span t="tickets.code.headCount" t-params.bind="{ count: numbers.length }"></span>

@@ -11,12 +11,21 @@ const meta = {
 	component: TicketEntryCode,
 	argTypes: {
 		eventTitle: { control: 'text', description: "The event's title." },
+		artist: {
+			control: 'text',
+			description: "The event's performing artists.",
+		},
 		image: {
 			control: 'text',
 			description: 'The QR image, or empty while the code is being made.',
 		},
 	},
-	args: { eventTitle: 'Summer Live 2026', numbers: [1, 2, 3], image: '' },
+	args: {
+		eventTitle: 'Summer Live 2026',
+		artist: '米津玄師',
+		numbers: [1, 2, 3],
+		image: '',
+	},
 } satisfies Meta<typeof TicketEntryCode>
 
 export default meta
@@ -29,6 +38,7 @@ const render: Story['render'] = (args) =>
 			<ticket-entry-code
 				class="[ flow ]"
 				event-title.bind="eventTitle"
+				artist.bind="artist"
 				numbers.bind="numbers"
 				image.bind="image"
 			></ticket-entry-code>
@@ -42,12 +52,20 @@ const QR = `data:image/svg+xml,${encodeURIComponent(
 	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect x="1" y="1" width="6" height="6"/></svg>',
 )}`
 
-/** One code for three tickets, with who it presents. */
+/** One code for three tickets, the event it is for, and who it presents. */
 export const Code = {
 	render,
 	args: { image: QR },
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement)
+		// @spec components/infrastructure/fan/web/route/tickets "Whole group"
+		await expect(canvas.getByTestId('tickets-code-event')).toHaveTextContent(
+			'Summer Live 2026',
+		)
+		await expect(canvas.getByTestId('tickets-code-artist')).toHaveTextContent(
+			'米津玄師',
+		)
+		await expect(canvasElement).toHaveTextContent('3名')
 		await expect(canvas.getByRole('img')).toHaveAttribute('src', QR)
 		const presented = canvasElement.querySelectorAll('.tickets-code-tickets li')
 		await expect(presented).toHaveLength(3)

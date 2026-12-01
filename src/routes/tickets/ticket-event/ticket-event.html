@@ -1,0 +1,60 @@
+<import from="./ticket-event.css"></import>
+<import from="../../../components/concert-details/concert-details"></import>
+
+<section class="[ tickets-event card ] [ flow ]" aria-labelledby.bind="headingId">
+	<!-- The title is the heading; the artist is under it, as in the concert sheet. -->
+	<header class="[ tickets-event-head ] [ flow ]">
+		<h2 class="[ tickets-event-title ] [ md-typescale-title-large-emphasized ]" id.bind="headingId">
+			<template if.bind="event">${event.title}</template>
+			<template else><span t="tickets.event.unknown"></span></template>
+		</h2>
+		<p class="[ tickets-event-artist ] [ md-typescale-title-medium ]" if.bind="performers" data-testid="tickets-event-artist">${performers}</p>
+	</header>
+
+	<!-- Date and times with the add-to-calendar link, then the venue with its
+	     map link: the shared concert details. -->
+	<concert-details
+		if.bind="event"
+		date-key.bind="event.dateKey"
+		date-label.bind="dateLabel"
+		open-time-label.bind="times.open"
+		start-time-label.bind="times.start"
+		zone-label.bind="times.zone"
+		venue-name.bind="event.venueName"
+		prefecture.bind="prefecture"
+		maps-url.bind="mapsUrl"
+		calendar-url.bind="calendarUrl"
+	></concert-details>
+
+	<button
+		type="button"
+		class="[ button tickets-action ] [ state-layer ]"
+		data-testid="tickets-show-code"
+		if.bind="offersCode"
+		click.trigger="openCode()"
+		t="tickets.code.show"
+	></button>
+
+	<!-- One row per ticket. The row is its button, so a tap anywhere on it
+	     opens the virtual ticket and the state layer answers the pointer. -->
+	<ul class="tickets-rows" role="list">
+		<li
+			class="tickets-row"
+			repeat.for="row of rows"
+			data-state.bind="row.state"
+			data-testid="tickets-row"
+		>
+			<button
+				type="button"
+				class="[ tickets-row-button ] [ state-layer ]"
+				data-testid="tickets-open-virtual"
+				click.trigger="openTicket(row)"
+			>
+				<span class="[ tickets-row-seat ] [ md-typescale-body-large ]" data-testid="tickets-seat-type">${row.seatTypeName}</span>
+				<span class="[ tickets-row-admitted ] [ md-typescale-body-medium ]" if.bind="row.admitted">${row.admitted}</span>
+				<span class="[ status-label ] [ md-typescale-label-large ]" data-tone.bind="row.tone" data-testid="tickets-state">${row.stateLabel}</span>
+				<span class="visually-hidden">${row.openLabel}</span>
+			</button>
+		</li>
+	</ul>
+</section>

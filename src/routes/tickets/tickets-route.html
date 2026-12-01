@@ -1,6 +1,5 @@
-<import from="./tickets-card-layer.css"></import>
 <import from="./virtual-ticket/virtual-ticket"></import>
-<import from="../../components/ticket-resale-notice/ticket-resale-notice"></import>
+<import from="./ticket-event/ticket-event"></import>
 <import from="./ticket-entry-code/ticket-entry-code"></import>
 <import from="./ticket-device-notices/ticket-device-notices"></import>
 
@@ -24,7 +23,7 @@
 		move-cancel.trigger="cancelMove()"
 	></ticket-device-notices>
 
-	<!-- Loading: an event with one ticket, 717 px at a phone's width
+	<!-- Loading: an event with one ticket, 463 px at a phone's width
 	     (`--skeleton-row-block-size` in tickets-route.css). -->
 	<state-placeholder class="wrapper" if.bind="step === 'loading'" loading.bind="true" variant="card" rows="1" label.bind="'tickets.loading' | t"></state-placeholder>
 
@@ -48,268 +47,161 @@
 
 	<!-- Loaded: tickets grouped by event, nearest first -->
 	<div class="[ tickets-list ] [ flow wrapper ] [ content-arrive-rows ]" if.bind="step === 'loaded'">
-		<section
-			class="[ tickets-event card ] [ flow ]"
+		<ticket-event
 			repeat.for="group of groups"
-			aria-labelledby.bind="'tickets-event-' + group.eventId"
-		>
-			<header class="[ tickets-event-head ] [ flow ]">
-				<h2 class="[ tickets-event-title ] [ md-typescale-title-large-emphasized ]" id.bind="'tickets-event-' + group.eventId">
-					<template if.bind="group.event">${group.event.title}</template>
-					<template else><span t="tickets.event.unknown"></span></template>
-				</h2>
-				<dl class="summary-list" if.bind="group.event">
-					<div>
-						<dt class="md-typescale-label-large" t="tickets.event.date"></dt>
-						<dd class="md-typescale-body-large">${eventDate(group)}</dd>
-					</div>
-					<div>
-						<dt class="md-typescale-label-large" t="tickets.event.venue"></dt>
-						<dd class="md-typescale-body-large">${group.event.venueName}</dd>
-					</div>
-					<div if.bind="group.event.openTime">
-						<dt class="md-typescale-label-large" t="tickets.event.open"></dt>
-						<dd class="md-typescale-body-large">${openText(group)}</dd>
-					</div>
-					<div if.bind="group.event.startTime">
-						<dt class="md-typescale-label-large" t="tickets.event.start"></dt>
-						<dd class="md-typescale-body-large">${startText(group)}</dd>
-					</div>
-					<div if.bind="zoneText(group)">
-						<dt class="md-typescale-label-large" t="tickets.event.timeZone"></dt>
-						<dd class="md-typescale-body-large" data-testid="event-zone">${zoneText(group)}</dd>
-					</div>
-				</dl>
-			</header>
-
-			<ul class="[ tickets-cards ] [ flow ]" role="list">
-				<!-- A tap anywhere on the card except its buttons and links opens the
-				     virtual ticket; the ticket number is the button that does so for
-				     the keyboard and screen readers. The state layer shows the card
-				     answers a pointer (hover and press). -->
-				<li
-					class="[ tickets-card ] [ flow ] [ state-layer ]"
-					repeat.for="ticket of group.tickets"
-					data-state.bind="shownState(ticket)"
-					data-testid="tickets-card"
-					click.trigger="onCardClick($event, group, ticket)"
-				>
-					<div class="[ tickets-card-head ] [ cluster ]">
-						<button
-							type="button"
-							class="[ tickets-number ] [ text-link ] [ md-typescale-label-large ]"
-							data-testid="tickets-open-virtual"
-							aria-label.bind="i18n.tr('tickets.virtual.open', { title: group.event?.title ?? '', n: ticketNumber(group, ticket) })"
-							click.trigger="openTicket(group, ticket)"
-							t="tickets.ticketN"
-							t-params.bind="{ n: ticketNumber(group, ticket) }"
-						></button>
-						<span class="[ status-label ] [ md-typescale-label-large ]" data-tone.bind="stateTone(ticket)" data-testid="tickets-state">
-							${stateLabel(ticket)}
-						</span>
-						<span class="[ tickets-admitted ] [ md-typescale-body-medium ]" if.bind="ticket.state === 'entered'">
-							${admitted(ticket)}
-						</span>
-					</div>
-
-					<!-- 特定興行入場券 face: seat type, eligible person's name and phone, no seat, resale notice -->
-					<dl class="summary-list">
-						<div if.bind="ticket.seatTypeName">
-							<dt class="md-typescale-label-large" t="tickets.field.seatType"></dt>
-							<dd class="md-typescale-body-large" data-testid="tickets-seat-type">${ticket.seatTypeName}</dd>
-						</div>
-						<div>
-							<dt class="md-typescale-label-large" t="tickets.field.fullName"></dt>
-							<dd class="md-typescale-body-large" data-testid="tickets-full-name">${personalDetails.fullName}</dd>
-						</div>
-						<div>
-							<dt class="md-typescale-label-large" t="tickets.field.phoneNumber"></dt>
-							<dd class="md-typescale-body-large" data-testid="tickets-phone-number">${phoneNumberDisplay}</dd>
-						</div>
-						<div>
-							<dt class="md-typescale-label-large" t="tickets.field.seat"></dt>
-							<dd class="md-typescale-body-large" t="tickets.field.noSeat"></dd>
-						</div>
-					</dl>
-					<ticket-resale-notice></ticket-resale-notice>
-
-					<!-- Official resale (公式リセール) of this ticket -->
-					<template switch.bind="shownState(ticket)">
-						<template case="listed">
-							<p class="[ tickets-lead ] [ md-typescale-body-medium ]" t="tickets.resale.listedNote" t-params.bind="{ deadline: listingDeadlineLabel(group) }"></p>
-							<button
-								type="button"
-								class="[ button tickets-action ] [ state-layer ]"
-								data-variant="outlined"
-								data-testid="tickets-withdraw"
-								if.bind="!offline"
-								disabled.bind="resaleBusy"
-								click.trigger="withdraw(ticket)"
-								t="tickets.resale.withdraw"
-							></button>
-						</template>
-						<template case="resold">
-							<dl class="summary-list" data-testid="tickets-resold">
-								<div>
-									<dt class="md-typescale-label-large" t="tickets.resale.refundAmount"></dt>
-									<dd class="md-typescale-body-large" t="tickets.resale.yen" t-params.bind="{ amount: yen(listingOf(ticket).refundAmount) }"></dd>
-								</div>
-								<div>
-									<dt class="md-typescale-label-large" t="tickets.resale.refund"></dt>
-									<dd class="md-typescale-body-large" if.bind="listingOf(ticket).refundTime" t="tickets.resale.refunded" t-params.bind="{ date: day(listingOf(ticket).refundTime) }"></dd>
-									<dd class="md-typescale-body-large" else t="tickets.resale.refunding"></dd>
-								</div>
-							</dl>
-						</template>
-					</template>
-					<button
-						type="button"
-						class="[ button tickets-action ] [ state-layer ]"
-						data-variant="outlined"
-						data-testid="tickets-list-for-resale"
-						if.bind="offersListing(ticket)"
-						click.trigger="askToList(group, ticket)"
-						t="tickets.resale.list"
-					></button>
-					<output class="[ tickets-error ] [ md-typescale-body-medium ]" if.bind="resaleMessageFor(ticket)" t.bind="resaleMessageFor(ticket)"></output>
-
-					<a
-						class="[ text-link ] [ md-typescale-label-large ]"
-						data-variant="standalone"
-						href.bind="'/orders/' + ticket.orderId"
-						if.bind="ticket.orderId && !offline"
-						t="tickets.viewOrder"
-					></a>
-				</li>
-			</ul>
-
-			<p class="[ tickets-lead ] [ md-typescale-body-medium ]" if.bind="explainsNoResale(group)" data-testid="tickets-resale-only-sold-out" t="tickets.resale.onlyWhenSoldOut"></p>
-
-			<button
-				type="button"
-				class="[ button tickets-action ] [ state-layer ]"
-				if.bind="canShowCode && offersCode(group)"
-				click.trigger="openCode(group)"
-				t="tickets.code.show"
-			></button>
-		</section>
+			event.bind="group.event"
+			heading-id.bind="'tickets-event-' + group.eventId"
+			rows.bind="rows(group)"
+			offers-code.bind="canShowCode && offersCode(group)"
+			language.bind="language"
+			ticket-open.trigger="openTicketById(group, $event.detail.ticketId)"
+			code-open.trigger="openCode(group)"
+		></ticket-event>
 	</div>
 
-	<!-- Confirmation before listing one ticket for official resale -->
+	<!-- The virtual ticket of one ticket, with its actions below it. Listing
+	     it for official resale asks for confirmation in the same dialog, so
+	     the dialog stays open. -->
 	<bottom-sheet
-		open.bind="isListingOpen"
+		open.bind="isTicketOpen"
 		dismissable.bind="!resaleBusy"
-		sheet-closed.trigger="cancelListing()"
-		heading.bind="i18n.tr('tickets.resale.confirmTitle')"
+		sheet-closed.trigger="closeTicket()"
+		aria-label.bind="i18n.tr('tickets.virtual.title')"
 	>
-		<div class="[ tickets-code ] [ flow ]" if.bind="listingTicket" data-testid="tickets-resale-confirm">
-			<p class="[ tickets-code-event ] [ md-typescale-title-medium ]">${listingGroup.event?.title}</p>
-			<dl class="summary-list">
-				<div>
-					<dt class="md-typescale-label-large" t="tickets.resale.price"></dt>
-					<dd class="md-typescale-body-large" t="tickets.resale.yen" t-params.bind="{ amount: yen(listingPrice(listingTicket)) }"></dd>
-				</div>
-				<div>
-					<dt class="md-typescale-label-large" t="tickets.resale.fee"></dt>
-					<dd class="md-typescale-body-large" t="tickets.resale.yen" t-params.bind="{ amount: yen(listingFee(listingPrice(listingTicket))) }"></dd>
-				</div>
-				<div>
-					<dt class="md-typescale-label-large" t="tickets.resale.refundAmount"></dt>
-					<dd class="md-typescale-body-large" t="tickets.resale.yen" t-params.bind="{ amount: yen(listingPrice(listingTicket) - listingFee(listingPrice(listingTicket))) }"></dd>
-				</div>
-			</dl>
-			<ul class="[ tickets-resale-terms ] [ flow ]" role="list">
-				<li t="tickets.resale.termRefund"></li>
-				<li t="tickets.resale.termDeadline" t-params.bind="{ deadline: listingDeadlineLabel(listingGroup) }"></li>
-				<li t="tickets.resale.termNotGuaranteed"></li>
-				<li t="tickets.resale.termWithdraw"></li>
-				<li t="tickets.resale.termInvalid"></li>
-			</ul>
-			<div class="cluster">
+		<div class="[ tickets-virtual ] [ flow ]" if.bind="openedTicket" data-testid="tickets-virtual">
+			<div class="flow" show.bind="!isListingOpen">
+				<virtual-ticket
+					component.ref="virtualTicket"
+					event.bind="ticketGroup.event"
+					ticket.bind="openedTicket"
+					personal-details.bind="personalDetails"
+					press-stamp.bind="pressStamp"
+					preset.two-way="ticketPreset"
+					stamp-pressed.trigger="onStampPressed()"
+					preset-chosen.trigger="onPresetChosen($event)"
+				></virtual-ticket>
+
 				<button
 					type="button"
 					class="[ button tickets-action ] [ state-layer ]"
-					data-testid="tickets-resale-confirm-list"
-					disabled.bind="resaleBusy"
-					click.trigger="confirmListing()"
-					t="tickets.resale.confirm"
+					data-testid="tickets-virtual-code"
+					if.bind="canShowCode && openedTicket.state === 'not-entered' && offersCode(ticketGroup)"
+					click.trigger="openCodeFromTicket()"
+					t="tickets.code.show"
 				></button>
 				<button
 					type="button"
 					class="[ button tickets-action ] [ state-layer ]"
 					data-variant="outlined"
-					disabled.bind="resaleBusy"
-					click.trigger="cancelListing()"
-					t="tickets.resale.cancel"
+					data-testid="tickets-virtual-share"
+					disabled.bind="sharing"
+					click.trigger="shareTicket()"
+					t="tickets.virtual.share"
+				></button>
+				<output class="[ tickets-error ] [ md-typescale-body-medium ]" if.bind="shareFailed" t="tickets.virtual.shareFailed"></output>
+
+				<!-- Official resale (公式リセール) of this ticket -->
+				<template switch.bind="shownState(openedTicket)">
+					<template case="listed">
+						<p class="[ tickets-lead ] [ md-typescale-body-medium ]" data-testid="tickets-listed-note" t="tickets.resale.listedNote" t-params.bind="{ deadline: listingDeadlineLabel(ticketGroup) }"></p>
+						<button
+							type="button"
+							class="[ button tickets-action ] [ state-layer ]"
+							data-variant="outlined"
+							data-testid="tickets-virtual-withdraw"
+							if.bind="!offline"
+							disabled.bind="resaleBusy"
+							click.trigger="withdraw(openedTicket)"
+							t="tickets.resale.withdraw"
+						></button>
+					</template>
+					<template case="resold">
+						<dl class="summary-list" data-testid="tickets-resold">
+							<div>
+								<dt class="md-typescale-label-large" t="tickets.resale.refundAmount"></dt>
+								<dd class="md-typescale-body-large" t="tickets.resale.yen" t-params.bind="{ amount: yen(listingOf(openedTicket).refundAmount) }"></dd>
+							</div>
+							<div>
+								<dt class="md-typescale-label-large" t="tickets.resale.refund"></dt>
+								<dd class="md-typescale-body-large" if.bind="listingOf(openedTicket).refundTime" t="tickets.resale.refunded" t-params.bind="{ date: day(listingOf(openedTicket).refundTime) }"></dd>
+								<dd class="md-typescale-body-large" else t="tickets.resale.refunding"></dd>
+							</div>
+						</dl>
+					</template>
+				</template>
+				<button
+					type="button"
+					class="[ button tickets-action ] [ state-layer ]"
+					data-variant="outlined"
+					data-testid="tickets-virtual-list-for-resale"
+					if.bind="offersListing(openedTicket)"
+					click.trigger="askToList(ticketGroup, openedTicket)"
+					t="tickets.resale.list"
+				></button>
+				<p class="[ tickets-lead ] [ md-typescale-body-medium ]" if.bind="explainsNoResale(ticketGroup, openedTicket)" data-testid="tickets-resale-only-sold-out" t="tickets.resale.onlyWhenSoldOut"></p>
+				<output class="[ tickets-error ] [ md-typescale-body-medium ]" if.bind="resaleMessageFor(openedTicket)" t.bind="resaleMessageFor(openedTicket)"></output>
+
+				<a
+					class="[ text-link ] [ md-typescale-label-large ]"
+					data-variant="standalone"
+					data-testid="tickets-virtual-order"
+					href.bind="'/orders/' + openedTicket.orderId"
+					if.bind="openedTicket.orderId && !offline"
+					t="tickets.viewOrder"
+				></a>
+				<button
+					type="button"
+					class="[ button tickets-action ] [ state-layer ]"
+					data-variant="outlined"
+					click.trigger="closeTicket()"
+					t="tickets.virtual.close"
 				></button>
 			</div>
-		</div>
-	</bottom-sheet>
 
-	<!-- The virtual ticket of one ticket, with its actions below the face -->
-	<bottom-sheet
-		open.bind="isTicketOpen"
-		dismissable.bind="true"
-		sheet-closed.trigger="closeTicket()"
-		aria-label.bind="i18n.tr('tickets.virtual.title')"
-	>
-		<div class="[ tickets-virtual ] [ flow ]" if.bind="openedTicket" data-testid="tickets-virtual">
-			<virtual-ticket
-				component.ref="virtualTicket"
-				event.bind="ticketGroup.event"
-				ticket.bind="openedTicket"
-				personal-details.bind="personalDetails"
-				press-stamp.bind="pressStamp"
-				preset.two-way="ticketPreset"
-				stamp-pressed.trigger="onStampPressed()"
-				preset-chosen.trigger="onPresetChosen($event)"
-			></virtual-ticket>
-
-			<button
-				type="button"
-				class="[ button tickets-action ] [ state-layer ]"
-				data-testid="tickets-virtual-code"
-				if.bind="canShowCode && openedTicket.state === 'not-entered' && offersCode(ticketGroup)"
-				click.trigger="openCodeFromTicket()"
-				t="tickets.code.show"
-			></button>
-			<button
-				type="button"
-				class="[ button tickets-action ] [ state-layer ]"
-				data-variant="outlined"
-				data-testid="tickets-virtual-share"
-				disabled.bind="sharing"
-				click.trigger="shareTicket()"
-				t="tickets.virtual.share"
-			></button>
-			<output class="[ tickets-error ] [ md-typescale-body-medium ]" if.bind="shareFailed" t="tickets.virtual.shareFailed"></output>
-			<button
-				type="button"
-				class="[ button tickets-action ] [ state-layer ]"
-				data-variant="outlined"
-				data-testid="tickets-virtual-list-for-resale"
-				if.bind="offersListing(openedTicket)"
-				click.trigger="askToListFromTicket()"
-				t="tickets.resale.list"
-			></button>
-			<button
-				type="button"
-				class="[ button tickets-action ] [ state-layer ]"
-				data-variant="outlined"
-				data-testid="tickets-virtual-withdraw"
-				if.bind="shownState(openedTicket) === 'listed' && !offline"
-				disabled.bind="resaleBusy"
-				click.trigger="withdraw(openedTicket)"
-				t="tickets.resale.withdraw"
-			></button>
-			<output class="[ tickets-error ] [ md-typescale-body-medium ]" if.bind="resaleMessageFor(openedTicket)" t.bind="resaleMessageFor(openedTicket)"></output>
-			<button
-				type="button"
-				class="[ button tickets-action ] [ state-layer ]"
-				data-variant="outlined"
-				click.trigger="closeTicket()"
-				t="tickets.virtual.close"
-			></button>
+			<!-- Confirmation before listing this ticket for official resale -->
+			<div class="[ tickets-resale-confirm ] [ flow ]" if.bind="isListingOpen" data-testid="tickets-resale-confirm">
+				<h2 class="md-typescale-title-large" t="tickets.resale.confirmTitle"></h2>
+				<p class="md-typescale-title-medium">${listingGroup.event?.title}</p>
+				<dl class="summary-list">
+					<div>
+						<dt class="md-typescale-label-large" t="tickets.resale.price"></dt>
+						<dd class="md-typescale-body-large" t="tickets.resale.yen" t-params.bind="{ amount: yen(listingPrice(listingTicket)) }"></dd>
+					</div>
+					<div>
+						<dt class="md-typescale-label-large" t="tickets.resale.fee"></dt>
+						<dd class="md-typescale-body-large" t="tickets.resale.yen" t-params.bind="{ amount: yen(listingFee(listingPrice(listingTicket))) }"></dd>
+					</div>
+					<div>
+						<dt class="md-typescale-label-large" t="tickets.resale.refundAmount"></dt>
+						<dd class="md-typescale-body-large" t="tickets.resale.yen" t-params.bind="{ amount: yen(listingPrice(listingTicket) - listingFee(listingPrice(listingTicket))) }"></dd>
+					</div>
+				</dl>
+				<ul class="[ tickets-resale-terms ] [ flow ]" role="list">
+					<li t="tickets.resale.termRefund"></li>
+					<li t="tickets.resale.termDeadline" t-params.bind="{ deadline: listingDeadlineLabel(listingGroup) }"></li>
+					<li t="tickets.resale.termNotGuaranteed"></li>
+					<li t="tickets.resale.termWithdraw"></li>
+					<li t="tickets.resale.termInvalid"></li>
+				</ul>
+				<div class="cluster">
+					<button
+						type="button"
+						class="[ button tickets-action ] [ state-layer ]"
+						data-testid="tickets-resale-confirm-list"
+						disabled.bind="resaleBusy"
+						click.trigger="confirmListing()"
+						t="tickets.resale.confirm"
+					></button>
+					<button
+						type="button"
+						class="[ button tickets-action ] [ state-layer ]"
+						data-variant="outlined"
+						disabled.bind="resaleBusy"
+						click.trigger="cancelListing()"
+						t="tickets.resale.cancel"
+					></button>
+				</div>
+			</div>
 		</div>
 	</bottom-sheet>
 
@@ -324,6 +216,7 @@
 			class="[ tickets-code ] [ flow ]"
 			if.bind="codeGroup"
 			event-title.bind="codeGroup.event?.title ?? ''"
+			artist.bind="codeArtist"
 			numbers.bind="presentedNumbers"
 			image.bind="codeImage"
 			code-close.trigger="closeCode()"
