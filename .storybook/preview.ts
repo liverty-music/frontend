@@ -1,3 +1,4 @@
+import './debug-listener'
 // Load the app's global style layer (reset/tokens/global/composition/utility
 // via the @layer chain in main.css) so stories render with the SAME M3 tokens
 // and global utilities as the real app. Without this, only component-scoped CSS
