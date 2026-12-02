@@ -2,7 +2,12 @@
 // unhandled error "Cannot read properties of undefined (reading 'overrideContext')").
 import { ListenerBinding } from '@aurelia/runtime-html'
 
-type Dbg = ListenerBinding & { __unbound?: string; _scope?: unknown }
+type Dbg = ListenerBinding & {
+	__unbound?: string
+	__unboundAt?: number
+	__probe?: boolean
+	_scope?: unknown
+}
 const proto = ListenerBinding.prototype as unknown as {
 	handleEvent: (e: Event) => void
 	unbind: () => void
@@ -10,22 +15,37 @@ const proto = ListenerBinding.prototype as unknown as {
 const handle = proto.handleEvent
 const unbind = proto.unbind
 proto.unbind = function (this: Dbg) {
-	if (this.isBound) this.__unbound = new Error().stack
-	return unbind.call(this)
+	const was = this.isBound
+	if (was) {
+		this.__unbound = new Error().stack
+		this.__unboundAt = performance.now()
+	}
+	const result = unbind.call(this)
+	// Is the DOM listener really gone? Send the same event to the target once.
+	if (was && (this.target as Element).className === 'snack-swipe') {
+		this.__probe = true
+		this.target.dispatchEvent(new Event(this.targetEvent))
+		this.__probe = false
+	}
+	return result
 }
 proto.handleEvent = function (this: Dbg, e: Event) {
 	if (this._scope === undefined) {
 		const t = this.target as Element
 		console.error(
 			`LISTENERDBG ${JSON.stringify({
+				probe: this.__probe === true,
 				event: e.type,
-				bound: this.isBound,
+				trusted: e.isTrusted,
+				phase: e.eventPhase,
+				sinceUnbindMs: Math.round(performance.now() - (this.__unboundAt ?? 0)),
+				eventAgeMs: Math.round(performance.now() - e.timeStamp),
 				tag: t.nodeName,
 				cls: String(t.className).slice(0, 80),
 				connected: t.isConnected,
 				stack: (this.__unbound ?? 'never unbound')
 					.split('\n')
-					.slice(1, 14)
+					.slice(1, 6)
 					.join(' | '),
 			})}`,
 		)
