@@ -355,6 +355,22 @@ test.describe('Event detail sheet hero image', () => {
 		// Hero container should exist
 		const heroSection = page.locator('.sheet-hero')
 		await expect(heroSection).toBeVisible()
+
+		// @spec components/infrastructure/fan/web/global/concert-sheet "Hero image with gradient fade"
+		// The bottom edge fades into the sheet's colour: an overlay pinned to the
+		// bottom whose background is a gradient ending in transparent.
+		const fade = await heroSection.evaluate((el) => {
+			const overlay = getComputedStyle(el, '::after')
+			return {
+				image: overlay.backgroundImage,
+				bottom: overlay.insetBlockEnd,
+				position: overlay.position,
+			}
+		})
+		expect(fade.position).toBe('absolute')
+		expect(fade.bottom).toBe('0px')
+		expect(fade.image).toContain('linear-gradient')
+		expect(fade.image).toMatch(/rgba\(0, 0, 0, 0\)|transparent/)
 	})
 
 	test('5.2b: detail sheet has no hero image when the artist has no hero', async ({
@@ -423,7 +439,11 @@ for (const screen of SCREENS) {
 		test(`5.2c: fetches the ${screen.fetched} image and no other, and nothing from the image catalog`, async ({
 			page,
 		}) => {
-			// @spec components/infrastructure/fan/web/global/concert-sheet "${screen.scenario}"
+			// Each iteration verifies its own scenario of these four:
+			// @spec components/infrastructure/fan/web/global/concert-sheet "Phone at three times density"
+			// @spec components/infrastructure/fan/web/global/concert-sheet "Phone at twice density"
+			// @spec components/infrastructure/fan/web/global/concert-sheet "Wide window at one times density"
+			// @spec components/infrastructure/fan/web/global/concert-sheet "Hero with fewer images than the screen needs"
 			// @spec components/infrastructure/fan/web/global/concert-sheet "No request to the image catalog"
 			const requested = await mockArtistImages(page)
 			// The page's CSP (index.html) no longer lists the image catalog's host.
