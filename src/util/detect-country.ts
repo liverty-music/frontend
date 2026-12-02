@@ -1,5 +1,6 @@
-// Maps IANA timezone identifiers to ISO 3166-1 country names
-// as accepted by the Last.fm API.
+// Maps IANA timezone identifiers to the English country names that
+// ArtistService.ListTop recognizes (the server maps each to its ISO 3166-1
+// code, so a name added here needs its entry there too).
 const TIMEZONE_TO_COUNTRY: Record<string, string> = {
 	// East Asia
 	'Asia/Tokyo': 'Japan',
@@ -101,8 +102,9 @@ const detectedCountry = resolve()
 
 /**
  * Returns the user's country inferred from the browser's IANA timezone.
- * The result is an ISO 3166-1 country name (e.g., "Japan") or an empty
- * string when the timezone cannot be mapped.
+ * The result is an English country name (e.g., "Japan", "South Korea"), not
+ * an ISO 3166-1 short name, or an empty string when the timezone cannot be
+ * mapped.
  *
  * The value is resolved once at module load and cached for the session.
  * No user permission is required.

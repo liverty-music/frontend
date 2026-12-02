@@ -119,7 +119,7 @@ export const MyArtists = {
 
 /**
  * The Discovery help sheet for a signed-in fan on the artist bubbles: how to
- * find artists (the genre chips open from the search bar), the Concerts
+ * find artists (one tip: the search bar), the Concerts
  * view, and unfollowing.
  */
 export const Discovery = {
@@ -152,19 +152,15 @@ export const Discovery = {
 		const doc = canvasElement.ownerDocument
 		const tips = await waitFor(() => {
 			const found = [...doc.querySelectorAll<HTMLElement>('.page-help-tips li')]
-			if (found.length !== 2 || found[0].getBoundingClientRect().width === 0) {
+			if (found.length !== 1 || found[0].getBoundingClientRect().width === 0) {
 				throw new Error('help sheet not open yet')
 			}
 			return found
 		})
 		const t = ja.pageHelp.discovery
 		// @spec components/infrastructure/fan/web/global/page-help "Discovery help content"
-		// The first tip says that tapping the search bar opens the genre chips.
-		await expect(tips.map((li) => li.textContent)).toEqual([
-			t.genreTip,
-			t.searchTip,
-		])
-		await expect(t.genreTip).toContain('検索バーをタップ')
+		// One tip: the search bar finds an artist by name.
+		await expect(tips.map((li) => li.textContent)).toEqual([t.searchTip])
 		// The sheet fades in (a fade alone under reduced motion).
 		await waitFor(() => expect(tips[0]).toBeVisible())
 		await expect(

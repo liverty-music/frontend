@@ -26,14 +26,12 @@
     <!-- Decorative stars behind the rows -->
     <discovery-starfield aria-hidden="true"></discovery-starfield>
 
-    <!-- The search bar, with Reset or Clear in its trailing slot; the genre
-         chips open over the rows below while focus is on it. -->
+    <!-- The search bar, with Reset or Clear in its trailing slot. -->
     <discovery-search-bar
       search.bind="search"
-      genre.bind="genre"
+      resetting.bind="resetting"
       search-clear.trigger="clearSearch()"
       bubbles-reset.trigger="onReset()"
-      genre-select.trigger="onGenreSelected($event.detail)"
     ></discovery-search-bar>
 
     <!-- Onboarding progress row: outside the bubble field so it never covers a

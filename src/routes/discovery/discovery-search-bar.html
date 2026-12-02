@@ -1,78 +1,41 @@
 <import from="./discovery-search-bar.css"></import>
 <import from="./discovery-search-trailing.css"></import>
-<import from="./discovery-genre-chips.css"></import>
 
-<!-- The focus group: the bar and the genre chips. The chips open while focus
-     is anywhere in it and the query is empty, so Tab and a touch can move from
-     the input to a chip without closing them first. -->
-<div
-  class="search-group"
-  focusin.trigger="onFocusIn()"
-  focusout.trigger="onFocusOut($event)"
->
-  <search class="[ search-bar ] [ state-layer ]">
-    <svg-icon name="search" size="lg" class="search-icon"></svg-icon>
-    <input
-      ref="input"
-      type="text"
-      class="[ search-input ] [ md-typescale-body-large ]"
-      placeholder.bind="$this.i18n?.tr('discovery.searchPlaceholder') ?? ''"
-      value.bind="search.searchQuery"
-      input.trigger="search.submit() & debounce:2000"
-      keydown.trigger="onKeydown($event)"
-      enterkeyhint="search"
-      aria-label.bind="$this.i18n?.tr('discovery.searchPlaceholder') ?? ''"
-    >
-    <!-- The trailing slot holds one control: Clear while there is a query,
-         Reset otherwise. A press on either leaves the focus where it
-         is (no keyboard flicker on a phone, and Reset does not open the
-         chips on its way); Reset carries a small badge while a genre is
-         active, so the filter shows while the chips are closed. -->
-    <button
-      if.bind="search.searchQuery"
-      type="button"
-      class="[ icon-button clear-button ] [ state-layer ]"
-      pointerdown.trigger="keepFocus($event)"
-      click.trigger="clear()"
-      aria-label.bind="$this.i18n?.tr('discovery.clearSearch') ?? ''"
-    >
-      <svg-icon name="x"></svg-icon>
-    </button>
-    <button
-      else
-      type="button"
-      class="[ icon-button reset-button ] [ state-layer ]"
-      pointerdown.trigger="keepFocus($event)"
-      click.trigger="reset()"
-      disabled.bind="genre.isLoadingTag"
-      aria-label.bind="$this.i18n?.tr('discovery.resetBubbles') ?? ''"
-      aria-describedby.bind="genre.activeTag ? 'discovery-genre-active' : null"
-    >
-      <svg-icon name="rotate-ccw"></svg-icon>
-      <!-- The badge is the filter seen; its text, the filter heard. -->
-      <span if.bind="genre.activeTag" class="reset-badge">
-        <span id="discovery-genre-active" class="visually-hidden">${$this.i18n?.tr('discovery.genreActive', { tag: genre.activeTag }) ?? ''}</span>
-      </span>
-    </button>
-  </search>
-
-  <!-- The genre chips: a manual popover in the top layer, anchored under the
-       bar, so they draw over the progress row and the bubble field without
-       resizing either. A <fieldset> (an implicit group), not a <dialog>:
-       showing a dialog popover moves focus into it (the dialog focusing
-       steps), which would take the focus out of the input as it opens. -->
-  <fieldset ref="chips" popover="manual" class="genre-chips">
-    <button
-      repeat.for="tag of genre.genreTags; key.bind: tag"
-      type="button"
-      class="[ chip ] [ state-layer ] [ md-typescale-label-large ]"
-      pointerdown.trigger="keepFocus($event)"
-      click.trigger="select(tag)"
-      disabled.bind="genre.isLoadingTag"
-      aria-pressed.bind="genre.activeTag === tag"
-    >
-      <svg-icon if.bind="genre.activeTag === tag" name="check" class="chip-icon"></svg-icon>
-      <span>${tag}</span>
-    </button>
-  </fieldset>
-</div>
+<search class="[ search-bar ] [ state-layer ]">
+  <svg-icon name="search" size="lg" class="search-icon"></svg-icon>
+  <input
+    ref="input"
+    type="text"
+    class="[ search-input ] [ md-typescale-body-large ]"
+    placeholder.bind="$this.i18n?.tr('discovery.searchPlaceholder') ?? ''"
+    value.bind="search.searchQuery"
+    input.trigger="search.submit() & debounce:2000"
+    keydown.trigger="onKeydown($event)"
+    enterkeyhint="search"
+    aria-label.bind="$this.i18n?.tr('discovery.searchPlaceholder') ?? ''"
+  >
+  <!-- The trailing slot holds one control: Clear while there is a query,
+       Reset otherwise. A press on either leaves the focus where it is, so a
+       phone's keyboard does not flicker. -->
+  <button
+    if.bind="search.searchQuery"
+    type="button"
+    class="[ icon-button clear-button ] [ state-layer ]"
+    pointerdown.trigger="keepFocus($event)"
+    click.trigger="clear()"
+    aria-label.bind="$this.i18n?.tr('discovery.clearSearch') ?? ''"
+  >
+    <svg-icon name="x"></svg-icon>
+  </button>
+  <button
+    else
+    type="button"
+    class="[ icon-button reset-button ] [ state-layer ]"
+    pointerdown.trigger="keepFocus($event)"
+    click.trigger="reset()"
+    disabled.bind="resetting"
+    aria-label.bind="$this.i18n?.tr('discovery.resetBubbles') ?? ''"
+  >
+    <svg-icon name="rotate-ccw"></svg-icon>
+  </button>
+</search>

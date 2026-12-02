@@ -47,7 +47,6 @@ import { IGuideService } from '../../services/guide-service'
 import { IOnboardingService } from '../../services/onboarding-service'
 import { IResumeRevalidator } from '../../services/resume-revalidator'
 import { IUserStore } from '../../services/user-store'
-import { GenreFilterController } from './genre-filter-controller'
 import type { NamesakeSheet } from './namesake-sheet'
 import { detectRevealEntry, RevealTiming } from './reveal-timing'
 import { SearchController } from './search-controller'
@@ -134,15 +133,8 @@ export class DiscoveryRoute {
 		resolve(ILogger).scopeTo('SearchController'),
 	)
 
-	public readonly genre = new GenreFilterController(
-		this.bubbleStore,
-		{
-			onError: (key, params) =>
-				this.ea.publish(new Snack(this.i18n.tr(key, params), 'error')),
-		},
-		resolve(ILogger).scopeTo('GenreFilterController'),
-		() => this.abortController.signal,
-	)
+	/** A reset is loading the top artists; a second one waits for it. */
+	public resetting = false
 
 	public get followedIds(): ReadonlySet<string> {
 		return this.followStore.followedIds
@@ -509,29 +501,22 @@ export class DiscoveryRoute {
 		this.search.clearSearch()
 	}
 
-	public async onGenreSelected(tag: string): Promise<void> {
-		await this.genre.onGenreSelected(tag)
-	}
-
 	/**
-	 * Reset the bubble field to the global Top 50, clearing any active genre
-	 * filter and the accumulated similar-artist bubbles. Reuses the genre
-	 * loading flag as the shared reload guard so genre chips and the reset
-	 * control disable together and concurrent reloads are prevented.
+	 * Reset the bubble field to the top artists for the fan's country,
+	 * dropping the accumulated similar-artist bubbles. One reset at a time.
 	 */
 	public async onReset(): Promise<void> {
-		if (this.genre.isLoadingTag) return
+		if (this.resetting) return
 		this.logger.info('Resetting discovery bubbles to top artists')
 
-		this.genre.clearActiveTag()
-		this.genre.isLoadingTag = true
+		this.resetting = true
 		try {
 			await this.bubbleStore.reset()
 		} catch (err) {
 			this.logger.error('Failed to reset discovery bubbles', err)
 			this.ea.publish(new Snack(this.i18n.tr('discovery.resetFailed'), 'error'))
 		} finally {
-			this.genre.isLoadingTag = false
+			this.resetting = false
 		}
 	}
 

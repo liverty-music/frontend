@@ -1,0 +1,188 @@
+import { fakeId } from '../support/fake-id'
+import { expect, type Page, test } from '../support/test'
+
+/**
+ * Discovery's search bar in the running app on a 390 px phone, with the RPCs
+ * mocked: the bubbles come from ListTop, focusing the bar opens nothing, the
+ * trailing slot swaps Reset for Clear and back, and Reset reloads the bubbles
+ * with the top artists. No ListTop request names a genre.
+ */
+
+// The first page load compiles the app on the dev server; allow for it.
+test.describe.configure({ timeout: 90_000 })
+test.use({ viewport: { width: 390, height: 844 } })
+
+const CAPABILITY = 'components/infrastructure/fan/web/route/discovery'
+
+const artistsOf = (prefix: string) => ({
+	artists: Array.from({ length: 50 }, (_, i) => ({
+		id: { value: fakeId(`${prefix}-${i}`) },
+		name: { value: `${prefix.toUpperCase()} ${i}` },
+		mbid: { value: '' },
+	})),
+})
+
+const topArtists = artistsOf('top')
+const similarArtists = artistsOf('similar')
+const isTop = (id: string) => topArtists.artists.some((a) => a.id.value === id)
+const isSimilar = (id: string) =>
+	similarArtists.artists.some((a) => a.id.value === id)
+
+/** Opens Discovery as a guest past onboarding; returns the ListTop requests. */
+async function openDiscovery(page: Page): Promise<Record<string, unknown>[]> {
+	await page.addInitScript(() => {
+		localStorage.setItem('onboardingComplete', 'true')
+		localStorage.setItem('onboarding.celebrationShown', '1')
+		localStorage.setItem('pwa.installed', 'true')
+		localStorage.setItem('language', 'ja')
+	})
+	const listTop: Record<string, unknown>[] = []
+	await page.route('**/liverty_music.rpc.**', (route) => {
+		const request = route.request()
+		const json = (body: unknown) =>
+			route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify(body),
+			})
+		if (request.url().includes('ListTop')) {
+			listTop.push(request.postDataJSON() as Record<string, unknown>)
+			return json(topArtists)
+		}
+		if (request.url().includes('ListSimilar')) return json(similarArtists)
+		return json({})
+	})
+	await page.goto('/discovery')
+	await page.locator('discovery-route').waitFor({ timeout: 60_000 })
+	return listTop
+}
+
+/** The ids of the artists the physics field holds. */
+function bubbleIds(page: Page): Promise<string[]> {
+	return page.evaluate(() => {
+		const el = document.querySelector('artist-bubbles') as HTMLElement & {
+			$au: Record<string, { viewModel: unknown }>
+		}
+		const vm = el.$au['au:resource:custom-element'].viewModel as {
+			physics: { getBubbles(): { artist: { id: string } }[] }
+		}
+		return vm.physics.getBubbles().map((b) => b.artist.id)
+	})
+}
+
+/** A placeholder drawn while the field loads; a tap on one follows nothing. */
+const isGhost = (id: string) => id.startsWith('__ghost__')
+
+/** The number of artist bubbles, placeholders left out. */
+const bubbleCount = async (page: Page) =>
+	(await bubbleIds(page)).filter((id) => !isGhost(id)).length
+
+/** The first artist bubble (no placeholder): its id and its centre in page coordinates. */
+function firstBubble(
+	page: Page,
+): Promise<{ id: string; x: number; y: number }> {
+	return page.evaluate(() => {
+		const el = document.querySelector('artist-bubbles') as HTMLElement & {
+			$au: Record<string, { viewModel: unknown }>
+		}
+		const vm = el.$au['au:resource:custom-element'].viewModel as {
+			physics: {
+				getBubbles(): {
+					artist: { id: string }
+					body: { position: { x: number; y: number } }
+				}[]
+			}
+			canvas: HTMLCanvasElement
+		}
+		const canvas = vm.canvas.getBoundingClientRect()
+		const b = vm.physics
+			.getBubbles()
+			.find((x) => !x.artist.id.startsWith('__ghost__'))
+		if (!b) throw new Error('no artist bubble yet')
+		return {
+			id: b.artist.id,
+			x: canvas.x + b.body.position.x,
+			y: canvas.y + b.body.position.y,
+		}
+	})
+}
+
+test.describe('Discovery search bar', () => {
+	test(`@spec ${CAPABILITY} "Focus opens nothing"`, async ({ page }) => {
+		const listTop = await openDiscovery(page)
+
+		// The bubbles come from ListTop, asked for 50 with no genre.
+		await expect.poll(() => bubbleCount(page)).toBeGreaterThan(0)
+		expect(listTop.length).toBeGreaterThan(0)
+		for (const body of listTop) {
+			expect(body).toMatchObject({ limit: 50 })
+			expect(body).not.toHaveProperty('tag')
+		}
+
+		// At rest: Reset alone in the trailing slot.
+		const bar = page.locator('.search-bar')
+		await expect(bar.locator('button')).toHaveCount(1)
+		await expect(page.locator('.reset-button')).toBeVisible()
+
+		// Focus opens nothing: no further popover (the shell keeps its own
+		// open), and the field keeps its place, size and artists.
+		const popovers = await page.locator(':popover-open').count()
+		const field = await page.locator('artist-bubbles').boundingBox()
+		const artists = await bubbleIds(page)
+		await page.locator('.search-input').focus()
+		await expect(page.locator('.search-input')).toBeFocused()
+		await expect(page.locator(':popover-open')).toHaveCount(popovers)
+		expect(await page.locator('artist-bubbles').boundingBox()).toEqual(field)
+		expect(await bubbleIds(page)).toEqual(artists)
+	})
+
+	test(`@spec ${CAPABILITY} "Typing swaps Reset for Clear"`, async ({
+		page,
+	}) => {
+		await openDiscovery(page)
+		const input = page.locator('.search-input')
+
+		await input.click()
+		await input.pressSequentially('Y')
+		await expect(page.locator('.clear-button')).toBeVisible()
+		await expect(page.locator('.reset-button')).toHaveCount(0)
+
+		// @spec components/infrastructure/fan/web/route/discovery "Clearing restores Reset"
+		await page.locator('.clear-button').click()
+		await expect(input).toHaveValue('')
+		await expect(page.locator('.reset-button')).toBeVisible()
+		await expect(page.locator('.clear-button')).toHaveCount(0)
+	})
+
+	test(`@spec ${CAPABILITY} "Reset restores global Top 50"`, async ({
+		page,
+	}) => {
+		const listTop = await openDiscovery(page)
+		await expect.poll(() => bubbleCount(page)).toBeGreaterThan(0)
+
+		// A tap follows a bubble's artist and brings in similar artists, so
+		// the field is no longer the top artists alone.
+		const tapped = await firstBubble(page)
+		await page.mouse.click(tapped.x, tapped.y)
+		await expect
+			.poll(async () => (await bubbleIds(page)).some(isSimilar), {
+				timeout: 15_000,
+			})
+			.toBe(true)
+
+		await page.locator('.reset-button').click()
+
+		// The field is the top artists again, without the one just followed
+		// (the ListTop answer may come from the app's cache of it), and no
+		// failure is shown.
+		await expect
+			.poll(async () => {
+				const ids = await bubbleIds(page)
+				return ids.length > 0 && ids.every(isTop) && !ids.includes(tapped.id)
+			})
+			.toBe(true)
+		await expect(page.locator('.reset-button')).toBeEnabled()
+		await expect(page.getByText('リセットに失敗')).toHaveCount(0)
+		for (const body of listTop) expect(body).not.toHaveProperty('tag')
+	})
+})

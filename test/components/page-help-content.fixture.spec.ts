@@ -85,17 +85,15 @@ describe('page help content', () => {
 		expect(t.concertsSectionTitle).toBe('ライブ')
 		expect(text).toContain(t.concertsDesc)
 		expect(text).toContain(t.description)
-		expect(host.querySelector('.page-help-chip-demo')).not.toBeNull()
+		// One tip, the search bar; no genre tip and no chip picture, since
+		// Discovery has no genre filter.
+		expect(host.querySelector('.page-help-chip-demo')).toBeNull()
 		expect(
 			[...host.querySelectorAll('.page-help-tips li')].map(
 				(li) => li.textContent,
 			),
-		).toEqual([t.genreTip, t.searchTip])
-		// The genre chips open from the search bar; there is no genre tab.
-		expect(t.genreTip).toBe('検索バーをタップするとジャンルが選べるよ！')
-		expect(en.pageHelp.discovery.genreTip).toBe(
-			'Tap the search bar to pick a genre!',
-		)
+		).toEqual([t.searchTip])
+		expect(text).not.toContain('ジャンル')
 		expect(text).toContain(t.unfollowDesc)
 		// On the bubbles each section with a moment ends with 「チュートリアル」.
 		const { replays } = await render('discovery')

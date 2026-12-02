@@ -31,12 +31,12 @@ export class ArtistRpcClient {
 		this.client = createClient(ArtistService, transport)
 	}
 
-	public async listTop(
-		country: string,
-		tag: string,
-		limit: number,
-	): Promise<Artist[]> {
-		const resp = await this.client.listTop({ country, tag, limit })
+	/**
+	 * The artists with upcoming concerts, those in the country first. The
+	 * request's tag is left empty: the server ignores it.
+	 */
+	public async listTop(country: string, limit: number): Promise<Artist[]> {
+		const resp = await this.client.listTop({ country, limit })
 		return resp.artists.map(artistFrom)
 	}
 

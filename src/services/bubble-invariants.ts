@@ -77,7 +77,7 @@ export function capTo(artists: readonly Artist[], n: number): Artist[] {
  * Cross-fetch dedup memory: remembers artists already shown/retired this session
  * so a later `listSimilar`/`listTop` top-up does not re-surface them. Keyed by
  * normalized name, id, and mbid (a single artist can arrive under a different id
- * across Last.fm calls). Folded out of the retired `BubblePool` into the store.
+ * across calls). Folded out of the retired `BubblePool` into the store.
  */
 export class SeenTracker {
 	private readonly names = new Set<string>()
