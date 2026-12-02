@@ -142,8 +142,7 @@ export class SnackItem {
 	}
 
 	public onScroll(): void {
-		// Scrolling pauses only where the browser reports its end.
-		if (!this.interacted || !('onscrollend' in window)) return
+		if (!this.interacted) return
 		this.scrolling = true
 		this.pause()
 	}
@@ -189,7 +188,7 @@ export class SnackItem {
 	}
 
 	private observe(): void {
-		if (typeof IntersectionObserver === 'undefined' || !this.surface) return
+		if (!this.surface) return
 		this.observer = new IntersectionObserver(
 			(entries) => {
 				const last = entries[entries.length - 1]
