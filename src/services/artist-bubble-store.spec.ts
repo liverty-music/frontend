@@ -402,6 +402,7 @@ describe('ArtistBubbleStore', () => {
 
 	describe('invariants applied once at the field boundary', () => {
 		// @spec components/infrastructure/fan/web/route/discovery "Deduplication on initial load (Step 2)"
+		// @spec components/infrastructure/fan/web/route/discovery "Followed exclusion happens once"
 		it('excludes followed artists when producing the field', async () => {
 			followedArtists = [artist('b')]
 			mockArtistStore.listTop.mockResolvedValue([
@@ -415,6 +416,7 @@ describe('ArtistBubbleStore', () => {
 			expect(sut.field.map((a) => a.id)).toEqual(['a', 'c'])
 		})
 
+		// @spec components/infrastructure/fan/web/route/discovery "Capacity enforced once"
 		it('caps the field to 50 (tail-drop) on a full replace', async () => {
 			mockArtistStore.listTop.mockResolvedValue(ids('x', 60))
 			await sut.reset()
@@ -422,12 +424,34 @@ describe('ArtistBubbleStore', () => {
 			expect(sut.field[0].id).toBe('x0') // head kept
 		})
 
+		// The canvas reloads from the field's new reference, so its bodies match
+		// the pool ("the physics layer reconciles" is bubble-physics.spec.ts).
+		// @spec components/infrastructure/fan/web/route/discovery "Reset re-synchronizes physics state"
 		it('publishes a new frozen array reference on each update', async () => {
 			mockArtistStore.listTop.mockResolvedValue([artist('a')])
 			const before = sut.field
 			await sut.reset()
 			expect(sut.field).not.toBe(before)
 			expect(Object.isFrozen(sut.field)).toBe(true)
+		})
+	})
+
+	describe('reset', () => {
+		// @spec components/infrastructure/fan/web/route/discovery "Reset clears accumulated discovery state"
+		it('forgets what was shown and retired, so those artists can come back', async () => {
+			await seed(sut, [artist('a'), artist('b')])
+			// A tap top-up: s1 is shown, and the oldest bubbles may be retired.
+			sut.addAt([artist('s1')], { x: 1, y: 1 })
+			mockArtistStore.listTop.mockResolvedValue([artist('c')])
+			await sut.reset()
+			expect(sut.field.map((a) => a.id)).toEqual(['c'])
+
+			// Before the reset, a, b and s1 were all seen and would be filtered
+			// out of a top-up; after it only the new field is remembered.
+			const added = sut.addAt([artist('a'), artist('s1'), artist('c')])
+
+			expect(added.map((a) => a.id)).toEqual(['a', 's1'])
+			expect(sut.field.map((a) => a.id)).toEqual(['c', 'a', 's1'])
 		})
 	})
 
