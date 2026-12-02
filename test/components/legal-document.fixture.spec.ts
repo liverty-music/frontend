@@ -428,7 +428,9 @@ describe('the open-source licence list is generated from the shipped dependencie
 			for (const entry of generatedLicenses.packages.slice(0, 25)) {
 				const item = items.find((i) => i.textContent?.includes(entry.name))
 				expect(item, entry.name).toBeDefined()
-				expect(item?.textContent).toContain(entry.license)
+				expect(
+					item?.querySelector('.licenses-license')?.textContent?.trim(),
+				).toBe(entry.license)
 			}
 			// The attribution: the publisher and the licence text, where a package
 			// declares them (the licence text is behind a <details>).
