@@ -430,6 +430,24 @@ describe('the open-source licence list is generated from the shipped dependencie
 				expect(item, entry.name).toBeDefined()
 				expect(item?.textContent).toContain(entry.license)
 			}
+			// The attribution: the publisher and the licence text, where a package
+			// declares them (the licence text is behind a <details>).
+			const withPublisher = generatedLicenses.packages.find((p) => p.publisher)
+			const withText = generatedLicenses.packages.find((p) => p.licenseText)
+			expect(withPublisher).toBeDefined()
+			expect(withText).toBeDefined()
+			const publisherItem = items.find((i) =>
+				i.textContent?.includes(withPublisher?.name ?? ''),
+			)
+			expect(
+				publisherItem?.querySelector('.licenses-publisher')?.textContent,
+			).toBe(withPublisher?.publisher)
+			const textItem = items.find((i) =>
+				i.textContent?.includes(withText?.name ?? ''),
+			)
+			expect(textItem?.querySelector('.licenses-text-body')?.textContent).toBe(
+				withText?.licenseText,
+			)
 		})
 	}
 
@@ -440,7 +458,9 @@ describe('the open-source licence list is generated from the shipped dependencie
 		}
 	})
 
-	// @spec components/infrastructure/fan/web/global/legal-document "List regenerates on dependency change"
+	// Not annotated for "List regenerates on dependency change": this guards the
+	// wiring and a stale committed list, but it does not run the generator;
+	// that scenario is verified by the build (recorded as @spec-manual).
 	it('is regenerated on every build and is not stale against the dependency set', () => {
 		// The build regenerates it...
 		expect(pkg.scripts.prebuild).toContain('licenses:generate')
