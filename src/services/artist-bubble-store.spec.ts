@@ -425,8 +425,8 @@ describe('ArtistBubbleStore', () => {
 		})
 
 		// The canvas reloads from the field's new reference, so its bodies match
-		// the pool ("the physics layer reconciles" is bubble-physics.spec.ts).
-		// @spec components/infrastructure/fan/web/route/discovery "Reset re-synchronizes physics state"
+		// the pool; the physics side is bubble-physics.spec.ts, and the whole path
+		// in the running app is e2e/functional/discovery-search-bar.spec.ts.
 		it('publishes a new frozen array reference on each update', async () => {
 			mockArtistStore.listTop.mockResolvedValue([artist('a')])
 			const before = sut.field
@@ -564,6 +564,9 @@ describe('ArtistBubbleStore', () => {
 	})
 
 	describe('addAt — FIFO top-up', () => {
+		// The field owner caps every update, a top-up included. The physics layer
+		// keeps only a safety ceiling that a field within capacity never reaches.
+		// @spec components/infrastructure/fan/web/route/discovery "Capacity enforced once"
 		it('keeps new candidates and evicts the oldest existing when over cap', async () => {
 			// Fill the field with 50 oldest→newest.
 			await seed(sut, ids('old', 50))
@@ -579,6 +582,19 @@ describe('ArtistBubbleStore', () => {
 			expect(sut.field.some((a) => a.id === 'old1')).toBe(false)
 			expect(sut.field.some((a) => a.id === 'new0')).toBe(true)
 			expect(sut.field.some((a) => a.id === 'new1')).toBe(true)
+		})
+
+		// A top-up is a source of the field too: followed artists are excluded by
+		// the field owner here, as for a reset.
+		// @spec components/infrastructure/fan/web/route/discovery "Followed exclusion happens once"
+		it('leaves followed artists out of a top-up', async () => {
+			await seed(sut, [artist('a')])
+			followedArtists = [artist('f1')]
+
+			const added = sut.addAt([artist('f1'), artist('s1')], { x: 1, y: 1 })
+
+			expect(added.map((a) => a.id)).toEqual(['s1'])
+			expect(sut.field.map((a) => a.id)).toEqual(['a', 's1'])
 		})
 
 		it('records placement hints for the added ids', async () => {

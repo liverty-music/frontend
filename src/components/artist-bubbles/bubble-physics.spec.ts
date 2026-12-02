@@ -151,7 +151,6 @@ describe('BubblePhysics.reconcile', () => {
 	})
 
 	// @spec components/infrastructure/fan/web/route/discovery "Stale bodies removed on artist set replacement"
-	// @spec components/infrastructure/fan/web/route/discovery "Reset re-synchronizes physics state"
 	it('preserves render parity across a background refresh to a disjoint field', async () => {
 		const physics = await mkPhysics()
 		// Cache paint: 41 real bodies.

@@ -77,6 +77,37 @@ const isGhost = (id: string) => id.startsWith('__ghost__')
 const bubbleCount = async (page: Page) =>
 	(await bubbleIds(page)).filter((id) => !isGhost(id)).length
 
+/**
+ * What the canvas draws against what the store published: the ids of the
+ * live bodies (not fading out, no placeholder) and the ids of the field the
+ * canvas is bound to, cut at its display limit.
+ */
+function canvasAgainstField(
+	page: Page,
+): Promise<{ drawn: string[]; field: string[] }> {
+	return page.evaluate(() => {
+		const el = document.querySelector('artist-bubbles') as HTMLElement & {
+			$au: Record<string, { viewModel: unknown }>
+		}
+		const vm = el.$au['au:resource:custom-element'].viewModel as {
+			artists: { id: string }[]
+			displayLimit: number
+			physics: {
+				getBubbles(): { artist: { id: string }; isFadingOut?: boolean }[]
+			}
+		}
+		const drawn = vm.physics
+			.getBubbles()
+			.filter((b) => !b.isFadingOut && !b.artist.id.startsWith('__ghost__'))
+			.map((b) => b.artist.id)
+		const field = vm.artists
+			.slice(0, vm.displayLimit)
+			.map((a) => a.id)
+			.filter((id) => !id.startsWith('__ghost__'))
+		return { drawn: drawn.sort(), field: field.sort() }
+	})
+}
+
 /** The first artist bubble (no placeholder): its id and its centre in page coordinates. */
 function firstBubble(
 	page: Page,
@@ -183,6 +214,16 @@ test.describe('Discovery search bar', () => {
 			.toBe(true)
 		await expect(page.locator('.reset-button')).toBeEnabled()
 		await expect(page.getByText('リセットに失敗')).toHaveCount(0)
+
+		// @spec components/infrastructure/fan/web/route/discovery "Reset re-synchronizes physics state"
+		// Once the fades end, the canvas draws exactly the field the store
+		// published: the pool count and the body count are equal.
+		await expect
+			.poll(async () => {
+				const { drawn, field } = await canvasAgainstField(page)
+				return field.length > 0 && drawn.join() === field.join()
+			})
+			.toBe(true)
 		for (const body of listTop) expect(body).not.toHaveProperty('tag')
 	})
 })
