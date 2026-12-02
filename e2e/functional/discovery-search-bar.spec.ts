@@ -70,9 +70,14 @@ function bubbleIds(page: Page): Promise<string[]> {
 	})
 }
 
-const bubbleCount = async (page: Page) => (await bubbleIds(page)).length
+/** A placeholder drawn while the field loads; a tap on one follows nothing. */
+const isGhost = (id: string) => id.startsWith('__ghost__')
 
-/** The first bubble: its artist id and its centre in page coordinates. */
+/** The number of artist bubbles, placeholders left out. */
+const bubbleCount = async (page: Page) =>
+	(await bubbleIds(page)).filter((id) => !isGhost(id)).length
+
+/** The first artist bubble (no placeholder): its id and its centre in page coordinates. */
 function firstBubble(
 	page: Page,
 ): Promise<{ id: string; x: number; y: number }> {
@@ -90,7 +95,10 @@ function firstBubble(
 			canvas: HTMLCanvasElement
 		}
 		const canvas = vm.canvas.getBoundingClientRect()
-		const b = vm.physics.getBubbles()[0]
+		const b = vm.physics
+			.getBubbles()
+			.find((x) => !x.artist.id.startsWith('__ghost__'))
+		if (!b) throw new Error('no artist bubble yet')
 		return {
 			id: b.artist.id,
 			x: canvas.x + b.body.position.x,
