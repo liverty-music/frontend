@@ -248,7 +248,7 @@ describe('DiscoveryRoute', () => {
 
 			await sut.refreshField()
 
-			expect(mockArtistClient.listTop).toHaveBeenCalledWith('Japan', '', 50)
+			expect(mockArtistClient.listTop).toHaveBeenCalledWith('Japan', 50)
 		})
 
 		// @spec components/infrastructure/fan/web/route/discovery "User has followed artists (Step 1-b)"
@@ -427,34 +427,6 @@ describe('DiscoveryRoute', () => {
 		})
 	})
 
-	describe('onGenreSelected', () => {
-		// @spec components/infrastructure/fan/web/route/discovery "Genre filtering"
-		it('should activate a genre tag', async () => {
-			;(mockArtistClient.listTop as ReturnType<typeof vi.fn>).mockResolvedValue(
-				[],
-			)
-
-			await sut.onGenreSelected('Rock')
-
-			expect(sut.genre.activeTag).toBe('Rock')
-			expect(mockArtistClient.listTop).toHaveBeenCalledWith('', 'rock', 50)
-		})
-
-		// @spec components/infrastructure/fan/web/route/discovery "Genre deselection reverts to regional results"
-		// @spec components/infrastructure/fan/web/route/discovery "Genre tag toggle activates and deactivates"
-		it('should deactivate when selecting same tag', async () => {
-			;(mockArtistClient.listTop as ReturnType<typeof vi.fn>).mockResolvedValue(
-				[],
-			)
-
-			await sut.onGenreSelected('Rock')
-			await sut.onGenreSelected('Rock')
-
-			expect(sut.genre.activeTag).toBe('')
-			expect(mockArtistClient.listTop).toHaveBeenLastCalledWith('Japan', '', 50)
-		})
-	})
-
 	describe('onReset', () => {
 		// @spec components/infrastructure/fan/web/route/discovery "Reset restores global Top 50"
 		it('replaces the field with the top 50, without the follow-seeded path and without followed artists', async () => {
@@ -467,24 +439,28 @@ describe('DiscoveryRoute', () => {
 
 			await sut.onReset()
 
-			expect(mockArtistClient.listTop).toHaveBeenLastCalledWith('Japan', '', 50)
+			expect(mockArtistClient.listTop).toHaveBeenLastCalledWith('Japan', 50)
 			expect(mockArtistClient.listSimilar).not.toHaveBeenCalled()
 			expect(sut.bubbleStore.field.map((a) => a.id)).toEqual(['t1'])
 		})
 
-		// @spec components/infrastructure/fan/web/route/discovery "Reset clears active genre filter"
-		it('clears the active genre, so no chip stays pressed and the badge goes', async () => {
-			;(mockArtistClient.listTop as ReturnType<typeof vi.fn>).mockResolvedValue(
-				[],
+		it('runs one reset at a time, and lets the next one in once it ends', async () => {
+			let finish: (artists: Artist[]) => void = () => {}
+			;(mockArtistClient.listTop as ReturnType<typeof vi.fn>).mockReturnValue(
+				new Promise<Artist[]>((r) => {
+					finish = r
+				}),
 			)
-			await sut.onGenreSelected('Rock')
-			expect(sut.genre.activeTag).toBe('Rock')
+			;(mockArtistClient.listTop as ReturnType<typeof vi.fn>).mockClear()
 
+			const first = sut.onReset()
+			expect(sut.resetting).toBe(true)
 			await sut.onReset()
+			finish([makeArtist('t1', 'Top')])
+			await first
 
-			// The chips' aria-pressed and Reset's badge both read activeTag.
-			expect(sut.genre.activeTag).toBe('')
-			expect(mockArtistClient.listTop).toHaveBeenLastCalledWith('Japan', '', 50)
+			expect(mockArtistClient.listTop).toHaveBeenCalledTimes(1)
+			expect(sut.resetting).toBe(false)
 		})
 	})
 

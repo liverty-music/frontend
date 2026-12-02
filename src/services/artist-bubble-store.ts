@@ -45,7 +45,7 @@ export interface InitialLoadInfo {
  * the canvas from the field snapshot.
  *
  * It also owns the fetch orchestration folded out of the retired per-route
- * `BubbleManager` (initial load, seed-similar + top-up, reset/genre, similar-on-
+ * `BubbleManager` (initial load, seed-similar + top-up, reset, similar-on-
  * tap, replacement recovery) so fetch + invariants + state have one owner, and
  * applies the field invariants (exclude-followed + dedup + 50-cap) in exactly
  * one place (`setField` / `addAt`) — downstream consumers never re-apply them.
@@ -109,7 +109,7 @@ export class ArtistBubbleStore {
 	private isLoading = false
 	// The in-flight `loadInitial`, so a tap during the reveal can wait for it.
 	private initialLoad: Promise<void> | null = null
-	// Wall-clock (ms) of the last full field FETCH (loadInitial/loadTop) — NOT
+	// Wall-clock (ms) of the last full field FETCH (loadInitial/reset) — NOT
 	// bumped by a cache repaint or a re-entry delta, so freshness reflects when the
 	// data was last fetched. Drives the re-entry reuse-vs-reload decision.
 	private fieldBuiltAt = 0
@@ -240,7 +240,7 @@ export class ArtistBubbleStore {
 			seedCount: seeds.length,
 		}
 		if (seeds.length === 0) {
-			const raw = await this.artists.listTop(this.country, '', MAX_BUBBLES)
+			const raw = await this.artists.listTop(this.country, MAX_BUBBLES)
 			this.setField(this.freshFrom(raw))
 			this.fieldBuiltAt = Date.now()
 			return
@@ -252,7 +252,7 @@ export class ArtistBubbleStore {
 		// Request the top-up together with the seeds; it is used only if the
 		// similar results turn out sparse. Mark it handled so an unused failure
 		// is not reported as unhandled.
-		const topUp = this.artists.listTop(this.country, '', MAX_BUBBLES)
+		const topUp = this.artists.listTop(this.country, MAX_BUBBLES)
 		topUp.catch(() => undefined)
 
 		let next = this.freshFrom(await similar)
@@ -317,7 +317,7 @@ export class ArtistBubbleStore {
 					count: next.length,
 				})
 				this.seen.trackAll(next)
-				const top = await this.artists.listTop(this.country, '', MAX_BUBBLES)
+				const top = await this.artists.listTop(this.country, MAX_BUBBLES)
 				next = capTo(
 					[...next, ...this.freshFrom(top)],
 					ArtistBubbleStore.DISPLAY_FLOOR,
@@ -335,18 +335,11 @@ export class ArtistBubbleStore {
 	 * reset control). Always the global-top path — never seed-similar.
 	 */
 	public async reset(): Promise<void> {
-		await this.loadTop(this.country, '')
-	}
-
-	/**
-	 * Replace the field with the top artists for a country/tag (the genre chips
-	 * and the reset control). Clears the dedup memory so a fresh context can
-	 * re-surface previously-seen artists.
-	 */
-	public async loadTop(country: string, tag: string): Promise<void> {
-		this.logger.info('Loading top field', { country, tag })
+		this.logger.info('Loading top field', { country: this.country })
+		// A fresh field: the dedup memory is cleared so previously seen artists
+		// can come back.
 		this.seen.resetWith(this.followStore.followedArtists)
-		const raw = await this.artists.listTop(country, tag, MAX_BUBBLES)
+		const raw = await this.artists.listTop(this.country, MAX_BUBBLES)
 		this.setField(raw)
 		this.fieldBuiltAt = Date.now()
 	}
@@ -377,7 +370,7 @@ export class ArtistBubbleStore {
 				// refill from top artists.
 				this.logger.info('Similar exhausted, loading replacement top artists')
 				this.seen.resetWith(this.realField())
-				const top = await this.artists.listTop(this.country, '', MAX_BUBBLES)
+				const top = await this.artists.listTop(this.country, MAX_BUBBLES)
 				fresh = this.freshFrom(top)
 			}
 

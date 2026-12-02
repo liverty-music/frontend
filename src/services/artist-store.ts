@@ -14,7 +14,6 @@ export interface IArtistStore extends ArtistStore {}
 
 interface TopInput {
 	country: string
-	tag: string
 	limit: number
 }
 
@@ -28,32 +27,31 @@ interface TopInput {
  * in-session persistence are owned by `ArtistBubbleStore` (the single field
  * cache) — this store no longer keeps a second bubble snapshot.
  *
- * The cache key MUST include `country + tag + limit`: the discovery flow requests
+ * The cache key MUST include `country + limit`: the discovery flow requests
  * `listTop` with different limits (`MAX_BUBBLES` vs `MAX_BUBBLES / seedCount`), so
- * a `country+tag`-only key would serve the wrong result size.
+ * a `country`-only key would serve the wrong result size.
  */
 export class ArtistStore {
 	private readonly rpcClient = resolve(IArtistRpcClient)
 	private readonly catalogClient = resolve(ICatalogArtistRpcClient)
 
 	private readonly top = new CachedResource<TopInput, Artist[]>(
-		({ country, tag, limit }) => `${country}|${tag}|${limit}`,
-		({ country, tag, limit }) => this.rpcClient.listTop(country, tag, limit),
+		({ country, limit }) => `${country}|${limit}`,
+		({ country, limit }) => this.rpcClient.listTop(country, limit),
 	)
 
 	// The most recently requested top-pool input, so PWA resume can refresh the
-	// pool the user is actually looking at (any country/tag/limit), not just the
+	// pool the user is actually looking at (any country/limit), not just the
 	// base pool.
 	private lastTopInput: TopInput | null = null
 
-	/** Global top artists, cached per `country + tag + limit`. */
-	public async listTop(
-		country: string,
-		tag: string,
-		limit: number,
-	): Promise<Artist[]> {
-		this.lastTopInput = { country, tag, limit }
-		return this.top.read({ country, tag, limit })
+	/**
+	 * The artists with upcoming concerts, those in the country first, cached
+	 * per `country + limit`.
+	 */
+	public async listTop(country: string, limit: number): Promise<Artist[]> {
+		this.lastTopInput = { country, limit }
+		return this.top.read({ country, limit })
 	}
 
 	/**

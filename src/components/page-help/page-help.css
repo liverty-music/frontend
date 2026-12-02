@@ -67,16 +67,6 @@
 			color: var(--color-brand-accent);
 		}
 
-		/* ── Inline genre-chip demo: the shared chip Discovery uses ──── */
-		.page-help-chip-demo {
-			--cluster-gap: var(--space-s) var(--space-2xs);
-		}
-
-		/* A picture of a chip: nothing to press. */
-		.page-help-chip-demo > .chip {
-			cursor: default;
-		}
-
 		/* The stage lanes and the hype tiers are their own blocks
 		   (stage-lane-legend, hype-tier-legend). */
 

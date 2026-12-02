@@ -120,7 +120,6 @@
 	"test/reception/scanner-route/verdict.spec.ts",
 	"test/reception/services/scanner-client.spec.ts",
 	"test/routes/admission-code-session.spec.ts",
-	"test/routes/discovery/genre-filter-controller.spec.ts",
 	"test/routes/ticket-view.spec.ts",
 	"test/services/connect-error-router.spec.ts",
 	"test/services/grpc-transport.spec.ts",

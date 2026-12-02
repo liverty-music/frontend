@@ -288,9 +288,7 @@
 		"srArtistsAvailable": "{{count}} artists available",
 		"srFollowed": "{{count}} artists followed",
 		"resetBubbles": "Reset to top artists",
-		"genreActive": "Filtered by {{tag}}",
 		"resetFailed": "Failed to reset discovery view",
-		"genreLoadFailed": "Couldn't load {{tag}} artists",
 		"searchFailed": "Search couldn't complete — your connection may be unstable. Wait a moment and try again.",
 		"namesakes": {
 			"title": "There is more than one “{{name}}”. Choose the artist to follow.",
@@ -653,7 +651,6 @@
 		"discovery": {
 			"findingSectionTitle": "Finding Artists",
 			"description": "Tap a bubble to follow an artist.",
-			"genreTip": "Tap the search bar to pick a genre!",
 			"searchTip": "Search by name using the search bar",
 			"concertsSectionTitle": "Concerts",
 			"concertsDesc": "Tap the tile beside the orb to see the concerts in an area and period you choose, including artists you don’t follow yet. Open a concert to follow its artist.",
@@ -774,7 +771,7 @@
 		},
 		"privacy": {
 			"title": "Privacy Policy",
-			"lastUpdated": "November 29, 2026",
+			"lastUpdated": "December 2, 2026",
 			"intro": "pannpers.dev (\"we\" or \"us\") establishes this Privacy Policy (the \"Policy\") regarding the handling of users' personal information in the application \"Liverty Music\" (the \"Service\"), as set out below. We comply with Japan's Act on the Protection of Personal Information (the \"APPI\") and other applicable laws.",
 			"sections": [
 				{
@@ -823,7 +820,7 @@
 						"- Resend (email delivery)",
 						"- Google (push notification delivery via Firebase Cloud Messaging / Web Push)",
 						"- Google (concert information search via Gemini / Vertex AI)",
-						"- Last.fm (retrieval of artist information). Our server communicates with it: it sends the words entered in the search field, artist names, the country inferred from your device's time zone and the genre you select, but neither information identifying you nor your IP address",
+						"- MusicBrainz and ListenBrainz (artist search and similar artists), run by the MetaBrainz Foundation. Our server communicates with them: it sends the words entered in the search field, artist names and artists' MusicBrainz IDs (MBIDs), but neither information identifying you nor your IP address",
 						"- fanart.tv (delivery of artist images). Your browser loads the images from it directly, so your IP address and similar information are transmitted",
 						"Our authentication platform (Zitadel) is operated on servers we manage ourselves and does not constitute provision to a third party."
 					]

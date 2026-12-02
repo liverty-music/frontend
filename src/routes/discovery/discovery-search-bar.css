@@ -1,7 +1,6 @@
 @layer block {
 	@scope (discovery-search-bar) {
-		/* The bar is the top row of the Discovery grid; the chips under it are
-		   in the top layer (discovery-genre-chips.css). */
+		/* The bar is the top row of the Discovery grid. */
 		:scope {
 			--_white-8: oklch(100% 0 0deg / 8%);
 			--_white-12: oklch(100% 0 0deg / 12%);

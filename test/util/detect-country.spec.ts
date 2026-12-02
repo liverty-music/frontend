@@ -38,6 +38,30 @@ describe('detectCountryFromTimezone', () => {
 		expect(detect()).toBe('United Kingdom')
 	})
 
+	// @spec components/infrastructure/fan/web/global/i18n "Mapping table entries"
+	it.each([
+		['Asia/Tokyo', 'Japan'],
+		['America/New_York', 'United States'],
+		['America/Chicago', 'United States'],
+		['America/Denver', 'United States'],
+		['America/Los_Angeles', 'United States'],
+		['Europe/London', 'United Kingdom'],
+		['Europe/Berlin', 'Germany'],
+		['Europe/Paris', 'France'],
+		['Europe/Rome', 'Italy'],
+		['Europe/Madrid', 'Spain'],
+		['Asia/Seoul', 'South Korea'],
+		['Australia/Sydney', 'Australia'],
+		['Australia/Melbourne', 'Australia'],
+		['America/Toronto', 'Canada'],
+		['America/Vancouver', 'Canada'],
+		['America/Sao_Paulo', 'Brazil'],
+	])('maps %s to "%s"', async (tz, country) => {
+		mockTimezone(tz)
+		const detect = await importFresh()
+		expect(detect()).toBe(country)
+	})
+
 	it('returns empty string for unknown timezone', async () => {
 		mockTimezone('Etc/GMT+9')
 		const detect = await importFresh()

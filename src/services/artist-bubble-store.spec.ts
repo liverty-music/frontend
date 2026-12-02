@@ -124,7 +124,7 @@ describe('ArtistBubbleStore', () => {
 
 			await sut.loadInitial()
 
-			expect(mockArtistStore.listTop).toHaveBeenCalledWith('US', '', 50)
+			expect(mockArtistStore.listTop).toHaveBeenCalledWith('US', 50)
 			expect(mockArtistStore.listSimilar).not.toHaveBeenCalled()
 			expect(sut.field.map((a) => a.id)).toEqual(['a', 'b', 'c'])
 		})
@@ -181,7 +181,7 @@ describe('ArtistBubbleStore', () => {
 			await sut.loadInitial()
 
 			expect(mockArtistStore.listSimilar).toHaveBeenCalled()
-			expect(mockArtistStore.listTop).toHaveBeenCalledWith('US', '', 50)
+			expect(mockArtistStore.listTop).toHaveBeenCalledWith('US', 50)
 			expect(sut.field.map((a) => a.id)).toEqual(['s1', 's2', 's3', 't1', 't2'])
 		})
 
@@ -402,7 +402,6 @@ describe('ArtistBubbleStore', () => {
 
 	describe('invariants applied once at the field boundary', () => {
 		// @spec components/infrastructure/fan/web/route/discovery "Deduplication on initial load (Step 2)"
-		// @spec components/infrastructure/fan/web/route/discovery "Deduplication on genre reload"
 		it('excludes followed artists when producing the field', async () => {
 			followedArtists = [artist('b')]
 			mockArtistStore.listTop.mockResolvedValue([
@@ -411,14 +410,14 @@ describe('ArtistBubbleStore', () => {
 				artist('c'),
 			])
 
-			await sut.loadTop('US', '')
+			await sut.reset()
 
 			expect(sut.field.map((a) => a.id)).toEqual(['a', 'c'])
 		})
 
 		it('caps the field to 50 (tail-drop) on a full replace', async () => {
 			mockArtistStore.listTop.mockResolvedValue(ids('x', 60))
-			await sut.loadTop('US', '')
+			await sut.reset()
 			expect(sut.field).toHaveLength(50)
 			expect(sut.field[0].id).toBe('x0') // head kept
 		})
@@ -426,7 +425,7 @@ describe('ArtistBubbleStore', () => {
 		it('publishes a new frozen array reference on each update', async () => {
 			mockArtistStore.listTop.mockResolvedValue([artist('a')])
 			const before = sut.field
-			await sut.loadTop('US', '')
+			await sut.reset()
 			expect(sut.field).not.toBe(before)
 			expect(Object.isFrozen(sut.field)).toBe(true)
 		})
@@ -568,7 +567,7 @@ describe('ArtistBubbleStore', () => {
 			await seed(sut, [artist('a')])
 			sut.addAt([artist('b')], { x: 42, y: 7 })
 			mockArtistStore.listTop.mockResolvedValue([artist('c')])
-			await sut.loadTop('US', '')
+			await sut.reset()
 			expect(sut.pendingPlacements.size).toBe(0)
 		})
 	})
@@ -635,7 +634,7 @@ describe('ArtistBubbleStore', () => {
 	describe('SignedOut', () => {
 		it('clears the field on sign-out (no cross-user bleed)', async () => {
 			mockArtistStore.listTop.mockResolvedValue([artist('a')])
-			await sut.loadTop('US', '')
+			await sut.reset()
 			expect(sut.field).toHaveLength(1)
 
 			const handler = subscriptions.get(SignedOut)

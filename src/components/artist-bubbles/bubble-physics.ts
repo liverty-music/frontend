@@ -330,8 +330,8 @@ export class BubblePhysics {
 		}
 
 		// Reconcile existing bodies: revive a target member that is mid-fade (it was
-		// removed then re-added within the ~300ms fade window, e.g. a genre toggle
-		// A→B→A) so it is retained instead of silently disappearing when the fade
+		// removed then re-added within the ~300ms fade window, e.g. a reset
+		// that lists it again) so it is retained instead of silently disappearing when the fade
 		// completes; fade out real bodies no longer in the target.
 		// A queued tap-origin spawn no longer in the target never enters.
 		for (const id of this.queuedSpawns.keys()) {
