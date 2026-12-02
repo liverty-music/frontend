@@ -3,6 +3,8 @@
 import { ListenerBinding } from '@aurelia/runtime-html'
 
 type Dbg = ListenerBinding & {
+	__adds?: number
+	__removes?: number
 	__unbound?: string
 	__unboundAt?: number
 	__probe?: boolean
@@ -35,6 +37,10 @@ proto.handleEvent = function (this: Dbg, e: Event) {
 		console.error(
 			`LISTENERDBG ${JSON.stringify({
 				probe: this.__probe === true,
+				adds: this.__adds,
+				removes: this.__removes,
+				targetIsCurrent: e.target === e.currentTarget,
+				eventTarget: (e.target as Element | null)?.className,
 				event: e.type,
 				trusted: e.isTrusted,
 				phase: e.eventPhase,
@@ -52,3 +58,31 @@ proto.handleEvent = function (this: Dbg, e: Event) {
 	}
 	return handle.call(this, e)
 }
+
+// Count how often each binding was registered and removed on the DOM.
+const add = EventTarget.prototype.addEventListener
+const remove = EventTarget.prototype.removeEventListener
+EventTarget.prototype.addEventListener = function (
+	this: EventTarget,
+	type: string,
+	callback: EventListenerOrEventListenerObject | null,
+	options?: boolean | AddEventListenerOptions,
+) {
+	if (callback instanceof ListenerBinding) {
+		const b = callback as Dbg
+		b.__adds = (b.__adds ?? 0) + 1
+	}
+	return add.call(this, type, callback, options)
+} as typeof add
+EventTarget.prototype.removeEventListener = function (
+	this: EventTarget,
+	type: string,
+	callback: EventListenerOrEventListenerObject | null,
+	options?: boolean | EventListenerOptions,
+) {
+	if (callback instanceof ListenerBinding) {
+		const b = callback as Dbg
+		b.__removes = (b.__removes ?? 0) + 1
+	}
+	return remove.call(this, type, callback, options)
+} as typeof remove
