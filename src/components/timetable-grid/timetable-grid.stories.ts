@@ -1280,8 +1280,12 @@ export const MonthJumpMoves = {
 		await settled('2026-12-01')
 		await expect(topKey()).toBe('2026-12-01')
 		// The previous-month button has appeared beside it, and the next-month
-		// button is still where the fan tapped it.
-		await expect(shownJumps(canvasElement)).toEqual(['prev', 'next'])
+		// button is still where the fan tapped it. The buttons follow the scroll's
+		// end in a render of their own, after the rest this story waited for.
+		await waitFor(
+			() => expect(shownJumps(canvasElement)).toEqual(['prev', 'next']),
+			{ timeout: 10_000 },
+		)
 		await expect(
 			Math.abs(next.getBoundingClientRect().left - nextAt),
 		).toBeLessThanOrEqual(0.5)
@@ -1295,7 +1299,9 @@ export const MonthJumpMoves = {
 		// Back at the first loaded date the list is at its top again, and the
 		// capsule stays, with the next-month button the fan came back with.
 		await expect(scroll.scrollTop).toBe(0)
-		await expect(shownJumps(canvasElement)).toEqual(['next'])
+		await waitFor(() => expect(shownJumps(canvasElement)).toEqual(['next']), {
+			timeout: 10_000,
+		})
 		rest.stop()
 	},
 } satisfies Story

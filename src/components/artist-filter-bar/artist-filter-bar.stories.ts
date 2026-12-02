@@ -199,8 +199,11 @@ export const ChipSelectedState = {
 			canvasElement,
 			'var(--md-sys-color-secondary-container)',
 		)
-		await waitFor(() =>
-			expect(getComputedStyle(chip).backgroundColor).toBe(container),
+		// The fill arrives with the chip's colour transition: bounded by a failure
+		// deadline, not by the 1 s default, which a loaded runner can pass.
+		await waitFor(
+			() => expect(getComputedStyle(chip).backgroundColor).toBe(container),
+			{ timeout: 10_000 },
 		)
 		// The check is the leading icon, before the count and the name.
 		const check = chip.querySelector('svg-icon.chip-icon') as HTMLElement

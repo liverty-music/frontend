@@ -452,8 +452,6 @@ function registerPerfObservers(analytics: IAnalyticsServiceType): void {
 	onINP(sendVital)
 	onCLS(sendVital)
 
-	if (!('PerformanceObserver' in window)) return
-
 	// Long Animation Frames — at most LONG_FRAME_EVENTS_PER_PAGE per page load.
 	const reportLongFrames = createLongFrameReporter(
 		(props) => analytics.capture(Events.LongAnimationFrame, props),
