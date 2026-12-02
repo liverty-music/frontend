@@ -183,6 +183,7 @@ test.describe('section order', () => {
 
 test.describe('rows', () => {
 	test(`@spec ${SETTINGS} "Legal links"`, async ({ page }) => {
+		// @spec components/infrastructure/fan/web/route/legal "Consent notice and settings link to the in-app Privacy Policy"
 		for (const [label, path] of [
 			['利用規約', '/legal/terms'],
 			['プライバシーポリシー', '/legal/privacy'],

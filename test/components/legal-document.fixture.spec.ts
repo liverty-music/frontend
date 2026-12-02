@@ -1,7 +1,9 @@
 import { I18nConfiguration } from '@aurelia/i18n'
 import { createFixture } from '@aurelia/testing'
 import { describe, expect, it } from 'vitest'
+import pkg from '../../package.json'
 import { LegalDocument } from '../../src/components/legal-document/legal-document'
+import generatedLicenses from '../../src/generated/oss-licenses.json'
 import en from '../../src/locales/en/translation.json'
 import ja from '../../src/locales/ja/translation.json'
 import { LicensesRoute } from '../../src/routes/legal/licenses-route'
@@ -406,4 +408,71 @@ describe('Terms of Service state the official resale rules', () => {
 			)
 		})
 	}
+})
+
+describe('the open-source licence list is generated from the shipped dependencies', () => {
+	const listed = new Set(generatedLicenses.packages.map((p) => p.name))
+
+	for (const lng of ['ja', 'en'] as const) {
+		// @spec components/infrastructure/fan/web/global/legal-document "License list reflects the production bundle"
+		it(`shows each generated package with its licence name in ${lng}`, async () => {
+			const fixture = await createFixture
+				.html('<licenses-route></licenses-route>')
+				.deps(i18nFor(lng), LicensesRoute)
+				.build().started
+
+			const items = [
+				...fixture.appHost.querySelectorAll('.licenses-list .licenses-item'),
+			]
+			expect(items).toHaveLength(generatedLicenses.packages.length)
+			for (const entry of generatedLicenses.packages.slice(0, 25)) {
+				const item = items.find((i) => i.textContent?.includes(entry.name))
+				expect(item, entry.name).toBeDefined()
+				expect(
+					item?.querySelector('.licenses-license')?.textContent?.trim(),
+				).toBe(entry.license)
+			}
+			// The attribution: the publisher and the licence text, where a package
+			// declares them (the licence text is behind a <details>).
+			const withPublisher = generatedLicenses.packages.find((p) => p.publisher)
+			const withText = generatedLicenses.packages.find((p) => p.licenseText)
+			expect(withPublisher).toBeDefined()
+			expect(withText).toBeDefined()
+			const publisherItem = items.find((i) =>
+				i.textContent?.includes(withPublisher?.name ?? ''),
+			)
+			expect(
+				publisherItem?.querySelector('.licenses-publisher')?.textContent,
+			).toBe(withPublisher?.publisher)
+			const textItem = items.find((i) =>
+				i.textContent?.includes(withText?.name ?? ''),
+			)
+			expect(textItem?.querySelector('.licenses-text-body')?.textContent).toBe(
+				withText?.licenseText,
+			)
+		})
+	}
+
+	// @spec components/infrastructure/fan/web/global/legal-document "License list reflects the production bundle"
+	it('lists every production dependency', () => {
+		for (const name of Object.keys(pkg.dependencies)) {
+			expect(listed.has(name), `${name} is a production dependency`).toBe(true)
+		}
+	})
+
+	// Not annotated for "List regenerates on dependency change": this guards the
+	// wiring and a stale committed list, but it does not run the generator;
+	// that scenario is verified by the build (recorded as @spec-manual).
+	it('is regenerated on every build and is not stale against the dependency set', () => {
+		// The build regenerates it...
+		expect(pkg.scripts.prebuild).toContain('licenses:generate')
+		expect(pkg.scripts['licenses:generate']).toContain('generate-licenses')
+		// ...and a dependency added without regenerating shows here.
+		for (const name of Object.keys(pkg.dependencies)) {
+			expect(
+				listed.has(name),
+				`${name} missing: run npm run licenses:generate`,
+			).toBe(true)
+		}
+	})
 })

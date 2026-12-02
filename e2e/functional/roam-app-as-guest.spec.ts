@@ -77,3 +77,40 @@ test(`@spec ${STORY} "Guest with no follows lands on the timetable"`, async ({
 	})
 	expect(new URL(page.url()).pathname).toBe('/timetable')
 })
+
+test('@spec components/infrastructure/fan/web/route/legal "Each document has its own route"', async ({
+	page,
+}) => {
+	await seedGuest(page)
+	await expectServedAt(page, '/legal/terms', 'terms-route')
+	await expectServedAt(page, '/legal/privacy', 'privacy-route')
+	await expectServedAt(page, '/legal/licenses', 'licenses-route')
+})
+
+test('@spec components/infrastructure/fan/web/route/legal "Privacy Policy URL is externally linkable"', async ({
+	page,
+}) => {
+	// A first visit straight to the address: no in-app navigation before it.
+	await seedGuest(page)
+	await page.goto('/legal/privacy')
+	await expect(page.locator('privacy-route')).toBeVisible({ timeout: 30_000 })
+	await expect(
+		page.locator('privacy-route').getByRole('heading', { level: 1 }),
+	).toContainText('プライバシーポリシー')
+	expect(new URL(page.url()).pathname).toBe('/legal/privacy')
+})
+
+test('@spec components/infrastructure/fan/web/route/legal "Consent notice and settings link to the in-app Privacy Policy"', async ({
+	page,
+}) => {
+	// The settings half is covered by the settings-page "Legal links" test; this
+	// is the consent notice's link.
+	await seedGuest(page)
+	await page.goto('/consent')
+	await page
+		.locator('consent-route')
+		.getByRole('link', { name: 'プライバシーポリシー' })
+		.click()
+	await page.waitForURL((url) => url.pathname === '/legal/privacy')
+	await expect(page.locator('privacy-route')).toBeVisible({ timeout: 30_000 })
+})
