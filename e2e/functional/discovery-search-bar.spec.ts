@@ -14,13 +14,19 @@ test.use({ viewport: { width: 390, height: 844 } })
 
 const CAPABILITY = 'components/infrastructure/fan/web/route/discovery'
 
-const topArtists = {
+const artistsOf = (prefix: string) => ({
 	artists: Array.from({ length: 50 }, (_, i) => ({
-		id: { value: fakeId(`top-${i}`) },
-		name: { value: `TOP ${i}` },
+		id: { value: fakeId(`${prefix}-${i}`) },
+		name: { value: `${prefix.toUpperCase()} ${i}` },
 		mbid: { value: '' },
 	})),
-}
+})
+
+const topArtists = artistsOf('top')
+const similarArtists = artistsOf('similar')
+const isTop = (id: string) => topArtists.artists.some((a) => a.id.value === id)
+const isSimilar = (id: string) =>
+	similarArtists.artists.some((a) => a.id.value === id)
 
 /** Opens Discovery as a guest past onboarding; returns the ListTop requests. */
 async function openDiscovery(page: Page): Promise<Record<string, unknown>[]> {
@@ -43,6 +49,7 @@ async function openDiscovery(page: Page): Promise<Record<string, unknown>[]> {
 			listTop.push(request.postDataJSON() as Record<string, unknown>)
 			return json(topArtists)
 		}
+		if (request.url().includes('ListSimilar')) return json(similarArtists)
 		return json({})
 	})
 	await page.goto('/discovery')
@@ -64,6 +71,33 @@ function bubbleIds(page: Page): Promise<string[]> {
 }
 
 const bubbleCount = async (page: Page) => (await bubbleIds(page)).length
+
+/** The first bubble: its artist id and its centre in page coordinates. */
+function firstBubble(
+	page: Page,
+): Promise<{ id: string; x: number; y: number }> {
+	return page.evaluate(() => {
+		const el = document.querySelector('artist-bubbles') as HTMLElement & {
+			$au: Record<string, { viewModel: unknown }>
+		}
+		const vm = el.$au['au:resource:custom-element'].viewModel as {
+			physics: {
+				getBubbles(): {
+					artist: { id: string }
+					body: { position: { x: number; y: number } }
+				}[]
+			}
+			canvas: HTMLCanvasElement
+		}
+		const canvas = vm.canvas.getBoundingClientRect()
+		const b = vm.physics.getBubbles()[0]
+		return {
+			id: b.artist.id,
+			x: canvas.x + b.body.position.x,
+			y: canvas.y + b.body.position.y,
+		}
+	})
+}
 
 test.describe('Discovery search bar', () => {
 	test(`@spec ${CAPABILITY} "Focus opens nothing"`, async ({ page }) => {
@@ -118,18 +152,27 @@ test.describe('Discovery search bar', () => {
 		const listTop = await openDiscovery(page)
 		await expect.poll(() => bubbleCount(page)).toBeGreaterThan(0)
 
+		// A tap follows a bubble's artist and brings in similar artists, so
+		// the field is no longer the top artists alone.
+		const tapped = await firstBubble(page)
+		await page.mouse.click(tapped.x, tapped.y)
+		await expect
+			.poll(async () => (await bubbleIds(page)).some(isSimilar), {
+				timeout: 15_000,
+			})
+			.toBe(true)
+
 		await page.locator('.reset-button').click()
 
-		// The field is the top artists again (the ListTop answer may come
-		// from the app's cache of it), and no failure is shown.
+		// The field is the top artists again, without the one just followed
+		// (the ListTop answer may come from the app's cache of it), and no
+		// failure is shown.
 		await expect
-			.poll(async () =>
-				(await bubbleIds(page)).every((id) =>
-					topArtists.artists.some((a) => a.id.value === id),
-				),
-			)
+			.poll(async () => {
+				const ids = await bubbleIds(page)
+				return ids.length > 0 && ids.every(isTop) && !ids.includes(tapped.id)
+			})
 			.toBe(true)
-		expect(await bubbleCount(page)).toBeGreaterThan(0)
 		await expect(page.locator('.reset-button')).toBeEnabled()
 		await expect(page.getByText('リセットに失敗')).toHaveCount(0)
 		for (const body of listTop) expect(body).not.toHaveProperty('tag')
