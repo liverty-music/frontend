@@ -1,7 +1,7 @@
-import ossLicenses from '../../generated/oss-licenses.json'
+import generatedLicenses from '../../generated/oss-licenses.json'
 
 /**
- * OSS Licenses page. Public route (`data: { auth: false }`). The package list
+ * Licenses and Credits page: the open-source licence list and the image credit. Public route (`data: { auth: false }`). The package list
  * is NOT hand-authored: it is read from `src/generated/oss-licenses.json`,
  * which `scripts/generate-licenses.ts` produces from the production dependency
  * tree at build time (wired into the `prebuild` npm hook). The page therefore
@@ -21,5 +21,5 @@ export interface OssLicensePackage {
 
 export class LicensesRoute {
 	public readonly packages: readonly OssLicensePackage[] =
-		ossLicenses.packages as readonly OssLicensePackage[]
+		generatedLicenses.packages as readonly OssLicensePackage[]
 }

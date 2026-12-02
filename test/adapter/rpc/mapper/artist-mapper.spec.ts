@@ -109,6 +109,33 @@ describe('fanartFrom', () => {
 		expect(result.musicBanner).toBe('banner.png')
 	})
 
+	it('maps the hero images in the order the server sends them', () => {
+		const result = fanartFrom({
+			artistHero: {
+				images: [
+					{ url: { value: 'https://cdn.example/640.webp' }, width: 640 },
+					{ url: { value: 'https://cdn.example/1920.webp' }, width: 1920 },
+				],
+			},
+		} as any)
+
+		expect(result.artistHero).toEqual([
+			{ url: 'https://cdn.example/640.webp', width: 640 },
+			{ url: 'https://cdn.example/1920.webp', width: 1920 },
+		])
+	})
+
+	it('has no hero when the artist has none or its images have no address', () => {
+		expect(fanartFrom({} as any).artistHero).toBeUndefined()
+		expect(
+			fanartFrom({ artistHero: { images: [] } } as any).artistHero,
+		).toBeUndefined()
+		expect(
+			fanartFrom({ artistHero: { images: [{ width: 640 }] } } as any)
+				.artistHero,
+		).toBeUndefined()
+	})
+
 	// @spec components/infrastructure/fan/web/global/timetable-grid "ListFollowed returns artist without fanart"
 	it('returns undefined for missing optional fields', () => {
 		const result = fanartFrom({} as any)

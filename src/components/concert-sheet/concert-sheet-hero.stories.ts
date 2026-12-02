@@ -4,7 +4,6 @@ import {
 	type StoryObj,
 } from '@aurelia/storybook'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
-import { fanartPreviewUrl } from '../../entities/artist'
 import { ConcertSheetHero } from './concert-sheet-hero'
 
 const meta = {
@@ -175,28 +174,53 @@ export const MotionFollowsSystemPreference = {
 	},
 } satisfies Story
 
-const BACKGROUND = 'https://assets.fanart.tv/fanart/radiohead-4e68f40838818.jpg'
+/** One flat 16:9 image of the given width label, inline so the story needs no network. */
+const sized = (label: number) =>
+	`data:image/svg+xml,${encodeURIComponent(
+		`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 9"><rect width="16" height="9" fill="#345"/><text x="1" y="5" font-size="2" fill="#fff">${label}</text></svg>`,
+	)}`
+
+const WIDTHS = [640, 960, 1280, 1920]
 
 /**
- * The same artist's preview copy and original side by side on a 390px column,
- * from real fanart.tv addresses, for judging the preview's softness by eye
- * (on a 2x or 3x screen especially). It asserts nothing: it depends on a third
- * party.
+ * The hero with the four widths of an artist's hero, as the concert sheet gives
+ * them: `src` is the narrowest, `srcset` offers every width, and the image says
+ * it is shown at the full width of the screen (`sizes="100vw"`), so the browser
+ * picks the narrowest width that covers the screen in device pixels.
  */
-export const PreviewAndOriginal = {
-	render: () =>
+export const SrcsetHero = {
+	render: (args) =>
 		defineAureliaStory({
-			template: `<div style="display: grid; gap: var(--space-m); inline-size: 390px">
-				<figure style="margin: 0"><figcaption>Preview (${fanartPreviewUrl(BACKGROUND)})</figcaption>
-					<img alt="" src.bind="preview" style="inline-size: 100%; aspect-ratio: 16 / 9; object-fit: cover"></figure>
-				<figure style="margin: 0"><figcaption>Original</figcaption>
-					<img alt="" src.bind="original" style="inline-size: 100%; aspect-ratio: 16 / 9; object-fit: cover"></figure>
+			template: `<div style="inline-size: 390px; padding-inline: var(--space-m); box-sizing: border-box; background: var(--md-sys-color-surface-container)">
+				<div as-element="concert-sheet-hero" class="sheet-hero" role="presentation" data-testid="hero" src.bind="src" srcset.bind="srcset"></div>
 			</div>`,
-			props: { preview: fanartPreviewUrl(BACKGROUND), original: BACKGROUND },
+			props: {
+				...args,
+				src: sized(WIDTHS[0]),
+				srcset: WIDTHS.map((w) => `${sized(w)} ${w}w`).join(', '),
+			},
+			register: [ConcertSheetHero],
 		}),
-	parameters: {
-		fitsScreen: {
-			disable: 'a comparison of two real images, framed on purpose',
-		},
+	args: { src: '' },
+	play: async ({ canvasElement }) => {
+		// @spec components/infrastructure/fan/web/global/concert-sheet "Artist has a hero"
+		const box = hero(canvasElement)
+		await waitFor(() => expect(box).toHaveAttribute('data-state', 'loaded'))
+		const img = canvasElement.querySelector('img') as HTMLImageElement
+		await expect(img).toHaveAttribute('sizes', '100vw')
+		await expect(img.getAttribute('srcset')?.split(', ')).toHaveLength(4)
+		// The box is 16:9 and the image covers it.
+		await expect(getComputedStyle(img).objectFit).toBe('cover')
+		await expect(
+			Math.round(
+				(box.getBoundingClientRect().height /
+					box.getBoundingClientRect().width) *
+					16,
+			),
+		).toBe(9)
+		// The browser chose one of the offered widths, not something else.
+		await expect(WIDTHS.map((w) => sized(w)).includes(img.currentSrc)).toBe(
+			true,
+		)
 	},
 } satisfies Story

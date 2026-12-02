@@ -4,22 +4,34 @@ import {
 	parseTimeKey,
 	timeKey,
 } from '../../../shared/lib/zoned-time/zoned-time'
-import { bestBackgroundUrl, fanartPreviewUrl } from '../../entities/artist'
 import type { Concert } from '../../entities/concert'
 import {
 	displayLanguage,
 	formatEventTimes,
 } from '../../lib/time-format/time-format'
 
+/** The attributes of the hero's `<img>`. */
+export interface HeroImageSources {
+	/** The narrowest image, for a browser that ignores `srcset`. */
+	readonly src: string
+	/** Every image with its width: `url 640w, url 960w, ...`. */
+	readonly srcset: string
+}
+
 /**
- * The hero image address from the event's resolved artist, or undefined: the
- * smaller copy of the background image, never the original.
+ * The hero image's `src` and `srcset` from the event's resolved artist, or
+ * undefined when the artist has no hero. Only the artist's own copies are
+ * offered, never the image catalog's address.
  */
-export function eventBackgroundUrl(
+export function eventHeroSources(
 	event: Concert | null | undefined,
-): string | undefined {
-	const url = bestBackgroundUrl(event?.artist)
-	return url ? fanartPreviewUrl(url) : undefined
+): HeroImageSources | undefined {
+	const images = event?.artist?.fanart?.artistHero
+	if (!images || images.length === 0) return undefined
+	return {
+		src: images[0].url,
+		srcset: images.map((image) => `${image.url} ${image.width}w`).join(', '),
+	}
 }
 
 /** Google Maps search URL for the event's venue. */

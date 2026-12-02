@@ -42,40 +42,22 @@ export interface ArtistFanart {
 	readonly artistThumb?: string
 	readonly artistBackground?: string
 	readonly musicBanner?: string
+	/**
+	 * The app's own copies of the artist's best background image, narrowest
+	 * first. Absent when the artist has no hero yet; the concert sheet shows no
+	 * hero image then. The image catalog's own address (`artistBackground`) is
+	 * never used as a replacement.
+	 */
+	readonly artistHero?: readonly ArtistHeroImage[]
 }
 
 /**
- * Extract the best background URL from an artist's fanart.
+ * One copy of an artist's hero image.
+ * @source proto/liverty_music/entity/v1/artist.proto — ArtistHeroImage
  */
-export function bestBackgroundUrl(
-	artist: Artist | undefined,
-): string | undefined {
-	return artist?.fanart?.artistBackground
-}
-
-/**
- * The path segment of fanart.tv's smaller copy that the hero requests:
- * `bigpreview` is at most 400 px wide, `preview` at most 200 px. One constant,
- * so a softer-but-lighter copy is a one-line change.
- */
-export const FANART_PREVIEW_SEGMENT = 'bigpreview'
-
-const FANART_IMAGE_HOST = 'assets.fanart.tv'
-
-/**
- * The smaller copy fanart.tv publishes of an original image: the first path
- * segment `/fanart/` becomes `/<FANART_PREVIEW_SEGMENT>/` and the rest of the
- * address is kept. Any other address is returned unchanged.
- */
-export function fanartPreviewUrl(url: string): string {
-	let parsed: URL
-	try {
-		parsed = new URL(url)
-	} catch {
-		return url
-	}
-	if (parsed.hostname !== FANART_IMAGE_HOST) return url
-	if (!parsed.pathname.startsWith('/fanart/')) return url
-	parsed.pathname = `/${FANART_PREVIEW_SEGMENT}/${parsed.pathname.slice('/fanart/'.length)}`
-	return parsed.toString()
+export interface ArtistHeroImage {
+	/** The address the copy is served at. */
+	readonly url: string
+	/** The width in pixels the copy is offered at. */
+	readonly width: number
 }
