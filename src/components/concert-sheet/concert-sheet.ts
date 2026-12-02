@@ -41,11 +41,12 @@ import {
 } from '../../util/concert-sheet-link'
 import type { ConfirmDialog } from '../confirm-dialog/confirm-dialog'
 import {
-	eventBackgroundUrl,
 	eventCalendarUrl,
 	eventDateKey,
 	eventGoogleMapsUrl,
+	eventHeroSources,
 	eventZoneText,
+	type HeroImageSources,
 } from './concert-sheet-utils'
 
 /**
@@ -271,8 +272,8 @@ export class ConcertSheet {
 		return this.journeyStore.statusFor(this.event?.id)
 	}
 
-	public get backgroundUrl(): string | undefined {
-		return eventBackgroundUrl(this.event)
+	public get heroSources(): HeroImageSources | undefined {
+		return eventHeroSources(this.event)
 	}
 
 	/** The hero address that could not be loaded; the hero is left out for it. */
@@ -280,7 +281,7 @@ export class ConcertSheet {
 
 	/** The hero image failed: take it out of the content, so nothing keeps its place. */
 	public onHeroFailed(): void {
-		this.failedHeroUrl = this.backgroundUrl
+		this.failedHeroUrl = this.heroSources?.src
 	}
 
 	public get googleMapsUrl(): string {

@@ -186,7 +186,7 @@ test.describe('rows', () => {
 		for (const [label, path] of [
 			['利用規約', '/legal/terms'],
 			['プライバシーポリシー', '/legal/privacy'],
-			['OSSライセンス', '/legal/licenses'],
+			['ライセンスとクレジット', '/legal/licenses'],
 		]) {
 			await openAsGuest(page)
 			await page
@@ -196,6 +196,22 @@ test.describe('rows', () => {
 				.click()
 			await page.waitForURL((url) => url.pathname === path)
 		}
+	})
+})
+
+test.describe('image credit', () => {
+	test(`@spec components/infrastructure/fan/web/global/legal-document "Reachable without signing in"`, async ({
+		page,
+	}) => {
+		await openAsGuest(page)
+		await page.goto('/legal/licenses')
+
+		const credit = page.locator(
+			'licenses-route section[aria-labelledby="image-credits-title"]',
+		)
+		await expect(credit).toBeVisible()
+		await expect(credit.getByRole('heading')).toHaveText('画像提供')
+		await expect(credit).toContainText('fanart.tv')
 	})
 })
 

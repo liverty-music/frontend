@@ -12,7 +12,11 @@ type HeroState = 'loading' | 'loaded' | 'failed'
  * does for an artist without a background image).
  */
 export class ConcertSheetHero {
+	/** The narrowest image, for a browser that ignores `srcset`. */
 	@bindable public src = ''
+
+	/** Every image with its width (`url 640w, url 960w`); the browser picks one for the screen. */
+	@bindable public srcset = ''
 
 	/** The image is decoded, so it fades in over the hero's box. */
 	public loaded = false
@@ -28,6 +32,14 @@ export class ConcertSheetHero {
 	}
 
 	protected srcChanged(): void {
+		this.restart()
+	}
+
+	protected srcsetChanged(): void {
+		this.restart()
+	}
+
+	private restart(): void {
 		this.generation++
 		this.setState('loading')
 	}

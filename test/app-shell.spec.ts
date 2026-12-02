@@ -401,7 +401,7 @@ describe('app-shell', () => {
 			['consent', 'Privacy & Analytics'],
 			['legal/terms', 'Terms of Service'],
 			['legal/privacy', 'Privacy Policy'],
-			['legal/licenses', 'OSS Licenses'],
+			['legal/licenses', 'Licenses & Credits'],
 			['verify/callback', 'Identity Verification'],
 			['no-such-page', 'Page Not Found'],
 		])('renders no header on %s, and titles its tab', async (path, title) => {

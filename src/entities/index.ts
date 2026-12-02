@@ -1,5 +1,4 @@
-export type { Artist, ArtistFanart } from './artist'
-export { bestBackgroundUrl } from './artist'
+export type { Artist, ArtistFanart, ArtistHeroImage } from './artist'
 export type {
 	Concert,
 	DateGroup,

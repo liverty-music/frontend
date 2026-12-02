@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { useViewerZone } from '../../../test/helpers/viewer-zone'
+import type { ArtistFanart } from '../../entities/artist'
 import type { Concert } from '../../entities/concert'
 import {
-	eventBackgroundUrl,
 	eventCalendarUrl,
+	eventHeroSources,
 	eventZoneText,
 } from './concert-sheet-utils'
 
@@ -50,24 +51,59 @@ describe('the concert sheet’s calendar link and zone', () => {
 	})
 })
 
-describe('the concert sheet’s hero address', () => {
-	// @spec components/infrastructure/fan/web/global/concert-sheet "Small copy requested"
-	it("is the smaller copy of the artist's background image", () => {
-		const event = concert({
-			artist: {
-				fanart: {
-					artistBackground:
-						'https://assets.fanart.tv/fanart/music/abc/artistbackground/x.jpg',
-				},
-			},
-		} as Partial<Concert>)
+describe('the concert sheet’s hero sources', () => {
+	/** A concert whose artist has the given fanart. */
+	const withFanart = (fanart: ArtistFanart): Concert =>
+		concert({ artist: { id: 'a', name: 'A', mbid: '', fanart } })
 
-		expect(eventBackgroundUrl(event)).toBe(
-			'https://assets.fanart.tv/bigpreview/music/abc/artistbackground/x.jpg',
-		)
+	const hero = [
+		{ url: 'https://cdn.example/a/640.webp', width: 640 },
+		{ url: 'https://cdn.example/a/960.webp', width: 960 },
+		{ url: 'https://cdn.example/a/1280.webp', width: 1280 },
+		{ url: 'https://cdn.example/a/1920.webp', width: 1920 },
+	]
+
+	// @spec components/infrastructure/fan/web/global/concert-sheet "Artist has a hero"
+	it('offers every width of the hero, with the narrowest as src', () => {
+		const event = withFanart({ artistHero: hero })
+
+		expect(eventHeroSources(event)).toEqual({
+			src: 'https://cdn.example/a/640.webp',
+			srcset:
+				'https://cdn.example/a/640.webp 640w, https://cdn.example/a/960.webp 960w, https://cdn.example/a/1280.webp 1280w, https://cdn.example/a/1920.webp 1920w',
+		})
 	})
 
-	it('is undefined for an artist without a background image', () => {
-		expect(eventBackgroundUrl(concert())).toBeUndefined()
+	it('is one image for a hero of one image', () => {
+		const event = withFanart({
+			artistHero: [{ url: 'https://cdn.example/a/500.webp', width: 500 }],
+		})
+
+		expect(eventHeroSources(event)).toEqual({
+			src: 'https://cdn.example/a/500.webp',
+			srcset: 'https://cdn.example/a/500.webp 500w',
+		})
+	})
+
+	// @spec components/infrastructure/fan/web/global/concert-sheet "Artist has no hero"
+	it('is undefined for an artist without a hero, whatever its background', () => {
+		const event = withFanart({
+			artistBackground: 'https://assets.fanart.tv/fanart/x.jpg',
+		})
+
+		expect(eventHeroSources(event)).toBeUndefined()
+		expect(eventHeroSources(concert())).toBeUndefined()
+		expect(eventHeroSources(withFanart({ artistHero: [] }))).toBeUndefined()
+	})
+
+	// @spec components/infrastructure/fan/web/global/concert-sheet "No request to the image catalog"
+	it("never offers the image catalog's address", () => {
+		const event = withFanart({
+			artistBackground: 'https://assets.fanart.tv/fanart/x.jpg',
+			artistHero: hero,
+		})
+
+		const sources = eventHeroSources(event)
+		expect(`${sources?.src} ${sources?.srcset}`).not.toContain('fanart.tv')
 	})
 })

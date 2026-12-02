@@ -75,7 +75,7 @@ const PRIVACY_COLLECTED = {
 			'購入に関する情報を用いたチケットの発行、入場時の購入者の本人確認および返金の対応',
 			'どの紹介リンクから購入されたかの計測、および紹介コードごとの購入数の公演の主催者への報告',
 		],
-		lastUpdated: '2026年11月29日',
+		lastUpdated: '2026年12月2日',
 	},
 	en: {
 		categories: [
@@ -94,7 +94,7 @@ const PRIVACY_COLLECTED = {
 			"Issuing tickets, checking the buyer's identity at entry, and handling refunds, using the purchase information",
 			'Measuring which referral links led to purchases, and reporting the number of purchases per referral code to the organizer of the event',
 		],
-		lastUpdated: 'November 29, 2026',
+		lastUpdated: 'December 2, 2026',
 	},
 } as const
 
@@ -130,8 +130,6 @@ const PRIVACY_DISCLOSURES = {
 			'Google（Firebase Cloud Messaging / Web Push によるプッシュ通知配信）',
 			'Google（Gemini / Vertex AI によるライブ情報の検索）',
 			'Last.fm (アーティスト情報の取得)。当方のサーバーから通信します',
-			'fanart.tv (アーティスト画像の配信)',
-			'送信先：fanart.tv',
 			'送信先：Google (Google Fonts)',
 			'送信先：Stripe (購入手続き、抽選申込および公式リセール申込の画面)',
 		],
@@ -160,8 +158,6 @@ const PRIVACY_DISCLOSURES = {
 			'Google (push notification delivery via Firebase Cloud Messaging / Web Push)',
 			'Google (concert information search via Gemini / Vertex AI)',
 			'Last.fm (retrieval of artist information). Our server communicates with it',
-			'fanart.tv (delivery of artist images)',
-			'Recipient: fanart.tv',
 			'Recipient: Google (Google Fonts)',
 			'Recipient: Stripe (on the checkout, lottery entry and official resale entry screens)',
 		],
@@ -289,7 +285,7 @@ describe('Privacy Policy discloses what remains after withdrawal', () => {
 	}
 })
 
-describe('OSS licenses page renders in ja and en', () => {
+describe('Licenses and Credits page renders in ja and en', () => {
 	for (const lng of ['ja', 'en'] as const) {
 		it(`renders the generated package list in ${lng}`, async () => {
 			const fixture = await createFixture
@@ -298,11 +294,58 @@ describe('OSS licenses page renders in ja and en', () => {
 				.build().started
 
 			const text = fixture.appHost.textContent ?? ''
-			expect(text).toContain(lng === 'ja' ? 'OSSライセンス' : 'OSS Licenses')
+			expect(text).toContain(
+				lng === 'ja' ? 'ライセンスとクレジット' : 'Licenses & Credits',
+			)
 			// The build-time generated artifact yielded a non-empty list.
 			expect(
 				fixture.appHost.querySelectorAll('.licenses-item').length,
 			).toBeGreaterThan(0)
+		})
+	}
+})
+
+describe('the image credit on the Licenses and Credits page', () => {
+	const EXPECTED = {
+		ja: { heading: '画像提供' },
+		en: { heading: 'Image credits' },
+	} as const
+
+	for (const lng of ['ja', 'en'] as const) {
+		// @spec components/infrastructure/fan/web/global/legal-document "Credit shown"
+		// @spec components/infrastructure/fan/web/global/legal-document "Language"
+		it(`names fanart.tv and the licence, and links to both, in ${lng}`, async () => {
+			const fixture = await createFixture
+				.html('<licenses-route></licenses-route>')
+				.deps(i18nFor(lng), LicensesRoute)
+				.build().started
+
+			const section = fixture.appHost.querySelector(
+				'section[aria-labelledby="image-credits-title"]',
+			)
+			expect(section).not.toBeNull()
+			expect(section?.querySelector('h2')?.textContent).toBe(
+				EXPECTED[lng].heading,
+			)
+			expect(section?.textContent).toContain('fanart.tv')
+			expect(section?.textContent).toContain('Creative Commons Attribution 3.0')
+			const links = [...(section?.querySelectorAll('a') ?? [])].map((a) => ({
+				href: a.getAttribute('href'),
+				rel: a.getAttribute('rel'),
+				target: a.getAttribute('target'),
+			}))
+			expect(links).toEqual([
+				{
+					href: 'https://fanart.tv',
+					rel: 'noopener noreferrer',
+					target: '_blank',
+				},
+				{
+					href: 'https://creativecommons.org/licenses/by/3.0/',
+					rel: 'noopener noreferrer',
+					target: '_blank',
+				},
+			])
 		})
 	}
 })
