@@ -429,6 +429,7 @@ describe('DiscoveryRoute', () => {
 
 	describe('onReset', () => {
 		// @spec components/infrastructure/fan/web/route/discovery "Reset restores global Top 50"
+		// @spec components/infrastructure/fan/web/route/discovery "Reset replaces the pool with global top artists"
 		it('replaces the field with the top 50, without the follow-seeded path and without followed artists', async () => {
 			const followed = makeArtist('f1', 'Followed')
 			simulateFollow(mockFollowClient, followed)
