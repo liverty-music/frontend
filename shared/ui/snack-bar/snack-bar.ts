@@ -82,7 +82,23 @@ export class SnackBar {
 	 * They are all microtasks, so they have run when the next task starts.
 	 */
 	public onLeaving(event: CustomEvent<SnackLeavingDetail>): void {
-		const exit = event.detail.done.then(
+		this.waitForExit(event.detail.done)
+	}
+
+	/**
+	 * Stops showing the shown snack. Its item reports the exit from
+	 * `detaching`, synchronously; an item that was never attached plays no
+	 * exit and reports none, and then the next snack only waits for the task
+	 * after this one.
+	 */
+	private hide(): void {
+		const before = this.exiting
+		this.snacks = []
+		if (this.exiting === before) this.waitForExit(Promise.resolve())
+	}
+
+	private waitForExit(done: Promise<void>): void {
+		const exit = done.then(
 			() => new Promise<void>((resolve) => setTimeout(resolve, 0)),
 		)
 		this.exiting = exit
@@ -147,7 +163,7 @@ export class SnackBar {
 			return
 		}
 		this.parked = shown
-		this.snacks = []
+		this.hide()
 	}
 
 	private showNext(): void {
@@ -187,7 +203,7 @@ export class SnackBar {
 			this.parked = null
 			return
 		}
-		if (snack === this.shown) this.snacks = []
+		if (snack === this.shown) this.hide()
 	}
 
 	/** Calls a snack's `onDismiss` once, whichever path dismissed it. */

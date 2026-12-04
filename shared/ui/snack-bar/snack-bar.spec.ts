@@ -36,6 +36,8 @@ describe('SnackBar', () => {
 
 	/** Ends of the exit motions started and not yet ended, oldest first. */
 	let exits: Array<() => void>
+	/** Whether a shown snack's item is attached, and so plays an exit. */
+	let attached: boolean
 
 	/**
 	 * Stands in for `repeat.for` and `<snack-item>`: when the shown snack goes
@@ -49,7 +51,7 @@ describe('SnackBar', () => {
 			set: (next: Snack[]) => {
 				const removed = snacks.length > 0 && next[0] !== snacks[0]
 				snacks = next
-				if (!removed) return
+				if (!removed || !attached) return
 				const done = new Promise<void>((resolve) => exits.push(resolve))
 				bar.onLeaving(
 					new CustomEvent<SnackLeavingDetail>('snack-leaving', {
@@ -87,6 +89,7 @@ describe('SnackBar', () => {
 	beforeEach(() => {
 		subscribeHandler = undefined
 		exits = []
+		attached = true
 		vi.clearAllMocks()
 		sut = new SnackBar()
 		renderItems(sut)
@@ -250,6 +253,17 @@ describe('SnackBar', () => {
 
 			expect(onDismiss).toHaveBeenCalledOnce()
 			expect(await showOrder()).toEqual(['shown'])
+		})
+
+		it('goes on with the queue when a snack is removed before its item attached', async () => {
+			attached = false
+			publish('first')
+			publish('second')
+			sut.shown?.handle?.dismiss()
+
+			expect(sut.snacks).toEqual([])
+			await flush()
+			expect(sut.shown?.message).toBe('second')
 		})
 
 		it('keeps waiting for the latest exit only', async () => {
