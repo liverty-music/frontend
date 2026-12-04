@@ -24,6 +24,20 @@ type Dbg = ListenerBinding & {
 const probes = new WeakSet<Event>()
 // The bindings the current probe reached.
 const probeHits = new Set<unknown>()
+// When each trusted scroll's dispatch began, and whether its target was in
+// the document then: the first listener on the path (window, capture) sees it.
+const started = new WeakMap<Event, { at: number; connected: boolean }>()
+window.addEventListener(
+	'scroll',
+	(e) => {
+		if (!e.isTrusted || started.has(e)) return
+		started.set(e, {
+			at: Math.round(performance.now()),
+			connected: (e.target as Node | null)?.isConnected ?? false,
+		})
+	},
+	{ capture: true },
+)
 const add = EventTarget.prototype.addEventListener
 const remove = EventTarget.prototype.removeEventListener
 EventTarget.prototype.addEventListener = function (
@@ -93,7 +107,19 @@ ListenerBinding.prototype.handleEvent = function (this: Dbg, e: Event) {
 				sameTarget: e.target === this.target,
 				currentTargetIsTarget: e.currentTarget === this.target,
 				phase: e.eventPhase,
-				path: e.composedPath().length,
+				dispatchStart: started.get(e) ?? null,
+				path: e
+					.composedPath()
+					.map((n) =>
+						n instanceof Element
+							? `${n.localName}${n.className ? `.${String(n.className).split(' ')[0]}` : ''}`
+							: n instanceof Document
+								? 'document'
+								: n === window
+									? 'window'
+									: String(n),
+					)
+					.join('>'),
 			})}`,
 		)
 	}
