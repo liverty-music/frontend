@@ -22,7 +22,8 @@ type Dbg = ListenerBinding & {
 // Synthetic events the probe dispatches; the wrapper records them and does not
 // run the binding.
 const probes = new WeakSet<Event>()
-let probeHit = false
+// The bindings the current probe reached.
+const probeHits = new Set<unknown>()
 const add = EventTarget.prototype.addEventListener
 const remove = EventTarget.prototype.removeEventListener
 EventTarget.prototype.addEventListener = function (
@@ -54,7 +55,7 @@ EventTarget.prototype.removeEventListener = function (
 		b.__dispatchAtRemoval = current
 		// Did the removal match? A synthetic scroll on the same target reaches the
 		// binding only if it is still registered.
-		probeHit = false
+		probeHits.clear()
 		const probe = new Event('scroll')
 		probes.add(probe)
 		this.dispatchEvent(probe)
@@ -65,7 +66,7 @@ EventTarget.prototype.removeEventListener = function (
 			inDispatch: current
 				? `${current.type} trusted=${current.isTrusted} ts=${Math.round(current.timeStamp)} phase=${current.eventPhase} target=${(current.target as Element | null)?.className ?? String(current.target)}`
 				: null,
-			probeHit,
+			probeHit: probeHits.has(b),
 			stack: String(new Error().stack).split('\n').slice(2, 9).join(' | '),
 		})
 	}
@@ -74,7 +75,7 @@ EventTarget.prototype.removeEventListener = function (
 const handle = ListenerBinding.prototype.handleEvent
 ListenerBinding.prototype.handleEvent = function (this: Dbg, e: Event) {
 	if (probes.has(e)) {
-		probeHit = true
+		probeHits.add(this)
 		return
 	}
 	if (!this.isBound) {
