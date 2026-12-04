@@ -3,13 +3,26 @@
 // of its addEventListener and removeEventListener calls. Not to be merged.
 import { ListenerBinding } from '@aurelia/runtime-html'
 
+type Removal = {
+	t: number
+	type: string
+	connected: boolean
+	inDispatch: string | null
+	probeHit: boolean
+	stack: string
+}
 type Dbg = ListenerBinding & {
 	__adds?: { t: number; type: string; el: string }[]
-	__removes?: { t: number; type: string; stack: string }[]
+	__removes?: Removal[]
+	__dispatchAtRemoval?: Event
 	isBound: boolean
 	target: Element
 	targetEvent: string
 }
+// Synthetic events the probe dispatches; the wrapper records them and does not
+// run the binding.
+const probes = new WeakSet<Event>()
+let probeHit = false
 const add = EventTarget.prototype.addEventListener
 const remove = EventTarget.prototype.removeEventListener
 EventTarget.prototype.addEventListener = function (
@@ -34,18 +47,36 @@ EventTarget.prototype.removeEventListener = function (
 	cb: EventListenerOrEventListenerObject | null,
 	o?: boolean | EventListenerOptions,
 ) {
-	if (cb instanceof ListenerBinding) {
+	const result = remove.call(this, type, cb, o)
+	if (cb instanceof ListenerBinding && type === 'scroll') {
 		const b = cb as unknown as Dbg
+		const current = (window as unknown as { event?: Event }).event
+		b.__dispatchAtRemoval = current
+		// Did the removal match? A synthetic scroll on the same target reaches the
+		// binding only if it is still registered.
+		probeHit = false
+		const probe = new Event('scroll')
+		probes.add(probe)
+		this.dispatchEvent(probe)
 		;(b.__removes ??= []).push({
 			t: Math.round(performance.now()),
 			type,
-			stack: String(new Error().stack).split('\n').slice(2, 6).join(' | '),
+			connected: (this as Element).isConnected,
+			inDispatch: current
+				? `${current.type} trusted=${current.isTrusted} ts=${Math.round(current.timeStamp)} phase=${current.eventPhase} target=${(current.target as Element | null)?.className ?? String(current.target)}`
+				: null,
+			probeHit,
+			stack: String(new Error().stack).split('\n').slice(2, 9).join(' | '),
 		})
 	}
-	return remove.call(this, type, cb, o)
+	return result
 } as typeof remove
 const handle = ListenerBinding.prototype.handleEvent
 ListenerBinding.prototype.handleEvent = function (this: Dbg, e: Event) {
+	if (probes.has(e)) {
+		probeHit = true
+		return
+	}
 	if (!this.isBound) {
 		console.error(
 			`LATE-LISTENER ${JSON.stringify({
@@ -57,8 +88,11 @@ ListenerBinding.prototype.handleEvent = function (this: Dbg, e: Event) {
 				cls: this.target.className,
 				adds: this.__adds,
 				removes: this.__removes,
+				sameEventAsRemoval: e === this.__dispatchAtRemoval,
 				sameTarget: e.target === this.target,
+				currentTargetIsTarget: e.currentTarget === this.target,
 				phase: e.eventPhase,
+				path: e.composedPath().length,
 			})}`,
 		)
 	}
