@@ -9,7 +9,6 @@
   <snack-item
     repeat.for="snack of snacks"
     snack.bind="snack"
-    leaving.bind="leaving"
     icons.bind="icons"
     dismissible.bind="dismissible"
     close-label.bind="closeLabel"
@@ -17,7 +16,7 @@
     role="status"
     class="snack-item"
     data-severity.bind="snack.severity"
-    snack-exited.trigger="onExited(snack)"
+    snack-leaving.trigger="onLeaving($event)"
   >
     <template au-slot="message"><au-slot name="message" expose.bind="{ snack }">${snack.message}</au-slot></template>
     <template au-slot="action"><au-slot name="action" expose.bind="{ snack }">${snack.action.label}</au-slot></template>

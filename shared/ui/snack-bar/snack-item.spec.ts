@@ -14,7 +14,7 @@ vi.mock('aurelia', async (importOriginal) => {
 })
 
 import { Snack, type SnackOptions } from './snack'
-import { SnackItem } from './snack-item'
+import { SnackItem, type SnackLeavingDetail, visibleRatio } from './snack-item'
 
 const SPEC = 'components/infrastructure/fan/web/global/snack-bar'
 
@@ -25,11 +25,7 @@ describe('SnackItem', () => {
 	/** Show `message` as the snack bar would, with a handle that records dismisses. */
 	function show(message: string, options?: SnackOptions): Snack {
 		const snack = new Snack(message, 'info', options)
-		dismiss = vi.fn(() => {
-			sut.leaving = true
-			// @ts-expect-error -- the bindable's change callback, as Aurelia calls it
-			sut.leavingChanged(true)
-		})
+		dismiss = vi.fn()
 		snack.handle = { dismiss }
 		sut.snack = snack
 		sut.attached()
@@ -51,8 +47,8 @@ describe('SnackItem', () => {
 		sut = new SnackItem()
 	})
 
-	afterEach(() => {
-		sut.detaching()
+	afterEach(async () => {
+		await sut.detaching()
 		vi.useRealTimers()
 	})
 
@@ -118,6 +114,19 @@ describe('SnackItem', () => {
 			// Released elsewhere on the page.
 			window.dispatchEvent(new Event('pointerup'))
 			expect(dismissedAround(4000)).toEqual([false, true])
+		})
+
+		it(`@spec ${SPEC} "A moving swipe pauses the timer"`, () => {
+			show('パスキーを追加しました。')
+			vi.advanceTimersByTime(3000)
+			// A trackpad swipe: no touch, the wheel moves the snack for 2 s and
+			// it snaps back to its place.
+			sut.onWheel()
+			sut.onScroll()
+			vi.advanceTimersByTime(2000)
+			expect(dismiss).not.toHaveBeenCalled()
+			sut.onScrollEnd()
+			expect(dismissedAround(1000)).toEqual([false, true])
 		})
 
 		it('keeps the timer paused while a swipe scrolls after the touch was taken over', () => {
@@ -197,18 +206,69 @@ describe('SnackItem', () => {
 	})
 
 	describe('swipe', () => {
-		it('dismisses once a swipe has carried the snack out of its place', () => {
+		/** Lays the surface out `offset` px from the middle of a 320 px scroller. */
+		function layOut(offset: number): void {
+			const box = (left: number, width: number) =>
+				({ left, right: left + width, width }) as DOMRect
+			// The scroller's padding reaches 16 px past the 288 px surface.
+			sut.swipe = { getBoundingClientRect: () => box(0, 320) } as HTMLElement
+			sut.surface = {
+				getBoundingClientRect: () => box(16 + offset, 288),
+			} as HTMLElement
+		}
+
+		it('measures how much of the surface is left in the scroller', () => {
+			const scroller = { left: 0, right: 320, width: 320 }
+			expect(visibleRatio({ left: 16, right: 304, width: 288 }, scroller)).toBe(
+				1,
+			)
+			expect(
+				visibleRatio({ left: -144, right: 144, width: 288 }, scroller),
+			).toBe(0.5)
+			// Resting in a gutter, only the shadow room overlaps it.
+			expect(
+				visibleRatio({ left: -272, right: 16, width: 288 }, scroller),
+			).toBeCloseTo(16 / 288)
+			expect(
+				visibleRatio({ left: -400, right: -112, width: 288 }, scroller),
+			).toBe(0)
+			expect(visibleRatio({ left: 0, right: 0, width: 0 }, scroller)).toBe(0)
+		})
+
+		it(`@spec ${SPEC} "Swipe past the dismiss point"`, () => {
 			show('Saved')
+			layOut(0)
 			sut.onPointerDown()
-			sut.updateVisibility(0.6)
+			window.dispatchEvent(new Event('pointercancel'))
+			// Still moving towards the gutter: not judged yet.
+			layOut(-200)
+			sut.onScroll()
 			expect(dismiss).not.toHaveBeenCalled()
-			sut.updateVisibility(0.05)
+			// At rest in the gutter.
+			layOut(-288)
+			sut.onScrollEnd()
 			expect(dismiss).toHaveBeenCalledOnce()
+		})
+
+		it(`@spec ${SPEC} "Short swipe"`, () => {
+			show('Saved')
+			layOut(0)
+			sut.onPointerDown()
+			window.dispatchEvent(new Event('pointercancel'))
+			layOut(-100)
+			sut.onScroll()
+			// Snapped back to its place.
+			layOut(0)
+			sut.onScrollEnd()
+			expect(dismiss).not.toHaveBeenCalled()
+			expect(dismissedAround(4000)).toEqual([false, true])
 		})
 
 		it('ignores a scroll position nobody swiped (the initial centring)', () => {
 			show('Saved')
-			sut.updateVisibility(0)
+			layOut(-288)
+			sut.onScroll()
+			sut.onScrollEnd()
 			expect(dismiss).not.toHaveBeenCalled()
 		})
 	})
@@ -231,36 +291,72 @@ describe('SnackItem', () => {
 	})
 
 	describe('leaving', () => {
+		/** The `snack-leaving` events the item dispatched on its host. */
+		function leavingEvents(): CustomEvent<SnackLeavingDetail>[] {
+			return host.dispatchEvent.mock.calls
+				.map(([event]) => event as CustomEvent<SnackLeavingDetail>)
+				.filter((event) => event.type === 'snack-leaving')
+		}
+
 		// @spec components/infrastructure/fan/web/global/snack-bar "DOM cleanup after exit transition"
-		it('reports the exit only after the exit motion has ended', async () => {
+		it('is detached only after the exit motion has ended', async () => {
 			show('Saved')
 			// The 500 ms exit transition ends 490 ms after hidePopover().
 			host.getAnimations.mockReturnValue([
 				{ finished: new Promise((r) => setTimeout(r, 490)) },
 			])
-			sut.onClose()
+			let ended = false
+			const detached = sut.detaching().then(() => {
+				ended = true
+			})
 
 			expect(host.hidePopover).toHaveBeenCalledOnce()
 			await vi.advanceTimersByTimeAsync(100)
-			expect(host.dispatchEvent).not.toHaveBeenCalled()
+			expect(ended).toBe(false)
 			await vi.advanceTimersByTimeAsync(390)
-			expect(host.dispatchEvent).toHaveBeenCalledOnce()
-			expect(host.dispatchEvent.mock.calls[0][0].type).toBe('snack-exited')
+			await detached
+			expect(ended).toBe(true)
 		})
 
 		// @spec components/infrastructure/fan/web/global/snack-bar "Reduced motion preference"
-		it('reports the exit at once when no motion plays', async () => {
+		it('is detached at once when no motion plays', async () => {
 			show('Saved')
-			sut.onClose()
+			let ended = false
+			void sut.detaching().then(() => {
+				ended = true
+			})
 			await vi.advanceTimersByTimeAsync(0)
-			expect(host.dispatchEvent).toHaveBeenCalledOnce()
+			expect(ended).toBe(true)
 		})
 
-		it('stops its timer when it leaves', () => {
+		it('reports the exit with the promise it returns, before returning', () => {
 			show('Saved')
-			sut.leaving = true
-			// @ts-expect-error -- the bindable's change callback, as Aurelia calls it
-			sut.leavingChanged(true)
+			const done = sut.detaching()
+			const events = leavingEvents()
+			expect(events).toHaveLength(1)
+			expect(events[0].detail.done).toBe(done)
+		})
+
+		it('ends even when an exit animation is cancelled', async () => {
+			show('Saved')
+			host.getAnimations.mockReturnValue([
+				{ finished: Promise.reject(new DOMException('', 'AbortError')) },
+			])
+			await expect(sut.detaching()).resolves.toBeUndefined()
+		})
+
+		it('stops its timer when it leaves', async () => {
+			show('Saved')
+			await sut.detaching()
+			vi.advanceTimersByTime(10_000)
+			expect(dismiss).not.toHaveBeenCalled()
+		})
+
+		it('stops listening for a release on the window', async () => {
+			show('Saved')
+			sut.onPointerDown()
+			await sut.detaching()
+			window.dispatchEvent(new Event('pointerup'))
 			vi.advanceTimersByTime(10_000)
 			expect(dismiss).not.toHaveBeenCalled()
 		})
