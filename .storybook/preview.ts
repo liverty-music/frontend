@@ -5,6 +5,7 @@
 // selection-morph, state layers) plus every `--md-*` token are undefined —
 // making visual baselines unrepresentative. Imported first so the cascade layer
 // order is established before any story styles.
+import './debug-listener'
 import '../src/styles/main.css'
 import { I18nConfiguration } from '@aurelia/i18n'
 import { definePreview } from '@aurelia/storybook'
