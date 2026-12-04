@@ -77,7 +77,7 @@ const PRIVACY_COLLECTED = {
 			'購入に関する情報を用いたチケットの発行、入場時の購入者の本人確認および返金の対応',
 			'どの紹介リンクから購入されたかの計測、および紹介コードごとの購入数の公演の主催者への報告',
 		],
-		lastUpdated: '2026年12月2日',
+		lastUpdated: '2026年12月4日',
 	},
 	en: {
 		categories: [
@@ -96,7 +96,7 @@ const PRIVACY_COLLECTED = {
 			"Issuing tickets, checking the buyer's identity at entry, and handling refunds, using the purchase information",
 			'Measuring which referral links led to purchases, and reporting the number of purchases per referral code to the organizer of the event',
 		],
-		lastUpdated: 'December 2, 2026',
+		lastUpdated: 'December 4, 2026',
 	},
 } as const
 
@@ -126,12 +126,15 @@ describe('Privacy Policy states the collected data and purposes', () => {
 // fan's rights, per language.
 const PRIVACY_DISCLOSURES = {
 	ja: {
+		// Search words stay on our server since artist search reads a local
+		// copy of the music catalog (OpenSpec change mirror-musicbrainz-catalog).
+		notSent: '検索欄に入力された言葉',
 		recipients: [
 			'PostHog（プロダクト分析およびエラー情報の収集）',
 			'Resend（メール配信）',
 			'Google（Firebase Cloud Messaging / Web Push によるプッシュ通知配信）',
 			'Google（Gemini / Vertex AI によるライブ情報の検索）',
-			'MusicBrainz および ListenBrainz (アーティストの検索と、似ているアーティストの取得)。MetaBrainz Foundation が運営します。当方のサーバーから通信します',
+			'ListenBrainz (似ているアーティストの取得)。MetaBrainz Foundation が運営します。当方のサーバーから通信します。アーティストの MusicBrainz ID (MBID) を送信し',
 			'送信先：Google (Google Fonts)',
 			'送信先：Stripe (購入手続き、抽選申込および公式リセール申込の画面)',
 		],
@@ -154,12 +157,13 @@ const PRIVACY_DISCLOSURES = {
 		],
 	},
 	en: {
+		notSent: 'the words entered in the search field',
 		recipients: [
 			'PostHog (product analytics and error reports)',
 			'Resend (email delivery)',
 			'Google (push notification delivery via Firebase Cloud Messaging / Web Push)',
 			'Google (concert information search via Gemini / Vertex AI)',
-			'MusicBrainz and ListenBrainz (artist search and similar artists), run by the MetaBrainz Foundation. Our server communicates with them',
+			"ListenBrainz (similar artists), run by the MetaBrainz Foundation. Our server communicates with it: it sends artists' MusicBrainz IDs (MBIDs)",
 			'Recipient: Google (Google Fonts)',
 			'Recipient: Stripe (on the checkout, lottery entry and official resale entry screens)',
 		],
@@ -201,6 +205,7 @@ describe('Privacy Policy discloses recipients, transfers and rights', () => {
 			for (const recipient of expected.recipients) {
 				expect(text).toContain(recipient)
 			}
+			expect(text).not.toContain(expected.notSent)
 			expect(text).toContain(expected.crossBorder)
 		})
 
