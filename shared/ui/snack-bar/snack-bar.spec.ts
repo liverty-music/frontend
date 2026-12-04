@@ -20,6 +20,7 @@ vi.mock('aurelia', async (importOriginal) => {
 
 import { Snack, type SnackOptions } from './snack'
 import { SnackBar } from './snack-bar'
+import type { SnackLeavingDetail } from './snack-item'
 
 const SPEC = 'components/infrastructure/fan/web/global/snack-bar'
 
@@ -33,27 +34,62 @@ describe('SnackBar', () => {
 		return snack
 	}
 
-	/** The shown snack's item reports that its exit motion has ended. */
-	function exit(): void {
-		const shown = sut.shown
-		if (shown) sut.onExited(shown)
+	/** Ends of the exit motions started and not yet ended, oldest first. */
+	let exits: Array<() => void>
+
+	/**
+	 * Stands in for `repeat.for` and `<snack-item>`: when the shown snack goes
+	 * from `snacks`, its item is detached at once and reports with
+	 * `snack-leaving` that its exit motion has started.
+	 */
+	function renderItems(bar: SnackBar): void {
+		let snacks: Snack[] = []
+		Object.defineProperty(bar, 'snacks', {
+			get: () => snacks,
+			set: (next: Snack[]) => {
+				const removed = snacks.length > 0 && next[0] !== snacks[0]
+				snacks = next
+				if (!removed) return
+				const done = new Promise<void>((resolve) => exits.push(resolve))
+				bar.onLeaving(
+					new CustomEvent<SnackLeavingDetail>('snack-leaving', {
+						detail: { done },
+					}),
+				)
+			},
+		})
+	}
+
+	/** The oldest running exit motion ends. */
+	async function exit(): Promise<void> {
+		exits.shift()?.()
+		await flush()
+	}
+
+	/** Lets promise continuations and the task after them run. */
+	async function flush(): Promise<void> {
+		for (let i = 0; i < 2; i++) {
+			await new Promise((resolve) => setTimeout(resolve, 0))
+		}
 	}
 
 	/** The messages in the order they are shown, each after the last exits. */
-	function showOrder(): string[] {
+	async function showOrder(): Promise<string[]> {
 		const order: string[] = []
 		while (sut.shown) {
 			order.push(sut.shown.message)
 			sut.shown.handle?.dismiss()
-			exit()
+			await exit()
 		}
 		return order
 	}
 
 	beforeEach(() => {
 		subscribeHandler = undefined
+		exits = []
 		vi.clearAllMocks()
 		sut = new SnackBar()
+		renderItems(sut)
 		sut.attaching()
 	})
 
@@ -70,42 +106,67 @@ describe('SnackBar', () => {
 		const snack = publish('Hello')
 
 		expect(sut.snacks).toEqual([snack])
-		expect(sut.leaving).toBe(false)
 	})
 
 	describe('one at a time', () => {
-		it(`@spec ${SPEC} "A second snack waits"`, () => {
+		it(`@spec ${SPEC} "A second snack waits"`, async () => {
 			publish('first')
 			publish('second')
 
 			// Only the first is shown; the second waits.
 			expect(sut.snacks.map((s) => s.message)).toEqual(['first'])
 			sut.shown?.handle?.dismiss()
-			// Dismissed, it stays shown while its exit motion plays.
-			expect(sut.snacks.map((s) => s.message)).toEqual(['first'])
-			expect(sut.leaving).toBe(true)
-			exit()
+			// Dismissed, it is no longer shown; its item plays the exit motion,
+			// and the second waits until that has ended.
+			expect(sut.snacks).toEqual([])
+			await flush()
+			expect(sut.snacks).toEqual([])
+			await exit()
 			expect(sut.snacks.map((s) => s.message)).toEqual(['second'])
-			expect(sut.leaving).toBe(false)
 		})
 
-		it(`@spec ${SPEC} "Waiting snacks keep their order"`, () => {
+		it('shows the next snack only in the task after the exit has ended', async () => {
+			publish('first')
+			publish('second')
+			sut.shown?.handle?.dismiss()
+
+			// Aurelia removes the row in the microtasks after the motion ends;
+			// a change among them would make rc.2's repeat fail.
+			exits.shift()?.()
+			for (let i = 0; i < 20; i++) await Promise.resolve()
+			expect(sut.snacks).toEqual([])
+			await flush()
+			expect(sut.shown?.message).toBe('second')
+		})
+
+		it('shows a snack published during an exit only after it', async () => {
+			publish('first')
+			sut.shown?.handle?.dismiss()
+			publish('second')
+
+			await flush()
+			expect(sut.snacks).toEqual([])
+			await exit()
+			expect(sut.snacks.map((s) => s.message)).toEqual(['second'])
+		})
+
+		it(`@spec ${SPEC} "Waiting snacks keep their order"`, async () => {
 			publish('one')
 			publish('two')
 			publish('three')
 
-			expect(showOrder()).toEqual(['one', 'two', 'three'])
+			expect(await showOrder()).toEqual(['one', 'two', 'three'])
 		})
 
 		// @spec components/infrastructure/fan/web/global/snack-bar "Multiple simultaneous snacks"
-		it('never shows two snacks, however many are published', () => {
+		it('never shows two snacks, however many are published', async () => {
 			for (const m of ['1', '2', '3', '4', '5']) publish(m)
 
 			expect(sut.snacks).toHaveLength(1)
-			expect(showOrder()).toEqual(['1', '2', '3', '4', '5'])
+			expect(await showOrder()).toEqual(['1', '2', '3', '4', '5'])
 		})
 
-		it(`@spec ${SPEC} "An undo window is kept"`, () => {
+		it(`@spec ${SPEC} "An undo window is kept"`, async () => {
 			const commit = vi.fn()
 			publish('YOASOBIのフォローを解除しました', {
 				onDismiss: commit,
@@ -117,7 +178,7 @@ describe('SnackBar', () => {
 			expect(sut.shown?.message).toBe('YOASOBIのフォローを解除しました')
 			expect(sut.shown?.durationMs).toBe(10_000)
 			expect(commit).not.toHaveBeenCalled()
-			expect(showOrder()).toEqual([
+			expect(await showOrder()).toEqual([
 				'YOASOBIのフォローを解除しました',
 				'Vaundy: Home',
 			])
@@ -126,29 +187,31 @@ describe('SnackBar', () => {
 	})
 
 	describe('replaceKey', () => {
-		it(`@spec ${SPEC} "Replacing an earlier snack"`, () => {
-			const earlier = publish('artist-1 first', { replaceKey: 'hype:artist-1' })
+		it(`@spec ${SPEC} "Replacing an earlier snack"`, async () => {
+			publish('artist-1 first', { replaceKey: 'hype:artist-1' })
 			publish('other')
 			publish('artist-1 second', { replaceKey: 'hype:artist-1' })
 
-			// The shown one is dismissed, and the new one comes next.
-			expect(sut.shown).toBe(earlier)
-			expect(sut.leaving).toBe(true)
-			exit()
-			expect(showOrder()).toEqual(['artist-1 second', 'other'])
+			// The shown one is dismissed, and the new one comes next, after
+			// the exit.
+			expect(sut.snacks).toEqual([])
+			await flush()
+			expect(sut.snacks).toEqual([])
+			await exit()
+			expect(await showOrder()).toEqual(['artist-1 second', 'other'])
 		})
 
-		it('replaces the successor of a shown snack that is still leaving', () => {
+		it('replaces the successor of a shown snack that is still leaving', async () => {
 			publish('artist-1 first', { replaceKey: 'hype:artist-1' })
 			publish('artist-1 second', { replaceKey: 'hype:artist-1' })
 			// The first is still playing its exit when a third arrives.
 			publish('artist-1 third', { replaceKey: 'hype:artist-1' })
-			exit()
+			await exit()
 
-			expect(showOrder()).toEqual(['artist-1 third'])
+			expect(await showOrder()).toEqual(['artist-1 third'])
 		})
 
-		it('replaces a waiting snack where it waits', () => {
+		it('replaces a waiting snack where it waits', async () => {
 			const dropped = vi.fn()
 			publish('shown')
 			publish('artist-1 first', {
@@ -159,24 +222,25 @@ describe('SnackBar', () => {
 			publish('artist-1 second', { replaceKey: 'hype:artist-1' })
 
 			expect(dropped).toHaveBeenCalledOnce()
-			expect(showOrder()).toEqual(['shown', 'artist-1 second', 'other'])
+			expect(await showOrder()).toEqual(['shown', 'artist-1 second', 'other'])
 		})
 	})
 
 	describe('handle', () => {
 		// @spec components/infrastructure/fan/web/global/snack-bar "Programmatic dismiss via handle"
-		it('makes a shown snack leave and calls onDismiss once', () => {
+		it('stops showing a shown snack and calls onDismiss once', () => {
 			const onDismiss = vi.fn()
 			const snack = publish('Saved', { onDismiss })
 
 			snack.handle?.dismiss()
 			snack.handle?.dismiss()
 
-			expect(sut.leaving).toBe(true)
+			expect(sut.snacks).toEqual([])
+			expect(exits).toHaveLength(1)
 			expect(onDismiss).toHaveBeenCalledOnce()
 		})
 
-		it(`@spec ${SPEC} "Dismissing a waiting snack"`, () => {
+		it(`@spec ${SPEC} "Dismissing a waiting snack"`, async () => {
 			const onDismiss = vi.fn()
 			publish('shown')
 			const waiting = publish('waiting', { onDismiss })
@@ -185,17 +249,28 @@ describe('SnackBar', () => {
 			waiting.handle?.dismiss()
 
 			expect(onDismiss).toHaveBeenCalledOnce()
-			expect(showOrder()).toEqual(['shown'])
+			expect(await showOrder()).toEqual(['shown'])
 		})
 
-		// @spec components/infrastructure/fan/web/global/snack-bar "DOM cleanup after exit transition"
-		it('keeps a dismissed snack until its item reports the exit has ended', () => {
-			const snack = publish('Saved')
-			snack.handle?.dismiss()
-
-			expect(sut.snacks).toEqual([snack])
-			sut.onExited(snack)
+		it('keeps waiting for the latest exit only', async () => {
+			publish('first')
+			sut.shown?.handle?.dismiss()
+			// A later exit replaces the one waited for: the earlier one ending
+			// does not let the next snack in while the later still plays.
+			const older = exits[0]
+			exits.length = 0
+			const done = new Promise<void>((resolve) => exits.push(resolve))
+			sut.onLeaving(
+				new CustomEvent<SnackLeavingDetail>('snack-leaving', {
+					detail: { done },
+				}),
+			)
+			publish('second')
+			older?.()
+			await flush()
 			expect(sut.snacks).toEqual([])
+			await exit()
+			expect(sut.shown?.message).toBe('second')
 		})
 	})
 
@@ -206,7 +281,7 @@ describe('SnackBar', () => {
 				action: { label: '更新', callback: () => {} },
 			})
 
-		it(`@spec ${SPEC} "The update snack gives way"`, () => {
+		it(`@spec ${SPEC} "The update snack gives way"`, async () => {
 			const applied = vi.fn()
 			const snack = new Snack('新しいバージョンがあります', 'info', {
 				duration: Number.POSITIVE_INFINITY,
@@ -216,53 +291,59 @@ describe('SnackBar', () => {
 			subscribeHandler?.(snack)
 			publish('BAND 1をフォローしました')
 
-			// It leaves without being dismissed.
-			expect(sut.shown).toBe(snack)
-			expect(sut.leaving).toBe(true)
-			exit()
+			// It leaves without being dismissed; the other waits for its exit.
+			expect(sut.snacks).toEqual([])
+			await flush()
+			expect(sut.snacks).toEqual([])
+			await exit()
 			expect(sut.shown?.message).toBe('BAND 1をフォローしました')
 			sut.shown?.handle?.dismiss()
-			exit()
+			await exit()
 			// Back once nothing else is shown or waiting, never applied or lost.
 			expect(sut.shown).toBe(snack)
-			expect(sut.leaving).toBe(false)
 			expect(applied).not.toHaveBeenCalled()
 		})
 
-		it('waits behind every snack published while it is aside', () => {
+		it('waits behind every snack published while it is aside', async () => {
 			update()
 			publish('one')
-			exit()
+			await exit()
 			publish('two')
 
-			expect(showOrder()).toEqual(['one', 'two', '新しいバージョンがあります'])
+			expect(await showOrder()).toEqual([
+				'one',
+				'two',
+				'新しいバージョンがあります',
+			])
 		})
 
-		it('waits aside, without appearing, when it reaches the head with others behind it', () => {
+		it('waits aside, without appearing, when it reaches the head with others behind it', async () => {
 			publish('shown')
 			update()
 			publish('behind')
 			sut.shown?.handle?.dismiss()
-			exit()
+			await exit()
 
 			// Never shown between the two: it is aside until the wait is empty.
 			expect(sut.shown?.message).toBe('behind')
-			expect(sut.leaving).toBe(false)
-			expect(showOrder()).toEqual(['behind', '新しいバージョンがあります'])
+			expect(await showOrder()).toEqual([
+				'behind',
+				'新しいバージョンがあります',
+			])
 		})
 
-		it('does not come back once dismissed while aside', () => {
+		it('does not come back once dismissed while aside', async () => {
 			const snack = update()
 			publish('one')
 			snack.handle?.dismiss()
-			exit()
+			await exit()
 
-			expect(showOrder()).toEqual(['one'])
+			expect(await showOrder()).toEqual(['one'])
 		})
 	})
 
 	describe('replace mode (the organizer console)', () => {
-		it('dismisses the shown and every waiting snack; the newest is next', () => {
+		it('dismisses the shown and every waiting snack; the newest is next', async () => {
 			sut.replace = true
 			const onDismiss = vi.fn()
 			publish('saved', { onDismiss })
@@ -272,9 +353,9 @@ describe('SnackBar', () => {
 
 			expect(onDismiss).toHaveBeenCalledOnce()
 			expect(waiting).toHaveBeenCalledOnce()
-			expect(sut.leaving).toBe(true)
-			exit()
-			expect(showOrder()).toEqual(['deleted'])
+			expect(sut.snacks).toEqual([])
+			await exit()
+			expect(await showOrder()).toEqual(['deleted'])
 		})
 	})
 })
