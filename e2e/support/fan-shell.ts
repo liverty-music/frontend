@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
-import { FAN_EMAIL, FAN_SUB, mockFanRpc } from './fan-auth'
+import { FAN_EMAIL, FAN_SUB, type FanRpcAnswer, mockFanRpc } from './fan-auth'
 
 /**
  * Helpers for specs about the fan app's shell chrome (bottom navigation, page
@@ -16,10 +16,14 @@ export interface ShellSeed {
 	installBanner?: boolean
 }
 
-/** Seed a signed-in fan with no banner, prompt or area dialog in the way. */
+/**
+ * Seed a signed-in fan with no banner, prompt or area dialog in the way. The
+ * fan's own record is answered; `answers` adds the other RPCs a spec needs.
+ */
 export async function seedSignedInFan(
 	page: Page,
 	seed: ShellSeed = {},
+	answers: Record<string, FanRpcAnswer> = {},
 ): Promise<void> {
 	await page.context().addInitScript(
 		({ sub, email, handed, language, installBanner }) => {
@@ -55,6 +59,7 @@ export async function seedSignedInFan(
 				home: { countryCode: 'JP', level1: 'JP-13' },
 			},
 		},
+		...answers,
 	})
 }
 
