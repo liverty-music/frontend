@@ -1,30 +1,26 @@
+import { execFileSync } from 'node:child_process'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import type { Plugin } from 'vite'
+
 /**
- * Build-time OSS license extractor.
+ * `virtual:oss-licenses`: the open-source licence list of the Licenses and
+ * Credits page, generated from the *production* dependency tree
+ * (`npm ls --omit=dev`) whenever Vite builds or serves the code that imports
+ * it. Nothing is committed: the list is read from the installed packages each
+ * time, so it cannot fall behind a dependency update (Renovate's hosted app
+ * cannot run a generator after it bumps a package). Running over the prod tree
+ * (not all of node_modules) keeps the list aligned with what is actually
+ * distributed in the bundle.
  *
- * Walks the *production* dependency tree (`npm ls --omit=dev`) and emits
- * `src/generated/oss-licenses.json`, consumed by the `/legal/licenses` page.
- * Running over the prod tree (not all of node_modules) keeps the list aligned
- * with what is actually distributed in the bundle, and re-running after a
- * dependency change regenerates the artifact — so the page never needs manual
- * upkeep. The artifact is committed so the dev server and tests have it without
- * a generation step; CI regenerates it via the `prebuild` hook before shipping.
- *
- * Output is deterministic (sorted by package name, no timestamp) so an
- * unchanged dependency set produces no git churn.
- *
- * Run via `npm run licenses:generate`.
+ * Output is deterministic (sorted by package name and version).
  */
 
-import { execFileSync } from 'node:child_process'
-import {
-	existsSync,
-	mkdirSync,
-	readdirSync,
-	readFileSync,
-	writeFileSync,
-} from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+const MODULE_ID = 'virtual:oss-licenses'
+const RESOLVED_ID = `\0${MODULE_ID}`
+
+const frontendRoot = resolve(fileURLToPath(new URL('..', import.meta.url)))
 
 /** One bundled third-party package and its attribution metadata. */
 interface LicenseEntry {
@@ -38,10 +34,6 @@ interface LicenseEntry {
 	/** Verbatim LICENSE-file text for attribution, when present in the package. */
 	readonly licenseText: string | null
 }
-
-const here = dirname(fileURLToPath(import.meta.url))
-const frontendRoot = resolve(here, '..')
-const outFile = join(frontendRoot, 'src', 'generated', 'oss-licenses.json')
 
 // Cap embedded license text so a pathological LICENSE file cannot bloat the
 // bundle; the full text is always linkable via the package repository.
@@ -151,24 +143,27 @@ function buildEntry(pkgDir: string): LicenseEntry | null {
 	}
 }
 
-function main(): void {
-	const dirs = listProductionPackageDirs()
+/** Every bundled third-party package, sorted by name and version. */
+function productionPackages(): LicenseEntry[] {
 	const byName = new Map<string, LicenseEntry>()
-	for (const dir of dirs) {
+	for (const dir of listProductionPackageDirs()) {
 		const entry = buildEntry(dir)
 		if (entry) byName.set(`${entry.name}@${entry.version}`, entry)
 	}
-	const packages = [...byName.values()].sort((a, b) =>
+	return [...byName.values()].sort((a, b) =>
 		a.name === b.name
 			? a.version.localeCompare(b.version)
 			: a.name.localeCompare(b.name),
 	)
-
-	mkdirSync(dirname(outFile), { recursive: true })
-	writeFileSync(outFile, `${JSON.stringify({ packages }, null, '\t')}\n`)
-	console.log(
-		`[generate-licenses] wrote ${packages.length} packages to ${outFile}`,
-	)
 }
 
-main()
+export function ossLicenses(): Plugin {
+	return {
+		name: 'oss-licenses',
+		resolveId: (id) => (id === MODULE_ID ? RESOLVED_ID : undefined),
+		load(id) {
+			if (id !== RESOLVED_ID) return undefined
+			return `export const OSS_LICENSE_PACKAGES = ${JSON.stringify(productionPackages())}`
+		},
+	}
+}

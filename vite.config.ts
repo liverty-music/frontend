@@ -3,6 +3,7 @@ import aurelia from '@aurelia/vite-plugin'
 import posthog from '@posthog/rollup-plugin'
 import { defineConfig, loadEnv } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { ossLicenses } from './scripts/vite-plugin-oss-licenses'
 import { zoneNames } from './scripts/vite-plugin-zone-names'
 
 // Where the dev server proxies `/liverty_music` RPC calls. Defaults to the dev
@@ -184,6 +185,7 @@ export default defineConfig({
 			],
 		}),
 		zoneNames(),
+		ossLicenses(),
 		VitePWA({
 			registerType: 'prompt',
 			strategies: 'injectManifest',
