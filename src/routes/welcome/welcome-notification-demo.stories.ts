@@ -43,7 +43,11 @@ const render: Story['render'] = (args) =>
 		register: [WelcomeNotificationDemo, NotificationMockCard],
 	})
 
-/** Waiting for a tap: the lead, the mock push and the pulsing invitation. */
+/**
+ * Waiting for a tap: the lead, the mock push and the pulsing invitation. The
+ * mock push reads as a real new_concerts push: the artist as the title, the
+ * server's text as the body (components/entity/notification).
+ */
 export const Waiting = {
 	render,
 	args: { exiting: false },
@@ -51,6 +55,12 @@ export const Waiting = {
 		await expect(
 			within(canvasElement).getByTestId('welcome-demo-notification'),
 		).not.toHaveAttribute('data-exiting')
+		await expect(
+			canvasElement.querySelector('.notification-mock-title'),
+		).toHaveTextContent('Vaundy')
+		await expect(
+			canvasElement.querySelector('.notification-mock-text'),
+		).toHaveTextContent('新着ライブが1件発表されたよ!!')
 	},
 } satisfies Story
 

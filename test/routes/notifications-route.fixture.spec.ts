@@ -17,8 +17,8 @@ const NOW = new Date('2026-11-07T12:00:00Z')
 function notification(init: Partial<Notification>): Notification {
 	return {
 		id: 'n-1',
-		title: '[ヨルシカ] 抽選結果のお知らせ',
-		body: '11/20のぴあアリーナMM公演のチケット抽選が落選となりました。\n前世 2026',
+		title: 'ヨルシカ',
+		body: '抽選は落選となりました。【11/20】ぴあアリーナMM\n前世 2026',
 		link: '/tickets',
 		createTime: new Date(NOW.getTime() - 2 * 60 * 60 * 1000),
 		...init,
@@ -87,9 +87,9 @@ describe('NotificationsRoute', () => {
 		vi.useFakeTimers({ now: NOW, toFake: ['Date'] })
 		const { items } = await render({
 			notifications: [
-				notification({ id: 'newest', title: '[A] newest' }),
-				notification({ id: 'read', title: '[A] read', readTime: NOW }),
-				notification({ id: 'oldest', title: '[A] oldest' }),
+				notification({ id: 'newest', title: 'A newest' }),
+				notification({ id: 'read', title: 'A read', readTime: NOW }),
+				notification({ id: 'oldest', title: 'A oldest' }),
 			],
 		})
 
@@ -98,7 +98,7 @@ describe('NotificationsRoute', () => {
 			shown.map(
 				(i) => i.querySelector('.notifications-item-title')?.textContent,
 			),
-		).toEqual(['[A] newest', '[A] read', '[A] oldest'])
+		).toEqual(['A newest', 'A read', 'A oldest'])
 		expect(shown.map((i) => i.getAttribute('data-read'))).toEqual([
 			'false',
 			'true',

@@ -30,8 +30,7 @@ const USER = {
 }
 
 const ID = (n: number) => `019a0000-0000-7000-8000-00000000000${n}`
-const BODY =
-	'11/20のぴあアリーナMM公演のチケット抽選が落選となりました。\n前世 2026'
+const BODY = '抽選は落選となりました。【11/20】ぴあアリーナMM\n前世 2026'
 
 interface Stored {
 	id: string
@@ -84,7 +83,7 @@ async function openAs(
 
 const lotteryLoss = (n: number, read = false): Stored => ({
 	id: ID(n),
-	title: `[ヨルシカ] 抽選結果のお知らせ ${n}`,
+	title: `ヨルシカ ${n}`,
 	url: '/tickets',
 	read,
 })
@@ -103,9 +102,8 @@ test.describe('the notification center', () => {
 
 		await expect(page).toHaveURL(/\/notifications$/)
 		await expect(items(page)).toHaveCount(1)
-		await expect(items(page).first()).toContainText(
-			'[ヨルシカ] 抽選結果のお知らせ',
-		)
+		await expect(items(page).first()).toContainText('ヨルシカ')
+		await expect(items(page).first()).toContainText('抽選は落選となりました。')
 		await expect(items(page).first()).toContainText('2時間前')
 	})
 

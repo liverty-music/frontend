@@ -39,7 +39,7 @@
 		},
 		"notification": {
 			"mockTitle": "Vaundy",
-			"mockText": "新しいライブが1件見つかりました"
+			"mockText": "新着ライブが1件発表されたよ!!"
 		},
 		"error": {
 			"navigation": "画面遷移に失敗しました。もう一度お試しください。",
