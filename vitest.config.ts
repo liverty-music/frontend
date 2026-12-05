@@ -17,6 +17,7 @@ import {
 	swipeSideways,
 	swipeVertically,
 } from './.storybook/pointer-commands'
+import { ossLicenses } from './scripts/vite-plugin-oss-licenses'
 import { zoneNames } from './scripts/vite-plugin-zone-names'
 import viteConfig from './vite.config'
 
@@ -128,10 +129,10 @@ const scriptsProject = defineProject({
 // The `storybook` project runs CSF stories as component tests in real Chromium
 // via `@storybook/addon-vitest`. It deliberately does NOT `extends` the app
 // `vite.config.ts` (D6 / Risk R2): that config's VitePWA / multi-entry `input` are app-build concerns. Instead
-// we add ONLY the `virtual:zone-names` module the app code imports and the
-// Aurelia plugin so component `.ts`/`.html` pairs get their convention
-// transform (without it, stories fail with AUR0760 "No element definition
-// found") — `storybookTest` does not add an Aurelia transform of its own, so
+// we add ONLY the `virtual:zone-names` and `virtual:oss-licenses` modules the
+// app code imports and the Aurelia plugin so component `.ts`/`.html` pairs get
+// their convention transform (without it, stories fail with AUR0760 "No
+// element definition found") — `storybookTest` does not add an Aurelia transform of its own, so
 // there is no double-compile. The `include` mirrors the app plugin so
 // components under every entry's source root resolve.
 //
@@ -164,6 +165,7 @@ const storybookProjectFor = ({
 }) => ({
 	plugins: [
 		zoneNames(),
+		ossLicenses(),
 		aurelia({
 			useDev: true,
 			include: [
