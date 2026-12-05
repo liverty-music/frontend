@@ -71,8 +71,8 @@ export default defineConfig({
 	},
 	plugins: [
 		aurelia({
-			// Same as the main build, so the reception screen behaves as before.
-			useDev: true,
+			// Same rule as the main build (see vite.config.ts).
+			useDev: process.env.NODE_ENV !== 'production',
 			include: ['reception/**/*.{ts,js,html}', 'shared/**/*.{ts,js,html}'],
 		}),
 		receptionIcons(),

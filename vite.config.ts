@@ -160,7 +160,12 @@ export default defineConfig({
 	},
 	plugins: [
 		aurelia({
-			useDev: true,
+			// The development build of Aurelia (its checks and readable messages)
+			// everywhere except a production `vite build`, which sets NODE_ENV.
+			// Not the plugin's default: it reads `mode` from the user config,
+			// which is unset unless `--mode` is passed, so it always chose the
+			// development build and shipped it to production.
+			useDev: process.env.NODE_ENV !== 'production',
 			// The plugin defaults to `src/**/*.{ts,js,html}`. Extend it so the
 			// admin and organizer entries' components (under `admin/` /
 			// `organizer/`) and any shared components (under `shared/`) also get
