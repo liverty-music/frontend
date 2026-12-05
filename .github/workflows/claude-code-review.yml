@@ -5,6 +5,7 @@ on:
     types: [opened, synchronize, ready_for_review, reopened]
     # Skip review on generated / machine-managed files to cut review noise.
     paths-ignore:
+      - '**/oss-licenses.json'
       - 'dist/**'
 
 # Permissions are inherited by the reusable workflow's job and intersected
