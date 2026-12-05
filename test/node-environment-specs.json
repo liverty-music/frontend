@@ -65,6 +65,7 @@
 	"stylelint-plugin-cube-css/test/rules/require-token-variables.test.js",
 	"stylelint-plugin-cube-css/test/rules/utility-single-property.test.js",
 	"stylelint-plugin-cube-css/test/utils/get-layer-context.test.js",
+	"test/manifest.spec.ts",
 	"test/adapter/rpc/client/wallet-public-key-client.spec.ts",
 	"test/adapter/rpc/mapper/deletion-blocker-mapper.spec.ts",
 	"test/adapter/rpc/mapper/ticket-sale-mapper.spec.ts",
