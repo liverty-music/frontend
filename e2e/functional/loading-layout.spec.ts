@@ -79,7 +79,7 @@ test(`@spec ${UI} "List loads" notifications`, async ({ page }) => {
 	const release = gate()
 	const stored = [1, 2, 3].map((n) => ({
 		id: `019a0000-0000-7000-8000-00000000000${n}`,
-		title: `[ヨルシカ] 抽選結果のお知らせ ${n}`,
+		title: `ヨルシカ ${n}`,
 	}))
 	await mockFanRpc(page, {
 		'UserService/Get': USER,
@@ -93,7 +93,7 @@ test(`@spec ${UI} "List loads" notifications`, async ({ page }) => {
 						type: 'NOTIFICATION_TYPE_LOTTERY_LOSS',
 						message: {
 							title: n.title,
-							body: '11/20のぴあアリーナMM公演のチケット抽選が落選となりました。\n前世 2026',
+							body: '抽選は落選となりました。【11/20】ぴあアリーナMM\n前世 2026',
 							tag: n.id,
 							data: { url: '/tickets' },
 						},
