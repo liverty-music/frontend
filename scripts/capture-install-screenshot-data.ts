@@ -1,6 +1,7 @@
 /**
- * Capture the data of the install dialog's screenshots from production: the
- * welcome preview's artists and their shows, as prod lists them now.
+ * Capture the data of the install dialog's screenshots from production, as
+ * prod lists it now: the welcome preview's artists and their shows, and the
+ * artists Discovery shows a first visit.
  *
  * Read-only and without sign-in. It must not call `ArtistService.Search`,
  * which registers every unregistered catalog match in production.
@@ -16,9 +17,21 @@ import {
 	type InstallScreenshotData,
 	type WireArtist,
 } from '../e2e/support/install-screenshot-data'
+import {
+	dedupById,
+	displayCapacityFor,
+} from '../src/services/bubble-invariants'
 
 const APP_ORIGIN = 'https://liverty-music.app'
 const API_ORIGIN = 'https://api.liverty-music.app'
+/** The width of the screenshots, in CSS px. */
+const SCREEN_WIDTH = 412
+/**
+ * Liverty Music Band, the Artist of the production E2E checks
+ * (`docs/prod-e2e-fixtures.md`): ListTop returns it, and it is no act to show
+ * a fan who is deciding to install.
+ */
+const TEST_ARTIST_ID = '01a16d79-1fe5-7825-9fb0-dd6818f202f0'
 /** The home the welcome preview lists its concerts for. */
 const PREVIEW_HOME = { countryCode: 'JP', level1: 'JP-13' }
 
@@ -66,6 +79,19 @@ const top = await call<{ artists?: WireArtist[] }>(
 )
 if (!top.artists?.length) throw new Error('ListTop returned no artist')
 const listed = new Map(top.artists.map((a) => [a.id.value, a]))
+// The field drops repeats of an id, name or mbid, so they are dropped here too:
+// the screenshot waits for every recorded artist to be drawn.
+const discoveryArtists = dedupById(
+	top.artists
+		.filter((a) => a.id.value !== TEST_ARTIST_ID)
+		.map((a) => ({
+			id: a.id.value,
+			name: a.name.value,
+			mbid: (a.mbid as { value?: string } | undefined)?.value ?? '',
+		})),
+)
+	.slice(0, displayCapacityFor(SCREEN_WIDTH))
+	.map(({ id }) => listed.get(id) as WireArtist)
 
 const data: InstallScreenshotData = {
 	capturedAt: new Date().toISOString(),
@@ -76,6 +102,7 @@ const data: InstallScreenshotData = {
 		({ id, name }) =>
 			listed.get(id) ?? { id: { value: id }, name: { value: name } },
 	),
+	discoveryArtists,
 	shows: {
 		groups: shows.groups,
 		series: shows.series,
@@ -92,5 +119,5 @@ const count = shows.groups.reduce(
 	0,
 )
 console.log(
-	`captured ${previewArtists.length} artists (${previewArtists.filter(({ id }) => listed.has(id)).length} from ListTop) and ${count} shows to ${FIXTURE_PATH}`,
+	`captured ${previewArtists.length} artists (${previewArtists.filter(({ id }) => listed.has(id)).length} from ListTop), ${discoveryArtists.length} artists of Discovery's field and ${count} shows to ${FIXTURE_PATH}`,
 )

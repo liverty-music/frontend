@@ -53,6 +53,8 @@ export interface InstallScreenshotData {
 	previewArtists: { id: string; name: string }[]
 	/** One record per preview artist, in the same order. */
 	artists: WireArtist[]
+	/** The artists Discovery's field shows a first visit, in ListTop's order. */
+	discoveryArtists: WireArtist[]
 	/** The `ConcertService.ListByArtists` response for all of them. */
 	shows: {
 		groups: WireGroup[]
