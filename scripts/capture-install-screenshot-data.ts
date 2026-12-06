@@ -17,7 +17,10 @@ import {
 	type InstallScreenshotData,
 	type WireArtist,
 } from '../e2e/support/install-screenshot-data'
-import { displayCapacityFor } from '../src/services/bubble-invariants'
+import {
+	dedupById,
+	displayCapacityFor,
+} from '../src/services/bubble-invariants'
 
 const APP_ORIGIN = 'https://liverty-music.app'
 const API_ORIGIN = 'https://api.liverty-music.app'
@@ -76,9 +79,19 @@ const top = await call<{ artists?: WireArtist[] }>(
 )
 if (!top.artists?.length) throw new Error('ListTop returned no artist')
 const listed = new Map(top.artists.map((a) => [a.id.value, a]))
-const discoveryArtists = top.artists
-	.filter((a) => a.id.value !== TEST_ARTIST_ID)
+// The field drops repeats of an id, name or mbid, so they are dropped here too:
+// the screenshot waits for every recorded artist to be drawn.
+const discoveryArtists = dedupById(
+	top.artists
+		.filter((a) => a.id.value !== TEST_ARTIST_ID)
+		.map((a) => ({
+			id: a.id.value,
+			name: a.name.value,
+			mbid: (a.mbid as { value?: string } | undefined)?.value ?? '',
+		})),
+)
 	.slice(0, displayCapacityFor(SCREEN_WIDTH))
+	.map(({ id }) => listed.get(id) as WireArtist)
 
 const data: InstallScreenshotData = {
 	capturedAt: new Date().toISOString(),
