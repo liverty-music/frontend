@@ -346,7 +346,10 @@ describe('virtual-ticket', () => {
 		expect(host.pressed).toBe(0)
 		stamp?.dispatchEvent(animationEnd(STAMP_ANIMATION))
 		expect(host.pressed).toBe(1)
-	})
+		// The test's own limit is longer than the wait above, which a loaded
+		// machine can stretch past Vitest's 5 s (it did in the pre-push gate on
+		// 2026-12-06).
+	}, 15_000)
 
 	it('shows the stamp at rest when it has been played before', async () => {
 		// @spec components/infrastructure/fan/web/route/tickets "Opened again"

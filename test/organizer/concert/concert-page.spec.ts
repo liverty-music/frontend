@@ -242,6 +242,17 @@ async function press(root: ParentNode, name: string): Promise<void> {
 	await tasksSettled()
 }
 
+/**
+ * Waits for the dates to read `expected`. The publish and the cancel answer in
+ * their own time, which `tasksSettled` does not wait for: with a mock that
+ * answers a few milliseconds late, the dates were still drafts.
+ */
+async function expectBadges(m: Mounted, expected: string[]): Promise<void> {
+	await vi.waitFor(() => expect(m.badges()).toEqual(expected), {
+		timeout: 4_000,
+	})
+}
+
 /** The only dialog open now, as its `confirm-dialog` element (its body is slotted into it). */
 function theDialog(host: ParentNode): HTMLElement {
 	const open = openDialogs(host)
@@ -385,7 +396,7 @@ describe('concert page', () => {
 				'e-1117',
 				'e-1124',
 			])
-			expect(m.badges()).toEqual(['公開中', '公開中', '公開中', '公開中'])
+			await expectBadges(m, ['公開中', '公開中', '公開中', '公開中'])
 			expect(snacks(m)).toContain('4件の公演日を公開しました')
 			await m.fixture.tearDown()
 		})
@@ -407,7 +418,7 @@ describe('concert page', () => {
 			await confirm(m.host)
 
 			expect(m.publish).toHaveBeenCalledWith('s-tour', ['e-1124'])
-			expect(m.badges()).toEqual(['公開中', '公開中', '公開中', '公開中'])
+			await expectBadges(m, ['公開中', '公開中', '公開中', '公開中'])
 			await m.fixture.tearDown()
 		})
 
@@ -432,7 +443,7 @@ describe('concert page', () => {
 				'e-1110',
 				'e-1117',
 			])
-			expect(m.badges()).toEqual(['公開中', '公開中', '公開中', '下書き'])
+			await expectBadges(m, ['公開中', '公開中', '公開中', '下書き'])
 			await m.fixture.tearDown()
 		})
 
@@ -455,7 +466,7 @@ describe('concert page', () => {
 			expect(m.cancel).toHaveBeenCalledTimes(1)
 			// The whole concert: no event ids.
 			expect(m.cancel.mock.calls[0]).toEqual(['s-tour'])
-			expect(m.badges()).toEqual(['中止', '中止', '中止', '中止'])
+			await expectBadges(m, ['中止', '中止', '中止', '中止'])
 			// Nothing left to cancel: the item stays in the menu, disabled.
 			expect(
 				controlNamed(menu, '公演を中止')?.getAttribute('aria-disabled'),
