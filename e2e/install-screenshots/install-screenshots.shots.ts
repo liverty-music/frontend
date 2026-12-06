@@ -26,6 +26,7 @@ const data = JSON.parse(
 ) as InstallScreenshotData
 const capturedAt = new Date(data.capturedAt)
 const previewNames = new Set(data.previewArtists.map((a) => a.name))
+const fieldNames = data.discoveryArtists.map((a) => a.name.value)
 
 /** The guide moments a returning fan has already seen. */
 const GUIDE_MOMENTS = [
@@ -133,16 +134,17 @@ async function openAsReturningFan(
 }
 
 /**
- * Check that the screen names only preview artists and covers nothing with a
+ * Check that the screen names only `allowed` artists and covers nothing with a
  * banner or dialog, wait for it to come to rest, and write its screenshot.
  */
 async function shoot(
 	page: Page,
 	file: string,
 	artistNames: string[],
+	allowed: ReadonlySet<string> = previewNames,
 ): Promise<void> {
 	expect(artistNames.length).toBeGreaterThan(0)
-	expect(artistNames.filter((name) => !previewNames.has(name))).toEqual([])
+	expect(artistNames.filter((name) => !allowed.has(name))).toEqual([])
 	await expect(
 		page.locator('pwa-install-banner aside.bottom-banner:visible'),
 	).toHaveCount(0)
@@ -176,7 +178,7 @@ async function shoot(
 
 test('Discovery', async ({ page }) => {
 	await openAsReturningFan(page, '/discovery', {
-		'ArtistService/ListTop': { artists: data.artists },
+		'ArtistService/ListTop': { artists: data.discoveryArtists },
 	})
 	// The bubbles are drawn on a canvas, so their names are read from the bubbles
 	// the canvas component draws: those that have finished appearing.
@@ -201,8 +203,12 @@ test('Discovery', async ({ page }) => {
 				.filter((b) => !b.isSpawning && !b.isFadingOut && b.artist.name)
 				.map((b) => b.artist.name)
 		})
-	await expect.poll(async () => (await drawn()).length).toBe(previewNames.size)
-	await shoot(page, '1-discovery.png', await drawn())
+	// The whole field is on screen, as a first visit shows it.
+	await expect
+		.poll(async () => (await drawn()).sort())
+		.toEqual([...fieldNames].sort())
+	expect(fieldNames).not.toContain('Liverty Music Band')
+	await shoot(page, '1-discovery.png', await drawn(), new Set(fieldNames))
 })
 
 test('Timetable', async ({ page }) => {
