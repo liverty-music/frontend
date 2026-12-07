@@ -1,3 +1,4 @@
+import { IRouterEvents } from '@aurelia/router'
 import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import { IEventAggregator, Registration } from 'aurelia'
@@ -44,7 +45,19 @@ async function render(
 	const store = fakePlanStore(plan(tier ?? 'liveHouse'))
 	if (!tier) store.plan = undefined
 	const stripe = fakeStripe()
-	const router = { load: vi.fn(async () => true) }
+	const navigationStart: Array<() => void> = []
+	const routerEvents = {
+		subscribe: (event: string, handler: () => void) => {
+			if (event === 'au:router:navigation-start') navigationStart.push(handler)
+			return { dispose: () => {} }
+		},
+	}
+	const router = {
+		load: vi.fn(async () => {
+			for (const handler of navigationStart) handler()
+			return true
+		}),
+	}
 	const auth = { isAuthenticated: tier !== null, signUp: vi.fn(async () => {}) }
 	const followStore = {
 		followedCount: followCount,
@@ -74,6 +87,7 @@ async function render(
 			...planListDeps(store, stripe, router),
 			Registration.instance(IAuthService, auth),
 			Registration.instance(IFollowStore, followStore),
+			Registration.instance(IRouterEvents, routerEvents),
 			PlanList,
 			FollowLimitSheet,
 		)
@@ -324,6 +338,16 @@ describe('FollowLimitSheet', () => {
 
 		expect(r.followStore.follow).toHaveBeenCalledTimes(2)
 		expect(r.followedAfter.map((a) => a.id)).toEqual(['tapped'])
+		await r.fixture.stop(true)
+	})
+
+	it('closes when a link in it opens another screen', async () => {
+		const r = await render('liveHouse')
+
+		await r.tap(r.q('plan-link-commercial-transactions'))
+
+		expect(r.router.load).toHaveBeenCalledWith('/legal/commercial-transactions')
+		expect(r.q('follow-limit-sheet')).toBeNull()
 		await r.fixture.stop(true)
 	})
 

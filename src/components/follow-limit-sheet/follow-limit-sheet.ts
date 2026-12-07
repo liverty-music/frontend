@@ -1,5 +1,5 @@
 import { I18N } from '@aurelia/i18n'
-import { IRouter } from '@aurelia/router'
+import { IRouter, IRouterEvents } from '@aurelia/router'
 import { type IDisposable, IEventAggregator, ILogger, resolve } from 'aurelia'
 import { Snack } from '../../../shared/ui/snack-bar/snack'
 import type { Artist } from '../../entities/artist'
@@ -49,8 +49,9 @@ export class FollowLimitSheet {
 	private readonly ea = resolve(IEventAggregator)
 	private readonly i18n = resolve(I18N)
 	private readonly router = resolve(IRouter)
+	private readonly routerEvents = resolve(IRouterEvents)
 	private readonly logger = resolve(ILogger).scopeTo('FollowLimitSheet')
-	private subscription: IDisposable | null = null
+	private subscriptions: IDisposable[] = []
 
 	public get isGuest(): boolean {
 		return !this.auth.isAuthenticated
@@ -76,14 +77,22 @@ export class FollowLimitSheet {
 	}
 
 	public attached(): void {
-		this.subscription = this.ea.subscribe(FollowLimitReached, (message) => {
-			void this.show(message.artist)
-		})
+		this.subscriptions = [
+			this.ea.subscribe(FollowLimitReached, (message) => {
+				void this.show(message.artist)
+			}),
+			// The shell hosts the sheet above every screen: a link in it (the
+			// Terms, the 特商法 表記) leaves the screen it opened on, and the
+			// sheet must not stay over the next one.
+			this.routerEvents.subscribe('au:router:navigation-start', () => {
+				if (this.open) this.close()
+			}),
+		]
 	}
 
 	public detaching(): void {
-		this.subscription?.dispose()
-		this.subscription = null
+		for (const s of this.subscriptions) s.dispose()
+		this.subscriptions = []
 	}
 
 	public async show(artist: Artist): Promise<void> {
