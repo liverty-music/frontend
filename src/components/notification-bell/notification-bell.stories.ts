@@ -52,7 +52,7 @@ export const TwelveUnread = {
 	},
 } satisfies Story
 
-/** From a thousand on the badge reads 999+, at most four characters; the name keeps the count. */
+/** From a thousand on the badge reads 999+, at most four characters; the name says the same. */
 export const ManyUnread = {
 	args: { unreadCount: 12345 },
 	play: async ({ canvasElement }) => {
@@ -62,7 +62,7 @@ export const ManyUnread = {
 		).toHaveTextContent('999+')
 		await expect(canvas.getByTestId('notification-bell')).toHaveAttribute(
 			'aria-label',
-			expect.stringContaining('12345'),
+			expect.stringContaining('999+'),
 		)
 	},
 } satisfies Story

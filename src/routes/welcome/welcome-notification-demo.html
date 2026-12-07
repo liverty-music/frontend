@@ -10,8 +10,10 @@
     type="button"
     class="[ welcome-notification-trigger ] [ state-layer ]"
     click.trigger="tap()"
-    aria-label.bind="'welcome.demo.notificationTap' | t"
   >
+    <!-- The card is a picture of a notification, so its words are not the
+         button's label: the name is the hint shown below it. -->
+    <span t="welcome.demo.notificationTap" class="visually-hidden"></span>
     <notification-mock-card></notification-mock-card>
   </button>
   <p t="welcome.demo.notificationTap" class="[ welcome-demo-hint ] [ md-typescale-body-large ]"></p>

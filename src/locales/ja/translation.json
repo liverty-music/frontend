@@ -282,7 +282,7 @@
 		"clearSearch": "検索をクリア",
 		"searching": "検索中...",
 		"noResults": "アーティストが見つかりません — 英語名やローマ字でも試せます",
-		"alreadyFollowing": "フォロー済み",
+		"alreadyFollowing": "{{name}}はフォロー済み",
 		"followArtist": "{{name}}をフォロー",
 		"srSearchResults": "{{count}}件の検索結果",
 		"srArtistsAvailable": "{{count}}件のアーティストが利用可能",
@@ -443,7 +443,7 @@
 		"justNow": "たった今",
 		"minutesAgo": "{{count}}分前",
 		"hoursAgo": "{{count}}時間前",
-		"bell": "通知(未読{{count}}件)"
+		"bell": "通知、未読{{count}}件"
 	},
 	"nav": {
 		"timetable": "Timetable",

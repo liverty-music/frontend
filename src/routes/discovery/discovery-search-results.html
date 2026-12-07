@@ -16,9 +16,9 @@
       aria-disabled.bind="followedIds.has(artist.id)"
       aria-label.bind="followedIds.has(artist.id) ? ($this.i18n?.tr('discovery.alreadyFollowing', { name: artist.name }) ?? '') : ($this.i18n?.tr('discovery.followArtist', { name: artist.name }) ?? '')"
     >
-      <div class="[ result-avatar ] [ md-typescale-title-medium ]">
-        ${artist.name.charAt(0)}
-      </div>
+      <!-- The initial is a picture, not part of the row's label (WCAG 2.5.3):
+           the utility draws it with an empty text alternative. -->
+      <div class="[ result-avatar ] [ decorative-text md-typescale-title-medium ]" data-text.bind="artist.name.charAt(0)"></div>
       <span class="[ result-name ] [ md-typescale-body-large ]">${artist.name}</span>
       <svg-icon if.bind="followedIds.has(artist.id)" name="check" size="lg" class="followed-check"></svg-icon>
     </li>

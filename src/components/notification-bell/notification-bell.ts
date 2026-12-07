@@ -12,7 +12,7 @@ export class NotificationBell {
 	/**
 	 * The badge's text: the count, or "999+" from a thousand on, so the badge
 	 * holds at most four characters (Material 3 badges). The bell's accessible
-	 * name keeps the whole count.
+	 * name says the same text, so it contains what is on screen (WCAG 2.5.3).
 	 */
 	public get badgeText(): string {
 		return this.unreadCount > 999 ? '999+' : String(this.unreadCount)

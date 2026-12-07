@@ -1,5 +1,12 @@
 /* Single-purpose classes both apps share. */
 @layer utility {
+	/* Text that is a picture, such as an avatar's initial: drawn from
+	   `data-text` with an empty text alternative, so it is neither read out nor
+	   counted as the control's visible label (WCAG 2.5.3). */
+	.decorative-text::before {
+		content: attr(data-text) / "";
+	}
+
 	/* Read by screen readers, not drawn. */
 	/* stylelint-disable-next-line cube/utility-single-property -- the screen-reader-only pattern takes several properties */
 	.visually-hidden {
