@@ -2,7 +2,10 @@ import { IRouter } from '@aurelia/router'
 import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import { describe, expect, it, vi } from 'vitest'
-import { TierChangeRefusedError } from '../../../src/adapter/rpc/client/follow-plan-client'
+import {
+	AlreadyPayingError,
+	TierChangeRefusedError,
+} from '../../../src/adapter/rpc/client/follow-plan-client'
 import {
 	type KeepPickerRequestedDetail,
 	PlanList,
@@ -261,6 +264,43 @@ describe('PlanList', () => {
 		expect(r.byTestId('plan-pay-sheet')).toBeNull()
 		expect(r.snacks.map((s) => s.message)).toEqual([
 			'お支払いが完了しました。プランの切り替えまで、少しお待ちください。',
+		])
+		expect(r.planChanged).toEqual([])
+		await r.fixture.stop(true)
+	})
+
+	it(`@spec ${SPEC} "Already paid before the notice arrived"`, async () => {
+		const r = await render(plan('liveHouse'), 'limit')
+		r.store.subscribe.mockRejectedValueOnce(
+			new AlreadyPayingError(new Error('FailedPrecondition')),
+		)
+
+		await r.tap(r.action('hall'))
+
+		expect(r.stripe.createElements).not.toHaveBeenCalled()
+		expect(r.store.awaitPaidTier).toHaveBeenCalledWith('hall')
+		expect(r.byTestId('plan-pay-sheet')).toBeNull()
+		expect(r.byTestId('plan-pay-error')).toBeNull()
+		expect(r.snacks.map((s) => s.message)).toEqual(['HALL になりました'])
+		expect(r.planChanged).toEqual(['hall'])
+		await r.fixture.stop(true)
+	})
+
+	it('says the plan will be ready shortly when an earlier payment has not shown yet', async () => {
+		const r = await render(plan('liveHouse'), 'plan')
+		r.store.subscribe.mockRejectedValueOnce(
+			new AlreadyPayingError(new Error('FailedPrecondition')),
+		)
+		r.store.paidTierShows = false
+
+		await r.tap(r.action('hall'))
+
+		expect(r.byTestId('plan-pay-sheet')).toBeNull()
+		expect(r.snacks.map((s) => [s.message, s.severity])).toEqual([
+			[
+				'お支払いが完了しました。プランの切り替えまで、少しお待ちください。',
+				'info',
+			],
 		])
 		expect(r.planChanged).toEqual([])
 		await r.fixture.stop(true)

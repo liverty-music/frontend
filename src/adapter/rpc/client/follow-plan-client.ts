@@ -20,6 +20,20 @@ export const IFollowPlanRpcClient = DI.createInterface<IFollowPlanRpcClient>(
 export interface IFollowPlanRpcClient extends FollowPlanRpcClient {}
 
 /**
+ * Subscribe refused because the fan already pays (`FailedPrecondition`): the
+ * plan is already HALL or ARENA, or the payment went through and the payment
+ * provider's notice has not reached the server yet, so the plan still reads
+ * LIVE HOUSE. Either way no new payment is asked for; the paid tier shows on
+ * the plan.
+ */
+export class AlreadyPayingError extends Error {
+	public constructor(cause: unknown) {
+		super('the fan already pays for a plan', { cause })
+		this.name = 'AlreadyPayingError'
+	}
+}
+
+/**
  * The payment provider refused to charge the saved card for a bigger tier:
  * it was declined or needs the fan to confirm it (`SetTier` FailedPrecondition).
  * The fan fixes the card on the billing page.
@@ -56,10 +70,20 @@ export class FollowPlanRpcClient {
 
 	/**
 	 * Start paying for HALL or ARENA; returns the payment confirmation secret
-	 * the Payment Element confirms.
+	 * the Payment Element confirms. A fan who already pays (the notice of a
+	 * payment may still be on its way) is an {@link AlreadyPayingError}.
 	 */
 	public async subscribe(tier: FollowPlanTier): Promise<string> {
-		const response = await this.client.subscribe({ tier: tierTo(tier) })
+		let response: Awaited<ReturnType<typeof this.client.subscribe>>
+		try {
+			response = await this.client.subscribe({ tier: tierTo(tier) })
+		} catch (err) {
+			if (err instanceof ConnectError && err.code === Code.FailedPrecondition) {
+				this.logger.info('Subscribe refused: already paying', { tier })
+				throw new AlreadyPayingError(err)
+			}
+			throw err
+		}
 		const secret = response.paymentConfirmationSecret?.value
 		if (!secret) throw new Error('Subscribe returned no payment secret')
 		return secret

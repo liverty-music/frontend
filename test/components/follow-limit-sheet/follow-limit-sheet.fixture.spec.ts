@@ -3,6 +3,7 @@ import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import { IEventAggregator, Registration } from 'aurelia'
 import { describe, expect, it, vi } from 'vitest'
+import { AlreadyPayingError } from '../../../src/adapter/rpc/client/follow-plan-client'
 import { FollowLimitSheet } from '../../../src/components/follow-limit-sheet/follow-limit-sheet'
 import { PlanList } from '../../../src/components/plan-list/plan-list'
 import type { Artist } from '../../../src/entities/artist'
@@ -375,6 +376,21 @@ describe('FollowLimitSheet', () => {
 		confirm({})
 		await r.tap(null)
 		expect(r.followedAfter).toEqual([ARTIST])
+		await r.fixture.stop(true)
+	})
+
+	it('follows the artist when the server says the fan already paid', async () => {
+		const r = await render('liveHouse')
+		r.store.subscribe.mockRejectedValueOnce(
+			new AlreadyPayingError(new Error('FailedPrecondition')),
+		)
+
+		await r.tap(r.q('plan-action-hall'))
+
+		expect(r.store.plan?.tier).toBe('hall')
+		expect(r.followStore.follow).toHaveBeenCalledWith(ARTIST)
+		expect(r.followedAfter).toEqual([ARTIST])
+		expect(r.q('follow-limit-sheet')).toBeNull()
 		await r.fixture.stop(true)
 	})
 

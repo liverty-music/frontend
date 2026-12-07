@@ -15,7 +15,10 @@ import {
 } from 'aurelia'
 import { Snack } from '../../../shared/ui/snack-bar/snack'
 import { IDocumentLocation } from '../../adapter/browser/document-location'
-import { TierChangeRefusedError } from '../../adapter/rpc/client/follow-plan-client'
+import {
+	AlreadyPayingError,
+	TierChangeRefusedError,
+} from '../../adapter/rpc/client/follow-plan-client'
 import {
 	FOLLOW_PLAN_TIERS,
 	type FollowPlan,
@@ -221,14 +224,7 @@ export class PlanList {
 				this.errorKey = result.errorKey
 				return
 			}
-			const ready = await this.store.awaitPaidTier(tier)
-			this.sheet = null
-			this.destroyPaymentElement()
-			if (ready) {
-				this.announceChanged(tier)
-			} else {
-				this.ea.publish(new Snack(this.i18n.tr('planList.pay.pending'), 'info'))
-			}
+			await this.awaitPaidTier(tier)
 		} finally {
 			this.busy = false
 		}
@@ -273,6 +269,12 @@ export class PlanList {
 			this.paymentElement.mount(this.paymentElementHost)
 			this.paymentReady = true
 		} catch (err) {
+			// The fan already paid and the server has not heard yet: wait for
+			// the paid tier as after a payment, without asking for another.
+			if (err instanceof AlreadyPayingError) {
+				await this.awaitPaidTier(tier)
+				return
+			}
 			this.logger.warn('Starting the plan payment failed', { tier, error: err })
 			this.errorKey = 'payment.error.failed'
 		} finally {
@@ -303,6 +305,21 @@ export class PlanList {
 			this.ea.publish(new Snack(this.i18n.tr('planList.changeFailed'), 'error'))
 		} finally {
 			this.busy = false
+		}
+	}
+
+	/**
+	 * The payment went through: wait up to 10 seconds for the paid tier, close
+	 * the sheet, and say so, or say the plan will be ready shortly.
+	 */
+	private async awaitPaidTier(tier: FollowPlanTier): Promise<void> {
+		const ready = await this.store.awaitPaidTier(tier)
+		this.sheet = null
+		this.destroyPaymentElement()
+		if (ready) {
+			this.announceChanged(tier)
+		} else {
+			this.ea.publish(new Snack(this.i18n.tr('planList.pay.pending'), 'info'))
 		}
 	}
 
