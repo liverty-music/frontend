@@ -71,7 +71,7 @@ export class ConsoleContext {
 		this.ownOrganizerId = organizer?.id?.value ?? ''
 		this.organizerName = organizer?.name?.value ?? ''
 		this.artistsKnown = artists !== undefined
-		this.artists = [...(artists ?? [])].sort((a, b) =>
+		this.artists = (artists ?? []).toSorted((a, b) =>
 			nameOf(a).localeCompare(nameOf(b), 'ja'),
 		)
 		this.lastArtistId = this.ownOrganizerId

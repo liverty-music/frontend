@@ -77,6 +77,9 @@ describe('loadReceptionConfig', () => {
 		const fetchImpl = vi
 			.fn()
 			.mockResolvedValue(new Response('<html>', { status: 200 }))
-		await expect(loadReceptionConfig(fetchImpl)).rejects.toThrow(/parse failed/)
+		await expect(loadReceptionConfig(fetchImpl)).rejects.toMatchObject({
+			message: expect.stringContaining('parse failed'),
+			cause: expect.any(SyntaxError),
+		})
 	})
 })

@@ -46,6 +46,7 @@ export async function loadReceptionConfig(
 	} catch (err) {
 		throw new Error(
 			`config.json parse failed: ${err instanceof Error ? err.message : String(err)}`,
+			{ cause: err },
 		)
 	}
 	return validateReceptionConfig(parsed)

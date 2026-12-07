@@ -84,7 +84,7 @@ export function firstComeSaleOf(
 		.filter((t) => t.start > now)
 		.sort((a, b) => a.start - b.start)[0]
 	if (next) return next.sale
-	return [...timed].sort((a, b) => b.end - a.end)[0]?.sale
+	return timed.toSorted((a, b) => b.end - a.end)[0]?.sale
 }
 
 /**
