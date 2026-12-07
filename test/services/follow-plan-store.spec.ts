@@ -7,6 +7,8 @@ import {
 	FollowPlanStore,
 	PENDING_PAYMENT_INTERVAL_MS,
 	PENDING_PAYMENT_WATCH_MS,
+	PLAN_POLL_INTERVAL_MS,
+	PLAN_POLL_TIMEOUT_MS,
 } from '../../src/services/follow-plan-store'
 import { createTestContainer } from '../helpers/create-container'
 import { createMockEventAggregator } from '../helpers/mock-snack'
@@ -17,7 +19,7 @@ const liveHouse: FollowPlan = {
 	keptArtistIds: [],
 }
 
-describe('FollowPlanStore.watchPendingPayment', () => {
+describe('FollowPlanStore.awaitPaidTier', () => {
 	let rpc: { get: ReturnType<typeof vi.fn> }
 	let sut: FollowPlanStore
 
@@ -37,12 +39,24 @@ describe('FollowPlanStore.watchPendingPayment', () => {
 		vi.useRealTimers()
 	})
 
-	it('holds the tier until the plan shows it, reading it again meanwhile', async () => {
-		sut.watchPendingPayment('hall')
+	it('holds the tier from the start of the wait until it shows', async () => {
+		rpc.get.mockResolvedValueOnce(liveHouse)
+		rpc.get.mockResolvedValue({ ...liveHouse, tier: 'hall' })
+
+		const shown = sut.awaitPaidTier('hall')
+		expect(sut.pendingTier).toBe('hall')
+		await vi.advanceTimersByTimeAsync(PLAN_POLL_INTERVAL_MS)
+
+		expect(await shown).toBe(true)
+		expect(sut.pendingTier).toBeNull()
+	})
+
+	it('keeps holding the tier and reading the plan after the 10 seconds', async () => {
+		const shown = sut.awaitPaidTier('hall')
+		await vi.advanceTimersByTimeAsync(PLAN_POLL_TIMEOUT_MS)
+		expect(await shown).toBe(false)
 		expect(sut.pendingTier).toBe('hall')
 
-		await vi.advanceTimersByTimeAsync(PENDING_PAYMENT_INTERVAL_MS)
-		expect(sut.pendingTier).toBe('hall')
 		rpc.get.mockResolvedValue({ ...liveHouse, tier: 'hall' })
 		await vi.advanceTimersByTimeAsync(PENDING_PAYMENT_INTERVAL_MS)
 
@@ -51,7 +65,9 @@ describe('FollowPlanStore.watchPendingPayment', () => {
 	})
 
 	it('lets go after the watch ends without the tier', async () => {
-		sut.watchPendingPayment('hall')
+		const shown = sut.awaitPaidTier('hall')
+		await vi.advanceTimersByTimeAsync(PLAN_POLL_TIMEOUT_MS)
+		await shown
 
 		await vi.advanceTimersByTimeAsync(PENDING_PAYMENT_WATCH_MS)
 

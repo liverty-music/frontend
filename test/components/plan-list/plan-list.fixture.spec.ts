@@ -201,7 +201,7 @@ describe('PlanList', () => {
 
 		await r.tap(r.byTestId('plan-pay-submit'))
 
-		expect(r.store.waitForTier).toHaveBeenCalledWith('hall')
+		expect(r.store.awaitPaidTier).toHaveBeenCalledWith('hall')
 		expect(r.byTestId('plan-pay-sheet')).toBeNull()
 		expect(r.snacks.map((s) => s.message)).toContain('HALL になりました')
 		expect(r.planChanged).toEqual(['hall'])
@@ -247,7 +247,7 @@ describe('PlanList', () => {
 			'カードを利用できませんでした。',
 		)
 		expect(r.store.plan?.tier).toBe('liveHouse')
-		expect(r.store.waitForTier).not.toHaveBeenCalled()
+		expect(r.store.awaitPaidTier).not.toHaveBeenCalled()
 		await r.fixture.stop(true)
 	})
 
@@ -277,7 +277,7 @@ describe('PlanList', () => {
 		expect(r.byTestId('plan-pay-error')?.textContent).toBe(
 			'カードを確認できませんでした。もう一度お試しください。',
 		)
-		expect(r.store.waitForTier).not.toHaveBeenCalled()
+		expect(r.store.awaitPaidTier).not.toHaveBeenCalled()
 		await r.fixture.stop(true)
 	})
 
@@ -286,7 +286,7 @@ describe('PlanList', () => {
 		await r.tap(r.action('hall'))
 		r.store.paidTierShows = false
 		await r.tap(r.byTestId('plan-pay-submit'))
-		expect(r.store.watchPendingPayment).toHaveBeenCalledWith('hall')
+		expect(r.store.pendingTier).toBe('hall')
 
 		await r.tap(r.action('hall'))
 

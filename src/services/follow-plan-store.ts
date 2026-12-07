@@ -123,14 +123,18 @@ export class FollowPlanStore {
 	}
 
 	/**
-	 * Keep reading the plan in the background after a payment went through but
-	 * its tier did not show within the 10-second poll, so the plan list does
-	 * not start a second payment for a plan already paid for. Cleared when the
-	 * tier shows or after {@link PENDING_PAYMENT_WATCH_MS}.
+	 * After a payment went through, wait for its tier: poll for up to 10
+	 * seconds, then keep reading the plan in the background for up to
+	 * {@link PENDING_PAYMENT_WATCH_MS}. While waiting, {@link pendingTier} is
+	 * set, so no plan list asks for a second payment for a plan already paid
+	 * for. Returns whether the tier showed within the 10 seconds.
 	 */
-	public watchPendingPayment(tier: FollowPlanTier): void {
-		if (this.pendingTier) return
+	public async awaitPaidTier(tier: FollowPlanTier): Promise<boolean> {
 		this.pendingTier = tier
+		if (await this.waitForTier(tier)) {
+			if (this.pendingTier === tier) this.pendingTier = null
+			return true
+		}
 		void this.waitForTier(
 			tier,
 			PENDING_PAYMENT_WATCH_MS,
@@ -138,5 +142,6 @@ export class FollowPlanStore {
 		).finally(() => {
 			if (this.pendingTier === tier) this.pendingTier = null
 		})
+		return false
 	}
 }

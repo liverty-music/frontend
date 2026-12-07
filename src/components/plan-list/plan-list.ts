@@ -221,13 +221,12 @@ export class PlanList {
 				this.errorKey = result.errorKey
 				return
 			}
-			const ready = await this.store.waitForTier(tier)
+			const ready = await this.store.awaitPaidTier(tier)
 			this.sheet = null
 			this.destroyPaymentElement()
 			if (ready) {
 				this.announceChanged(tier)
 			} else {
-				this.store.watchPendingPayment(tier)
 				this.ea.publish(new Snack(this.i18n.tr('planList.pay.pending'), 'info'))
 			}
 		} finally {
