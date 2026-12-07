@@ -29,6 +29,12 @@ export class FollowLimitSheet {
 	public open = false
 	/** The artist whose follow opened the sheet. */
 	public artist: Artist | null = null
+	/**
+	 * At ARENA no bigger plan exists: only 整理する and 閉じる are offered. Set
+	 * when the sheet opens and kept while it is open, so a change to ARENA in
+	 * the plan list does not tear the list down before it reports the change.
+	 */
+	public atBiggest = false
 
 	private readonly auth = resolve(IAuthService)
 	private readonly followPlan = resolve(IFollowPlanStore)
@@ -49,11 +55,6 @@ export class FollowLimitSheet {
 
 	public get followCount(): number {
 		return this.followStore.followedCount
-	}
-
-	/** At ARENA no bigger plan exists: only 整理する and 閉じる are offered. */
-	public get atBiggest(): boolean {
-		return this.plan?.tier === 'arena'
 	}
 
 	public get heading(): string {
@@ -80,15 +81,25 @@ export class FollowLimitSheet {
 
 	public async show(artist: Artist): Promise<void> {
 		this.artist = artist
+		this.atBiggest = this.plan?.tier === 'arena'
 		this.open = true
 		if (this.isGuest) return
+		// Read the plan again: the refusal may come from a plan kept since a
+		// payment that showed late or a change made on another device.
 		try {
-			await this.followPlan.ensureLoaded()
+			await this.followPlan.refresh()
 		} catch (err) {
 			this.logger.warn('Reading the follow plan failed', { error: err })
-			this.close()
-			this.ea.publish(new Snack(this.i18n.tr('plan.loadFailed'), 'error'))
+			if (!this.plan) {
+				this.close()
+				this.ea.publish(new Snack(this.i18n.tr('plan.loadFailed'), 'error'))
+				return
+			}
 		}
+		if (this.artist !== artist) return
+		this.atBiggest = this.plan?.tier === 'arena'
+		// The plan read now allows the follow: make it instead of offering plans.
+		if (!this.followStore.isAtLimit()) await this.onPlanChanged()
 	}
 
 	public close(): void {

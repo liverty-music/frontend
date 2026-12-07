@@ -50,6 +50,7 @@
 <bottom-sheet
   open.bind="sheet === 'pay'"
   heading.bind="'planList.pay.title' | t: { tier: targetSpec?.label }"
+  dismissable.bind="!busy"
   sheet-closed.trigger="closeSheet()"
 >
   <section class="[ plan-list-sheet ] [ stack ]" data-testid="plan-pay-sheet">
@@ -92,6 +93,7 @@
 <bottom-sheet
   open.bind="sheet === 'upgrade'"
   heading.bind="'planList.upgrade.title' | t: { tier: targetSpec?.label }"
+  dismissable.bind="!busy"
   sheet-closed.trigger="closeSheet()"
 >
   <section class="[ plan-list-sheet ] [ stack ]" data-testid="plan-upgrade-sheet">
@@ -120,6 +122,7 @@
 <bottom-sheet
   open.bind="sheet === 'downgrade'"
   heading.bind="'planList.downgrade.title' | t: { tier: targetSpec?.label }"
+  dismissable.bind="!busy"
   sheet-closed.trigger="closeSheet()"
 >
   <section class="[ plan-list-sheet ] [ stack ]" data-testid="plan-downgrade-sheet">

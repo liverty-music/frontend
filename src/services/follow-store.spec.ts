@@ -266,6 +266,17 @@ describe('FollowStore', () => {
 			expect(mockRpcClient.follow).toHaveBeenCalledWith('new')
 		})
 
+		it('follows once when a second tap comes while the plan is read', async () => {
+			mockFollowPlan.plan = undefined
+			mockFollowPlan.followLimit = undefined
+			const artist = makeArtist('new', 'New')
+
+			await Promise.all([sut.follow(artist), sut.follow(artist)])
+
+			expect(mockRpcClient.follow).toHaveBeenCalledOnce()
+			expect(sut.followedArtists.filter((a) => a.id === 'new')).toHaveLength(1)
+		})
+
 		it('rolls back and refuses when the server says the fan is at the limit', async () => {
 			mockRpcClient.follow.mockRejectedValueOnce(
 				new ConnectError('limit', Code.FailedPrecondition),

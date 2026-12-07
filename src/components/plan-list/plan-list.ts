@@ -163,7 +163,11 @@ export class PlanList {
 		this.sheet = 'downgrade'
 	}
 
-	/** The fan closed a sheet without finishing. */
+	/**
+	 * The fan closed a sheet without finishing. A busy sheet is not dismissable
+	 * (`dismissable.bind="!busy"`), so a request in flight always finishes in
+	 * its sheet.
+	 */
 	public closeSheet(): void {
 		if (this.busy) return
 		this.sheet = null

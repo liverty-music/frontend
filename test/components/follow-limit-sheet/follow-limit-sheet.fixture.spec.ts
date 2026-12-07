@@ -5,7 +5,10 @@ import { describe, expect, it, vi } from 'vitest'
 import { FollowLimitSheet } from '../../../src/components/follow-limit-sheet/follow-limit-sheet'
 import { PlanList } from '../../../src/components/plan-list/plan-list'
 import type { Artist } from '../../../src/entities/artist'
-import type { FollowPlanTier } from '../../../src/entities/follow-plan'
+import {
+	type FollowPlanTier,
+	tierSpec,
+} from '../../../src/entities/follow-plan'
 import { IAuthService } from '../../../src/services/auth-service'
 import {
 	ArtistFollowedAfterUpgrade,
@@ -15,6 +18,7 @@ import { IFollowStore } from '../../../src/services/follow-store'
 import {
 	fakePlanStore,
 	fakeStripe,
+	PERIOD_END,
 	plan,
 	planListDeps,
 	snacksOf,
@@ -27,7 +31,11 @@ const ARTIST: Artist = { id: 'tapped', name: 'The Tapped Band', mbid: '' }
  * The shell-hosted sheet from its real template, with the real plan list.
  * It opens on FollowLimitReached, as every follow control publishes it.
  */
-async function render(tier: FollowPlanTier | null, followCount = 30) {
+async function render(
+	tier: FollowPlanTier | null,
+	followCount = 30,
+	opts: { serverPlan?: ReturnType<typeof plan> } = {},
+) {
 	const store = fakePlanStore(plan(tier ?? 'liveHouse'))
 	if (!tier) store.plan = undefined
 	const stripe = fakeStripe()
@@ -36,6 +44,9 @@ async function render(tier: FollowPlanTier | null, followCount = 30) {
 	const followStore = {
 		followedCount: followCount,
 		follow: vi.fn(async (_artist: Artist) => {}),
+		isAtLimit: () =>
+			!!store.plan &&
+			followStore.followedCount >= tierSpec(store.plan.tier).followLimit,
 	}
 	const fixture = await createFixture
 		.html('<follow-limit-sheet></follow-limit-sheet>')
@@ -55,6 +66,11 @@ async function render(tier: FollowPlanTier | null, followCount = 30) {
 		for (let i = 0; i < 5; i++) await Promise.resolve()
 		await tasksSettled()
 	}
+	if (opts.serverPlan)
+		store.refresh.mockImplementationOnce(async () => {
+			store.plan = opts.serverPlan
+			return opts.serverPlan
+		})
 	ea.publish(new FollowLimitReached(ARTIST))
 	await settle()
 	const host = fixture.appHost
@@ -148,6 +164,46 @@ describe('FollowLimitSheet', () => {
 
 		expect(r.followStore.follow).not.toHaveBeenCalled()
 		expect(r.followedAfter).toEqual([])
+		await r.fixture.stop(true)
+	})
+
+	it('follows the artist after a change to ARENA in the sheet', async () => {
+		const r = await render('hall', 50)
+
+		await r.tap(r.q('plan-action-arena'))
+		await r.tap(r.q('plan-upgrade-confirm'))
+
+		expect(r.store.plan?.tier).toBe('arena')
+		expect(r.followStore.follow).toHaveBeenCalledWith(ARTIST)
+		expect(r.followedAfter).toEqual([ARTIST])
+		expect(r.q('follow-limit-sheet')).toBeNull()
+		await r.fixture.stop(true)
+	})
+
+	it('stays open when a sheet of the plan list is dismissed', async () => {
+		const r = await render('liveHouse')
+		await r.tap(r.q('plan-action-hall'))
+		const pay = r.q('plan-pay-sheet')?.closest('bottom-sheet')
+
+		pay?.dispatchEvent(new CustomEvent('sheet-closed', { bubbles: true }))
+		await r.tap(null)
+
+		expect(r.q('plan-pay-sheet')).toBeNull()
+		expect(r.q('follow-limit-sheet')).not.toBeNull()
+		await r.tap(r.q('plan-action-hall'))
+		await r.tap(r.q('plan-pay-submit'))
+		expect(r.followedAfter).toEqual([ARTIST])
+		await r.fixture.stop(true)
+	})
+
+	it('follows at once when the plan read again allows it', async () => {
+		const r = await render('liveHouse', 30, {
+			serverPlan: plan('hall', { periodEndTime: PERIOD_END }),
+		})
+
+		expect(r.followStore.follow).toHaveBeenCalledWith(ARTIST)
+		expect(r.followedAfter).toEqual([ARTIST])
+		expect(r.q('follow-limit-sheet')).toBeNull()
 		await r.fixture.stop(true)
 	})
 

@@ -1,7 +1,9 @@
 <import from="./follow-limit-sheet.css"></import>
 <import from="../plan-list/plan-list"></import>
 
-<bottom-sheet open.bind="open" heading.bind="heading" sheet-closed.trigger="close()">
+<!-- `& self`: the plan list's own sheets sit inside this one and their
+     sheet-closed bubbles; only this sheet's dismiss closes it. -->
+<bottom-sheet open.bind="open" heading.bind="heading" sheet-closed.trigger="close() & self">
   <section class="[ follow-limit-body ] [ stack ]" data-testid="follow-limit-sheet">
     <template if.bind="isGuest">
       <p class="[ follow-limit-text ] [ md-typescale-body-medium ]" t="followLimit.guestBody"></p>
@@ -18,7 +20,9 @@
           t-params.bind="{ artist: artist?.name }"
         ></p>
         <!-- Built only while the sheet is open: the shell hosts the sheet on
-             every screen, and the list sets up payment on demand. -->
+             every screen, and the list sets up payment on demand. atBiggest
+             is fixed when the sheet opens, so a change to ARENA in the list
+             does not remove it before it reports plan-changed. -->
         <plan-list
           if.bind="open && !atBiggest"
           context="limit"

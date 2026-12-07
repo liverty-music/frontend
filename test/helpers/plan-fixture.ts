@@ -22,7 +22,7 @@ export const BottomSheetStub = CustomElement.define(
 	{
 		name: 'bottom-sheet',
 		template:
-			'<div if.bind="open" class="sheet-stub" data-heading.bind="heading"><au-slot></au-slot></div>',
+			'<div if.bind="open" class="sheet-stub" data-heading.bind="heading" data-dismissable.bind="dismissable"><au-slot></au-slot></div>',
 		bindables: ['open', 'dismissable', 'ariaLabel', 'heading'],
 	},
 	class {},

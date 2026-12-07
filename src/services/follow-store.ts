@@ -174,6 +174,8 @@ export class FollowStore {
 			})
 			throw new FollowLimitReachedError()
 		}
+		// A second tap may have followed it while the plan was being read.
+		if (this.followedIds.has(artist.id)) return
 		this.errorBoundary.addBreadcrumb('action', 'follow_artist')
 		this.logger.info('Following artist', { artist: artist.name })
 

@@ -208,7 +208,7 @@ describe('PlanList', () => {
 		await r.fixture.stop(true)
 	})
 
-	it('accepts no second tap while the payment is being confirmed', async () => {
+	it('accepts no second tap and no dismiss while the payment is being confirmed', async () => {
 		const r = await render(plan('liveHouse'), 'limit')
 		await r.tap(r.action('hall'))
 		let release: () => void = () => {}
@@ -223,6 +223,9 @@ describe('PlanList', () => {
 		submit?.click()
 		await tasksSettled()
 		expect(submit?.getAttribute('aria-busy')).toBe('true')
+		// Nor can the sheet be dismissed while the payment is in flight.
+		const sheet = r.byTestId('plan-pay-sheet')?.closest('.sheet-stub')
+		expect(sheet?.getAttribute('data-dismissable')).toBe('false')
 		submit?.click()
 		release()
 		await r.tap(null)
