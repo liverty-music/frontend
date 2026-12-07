@@ -87,7 +87,7 @@ export function createMockFollowPlanStore(
 		setTier: vi.fn().mockResolvedValue(undefined),
 		setKeptArtists: vi.fn().mockResolvedValue(undefined),
 		openBillingPage: vi.fn().mockResolvedValue('https://billing.example'),
-		pendingTier: null,
-		awaitPaidTier: vi.fn().mockResolvedValue(true),
+		paymentPending: false,
+		awaitPaidTier: vi.fn().mockResolvedValue('hall'),
 	}
 }

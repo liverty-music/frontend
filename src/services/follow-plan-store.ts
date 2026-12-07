@@ -37,8 +37,9 @@ export class FollowPlanStore {
 
 	/** The signed-in fan's plan as last read; undefined until read. */
 	@observable public plan: FollowPlan | undefined
-	/** The paid tier a payment that went through is still waiting for. */
-	public pendingTier: FollowPlanTier | null = null
+	/** A payment went through and its paid tier has not shown on the plan yet. */
+	public paymentPending = false
+	private pendingToken: object | null = null
 
 	private load: Promise<FollowPlan> | null = null
 
@@ -46,7 +47,8 @@ export class FollowPlanStore {
 		this.ea.subscribe(SignedOut, () => {
 			this.plan = undefined
 			this.load = null
-			this.pendingTier = null
+			this.paymentPending = false
+			this.pendingToken = null
 		})
 	}
 
@@ -99,49 +101,62 @@ export class FollowPlanStore {
 	}
 
 	/**
-	 * Poll the plan every second until its tier is `tier`, for up to 10
-	 * seconds. Returns whether the tier showed in time.
+	 * Poll the plan every second until it shows `tier` (any paid tier when
+	 * `tier` is null), for up to 10 seconds. Returns the tier that showed, or
+	 * null when none did in time.
 	 */
 	public async waitForTier(
-		tier: FollowPlanTier,
+		tier: FollowPlanTier | null,
 		timeoutMs = PLAN_POLL_TIMEOUT_MS,
 		intervalMs = PLAN_POLL_INTERVAL_MS,
-	): Promise<boolean> {
+	): Promise<FollowPlanTier | null> {
 		const deadline = Date.now() + timeoutMs
 		for (;;) {
 			try {
 				const plan = await this.refresh()
-				if (plan.tier === tier) return true
+				if (tier ? plan.tier === tier : plan.tier !== 'liveHouse') {
+					return plan.tier
+				}
 			} catch (err) {
 				this.logger.warn('Reading the plan after a payment failed', {
 					error: err,
 				})
 			}
-			if (Date.now() + intervalMs > deadline) return false
+			if (Date.now() + intervalMs > deadline) return null
 			await new Promise((r) => setTimeout(r, intervalMs))
 		}
 	}
 
 	/**
-	 * After a payment went through, wait for its tier: poll for up to 10
-	 * seconds, then keep reading the plan in the background for up to
-	 * {@link PENDING_PAYMENT_WATCH_MS}. While waiting, {@link pendingTier} is
-	 * set, so no plan list asks for a second payment for a plan already paid
-	 * for. Returns whether the tier showed within the 10 seconds.
+	 * After a payment went through, wait for its tier (any paid tier when
+	 * `tier` is null: the server said the fan already pays, perhaps for the
+	 * other tier): poll for up to 10 seconds, then keep reading the plan in
+	 * the background for up to {@link PENDING_PAYMENT_WATCH_MS}. While waiting,
+	 * {@link paymentPending} is true, so no plan list asks for a second payment
+	 * for a plan already paid for. Returns the tier that showed within the 10
+	 * seconds, or null.
 	 */
-	public async awaitPaidTier(tier: FollowPlanTier): Promise<boolean> {
-		this.pendingTier = tier
-		if (await this.waitForTier(tier)) {
-			if (this.pendingTier === tier) this.pendingTier = null
-			return true
+	public async awaitPaidTier(
+		tier: FollowPlanTier | null,
+	): Promise<FollowPlanTier | null> {
+		const token = {}
+		this.pendingToken = token
+		this.paymentPending = true
+		const release = () => {
+			if (this.pendingToken !== token) return
+			this.pendingToken = null
+			this.paymentPending = false
+		}
+		const shown = await this.waitForTier(tier)
+		if (shown) {
+			release()
+			return shown
 		}
 		void this.waitForTier(
 			tier,
 			PENDING_PAYMENT_WATCH_MS,
 			PENDING_PAYMENT_INTERVAL_MS,
-		).finally(() => {
-			if (this.pendingTier === tier) this.pendingTier = null
-		})
-		return false
+		).finally(release)
+		return null
 	}
 }

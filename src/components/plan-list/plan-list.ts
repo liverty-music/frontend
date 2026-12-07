@@ -170,7 +170,7 @@ export class PlanList {
 		if (tierRank(tier) > tierRank(plan.tier)) {
 			// A payment went through and its plan has not shown yet: do not ask
 			// for a second one.
-			if (plan.tier === 'liveHouse' && this.store.pendingTier) {
+			if (plan.tier === 'liveHouse' && this.store.paymentPending) {
 				this.ea.publish(new Snack(this.i18n.tr('planList.pay.pending'), 'info'))
 				return
 			}
@@ -271,8 +271,9 @@ export class PlanList {
 		} catch (err) {
 			// The fan already paid and the server has not heard yet: wait for
 			// the paid tier as after a payment, without asking for another.
+			// The paid tier may be the other one: wait for whichever shows.
 			if (err instanceof AlreadyPayingError) {
-				await this.awaitPaidTier(tier)
+				await this.awaitPaidTier(null)
 				return
 			}
 			this.logger.warn('Starting the plan payment failed', { tier, error: err })
@@ -309,15 +310,16 @@ export class PlanList {
 	}
 
 	/**
-	 * The payment went through: wait up to 10 seconds for the paid tier, close
+	 * The payment went through: wait up to 10 seconds for the paid tier (any,
+	 * when null), close
 	 * the sheet, and say so, or say the plan will be ready shortly.
 	 */
-	private async awaitPaidTier(tier: FollowPlanTier): Promise<void> {
-		const ready = await this.store.awaitPaidTier(tier)
+	private async awaitPaidTier(tier: FollowPlanTier | null): Promise<void> {
+		const shown = await this.store.awaitPaidTier(tier)
 		this.sheet = null
 		this.destroyPaymentElement()
-		if (ready) {
-			this.announceChanged(tier)
+		if (shown) {
+			this.announceChanged(shown)
 		} else {
 			this.ea.publish(new Snack(this.i18n.tr('planList.pay.pending'), 'info'))
 		}

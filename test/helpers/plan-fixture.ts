@@ -59,7 +59,7 @@ export function fakePlanStore(initial: FollowPlan) {
 		plan: initial as FollowPlan | undefined,
 		followLimit: undefined as number | undefined,
 		paidTierShows: true,
-		pendingTier: null as FollowPlanTier | null,
+		paymentPending: false,
 		setTierResult: null as ((tier: FollowPlanTier) => FollowPlan) | null,
 		setTierError: null as Error | null,
 		ensureLoaded: vi.fn(async () => store.plan),
@@ -77,12 +77,15 @@ export function fakePlanStore(initial: FollowPlan) {
 			if (store.plan) store.plan = { ...store.plan, keptArtistIds: [...ids] }
 		}),
 		openBillingPage: vi.fn(async () => 'https://billing.example/session'),
-		awaitPaidTier: vi.fn(async (tier: FollowPlanTier) => {
-			store.pendingTier = tier
-			if (!store.paidTierShows) return false
-			store.pendingTier = null
-			store.plan = plan(tier, { periodEndTime: PERIOD_END })
-			return true
+		/** The paid tier the server reports after a payment (null: the chosen one). */
+		paidTier: null as FollowPlanTier | null,
+		awaitPaidTier: vi.fn(async (tier: FollowPlanTier | null) => {
+			store.paymentPending = true
+			if (!store.paidTierShows) return null
+			store.paymentPending = false
+			const shown = store.paidTier ?? tier ?? 'hall'
+			store.plan = plan(shown, { periodEndTime: PERIOD_END })
+			return shown
 		}),
 	}
 	return store

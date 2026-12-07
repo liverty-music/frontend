@@ -44,24 +44,24 @@ describe('FollowPlanStore.awaitPaidTier', () => {
 		rpc.get.mockResolvedValue({ ...liveHouse, tier: 'hall' })
 
 		const shown = sut.awaitPaidTier('hall')
-		expect(sut.pendingTier).toBe('hall')
+		expect(sut.paymentPending).toBe(true)
 		await vi.advanceTimersByTimeAsync(PLAN_POLL_INTERVAL_MS)
 
-		expect(await shown).toBe(true)
-		expect(sut.pendingTier).toBeNull()
+		expect(await shown).toBe('hall')
+		expect(sut.paymentPending).toBe(false)
 	})
 
 	it('keeps holding the tier and reading the plan after the 10 seconds', async () => {
 		const shown = sut.awaitPaidTier('hall')
 		await vi.advanceTimersByTimeAsync(PLAN_POLL_TIMEOUT_MS)
-		expect(await shown).toBe(false)
-		expect(sut.pendingTier).toBe('hall')
+		expect(await shown).toBeNull()
+		expect(sut.paymentPending).toBe(true)
 
 		rpc.get.mockResolvedValue({ ...liveHouse, tier: 'hall' })
 		await vi.advanceTimersByTimeAsync(PENDING_PAYMENT_INTERVAL_MS)
 
 		expect(sut.plan?.tier).toBe('hall')
-		expect(sut.pendingTier).toBeNull()
+		expect(sut.paymentPending).toBe(false)
 	})
 
 	it('lets go after the watch ends without the tier', async () => {
@@ -71,6 +71,13 @@ describe('FollowPlanStore.awaitPaidTier', () => {
 
 		await vi.advanceTimersByTimeAsync(PENDING_PAYMENT_WATCH_MS)
 
-		expect(sut.pendingTier).toBeNull()
+		expect(sut.paymentPending).toBe(false)
+	})
+
+	it('takes any paid tier when none is named', async () => {
+		rpc.get.mockResolvedValue({ ...liveHouse, tier: 'arena' })
+
+		expect(await sut.awaitPaidTier(null)).toBe('arena')
+		expect(sut.paymentPending).toBe(false)
 	})
 })

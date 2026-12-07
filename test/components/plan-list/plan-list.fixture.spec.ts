@@ -278,9 +278,23 @@ describe('PlanList', () => {
 		await r.tap(r.action('hall'))
 
 		expect(r.stripe.createElements).not.toHaveBeenCalled()
-		expect(r.store.awaitPaidTier).toHaveBeenCalledWith('hall')
+		expect(r.store.awaitPaidTier).toHaveBeenCalledWith(null)
 		expect(r.byTestId('plan-pay-sheet')).toBeNull()
 		expect(r.byTestId('plan-pay-error')).toBeNull()
+		expect(r.snacks.map((s) => s.message)).toEqual(['HALL になりました'])
+		expect(r.planChanged).toEqual(['hall'])
+		await r.fixture.stop(true)
+	})
+
+	it('announces the tier the fan already pays for, not the one tapped', async () => {
+		const r = await render(plan('liveHouse'), 'limit')
+		r.store.subscribe.mockRejectedValueOnce(
+			new AlreadyPayingError(new Error('FailedPrecondition')),
+		)
+		r.store.paidTier = 'hall'
+
+		await r.tap(r.action('arena'))
+
 		expect(r.snacks.map((s) => s.message)).toEqual(['HALL になりました'])
 		expect(r.planChanged).toEqual(['hall'])
 		await r.fixture.stop(true)
@@ -326,7 +340,7 @@ describe('PlanList', () => {
 		await r.tap(r.action('hall'))
 		r.store.paidTierShows = false
 		await r.tap(r.byTestId('plan-pay-submit'))
-		expect(r.store.pendingTier).toBe('hall')
+		expect(r.store.paymentPending).toBe(true)
 
 		await r.tap(r.action('hall'))
 
