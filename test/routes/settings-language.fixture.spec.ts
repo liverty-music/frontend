@@ -17,9 +17,11 @@ import { SettingsRoute } from '../../src/routes/settings/settings-route'
 import { IActionMenuService } from '../../src/services/action-menu-service'
 import { IAudioEngine } from '../../src/services/audio-engine'
 import { IAuthService } from '../../src/services/auth-service'
+import { IFollowPlanStore } from '../../src/services/follow-plan-store'
 import { IIdentityVerificationService } from '../../src/services/identity-verification-service'
 import { IPushService } from '../../src/services/push-service'
 import { IUserStore, UserStore } from '../../src/services/user-store'
+import { createMockFollowPlanStore } from '../helpers/mock-rpc-clients'
 import { SETTINGS_ROWS } from '../helpers/settings-rows'
 
 // The shared language-change utility, spied but kept real, so a test can tell
@@ -99,6 +101,7 @@ async function render(o: Options) {
 				takeVerifiedNotice: () => false,
 			}),
 			Registration.instance(IRouter, { load: vi.fn() }),
+			Registration.instance(IFollowPlanStore, createMockFollowPlanStore()),
 			Registration.instance(IAudioEngine, { muted: false, volume: 0.5 }),
 			Registration.instance(IAppConfig, { vapidPublicKey: '' }),
 			Registration.instance(IConsentService, {

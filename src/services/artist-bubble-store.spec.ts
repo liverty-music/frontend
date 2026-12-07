@@ -563,6 +563,29 @@ describe('ArtistBubbleStore', () => {
 		})
 	})
 
+	describe('restore', () => {
+		// @spec components/infrastructure/fan/web/route/discovery "Signed-in follow fails"
+		it('puts a tapped bubble back although it was already seen on the field', async () => {
+			await seed(sut, [artist('a'), artist('b')])
+			sut.remove('b')
+
+			sut.restore(artist('b'), { x: 3, y: 4 })
+
+			expect(sut.field.map((a) => a.id)).toEqual(['a', 'b'])
+			expect(sut.pendingPlacements.get('b')).toEqual({ x: 3, y: 4 })
+		})
+
+		it('leaves an artist followed meanwhile off the field', async () => {
+			await seed(sut, [artist('a'), artist('b')])
+			sut.remove('b')
+			followedArtists = [artist('b')]
+
+			sut.restore(artist('b'), { x: 3, y: 4 })
+
+			expect(sut.field.map((a) => a.id)).toEqual(['a'])
+		})
+	})
+
 	describe('addAt — FIFO top-up', () => {
 		// The field owner caps every update, a top-up included. The physics layer
 		// keeps only a safety ceiling that a field within capacity never reaches.

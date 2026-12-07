@@ -18,6 +18,11 @@ import {
 	type MenuAction,
 } from '../../src/services/action-menu-service'
 import { IErrorBoundaryService } from '../../src/services/error-boundary-service'
+import {
+	DailyFollowCapError,
+	FollowLimitReached,
+	FollowLimitReachedError,
+} from '../../src/services/follow-refusal'
 import { createTestContainer } from '../helpers/create-container'
 import { createMockAppConfig } from '../helpers/mock-app-config'
 import { createMockErrorBoundary } from '../helpers/mock-error-boundary'
@@ -791,6 +796,85 @@ describe('DiscoveryRoute', () => {
 			expect(sut.bubbleStore.field.some((a) => a.id === 'a1')).toBe(false)
 			answer()
 			await selected
+		})
+
+		describe('at the follow limit', () => {
+			const DISCOVERY = 'components/infrastructure/fan/web/route/discovery'
+			const tapped = makeArtist('a31', 'Thirty One')
+			const tap = () =>
+				sut.onArtistSelected(
+					new CustomEvent('artist-selected', {
+						detail: { artist: tapped, position: { x: 10, y: 20 } },
+					}),
+				)
+			const limitSheets = () =>
+				mockEa.publish.mock.calls
+					.map(([m]) => m)
+					.filter(
+						(m): m is FollowLimitReached => m instanceof FollowLimitReached,
+					)
+
+			beforeEach(async () => {
+				;(
+					mockArtistClient.listTop as ReturnType<typeof vi.fn>
+				).mockResolvedValue([tapped])
+				await sut.refreshField()
+			})
+
+			// @spec components/infrastructure/fan/web/route/discovery "Signed-in fan at the limit taps a bubble"
+			// @spec stories/choose-a-follow-plan "LIVE HOUSE fan taps a 31st artist"
+			it(`@spec ${DISCOVERY} "Signed-in fan at the limit taps a bubble"`, async () => {
+				;(
+					mockFollowClient.isAtLimit as ReturnType<typeof vi.fn>
+				).mockReturnValue(true)
+
+				await tap()
+
+				expect(mockFollowClient.follow).not.toHaveBeenCalled()
+				expect(mockConcert.listByArtist).not.toHaveBeenCalled()
+				expect(sut.bubbleStore.field.some((a) => a.id === 'a31')).toBe(true)
+				expect(limitSheets().map((m) => m.artist)).toEqual([tapped])
+				expect(mockEa.published).toEqual([])
+			})
+
+			it(`@spec ${DISCOVERY} "Server refuses at the limit"`, async () => {
+				;(
+					mockFollowClient.follow as ReturnType<typeof vi.fn>
+				).mockRejectedValue(new FollowLimitReachedError())
+
+				await tap()
+
+				expect(sut.bubbleStore.field.some((a) => a.id === 'a31')).toBe(true)
+				expect(limitSheets().map((m) => m.artist)).toEqual([tapped])
+				expect(mockEa.published).toEqual([])
+				expect(mockConcert.listByArtist).not.toHaveBeenCalled()
+			})
+
+			it(`@spec ${DISCOVERY} "Guest at 30 taps a bubble"`, async () => {
+				mockAuth.isAuthenticated = false
+				;(
+					mockFollowClient.isAtLimit as ReturnType<typeof vi.fn>
+				).mockReturnValue(true)
+
+				await tap()
+
+				expect(mockFollowClient.follow).not.toHaveBeenCalled()
+				expect(limitSheets().map((m) => m.artist)).toEqual([tapped])
+			})
+
+			it(`@spec ${DISCOVERY} "Daily cap reached"`, async () => {
+				;(
+					mockFollowClient.follow as ReturnType<typeof vi.fn>
+				).mockRejectedValue(new DailyFollowCapError())
+
+				await tap()
+
+				expect(sut.bubbleStore.field.some((a) => a.id === 'a31')).toBe(true)
+				expect(limitSheets()).toEqual([])
+				expect(mockEa.published.map((s) => [s.message, s.severity])).toEqual([
+					['followLimit.dailyCap', 'info'],
+				])
+			})
 		})
 
 		// @spec components/infrastructure/fan/web/route/discovery "Snack notification on concert found"

@@ -6,7 +6,7 @@ import {
 } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/series_pb.js'
 import { create } from '@bufbuild/protobuf'
 import { Code, ConnectError } from '@connectrpc/connect'
-import { Registration } from 'aurelia'
+import { IEventAggregator, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
 	concertResolver,
@@ -32,6 +32,11 @@ import {
 } from '../../src/routes/concert/concert-page'
 import { ConcertRoute } from '../../src/routes/concert/concert-route'
 import { IAuthService } from '../../src/services/auth-service'
+import {
+	DailyFollowCapError,
+	FollowLimitReached,
+	FollowLimitReachedError,
+} from '../../src/services/follow-refusal'
 import { IFollowStore } from '../../src/services/follow-store'
 import {
 	type HeldTickets,
@@ -42,6 +47,7 @@ import { IUserStore } from '../../src/services/user-store'
 import { createTestContainer } from '../helpers/create-container'
 import { createMockAnalytics } from '../helpers/mock-analytics'
 import { createMockAuth } from '../helpers/mock-auth'
+import { createMockEventAggregator } from '../helpers/mock-snack'
 import { tokyoTimeOfDay } from '../helpers/tokyo-time'
 import { useViewerZone } from '../helpers/viewer-zone'
 
@@ -168,10 +174,13 @@ describe('ConcertRoute', () => {
 	let ticketSaleClient: { listByEvent: ReturnType<typeof vi.fn> }
 	let heldSeatTypes: { heldTickets: ReturnType<typeof vi.fn> }
 	let analytics: ReturnType<typeof createMockAnalytics>
+	let ea: ReturnType<typeof createMockEventAggregator>
 
 	function build(): ConcertRoute {
 		analytics = createMockAnalytics()
+		ea = createMockEventAggregator()
 		const container = createTestContainer(
+			Registration.instance(IEventAggregator, ea),
 			Registration.instance(IConcertRpcClient, concertClient),
 			Registration.instance(IAuthService, auth),
 			Registration.instance(IFollowStore, follow),
@@ -419,6 +428,63 @@ describe('ConcertRoute', () => {
 			await open(sut)
 			await sut.toggleFollow(sut.event!.performers[0])
 			expect(follow.unfollow).toHaveBeenCalledWith(ARTIST_ID)
+		})
+
+		describe('at the follow limit', () => {
+			const CONCERT = 'components/infrastructure/fan/web/route/concert'
+			const limitSheets = () =>
+				ea.publish.mock.calls
+					.map(([m]) => m)
+					.filter(
+						(m): m is FollowLimitReached => m instanceof FollowLimitReached,
+					)
+
+			// FollowStore refuses before any request at the limit (a guest: 30
+			// kept on the device) and maps the server's refusal to the same error.
+			// @spec stories/choose-a-follow-plan "Guest at 30 on the Concert page"
+			it(`@spec ${CONCERT} "Guest at 30"`, async () => {
+				follow.follow.mockRejectedValue(new FollowLimitReachedError())
+				const sut = build()
+				await open(sut)
+				const performer = sut.event!.performers[0]
+
+				await sut.toggleFollow(performer)
+
+				expect(sut.isFollowed(performer)).toBe(false)
+				expect(limitSheets().map((m) => m.artist.id)).toEqual([ARTIST_ID])
+				expect(ea.published).toEqual([])
+				expect(sut.followUpdatingId).toBe('')
+			})
+
+			it(`@spec ${CONCERT} "Signed-in fan at the limit"`, async () => {
+				auth = createMockAuth({ isAuthenticated: true })
+				follow.follow.mockRejectedValue(new FollowLimitReachedError())
+				const sut = build()
+				await open(sut)
+				const performer = sut.event!.performers[0]
+
+				await sut.toggleFollow(performer)
+
+				expect(sut.isFollowed(performer)).toBe(false)
+				expect(limitSheets().map((m) => m.artist.id)).toEqual([ARTIST_ID])
+				expect(ea.published).toEqual([])
+			})
+
+			it('says so in a snack when the daily cap is reached', async () => {
+				auth = createMockAuth({ isAuthenticated: true })
+				follow.follow.mockRejectedValue(new DailyFollowCapError())
+				const sut = build()
+				await open(sut)
+				const performer = sut.event!.performers[0]
+
+				await sut.toggleFollow(performer)
+
+				expect(sut.isFollowed(performer)).toBe(false)
+				expect(limitSheets()).toEqual([])
+				expect(ea.published.map((x) => [x.message, x.severity])).toEqual([
+					['followLimit.dailyCap', 'info'],
+				])
+			})
 		})
 	})
 

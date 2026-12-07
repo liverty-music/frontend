@@ -8,6 +8,7 @@ import type { ConfirmDialog } from '../../components/confirm-dialog/confirm-dial
 import type { HomeAreaSelector } from '../../components/home-area-selector/home-area-selector'
 import { IAppConfig } from '../../config/app-config'
 import { codeToHome, translationKey } from '../../constants/iso3166'
+import { tierSpec } from '../../entities/follow-plan'
 import {
 	dedupeStrengthLabelKey,
 	type IdentityVerification,
@@ -27,6 +28,7 @@ import {
 	IErrorBoundaryService,
 	REPORT_EMAIL_ADDRESS,
 } from '../../services/error-boundary-service'
+import { IFollowPlanStore } from '../../services/follow-plan-store'
 import {
 	DELETE_ACCOUNT_PATH,
 	PASSKEY_MANAGEMENT_PATH,
@@ -52,6 +54,7 @@ export class SettingsRoute {
 	private readonly router = resolve(IRouter)
 	private readonly audio = resolve(IAudioEngine)
 	private readonly appConfig = resolve(IAppConfig)
+	private readonly followPlan = resolve(IFollowPlanStore)
 	// 本人確認 (identity verification, identity-ekyc-jpki, Stamp flow). Public
 	// so the template can bind `identityVerifications.current` directly (mirrors
 	// the `auth` / `consent` exposure pattern). The service drives the
@@ -415,6 +418,22 @@ export class SettingsRoute {
 		// The badge reads the current state on opening, and again whenever the
 		// fan returns to the tab (e.g. after verifying on their phone).
 		void this.auth.refreshEmailVerified()
+		// The Plan row shows the tier once the plan is read.
+		if (this.auth.isAuthenticated) {
+			this.followPlan.ensureLoaded().catch((err: unknown) => {
+				this.logger.warn('Reading the follow plan failed', { error: err })
+			})
+		}
+	}
+
+	/** The fan's tier for the Plan row; empty until the plan is read. */
+	public get planLabel(): string {
+		const plan = this.followPlan.plan
+		return plan ? tierSpec(plan.tier).label : ''
+	}
+
+	public async openPlan(): Promise<void> {
+		await this.router.load('/settings/plan')
 	}
 
 	public attached(): void {

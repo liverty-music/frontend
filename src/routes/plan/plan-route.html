@@ -1,0 +1,111 @@
+<import from="./plan-route.css"></import>
+<import from="../../components/plan-list/plan-list"></import>
+
+<!-- The page title is owned by the shell-hosted <page-header> (data.titleKey). -->
+<main class="[ plan ] [ stack wrapper ]">
+  <!-- A guest has no plan: invite them to sign in. -->
+  <section if.bind="!auth.isAuthenticated" class="[ plan-guest ] [ stack ]" data-testid="plan-guest">
+    <h2 t="settings.guestHero.heading" class="[ plan-heading ] [ md-typescale-title-large-emphasized ]"></h2>
+    <p t="settings.guestHero.body" class="[ plan-text ] [ md-typescale-body-medium ]"></p>
+    <div class="[ plan-actions ] [ stack ]">
+      <button type="button" busy-on-click.bind="() => signIn()" t="settings.signIn" class="[ button ] [ state-layer ]" data-testid="plan-sign-in"></button>
+      <button type="button" busy-on-click.bind="() => signUp()" t="settings.signUp" class="[ button ] [ state-layer ]" data-variant="outlined" data-testid="plan-sign-up"></button>
+    </div>
+  </section>
+
+  <template else>
+    <state-placeholder if.bind="loadState === 'loading'" loading.bind="true" variant="item" rows="3" label.bind="'plan.loading' | t"></state-placeholder>
+
+    <section if.bind="loadState === 'error'" class="[ plan-error ] [ stack ]" role="alert" data-testid="plan-load-error">
+      <p t="plan.loadFailed"></p>
+      <button type="button" busy-on-click.bind="() => load()" class="[ button ] [ state-layer ]" data-variant="outlined" t="plan.retry"></button>
+    </section>
+
+    <template if.bind="loadState === 'ready' && plan">
+      <!-- The plans -->
+      <template if.bind="!keepReason">
+        <section class="[ plan-usage ] [ stack ]" data-testid="plan-usage">
+          <p id="plan-usage-label" class="[ plan-usage-line ] [ md-typescale-title-medium ]" t="plan.usage" t-params.bind="{ count: followCount, limit: limit }"></p>
+          <div
+            class="plan-usage-bar"
+            role="meter"
+            aria-labelledby="plan-usage-label"
+            aria-valuemin="0"
+            aria-valuemax.bind="limit"
+            aria-valuenow.bind="followCount"
+            style="--plan-usage: ${usageFill}"
+          ></div>
+        </section>
+
+        <section if.bind="paymentFailed" class="[ plan-notice ] [ stack ]" role="status" data-testid="plan-failed-notice">
+          <p class="[ plan-notice-text ] [ md-typescale-body-medium ]" t="plan.failed"></p>
+          <button type="button" busy-on-click.bind="() => openBillingPage()" class="[ button ] [ state-layer ]" t="plan.updateCard" data-testid="plan-failed-update-card"></button>
+          <button if.bind="failedOverLimit" type="button" click.trigger="openKeepPicker('failed')" class="[ button ] [ state-layer ]" data-variant="outlined" t="plan.pickKeep" data-testid="plan-failed-pick"></button>
+        </section>
+
+        <section if.bind="plan.nextTier" class="[ plan-notice ] [ stack ]" role="status" data-testid="plan-scheduled-notice">
+          <p class="[ plan-notice-text ] [ md-typescale-body-medium ]" t="plan.scheduled" t-params.bind="{ date: periodEndLabel, tier: nextTierLabel }"></p>
+          <template if.bind="scheduledOverLimit">
+            <p class="[ plan-text ] [ md-typescale-body-medium ]" t="plan.scheduledKeep" t-params.bind="{ date: periodEndLabel, limit: nextTierLimit }"></p>
+            <button type="button" click.trigger="openKeepPicker('scheduled')" class="[ button ] [ state-layer ]" data-variant="outlined" t="plan.pickKeep" data-testid="plan-scheduled-pick"></button>
+          </template>
+        </section>
+
+        <p class="[ plan-text ] [ md-typescale-body-medium ]" t="plan.explanation" data-testid="plan-explanation"></p>
+
+        <plan-list
+          context="plan"
+          plan.bind="plan"
+          follow-count.bind="followCount"
+          keep-picker-requested.trigger="onKeepPickerRequested($event)"
+        ></plan-list>
+
+        <button if.bind="isPaid" type="button" busy-on-click.bind="() => openBillingPage()" class="[ button ] [ state-layer ]" data-variant="outlined" t="plan.billing" data-testid="plan-billing"></button>
+      </template>
+
+      <!-- The keep picker -->
+      <section else class="[ plan-keep ] [ stack ]" data-testid="plan-keep-picker">
+        <p
+          class="[ plan-text ] [ md-typescale-body-medium ]"
+          t.bind="keepReason === 'failed' ? 'plan.keep.introFailed' : 'plan.keep.intro'"
+          t-params.bind="{ date: periodEndLabel, limit: keepLimit }"
+          data-testid="plan-keep-intro"
+        ></p>
+        <p class="[ plan-keep-counter ] [ md-typescale-title-medium ]" aria-live="polite" t="plan.keep.counter" t-params.bind="{ count: selectedCount, limit: keepLimit }" data-testid="plan-keep-counter"></p>
+        <ul class="[ plan-keep-list ] [ card ]" role="list">
+          <li repeat.for="follow of follows" class="plan-keep-item">
+            <label class="[ plan-keep-row ] [ state-layer ]">
+              <input
+                type="checkbox"
+                checked.to-view="isSelected(follow.artist.id, selected)"
+                change.trigger="toggle(follow.artist.id)"
+                data-testid="plan-keep-option"
+                data-artist-id.bind="follow.artist.id"
+              >
+              <span class="[ plan-keep-name ] [ md-typescale-body-large ]">${follow.artist.name}</span>
+              <span class="[ plan-keep-hype ] [ md-typescale-label-medium ]">${hypeLabel(follow.hype)}</span>
+            </label>
+          </li>
+        </ul>
+        <div class="[ plan-keep-foot ] [ stack ]">
+          <p if.bind="overBy > 0" class="[ plan-error ] [ md-typescale-body-medium ]" role="status" t="plan.keep.over" t-params.bind="{ count: overBy }" data-testid="plan-keep-over"></p>
+          <button
+            type="button"
+            class="[ button ] [ state-layer ]"
+            disabled.bind="overBy > 0"
+            busy-on-click.bind="() => confirmKeep()"
+            t.bind="keepReason === 'tier' ? 'plan.keep.confirmTier' : 'plan.keep.confirmKeep'"
+            t-params.bind="{ count: selectedCount, tier: keepTierLabel }"
+            data-testid="plan-keep-confirm"
+          ></button>
+          <p
+            class="[ plan-text ] [ md-typescale-body-small ]"
+            t.bind="keepReason === 'failed' ? 'plan.keep.fallbackFailed' : 'plan.keep.fallback'"
+            t-params.bind="{ date: periodEndLabel, limit: keepLimit }"
+          ></p>
+          <button type="button" class="[ button ] [ state-layer ]" data-variant="outlined" click.trigger="closeKeepPicker()" t="plan.keep.back" data-testid="plan-keep-back"></button>
+        </div>
+      </section>
+    </template>
+  </template>
+</main>

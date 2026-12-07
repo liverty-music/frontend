@@ -2,8 +2,9 @@ import { I18nConfiguration } from '@aurelia/i18n'
 import { IRouter } from '@aurelia/router'
 import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
-import { CustomElement, Registration } from 'aurelia'
+import { CustomElement, IEventAggregator, Registration } from 'aurelia'
 import { describe, expect, it, vi } from 'vitest'
+import { Snack } from '../../../shared/ui/snack-bar/snack'
 import { IHistory } from '../../../src/adapter/browser/history'
 import { ConcertSheet } from '../../../src/components/concert-sheet/concert-sheet'
 import { SvgIcon } from '../../../src/components/svg-icon/svg-icon'
@@ -12,6 +13,11 @@ import type { Concert } from '../../../src/entities/concert'
 import { IAnalyticsService } from '../../../src/lib/analytics/analytics-service'
 import { IAuthService } from '../../../src/services/auth-service'
 import { IErrorBoundaryService } from '../../../src/services/error-boundary-service'
+import {
+	DailyFollowCapError,
+	FollowLimitReached,
+	FollowLimitReachedError,
+} from '../../../src/services/follow-refusal'
 import { IFollowStore } from '../../../src/services/follow-store'
 import {
 	INotificationPromptService,
@@ -67,6 +73,8 @@ function event(overrides: Partial<Concert> = {}): Concert {
 interface Options {
 	readonly authenticated?: boolean
 	readonly followed?: readonly string[]
+	/** What FollowStore.follow throws, as the store does at a refusal. */
+	readonly followError?: Error
 }
 
 /**
@@ -79,6 +87,7 @@ async function render(ev: Concert, isConcertsView: boolean, o: Options = {}) {
 	const followStore = {
 		followedIds,
 		follow: vi.fn(async (artist: Artist) => {
+			if (o.followError) throw o.followError
 			followedIds.add(artist.id)
 		}),
 	}
@@ -135,7 +144,11 @@ async function render(ev: Concert, isConcertsView: boolean, o: Options = {}) {
 		)
 	const header = () =>
 		fixture.appHost.querySelector<HTMLElement>('.sheet-artist-row')
-	return { fixture, followStore, button, following, header }
+	const published: unknown[] = []
+	const ea = fixture.container.get(IEventAggregator)
+	ea.subscribe(FollowLimitReached, (m) => published.push(m))
+	ea.subscribe(Snack, (m) => published.push(m))
+	return { fixture, followStore, button, following, header, published }
 }
 
 describe('ConcertSheet follow CTA (fixture)', () => {
@@ -238,5 +251,38 @@ describe('ConcertSheet follow CTA (fixture)', () => {
 			expect(followStore.follow).not.toHaveBeenCalled()
 			await fixture.stop(true)
 		}
+	})
+
+	// @spec components/infrastructure/fan/web/global/bottom-sheet "Fan at the limit taps Follow"
+	// @spec stories/choose-a-follow-plan "Fan at the limit in the concert sheet"
+	it('keeps 「Follow」 and opens the follow-limit sheet at the limit', async () => {
+		const { fixture, button, published } = await render(event(), true, {
+			followError: new FollowLimitReachedError(),
+		})
+
+		button()?.click()
+		await tasksSettled()
+
+		expect(button()?.textContent).toBe('discoveryConcerts.follow.action')
+		const opened = published.find((m) => m instanceof FollowLimitReached)
+		expect((opened as FollowLimitReached).artist).toEqual(ARTIST)
+		expect(published.some((m) => m instanceof Snack)).toBe(false)
+		await fixture.stop(true)
+	})
+
+	// @spec components/infrastructure/fan/web/global/bottom-sheet "Daily cap reached"
+	it('reads 「Follow」 again and says the daily cap is reached', async () => {
+		const { fixture, button, published } = await render(event(), true, {
+			followError: new DailyFollowCapError(),
+		})
+
+		button()?.click()
+		await tasksSettled()
+
+		expect(button()?.textContent).toBe('discoveryConcerts.follow.action')
+		const snack = published.find((m) => m instanceof Snack) as Snack
+		expect(snack.message).toBe('followLimit.dailyCap')
+		expect(published.some((m) => m instanceof FollowLimitReached)).toBe(false)
+		await fixture.stop(true)
 	})
 })

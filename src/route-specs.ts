@@ -46,10 +46,15 @@ export const ROUTE_SPECS = {
 		spec: 'route/delete-account',
 		path: 'settings/delete-account',
 	},
+	plan: { spec: 'route/plan', path: 'settings/plan' },
 	order: { spec: null, path: 'orders/:orderId' },
 	'legal/terms': { spec: 'route/legal', path: 'legal/terms' },
 	'legal/privacy': { spec: 'route/legal', path: 'legal/privacy' },
 	'legal/licenses': { spec: 'route/legal', path: 'legal/licenses' },
+	'legal/commercial-transactions': {
+		spec: 'route/legal',
+		path: 'legal/commercial-transactions',
+	},
 } as const satisfies Record<string, { spec: string | null; path: string }>
 
 /** The name of a routed fan screen. */

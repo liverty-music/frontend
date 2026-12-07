@@ -59,6 +59,10 @@ vi.mock('aurelia', async (importOriginal) => {
 				ILogger: mockLogger,
 				IEventAggregator: mockEa,
 				I18N: mockI18n,
+				IFollowPlanStore: {
+					plan: undefined,
+					ensureLoaded: vi.fn(async () => undefined),
+				},
 			}
 			return map[tokenAny.friendlyName ?? ''] ?? {}
 		}),

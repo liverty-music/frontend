@@ -1,0 +1,99 @@
+import { FollowPlanService } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/rpc/follow_plan/v1/follow_plan_service_pb.js'
+import {
+	type Client,
+	Code,
+	ConnectError,
+	createClient,
+} from '@connectrpc/connect'
+import { DI, ILogger, resolve } from 'aurelia'
+import { IAppConfig } from '../../../config/app-config'
+import type { FollowPlan, FollowPlanTier } from '../../../entities/follow-plan'
+import { IAuthService } from '../../../services/auth-service'
+import { createTransport } from '../../../services/grpc-transport'
+import { followPlanFrom, tierTo } from '../mapper/follow-plan-mapper'
+
+export const IFollowPlanRpcClient = DI.createInterface<IFollowPlanRpcClient>(
+	'IFollowPlanRpcClient',
+	(x) => x.singleton(FollowPlanRpcClient),
+)
+
+export interface IFollowPlanRpcClient extends FollowPlanRpcClient {}
+
+/**
+ * The payment provider refused to charge the saved card for a bigger tier:
+ * it was declined or needs the fan to confirm it (`SetTier` FailedPrecondition).
+ * The fan fixes the card on the billing page.
+ */
+export class TierChangeRefusedError extends Error {
+	public constructor(cause: unknown) {
+		super('the charge for the bigger tier was refused', { cause })
+		this.name = 'TierChangeRefusedError'
+	}
+}
+
+/**
+ * Connect client for `FollowPlanService`: the signed-in fan's follow plan.
+ * No request names the fan; auth is at the transport.
+ */
+export class FollowPlanRpcClient {
+	private readonly logger = resolve(ILogger).scopeTo('FollowPlanRpcClient')
+	private readonly client: Client<typeof FollowPlanService>
+
+	public constructor() {
+		const transport = createTransport(
+			resolve(IAuthService),
+			resolve(ILogger).scopeTo('Transport'),
+			resolve(IAppConfig),
+		)
+		this.client = createClient(FollowPlanService, transport)
+	}
+
+	/** The caller's FollowPlan (a new LIVE HOUSE one when the fan never paid). */
+	public async get(signal?: AbortSignal): Promise<FollowPlan> {
+		const response = await this.client.get({}, { signal })
+		return followPlanFrom(response.followPlan)
+	}
+
+	/**
+	 * Start paying for HALL or ARENA; returns the payment confirmation secret
+	 * the Payment Element confirms.
+	 */
+	public async subscribe(tier: FollowPlanTier): Promise<string> {
+		const response = await this.client.subscribe({ tier: tierTo(tier) })
+		const secret = response.paymentConfirmationSecret?.value
+		if (!secret) throw new Error('Subscribe returned no payment secret')
+		return secret
+	}
+
+	/**
+	 * Move a paying fan to another tier; returns the stored plan afterwards.
+	 * A refused charge for a bigger tier is a {@link TierChangeRefusedError}.
+	 */
+	public async setTier(tier: FollowPlanTier): Promise<FollowPlan> {
+		try {
+			const response = await this.client.setTier({ tier: tierTo(tier) })
+			return followPlanFrom(response.followPlan)
+		} catch (err) {
+			if (err instanceof ConnectError && err.code === Code.FailedPrecondition) {
+				this.logger.warn('SetTier refused', { tier, error: err })
+				throw new TierChangeRefusedError(err)
+			}
+			throw err
+		}
+	}
+
+	/** Store the artists to keep when the limit drops. */
+	public async setKeptArtists(artistIds: readonly string[]): Promise<void> {
+		await this.client.setKeptArtists({
+			artistIds: artistIds.map((value) => ({ value })),
+		})
+	}
+
+	/** A link to the payment provider's billing page for the caller. */
+	public async openBillingPage(): Promise<string> {
+		const response = await this.client.openBillingPage({})
+		const url = response.url?.value
+		if (!url) throw new Error('OpenBillingPage returned no link')
+		return url
+	}
+}

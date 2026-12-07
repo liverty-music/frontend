@@ -1,0 +1,136 @@
+<import from="./plan-list.css"></import>
+
+<!-- The tiers, smallest first. Each card names the tier, its limit and its
+     price; the button depends on `context` (see PlanList.rows). -->
+<ul class="[ plan-list-tiers ] [ stack ]" role="list" data-testid="plan-list">
+  <li
+    repeat.for="row of rows"
+    class="[ plan-list-tier ] [ card ] [ stack ]"
+    data-tier.bind="row.spec.tier"
+    data-current.bind="row.current"
+    data-testid.bind="'plan-tier-' + row.spec.tier"
+  >
+    <div class="plan-list-head">
+      <h3 class="[ plan-list-name ] [ md-typescale-title-large ]">${row.spec.label}</h3>
+      <span if.bind="row.current" class="[ plan-list-badge ] [ md-typescale-label-medium ]" t="planList.current"></span>
+      <span class="[ plan-list-price ] [ md-typescale-title-small ]" if.bind="row.spec.monthlyPriceYen === 0" t="planList.free"></span>
+      <span class="[ plan-list-price ] [ md-typescale-title-small ]" else t="planList.monthly" t-params.bind="{ price: row.spec.monthlyPriceYen }"></span>
+    </div>
+    <p class="[ plan-list-limit ] [ md-typescale-body-medium ]" t="planList.limit" t-params.bind="{ limit: row.spec.followLimit }"></p>
+    <p
+      if.bind="row.dateKey"
+      class="[ plan-list-date ] [ md-typescale-body-small ]"
+      t.bind="row.dateKey"
+      t-params.bind="{ date: periodEndLabel }"
+      data-testid.bind="'plan-date-' + row.spec.tier"
+    ></p>
+    <button
+      if.bind="row.action"
+      type="button"
+      class="[ button ] [ state-layer ]"
+      data-variant.bind="row.action === 'choose' ? undefined : 'outlined'"
+      disabled.bind="busy"
+      click.trigger="onAction(row)"
+      t.bind="'planList.action.' + row.action"
+      data-testid.bind="'plan-action-' + row.spec.tier"
+    ></button>
+  </li>
+</ul>
+
+<p class="[ plan-list-note ] [ md-typescale-body-small ]" data-testid="plan-list-note">
+  <span t="planList.renewal"></span>
+  <span class="[ plan-list-links ] [ cluster ]">
+    <a class="text-link" href="/legal/commercial-transactions" click.trigger:prevent="openLegal('/legal/commercial-transactions')" t="planList.commercialTransactions" data-testid="plan-link-commercial-transactions"></a>
+    <a class="text-link" href="/legal/terms" click.trigger:prevent="openLegal('/legal/terms')" t="planList.terms" data-testid="plan-link-terms"></a>
+  </span>
+</p>
+
+<!-- Payment confirmation for a first paid tier: the 特商法 final
+     confirmation. It states what the fan buys and takes the card. -->
+<bottom-sheet
+  open.bind="sheet === 'pay'"
+  heading.bind="'planList.pay.title' | t: { tier: targetSpec?.label }"
+  sheet-closed.trigger="closeSheet()"
+>
+  <section class="[ plan-list-sheet ] [ stack ]" data-testid="plan-pay-sheet">
+    <dl class="[ summary-list ]" if.bind="targetSpec">
+      <div>
+        <dt t="planList.pay.plan"></dt>
+        <dd>${targetSpec?.label}</dd>
+      </div>
+      <div>
+        <dt t="planList.pay.limitLabel"></dt>
+        <dd t="planList.pay.limit" t-params.bind="{ limit: targetSpec?.followLimit }"></dd>
+      </div>
+      <div>
+        <dt t="planList.pay.priceLabel"></dt>
+        <dd t="planList.monthly" t-params.bind="{ price: targetSpec?.monthlyPriceYen }"></dd>
+      </div>
+    </dl>
+    <p class="[ plan-list-sheet-body ] [ md-typescale-body-medium ]" t="planList.pay.terms"></p>
+    <div ref="paymentElementHost" class="plan-list-payment" data-testid="plan-payment-element"></div>
+    <p if.bind="errorKey" class="[ plan-list-error ] [ md-typescale-body-medium ]" role="alert" t.bind="errorKey" data-testid="plan-pay-error"></p>
+    <div class="[ plan-list-actions ] [ stack ]">
+      <button
+        type="button"
+        class="[ button ] [ state-layer ]"
+        disabled.bind="!paymentReady"
+        busy-on-click.bind="() => pay()"
+        t="planList.pay.submit"
+        data-testid="plan-pay-submit"
+      ></button>
+      <button type="button" class="[ button ] [ state-layer ]" data-variant="outlined" disabled.bind="busy" click.trigger="closeSheet()" t="planList.cancel"></button>
+    </div>
+    <p class="[ plan-list-links ] [ cluster ] [ md-typescale-body-small ]">
+      <a class="text-link" href="/legal/commercial-transactions" click.trigger:prevent="openLegal('/legal/commercial-transactions')" t="planList.commercialTransactions"></a>
+      <a class="text-link" href="/legal/terms" click.trigger:prevent="openLegal('/legal/terms')" t="planList.terms"></a>
+    </p>
+  </section>
+</bottom-sheet>
+
+<!-- Upgrade between paid tiers: charged at once to the card on file. -->
+<bottom-sheet
+  open.bind="sheet === 'upgrade'"
+  heading.bind="'planList.upgrade.title' | t: { tier: targetSpec?.label }"
+  sheet-closed.trigger="closeSheet()"
+>
+  <section class="[ plan-list-sheet ] [ stack ]" data-testid="plan-upgrade-sheet">
+    <template if.bind="!upgradeRefused">
+      <p
+        class="[ plan-list-sheet-body ] [ md-typescale-body-medium ]"
+        t="planList.upgrade.body"
+        t-params.bind="{ tier: targetSpec?.label, limit: targetSpec?.followLimit, price: targetSpec?.monthlyPriceYen, diff: priceDifference }"
+      ></p>
+      <div class="[ plan-list-actions ] [ stack ]">
+        <button type="button" class="[ button ] [ state-layer ]" busy-on-click.bind="() => confirmChange()" t="planList.upgrade.confirm" data-testid="plan-upgrade-confirm"></button>
+        <button type="button" class="[ button ] [ state-layer ]" data-variant="outlined" disabled.bind="busy" click.trigger="closeSheet()" t="planList.cancel"></button>
+      </div>
+    </template>
+    <template else>
+      <p class="[ plan-list-error ] [ md-typescale-body-medium ]" role="alert" t="planList.upgrade.refused" data-testid="plan-upgrade-refused"></p>
+      <div class="[ plan-list-actions ] [ stack ]">
+        <button type="button" class="[ button ] [ state-layer ]" busy-on-click.bind="() => openBillingPage()" t="planList.updateCard" data-testid="plan-update-card"></button>
+        <button type="button" class="[ button ] [ state-layer ]" data-variant="outlined" click.trigger="closeSheet()" t="planList.close"></button>
+      </div>
+    </template>
+  </section>
+</bottom-sheet>
+
+<!-- Downgrade within the smaller limit: applies at the end of the period. -->
+<bottom-sheet
+  open.bind="sheet === 'downgrade'"
+  heading.bind="'planList.downgrade.title' | t: { tier: targetSpec?.label }"
+  sheet-closed.trigger="closeSheet()"
+>
+  <section class="[ plan-list-sheet ] [ stack ]" data-testid="plan-downgrade-sheet">
+    <p
+      class="[ plan-list-sheet-body ] [ md-typescale-body-medium ]"
+      t="planList.downgrade.body"
+      t-params.bind="{ tier: targetSpec?.label, date: periodEndLabel }"
+    ></p>
+    <div class="[ plan-list-actions ] [ stack ]">
+      <button type="button" class="[ button ] [ state-layer ]" busy-on-click.bind="() => confirmChange()" t="planList.downgrade.confirm" data-testid="plan-downgrade-confirm"></button>
+      <button type="button" class="[ button ] [ state-layer ]" data-variant="outlined" disabled.bind="busy" click.trigger="closeSheet()" t="planList.cancel"></button>
+    </div>
+  </section>
+</bottom-sheet>

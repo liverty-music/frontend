@@ -16,12 +16,14 @@ import { SettingsRoute } from '../../src/routes/settings/settings-route'
 import { IActionMenuService } from '../../src/services/action-menu-service'
 import { IAudioEngine } from '../../src/services/audio-engine'
 import { IAuthService } from '../../src/services/auth-service'
+import { IFollowPlanStore } from '../../src/services/follow-plan-store'
 import {
 	IIdentityVerificationService,
 	type VerificationFailure,
 } from '../../src/services/identity-verification-service'
 import { IPushService } from '../../src/services/push-service'
 import { IUserStore } from '../../src/services/user-store'
+import { createMockFollowPlanStore } from '../helpers/mock-rpc-clients'
 import { SETTINGS_ROWS } from '../helpers/settings-rows'
 
 /**
@@ -112,6 +114,7 @@ async function render(
 	store: ReturnType<typeof makeUserStore>,
 	auth: ReturnType<typeof makeAuth> = makeAuth(),
 	identityVerifications = makeIdentityVerifications(),
+	followPlan = createMockFollowPlanStore(),
 ) {
 	const fixture = await createFixture
 		.html('<settings-route></settings-route>')
@@ -133,6 +136,7 @@ async function render(
 				identityVerifications,
 			),
 			Registration.instance(IRouter, { load: vi.fn() }),
+			Registration.instance(IFollowPlanStore, followPlan),
 			Registration.instance(IAudioEngine, { muted: false, volume: 0.5 }),
 			Registration.instance(IAppConfig, { vapidPublicKey: '' }),
 			Registration.instance(IConsentService, {
@@ -674,6 +678,60 @@ describe('SettingsRoute Passkeys row (fixture)', () => {
 		expect(fixture.container.get(IRouter).load).toHaveBeenCalledWith(
 			'/settings/passkeys',
 		)
+	})
+})
+
+describe('SettingsRoute Plan and 特商法 rows (fixture)', () => {
+	it('@spec components/infrastructure/fan/web/route/settings "HALL fan"', async () => {
+		const { fixture, host } = await render(
+			makeUserStore({ id: 'user-1', fullName: '', phoneNumber: '' }),
+			makeAuth(),
+			makeIdentityVerifications(),
+			createMockFollowPlanStore({ tier: 'hall' }),
+		)
+		const account = [...host.querySelectorAll('section')].find(
+			(sec) => sec.querySelector('h2')?.textContent === ja.settings.account,
+		)
+		const row = account?.querySelector<HTMLButtonElement>(
+			'[data-testid="settings-plan"]',
+		)
+		expect(row?.textContent).toContain('プラン')
+		expect(row?.textContent).toContain('HALL')
+		row?.click()
+		await tasksSettled()
+		expect(fixture.container.get(IRouter).load).toHaveBeenCalledWith(
+			'/settings/plan',
+		)
+	})
+
+	it('shows a guest no Plan row', async () => {
+		const { host } = await render(
+			makeUserStore({ id: 'user-1' }),
+			makeAuth(true, false),
+		)
+		expect(host.querySelector('[data-testid="settings-plan"]')).toBeNull()
+	})
+
+	it('@spec components/infrastructure/fan/web/route/settings "Fan opens the disclosure"', async () => {
+		for (const signedIn of [true, false]) {
+			const { fixture, host } = await render(
+				makeUserStore({ id: 'user-1' }),
+				makeAuth(true, signedIn),
+			)
+			const about = [...host.querySelectorAll('section')].find(
+				(sec) => sec.querySelector('h2')?.textContent === ja.settings.about,
+			)
+			const row = about?.querySelector<HTMLButtonElement>(
+				'[data-testid="settings-commercial-transactions"]',
+			)
+			expect(row?.textContent).toContain('特定商取引法に基づく表記')
+			row?.click()
+			await tasksSettled()
+			expect(fixture.container.get(IRouter).load).toHaveBeenCalledWith(
+				'/legal/commercial-transactions',
+			)
+			await fixture.stop(true)
+		}
 	})
 })
 

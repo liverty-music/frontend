@@ -284,6 +284,14 @@ const routeTable = [
 		),
 		data: { titleKey: titleKeyOf('delete-account') },
 	},
+	// The Plan screen, opened from the Settings Plan row and the My Artists
+	// remaining-follows card. A guest roams here like elsewhere and is shown
+	// the sign-in invitation (OpenSpec change `cap-follows-with-fan-plans`).
+	{
+		...screen('plan'),
+		component: lazyRoute(() => import('./routes/plan/plan-route')),
+		data: { titleKey: titleKeyOf('plan') },
+	},
 	// Order detail. Authenticated by default — the order must belong to the
 	// caller (non-revealing NotFound otherwise). Reached by link from Tickets;
 	// NOT wired into the bottom nav.
@@ -319,6 +327,19 @@ const routeTable = [
 			auth: false,
 			header: false,
 			titleKey: titleKeyOf('legal/licenses'),
+		},
+	},
+	// The 特商法 表記 of the follow plans, linked from Settings and the plan
+	// list.
+	{
+		...screen('legal/commercial-transactions'),
+		component: lazyRoute(
+			() => import('./routes/legal/commercial-transactions-route'),
+		),
+		data: {
+			auth: false,
+			header: false,
+			titleKey: titleKeyOf('legal/commercial-transactions'),
 		},
 	},
 ]

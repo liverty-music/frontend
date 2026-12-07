@@ -134,6 +134,8 @@ export type AuthStartSource =
 	| 'my_artists_prompt'
 	| 'ticket_notify'
 	| 'settings'
+	| 'follow_limit_sheet'
+	| 'plan'
 
 /**
  * The app sent the person to hosted login. Paired with the account events

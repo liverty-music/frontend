@@ -2,12 +2,17 @@ import { DI, IEventAggregator, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Snack } from '../../shared/ui/snack-bar/snack'
 import { createTestContainer } from '../helpers/create-container'
+import { createMockFollowPlanStore } from '../helpers/mock-rpc-clients'
 
 const mockIFollowStore = DI.createInterface('IFollowStore')
 const mockIRouter = DI.createInterface('IRouter')
 const mockIOnboardingService = DI.createInterface('IOnboardingService')
 const mockIAuthService = DI.createInterface('IAuthService')
 const mockIGuideService = DI.createInterface('IGuideService')
+const mockIFollowPlanStore = DI.createInterface('IFollowPlanStore')
+vi.mock('../../src/services/follow-plan-store', () => ({
+	IFollowPlanStore: mockIFollowPlanStore,
+}))
 vi.mock('../../src/services/follow-store', () => ({
 	IFollowStore: mockIFollowStore,
 }))
@@ -118,6 +123,7 @@ describe('MyArtistsRoute', () => {
 
 		const container = createTestContainer(
 			Registration.instance(mockIFollowStore, mockFollowService),
+			Registration.instance(mockIFollowPlanStore, createMockFollowPlanStore()),
 			Registration.instance(mockIRouter, mockRouter),
 			Registration.instance(mockIOnboardingService, mockOnboarding),
 			Registration.instance(mockIAuthService, mockAuth),
@@ -232,6 +238,10 @@ describe('MyArtistsRoute', () => {
 		function withOnboarding(isOnboarding: boolean) {
 			const container = createTestContainer(
 				Registration.instance(mockIFollowStore, mockFollowService),
+				Registration.instance(
+					mockIFollowPlanStore,
+					createMockFollowPlanStore(),
+				),
 				Registration.instance(mockIRouter, mockRouter),
 				Registration.instance(mockIOnboardingService, {
 					isOnboarding,
@@ -400,6 +410,10 @@ describe('MyArtistsRoute', () => {
 			}
 			const container = createTestContainer(
 				Registration.instance(mockIFollowStore, mockFollowService),
+				Registration.instance(
+					mockIFollowPlanStore,
+					createMockFollowPlanStore(),
+				),
 				Registration.instance(mockIRouter, mockRouter),
 				Registration.instance(mockIOnboardingService, mockOnboarding),
 				Registration.instance(mockIAuthService, mockAuth),
@@ -621,6 +635,10 @@ describe('MyArtistsRoute', () => {
 
 				const container = createTestContainer(
 					Registration.instance(mockIFollowStore, mockFollowService),
+					Registration.instance(
+						mockIFollowPlanStore,
+						createMockFollowPlanStore(),
+					),
 					Registration.instance(mockIRouter, mockRouter),
 					Registration.instance(mockIOnboardingService, onboardingOnboarding),
 					Registration.instance(mockIAuthService, mockAuth),
@@ -772,6 +790,10 @@ describe('MyArtistsRoute', () => {
 			const { createCatalogI18n } = await import('../helpers/catalog-i18n')
 			const container = createTestContainer(
 				Registration.instance(mockIFollowStore, mockFollowService),
+				Registration.instance(
+					mockIFollowPlanStore,
+					createMockFollowPlanStore(),
+				),
 				Registration.instance(mockIRouter, mockRouter),
 				Registration.instance(mockIOnboardingService, {
 					isOnboarding: false,
@@ -1017,6 +1039,10 @@ describe('MyArtistsRoute', () => {
 			fab = { register: vi.fn(() => vi.fn()), hide: vi.fn(() => showLauncher) }
 			const container = createTestContainer(
 				Registration.instance(mockIFollowStore, mockFollowService),
+				Registration.instance(
+					mockIFollowPlanStore,
+					createMockFollowPlanStore(),
+				),
 				Registration.instance(mockIRouter, mockRouter),
 				Registration.instance(mockIOnboardingService, {
 					isOnboarding: false,

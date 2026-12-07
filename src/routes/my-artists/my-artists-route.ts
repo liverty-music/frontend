@@ -15,6 +15,7 @@ import {
 	type FollowedArtist,
 	type Hype,
 } from '../../entities/follow'
+import { tierSpec } from '../../entities/follow-plan'
 import {
 	helpAction,
 	IActionMenuService,
@@ -22,6 +23,7 @@ import {
 } from '../../services/action-menu-service'
 import { IAuthService } from '../../services/auth-service'
 import { IErrorBoundaryService } from '../../services/error-boundary-service'
+import { IFollowPlanStore } from '../../services/follow-plan-store'
 import { IFollowStore } from '../../services/follow-store'
 import { IGuideService } from '../../services/guide-service'
 import { INotificationPromptService } from '../../services/notification-prompt-service'
@@ -66,6 +68,7 @@ export class MyArtistsRoute {
 	private readonly authService = resolve(IAuthService)
 
 	private readonly followStore = resolve(IFollowStore)
+	private readonly followPlan = resolve(IFollowPlanStore)
 	private readonly guide = resolve(IGuideService)
 	private readonly onboarding = resolve(IOnboardingService)
 	private readonly ea = resolve(IEventAggregator)
@@ -88,6 +91,35 @@ export class MyArtistsRoute {
 
 	public get isAuthenticated(): boolean {
 		return this.authService.isAuthenticated
+	}
+
+	/**
+	 * How many more artists a signed-in fan may follow under the plan, when 3
+	 * or fewer: the remaining-follows card shows then. Null hides the card (a
+	 * guest, the plan not read yet, or plenty remaining).
+	 */
+	public get remainingFollows(): number | null {
+		const plan = this.followPlan.plan
+		if (!this.isAuthenticated || !plan || this.isLoading) return null
+		const remaining = Math.max(
+			0,
+			tierSpec(plan.tier).followLimit - this.artists.length,
+		)
+		return remaining <= 3 ? remaining : null
+	}
+
+	public get planTierLabel(): string {
+		const plan = this.followPlan.plan
+		return plan ? tierSpec(plan.tier).label : ''
+	}
+
+	public get planLimit(): number {
+		const plan = this.followPlan.plan
+		return plan ? tierSpec(plan.tier).followLimit : 0
+	}
+
+	public async openPlan(): Promise<void> {
+		await this.router.load('/settings/plan')
 	}
 
 	/**
@@ -122,6 +154,11 @@ export class MyArtistsRoute {
 		// every time either screen opens until they choose one.
 		this.needsHome = this.userStore.needsHome
 		void this.loadArtists()
+		if (this.isAuthenticated) {
+			this.followPlan.ensureLoaded().catch((err: unknown) => {
+				this.logger.warn('Reading the follow plan failed', { error: err })
+			})
+		}
 
 		// Signup banner visible for any guest user on this page (during AND after
 		// onboarding) — per signup-prompt-banner capability "Banner appears for

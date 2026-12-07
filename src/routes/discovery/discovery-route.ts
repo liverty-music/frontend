@@ -1,6 +1,7 @@
 import { I18N } from '@aurelia/i18n'
 import type { Params, RouteNode } from '@aurelia/router'
 import {
+	type IDisposable,
 	IEventAggregator,
 	ILogger,
 	observable,
@@ -42,6 +43,11 @@ import { IArtistBubbleStore } from '../../services/artist-bubble-store'
 import { IArtistStore } from '../../services/artist-store'
 import { IAuthService } from '../../services/auth-service'
 import { IConcertStore } from '../../services/concert-store'
+import {
+	ArtistFollowedAfterUpgrade,
+	FollowLimitReached,
+	reportFollowRefusal,
+} from '../../services/follow-refusal'
 import { IFollowStore } from '../../services/follow-store'
 import { IGuideService } from '../../services/guide-service'
 import { IOnboardingService } from '../../services/onboarding-service'
@@ -109,6 +115,7 @@ export class DiscoveryRoute {
 	private fabDisposer: (() => void) | null = null
 
 	private abortController = new AbortController()
+	private followedAfterUpgrade: IDisposable | null = null
 	/** Whether this visit already reported the timetable as ready. */
 	private readyReported = false
 	// Cold-load reveal timing of this visit; null on a re-entry, once sent,
@@ -280,6 +287,8 @@ export class DiscoveryRoute {
 				? new RevealTiming(entry, entry === 'page_load' ? 0 : openedAt)
 				: null
 		void this.refreshField()
+		// Read the plan ahead, so a bubble tap can check the limit at once.
+		void this.followStore.atLimit()
 
 		// Resume concert search for pre-seeded follows (fire concurrently)
 		if (this.isOnboarding) {
@@ -327,6 +336,16 @@ export class DiscoveryRoute {
 		}
 		this.resumeRevalidator.register(this.revalidate)
 		this.refreshMenuActions()
+		// The follow-limit sheet followed the tapped artist after the fan paid
+		// for a bigger plan: take its bubble out and look up its concerts, as a
+		// follow made here does.
+		this.followedAfterUpgrade = this.ea.subscribe(
+			ArtistFollowedAfterUpgrade,
+			({ artist }) => {
+				this.bubbleStore.remove(artist.id)
+				void this.searchConcertsForArtist(artist.id, artist.name)
+			},
+		)
 	}
 
 	/**
@@ -361,6 +380,8 @@ export class DiscoveryRoute {
 		this.resumeRevalidator.unregister(this.revalidate)
 		this.fabDisposer?.()
 		this.fabDisposer = null
+		this.followedAfterUpgrade?.dispose()
+		this.followedAfterUpgrade = null
 		this.search.dispose()
 	}
 
@@ -534,15 +555,24 @@ export class DiscoveryRoute {
 			artist: artist.name,
 		})
 
+		// At the plan's limit the bubble stays where it is and the sheet opens.
+		// Checked at once, so the follow still shows at once below it.
+		if (this.followStore.isAtLimit()) {
+			this.ea.publish(new FollowLimitReached(artist))
+			return
+		}
+
 		// Optimistic UI: remove from the field (reconcile fades the body out).
 		this.bubbleStore.remove(artistId)
 
 		try {
 			await this.followStore.follow(artist)
-		} catch {
+		} catch (err) {
 			// Rollback: re-add at the tap position (reconcile pops it back in).
-			this.bubbleStore.addAt([artist], position)
-			this.publishFollowFailed(artist)
+			this.bubbleStore.restore(artist, position)
+			if (!reportFollowRefusal(err, artist, this.ea, this.i18n)) {
+				this.publishFollowFailed(artist)
+			}
 			return
 		}
 		if (this.abortController.signal.aborted) return
@@ -626,10 +656,12 @@ export class DiscoveryRoute {
 
 		try {
 			await this.followStore.follow(artist)
-		} catch {
+		} catch (err) {
 			// The store rolled the follow back; stay in search mode so the fan
 			// can try again from the same results.
-			this.publishFollowFailed(artist)
+			if (!reportFollowRefusal(err, artist, this.ea, this.i18n)) {
+				this.publishFollowFailed(artist)
+			}
 			return
 		}
 		if (this.abortController.signal.aborted) return

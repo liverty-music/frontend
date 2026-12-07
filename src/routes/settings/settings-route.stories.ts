@@ -19,6 +19,7 @@ import { IActionMenuService } from '../../services/action-menu-service'
 import { IAudioEngine } from '../../services/audio-engine'
 import { IAuthService } from '../../services/auth-service'
 import { IErrorBoundaryService } from '../../services/error-boundary-service'
+import { IFollowPlanStore } from '../../services/follow-plan-store'
 import { IIdentityVerificationService } from '../../services/identity-verification-service'
 import { IPushService } from '../../services/push-service'
 import { IUserStore } from '../../services/user-store'
@@ -46,6 +47,7 @@ const items = [
 	}),
 	Registration.instance(IErrorBoundaryService, {}),
 	Registration.instance(IRouter, { load: async () => true }),
+	Registration.instance(IFollowPlanStore, { plan: undefined }),
 	Registration.instance(IAudioEngine, { muted: false, volume: 1 }),
 	Registration.instance(IAppConfig, { vapidPublicKey: '' }),
 	Registration.instance(IIdentityVerificationService, {

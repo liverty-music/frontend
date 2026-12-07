@@ -1,4 +1,6 @@
+import { Code, ConnectError } from '@connectrpc/connect'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { Snack } from '../../shared/ui/snack-bar/snack'
 import type { ILocalStorage } from '../adapter/storage/local-storage'
 import { guestMergedReceiptKey } from '../constants/storage-keys'
 import type { Artist } from '../entities/artist'
@@ -12,6 +14,7 @@ import {
 import { Events } from '../lib/analytics/analytics-service'
 import { GuestMigrationRequested } from './events/guest-migration-requested'
 import { SignedOut } from './events/signed-out'
+import { DailyFollowCapError, FollowLimitReachedError } from './follow-refusal'
 
 // ── Mocks ──────────────────────────────────────────────────────────────────
 
@@ -89,6 +92,19 @@ const mockHaptic = {
 
 const mockAnalytics = { capture: vi.fn() }
 
+// The fan's plan: the limit a signed-in follow is checked against.
+const mockFollowPlan = {
+	plan: undefined as unknown,
+	followLimit: undefined as number | undefined,
+	ensureLoaded: vi.fn(async () => undefined),
+}
+
+const mockI18n = {
+	tr: vi.fn((key: string, options?: Record<string, unknown>) =>
+		options ? `${key} ${JSON.stringify(options)}` : key,
+	),
+}
+
 vi.mock('aurelia', async (importOriginal) => {
 	const actual = await importOriginal<typeof import('aurelia')>()
 	return {
@@ -105,6 +121,8 @@ vi.mock('aurelia', async (importOriginal) => {
 				ILocalStorage: mockStorage,
 				IEventAggregator: mockEa,
 				IHapticService: mockHaptic,
+				IFollowPlanStore: mockFollowPlan,
+				I18N: mockI18n,
 			}
 			const tokenAny = token as { friendlyName?: string }
 			return map[tokenAny.friendlyName ?? ''] ?? {}
@@ -144,6 +162,8 @@ describe('FollowStore', () => {
 		lsMap.clear()
 		guestSeed = []
 		mockAuth.isAuthenticated = true
+		mockFollowPlan.plan = { tier: 'liveHouse' }
+		mockFollowPlan.followLimit = 30
 		// clearAllMocks keeps per-test mockImplementation overrides, so restore
 		// the happy-path RPC defaults to prevent one test's failure-injection
 		// (e.g. follow throwing) from leaking into the next.
@@ -190,6 +210,84 @@ describe('FollowStore', () => {
 			await expect(sut.follow(artist)).rejects.toThrow('network error')
 
 			expect(sut.followedArtists).toEqual([])
+		})
+	})
+
+	describe('follow at the plan limit', () => {
+		function guestFollows(count: number): GuestFollowedArtist[] {
+			return Array.from({ length: count }, (_, i) => makeFollow(`g${i}`))
+		}
+
+		it('keeps no 31st follow for a guest and refuses it at the limit', async () => {
+			mockAuth.isAuthenticated = false
+			guestSeed = guestFollows(30)
+			sut = new FollowStore()
+			saveFollows.mockClear()
+
+			await expect(sut.follow(makeArtist('new', 'New'))).rejects.toBeInstanceOf(
+				FollowLimitReachedError,
+			)
+
+			expect(sut.guestFollows).toHaveLength(30)
+			expect(saveFollows).not.toHaveBeenCalled()
+			expect(mockRpcClient.follow).not.toHaveBeenCalled()
+		})
+
+		it('keeps a guest follow below 30', async () => {
+			mockAuth.isAuthenticated = false
+			guestSeed = guestFollows(29)
+			sut = new FollowStore()
+
+			await sut.follow(makeArtist('new', 'New'))
+
+			expect(sut.guestFollows).toHaveLength(30)
+		})
+
+		it('refuses a signed-in follow at the tier limit without asking the server', async () => {
+			sut.hydrate(
+				Array.from({ length: 30 }, (_, i) => makeArtist(`a${i}`, `A${i}`)),
+			)
+
+			await expect(sut.follow(makeArtist('new', 'New'))).rejects.toBeInstanceOf(
+				FollowLimitReachedError,
+			)
+
+			expect(mockRpcClient.follow).not.toHaveBeenCalled()
+			expect(sut.followedCount).toBe(30)
+		})
+
+		it('reads the plan before checking when it has not been read', async () => {
+			mockFollowPlan.plan = undefined
+			mockFollowPlan.followLimit = undefined
+
+			await sut.follow(makeArtist('new', 'New'))
+
+			expect(mockFollowPlan.ensureLoaded).toHaveBeenCalledOnce()
+			expect(mockRpcClient.follow).toHaveBeenCalledWith('new')
+		})
+
+		it('rolls back and refuses when the server says the fan is at the limit', async () => {
+			mockRpcClient.follow.mockRejectedValueOnce(
+				new ConnectError('limit', Code.FailedPrecondition),
+			)
+
+			await expect(sut.follow(makeArtist('new', 'New'))).rejects.toBeInstanceOf(
+				FollowLimitReachedError,
+			)
+
+			expect(sut.followedIds.has('new')).toBe(false)
+		})
+
+		it('rolls back and reports the daily cap when the server refuses for it', async () => {
+			mockRpcClient.follow.mockRejectedValueOnce(
+				new ConnectError('cap', Code.ResourceExhausted),
+			)
+
+			await expect(sut.follow(makeArtist('new', 'New'))).rejects.toBeInstanceOf(
+				DailyFollowCapError,
+			)
+
+			expect(sut.followedIds.has('new')).toBe(false)
 		})
 	})
 
@@ -673,6 +771,59 @@ describe('FollowStore', () => {
 			// Only the failed artist is left for boot reconciliation.
 			expect(sut.guestFollows.map((f) => f.artist.id)).toEqual(['a2'])
 			expect(lsMap.has(guestMergedReceiptKey('user-1'))).toBe(false)
+		})
+
+		// @spec stories/merge-guest-data-on-signup "Returning account already at 25"
+		it('drops the guest artists the account refuses at its limit and says how many', async () => {
+			guestSeed = Array.from({ length: 10 }, (_, i) => makeFollow(`g${i}`))
+			sut = new FollowStore()
+			// The LIVE HOUSE account follows 25: the 6th Follow onward is refused.
+			let accepted = 0
+			mockRpcClient.follow.mockImplementation(async () => {
+				if (accepted >= 5) {
+					throw new ConnectError('limit', Code.FailedPrecondition)
+				}
+				accepted++
+			})
+
+			await sut.migrateGuestFollows('user-1')
+
+			expect(mockRpcClient.follow).toHaveBeenCalledTimes(10)
+			expect(accepted).toBe(5)
+			// The refused ones are gone from the guest data, never tried again.
+			expect(sut.guestFollows).toHaveLength(0)
+			expect(lsMap.get(guestMergedReceiptKey('user-1'))).toBe('1')
+			const snack = mockEa.publish.mock.calls
+				.map(([m]) => m)
+				.find((m): m is Snack => m instanceof Snack)
+			expect(snack?.message).toBe('followLimit.mergeDropped {"count":5}')
+		})
+
+		// @spec stories/merge-guest-data-on-signup "Daily cap during the merge"
+		it('keeps the guest artists refused for the daily cap for a later start', async () => {
+			guestSeed = Array.from({ length: 10 }, (_, i) => makeFollow(`g${i}`))
+			sut = new FollowStore()
+			// 45 new follows today: the 6th Follow onward hits the cap of 50.
+			let accepted = 0
+			mockRpcClient.follow.mockImplementation(async () => {
+				if (accepted >= 5) throw new ConnectError('cap', Code.ResourceExhausted)
+				accepted++
+			})
+
+			await sut.migrateGuestFollows('user-1')
+
+			expect(accepted).toBe(5)
+			expect(sut.guestFollows.map((f) => f.artist.id)).toEqual([
+				'g5',
+				'g6',
+				'g7',
+				'g8',
+				'g9',
+			])
+			expect(lsMap.has(guestMergedReceiptKey('user-1'))).toBe(false)
+			expect(mockEa.publish.mock.calls.some(([m]) => m instanceof Snack)).toBe(
+				false,
+			)
 		})
 
 		// @spec stories/merge-guest-data-on-signup "Hype merge failure is non-blocking"

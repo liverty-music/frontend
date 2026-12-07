@@ -1,0 +1,20 @@
+<import from="./commercial-transactions-route.css"></import>
+
+<article class="[ commercial-transactions ] [ flow wrapper ]">
+  <header class="[ commercial-transactions-header ] [ flow ]">
+    <h1 class="[ commercial-transactions-title ] [ md-typescale-headline-small ]" t="legal.commercialTransactions.title"></h1>
+    <p class="md-typescale-body-small">
+      <span t="legal.lastUpdatedLabel"></span>
+      <span t="legal.commercialTransactions.lastUpdated"></span>
+    </p>
+  </header>
+
+  <p class="md-typescale-body-large" t="legal.commercialTransactions.intro"></p>
+
+  <dl class="[ summary-list ]" data-variant="stacked" data-testid="commercial-transactions-list">
+    <div repeat.for="row of rows & signal: 'aurelia-translation-signal'" data-row.bind="row.key">
+      <dt>${row.label}</dt>
+      <dd>${row.value}</dd>
+    </div>
+  </dl>
+</article>

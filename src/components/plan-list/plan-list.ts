@@ -1,0 +1,294 @@
+import { I18N } from '@aurelia/i18n'
+import { IRouter } from '@aurelia/router'
+import type {
+	Stripe,
+	StripeElements,
+	StripePaymentElement,
+} from '@stripe/stripe-js'
+import { bindable, IEventAggregator, ILogger, INode, resolve } from 'aurelia'
+import { Snack } from '../../../shared/ui/snack-bar/snack'
+import { IDocumentLocation } from '../../adapter/browser/document-location'
+import { TierChangeRefusedError } from '../../adapter/rpc/client/follow-plan-client'
+import {
+	FOLLOW_PLAN_TIERS,
+	type FollowPlan,
+	type FollowPlanTier,
+	type FollowPlanTierSpec,
+	tierRank,
+	tierSpec,
+} from '../../entities/follow-plan'
+import { IFollowPlanStore } from '../../services/follow-plan-store'
+import {
+	IStripeService,
+	type PaymentErrorKey,
+} from '../../services/stripe-service'
+import { currentLanguage } from '../../util/change-locale'
+import { formatPlanDate } from '../../util/plan-date'
+
+/** Where the list is shown: the follow-limit sheet or the Plan screen. */
+export type PlanListContext = 'limit' | 'plan'
+
+/** The button a tier's card offers. */
+export type PlanAction = 'choose' | 'chooseOutlined' | 'back' | 'continue'
+
+/** One tier's card. */
+export interface PlanRow {
+	readonly spec: FollowPlanTierSpec
+	readonly current: boolean
+	readonly action: PlanAction | null
+	/** 「{date}まで」 on the current tier, 「{date}から」 on the scheduled one. */
+	readonly dateKey: 'planList.until' | 'planList.from' | null
+}
+
+/** The sheet the list has open over itself. */
+export type PlanSheet = 'pay' | 'upgrade' | 'downgrade' | null
+
+/** Detail of `plan-changed`: the tier the fan is on now. */
+export interface PlanChangedDetail {
+	readonly tier: FollowPlanTier
+}
+
+/** Detail of `keep-picker-requested`: the smaller tier chosen. */
+export interface KeepPickerRequestedDetail {
+	readonly tier: FollowPlanTier
+}
+
+/**
+ * The follow plans and the way to choose one (OpenSpec
+ * `components/infrastructure/fan/web/global/plan-list`), shared by the Plan
+ * screen and the follow-limit sheet; only the buttons differ by `context`.
+ *
+ * It holds the confirmations: the payment sheet for a first paid tier (the
+ * 特商法 final confirmation, with the Payment Element), the upgrade
+ * confirmation and the downgrade confirmation. It tells its host:
+ *
+ * - `plan-changed` when a bigger tier shows on the fan's plan;
+ * - `keep-picker-requested` when the fan chose a smaller tier that allows
+ *   fewer artists than the fan follows (the Plan screen opens the picker).
+ */
+export class PlanList {
+	@bindable public context: PlanListContext = 'plan'
+	@bindable public plan: FollowPlan | undefined
+	@bindable public followCount = 0
+
+	public sheet: PlanSheet = null
+	public target: FollowPlanTier | null = null
+	public busy = false
+	public errorKey: PaymentErrorKey | null = null
+	public upgradeRefused = false
+	public paymentReady = false
+	/** Bound via `ref`: where the Payment Element mounts. */
+	public paymentElementHost?: HTMLElement
+
+	private readonly logger = resolve(ILogger).scopeTo('PlanList')
+	private readonly store = resolve(IFollowPlanStore)
+	private readonly stripe = resolve(IStripeService)
+	private readonly ea = resolve(IEventAggregator)
+	private readonly i18n = resolve(I18N)
+	private readonly router = resolve(IRouter)
+	private readonly element = resolve(INode) as HTMLElement
+	private readonly location = resolve(IDocumentLocation)
+
+	private stripeHandles: { stripe: Stripe; elements: StripeElements } | null =
+		null
+	private paymentElement: StripePaymentElement | null = null
+
+	public get rows(): PlanRow[] {
+		const plan = this.plan
+		if (!plan) return []
+		const currentRank = tierRank(plan.tier)
+		return FOLLOW_PLAN_TIERS.map((spec, rank) => {
+			const current = rank === currentRank
+			let action: PlanAction | null = null
+			if (rank > currentRank) {
+				action = rank === currentRank + 1 ? 'choose' : 'chooseOutlined'
+			} else if (this.context === 'plan') {
+				if (rank < currentRank) action = 'back'
+				else if (plan.nextTier) action = 'continue'
+			}
+			let dateKey: PlanRow['dateKey'] = null
+			if (this.context === 'plan' && plan.nextTier && plan.periodEndTime) {
+				if (current) dateKey = 'planList.until'
+				else if (spec.tier === plan.nextTier) dateKey = 'planList.from'
+			}
+			return { spec, current, action, dateKey }
+		})
+	}
+
+	/** The end of the paid period, as the fan reads it. */
+	public get periodEndLabel(): string {
+		const end = this.plan?.periodEndTime
+		return end ? formatPlanDate(end, currentLanguage(this.i18n)) : ''
+	}
+
+	public get targetSpec(): FollowPlanTierSpec | null {
+		return this.target ? tierSpec(this.target) : null
+	}
+
+	/** The monthly difference an upgrade charges for the rest of the period. */
+	public get priceDifference(): number {
+		if (!this.plan || !this.target) return 0
+		return (
+			tierSpec(this.target).monthlyPriceYen -
+			tierSpec(this.plan.tier).monthlyPriceYen
+		)
+	}
+
+	/** A tier's button was tapped. */
+	public async onAction(row: PlanRow): Promise<void> {
+		const plan = this.plan
+		if (!plan || !row.action || this.busy) return
+		const tier = row.spec.tier
+		this.target = tier
+		this.errorKey = null
+		this.upgradeRefused = false
+		if (row.action === 'continue') {
+			await this.changeTier(tier)
+			return
+		}
+		if (tierRank(tier) > tierRank(plan.tier)) {
+			if (plan.tier === 'liveHouse') await this.openPayment(tier)
+			else this.sheet = 'upgrade'
+			return
+		}
+		if (this.followCount > row.spec.followLimit) {
+			this.element.dispatchEvent(
+				new CustomEvent<KeepPickerRequestedDetail>('keep-picker-requested', {
+					bubbles: true,
+					detail: { tier },
+				}),
+			)
+			return
+		}
+		this.sheet = 'downgrade'
+	}
+
+	/** The fan closed a sheet without finishing. */
+	public closeSheet(): void {
+		if (this.busy) return
+		this.sheet = null
+		this.destroyPaymentElement()
+	}
+
+	/** Pay for the first paid tier with the card in the payment sheet. */
+	public async pay(): Promise<void> {
+		const tier = this.target
+		if (!tier || !this.stripeHandles || this.busy) return
+		this.busy = true
+		this.errorKey = null
+		try {
+			const { stripe, elements } = this.stripeHandles
+			const result = await this.stripe.confirmPlanPayment(stripe, elements)
+			if (result.errorKey) {
+				this.errorKey = result.errorKey
+				return
+			}
+			const ready = await this.store.waitForTier(tier)
+			this.sheet = null
+			this.destroyPaymentElement()
+			if (ready) {
+				this.announceChanged(tier)
+			} else {
+				this.ea.publish(new Snack(this.i18n.tr('planList.pay.pending'), 'info'))
+			}
+		} finally {
+			this.busy = false
+		}
+	}
+
+	/** Confirm an upgrade or a downgrade in its sheet. */
+	public async confirmChange(): Promise<void> {
+		if (!this.target) return
+		await this.changeTier(this.target)
+	}
+
+	/** Open the billing page to update the card. */
+	public async openBillingPage(): Promise<void> {
+		try {
+			this.location.assign(await this.store.openBillingPage())
+		} catch (err) {
+			this.logger.warn('Opening the billing page failed', { error: err })
+			this.ea.publish(
+				new Snack(this.i18n.tr('planList.billingFailed'), 'error'),
+			)
+		}
+	}
+
+	public async openLegal(path: string): Promise<void> {
+		await this.router.load(path)
+	}
+
+	private async openPayment(tier: FollowPlanTier): Promise<void> {
+		this.sheet = 'pay'
+		this.paymentReady = false
+		this.busy = true
+		try {
+			const secret = await this.store.subscribe(tier)
+			this.stripeHandles = await this.stripe.createElements(secret)
+			if (!this.stripeHandles || !this.paymentElementHost) {
+				this.errorKey = 'payment.error.failed'
+				return
+			}
+			this.paymentElement = this.stripeHandles.elements.create('payment')
+			this.paymentElement.mount(this.paymentElementHost)
+			this.paymentReady = true
+		} catch (err) {
+			this.logger.warn('Starting the plan payment failed', { tier, error: err })
+			this.errorKey = 'payment.error.failed'
+		} finally {
+			this.busy = false
+		}
+	}
+
+	private async changeTier(tier: FollowPlanTier): Promise<void> {
+		const before = this.plan?.tier
+		this.busy = true
+		try {
+			const plan = await this.store.setTier(tier)
+			this.sheet = null
+			if (before && tierRank(tier) > tierRank(before)) {
+				if (plan.tier === tier) this.announceChanged(tier)
+				else
+					this.ea.publish(
+						new Snack(this.i18n.tr('planList.pay.pending'), 'info'),
+					)
+			}
+		} catch (err) {
+			if (err instanceof TierChangeRefusedError) {
+				this.upgradeRefused = true
+				return
+			}
+			this.logger.warn('Changing the tier failed', { tier, error: err })
+			this.sheet = null
+			this.ea.publish(new Snack(this.i18n.tr('planList.changeFailed'), 'error'))
+		} finally {
+			this.busy = false
+		}
+	}
+
+	private announceChanged(tier: FollowPlanTier): void {
+		this.ea.publish(
+			new Snack(
+				this.i18n.tr('planList.changed', { tier: tierSpec(tier).label }),
+				'info',
+			),
+		)
+		this.element.dispatchEvent(
+			new CustomEvent<PlanChangedDetail>('plan-changed', {
+				bubbles: true,
+				detail: { tier },
+			}),
+		)
+	}
+
+	private destroyPaymentElement(): void {
+		this.paymentElement?.destroy()
+		this.paymentElement = null
+		this.stripeHandles = null
+		this.paymentReady = false
+	}
+
+	public detaching(): void {
+		this.destroyPaymentElement()
+	}
+}

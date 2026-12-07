@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { StorageKeys } from '../../src/constants/storage-keys'
 import { ConsentChanged } from '../../src/lib/consent/consent-changed'
 import { createTestContainer } from '../helpers/create-container'
+import { createMockFollowPlanStore } from '../helpers/mock-rpc-clients'
 
 const mockIAuthService = DI.createInterface('IAuthService')
 const mockIUserStore = DI.createInterface('IUserStore')
@@ -14,6 +15,7 @@ const mockIPushService = DI.createInterface('IPushService')
 const mockIIdentityVerificationService = DI.createInterface(
 	'IIdentityVerificationService',
 )
+const mockIFollowPlanStore = DI.createInterface('IFollowPlanStore')
 
 vi.mock('../../src/services/auth-service', () => ({
 	IAuthService: mockIAuthService,
@@ -26,6 +28,9 @@ vi.mock('../../src/services/notification-manager', () => ({
 }))
 vi.mock('../../src/services/push-service', () => ({
 	IPushService: mockIPushService,
+}))
+vi.mock('../../src/services/follow-plan-store', () => ({
+	IFollowPlanStore: mockIFollowPlanStore,
 }))
 vi.mock('../../src/services/identity-verification-service', () => ({
 	IIdentityVerificationService: mockIIdentityVerificationService,
@@ -155,6 +160,7 @@ describe('SettingsRoute', () => {
 			Registration.instance(mockIPushService, mockPush),
 			Registration.instance(IEventAggregator, mockEa),
 			Registration.instance(IRouter, mockRouter),
+			Registration.instance(mockIFollowPlanStore, createMockFollowPlanStore()),
 			Registration.instance(
 				mockIIdentityVerificationService,
 				mockIdentityVerifications,
@@ -542,6 +548,10 @@ describe('SettingsRoute', () => {
 				Registration.instance(mockIPushService, mockPush),
 				Registration.instance(IEventAggregator, mockEa),
 				Registration.instance(IRouter, mockRouter),
+				Registration.instance(
+					mockIFollowPlanStore,
+					createMockFollowPlanStore(),
+				),
 				Registration.instance(
 					mockIIdentityVerificationService,
 					mockIdentityVerifications,

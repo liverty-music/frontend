@@ -216,6 +216,16 @@ test.describe('image credit', () => {
 	})
 })
 
+test(`@spec components/infrastructure/fan/web/route/plan "Open from Settings"`, async ({
+	page,
+}) => {
+	await openAsFan(page)
+	await page.getByTestId('settings-plan').click()
+	await page.waitForURL((url) => url.pathname === '/settings/plan')
+	await expect(page.locator('plan-route')).toBeVisible({ timeout: 30_000 })
+	await expect(page.getByTestId('plan-usage')).toBeVisible()
+})
+
 test.describe('consent wording', () => {
 	const consent = (page: Page) =>
 		page.locator('settings-route section[aria-labelledby="analytics-title"]')

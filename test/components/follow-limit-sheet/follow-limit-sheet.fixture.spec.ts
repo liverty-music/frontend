@@ -1,0 +1,170 @@
+import { tasksSettled } from '@aurelia/runtime'
+import { createFixture } from '@aurelia/testing'
+import { IEventAggregator, Registration } from 'aurelia'
+import { describe, expect, it, vi } from 'vitest'
+import { FollowLimitSheet } from '../../../src/components/follow-limit-sheet/follow-limit-sheet'
+import { PlanList } from '../../../src/components/plan-list/plan-list'
+import type { Artist } from '../../../src/entities/artist'
+import type { FollowPlanTier } from '../../../src/entities/follow-plan'
+import { IAuthService } from '../../../src/services/auth-service'
+import {
+	ArtistFollowedAfterUpgrade,
+	FollowLimitReached,
+} from '../../../src/services/follow-refusal'
+import { IFollowStore } from '../../../src/services/follow-store'
+import {
+	fakePlanStore,
+	fakeStripe,
+	plan,
+	planListDeps,
+	snacksOf,
+} from '../../helpers/plan-fixture'
+
+const SPEC = 'components/infrastructure/fan/web/global/follow-limit-sheet'
+const ARTIST: Artist = { id: 'tapped', name: 'The Tapped Band', mbid: '' }
+
+/**
+ * The shell-hosted sheet from its real template, with the real plan list.
+ * It opens on FollowLimitReached, as every follow control publishes it.
+ */
+async function render(tier: FollowPlanTier | null, followCount = 30) {
+	const store = fakePlanStore(plan(tier ?? 'liveHouse'))
+	if (!tier) store.plan = undefined
+	const stripe = fakeStripe()
+	const router = { load: vi.fn(async () => true) }
+	const auth = { isAuthenticated: tier !== null, signUp: vi.fn(async () => {}) }
+	const followStore = {
+		followedCount: followCount,
+		follow: vi.fn(async (_artist: Artist) => {}),
+	}
+	const fixture = await createFixture
+		.html('<follow-limit-sheet></follow-limit-sheet>')
+		.deps(
+			...planListDeps(store, stripe, router),
+			Registration.instance(IAuthService, auth),
+			Registration.instance(IFollowStore, followStore),
+			PlanList,
+			FollowLimitSheet,
+		)
+		.build().started
+	const ea = fixture.container.get(IEventAggregator)
+	const followedAfter: Artist[] = []
+	ea.subscribe(ArtistFollowedAfterUpgrade, (m) => followedAfter.push(m.artist))
+	const snacks = snacksOf(fixture.container)
+	const settle = async () => {
+		for (let i = 0; i < 5; i++) await Promise.resolve()
+		await tasksSettled()
+	}
+	ea.publish(new FollowLimitReached(ARTIST))
+	await settle()
+	const host = fixture.appHost
+	const q = (id: string) =>
+		host.querySelector<HTMLElement>(`[data-testid="${id}"]`)
+	const heading = () =>
+		host.querySelector('.sheet-stub')?.getAttribute('data-heading')
+	const tap = async (el: HTMLElement | null) => {
+		el?.click()
+		await settle()
+	}
+	return {
+		fixture,
+		store,
+		stripe,
+		router,
+		auth,
+		followStore,
+		followedAfter,
+		snacks,
+		q,
+		heading,
+		tap,
+	}
+}
+
+describe('FollowLimitSheet', () => {
+	it(`@spec ${SPEC} "LIVE HOUSE fan at 30"`, async () => {
+		const r = await render('liveHouse')
+
+		expect(r.heading()).toBe('LIVE HOUSE でフォローできるのは30組までです')
+		expect(r.q('follow-limit-sheet')?.textContent).toContain(
+			'The Tapped Band をフォローするには',
+		)
+		expect(r.q('plan-action-hall')?.textContent).toBe('このプランにする')
+		expect(r.q('plan-action-arena')?.textContent).toBe('このプランにする')
+		expect(r.q('follow-limit-tidy')?.textContent).toBe('整理する')
+		expect(r.q('follow-limit-close')?.textContent).toBe('閉じる')
+		expect(r.q('follow-limit-sheet')?.textContent).not.toMatch(/\bAI\b/)
+		await r.fixture.stop(true)
+	})
+
+	it(`@spec ${SPEC} "ARENA fan at 100"`, async () => {
+		const r = await render('arena', 100)
+
+		expect(r.heading()).toBe('ARENA でフォローできるのは100組までです')
+		expect(r.q('follow-limit-sheet')?.textContent).toContain(
+			'100組が、フォローできるいちばん多い数です。',
+		)
+		expect(r.q('plan-list')).toBeNull()
+		const buttons = [
+			...(r.q('follow-limit-sheet')?.querySelectorAll('button') ?? []),
+		].map((b) => b.textContent)
+		expect(buttons).toEqual(['整理する', '閉じる'])
+		await r.fixture.stop(true)
+	})
+
+	it(`@spec ${SPEC} "Fan tidies up"`, async () => {
+		const r = await render('liveHouse')
+
+		await r.tap(r.q('follow-limit-tidy'))
+
+		expect(r.q('follow-limit-sheet')).toBeNull()
+		expect(r.router.load).toHaveBeenCalledWith('/my-artists')
+		await r.fixture.stop(true)
+	})
+
+	it(`@spec ${SPEC} "Pays for HALL from Discovery"`, async () => {
+		const r = await render('liveHouse')
+
+		await r.tap(r.q('plan-action-hall'))
+		await r.tap(r.q('plan-pay-submit'))
+
+		expect(r.store.plan?.tier).toBe('hall')
+		expect(r.followStore.follow).toHaveBeenCalledWith(ARTIST)
+		expect(r.followedAfter).toEqual([ARTIST])
+		expect(r.q('follow-limit-sheet')).toBeNull()
+		expect(r.snacks.map((s) => s.message)).toEqual([
+			'HALL になりました',
+			'The Tapped Band をフォローしました',
+		])
+		await r.fixture.stop(true)
+	})
+
+	it('does not follow the artist when the paid tier does not show in time', async () => {
+		const r = await render('liveHouse')
+		r.store.paidTierShows = false
+
+		await r.tap(r.q('plan-action-hall'))
+		await r.tap(r.q('plan-pay-submit'))
+
+		expect(r.followStore.follow).not.toHaveBeenCalled()
+		expect(r.followedAfter).toEqual([])
+		await r.fixture.stop(true)
+	})
+
+	it(`@spec ${SPEC} "Guest at 30"`, async () => {
+		const r = await render(null)
+
+		expect(r.heading()).toBe('ゲストのままフォローできるのは30組までです')
+		expect(r.q('follow-limit-sheet')?.textContent).toContain(
+			'アカウントを作ると、HALL や ARENA のプランで100組までフォローできます。今フォロー中の30組は、そのままアカウントに引き継がれます。',
+		)
+		expect(r.q('plan-list')).toBeNull()
+		expect(r.q('follow-limit-sign-up')?.textContent).toBe('Sign Up')
+		expect(r.q('follow-limit-close')?.textContent).toBe('閉じる')
+		await r.tap(r.q('follow-limit-sign-up'))
+		expect(r.auth.signUp).toHaveBeenCalledWith(
+			expect.objectContaining({ source: 'follow_limit_sheet' }),
+		)
+		await r.fixture.stop(true)
+	})
+})

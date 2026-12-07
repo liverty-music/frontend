@@ -44,6 +44,7 @@
         <li t="deleteAccount.statements.removed" data-testid="delete-account-statement"></li>
         <li t="deleteAccount.statements.history" data-testid="delete-account-statement"></li>
         <li t="deleteAccount.statements.irreversible" data-testid="delete-account-statement"></li>
+        <li if.bind="paidTierLabel" t="deleteAccount.statements.plan" t-params.bind="{ tier: paidTierLabel }" data-testid="delete-account-plan-statement"></li>
         <li t="deleteAccount.statements.signUpAgain" data-testid="delete-account-statement"></li>
         <li data-testid="delete-account-statement">
           <span t="deleteAccount.statements.records"></span>

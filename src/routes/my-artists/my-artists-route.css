@@ -18,6 +18,17 @@
 			min-block-size: 0;
 		}
 
+		/* The remaining-follows card sits above the list, inset like a card
+		   on a page. */
+		.plan-card-slot {
+			flex-shrink: 0;
+			padding: var(--space-s);
+		}
+
+		.plan-card {
+			--stack-gap: var(--space-xs);
+		}
+
 		/* The placeholder's message column fills the route and centres its
 		   content vertically. */
 		.state-placeholder {

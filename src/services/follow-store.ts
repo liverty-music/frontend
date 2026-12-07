@@ -1,4 +1,7 @@
+import { I18N } from '@aurelia/i18n'
+import { Code, ConnectError } from '@connectrpc/connect'
 import { DI, IEventAggregator, ILogger, observable, resolve } from 'aurelia'
+import { Snack } from '../../shared/ui/snack-bar/snack'
 import { IFollowRpcClient } from '../adapter/rpc/client/follow-client'
 import {
 	clearKeptFollows,
@@ -19,12 +22,15 @@ import {
 	type Hype,
 	hasFollow,
 } from '../entities/follow'
+import { GUEST_FOLLOW_LIMIT } from '../entities/follow-plan'
 import { Events, IAnalyticsService } from '../lib/analytics/analytics-service'
 import { IAuthService } from './auth-service'
 import { IConcertStore } from './concert-store'
 import { IErrorBoundaryService } from './error-boundary-service'
 import { GuestMigrationRequested } from './events/guest-migration-requested'
 import { SignedOut } from './events/signed-out'
+import { IFollowPlanStore } from './follow-plan-store'
+import { DailyFollowCapError, FollowLimitReachedError } from './follow-refusal'
 import { IHapticService } from './haptic-service'
 
 export const IFollowStore = DI.createInterface<IFollowStore>(
@@ -76,6 +82,8 @@ export class FollowStore {
 	private readonly ea = resolve(IEventAggregator)
 	private readonly haptic = resolve(IHapticService)
 	private readonly analytics = resolve(IAnalyticsService)
+	private readonly followPlan = resolve(IFollowPlanStore)
+	private readonly i18n = resolve(I18N)
 
 	@observable public followedArtists: Artist[] = []
 
@@ -152,9 +160,20 @@ export class FollowStore {
 	 * Follow an artist with optimistic UI update.
 	 * Guest users persist to localStorage. Authenticated users call the backend
 	 * RPC with rollback on failure.
+	 *
+	 * At the plan's follow limit (a guest: 30) nothing is followed and a
+	 * {@link FollowLimitReachedError} is thrown; the server's own refusal at the
+	 * limit is rolled back and thrown the same way. A refusal for the daily cap
+	 * of 50 new follows is rolled back and thrown as a {@link DailyFollowCapError}.
 	 */
 	public async follow(artist: Artist): Promise<void> {
 		if (this.followedIds.has(artist.id)) return
+		if (await this.atLimit()) {
+			this.logger.info('Follow refused at the plan limit', {
+				artist: artist.name,
+			})
+			throw new FollowLimitReachedError()
+		}
 		this.errorBoundary.addBreadcrumb('action', 'follow_artist')
 		this.logger.info('Following artist', { artist: artist.name })
 
@@ -193,12 +212,57 @@ export class FollowStore {
 		} catch (err) {
 			// Rollback
 			this.followedArtists = prev
+			if (err instanceof ConnectError) {
+				if (err.code === Code.FailedPrecondition) {
+					this.logger.info('Server refused the follow at the plan limit', {
+						artist: artist.name,
+					})
+					throw new FollowLimitReachedError(err)
+				}
+				if (err.code === Code.ResourceExhausted) {
+					this.logger.info('Server refused the follow for the daily cap', {
+						artist: artist.name,
+					})
+					throw new DailyFollowCapError(err)
+				}
+			}
 			this.logger.error('Failed to follow artist', {
 				artist: artist.name,
 				error: err,
 			})
 			throw err
 		}
+	}
+
+	/**
+	 * Whether the fan already follows as many artists as the plan allows, so a
+	 * follow would be refused. A signed-in fan's plan is read first when it has
+	 * not been; when that read fails, the server's check decides.
+	 */
+	public async atLimit(): Promise<boolean> {
+		if (this.authService.isAuthenticated && !this.followPlan.plan) {
+			try {
+				await this.followPlan.ensureLoaded()
+			} catch (err) {
+				this.logger.warn('Reading the follow plan failed', { error: err })
+			}
+		}
+		return this.isAtLimit()
+	}
+
+	/**
+	 * Whether one more follow would exceed the plan's limit, by what is known
+	 * now: a guest's kept follows against 30, a signed-in fan's follow list
+	 * against the tier's limit once the plan is read (false before). For a
+	 * control that moves something at once (Discovery's bubble); it saves a
+	 * round trip only, the server's check is the rule.
+	 */
+	public isAtLimit(): boolean {
+		if (!this.authService.isAuthenticated) {
+			return this.guestFollowsState.length >= GUEST_FOLLOW_LIMIT
+		}
+		const limit = this.followPlan.followLimit
+		return limit !== undefined && this.followedCount >= limit
 	}
 
 	/**
@@ -369,12 +433,28 @@ export class FollowStore {
 		// Ids of items that FULLY migrated (Follow + any required SetHype). Only
 		// these are drained; everything else is left for reconcile to retry.
 		const migratedIds: string[] = []
+		// Artists the account refused at its plan's limit: dropped from the
+		// guest data so they are never tried again.
+		const droppedIds: string[] = []
 		let allMigrated = true
 		for (const follow of queue) {
 			const { id, name } = follow.artist
 			try {
 				await this.rpcClient.follow(id)
 			} catch (err) {
+				if (
+					err instanceof ConnectError &&
+					err.code === Code.FailedPrecondition
+				) {
+					this.logger.info('Guest follow dropped at the account limit', {
+						id,
+						name,
+					})
+					droppedIds.push(id)
+					continue
+				}
+				// A refusal for the daily cap (ResourceExhausted) stays in the
+				// queue like any other failure, for a later authenticated start.
 				allMigrated = false
 				this.logger.warn('Failed to follow artist during migration', {
 					id,
@@ -409,8 +489,19 @@ export class FollowStore {
 			migratedIds.push(id)
 		}
 
-		// Single batched drain: remove only the fully-migrated items, one write.
-		this.removeGuestFollows(migratedIds)
+		// Single batched drain: remove the fully-migrated and the dropped items,
+		// one write.
+		this.removeGuestFollows([...migratedIds, ...droppedIds])
+		if (droppedIds.length > 0) {
+			this.ea.publish(
+				new Snack(
+					this.i18n.tr('followLimit.mergeDropped', {
+						count: droppedIds.length,
+					}),
+					'info',
+				),
+			)
+		}
 
 		// Write the receipt only when every item fully migrated — a residual queue
 		// means genuine failures remain, and the next reconcile should retry them

@@ -16,12 +16,18 @@ import { IActionMenuService } from '../src/services/action-menu-service'
 import { IAuthService } from '../src/services/auth-service'
 import { IBottomSheetTracker } from '../src/services/bottom-sheet-tracker'
 import { IErrorBoundaryService } from '../src/services/error-boundary-service'
+import { IFollowPlanStore } from '../src/services/follow-plan-store'
+import { IFollowStore } from '../src/services/follow-store'
 import { INotificationManager } from '../src/services/notification-manager'
 import { INotificationStore } from '../src/services/notification-store'
 import { IOnboardingService } from '../src/services/onboarding-service'
 import { IPromptCoordinator } from '../src/services/prompt-coordinator'
 import { IPushService } from '../src/services/push-service'
 import { IPwaInstallService } from '../src/services/pwa-install-service'
+import {
+	createMockFollowPlanStore,
+	createMockFollowStore,
+} from './helpers/mock-rpc-clients'
 import { myArtistsGuard } from './helpers/route-stubs'
 
 // Route modules are replaced by one-element stubs so the real router can load
@@ -190,6 +196,9 @@ describe('app-shell', () => {
 				// its push dependencies are stubbed (permission granted, so it
 				// stays hidden).
 				Registration.instance(IPushService, {}),
+				// The shell hosts the follow-limit sheet.
+				Registration.instance(IFollowStore, createMockFollowStore()),
+				Registration.instance(IFollowPlanStore, createMockFollowPlanStore()),
 				Registration.instance(IAnalyticsService, { capture: vi.fn() }),
 				Registration.instance(INotificationManager, { permission: 'granted' }),
 				Registration.instance(IPwaInstallService, {

@@ -238,6 +238,41 @@ export class StripeService {
 	}
 
 	/**
+	 * Confirms the first payment of a follow plan subscription with the mounted
+	 * Elements (bound to the payment confirmation secret), completing 3D Secure
+	 * in the page. Succeeds when the payment went through (`succeeded`, or
+	 * `processing` while the card network settles); the plan itself changes
+	 * when the payment provider reports it to the server.
+	 */
+	public async confirmPlanPayment(
+		stripe: Stripe,
+		elements: StripeElements,
+	): Promise<{ errorKey?: PaymentErrorKey }> {
+		const { paymentIntent, error } = await stripe.confirmPayment({
+			elements,
+			redirect: 'if_required',
+		})
+		if (error) {
+			this.logger.warn('Plan payment confirmation failed', {
+				type: error.type,
+				code: error.code,
+				declineCode: error.decline_code,
+			})
+			return { errorKey: paymentErrorKey(error) }
+		}
+		if (
+			paymentIntent?.status !== 'succeeded' &&
+			paymentIntent?.status !== 'processing'
+		) {
+			this.logger.warn('Plan payment not completed after confirm', {
+				status: paymentIntent?.status,
+			})
+			return { errorKey: 'payment.error.failed' }
+		}
+		return {}
+	}
+
+	/**
 	 * Confirms the manual-capture PaymentIntent (the card authorization) with the
 	 * mounted Elements, completing 3DS in-place when required.
 	 * `redirect: 'if_required'` keeps the fan on-page for card payments; only a

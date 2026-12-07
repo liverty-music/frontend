@@ -28,6 +28,7 @@ import {
 import type { ConcertSharedProps } from '../../services/analytics-events'
 import { IAuthService } from '../../services/auth-service'
 import { IErrorBoundaryService } from '../../services/error-boundary-service'
+import { reportFollowRefusal } from '../../services/follow-refusal'
 import { IFollowStore } from '../../services/follow-store'
 import { IHeldSeatTypeService } from '../../services/held-seat-type-service'
 import { IPurchasedTicketStore } from '../../services/purchased-ticket-store'
@@ -41,8 +42,8 @@ import {
 	type DateNavMode,
 	dateNavMode,
 	eventFromConcert,
-	formatEventDate,
 	eventTimesText,
+	formatEventDate,
 	formatSaleStart,
 	formatTabDate,
 	googleMapsUrl,
@@ -491,18 +492,19 @@ export class ConcertRoute implements IRouteViewModel {
 	public async toggleFollow(performer: ConcertPerformer): Promise<void> {
 		if (this.followUpdatingId || !this.followsLoaded) return
 		this.followUpdatingId = performer.id
+		const artist: Artist = {
+			id: performer.id,
+			name: performer.name,
+			mbid: performer.mbid,
+		}
 		try {
 			if (this.isFollowed(performer)) {
 				await this.followStore.unfollow(performer.id)
 			} else {
-				const artist: Artist = {
-					id: performer.id,
-					name: performer.name,
-					mbid: performer.mbid,
-				}
 				await this.followStore.follow(artist)
 			}
 		} catch (err) {
+			if (reportFollowRefusal(err, artist, this.ea, this.i18n)) return
 			this.logger.warn('Follow toggle failed', {
 				artistId: performer.id,
 				error: err,
