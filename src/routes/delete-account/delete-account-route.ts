@@ -8,8 +8,10 @@ import type {
 	DeletionBlocker,
 	DeletionBlockerKind,
 } from '../../entities/deletion-blocker'
+import { tierSpec } from '../../entities/follow-plan'
 import { IAnalyticsService } from '../../lib/analytics/analytics-service'
 import { IAuthService } from '../../services/auth-service'
+import { IFollowPlanStore } from '../../services/follow-plan-store'
 import {
 	type FreshSignInSession,
 	IFreshSignInService,
@@ -62,6 +64,7 @@ export class DeleteAccountRoute {
 	private readonly auth = resolve(IAuthService)
 	private readonly freshSignIn = resolve(IFreshSignInService)
 	private readonly users = resolve(IUserRpcClient)
+	private readonly followPlan = resolve(IFollowPlanStore)
 	private readonly analytics = resolve(IAnalyticsService)
 	private readonly i18n = resolve(I18N)
 	private readonly logger = resolve(ILogger).scopeTo('DeleteAccountRoute')
@@ -124,11 +127,30 @@ export class DeleteAccountRoute {
 		}
 	}
 
-	/** Read the blockers; also the retry of a failed read. */
+	/**
+	 * The paid tier the deletion ends without a refund, or empty at LIVE
+	 * HOUSE (no statement about a plan then).
+	 */
+	public get paidTierLabel(): string {
+		const plan = this.followPlan.plan
+		return plan && plan.tier !== 'liveHouse' ? tierSpec(plan.tier).label : ''
+	}
+
+	/**
+	 * Read the blockers and the plan (a paid plan adds a statement); also the
+	 * retry of a failed read.
+	 */
 	public async loadBlockers(): Promise<void> {
 		this.blockersState = 'loading'
 		try {
-			const blockers = await this.users.listDeletionBlockers()
+			// The plan only adds the paid-plan statement: a failed read leaves it
+			// out (or shows the plan read before) and never blocks deletion.
+			const [blockers] = await Promise.all([
+				this.users.listDeletionBlockers(),
+				this.followPlan.refresh().catch((err: unknown) => {
+					this.logger.warn('Failed to read the follow plan', { error: err })
+				}),
+			])
 			this.blockers = blockers.map(toListed)
 			this.blockersState = 'ready'
 		} catch (err) {

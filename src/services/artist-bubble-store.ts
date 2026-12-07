@@ -393,7 +393,21 @@ export class ArtistBubbleStore {
 		const fresh = this.freshFrom(candidates)
 		if (fresh.length === 0) return []
 		this.seen.trackAll(fresh)
+		return this.insertAt(fresh, pos)
+	}
 
+	/**
+	 * Put a bubble back at `pos` after its follow was undone or refused. Unlike
+	 * `addAt` it ignores the seen memory: the artist was on the field a moment
+	 * ago, so it is always seen. An artist followed meanwhile stays off.
+	 */
+	public restore(artist: Artist, pos?: Placement): void {
+		if (this.followStore.followedIds.has(artist.id)) return
+		this.insertAt([artist], pos)
+	}
+
+	/** Append `fresh` to the field, evicting the oldest bubbles over the cap. */
+	private insertAt(fresh: Artist[], pos?: Placement): Artist[] {
 		const existing = this.realField()
 		// existing (oldest→newest) first, fresh appended; dedup drops any fresh
 		// already present. Over cap → drop the oldest existing from the front,

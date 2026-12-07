@@ -116,6 +116,18 @@
         ></list-item>
       </li>
 
+      <!-- Plan: the fan's tier, and the Plan screen. -->
+      <li class="settings-list-item">
+        <list-item
+          icon="my-artists"
+          label.bind="'settings.plan' | t"
+          value.bind="planLabel"
+          test-id="settings-plan"
+          caret.bind="true"
+          click.trigger="openPlan()"
+        ></list-item>
+      </li>
+
     </ul>
   </section>
 
@@ -309,6 +321,11 @@
       <!-- OSS Licenses -->
       <li class="settings-list-item">
         <list-item label.bind="'settings.licensesAndCredits' | t" caret.bind="true" click.trigger="openLegal('/legal/licenses')"></list-item>
+      </li>
+
+      <!-- 特定商取引法に基づく表記 of the follow plans. -->
+      <li class="settings-list-item">
+        <list-item label.bind="'settings.commercialTransactions' | t" test-id="settings-commercial-transactions" caret.bind="true" click.trigger="openLegal('/legal/commercial-transactions')"></list-item>
       </li>
 
       <!-- Contact: a mailto link, so the device's mail app opens a new message

@@ -20,10 +20,12 @@ import { IAudioEngine } from '../../src/services/audio-engine'
 import { IAuthService } from '../../src/services/auth-service'
 import { IConcertStore } from '../../src/services/concert-store'
 import { SignedOut } from '../../src/services/events/signed-out'
+import { IFollowPlanStore } from '../../src/services/follow-plan-store'
 import { IIdentityVerificationService } from '../../src/services/identity-verification-service'
 import { IPushService } from '../../src/services/push-service'
 import { ITicketJourneyStore } from '../../src/services/ticket-journey-store'
 import { IUserStore } from '../../src/services/user-store'
+import { createMockFollowPlanStore } from '../helpers/mock-rpc-clients'
 import { SETTINGS_ROWS } from '../helpers/settings-rows'
 
 const HomeAreaSelectorStub = CustomElement.define(
@@ -112,6 +114,7 @@ describe('Sign-out from the settings screen (fixture)', () => {
 					resolvePushState: vi.fn(async () => 'needs-permission'),
 				}),
 				Registration.instance(IRouter, { load: vi.fn() }),
+				Registration.instance(IFollowPlanStore, createMockFollowPlanStore()),
 				Registration.instance(IAudioEngine, { muted: false, volume: 0.5 }),
 				Registration.instance(IAppConfig, { vapidPublicKey: '' }),
 				Registration.instance(IConsentService, {
@@ -230,6 +233,7 @@ async function renderGuest() {
 				resolvePushState: vi.fn(async () => 'needs-permission'),
 			}),
 			Registration.instance(IRouter, { load: vi.fn() }),
+			Registration.instance(IFollowPlanStore, createMockFollowPlanStore()),
 			Registration.instance(IAudioEngine, { muted: false, volume: 0.5 }),
 			Registration.instance(IAppConfig, { vapidPublicKey: '' }),
 			Registration.instance(IConsentService, {

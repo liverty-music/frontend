@@ -2,6 +2,7 @@ import { vi } from 'vitest'
 import type { IArtistStore } from '../../src/services/artist-store'
 import type { IAuthService } from '../../src/services/auth-service'
 import type { IConcertStore } from '../../src/services/concert-store'
+import type { IFollowPlanStore } from '../../src/services/follow-plan-store'
 import type { IFollowStore } from '../../src/services/follow-store'
 
 /**
@@ -50,6 +51,8 @@ export function createMockFollowStore(): Partial<IFollowStore> {
 		hydrate: vi.fn(),
 		listFollowed: vi.fn().mockResolvedValue([]),
 		ensureLoaded: vi.fn().mockResolvedValue([]),
+		atLimit: vi.fn().mockResolvedValue(false),
+		isAtLimit: vi.fn().mockReturnValue(false),
 		follow: vi.fn().mockResolvedValue(undefined),
 		unfollow: vi.fn().mockResolvedValue(undefined),
 		setHype: vi.fn().mockResolvedValue(undefined),
@@ -65,5 +68,26 @@ export function createMockAuthService(): Partial<IAuthService> {
 		isAuthenticated: false,
 		login: vi.fn().mockResolvedValue(undefined),
 		logout: vi.fn().mockResolvedValue(undefined),
+	}
+}
+
+/**
+ * Creates a mock implementation of IFollowPlanStore for testing: a LIVE
+ * HOUSE plan that is read, with every call resolving.
+ */
+export function createMockFollowPlanStore(
+	plan: Partial<NonNullable<IFollowPlanStore['plan']>> = {},
+): Partial<IFollowPlanStore> {
+	return {
+		plan: { tier: 'liveHouse', status: 'active', keptArtistIds: [], ...plan },
+		followLimit: undefined,
+		ensureLoaded: vi.fn().mockResolvedValue(undefined),
+		refresh: vi.fn().mockResolvedValue(undefined),
+		subscribe: vi.fn().mockResolvedValue('pi_secret'),
+		setTier: vi.fn().mockResolvedValue(undefined),
+		setKeptArtists: vi.fn().mockResolvedValue(undefined),
+		openBillingPage: vi.fn().mockResolvedValue('https://billing.example'),
+		paymentPending: false,
+		awaitPaidTier: vi.fn().mockResolvedValue('hall'),
 	}
 }

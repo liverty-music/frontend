@@ -8,11 +8,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { IUserRpcClient } from '../../src/adapter/rpc/client/user-client'
 import { BusyOnClickCustomAttribute } from '../../src/custom-attributes/busy-on-click'
 import type { DeletionBlocker } from '../../src/entities/deletion-blocker'
+import type { FollowPlanTier } from '../../src/entities/follow-plan'
 import { IAnalyticsService } from '../../src/lib/analytics/analytics-service'
 import ja from '../../src/locales/ja/translation.json'
 import { DeleteAccountRoute } from '../../src/routes/delete-account/delete-account-route'
 import { PasskeysCallbackRoute } from '../../src/routes/passkeys-callback/passkeys-callback-route'
 import { IAuthService } from '../../src/services/auth-service'
+import { IFollowPlanStore } from '../../src/services/follow-plan-store'
 import {
 	FreshSignInService,
 	IFreshSignInService,
@@ -20,6 +22,7 @@ import {
 import { createTestContainer } from '../helpers/create-container'
 import { createMockAnalytics } from '../helpers/mock-analytics'
 import { mockFreshSignInUserManager } from '../helpers/mock-fresh-sign-in-user-manager'
+import { fakePlanStore, PERIOD_END, plan } from '../helpers/plan-fixture'
 
 vi.mock('oidc-client-ts', async (importOriginal) => {
 	const actual = await importOriginal<typeof import('oidc-client-ts')>()
@@ -52,7 +55,11 @@ const mounted: { stop: (dispose?: boolean) => unknown }[] = []
  * {@link open} is one opening of the screen: the first, or the one the
  * callback (or the browser's back) leads to.
  */
-function setup(blockers: () => Promise<DeletionBlocker[]>) {
+function setup(
+	blockers: () => Promise<DeletionBlocker[]>,
+	tier: FollowPlanTier = 'liveHouse',
+) {
+	const followPlan = fakePlanStore(plan(tier, { periodEndTime: PERIOD_END }))
 	const manager = mockFreshSignInUserManager()
 	const auth = mainAuth()
 	const users = {
@@ -80,6 +87,7 @@ function setup(blockers: () => Promise<DeletionBlocker[]>) {
 				Registration.instance(IAuthService, auth),
 				Registration.instance(IFreshSignInService, freshSignIn),
 				Registration.instance(IUserRpcClient, users),
+				Registration.instance(IFollowPlanStore, followPlan),
 				Registration.instance(IAnalyticsService, analytics),
 				BusyOnClickCustomAttribute,
 				DeleteAccountRoute,
@@ -107,7 +115,16 @@ function setup(blockers: () => Promise<DeletionBlocker[]>) {
 	/** Run the callback route the hosted login returns to. */
 	const callback = () => container.invoke(PasskeysCallbackRoute).canLoad()
 
-	return { manager, auth, users, analytics, freshSignIn, open, callback }
+	return {
+		manager,
+		auth,
+		users,
+		analytics,
+		freshSignIn,
+		followPlan,
+		open,
+		callback,
+	}
 }
 
 async function settle(): Promise<void> {
@@ -149,6 +166,42 @@ describe('Withdrawal screen (fixture)', () => {
 		await settle()
 		return screen
 	}
+
+	it('states that an ARENA plan ends at once without a refund', async () => {
+		// @spec components/infrastructure/fan/web/route/delete-account "ARENA fan"
+		const app = setup(async () => [], 'arena')
+		const { q } = await app.open()
+
+		expect(q('delete-account-plan-statement')?.textContent).toBe(
+			'ARENA のプランはすぐに終了し、お支払い済みの期間の残りは返金されません。',
+		)
+		// Among the statements, before the delete control.
+		const statement = q('delete-account-plan-statement') as Node
+		expect(
+			statement.compareDocumentPosition(q('delete-account-delete') as Node) &
+				Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy()
+	})
+
+	it('still offers deletion when the plan cannot be read', async () => {
+		const app = setup(async () => [], 'arena')
+		app.followPlan.plan = undefined
+		app.followPlan.refresh.mockRejectedValue(new Error('unavailable'))
+		const { q } = await app.open()
+
+		expect(q('delete-account-delete')).not.toBeNull()
+		expect(q('delete-account-plan-statement')).toBeNull()
+	})
+
+	it('states nothing about a plan at LIVE HOUSE', async () => {
+		// @spec components/infrastructure/fan/web/route/delete-account "LIVE HOUSE fan"
+		const app = setup(async () => [], 'liveHouse')
+		const { q } = await app.open()
+
+		expect(q('delete-account-statements')).not.toBeNull()
+		expect(q('delete-account-plan-statement')).toBeNull()
+		expect(q('delete-account-statements')?.textContent).not.toContain('プラン')
+	})
 
 	it('lists an upcoming ticket blocker with its count and offers no delete control', async () => {
 		// @spec components/infrastructure/fan/web/route/delete-account "Fan with an upcoming ticket"
@@ -459,6 +512,7 @@ describe('Withdrawal screen (fixture)', () => {
 				isAuthenticated: false,
 			}),
 			Registration.instance(IUserRpcClient, {}),
+			Registration.instance(IFollowPlanStore, {}),
 			Registration.instance(IAnalyticsService, createMockAnalytics()),
 		)
 		mockFreshSignInUserManager()

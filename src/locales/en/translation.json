@@ -413,7 +413,9 @@
 		"copyVersionSuccess": "Version copied",
 		"leftHanded": "Left-handed mode",
 		"leftHandedDesc": "Open the action menu toward your left hand",
-		"passkeys": "Passkeys"
+		"passkeys": "Passkeys",
+		"plan": "Plan",
+		"commercialTransactions": "Commercial Disclosure"
 	},
 	"onboarding": {
 		"consent": {
@@ -474,7 +476,9 @@
 		"signInCallback": "Signing In",
 		"identityVerificationCallback": "Identity Verification",
 		"passkeysCallback": "Passkeys",
-		"notFound": "Page Not Found"
+		"notFound": "Page Not Found",
+		"plan": "Plan",
+		"legalCommercialTransactions": "Commercial Disclosure"
 	},
 	"tickets": {
 		"loading": "Loading…",
@@ -687,7 +691,7 @@
 		"lastUpdatedLabel": "Last updated",
 		"terms": {
 			"title": "Terms of Service",
-			"lastUpdated": "November 5, 2026",
+			"lastUpdated": "December 7, 2026",
 			"intro": "These Terms of Service (the \"Terms\") govern your use of the application \"Liverty Music\" (the \"Service\") provided by pannpers.dev (\"we\" or \"us\"). By using the Service, you are deemed to have agreed to these Terms.",
 			"sections": [
 				{
@@ -743,19 +747,31 @@
 					]
 				},
 				{
-					"heading": "8. Suspension and Termination of Accounts",
+					"heading": "8. Plans",
+					"body": [
+						"The Service offers the following plans, which differ in how many artists you can follow and in price: LIVE HOUSE, up to 30 artists, free; HALL, up to 50 artists, ¥300 a month (tax included); ARENA, up to 100 artists, ¥700 a month (tax included).",
+						"A paid plan (HALL or ARENA) renews automatically every month until you cancel it, and one month's price is charged on the same day of the month as your application.",
+						"A change to a bigger plan applies at once, and the difference for the rest of the current period is charged at that time. A change to a smaller plan and a cancellation apply at the end of the period you paid for. Nothing is refunded for the rest of a period when you change or cancel during it.",
+						"When a renewal charge cannot be collected after the payment service's retries, the paid plan ends and you are on LIVE HOUSE.",
+						"When a change or the end of a plan makes the limit lower than the number of artists you follow, you may choose beforehand which artists to keep following. If you do not choose, the artists with the highest Hype are kept up to the limit and the others are unfollowed.",
+						"Whatever your plan, you can newly follow at most 50 artists a day (from 00:00 to 24:00 Japan time).",
+						"When you delete your account, a paid plan ends at once and nothing is refunded for the rest of the period."
+					]
+				},
+				{
+					"heading": "9. Suspension and Termination of Accounts",
 					"body": [
 						"If you breach these Terms, or where we determine that there is a reasonable and unavoidable operational ground, we may suspend or delete your account without prior notice."
 					]
 				},
 				{
-					"heading": "9. Changes to These Terms",
+					"heading": "10. Changes to These Terms",
 					"body": [
 						"We may change these Terms pursuant to Article 548-4 of the Civil Code. When we change these Terms, we will notify users in advance of the content of the revised Terms and their effective date, by posting within the Service or by other appropriate means."
 					]
 				},
 				{
-					"heading": "10. Governing Law and Jurisdiction",
+					"heading": "11. Governing Law and Jurisdiction",
 					"body": [
 						"The interpretation and application of these Terms are governed by the laws of Japan.",
 						"In the event of a dispute between us and a user concerning the Service, the Fukuoka District Court or the Fukuoka Summary Court shall be the court of exclusive agreed jurisdiction for the first instance."
@@ -890,6 +906,33 @@
 				"body": "The artist images come from the fanart.tv community and are shared under the Creative Commons Attribution 3.0 (CC BY 3.0) licence.",
 				"sourceLink": "Open fanart.tv",
 				"licenseLink": "Open the licence text (CC BY 3.0)"
+			}
+		},
+		"commercialTransactions": {
+			"title": "Disclosure under the Specified Commercial Transactions Act",
+			"lastUpdated": "December 7, 2026",
+			"intro": "The following is disclosed under Japan's Specified Commercial Transactions Act for the sale of Liverty Music's paid plans (HALL and ARENA).",
+			"disclosedOnRequest": "Disclosed without delay on request",
+			"rows": {
+				"seller": "Seller",
+				"responsible": "Person responsible for operations",
+				"address": "Address",
+				"phone": "Phone number",
+				"email": "Email",
+				"price": "Price",
+				"priceValue": "HALL: ¥300/month (tax incl.), ARENA: ¥700/month (tax incl.). LIVE HOUSE is free.",
+				"otherCharges": "Other charges",
+				"otherChargesValue": "Data charges for your device are yours to bear. There are no other charges.",
+				"payment": "Payment method",
+				"paymentValue": "Credit card",
+				"paymentTiming": "When you pay",
+				"paymentTimingValue": "The first month when you apply, then every month on the same day.",
+				"delivery": "When the plan starts",
+				"deliveryValue": "As soon as the payment completes.",
+				"cancel": "Changes and cancellation",
+				"cancelValue": "Change or cancel at any time on the Plan screen in Settings. After cancelling you keep your plan until the end of the period you paid for.",
+				"refund": "Refunds",
+				"refundValue": "By the nature of the service, the rest of a period is not refunded when you change or cancel during it."
 			}
 		}
 	},
@@ -1398,7 +1441,8 @@
 			"irreversible": "This cannot be undone.",
 			"signUpAgain": "Signing up again with the same email address starts a new, empty account.",
 			"records": "Records of orders and tickets are kept as described in the Privacy Policy.",
-			"privacyPolicy": "Read the Privacy Policy"
+			"privacyPolicy": "Read the Privacy Policy",
+			"plan": "Your {{tier}} plan ends at once, and the rest of the paid period is not refunded."
 		},
 		"delete": "Delete my account",
 		"confirm": {
@@ -1438,5 +1482,93 @@
 		"sheetNotify": "Don't miss the concerts you care about!",
 		"myArtistsHype": "Change the 🔥 to match your Hype!",
 		"replay": "Show me"
+	},
+	"planList": {
+		"current": "Your plan",
+		"free": "Free",
+		"monthly": "¥{{price}}/month (tax incl.)",
+		"limit": "Follow up to {{limit}} artists",
+		"until": "Until {{date}}",
+		"from": "From {{date}}",
+		"action": {
+			"choose": "Choose this plan",
+			"chooseOutlined": "Choose this plan",
+			"back": "Switch back to this plan",
+			"continue": "Keep this plan"
+		},
+		"renewal": "Paid plans renew automatically every month. You can change or cancel at any time; after cancelling you keep your plan until the end of the period you paid for.",
+		"commercialTransactions": "Commercial Disclosure",
+		"terms": "Terms of Service",
+		"cancel": "Cancel",
+		"close": "Close",
+		"updateCard": "Update card",
+		"changed": "You're on {{tier}} now",
+		"changeFailed": "We couldn't change your plan. Please try again.",
+		"billingFailed": "We couldn't open the billing page. Please try again.",
+		"pay": {
+			"title": "Switch to {{tier}}?",
+			"plan": "Plan",
+			"limitLabel": "Follows",
+			"limit": "Follow up to {{limit}} artists",
+			"priceLabel": "Price",
+			"terms": "You pay today, and the plan renews automatically every month on the same day until you cancel. You can change or cancel it at any time on the Plan screen.",
+			"submit": "Pay",
+			"pending": "Your payment went through. Your plan will be ready shortly."
+		},
+		"upgrade": {
+			"title": "Switch to {{tier}}?",
+			"body": "{{tier}} lets you follow up to {{limit}} artists for ¥{{price}}/month (tax incl.). For the rest of the current period, the difference of ¥{{diff}}/month (tax incl.) is charged today to the card on file.",
+			"confirm": "Switch to {{tier}}",
+			"refused": "We couldn't charge your card. Please update your card and try again."
+		},
+		"downgrade": {
+			"title": "Switch back to {{tier}}?",
+			"body": "Your plan becomes {{tier}} from {{date}}. Until then you keep your current plan.",
+			"confirm": "Switch back to {{tier}}"
+		}
+	},
+	"followLimit": {
+		"title": "{{tier}} lets you follow up to {{limit}} artists",
+		"body": "To follow {{artist}}, choose a bigger plan or unfollow an artist.",
+		"bodyMax": "100 artists is the most anyone can follow. To follow {{artist}}, unfollow an artist.",
+		"tidy": "Tidy up",
+		"close": "Close",
+		"guestTitle": "As a guest you can follow up to 30 artists",
+		"guestBody": "With an account you can follow up to 100 artists on the HALL or ARENA plan. The 30 artists you follow now carry over to your account.",
+		"signUp": "Sign Up",
+		"followed": "You followed {{artist}}",
+		"dailyCap": "You can follow up to 50 new artists a day. Please try again tomorrow.",
+		"mergeDropped": "{{count}} artists couldn't be carried over because you reached your follow limit"
+	},
+	"plan": {
+		"usage": "Following {{count}} / {{limit}}",
+		"explanation": "Liverty Music regularly checks the official sites and ticket information of the artists you follow to find new shows. The more you follow, the more there is to check, so following 31 or more artists needs a paid plan.",
+		"billing": "Payment method and receipts",
+		"loading": "Loading…",
+		"loadFailed": "We couldn't load your plan.",
+		"retry": "Try again",
+		"scheduled": "Your plan becomes {{tier}} from {{date}}",
+		"scheduledKeep": "If you don't choose by {{date}}, the {{limit}} artists with the highest Hype are kept.",
+		"pickKeep": "Choose artists to keep",
+		"failed": "We couldn't confirm your payment. Unless you update your card, your plan returns to LIVE HOUSE and follows beyond 30 are removed.",
+		"updateCard": "Update card",
+		"keep": {
+			"intro": "From {{date}} you can follow up to {{limit}} artists. Choose the artists you want to keep following.",
+			"introFailed": "Back on LIVE HOUSE you can follow up to {{limit}} artists. Choose the artists you want to keep following.",
+			"counter": "Selected {{count}} / {{limit}}",
+			"over": "Deselect {{count}} more.",
+			"confirmTier": "Keep these {{count}} and switch back to {{tier}}",
+			"confirmKeep": "Keep these {{count}}",
+			"fallback": "If {{date}} comes without a choice, the {{limit}} artists with the highest Hype are kept and the others are unfollowed.",
+			"fallbackFailed": "If your plan returns to LIVE HOUSE without a choice, the {{limit}} artists with the highest Hype are kept and the others are unfollowed.",
+			"saved": "Saved the artists to keep",
+			"saveFailed": "We couldn't save. Please try again.",
+			"back": "Back"
+		}
+	},
+	"myArtistsPlanCard": {
+		"remaining": "You can follow {{count}} more",
+		"full": "You've reached the {{limit}} artists {{tier}} allows",
+		"action": "See plans"
 	}
 }

@@ -114,3 +114,18 @@ test('@spec components/infrastructure/fan/web/route/legal "Consent notice and se
 	await page.waitForURL((url) => url.pathname === '/legal/privacy')
 	await expect(page.locator('privacy-route')).toBeVisible({ timeout: 30_000 })
 })
+
+test('@spec components/infrastructure/fan/web/route/legal "Guest opens the disclosure"', async ({
+	page,
+}) => {
+	await seedGuest(page)
+	await expectServedAt(
+		page,
+		'/legal/commercial-transactions',
+		'commercial-transactions-route',
+	)
+	await expect(page.getByTestId('commercial-transactions-list')).toBeVisible()
+	await expect(
+		page.getByRole('heading', { name: '特定商取引法に基づく表記' }),
+	).toBeVisible()
+})

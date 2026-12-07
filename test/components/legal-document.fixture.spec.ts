@@ -1,12 +1,14 @@
+import { OSS_LICENSE_PACKAGES } from 'virtual:oss-licenses'
 import { I18nConfiguration } from '@aurelia/i18n'
 import { createFixture } from '@aurelia/testing'
-import { OSS_LICENSE_PACKAGES } from 'virtual:oss-licenses'
 import { describe, expect, it } from 'vitest'
 import pkg from '../../package.json'
 import { LegalDocument } from '../../src/components/legal-document/legal-document'
 import en from '../../src/locales/en/translation.json'
 import ja from '../../src/locales/ja/translation.json'
+import { CommercialTransactionsRoute } from '../../src/routes/legal/commercial-transactions-route'
 import { LicensesRoute } from '../../src/routes/legal/licenses-route'
+import { SELLER_DISCLOSURE } from '../../src/routes/legal/seller-disclosure'
 
 /**
  * Smoke test for the public `/legal/*` documents. Mounts each document with the
@@ -360,7 +362,7 @@ describe('the image credit on the Licenses and Credits page', () => {
 // What the Terms of Service say about official resale, per language.
 const TERMS_RESALE = {
 	ja: [
-		'第7条（公式リセール）',
+		'第7条 (公式リセール)',
 		'その席種が完売した場合にのみ開始されます',
 		'完売しなかった席種には公式リセールはなく',
 		'毎日、会場の現地時間の12:00の抽選で割り当てます',
@@ -464,4 +466,124 @@ describe('the open-source licence list is generated from the shipped dependencie
 			expect(listed.has(name), `${name} is a production dependency`).toBe(true)
 		}
 	})
+})
+
+// What the plan article of the Terms must state, phrase by phrase.
+const TERMS_PLAN = {
+	ja: [
+		'第8条 (プラン)',
+		'LIVE HOUSE は30組まで無料、HALL は50組まで月300円 (税込)、ARENA は100組まで月700円 (税込)',
+		'解約するまで毎月自動で更新',
+		'より大きいプランへの変更はすぐに適用され',
+		'より小さいプランへの変更と解約は、お支払い済みの期間の終わりに適用されます',
+		'残りの期間分の料金は返金しません',
+		'再試行の後も回収できなかった場合、有料プランは終了し',
+		'あらかじめフォローを続けるアーティストを選ぶことができます',
+		'Hype の高い順に上限の数までのアーティストを残し、残りのフォローを外します',
+		'1日 (日本時間の0時から24時まで) に50組まで',
+		'アカウントを削除すると、有料プランはすぐに終了し',
+	],
+	en: [
+		'8. Plans',
+		'LIVE HOUSE, up to 30 artists, free; HALL, up to 50 artists, ¥300 a month (tax included); ARENA, up to 100 artists, ¥700 a month (tax included)',
+		'renews automatically every month until you cancel it',
+		'A change to a bigger plan applies at once',
+		'A change to a smaller plan and a cancellation apply at the end of the period you paid for',
+		'Nothing is refunded for the rest of a period',
+		"cannot be collected after the payment service's retries, the paid plan ends",
+		'you may choose beforehand which artists to keep following',
+		'the artists with the highest Hype are kept up to the limit and the others are unfollowed',
+		'at most 50 artists a day',
+		'When you delete your account, a paid plan ends at once',
+	],
+} as const
+
+describe('Terms of Service state the follow plan terms', () => {
+	for (const lng of ['ja', 'en'] as const) {
+		it(`@spec components/infrastructure/fan/web/global/legal-document "Plan article present" (${lng})`, async () => {
+			const fixture = await createFixture
+				.html('<legal-document doc-key="terms"></legal-document>')
+				.deps(i18nFor(lng), LegalDocument)
+				.build().started
+
+			const text = fixture.appHost.textContent ?? ''
+			for (const phrase of TERMS_PLAN[lng]) {
+				expect(text).toContain(phrase)
+			}
+			expect(text).not.toMatch(/\bAI\b/)
+			await fixture.stop(true)
+		})
+	}
+})
+
+// The disclosure, row by row: the seller rows, then the plan terms.
+const DISCLOSURE = {
+	ja: {
+		title: '特定商取引法に基づく表記',
+		onRequest: '請求があった場合、遅滞なく開示します',
+		rows: {
+			seller: '販売業者',
+			responsible: '運営統括責任者',
+			address: '所在地',
+			phone: '電話番号',
+			email: 'メールアドレス',
+			price:
+				'HALL: 月300円 (税込)、ARENA: 月700円 (税込)。LIVE HOUSE は無料です。',
+			payment: 'クレジットカード',
+			paymentTiming:
+				'初月分はお申し込みの時点で、翌月以降は毎月お申し込み日と同じ日',
+			delivery: 'お支払いの完了後、すぐにご利用いただけます。',
+			cancel: 'いつでも変更・解約できます',
+			refund: '残りの期間分の返金はいたしません',
+		},
+	},
+	en: {
+		title: 'Specified Commercial Transactions Act',
+		onRequest: 'Disclosed without delay on request',
+		rows: {
+			seller: 'Seller',
+			responsible: 'Person responsible for operations',
+			address: 'Address',
+			phone: 'Phone number',
+			email: 'Email',
+			price:
+				'HALL: ¥300/month (tax incl.), ARENA: ¥700/month (tax incl.). LIVE HOUSE is free.',
+			payment: 'Credit card',
+			paymentTiming:
+				'The first month when you apply, then every month on the same day.',
+			delivery: 'As soon as the payment completes.',
+			cancel: 'Change or cancel at any time',
+			refund: 'the rest of a period is not refunded',
+		},
+	},
+} as const
+
+describe('the 特商法 表記 discloses the seller and the plan terms', () => {
+	for (const lng of ['ja', 'en'] as const) {
+		it(`@spec components/infrastructure/fan/web/global/legal-document "Disclosure content" (${lng})`, async () => {
+			const fixture = await createFixture
+				.html('<commercial-transactions-route></commercial-transactions-route>')
+				.deps(i18nFor(lng), CommercialTransactionsRoute)
+				.build().started
+			const host = fixture.appHost
+			const row = (key: string) =>
+				host.querySelector(`[data-row="${key}"]`)?.textContent ?? ''
+
+			expect(host.querySelector('h1')?.textContent).toContain(
+				DISCLOSURE[lng].title,
+			)
+			for (const [key, phrase] of Object.entries(DISCLOSURE[lng].rows)) {
+				expect(row(key)).toContain(phrase)
+			}
+			expect(row('seller')).toContain(SELLER_DISCLOSURE.sellerName)
+			expect(row('email')).toContain(SELLER_DISCLOSURE.email)
+			// Address and phone may be disclosed on request (特商法 第11条).
+			for (const key of ['address', 'phone'] as const) {
+				expect(row(key)).toContain(
+					SELLER_DISCLOSURE[key] ?? DISCLOSURE[lng].onRequest,
+				)
+			}
+			await fixture.stop(true)
+		})
+	}
 })

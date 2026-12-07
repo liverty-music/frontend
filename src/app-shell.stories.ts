@@ -41,6 +41,7 @@ import type { MenuAction } from './services/action-menu-service'
 import { IAudioEngine } from './services/audio-engine'
 import { IAuthService } from './services/auth-service'
 import { IErrorBoundaryService } from './services/error-boundary-service'
+import { IFollowPlanStore } from './services/follow-plan-store'
 import { IFollowStore } from './services/follow-store'
 import { IIdentityVerificationService } from './services/identity-verification-service'
 import { INotificationPromptService } from './services/notification-prompt-service'
@@ -174,6 +175,9 @@ function shell({
 		],
 		pwaInstall: [IPwaInstallService, installService(installBanner)],
 		analytics: [IAnalyticsService, { capture: noop }],
+		// The shell hosts the follow-limit sheet, closed in these stories.
+		followPlan: [IFollowPlanStore, { plan: undefined }],
+		follow: [IFollowStore, { followedCount: 0 }],
 		errorBoundary: [
 			IErrorBoundaryService,
 			{ captureError: noop, addBreadcrumb: noop, currentError: null },

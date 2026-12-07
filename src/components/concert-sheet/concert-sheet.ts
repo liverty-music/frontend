@@ -26,6 +26,7 @@ import {
 import type { EventSource } from '../../services/analytics-events'
 import { IAuthService } from '../../services/auth-service'
 import { IErrorBoundaryService } from '../../services/error-boundary-service'
+import { reportFollowRefusal } from '../../services/follow-refusal'
 import { IFollowStore } from '../../services/follow-store'
 import { IGuideService } from '../../services/guide-service'
 import {
@@ -254,6 +255,9 @@ export class ConcertSheet {
 				artistId: artist.id,
 			})
 		} catch (err) {
+			// The store rolled the follow back, so the button reads 「Follow」
+			// again; a refusal at the limit or the daily cap says why.
+			if (reportFollowRefusal(err, artist, this.ea, this.i18n)) return
 			this.logger.warn('Failed to follow artist from the Concerts view', {
 				error: err,
 			})

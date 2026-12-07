@@ -39,6 +39,7 @@ export const ROUTE_MARKERS: readonly RouteMarker[] = [
 	{ route: 'passkeys-callback', marker: 'passkeys-callback-loading' },
 	{ route: 'delete-account', marker: 'delete-account-lead' },
 	{ route: 'notifications', marker: 'notifications-lead' },
+	{ route: 'plan', marker: 'plan-usage-bar' },
 ]
 
 /**

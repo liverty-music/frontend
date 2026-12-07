@@ -21,12 +21,14 @@ import { PageHelp } from '../../components/page-help/page-help'
 import { SignupPromptBanner } from '../../components/signup-prompt-banner/signup-prompt-banner'
 import { StatePlaceholder } from '../../components/state-placeholder/state-placeholder'
 import type { FollowedArtist, Hype } from '../../entities/follow'
+import type { FollowPlanTier } from '../../entities/follow-plan'
 import {
 	IActionMenuService,
 	type MenuAction,
 } from '../../services/action-menu-service'
 import { IAuthService } from '../../services/auth-service'
 import { IErrorBoundaryService } from '../../services/error-boundary-service'
+import { IFollowPlanStore } from '../../services/follow-plan-store'
 import { IFollowStore } from '../../services/follow-store'
 import { INotificationPromptService } from '../../services/notification-prompt-service'
 import { IOnboardingService } from '../../services/onboarding-service'
@@ -64,14 +66,24 @@ function items(
 		hypes = STILL_HYPES,
 		auth = { isAuthenticated: true },
 		onboarding = { isOnboarding: false },
+		tier = 'arena',
+		router = { load: async (_path: string) => true },
 	}: {
 		setHype?: (artistId: string, hype: Hype) => Promise<void>
 		hypes?: Hype[]
 		auth?: { isAuthenticated: boolean }
 		onboarding?: { isOnboarding: boolean }
+		/** ARENA by default, so the remaining-follows card stays away. */
+		tier?: FollowPlanTier
+		router?: { load: (path: string) => Promise<boolean> }
 	} = {},
 ) {
+	const plan = { tier, status: 'active', keptArtistIds: [] }
 	return [
+		Registration.instance(IFollowPlanStore, {
+			plan,
+			ensureLoaded: async () => plan,
+		}),
 		Registration.instance(IFollowStore, {
 			listFollowed: async () => follows(count, hypes),
 			unfollow: async () => {},
@@ -95,7 +107,7 @@ function items(
 			pushState: async () => 'on',
 		}),
 		Registration.instance(IErrorBoundaryService, {}),
-		Registration.instance(IRouter, { load: async () => true }),
+		Registration.instance(IRouter, router),
 		noGuide,
 	]
 }
@@ -934,5 +946,80 @@ export const SignedInHasNoSignupBanner = {
 		// @spec components/infrastructure/fan/web/route/my-artists "Banner not shown for authenticated users"
 		await expect(signupBanner(canvasElement).hidden).toBe(true)
 		await expect(signupBanner(canvasElement).inert).toBe(true)
+	},
+} satisfies Story
+
+/** The remaining-follows card, once the route has loaded. */
+function planCard(canvasElement: HTMLElement) {
+	return canvasElement.querySelector<HTMLElement>(
+		'[data-testid="my-artists-plan-card"]',
+	)
+}
+
+/** A LIVE HOUSE fan who follows 28 artists: 2 remain. */
+export const TwoFollowsRemaining = {
+	render: () =>
+		defineAureliaStory({
+			template: frame(375, 600),
+			register,
+			items: items(28, { tier: 'liveHouse' }),
+		}),
+	play: async ({ canvasElement }) => {
+		await rendered(canvasElement, 28)
+		// @spec components/infrastructure/fan/web/route/my-artists "Two remaining"
+		await expect(planCard(canvasElement)?.textContent).toContain(
+			'あと2組フォローできるよ',
+		)
+		await expect(planCard(canvasElement)?.textContent).toContain('プランを見る')
+	},
+} satisfies Story
+
+/** A HALL fan who follows 30 artists: 20 remain, no card. */
+export const PlentyRemaining = {
+	render: () =>
+		defineAureliaStory({
+			template: frame(375, 600),
+			register,
+			items: items(30, { tier: 'hall' }),
+		}),
+	play: async ({ canvasElement }) => {
+		await rendered(canvasElement, 30)
+		// @spec components/infrastructure/fan/web/route/my-artists "Plenty remaining"
+		await expect(planCard(canvasElement)).toBeNull()
+	},
+} satisfies Story
+
+const openedPaths: string[] = []
+
+/** A LIVE HOUSE fan who follows 30 artists: none remain. */
+export const NoFollowsRemaining = {
+	render: () =>
+		defineAureliaStory({
+			template: frame(375, 600),
+			register,
+			items: items(30, {
+				tier: 'liveHouse',
+				router: {
+					load: async (path: string) => {
+						openedPaths.push(path)
+						return true
+					},
+				},
+			}),
+		}),
+	play: async ({ canvasElement }) => {
+		await rendered(canvasElement, 30)
+		// @spec components/infrastructure/fan/web/route/my-artists "None remaining"
+		await expect(planCard(canvasElement)?.textContent).toContain(
+			'LIVE HOUSE でフォローできる30組に達しました',
+		)
+		// @spec components/infrastructure/fan/web/route/my-artists "Card opens the Plan screen"
+		openedPaths.length = 0
+		await userEvent.click(
+			canvasElement.querySelector(
+				'[data-testid="my-artists-plan-card-action"]',
+			) as HTMLElement,
+		)
+		await waitFor(() => expect(openedPaths).toEqual(['/settings/plan']))
 	},
 } satisfies Story

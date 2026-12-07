@@ -32,6 +32,25 @@
     </div>
   </state-placeholder>
 
+  <!-- Remaining follows under the plan, when 3 or fewer remain. -->
+  <div if.bind="remainingFollows !== null" class="plan-card-slot">
+    <section class="[ plan-card ] [ card ] [ stack ]" data-testid="my-artists-plan-card">
+      <p
+        if.bind="remainingFollows > 0"
+        class="md-typescale-body-large"
+        t="myArtistsPlanCard.remaining"
+        t-params.bind="{ count: remainingFollows }"
+      ></p>
+      <p
+        else
+        class="md-typescale-body-large"
+        t="myArtistsPlanCard.full"
+        t-params.bind="{ tier: planTierLabel, limit: planLimit }"
+      ></p>
+      <button type="button" class="[ button ] [ state-layer ]" data-variant="outlined" click.trigger="openPlan()" t="myArtistsPlanCard.action" data-testid="my-artists-plan-card-action"></button>
+    </section>
+  </div>
+
   <!-- Artist hype table -->
   <artist-hype-table
     if.bind="!isLoading && artists.length > 0"

@@ -1,0 +1,134 @@
+import { I18nConfiguration } from '@aurelia/i18n'
+import { IRouter } from '@aurelia/router'
+import { CustomElement, IEventAggregator, Registration } from 'aurelia'
+import { vi } from 'vitest'
+import { Snack } from '../../shared/ui/snack-bar/snack'
+import { IDocumentLocation } from '../../src/adapter/browser/document-location'
+import { BusyOnClickCustomAttribute } from '../../src/custom-attributes/busy-on-click'
+import type { FollowPlan, FollowPlanTier } from '../../src/entities/follow-plan'
+import ja from '../../src/locales/ja/translation.json'
+import { IFollowPlanStore } from '../../src/services/follow-plan-store'
+import { IStripeService } from '../../src/services/stripe-service'
+
+/**
+ * Shared pieces for the specs that render the plan list (the plan list, the
+ * follow-limit sheet and the Plan screen): Japanese copy, a bottom sheet that
+ * shows its content only while open (jsdom has no Popover API), a fake plan
+ * store that keeps the plan as FollowPlanService would, and a fake Payment
+ * Element.
+ */
+
+export const BottomSheetStub = CustomElement.define(
+	{
+		name: 'bottom-sheet',
+		template:
+			'<div if.bind="open" class="sheet-stub" data-heading.bind="heading" data-dismissable.bind="dismissable"><au-slot></au-slot></div>',
+		bindables: ['open', 'dismissable', 'ariaLabel', 'heading'],
+	},
+	class {},
+)
+
+export function jaI18n() {
+	return I18nConfiguration.customize((options) => {
+		options.initOptions = {
+			lng: 'ja',
+			resources: { ja: { translation: ja } },
+			fallbackLng: 'ja',
+			interpolation: { escapeValue: false },
+		}
+	})
+}
+
+export function plan(
+	tier: FollowPlanTier,
+	extra: Partial<FollowPlan> = {},
+): FollowPlan {
+	return { tier, status: 'active', keptArtistIds: [], ...extra }
+}
+
+/** 2027-01-07 00:00 JST, the end of the paid period in the specs. */
+export const PERIOD_END = new Date('2027-01-06T15:00:00Z')
+
+/**
+ * A plan store that keeps `plan` like the real one: SetTier returns the plan
+ * the server would (`setTierResult`), the poll after a payment shows the
+ * paid tier when `paidTierShows`.
+ */
+export function fakePlanStore(initial: FollowPlan) {
+	const store = {
+		plan: initial as FollowPlan | undefined,
+		followLimit: undefined as number | undefined,
+		paidTierShows: true,
+		paymentPending: false,
+		setTierResult: null as ((tier: FollowPlanTier) => FollowPlan) | null,
+		setTierError: null as Error | null,
+		ensureLoaded: vi.fn(async () => store.plan),
+		refresh: vi.fn(async () => store.plan),
+		subscribe: vi.fn(async (_tier: FollowPlanTier) => 'pi_secret'),
+		setTier: vi.fn(async (tier: FollowPlanTier) => {
+			if (store.setTierError) throw store.setTierError
+			const next = store.setTierResult
+				? store.setTierResult(tier)
+				: plan(tier, { periodEndTime: PERIOD_END })
+			store.plan = next
+			return next
+		}),
+		setKeptArtists: vi.fn(async (ids: readonly string[]) => {
+			if (store.plan) store.plan = { ...store.plan, keptArtistIds: [...ids] }
+		}),
+		openBillingPage: vi.fn(async () => 'https://billing.example/session'),
+		/** The paid tier the server reports after a payment (null: the chosen one). */
+		paidTier: null as FollowPlanTier | null,
+		awaitPaidTier: vi.fn(async (tier: FollowPlanTier | null) => {
+			store.paymentPending = true
+			if (!store.paidTierShows) return null
+			store.paymentPending = false
+			const shown = store.paidTier ?? tier ?? 'hall'
+			store.plan = plan(shown, { periodEndTime: PERIOD_END })
+			return shown
+		}),
+	}
+	return store
+}
+
+export function fakeStripe() {
+	const paymentElement = { mount: vi.fn(), destroy: vi.fn() }
+	const stripe = {
+		paymentElement,
+		/** What confirming the payment returns: `{}` succeeds. */
+		confirmResult: {} as { errorKey?: string },
+		createElements: vi.fn(async (_secret: string) => ({
+			stripe: {},
+			elements: { create: vi.fn(() => paymentElement) },
+		})),
+		confirmPlanPayment: vi.fn(async () => stripe.confirmResult),
+	}
+	return stripe
+}
+
+/** The registrations the plan list needs, with fakes for the network. */
+export function planListDeps(
+	store: ReturnType<typeof fakePlanStore>,
+	stripe: ReturnType<typeof fakeStripe>,
+	router = { load: vi.fn(async () => true) },
+	location = { assign: vi.fn() },
+) {
+	return [
+		jaI18n(),
+		BottomSheetStub,
+		BusyOnClickCustomAttribute,
+		Registration.instance(IDocumentLocation, location),
+		Registration.instance(IFollowPlanStore, store),
+		Registration.instance(IStripeService, stripe),
+		Registration.instance(IRouter, router),
+	]
+}
+
+/** Every Snack published on the container's event aggregator. */
+export function snacksOf(container: {
+	get: (key: typeof IEventAggregator) => IEventAggregator
+}): Snack[] {
+	const snacks: Snack[] = []
+	container.get(IEventAggregator).subscribe(Snack, (s) => snacks.push(s))
+	return snacks
+}

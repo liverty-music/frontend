@@ -1,0 +1,100 @@
+/* The Plan screen: the follow count bar, the notices, the reason for paid
+   plans, the plan list, and the keep picker in place of them. */
+@layer block {
+	@scope (plan-route) {
+		.plan {
+			--stack-gap: var(--space-m);
+			--wrapper-max: var(--page-max-inline-size);
+
+			padding: var(--space-m) var(--space-s);
+		}
+
+		.plan-guest,
+		.plan-usage,
+		.plan-notice,
+		.plan-error,
+		.plan-keep,
+		.plan-keep-foot {
+			--stack-gap: var(--space-xs);
+		}
+
+		.plan-text {
+			color: var(--md-sys-color-on-surface-variant);
+			word-break: auto-phrase;
+		}
+
+		.plan-error {
+			color: var(--md-sys-color-error);
+		}
+
+		.plan-actions {
+			--stack-gap: var(--space-2xs);
+		}
+
+		/* The follow count against the limit: a track and a fill set from the
+		   count (--plan-usage, 0% to 100%). */
+		.plan-usage-bar {
+			overflow: hidden;
+			block-size: var(--space-2xs);
+			border-radius: var(--md-sys-shape-corner-full);
+			background: var(--md-sys-color-surface-container-highest);
+
+			&::before {
+				content: "";
+
+				display: block;
+
+				inline-size: var(--plan-usage, 0%);
+				block-size: 100%;
+
+				background: var(--md-sys-color-tertiary);
+			}
+		}
+
+		.plan-notice {
+			padding: var(--space-s);
+			border-radius: var(--md-sys-shape-corner-medium);
+			background: var(--md-sys-color-surface-container-high);
+		}
+
+		.plan-notice-text {
+			word-break: auto-phrase;
+		}
+
+		/* A `card` whose rows pad themselves. */
+		.plan-keep-list {
+			--card-padding: 0;
+		}
+
+		.plan-keep-item + .plan-keep-item {
+			border-block-start: 1px solid var(--md-sys-color-outline-variant);
+		}
+
+		.plan-keep-row {
+			display: flex;
+			gap: var(--space-xs);
+			align-items: center;
+
+			min-block-size: var(--md-sys-target-size);
+			padding: var(--space-2xs) var(--space-s);
+		}
+
+		.plan-keep-name {
+			flex-grow: 1;
+			overflow-wrap: anywhere;
+		}
+
+		.plan-keep-hype {
+			color: var(--md-sys-color-on-surface-variant);
+			white-space: nowrap;
+		}
+
+		/* The confirm button stays reachable over a long list. */
+		.plan-keep-foot {
+			position: sticky;
+			inset-block-end: 0;
+			padding-block: var(--space-s);
+			background: var(--md-sys-color-surface);
+		}
+	}
+}
