@@ -28,7 +28,7 @@
       if.bind="row.action"
       type="button"
       class="[ button ] [ state-layer ]"
-      data-variant.bind="row.action === 'choose' ? undefined : 'outlined'"
+      data-variant.bind="row.variant"
       disabled.bind="busy"
       click.trigger="onAction(row)"
       t.bind="'planList.action.' + row.action"

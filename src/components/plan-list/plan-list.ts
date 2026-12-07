@@ -43,6 +43,8 @@ export interface PlanRow {
 	readonly spec: FollowPlanTierSpec
 	readonly current: boolean
 	readonly action: PlanAction | null
+	/** The button's variant: filled (undefined) for the suggested choice. */
+	readonly variant: 'outlined' | undefined
 	/** 「{date}まで」 on the current tier, 「{date}から」 on the scheduled one. */
 	readonly dateKey: 'planList.until' | 'planList.from' | null
 }
@@ -122,7 +124,8 @@ export class PlanList {
 				if (current) dateKey = 'planList.until'
 				else if (spec.tier === plan.nextTier) dateKey = 'planList.from'
 			}
-			return { spec, current, action, dateKey }
+			const variant = action === 'choose' ? undefined : 'outlined'
+			return { spec, current, action, variant, dateKey }
 		})
 	}
 
