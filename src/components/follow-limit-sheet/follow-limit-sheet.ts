@@ -85,17 +85,21 @@ export class FollowLimitSheet {
 
 	public async show(artist: Artist): Promise<void> {
 		this.artist = artist
-		this.atBiggest = this.plan?.tier === 'arena'
-		this.open = true
-		if (this.isGuest) return
-		// Read the plan again: the refusal may come from a plan kept since a
-		// payment that showed late or a change made on another device.
+		if (this.isGuest) {
+			this.atBiggest = false
+			this.open = true
+			return
+		}
+		// Read the plan again before opening: the refusal may come from a plan
+		// kept since a payment that showed late or a change made on another
+		// device, and then the follow is made instead. Opening only after the
+		// read means the sheet never closes and reopens for one refusal.
 		try {
 			await this.followPlan.refresh()
 		} catch (err) {
 			this.logger.warn('Reading the follow plan failed', { error: err })
 			if (!this.plan) {
-				this.close()
+				if (this.artist === artist && !this.open) this.artist = null
 				this.ea.publish(new Snack(this.i18n.tr('plan.loadFailed'), 'error'))
 				return
 			}
@@ -104,20 +108,23 @@ export class FollowLimitSheet {
 		this.atBiggest = this.plan?.tier === 'arena'
 		// At ARENA the plan list is gone, and with it any sheet it had open.
 		if (this.atBiggest) this.planSheet = null
-		if (this.followStore.isAtLimit()) return
-		// The plan read now allows the follow: close and make it instead of
-		// offering plans, as after a change in the plan list.
-		this.close()
+		if (this.open || this.followStore.isAtLimit()) {
+			this.open = true
+			return
+		}
+		// The plan read now allows the follow: make it without opening.
+		this.artist = null
 		try {
 			await this.followStore.follow(artist)
 		} catch (err) {
 			// The server still counts the fan at the limit (follows made on
-			// another device): offer the plans again, unless another sheet has
-			// opened meanwhile. Publishing the refusal again would reopen this
-			// sheet and retry without end.
+			// another device): offer the plans, unless another sheet is open or
+			// opening. Publishing the refusal again would come back here and
+			// retry without end.
 			if (err instanceof FollowLimitReachedError) {
-				if (!this.open) {
+				if (!this.open && !this.artist) {
 					this.artist = artist
+					this.atBiggest = this.plan?.tier === 'arena'
 					this.open = true
 				}
 				return

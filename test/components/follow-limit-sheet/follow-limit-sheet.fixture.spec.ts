@@ -38,7 +38,6 @@ async function render(
 	opts: {
 		serverPlan?: ReturnType<typeof plan>
 		followError?: Error
-		holdRefresh?: (release: () => void) => void
 		followHold?: (release: () => void) => void
 	} = {},
 ) {
@@ -84,9 +83,7 @@ async function render(
 	}
 	if (opts.serverPlan) {
 		const next = opts.serverPlan
-		const hold = opts.holdRefresh
 		store.refresh.mockImplementationOnce(async () => {
-			if (hold) await new Promise<void>((resolve) => hold(resolve))
 			store.plan = next
 			return next
 		})
@@ -241,20 +238,18 @@ describe('FollowLimitSheet', () => {
 	})
 
 	it('drops the open plan sheet when the plan read again is ARENA', async () => {
-		// The tab holds HALL; the fan moved to ARENA on another device and taps
-		// a tier before the read answers.
-		let answer: () => void = () => {}
-		const r = await render('hall', 100, {
-			serverPlan: plan('arena', { periodEndTime: PERIOD_END }),
-			holdRefresh: (release) => {
-				answer = release
-			},
-		})
+		// The fan moved to ARENA on another device; another refusal while a
+		// confirmation of the open sheet is up reads the plan again.
+		const r = await render('hall', 50)
 		await r.tap(r.q('plan-action-arena'))
 		const outer = () => r.q('follow-limit-sheet')?.closest('.sheet-stub')
 		expect(outer()?.getAttribute('data-dismissable')).toBe('false')
+		r.store.refresh.mockImplementationOnce(async () => {
+			r.store.plan = plan('arena', { periodEndTime: PERIOD_END })
+			return r.store.plan
+		})
 
-		answer()
+		r.publish({ id: 'b', name: 'B', mbid: '' })
 		await r.tap(null)
 
 		expect(r.q('plan-list')).toBeNull()
