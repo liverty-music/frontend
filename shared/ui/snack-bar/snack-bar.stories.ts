@@ -18,6 +18,7 @@ import {
 	releasePointer,
 	swipeSideways,
 } from '../../../.storybook/gestures'
+import { nextPaint } from '../../../.storybook/motion'
 import { expectScreenshot } from '../../../.storybook/screenshot'
 import { atWidth } from '../../../.storybook/viewport'
 import { Snack, type SnackSeverity } from './snack'
@@ -431,7 +432,8 @@ export const ExitMotion = {
 } satisfies Story
 
 /**
- * A swipe past half the snack's width carries it away and dismisses it once;
+ * A swipe past half the snack's width carries it away and dismisses it once,
+ * after the swipe has come to rest, and the snack leaves without an error;
  * with motion reduced it goes without an exit motion.
  */
 export const SwipePastHalf = {
@@ -469,6 +471,23 @@ export const SwipePastHalf = {
 			})
 		}
 		item.addEventListener('transitionrun', onRun)
+		// Dismissals counted while the swipe still moved the snack, and when it
+		// came to rest: `scrollend` does not bubble, so a capturing listener on
+		// the window hears it before the item's own.
+		const whileMoving: number[] = []
+		const atRest: number[] = []
+		const onMove = () => whileMoving.push(record.dismissals)
+		const onRest = (e: Event) => {
+			if (e.target === scroller) atRest.push(record.dismissals)
+		}
+		scroller?.addEventListener('scroll', onMove)
+		window.addEventListener('scrollend', onRest, true)
+		// Any error the page raises while the snack leaves and is removed.
+		const errors: unknown[] = []
+		const onError = (e: ErrorEvent) => errors.push(e.error ?? e.message)
+		const onRejection = (e: PromiseRejectionEvent) => errors.push(e.reason)
+		window.addEventListener('error', onError)
+		window.addEventListener('unhandledrejection', onRejection)
 
 		const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 		if (!(await swipeSideways('.snack-surface', -0.7 * before.width))) return
@@ -481,9 +500,20 @@ export const SwipePastHalf = {
 		await waitFor(() => expect(item.isConnected).toBe(false), {
 			timeout: 3000,
 		})
+		// A late event aimed at the removed snack would surface here.
+		await nextPaint()
 		scroller?.removeEventListener('scroll', track)
+		scroller?.removeEventListener('scroll', onMove)
 		item.removeEventListener('transitionrun', onRun)
+		window.removeEventListener('scrollend', onRest, true)
+		window.removeEventListener('error', onError)
+		window.removeEventListener('unhandledrejection', onRejection)
 		await expect(record.dismissals).toBe(1)
+		// @spec components/infrastructure/fan/web/global/snack-bar "A swiped snack leaves cleanly"
+		// Not dismissed while the swipe moved it; dismissed once it came to rest.
+		await expect(whileMoving.every((count) => count === 0)).toBe(true)
+		await expect(atRest.at(-1)).toBe(0)
+		await expect(errors).toEqual([])
 		if (reduced) {
 			// @spec components/infrastructure/fan/web/global/snack-bar "Swipe under reduced motion"
 			// It faded out over at most 100 ms and did not move.

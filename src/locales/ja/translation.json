@@ -39,7 +39,7 @@
 		},
 		"notification": {
 			"mockTitle": "Vaundy",
-			"mockText": "新しいライブが1件見つかりました"
+			"mockText": "新着ライブが1件発表されたよ!!"
 		},
 		"error": {
 			"navigation": "画面遷移に失敗しました。もう一度お試しください。",
@@ -768,7 +768,7 @@
 		},
 		"privacy": {
 			"title": "プライバシーポリシー",
-			"lastUpdated": "2026年12月2日",
+			"lastUpdated": "2026年12月4日",
 			"intro": "pannpers.dev（以下「当方」といいます）は、アプリケーション「Liverty Music」（以下「本サービス」といいます）における利用者の個人情報の取扱いについて、以下のとおりプライバシーポリシー（以下「本ポリシー」といいます）を定めます。当方は、個人情報の保護に関する法律（以下「個人情報保護法」といいます）その他の関係法令を遵守します。",
 			"sections": [
 				{
@@ -817,7 +817,7 @@
 						"・Resend（メール配信）",
 						"・Google（Firebase Cloud Messaging / Web Push によるプッシュ通知配信）",
 						"・Google（Gemini / Vertex AI によるライブ情報の検索）",
-						"・MusicBrainz および ListenBrainz (アーティストの検索と、似ているアーティストの取得)。MetaBrainz Foundation が運営します。当方のサーバーから通信します。検索欄に入力された言葉、アーティスト名、アーティストの MusicBrainz ID (MBID) を送信し、利用者を識別する情報や利用者のIPアドレスは送信しません。",
+						"・ListenBrainz (似ているアーティストの取得)。MetaBrainz Foundation が運営します。当方のサーバーから通信します。アーティストの MusicBrainz ID (MBID) を送信し、利用者を識別する情報や利用者のIPアドレスは送信しません。",
 						"なお、利用者の認証基盤（Zitadel）は当方が自ら管理するサーバー上で運用しており、第三者への提供には該当しません。"
 					]
 				},

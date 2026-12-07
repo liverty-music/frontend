@@ -1,5 +1,6 @@
 import { bindable, type IDisposable, IEventAggregator, resolve } from 'aurelia'
 import { Snack } from './snack'
+import type { SnackLeavingDetail } from './snack-item'
 
 /**
  * Shows `Snack` events published on the IEventAggregator at the bottom of the
@@ -17,6 +18,13 @@ import { Snack } from './snack'
  * Each snack carries its own duration (`SnackOptions.duration`); without one
  * it follows the Material 3 durations (`Snack.durationMs`). The shown snack's
  * timer, motion and swipe belong to its `<snack-item>`.
+ *
+ * The bar only decides which snack is shown: dismissing the shown snack, or
+ * setting it aside, empties `snacks`, and Aurelia detaches its item, which
+ * plays the exit motion in `detaching`. The item reports the exit with
+ * `snack-leaving`, and the next snack is shown once that exit has ended.
+ * (Aurelia 2.0.0-rc.2's `repeat.for` would otherwise add the next row while
+ * the previous one is still leaving.)
  *
  * The message and the action label show as given. An app that publishes
  * catalog keys instead projects `message` and `action` slots, which receive
@@ -42,8 +50,9 @@ export class SnackBar {
 
 	/** The shown snack, as a list of zero or one for the template. */
 	public snacks: Snack[] = []
-	/** The shown snack is leaving: dismissed, or giving way to another. */
-	public leaving = false
+
+	/** The exit of the snack last removed, until its row has gone. */
+	private exiting: Promise<void> | null = null
 
 	/** Snacks waiting to be shown, oldest first. */
 	private queue: Snack[] = []
@@ -65,12 +74,39 @@ export class SnackBar {
 		this.subscription.dispose()
 	}
 
-	/** The shown snack's item has finished its exit motion. */
-	public onExited(snack: Snack): void {
-		if (snack !== this.shown) return
+	/**
+	 * A removed snack's item has started its exit motion. The next snack is
+	 * shown in the task after the motion ends: once `done` settles, Aurelia
+	 * still removes the row's DOM and unbinds it in promise continuations, and
+	 * rc.2's `repeat.for` fails (AUR0814) on a change made before they finish.
+	 * They are all microtasks, so they have run when the next task starts.
+	 */
+	public onLeaving(event: CustomEvent<SnackLeavingDetail>): void {
+		this.waitForExit(event.detail.done)
+	}
+
+	/**
+	 * Stops showing the shown snack. Its item reports the exit from
+	 * `detaching`, synchronously; an item that was never attached plays no
+	 * exit and reports none, and then the next snack only waits for the task
+	 * after this one.
+	 */
+	private hide(): void {
+		const before = this.exiting
 		this.snacks = []
-		this.leaving = false
-		this.showNext()
+		if (this.exiting === before) this.waitForExit(Promise.resolve())
+	}
+
+	private waitForExit(done: Promise<void>): void {
+		const exit = done.then(
+			() => new Promise<void>((resolve) => setTimeout(resolve, 0)),
+		)
+		this.exiting = exit
+		void exit.then(() => {
+			if (this.exiting !== exit) return
+			this.exiting = null
+			this.showNext()
+		})
 	}
 
 	private publish(event: Snack): void {
@@ -120,7 +156,6 @@ export class SnackBar {
 		const shown = this.shown
 		if (
 			shown === null ||
-			this.leaving ||
 			this.queue.length === 0 ||
 			this.parked !== null ||
 			Number.isFinite(shown.durationMs)
@@ -128,11 +163,11 @@ export class SnackBar {
 			return
 		}
 		this.parked = shown
-		this.leaving = true
+		this.hide()
 	}
 
 	private showNext(): void {
-		if (this.shown) return
+		if (this.shown || this.exiting) return
 		let next = this.queue.shift()
 		// A snack that stays until the person acts waits aside while others
 		// wait behind it, instead of appearing only to give way at once.
@@ -168,7 +203,7 @@ export class SnackBar {
 			this.parked = null
 			return
 		}
-		if (snack === this.shown) this.leaving = true
+		if (snack === this.shown) this.hide()
 	}
 
 	/** Calls a snack's `onDismiss` once, whichever path dismissed it. */

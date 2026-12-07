@@ -3,6 +3,7 @@ import aurelia from '@aurelia/vite-plugin'
 import posthog from '@posthog/rollup-plugin'
 import { defineConfig, loadEnv } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { ossLicenses } from './scripts/vite-plugin-oss-licenses'
 import { zoneNames } from './scripts/vite-plugin-zone-names'
 
 // Where the dev server proxies `/liverty_music` RPC calls. Defaults to the dev
@@ -160,7 +161,12 @@ export default defineConfig({
 	},
 	plugins: [
 		aurelia({
-			useDev: true,
+			// The development build of Aurelia (its checks and readable messages)
+			// everywhere except a production `vite build`, which sets NODE_ENV.
+			// Not the plugin's default: it reads `mode` from the user config,
+			// which is unset unless `--mode` is passed, so it always chose the
+			// development build and shipped it to production.
+			useDev: process.env.NODE_ENV !== 'production',
 			// The plugin defaults to `src/**/*.{ts,js,html}`. Extend it so the
 			// admin and organizer entries' components (under `admin/` /
 			// `organizer/`) and any shared components (under `shared/`) also get
@@ -179,6 +185,7 @@ export default defineConfig({
 			],
 		}),
 		zoneNames(),
+		ossLicenses(),
 		VitePWA({
 			registerType: 'prompt',
 			strategies: 'injectManifest',

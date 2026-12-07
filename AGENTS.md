@@ -7,6 +7,7 @@
     E2E_PORT=<p> npx playwright test # runs a worktree in isolation on its own dev server (default port 9000)
     NODE_ENV=development npx vite build && E2E_SERVER=preview npx playwright test # the same against the built app (what CI runs); NODE_ENV=development keeps import.meta.env.DEV code
     npm run e2e:flows && npx playwright show-report # the user stories' screens, step by step at a phone size (tests tagged @flow; screenshots via e2e/support/flow-shot.ts)
+    npm run screenshots:install # by hand, never in CI: retake public/install-screenshots/ (the web app manifest's) from prod's public data; needs the font Noto Sans JP installed
   </essential-commands>
 </poly-repo-context>
 
@@ -85,6 +86,14 @@ General Aurelia 2 guidance comes from the `aurelia` skill (web-frontend plugin) 
   exists (bootstrap failure in `main.ts`).
 - A child tells its parent with a DOM event (`dispatchEvent(new CustomEvent(...))`) bound by
   `.trigger` in the parent template; no `.call` bindings.
+- A component's entry and exit motion runs in `attaching` and `detaching`, which return the
+  animation's completion so Aurelia awaits it before it shows or removes the DOM ("Return animation
+  promises from `attaching` and `detaching`", Aurelia's animation guide, "Best Practices for
+  Lifecycle Animations": https://docs.aurelia.io/developer-guides/animation/animation).
+  A component is removed because its parent's state changed (`if.bind`, `repeat.for`), never in
+  response to a custom event it dispatches. An event may report that an exit has started and when
+  it ends, as `snack-leaving` does in `shared/ui/snack-bar/` for Aurelia rc.2's `repeat.for`, but it
+  does not trigger the removal.
 - Components register by convention (matching `.ts` + `.html` pair); `@customElement` only to
   set a name or an imported template (cf. `src/components/icons/`). Template dependencies use
   `<import from="...">`.

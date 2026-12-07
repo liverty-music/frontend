@@ -1,9 +1,9 @@
 import { I18nConfiguration } from '@aurelia/i18n'
 import { createFixture } from '@aurelia/testing'
+import { OSS_LICENSE_PACKAGES } from 'virtual:oss-licenses'
 import { describe, expect, it } from 'vitest'
 import pkg from '../../package.json'
 import { LegalDocument } from '../../src/components/legal-document/legal-document'
-import generatedLicenses from '../../src/generated/oss-licenses.json'
 import en from '../../src/locales/en/translation.json'
 import ja from '../../src/locales/ja/translation.json'
 import { LicensesRoute } from '../../src/routes/legal/licenses-route'
@@ -77,7 +77,7 @@ const PRIVACY_COLLECTED = {
 			'購入に関する情報を用いたチケットの発行、入場時の購入者の本人確認および返金の対応',
 			'どの紹介リンクから購入されたかの計測、および紹介コードごとの購入数の公演の主催者への報告',
 		],
-		lastUpdated: '2026年12月2日',
+		lastUpdated: '2026年12月4日',
 	},
 	en: {
 		categories: [
@@ -96,7 +96,7 @@ const PRIVACY_COLLECTED = {
 			"Issuing tickets, checking the buyer's identity at entry, and handling refunds, using the purchase information",
 			'Measuring which referral links led to purchases, and reporting the number of purchases per referral code to the organizer of the event',
 		],
-		lastUpdated: 'December 2, 2026',
+		lastUpdated: 'December 4, 2026',
 	},
 } as const
 
@@ -126,12 +126,15 @@ describe('Privacy Policy states the collected data and purposes', () => {
 // fan's rights, per language.
 const PRIVACY_DISCLOSURES = {
 	ja: {
+		// Search words stay on our server since artist search reads a local
+		// copy of the music catalog (OpenSpec change mirror-musicbrainz-catalog).
+		notSent: '検索欄に入力された言葉',
 		recipients: [
 			'PostHog（プロダクト分析およびエラー情報の収集）',
 			'Resend（メール配信）',
 			'Google（Firebase Cloud Messaging / Web Push によるプッシュ通知配信）',
 			'Google（Gemini / Vertex AI によるライブ情報の検索）',
-			'MusicBrainz および ListenBrainz (アーティストの検索と、似ているアーティストの取得)。MetaBrainz Foundation が運営します。当方のサーバーから通信します',
+			'ListenBrainz (似ているアーティストの取得)。MetaBrainz Foundation が運営します。当方のサーバーから通信します。アーティストの MusicBrainz ID (MBID) を送信し',
 			'送信先：Google (Google Fonts)',
 			'送信先：Stripe (購入手続き、抽選申込および公式リセール申込の画面)',
 		],
@@ -154,12 +157,13 @@ const PRIVACY_DISCLOSURES = {
 		],
 	},
 	en: {
+		notSent: 'the words entered in the search field',
 		recipients: [
 			'PostHog (product analytics and error reports)',
 			'Resend (email delivery)',
 			'Google (push notification delivery via Firebase Cloud Messaging / Web Push)',
 			'Google (concert information search via Gemini / Vertex AI)',
-			'MusicBrainz and ListenBrainz (artist search and similar artists), run by the MetaBrainz Foundation. Our server communicates with them',
+			"ListenBrainz (similar artists), run by the MetaBrainz Foundation. Our server communicates with it: it sends artists' MusicBrainz IDs (MBIDs)",
 			'Recipient: Google (Google Fonts)',
 			'Recipient: Stripe (on the checkout, lottery entry and official resale entry screens)',
 		],
@@ -201,6 +205,7 @@ describe('Privacy Policy discloses recipients, transfers and rights', () => {
 			for (const recipient of expected.recipients) {
 				expect(text).toContain(recipient)
 			}
+			expect(text).not.toContain(expected.notSent)
 			expect(text).toContain(expected.crossBorder)
 		})
 
@@ -411,7 +416,7 @@ describe('Terms of Service state the official resale rules', () => {
 })
 
 describe('the open-source licence list is generated from the shipped dependencies', () => {
-	const listed = new Set(generatedLicenses.packages.map((p) => p.name))
+	const listed = new Set(OSS_LICENSE_PACKAGES.map((p) => p.name))
 
 	for (const lng of ['ja', 'en'] as const) {
 		// @spec components/infrastructure/fan/web/global/legal-document "License list reflects the production bundle"
@@ -424,8 +429,8 @@ describe('the open-source licence list is generated from the shipped dependencie
 			const items = [
 				...fixture.appHost.querySelectorAll('.licenses-list .licenses-item'),
 			]
-			expect(items).toHaveLength(generatedLicenses.packages.length)
-			for (const entry of generatedLicenses.packages.slice(0, 25)) {
+			expect(items).toHaveLength(OSS_LICENSE_PACKAGES.length)
+			for (const entry of OSS_LICENSE_PACKAGES.slice(0, 25)) {
 				const item = items.find((i) => i.textContent?.includes(entry.name))
 				expect(item, entry.name).toBeDefined()
 				expect(
@@ -434,8 +439,8 @@ describe('the open-source licence list is generated from the shipped dependencie
 			}
 			// The attribution: the publisher and the licence text, where a package
 			// declares them (the licence text is behind a <details>).
-			const withPublisher = generatedLicenses.packages.find((p) => p.publisher)
-			const withText = generatedLicenses.packages.find((p) => p.licenseText)
+			const withPublisher = OSS_LICENSE_PACKAGES.find((p) => p.publisher)
+			const withText = OSS_LICENSE_PACKAGES.find((p) => p.licenseText)
 			expect(withPublisher).toBeDefined()
 			expect(withText).toBeDefined()
 			const publisherItem = items.find((i) =>
@@ -457,22 +462,6 @@ describe('the open-source licence list is generated from the shipped dependencie
 	it('lists every production dependency', () => {
 		for (const name of Object.keys(pkg.dependencies)) {
 			expect(listed.has(name), `${name} is a production dependency`).toBe(true)
-		}
-	})
-
-	// Not annotated for "List regenerates on dependency change": this guards the
-	// wiring and a stale committed list, but it does not run the generator;
-	// that scenario is verified by the build (recorded as @spec-manual).
-	it('is regenerated on every build and is not stale against the dependency set', () => {
-		// The build regenerates it...
-		expect(pkg.scripts.prebuild).toContain('licenses:generate')
-		expect(pkg.scripts['licenses:generate']).toContain('generate-licenses')
-		// ...and a dependency added without regenerating shows here.
-		for (const name of Object.keys(pkg.dependencies)) {
-			expect(
-				listed.has(name),
-				`${name} missing: run npm run licenses:generate`,
-			).toBe(true)
 		}
 	})
 })

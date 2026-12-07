@@ -771,7 +771,7 @@
 		},
 		"privacy": {
 			"title": "Privacy Policy",
-			"lastUpdated": "December 2, 2026",
+			"lastUpdated": "December 4, 2026",
 			"intro": "pannpers.dev (\"we\" or \"us\") establishes this Privacy Policy (the \"Policy\") regarding the handling of users' personal information in the application \"Liverty Music\" (the \"Service\"), as set out below. We comply with Japan's Act on the Protection of Personal Information (the \"APPI\") and other applicable laws.",
 			"sections": [
 				{
@@ -820,7 +820,7 @@
 						"- Resend (email delivery)",
 						"- Google (push notification delivery via Firebase Cloud Messaging / Web Push)",
 						"- Google (concert information search via Gemini / Vertex AI)",
-						"- MusicBrainz and ListenBrainz (artist search and similar artists), run by the MetaBrainz Foundation. Our server communicates with them: it sends the words entered in the search field, artist names and artists' MusicBrainz IDs (MBIDs), but neither information identifying you nor your IP address",
+						"- ListenBrainz (similar artists), run by the MetaBrainz Foundation. Our server communicates with it: it sends artists' MusicBrainz IDs (MBIDs), but neither information identifying you nor your IP address",
 						"Our authentication platform (Zitadel) is operated on servers we manage ourselves and does not constitute provision to a third party."
 					]
 				},

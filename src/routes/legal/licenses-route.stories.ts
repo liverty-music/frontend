@@ -7,8 +7,9 @@ import { expect, userEvent, waitFor } from 'storybook/test'
 import { LicensesRoute } from './licenses-route'
 
 // A route story: the route resolves nothing, and its package list is the
-// generated file the app ships (AGENTS.md, "Route stories"). It shows the
-// route's own layout, which a component story does not render.
+// generated `virtual:oss-licenses` module the app ships (AGENTS.md, "Route
+// stories"). It shows the route's own layout, which a component story does not
+// render.
 
 const meta = {
 	title: 'Routes/Legal/Licenses',
