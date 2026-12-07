@@ -48,12 +48,14 @@ async function render(
 	const auth = { isAuthenticated: tier !== null, signUp: vi.fn(async () => {}) }
 	const followStore = {
 		followedCount: followCount,
-		follow: vi.fn(async (_artist: Artist) => {
+		followedIds: new Set<string>(),
+		follow: vi.fn(async (artist: Artist) => {
 			if (opts.followHold) {
 				const hold = opts.followHold
 				await new Promise<void>((resolve) => hold(resolve))
 			}
 			if (opts.followError) throw opts.followError
+			followStore.followedIds.add(artist.id)
 		}),
 		isAtLimit: () =>
 			!!store.plan &&
@@ -240,7 +242,7 @@ describe('FollowLimitSheet', () => {
 	it('drops the open plan sheet when the plan read again is ARENA', async () => {
 		// The fan moved to ARENA on another device; another refusal while a
 		// confirmation of the open sheet is up reads the plan again.
-		const r = await render('hall', 50)
+		const r = await render('hall', 100)
 		await r.tap(r.q('plan-action-arena'))
 		const outer = () => r.q('follow-limit-sheet')?.closest('.sheet-stub')
 		expect(outer()?.getAttribute('data-dismissable')).toBe('false')
@@ -264,7 +266,7 @@ describe('FollowLimitSheet', () => {
 				finish = release
 			},
 		})
-		expect(r.q('follow-limit-sheet')).toBeNull()
+		expect(r.q('follow-limit-sheet')).not.toBeNull()
 
 		// Another refusal opens the sheet for artist B while A is in flight.
 		r.followStore.followedCount = 30
@@ -274,6 +276,25 @@ describe('FollowLimitSheet', () => {
 		await r.tap(null)
 
 		expect(r.q('follow-limit-sheet')).not.toBeNull()
+		expect(r.followedAfter.map((a) => a.id)).toEqual(['tapped'])
+		await r.fixture.stop(true)
+	})
+
+	it('stays open for a payment started while the follow made on open is in flight', async () => {
+		let finish: () => void = () => {}
+		const r = await render('liveHouse', 20, {
+			followHold: (release) => {
+				finish = release
+			},
+		})
+		await r.tap(r.q('plan-action-hall'))
+
+		finish()
+		await r.tap(null)
+		expect(r.q('plan-pay-sheet')).not.toBeNull()
+		await r.tap(r.q('plan-pay-submit'))
+
+		expect(r.followStore.follow).toHaveBeenCalledOnce()
 		expect(r.followedAfter.map((a) => a.id)).toEqual(['tapped'])
 		await r.fixture.stop(true)
 	})
