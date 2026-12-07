@@ -148,3 +148,29 @@ describe('loadAppConfig — request started by the entry', () => {
 		expect(fetch).toHaveBeenCalledOnce()
 	})
 })
+
+describe('loadAppConfig — unreadable body', () => {
+	afterEach(() => {
+		vi.unstubAllGlobals()
+		__resetAppConfigForTests()
+	})
+
+	it('keeps the parse error as the cause', async () => {
+		__resetAppConfigForTests()
+		const cause = new SyntaxError('Unexpected token <')
+		vi.stubGlobal(
+			'fetch',
+			vi.fn().mockResolvedValue({
+				ok: true,
+				status: 200,
+				statusText: 'OK',
+				json: () => Promise.reject(cause),
+			}),
+		)
+
+		await expect(loadAppConfig()).rejects.toMatchObject({
+			message: 'config.json parse failed: Unexpected token <',
+			cause,
+		})
+	})
+})

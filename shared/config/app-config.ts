@@ -205,6 +205,7 @@ async function doLoadAppConfig(
 	} catch (err) {
 		throw new Error(
 			`config.json parse failed: ${err instanceof Error ? err.message : String(err)}`,
+			{ cause: err },
 		)
 	}
 	const config = withPreviewApi(validateAppConfig(parsed, options))

@@ -122,7 +122,7 @@ export function isPublished(event: Event): boolean {
 
 /** The concert's events in date order. */
 export function eventsByDate(concert: AuthoredSeries): Event[] {
-	return [...concert.events].sort((a, b) => eventSortKey(a) - eventSortKey(b))
+	return concert.events.toSorted((a, b) => eventSortKey(a) - eventSortKey(b))
 }
 
 /** The concert is cancelled when every one of its events is. */
