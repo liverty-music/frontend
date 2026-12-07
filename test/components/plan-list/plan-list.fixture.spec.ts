@@ -335,7 +335,7 @@ describe('PlanList', () => {
 		await r.fixture.stop(true)
 	})
 
-	it('asks for no second payment while the plan of the first is not shown', async () => {
+	it(`@spec ${SPEC} "Choosing a plan again while the payment is reflected"`, async () => {
 		const r = await render(plan('liveHouse'), 'limit')
 		await r.tap(r.action('hall'))
 		r.store.paidTierShows = false

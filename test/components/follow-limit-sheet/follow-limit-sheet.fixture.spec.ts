@@ -394,7 +394,7 @@ describe('FollowLimitSheet', () => {
 		await r.fixture.stop(true)
 	})
 
-	it('follows at once when the plan read again allows it', async () => {
+	it(`@spec ${SPEC} "Plan changed since it was last read"`, async () => {
 		const r = await render('liveHouse', 30, {
 			serverPlan: plan('hall', { periodEndTime: PERIOD_END }),
 		})
