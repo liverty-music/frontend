@@ -1,9 +1,15 @@
 <import from="./follow-limit-sheet.css"></import>
 <import from="../plan-list/plan-list"></import>
 
-<!-- `& self`: the plan list's own sheets sit inside this one and their
-     sheet-closed bubbles; only this sheet's dismiss closes it. -->
-<bottom-sheet open.bind="open" heading.bind="heading" sheet-closed.trigger="close() & self">
+<!-- The plan list's own sheets sit inside this one. `& self`: their
+     sheet-closed bubbles, and only this sheet's dismiss closes it.
+     dismissable: while one of them is open, Escape closes only that one. -->
+<bottom-sheet
+  open.bind="open"
+  heading.bind="heading"
+  dismissable.bind="!planSheet"
+  sheet-closed.trigger="close() & self"
+>
   <section class="[ follow-limit-body ] [ stack ]" data-testid="follow-limit-sheet">
     <template if.bind="isGuest">
       <p class="[ follow-limit-text ] [ md-typescale-body-medium ]" t="followLimit.guestBody"></p>
@@ -28,6 +34,7 @@
           context="limit"
           plan.bind="plan"
           follow-count.bind="followCount"
+          sheet.from-view="planSheet"
           plan-changed.trigger="onPlanChanged()"
         ></plan-list>
       </template>

@@ -13,6 +13,7 @@ import { IAuthService } from '../../../src/services/auth-service'
 import {
 	ArtistFollowedAfterUpgrade,
 	FollowLimitReached,
+	FollowLimitReachedError,
 } from '../../../src/services/follow-refusal'
 import { IFollowStore } from '../../../src/services/follow-store'
 import {
@@ -34,7 +35,7 @@ const ARTIST: Artist = { id: 'tapped', name: 'The Tapped Band', mbid: '' }
 async function render(
 	tier: FollowPlanTier | null,
 	followCount = 30,
-	opts: { serverPlan?: ReturnType<typeof plan> } = {},
+	opts: { serverPlan?: ReturnType<typeof plan>; followError?: Error } = {},
 ) {
 	const store = fakePlanStore(plan(tier ?? 'liveHouse'))
 	if (!tier) store.plan = undefined
@@ -43,7 +44,9 @@ async function render(
 	const auth = { isAuthenticated: tier !== null, signUp: vi.fn(async () => {}) }
 	const followStore = {
 		followedCount: followCount,
-		follow: vi.fn(async (_artist: Artist) => {}),
+		follow: vi.fn(async (_artist: Artist) => {
+			if (opts.followError) throw opts.followError
+		}),
 		isAtLimit: () =>
 			!!store.plan &&
 			followStore.followedCount >= tierSpec(store.plan.tier).followLimit,
@@ -59,6 +62,10 @@ async function render(
 		)
 		.build().started
 	const ea = fixture.container.get(IEventAggregator)
+	let limitPublished = 0
+	ea.subscribe(FollowLimitReached, () => {
+		limitPublished++
+	})
 	const followedAfter: Artist[] = []
 	ea.subscribe(ArtistFollowedAfterUpgrade, (m) => followedAfter.push(m.artist))
 	const snacks = snacksOf(fixture.container)
@@ -90,6 +97,7 @@ async function render(
 		auth,
 		followStore,
 		followedAfter,
+		limitPublished: () => limitPublished,
 		snacks,
 		q,
 		heading,
@@ -193,6 +201,28 @@ describe('FollowLimitSheet', () => {
 		await r.tap(r.q('plan-action-hall'))
 		await r.tap(r.q('plan-pay-submit'))
 		expect(r.followedAfter).toEqual([ARTIST])
+		await r.fixture.stop(true)
+	})
+
+	it('keeps offering the plans when the server still refuses at the limit', async () => {
+		// The tab counts 20 follows; the server counts 30 (another device).
+		const r = await render('liveHouse', 20, {
+			followError: new FollowLimitReachedError(),
+		})
+
+		expect(r.followStore.follow).toHaveBeenCalledOnce()
+		expect(r.limitPublished()).toBe(1)
+		expect(r.q('plan-action-hall')).not.toBeNull()
+		await r.fixture.stop(true)
+	})
+
+	it('cannot be dismissed while a sheet of the plan list is open above it', async () => {
+		const r = await render('liveHouse')
+		const outer = () => r.q('follow-limit-sheet')?.closest('.sheet-stub')
+
+		expect(outer()?.getAttribute('data-dismissable')).toBe('true')
+		await r.tap(r.q('plan-action-hall'))
+		expect(outer()?.getAttribute('data-dismissable')).toBe('false')
 		await r.fixture.stop(true)
 	})
 

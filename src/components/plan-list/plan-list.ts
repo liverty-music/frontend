@@ -5,7 +5,14 @@ import type {
 	StripeElements,
 	StripePaymentElement,
 } from '@stripe/stripe-js'
-import { bindable, IEventAggregator, ILogger, INode, resolve } from 'aurelia'
+import {
+	BindingMode,
+	bindable,
+	IEventAggregator,
+	ILogger,
+	INode,
+	resolve,
+} from 'aurelia'
 import { Snack } from '../../../shared/ui/snack-bar/snack'
 import { IDocumentLocation } from '../../adapter/browser/document-location'
 import { TierChangeRefusedError } from '../../adapter/rpc/client/follow-plan-client'
@@ -71,7 +78,11 @@ export class PlanList {
 	@bindable public plan: FollowPlan | undefined
 	@bindable public followCount = 0
 
-	public sheet: PlanSheet = null
+	/**
+	 * The confirmation sheet open, if any. Read by a host sheet (`sheet.from-
+	 * view`) that must not be dismissed while one of these is open above it.
+	 */
+	@bindable({ mode: BindingMode.fromView }) public sheet: PlanSheet = null
 	public target: FollowPlanTier | null = null
 	public busy = false
 	public errorKey: PaymentErrorKey | null = null

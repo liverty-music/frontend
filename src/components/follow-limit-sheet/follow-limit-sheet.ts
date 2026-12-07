@@ -9,10 +9,12 @@ import { IFollowPlanStore } from '../../services/follow-plan-store'
 import {
 	ArtistFollowedAfterUpgrade,
 	FollowLimitReached,
+	FollowLimitReachedError,
 	reportFollowRefusal,
 } from '../../services/follow-refusal'
 import { IFollowStore } from '../../services/follow-store'
 import { currentLanguage } from '../../util/change-locale'
+import type { PlanSheet } from '../plan-list/plan-list'
 
 /**
  * The follow-limit sheet (OpenSpec
@@ -35,6 +37,8 @@ export class FollowLimitSheet {
 	 * the plan list does not tear the list down before it reports the change.
 	 */
 	public atBiggest = false
+	/** The plan list's confirmation sheet open above this one, if any. */
+	public planSheet: PlanSheet = null
 
 	private readonly auth = resolve(IAuthService)
 	private readonly followPlan = resolve(IFollowPlanStore)
@@ -98,13 +102,27 @@ export class FollowLimitSheet {
 		}
 		if (this.artist !== artist) return
 		this.atBiggest = this.plan?.tier === 'arena'
+		if (this.followStore.isAtLimit()) return
 		// The plan read now allows the follow: make it instead of offering plans.
-		if (!this.followStore.isAtLimit()) await this.onPlanChanged()
+		try {
+			await this.followStore.follow(artist)
+		} catch (err) {
+			// The server still counts the fan at the limit (follows made on
+			// another device): keep offering the plans. Publishing the refusal
+			// again would reopen this sheet and retry without end.
+			if (err instanceof FollowLimitReachedError) return
+			this.close()
+			this.reportFailure(err, artist)
+			return
+		}
+		this.close()
+		this.announceFollowed(artist)
 	}
 
 	public close(): void {
 		this.open = false
 		this.artist = null
+		this.planSheet = null
 	}
 
 	/** 整理する: My Artists, where the fan can unfollow. */
@@ -128,15 +146,23 @@ export class FollowLimitSheet {
 		try {
 			await this.followStore.follow(artist)
 		} catch (err) {
-			if (reportFollowRefusal(err, artist, this.ea, this.i18n)) return
-			this.ea.publish(
-				new Snack(
-					this.i18n.tr('discovery.followFailed', { name: artist.name }),
-					'error',
-				),
-			)
+			this.reportFailure(err, artist)
 			return
 		}
+		this.announceFollowed(artist)
+	}
+
+	private reportFailure(err: unknown, artist: Artist): void {
+		if (reportFollowRefusal(err, artist, this.ea, this.i18n)) return
+		this.ea.publish(
+			new Snack(
+				this.i18n.tr('discovery.followFailed', { name: artist.name }),
+				'error',
+			),
+		)
+	}
+
+	private announceFollowed(artist: Artist): void {
 		this.ea.publish(new ArtistFollowedAfterUpgrade(artist))
 		this.ea.publish(
 			new Snack(
