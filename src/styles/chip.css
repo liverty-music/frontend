@@ -111,11 +111,11 @@
 		}
 
 		:scope:is(
-				[aria-pressed="true"],
-				[aria-checked="true"],
-				[data-selected="true"],
-				:has(> input:checked)
-			) {
+			[aria-pressed="true"],
+			[aria-checked="true"],
+			[data-selected="true"],
+			:has(> input:checked)
+		) {
 			--_container: var(
 				--chip-selected-container,
 				var(--md-sys-color-secondary-container)
