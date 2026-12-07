@@ -26,9 +26,9 @@
 		/* A sub-section that ends on its description or the lanes block keeps
 		   one more step of room below it. */
 		.page-help-content:has(
-				> .page-help-desc:last-child,
-				> .page-help-lanes:last-child
-			) {
+			> .page-help-desc:last-child,
+			> .page-help-lanes:last-child
+		) {
 			--_pad-end: calc(var(--space-l) + var(--space-s));
 
 			padding-block-end: var(--_pad-end);
