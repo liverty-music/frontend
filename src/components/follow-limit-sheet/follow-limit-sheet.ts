@@ -102,20 +102,29 @@ export class FollowLimitSheet {
 		}
 		if (this.artist !== artist) return
 		this.atBiggest = this.plan?.tier === 'arena'
+		// At ARENA the plan list is gone, and with it any sheet it had open.
+		if (this.atBiggest) this.planSheet = null
 		if (this.followStore.isAtLimit()) return
-		// The plan read now allows the follow: make it instead of offering plans.
+		// The plan read now allows the follow: close and make it instead of
+		// offering plans, as after a change in the plan list.
+		this.close()
 		try {
 			await this.followStore.follow(artist)
 		} catch (err) {
 			// The server still counts the fan at the limit (follows made on
-			// another device): keep offering the plans. Publishing the refusal
-			// again would reopen this sheet and retry without end.
-			if (err instanceof FollowLimitReachedError) return
-			this.close()
+			// another device): offer the plans again, unless another sheet has
+			// opened meanwhile. Publishing the refusal again would reopen this
+			// sheet and retry without end.
+			if (err instanceof FollowLimitReachedError) {
+				if (!this.open) {
+					this.artist = artist
+					this.open = true
+				}
+				return
+			}
 			this.reportFailure(err, artist)
 			return
 		}
-		this.close()
 		this.announceFollowed(artist)
 	}
 

@@ -35,7 +35,12 @@ const ARTIST: Artist = { id: 'tapped', name: 'The Tapped Band', mbid: '' }
 async function render(
 	tier: FollowPlanTier | null,
 	followCount = 30,
-	opts: { serverPlan?: ReturnType<typeof plan>; followError?: Error } = {},
+	opts: {
+		serverPlan?: ReturnType<typeof plan>
+		followError?: Error
+		holdRefresh?: (release: () => void) => void
+		followHold?: (release: () => void) => void
+	} = {},
 ) {
 	const store = fakePlanStore(plan(tier ?? 'liveHouse'))
 	if (!tier) store.plan = undefined
@@ -45,6 +50,10 @@ async function render(
 	const followStore = {
 		followedCount: followCount,
 		follow: vi.fn(async (_artist: Artist) => {
+			if (opts.followHold) {
+				const hold = opts.followHold
+				await new Promise<void>((resolve) => hold(resolve))
+			}
 			if (opts.followError) throw opts.followError
 		}),
 		isAtLimit: () =>
@@ -73,11 +82,15 @@ async function render(
 		for (let i = 0; i < 5; i++) await Promise.resolve()
 		await tasksSettled()
 	}
-	if (opts.serverPlan)
+	if (opts.serverPlan) {
+		const next = opts.serverPlan
+		const hold = opts.holdRefresh
 		store.refresh.mockImplementationOnce(async () => {
-			store.plan = opts.serverPlan
-			return opts.serverPlan
+			if (hold) await new Promise<void>((resolve) => hold(resolve))
+			store.plan = next
+			return next
 		})
+	}
 	ea.publish(new FollowLimitReached(ARTIST))
 	await settle()
 	const host = fixture.appHost
@@ -98,6 +111,7 @@ async function render(
 		followStore,
 		followedAfter,
 		limitPublished: () => limitPublished,
+		publish: (artist: Artist) => ea.publish(new FollowLimitReached(artist)),
 		snacks,
 		q,
 		heading,
@@ -223,6 +237,49 @@ describe('FollowLimitSheet', () => {
 		expect(outer()?.getAttribute('data-dismissable')).toBe('true')
 		await r.tap(r.q('plan-action-hall'))
 		expect(outer()?.getAttribute('data-dismissable')).toBe('false')
+		await r.fixture.stop(true)
+	})
+
+	it('drops the open plan sheet when the plan read again is ARENA', async () => {
+		// The tab holds HALL; the fan moved to ARENA on another device and taps
+		// a tier before the read answers.
+		let answer: () => void = () => {}
+		const r = await render('hall', 100, {
+			serverPlan: plan('arena', { periodEndTime: PERIOD_END }),
+			holdRefresh: (release) => {
+				answer = release
+			},
+		})
+		await r.tap(r.q('plan-action-arena'))
+		const outer = () => r.q('follow-limit-sheet')?.closest('.sheet-stub')
+		expect(outer()?.getAttribute('data-dismissable')).toBe('false')
+
+		answer()
+		await r.tap(null)
+
+		expect(r.q('plan-list')).toBeNull()
+		expect(outer()?.getAttribute('data-dismissable')).toBe('true')
+		await r.fixture.stop(true)
+	})
+
+	it('leaves a sheet opened meanwhile alone when the follow made on open ends', async () => {
+		let finish: () => void = () => {}
+		const r = await render('liveHouse', 20, {
+			followHold: (release) => {
+				finish = release
+			},
+		})
+		expect(r.q('follow-limit-sheet')).toBeNull()
+
+		// Another refusal opens the sheet for artist B while A is in flight.
+		r.followStore.followedCount = 30
+		r.publish({ id: 'b', name: 'B', mbid: '' })
+		await r.tap(null)
+		finish()
+		await r.tap(null)
+
+		expect(r.q('follow-limit-sheet')).not.toBeNull()
+		expect(r.followedAfter.map((a) => a.id)).toEqual(['tapped'])
 		await r.fixture.stop(true)
 	})
 
