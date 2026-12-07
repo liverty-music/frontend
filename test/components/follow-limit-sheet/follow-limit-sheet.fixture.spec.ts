@@ -50,11 +50,18 @@ async function render(
 		followedCount: followCount,
 		followedIds: new Set<string>(),
 		follow: vi.fn(async (artist: Artist) => {
-			if (opts.followHold) {
-				const hold = opts.followHold
+			const hold = opts.followHold
+			if (hold) {
+				// Held once: a later follow answers at once.
+				opts.followHold = undefined
 				await new Promise<void>((resolve) => hold(resolve))
 			}
-			if (opts.followError) throw opts.followError
+			const error = opts.followError
+			if (error) {
+				// Refused once: a later follow is after a plan change.
+				opts.followError = undefined
+				throw error
+			}
 			followStore.followedIds.add(artist.id)
 		}),
 		isAtLimit: () =>
@@ -295,6 +302,27 @@ describe('FollowLimitSheet', () => {
 		await r.tap(r.q('plan-pay-submit'))
 
 		expect(r.followStore.follow).toHaveBeenCalledOnce()
+		expect(r.followedAfter.map((a) => a.id)).toEqual(['tapped'])
+		await r.fixture.stop(true)
+	})
+
+	it('follows again after a plan change when the follow made on open is refused', async () => {
+		// The server counts 30 (another device) and answers the follow made on
+		// open only after the fan has upgraded in the sheet.
+		let finish: () => void = () => {}
+		const r = await render('liveHouse', 20, {
+			followError: new FollowLimitReachedError(),
+			followHold: (release) => {
+				finish = release
+			},
+		})
+		await r.tap(r.q('plan-action-hall'))
+		await r.tap(r.q('plan-pay-submit'))
+
+		finish()
+		await r.tap(null)
+
+		expect(r.followStore.follow).toHaveBeenCalledTimes(2)
 		expect(r.followedAfter.map((a) => a.id)).toEqual(['tapped'])
 		await r.fixture.stop(true)
 	})

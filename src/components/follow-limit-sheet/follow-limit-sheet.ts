@@ -39,6 +39,9 @@ export class FollowLimitSheet {
 	public atBiggest = false
 	/** The plan list's confirmation sheet open above this one, if any. */
 	public planSheet: PlanSheet = null
+	/** The follow `show()` makes when the plan read again allows it. */
+	private pendingFollow: { artistId: string; following: Promise<void> } | null =
+		null
 
 	private readonly auth = resolve(IAuthService)
 	private readonly followPlan = resolve(IFollowPlanStore)
@@ -108,8 +111,10 @@ export class FollowLimitSheet {
 		// The plan read now allows the follow: make it with the sheet still
 		// open, then close the sheet if it is still this artist's and the fan
 		// has not started a plan change in it.
+		const following = this.followStore.follow(artist)
+		this.pendingFollow = { artistId: artist.id, following }
 		try {
-			await this.followStore.follow(artist)
+			await following
 		} catch (err) {
 			// The server still counts the fan at the limit (follows made on
 			// another device): keep offering the plans. Publishing the refusal
@@ -118,6 +123,8 @@ export class FollowLimitSheet {
 			this.closeIfStill(artist)
 			this.reportFailure(err, artist)
 			return
+		} finally {
+			if (this.pendingFollow?.following === following) this.pendingFollow = null
 		}
 		this.closeIfStill(artist)
 		this.announceFollowed(artist)
@@ -147,9 +154,25 @@ export class FollowLimitSheet {
 		const artist = this.artist
 		this.close()
 		if (!artist) return
-		// Followed already while the sheet was open (the plan read on open
-		// allowed it): nothing more to do or say.
-		if (this.followStore.followedIds.has(artist.id)) return
+		// The follow made on open is still in flight: its result decides.
+		// Success or a failure other than the limit is reported by show(); a
+		// refusal at the limit was the server's answer before this plan
+		// change, so the follow is made again below.
+		const pending =
+			this.pendingFollow?.artistId === artist.id
+				? this.pendingFollow.following
+				: null
+		if (pending) {
+			try {
+				await pending
+				return
+			} catch (err) {
+				if (!(err instanceof FollowLimitReachedError)) return
+			}
+		} else if (this.followStore.followedIds.has(artist.id)) {
+			// Followed and announced by show() before this plan change ended.
+			return
+		}
 		try {
 			await this.followStore.follow(artist)
 		} catch (err) {
