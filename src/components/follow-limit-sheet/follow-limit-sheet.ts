@@ -39,6 +39,8 @@ export class FollowLimitSheet {
 	public atBiggest = false
 	/** The plan list's confirmation sheet open above this one, if any. */
 	public planSheet: PlanSheet = null
+	/** The plan list has a payment or tier change in flight. */
+	public planBusy = false
 	/** The follow `show()` makes when the plan read again allows it. */
 	private pendingFollow: { artistId: string; following: Promise<void> } | null =
 		null
@@ -84,8 +86,10 @@ export class FollowLimitSheet {
 			// The shell hosts the sheet above every screen: a link in it (the
 			// Terms, the 特商法 表記) leaves the screen it opened on, and the
 			// sheet must not stay over the next one.
+			// While a payment or tier change is in flight (a back gesture) it
+			// stays, so the result still reaches it.
 			this.routerEvents.subscribe('au:router:navigation-start', () => {
-				if (this.open) this.close()
+				if (this.open && !this.planBusy) this.close()
 			}),
 		]
 	}
@@ -115,7 +119,10 @@ export class FollowLimitSheet {
 		if (this.artist !== artist) return
 		this.atBiggest = this.plan?.tier === 'arena'
 		// At ARENA the plan list is gone, and with it any sheet it had open.
-		if (this.atBiggest) this.planSheet = null
+		if (this.atBiggest) {
+			this.planSheet = null
+			this.planBusy = false
+		}
 		if (this.followStore.isAtLimit()) return
 		// The plan read now allows the follow: make it with the sheet still
 		// open, then close the sheet if it is still this artist's and the fan
@@ -143,6 +150,7 @@ export class FollowLimitSheet {
 		this.open = false
 		this.artist = null
 		this.planSheet = null
+		this.planBusy = false
 	}
 
 	/** 整理する: My Artists, where the fan can unfollow. */

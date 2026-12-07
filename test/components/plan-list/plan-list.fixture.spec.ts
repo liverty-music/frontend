@@ -1,3 +1,4 @@
+import { IRouter } from '@aurelia/router'
 import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import { describe, expect, it, vi } from 'vitest'
@@ -262,6 +263,57 @@ describe('PlanList', () => {
 			'お支払いが完了しました。プランの切り替えまで、少しお待ちください。',
 		])
 		expect(r.planChanged).toEqual([])
+		await r.fixture.stop(true)
+	})
+
+	it('says the payment failed when confirming it throws', async () => {
+		const r = await render(plan('liveHouse'), 'plan')
+		await r.tap(r.action('hall'))
+		r.stripe.confirmPlanPayment.mockRejectedValueOnce(new Error('network'))
+
+		await r.tap(r.byTestId('plan-pay-submit'))
+
+		expect(r.byTestId('plan-pay-sheet')).not.toBeNull()
+		expect(r.byTestId('plan-pay-error')?.textContent).toBe(
+			'カードを確認できませんでした。もう一度お試しください。',
+		)
+		expect(r.store.waitForTier).not.toHaveBeenCalled()
+		await r.fixture.stop(true)
+	})
+
+	it('asks for no second payment while the plan of the first is not shown', async () => {
+		const r = await render(plan('liveHouse'), 'limit')
+		await r.tap(r.action('hall'))
+		r.store.paidTierShows = false
+		await r.tap(r.byTestId('plan-pay-submit'))
+		expect(r.store.watchPendingPayment).toHaveBeenCalledWith('hall')
+
+		await r.tap(r.action('hall'))
+
+		expect(r.store.subscribe).toHaveBeenCalledOnce()
+		expect(r.byTestId('plan-pay-sheet')).toBeNull()
+		expect(r.snacks.map((s) => s.message)).toEqual([
+			'お支払いが完了しました。プランの切り替えまで、少しお待ちください。',
+			'お支払いが完了しました。プランの切り替えまで、少しお待ちください。',
+		])
+		await r.fixture.stop(true)
+	})
+
+	it('keeps the fan on the screen while the payment is being confirmed', async () => {
+		const r = await render(plan('liveHouse'), 'plan')
+		await r.tap(r.action('hall'))
+		r.stripe.confirmPlanPayment.mockImplementationOnce(
+			() => new Promise(() => {}),
+		)
+		r.byTestId('plan-pay-submit')?.click()
+		await tasksSettled()
+
+		r.byTestId('plan-pay-sheet')
+			?.querySelector<HTMLElement>('a[href="/legal/terms"]')
+			?.click()
+		await tasksSettled()
+
+		expect(r.fixture.container.get(IRouter).load).not.toHaveBeenCalled()
 		await r.fixture.stop(true)
 	})
 

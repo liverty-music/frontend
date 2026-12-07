@@ -19,6 +19,9 @@ export interface IFollowPlanStore extends FollowPlanStore {}
 /** How often, and for how long, a paid plan is awaited after a payment. */
 export const PLAN_POLL_INTERVAL_MS = 1000
 export const PLAN_POLL_TIMEOUT_MS = 10_000
+/** How long, and how often, a payment whose plan did not show in time is watched. */
+export const PENDING_PAYMENT_WATCH_MS = 5 * 60_000
+export const PENDING_PAYMENT_INTERVAL_MS = 5000
 
 /**
  * Owner of the signed-in fan's FollowPlan (`FollowPlanService`). A guest has
@@ -34,6 +37,8 @@ export class FollowPlanStore {
 
 	/** The signed-in fan's plan as last read; undefined until read. */
 	@observable public plan: FollowPlan | undefined
+	/** The paid tier a payment that went through is still waiting for. */
+	public pendingTier: FollowPlanTier | null = null
 
 	private load: Promise<FollowPlan> | null = null
 
@@ -41,6 +46,7 @@ export class FollowPlanStore {
 		this.ea.subscribe(SignedOut, () => {
 			this.plan = undefined
 			this.load = null
+			this.pendingTier = null
 		})
 	}
 
@@ -99,6 +105,7 @@ export class FollowPlanStore {
 	public async waitForTier(
 		tier: FollowPlanTier,
 		timeoutMs = PLAN_POLL_TIMEOUT_MS,
+		intervalMs = PLAN_POLL_INTERVAL_MS,
 	): Promise<boolean> {
 		const deadline = Date.now() + timeoutMs
 		for (;;) {
@@ -110,8 +117,26 @@ export class FollowPlanStore {
 					error: err,
 				})
 			}
-			if (Date.now() + PLAN_POLL_INTERVAL_MS > deadline) return false
-			await new Promise((r) => setTimeout(r, PLAN_POLL_INTERVAL_MS))
+			if (Date.now() + intervalMs > deadline) return false
+			await new Promise((r) => setTimeout(r, intervalMs))
 		}
+	}
+
+	/**
+	 * Keep reading the plan in the background after a payment went through but
+	 * its tier did not show within the 10-second poll, so the plan list does
+	 * not start a second payment for a plan already paid for. Cleared when the
+	 * tier shows or after {@link PENDING_PAYMENT_WATCH_MS}.
+	 */
+	public watchPendingPayment(tier: FollowPlanTier): void {
+		if (this.pendingTier) return
+		this.pendingTier = tier
+		void this.waitForTier(
+			tier,
+			PENDING_PAYMENT_WATCH_MS,
+			PENDING_PAYMENT_INTERVAL_MS,
+		).finally(() => {
+			if (this.pendingTier === tier) this.pendingTier = null
+		})
 	}
 }

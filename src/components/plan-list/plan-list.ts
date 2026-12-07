@@ -86,7 +86,11 @@ export class PlanList {
 	 */
 	@bindable({ mode: BindingMode.fromView }) public sheet: PlanSheet = null
 	public target: FollowPlanTier | null = null
-	public busy = false
+	/**
+	 * A payment or a tier change is in flight. Read by a host sheet
+	 * (`busy.from-view`) that must stay open, and keep this list, until it ends.
+	 */
+	@bindable({ mode: BindingMode.fromView }) public busy = false
 	public errorKey: PaymentErrorKey | null = null
 	public upgradeRefused = false
 	public paymentReady = false
@@ -161,6 +165,12 @@ export class PlanList {
 			return
 		}
 		if (tierRank(tier) > tierRank(plan.tier)) {
+			// A payment went through and its plan has not shown yet: do not ask
+			// for a second one.
+			if (plan.tier === 'liveHouse' && this.store.pendingTier) {
+				this.ea.publish(new Snack(this.i18n.tr('planList.pay.pending'), 'info'))
+				return
+			}
 			if (plan.tier === 'liveHouse') await this.openPayment(tier)
 			else this.sheet = 'upgrade'
 			return
@@ -196,7 +206,17 @@ export class PlanList {
 		this.errorKey = null
 		try {
 			const { stripe, elements } = this.stripeHandles
-			const result = await this.stripe.confirmPlanPayment(stripe, elements)
+			let result: Awaited<ReturnType<typeof this.stripe.confirmPlanPayment>>
+			try {
+				result = await this.stripe.confirmPlanPayment(stripe, elements)
+			} catch (err) {
+				this.logger.warn('Confirming the plan payment failed', {
+					tier,
+					error: err,
+				})
+				this.errorKey = 'payment.error.failed'
+				return
+			}
 			if (result.errorKey) {
 				this.errorKey = result.errorKey
 				return
@@ -207,6 +227,7 @@ export class PlanList {
 			if (ready) {
 				this.announceChanged(tier)
 			} else {
+				this.store.watchPendingPayment(tier)
 				this.ea.publish(new Snack(this.i18n.tr('planList.pay.pending'), 'info'))
 			}
 		} finally {
@@ -233,6 +254,8 @@ export class PlanList {
 	}
 
 	public async openLegal(path: string): Promise<void> {
+		// Leaving the screen mid-request would drop its result.
+		if (this.busy) return
 		await this.router.load(path)
 	}
 

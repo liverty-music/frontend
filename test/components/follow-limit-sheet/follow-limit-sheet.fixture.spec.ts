@@ -132,6 +132,9 @@ async function render(
 		followedAfter,
 		limitPublished: () => limitPublished,
 		publish: (artist: Artist) => ea.publish(new FollowLimitReached(artist)),
+		navigate: () => {
+			for (const handler of navigationStart) handler()
+		},
 		snacks,
 		q,
 		heading,
@@ -348,6 +351,30 @@ describe('FollowLimitSheet', () => {
 
 		expect(r.router.load).toHaveBeenCalledWith('/legal/commercial-transactions')
 		expect(r.q('follow-limit-sheet')).toBeNull()
+		await r.fixture.stop(true)
+	})
+
+	it('stays open through a navigation while a payment is in flight', async () => {
+		const r = await render('liveHouse')
+		await r.tap(r.q('plan-action-hall'))
+		let confirm: (v: object) => void = () => {}
+		r.stripe.confirmPlanPayment.mockImplementationOnce(
+			() =>
+				new Promise((resolve) => {
+					confirm = resolve
+				}),
+		)
+		r.q('plan-pay-submit')?.click()
+		await r.tap(null)
+
+		// A back gesture starts a navigation the sheet did not ask for.
+		r.navigate()
+		await r.tap(null)
+		expect(r.q('follow-limit-sheet')).not.toBeNull()
+
+		confirm({})
+		await r.tap(null)
+		expect(r.followedAfter).toEqual([ARTIST])
 		await r.fixture.stop(true)
 	})
 

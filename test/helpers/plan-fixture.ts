@@ -59,6 +59,10 @@ export function fakePlanStore(initial: FollowPlan) {
 		plan: initial as FollowPlan | undefined,
 		followLimit: undefined as number | undefined,
 		paidTierShows: true,
+		pendingTier: null as FollowPlanTier | null,
+		watchPendingPayment: vi.fn((tier: FollowPlanTier) => {
+			store.pendingTier = tier
+		}),
 		setTierResult: null as ((tier: FollowPlanTier) => FollowPlan) | null,
 		setTierError: null as Error | null,
 		ensureLoaded: vi.fn(async () => store.plan),

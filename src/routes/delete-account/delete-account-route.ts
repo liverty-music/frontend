@@ -143,9 +143,13 @@ export class DeleteAccountRoute {
 	public async loadBlockers(): Promise<void> {
 		this.blockersState = 'loading'
 		try {
+			// The plan only adds the paid-plan statement: a failed read leaves it
+			// out (or shows the plan read before) and never blocks deletion.
 			const [blockers] = await Promise.all([
 				this.users.listDeletionBlockers(),
-				this.followPlan.refresh(),
+				this.followPlan.refresh().catch((err: unknown) => {
+					this.logger.warn('Failed to read the follow plan', { error: err })
+				}),
 			])
 			this.blockers = blockers.map(toListed)
 			this.blockersState = 'ready'

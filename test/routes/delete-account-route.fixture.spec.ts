@@ -115,7 +115,16 @@ function setup(
 	/** Run the callback route the hosted login returns to. */
 	const callback = () => container.invoke(PasskeysCallbackRoute).canLoad()
 
-	return { manager, auth, users, analytics, freshSignIn, open, callback }
+	return {
+		manager,
+		auth,
+		users,
+		analytics,
+		freshSignIn,
+		followPlan,
+		open,
+		callback,
+	}
 }
 
 async function settle(): Promise<void> {
@@ -172,6 +181,16 @@ describe('Withdrawal screen (fixture)', () => {
 			statement.compareDocumentPosition(q('delete-account-delete') as Node) &
 				Node.DOCUMENT_POSITION_FOLLOWING,
 		).toBeTruthy()
+	})
+
+	it('still offers deletion when the plan cannot be read', async () => {
+		const app = setup(async () => [], 'arena')
+		app.followPlan.plan = undefined
+		app.followPlan.refresh.mockRejectedValue(new Error('unavailable'))
+		const { q } = await app.open()
+
+		expect(q('delete-account-delete')).not.toBeNull()
+		expect(q('delete-account-plan-statement')).toBeNull()
 	})
 
 	it('states nothing about a plan at LIVE HOUSE', async () => {
