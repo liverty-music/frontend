@@ -282,7 +282,7 @@
 		"clearSearch": "Clear search",
 		"searching": "Searching...",
 		"noResults": "No artists found — try alternate spellings or romaji",
-		"alreadyFollowing": "Already following",
+		"alreadyFollowing": "Already following {{name}}",
 		"followArtist": "Follow {{name}}",
 		"srSearchResults": "{{count}} search results",
 		"srArtistsAvailable": "{{count}} artists available",
@@ -445,7 +445,7 @@
 		"minutesAgo_other": "{{count}} minutes ago",
 		"hoursAgo_one": "{{count}} hour ago",
 		"hoursAgo_other": "{{count}} hours ago",
-		"bell": "Notifications ({{count}} unread)"
+		"bell": "Notifications, {{count}} unread"
 	},
 	"nav": {
 		"timetable": "Timetable",
