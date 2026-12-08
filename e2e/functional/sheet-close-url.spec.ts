@@ -8,6 +8,12 @@ import { expect, type Page, test } from '../support/test'
  * rewrite the URL to a bare `/timetable`, dropping the filter still on screen.
  */
 
+// "Closing keeps the active filters in the URL" once failed with the sheet not
+// open after the card was clicked and passed on its retry, so keep the trace of
+// a failed first run. Only here: recording every first run slows a spec with a
+// large DOM past its timeout.
+test.use({ trace: 'retain-on-first-failure' })
+
 function localDate(offset: number) {
 	const d = new Date()
 	d.setDate(d.getDate() + offset)
