@@ -31,7 +31,7 @@ export default defineConfig({
 	/* Retry on CI only. A test that passes only on a retry still fails the
 	 * run: a flaky test is fixed from its cause or deleted with the reason,
 	 * never left to pass on a retry. The retry stays so the report marks the
-	 * test flaky (and records its trace) instead of plain failed. */
+	 * test flaky instead of plain failed. */
 	retries: process.env.CI ? 2 : 0,
 	failOnFlakyTests: !!process.env.CI,
 	/* Playwright's default (half the logical CPUs) on CI too. The scaffold's
@@ -46,8 +46,10 @@ export default defineConfig({
 		/* Base URL to use in actions like `await page.goto('/')`. */
 		// baseURL: 'http://localhost:3000',
 
-		/* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
-		trace: 'on-first-retry',
+		/* The trace of the first run is kept when it fails: a flaky test passes
+		 * on its retry, so a retry's trace does not show why it failed.
+		 * See https://playwright.dev/docs/trace-viewer */
+		trace: 'retain-on-first-failure',
 	},
 
 	projects: [
