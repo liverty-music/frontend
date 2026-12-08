@@ -1,4 +1,5 @@
 import { concertWire } from '../support/concert-wire'
+import { recordSheetOpening } from '../support/sheet-open-record'
 import { expect, type Page, test } from '../support/test'
 
 /**
@@ -321,6 +322,7 @@ test.describe('Event card artist name', () => {
 
 test.describe('Event detail sheet hero image', () => {
 	test.beforeEach(async ({ page }) => {
+		await recordSheetOpening(page)
 		await mockRpcRoutes(page)
 		// OIDC discovery is stubbed globally by the shared `test` fixture.
 		await page.addInitScript(seedAuthenticatedState())
