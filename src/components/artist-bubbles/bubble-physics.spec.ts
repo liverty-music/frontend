@@ -594,7 +594,7 @@ describe('revealed names fade in on real time', () => {
 	})
 })
 
-describe('bubbles brought back while fading come to rest apart', () => {
+describe('bubbles that come back to a full field come to rest apart', () => {
 	afterEach(() => vi.restoreAllMocks())
 
 	function worstOverlapShare(physics: BubblePhysics): number {
@@ -617,11 +617,12 @@ describe('bubbles brought back while fading come to rest apart', () => {
 		return worst
 	}
 
-	// @spec components/infrastructure/fan/web/route/discovery "Bubbles brought back while fading come to rest apart"
+	// @spec components/infrastructure/fan/web/route/discovery "Bubbles that come back to a full field come to rest apart"
 	// Seeded so the spawn points repeat. Without waking the sleeping pairs that
 	// overlap, 7 of these 8 seeds ended at 0.31 to 0.70 of the smaller radius.
+	// Bubbles revived while still fading did not need it (0.07 to 0.20).
 	it.each([1, 2, 3, 4, 5, 6, 7, 8])(
-		'rests apart after bubbles come back mid-fade (seed %i)',
+		'rests apart after bubbles pushed out come back (seed %i)',
 		async (seed) => {
 			vi.spyOn(Math, 'random').mockImplementation(seededRandom(seed))
 			const { floorY, displayCount } = fieldLayout(412, 723, 16)
@@ -643,13 +644,16 @@ describe('bubbles brought back while fading come to rest apart', () => {
 			const shown = ids('t', displayCount).filter((id) => id !== top.artist.id)
 			const newcomers = ids('s', 10).map(param)
 			// Each seed's answer puts its newcomers first and pushes the oldest
-			// out; the order of the next answer can bring some back as they fade.
+			// out; the order of the next answer can bring some back.
 			for (let round = 0; round < 4; round++) {
 				const fresh =
 					round % 2 === 0 ? newcomers.slice(0, 8) : newcomers.slice(4)
 				const rest = shown.map(param)
 				physics.reconcile([...fresh, ...rest].slice(0, displayCount))
+				// 320 ms: the ones pushed out finish their 300 ms fade, so the next
+				// answer adds them anew, at a random point inside the pile.
 				for (let i = 0; i < 20; i++) physics.update(16)
+				expect(physics.getBubbles().some((b) => b.isFadingOut)).toBe(false)
 			}
 			for (let i = 0; i < 1200; i++) physics.update(16)
 

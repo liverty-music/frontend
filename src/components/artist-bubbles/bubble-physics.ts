@@ -34,8 +34,9 @@ export const SPAWNS_PER_FRAME = 3
  * Updates between two looks for sleeping bubbles that overlap (about 0.5 s at
  * 60 fps). Matter never separates two sleeping bodies, and a body pushed out
  * of an overlap moves too little to count as moving, so it can fall asleep
- * before the overlap is gone, most often after a fading bubble that others
- * moved into comes back.
+ * before the overlap is gone. This happens to a bubble added at a random
+ * spawn point inside a full field, such as one an answer brings back after
+ * it faded out.
  */
 const OVERLAP_CHECK_UPDATES = 30
 /**
