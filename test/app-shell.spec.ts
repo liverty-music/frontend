@@ -431,21 +431,17 @@ describe('app-shell', () => {
 			myArtistsGuard.onLoading = () => loaded.push(shellRoute.data?.titleKey)
 
 			await go('my-artists')
+			// The router puts the previous route back after the failure
+			// (`restorePreviousRouteTreeOnError`), in a navigation of its own;
+			// the title is watched until then.
+			await vi.waitFor(() => expect(displayedRoute()).toBe('settings-route'), {
+				timeout: 1000,
+			})
+			await tasksSettled()
 			observer.disconnect()
 
 			// The route's own loading ran after ShellRouteHook had handed the
 			// shell My Artists' data, and then failed.
-			for (let i = 0; i < 5; i++) {
-				await new Promise((r) => setTimeout(r, 20))
-				await tasksSettled()
-				console.log(
-					'DBG',
-					i,
-					host().querySelector('au-viewport')?.innerHTML,
-					headerTitle(),
-					activeTabs(),
-				)
-			}
 			expect(loaded).toEqual(['nav.myArtists'])
 			expect(headerTitle()).toBe('nav.settings')
 			expect(activeTabs()).toEqual([])
