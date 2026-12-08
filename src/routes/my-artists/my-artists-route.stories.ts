@@ -967,8 +967,10 @@ export const TwoFollowsRemaining = {
 	play: async ({ canvasElement }) => {
 		await rendered(canvasElement, 28)
 		// @spec components/infrastructure/fan/web/route/my-artists "Two remaining"
-		await expect(planCard(canvasElement)?.textContent).toContain(
-			'あと2組フォローできるよ',
+		await waitFor(() =>
+			expect(planCard(canvasElement)?.textContent).toContain(
+				'あと2組フォローできるよ',
+			),
 		)
 		await expect(planCard(canvasElement)?.textContent).toContain('プランを見る')
 	},
@@ -984,6 +986,9 @@ export const PlentyRemaining = {
 		}),
 	play: async ({ canvasElement }) => {
 		await rendered(canvasElement, 30)
+		// The card's binding can follow the rows, so an absent card means
+		// something only after a paint.
+		await nextPaint()
 		// @spec components/infrastructure/fan/web/route/my-artists "Plenty remaining"
 		await expect(planCard(canvasElement)).toBeNull()
 	},
@@ -1010,8 +1015,10 @@ export const NoFollowsRemaining = {
 	play: async ({ canvasElement }) => {
 		await rendered(canvasElement, 30)
 		// @spec components/infrastructure/fan/web/route/my-artists "None remaining"
-		await expect(planCard(canvasElement)?.textContent).toContain(
-			'LIVE HOUSE でフォローできる30組に達しました',
+		await waitFor(() =>
+			expect(planCard(canvasElement)?.textContent).toContain(
+				'LIVE HOUSE でフォローできる30組に達しました',
+			),
 		)
 		// @spec components/infrastructure/fan/web/route/my-artists "Card opens the Plan screen"
 		openedPaths.length = 0
