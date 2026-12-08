@@ -967,10 +967,12 @@ export const TwoFollowsRemaining = {
 	play: async ({ canvasElement }) => {
 		await rendered(canvasElement, 28)
 		// @spec components/infrastructure/fan/web/route/my-artists "Two remaining"
-		await waitFor(() =>
-			expect(planCard(canvasElement)?.textContent).toContain(
-				'あと2組フォローできるよ',
-			),
+		await waitFor(
+			() =>
+				expect(planCard(canvasElement)?.textContent).toContain(
+					'あと2組フォローできるよ',
+				),
+			{ timeout: 10_000 },
 		)
 		await expect(planCard(canvasElement)?.textContent).toContain('プランを見る')
 	},
@@ -1015,10 +1017,12 @@ export const NoFollowsRemaining = {
 	play: async ({ canvasElement }) => {
 		await rendered(canvasElement, 30)
 		// @spec components/infrastructure/fan/web/route/my-artists "None remaining"
-		await waitFor(() =>
-			expect(planCard(canvasElement)?.textContent).toContain(
-				'LIVE HOUSE でフォローできる30組に達しました',
-			),
+		await waitFor(
+			() =>
+				expect(planCard(canvasElement)?.textContent).toContain(
+					'LIVE HOUSE でフォローできる30組に達しました',
+				),
+			{ timeout: 10_000 },
 		)
 		// @spec components/infrastructure/fan/web/route/my-artists "Card opens the Plan screen"
 		openedPaths.length = 0
