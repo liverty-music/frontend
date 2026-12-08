@@ -11,6 +11,7 @@ import { PageHeader } from '../src/components/page-header/page-header'
 import { SvgIcon } from '../src/components/svg-icon/svg-icon'
 import { IAnalyticsService } from '../src/lib/analytics/analytics-service'
 import ja from '../src/locales/ja/translation.json'
+import { ShellRouteHook } from '../src/hooks/shell-route-hook'
 import { documentTitle } from '../src/route-title'
 import { IActionMenuService } from '../src/services/action-menu-service'
 import { IAuthService } from '../src/services/auth-service'
@@ -28,7 +29,7 @@ import {
 	createMockFollowPlanStore,
 	createMockFollowStore,
 } from './helpers/mock-rpc-clients'
-import { myArtistsGuard } from './helpers/route-stubs'
+import { myArtistsGuard, routeAttached } from './helpers/route-stubs'
 
 // Route modules are replaced by one-element stubs so the real router can load
 // and display them without each route's full component tree.
@@ -166,6 +167,8 @@ describe('app-shell', () => {
 								interpolation: { escapeValue: false },
 							}
 				}),
+				// As in main.ts: the shell's chrome follows the route as it loads.
+				ShellRouteHook,
 				BottomNavBar,
 				PageHeader,
 				NotificationBell,
@@ -257,6 +260,7 @@ describe('app-shell', () => {
 		window.history.replaceState(null, '', '/')
 		myArtistsGuard.allow = true
 		myArtistsGuard.fail = false
+		routeAttached.probe = null
 		fixture = await renderShell()
 		router = fixture.container.get(IRouter)
 	})
@@ -310,6 +314,28 @@ describe('app-shell', () => {
 			expect(displayedRoute()).toBe('verify-email-route')
 			expect(headerTitle()).toBe('nav.verifyEmail')
 		})
+
+		// @spec components/infrastructure/fan/web/global/page-header "A screen attaches under the chrome it shows"
+		it.each([
+			['welcome', 'discovery', 'nav.discovery', true],
+			['discovery', 'welcome', null, false],
+			['settings', 'about', null, true],
+		])(
+			'%s → %s: the page attaches with its header and nav bar already in place',
+			async (from, to, title, nav) => {
+				await go(from)
+				let seen: { title: string | null; nav: boolean } | null = null
+				routeAttached.probe = (el) => {
+					if (seen || !el.isConnected) return
+					seen = {
+						title: headerTitle(),
+						nav: host().querySelector(BOTTOM_NAV) != null,
+					}
+				}
+				await go(to)
+				expect(seen).toEqual({ title, nav })
+			},
+		)
 
 		it('shows the nav bar again when leaving a chrome-less route', async () => {
 			await go('welcome')

@@ -15,6 +15,7 @@ import { IPageHeaderSlot } from './services/page-header-slot'
 import { IPromptCoordinator } from './services/prompt-coordinator'
 import { IPwaInstallService } from './services/pwa-install-service'
 import { IScreenTransition } from './services/screen-transition'
+import { IShellRoute } from './services/shell-route'
 import {
 	NOTIFICATION_OPENED_MESSAGE,
 	NOTIFICATION_QUERY_PARAM,
@@ -406,19 +407,32 @@ export class AppShell {
 		return this.promptCoordinator.isPostSignupSurfaceOpen
 	}
 
+	// The route the chrome follows: set while the next route loads, after its
+	// guards pass and before its page attaches (ShellRouteHook).
+	private readonly shellRoute = resolve(IShellRoute)
+
 	/**
-	 * i18n key of the displayed route's header title (`data.titleKey`), or empty
-	 * for a route that shows no page header (`data.header: false`: about, the
+	 * i18n key of the route's header title (`data.titleKey`), or empty for a
+	 * route that shows no page header (`data.header: false`: about, the
 	 * concert page, legal, the not-found fallback), which then renders no
-	 * header. Read from the router's current route, so it changes only when a
-	 * navigation completes.
+	 * header. Follows the route being shown from the moment it loads, so the
+	 * page attaches under its own header; a navigation a guard stops never
+	 * reaches `loading` and leaves it unchanged.
 	 */
 	public get titleKey(): string {
-		const data = this.currentRoute.parameterInformation[0]?.config?.data as
-			| ShellRouteData
-			| undefined
+		const data = this.shellRoute.data
 		if (data?.header === false) return ''
 		return data?.titleKey ?? ''
+	}
+
+	/**
+	 * Whether the header and the navigation bar show (`data.chrome`). Changes
+	 * with `titleKey`, before the page attaches: a page that measures itself
+	 * when it attaches (Discovery's bubble field) is laid out once, at its
+	 * final size. True until the first route loads.
+	 */
+	public get showNav(): boolean {
+		return this.shellRoute.data?.chrome !== false
 	}
 
 	/**
@@ -438,9 +452,6 @@ export class AppShell {
 		this.actionMenu.setTrailing(this.isTabRoute ? this.settingsItem : null)
 	}
 
-	// Updated on every navigation-end via route data `chrome: false`.
-	// Defaults to true so authenticated routes show the nav bar immediately.
-	public showNav = true
 	private routeModulesPrefetched = false
 
 	/** The bell in the header opens the notification center. */
@@ -509,10 +520,17 @@ export class AppShell {
 		this.subscriptions.push(
 			this.routerEvents.subscribe('au:router:navigation-error', (event) => {
 				this.logger.error('Navigation error', { event })
+				this.restoreShellRoute()
 				this.errorBoundary.captureError(
 					event.error ?? 'Navigation failed',
 					'router_navigation_error',
 				)
+			}),
+		)
+
+		this.subscriptions.push(
+			this.routerEvents.subscribe('au:router:navigation-cancel', () => {
+				this.restoreShellRoute()
 			}),
 		)
 
@@ -524,12 +542,22 @@ export class AppShell {
 					prefetchRouteModules()
 				}
 				const node = this.router.routeTree.root.children[0]
-				this.showNav = (node?.data as ShellRouteData)?.chrome !== false
 				const name = node?.path ?? 'unknown'
 				this.errorBoundary.addBreadcrumb('navigation', name)
 				void this.markOpenedNotification()
 			}),
 		)
+	}
+
+	/**
+	 * Back to the displayed route's data after a navigation that loaded and
+	 * then failed, so the chrome matches the page still on screen.
+	 */
+	private restoreShellRoute(): void {
+		const data = this.currentRoute.parameterInformation[0]?.config?.data as
+			| ShellRouteData
+			| undefined
+		this.shellRoute.data = data ?? null
 	}
 
 	public unbinding(): void {

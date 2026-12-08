@@ -61,6 +61,7 @@ import { GuideTargetCustomAttribute } from './custom-attributes/guide-target'
 import { RovingFocusCustomAttribute } from './custom-attributes/roving-focus'
 import { TileColorCustomAttribute } from './custom-attributes/tile-color'
 import { AuthHook } from './hooks/auth-hook'
+import { ShellRouteHook } from './hooks/shell-route-hook'
 import {
 	IAnalyticsService,
 	type IAnalyticsService as IAnalyticsServiceType,
@@ -293,6 +294,7 @@ async function bootstrap(): Promise<void> {
 	au.register(SvgIcon)
 	au.register(HomeAreaSelector)
 	au.register(AuthHook)
+	au.register(ShellRouteHook)
 	au.register(AmbientGlowCustomAttribute)
 	au.register(BusyOnClickCustomAttribute)
 	au.register(RovingFocusCustomAttribute)
