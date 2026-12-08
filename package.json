@@ -73,6 +73,7 @@
 		"stylelint-config-standard": "41.1.0",
 		"stylelint-order": "9.0.0",
 		"tslib": "2.9.1",
+		"tsx": "4.23.15",
 		"typescript": "7.0.2",
 		"vite": "7.3.8",
 		"vite-plugin-pwa": "2.0.0",
