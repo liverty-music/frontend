@@ -68,6 +68,16 @@
         "overrides"
       ],
       "automerge": false
+    },
+    {
+      "description": "Do not update the `workbox-build` > `glob` override. It is a security pin that ends by REMOVAL once `workbox-build` asks for `glob >= 14.0.6` (AGENTS.md, npm `overrides`); a newer major here would only push `workbox-build` further from the range it declares.",
+      "matchDepTypes": [
+        "overrides"
+      ],
+      "matchPackageNames": [
+        "glob"
+      ],
+      "enabled": false
     }
   ],
   "customManagers": [
