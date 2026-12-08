@@ -1,6 +1,19 @@
 :80 {
 	root * /srv
-	file_server
+
+	# The Content-Security-Policy of every page. Vite's dev and preview servers
+	# read it from this line (scripts/vite-plugin-csp.ts). Documents only: on a
+	# worker script the header would restrict the worker itself.
+	header {
+		match header Content-Type text/html*
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.zitadel.cloud https://*.liverty-music.app https://storage.googleapis.com; img-src 'self' data: blob: https://*.liverty-music.app; frame-src https://*.zitadel.cloud; worker-src 'self' blob:"
+	}
+	# The build writes a brotli copy of each text file under /assets/
+	# (scripts/precompress.ts); everything else is compressed on the fly.
+	encode zstd gzip
+	file_server {
+		precompressed br
+	}
 	# SPA fallback to the organizer entry (not index.html — that is not shipped
 	# in this image). Mirrors the consumer Caddyfile, swapping the entry document.
 	# A missing /assets/ file is a 404, never the page (see Caddyfile): a page

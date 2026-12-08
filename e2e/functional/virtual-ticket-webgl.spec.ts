@@ -30,7 +30,11 @@ test('the art is drawn under the page’s Content-Security-Policy and the ticket
 	page,
 }) => {
 	await mockBackend(page)
-	await page.goto('/tickets')
+	const response = await page.goto('/tickets')
+	// Without the policy this test would pass for any renderer.
+	expect(response?.headers()['content-security-policy']).toContain(
+		"script-src 'self' 'wasm-unsafe-eval'",
+	)
 	const rows = page.getByTestId('tickets-row')
 	await expect(rows).toHaveCount(2, { timeout: 30_000 })
 	await rows.first().click()

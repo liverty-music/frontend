@@ -280,6 +280,9 @@ jobs:
       - name: Verify build templates
         run: npm run verify:build-templates
 
+      - name: Verify the start-up bundle size
+        run: npm run verify:bundle-size
+
       # PWA / service-worker specs run from their own config against a
       # production build (`vite preview`). vite-plugin-pwa disables the service
       # worker in dev, so running these against the dev server verifies

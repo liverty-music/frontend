@@ -87,6 +87,7 @@ lint-templates: lint-no-style lint-no-class-ternary lint-no-data-interpolation l
 verify-bundle-isolation:
 	npm run build
 	npm run verify:bundle-isolation
+	npm run verify:bundle-size
 	npm run verify:no-temporal-polyfill
 
 ## check: full local pre-commit check.

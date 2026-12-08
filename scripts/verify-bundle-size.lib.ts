@@ -1,0 +1,66 @@
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { join } from 'node:path'
+
+/**
+ * The routes whose modules the fan app loads at start-up, besides the entry:
+ * the bottom navigation's tabs are `import()`ed when the route table is built.
+ */
+export const START_UP_ROUTES = [
+	'discovery-route',
+	'my-artists-route',
+	'tickets-route',
+	'timetable-route',
+]
+
+// 410 kB when the budget was set (frontend#1224), with 5% to spare.
+export const BUDGET_BYTES = 430_000
+
+/** Whether the size is within the budget, and a line that says both. */
+export function judge(bytes: number): { ok: boolean; report: string } {
+	const kB = (n: number) => `${(n / 1000).toFixed(1)} kB`
+	return {
+		ok: bytes <= BUDGET_BYTES,
+		report: `${kB(bytes)} brotli (budget ${kB(BUDGET_BYTES)})`,
+	}
+}
+
+const STATIC_IMPORT_RE = /(?:from|import)\s*["']\.\/([\w.-]+\.js)["']/g
+
+/**
+ * The brotli bytes of the JavaScript the fan app loads before its first screen:
+ * the entry and module preloads of `index.html`, the start-up routes, and what
+ * those import statically. Dynamic imports are left out.
+ */
+export function startUpScripts(dist: string): {
+	files: string[]
+	bytes: number
+} {
+	const assets = join(dist, 'assets')
+	const html = readFileSync(join(dist, 'index.html'), 'utf8')
+	const queue = [...html.matchAll(/"\/assets\/([\w.-]+\.js)"/g)].map(
+		(m) => m[1],
+	)
+	if (queue.length === 0) throw new Error('index.html names no script')
+	const names = readdirSync(assets)
+	for (const route of START_UP_ROUTES) {
+		const chunk = names.find((n) =>
+			new RegExp(`^${route}-[\\w-]+\\.js$`).test(n),
+		)
+		if (!chunk) throw new Error(`No chunk for ${route} under ${assets}`)
+		queue.push(chunk)
+	}
+
+	const files = new Set<string>()
+	let bytes = 0
+	for (const name of queue) {
+		if (files.has(name)) continue
+		files.add(name)
+		const path = join(assets, name)
+		if (!existsSync(`${path}.br`)) throw new Error(`Missing ${path}.br`)
+		bytes += statSync(`${path}.br`).size
+		for (const m of readFileSync(path, 'utf8').matchAll(STATIC_IMPORT_RE)) {
+			queue.push(m[1])
+		}
+	}
+	return { files: [...files], bytes }
+}

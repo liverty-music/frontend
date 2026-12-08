@@ -4,11 +4,7 @@ import {
 	type StoryObj,
 } from '@aurelia/storybook'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
-import {
-	finishMotion,
-	nextPaint,
-	pausableAnimations,
-} from '../../../.storybook/motion'
+import { finishMotion, pausableAnimations } from '../../../.storybook/motion'
 import { transitionsEnded } from '../../../.storybook/transitions-ended'
 import { CoachMark } from './coach-mark'
 
@@ -297,32 +293,33 @@ export const TapOutsideFades = {
 		) as HTMLElement
 		const target = byId(canvasElement, 'coach-target')
 		await transitionsEnded(overlay)
-		// The tap's first event, sent at once; the fade is then caught as it
-		// starts (polled, since the binding that hides the overlay runs a task
-		// later), before a loaded runner can run it out.
+		// The fade is caught in the microtask after the binding hides the
+		// overlay: no frame has run, so however loaded the runner is, it has not
+		// played out. Polling after a frame missed it when that frame took longer
+		// than the fade. The `display` transition is paused too: running out, it
+		// would take the overlay out of rendering.
+		const hiding = new Promise<Animation[]>((resolve) => {
+			const observer = new MutationObserver(() => {
+				observer.disconnect()
+				const started = pausableAnimations(overlay)
+				for (const a of started) a.pause()
+				resolve(started)
+			})
+			observer.observe(overlay, { attributeFilter: ['hidden'] })
+		})
+		// The tap's first event.
 		byId(canvasElement, 'page-under').dispatchEvent(
 			new PointerEvent('pointerdown', { bubbles: true }),
 		)
-		const fadeOf = () =>
-			pausableAnimations(overlay).filter(
-				(a) =>
-					a instanceof CSSTransition &&
-					a.transitionProperty === 'opacity' &&
-					a.effect?.target === overlay,
-			)
-		await nextPaint()
-		// Paused as soon as it is found, so it cannot run out under the checks.
-		const fade = await waitFor(
-			() => {
-				const found = fadeOf()
-				expect(found).toHaveLength(1)
-				// The `display` transition too: running out, it would take the
-				// overlay out of rendering.
-				for (const a of pausableAnimations(overlay)) a.pause()
-				return found
-			},
-			{ timeout: 10_000 },
+		const fade = (await hiding).filter(
+			(a) =>
+				a instanceof CSSTransition &&
+				a.transitionProperty === 'opacity' &&
+				a.effect?.target === overlay,
 		)
+		await expect(fade).toHaveLength(1)
+		// Halfway through, to read the fade in progress.
+		fade[0].currentTime = 100
 		await expect(overlay.hidden).toBe(true)
 		await expect(overlay.inert).toBe(true)
 		await expect(Number(fade[0].effect?.getComputedTiming().duration)).toBe(200)

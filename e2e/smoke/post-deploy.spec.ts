@@ -24,6 +24,7 @@ import {
 
 const SMOKE_BASE_URL = process.env.SMOKE_BASE_URL ?? ''
 const SMOKE_ORGANIZER_URL = process.env.SMOKE_ORGANIZER_URL ?? ''
+const DELIVERY = 'components/infrastructure/fan/web/global/page-delivery'
 
 test.describe('post-deploy smoke', () => {
 	test.skip(!SMOKE_BASE_URL, 'SMOKE_BASE_URL is required for post-deploy smoke')
@@ -105,6 +106,37 @@ test.describe('post-deploy smoke', () => {
 			"the denied page's sign-out button",
 			{ padding: true, background: true },
 		)
+	})
+
+	// Only the deployed server shows how a page and its scripts are delivered:
+	// Vite's servers do not run Caddy.
+	test(`@spec ${DELIVERY} "A page is opened"`, async ({ request }) => {
+		const url = new URL('/discovery', SMOKE_BASE_URL).toString()
+		const res = await request.get(url, { headers: { accept: 'text/html' } })
+
+		expect(res.status(), `GET ${url}`).toBe(200)
+		expect(res.headers()['content-security-policy']).toContain(
+			"default-src 'self'",
+		)
+		expect(await res.text()).not.toMatch(
+			/http-equiv=["']Content-Security-Policy/i,
+		)
+	})
+
+	test(`@spec ${DELIVERY} "A browser that accepts brotli asks for a script"`, async ({
+		request,
+	}) => {
+		const page = await request.get(new URL('/', SMOKE_BASE_URL).toString())
+		const entry = /\/assets\/main-[\w-]+\.js/.exec(await page.text())?.[0]
+		expect(entry, 'the entry script in the page').toBeTruthy()
+
+		const res = await request.get(
+			new URL(entry as string, SMOKE_BASE_URL).toString(),
+			{ headers: { 'accept-encoding': 'br' } },
+		)
+
+		expect(res.status(), `GET ${entry}`).toBe(200)
+		expect(res.headers()['content-encoding']).toBe('br')
 	})
 
 	test('/config.json returns the expected environment for this host', async ({
