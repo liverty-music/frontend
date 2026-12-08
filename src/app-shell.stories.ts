@@ -49,6 +49,7 @@ import { INotificationStore } from './services/notification-store'
 import { IOnboardingService } from './services/onboarding-service'
 import { IPushService } from './services/push-service'
 import { IPwaInstallService } from './services/pwa-install-service'
+import { IShellRoute } from './services/shell-route'
 import { IUserStore } from './services/user-store'
 
 // The real app shell (view model, template, app-shell.css and every element
@@ -161,6 +162,9 @@ function shell({
 			ICurrentRoute,
 			{ parameterInformation: [{ config: { nav: tab, data: { titleKey } } }] },
 		],
+		// The data the chrome follows, as ShellRouteHook sets it while a route
+		// loads.
+		shellRoute: [IShellRoute, { data: { titleKey } }],
 		auth: [
 			IAuthService,
 			{ isAuthenticated: signedIn, ready: Promise.resolve() },
