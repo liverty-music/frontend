@@ -1468,8 +1468,9 @@ describe('DiscoveryRoute', () => {
 			expect(sut.showProgress).toBe(false)
 		})
 
-		// @spec components/infrastructure/fan/web/route/discovery "Onboarding guidance overlay"
-		it('is shown directly under the search bar while onboarding', () => {
+		// Where it shows (the page header) is checked by
+		// discovery-header-progress.fixture.spec.ts and discovery-layout.node.spec.ts.
+		it('is shown while onboarding', () => {
 			expect(sut.showProgress).toBe(true)
 		})
 	})
