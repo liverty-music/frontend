@@ -40,7 +40,7 @@ describe('startUpScripts', () => {
 })
 
 describe('judge', () => {
-	it(`@spec ${SPEC} "A change grows the start-up code past the budget"`, () => {
+	it(`@spec ${SPEC} "The start-up code of a build"`, () => {
 		expect(judge(BUDGET_BYTES + 1000)).toEqual({
 			ok: false,
 			report: '431.0 kB brotli (budget 430.0 kB)',
