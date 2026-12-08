@@ -680,6 +680,25 @@ describe('ArtistBubbleStore', () => {
 			expect(sut.field.some((a) => a.id === 'old40')).toBe(false)
 		})
 
+		// @spec components/infrastructure/fan/web/route/discovery "Similar artists push the oldest shown bubbles out of sight"
+		it('pushes out shown bubbles of the earliest arrival, keeping a later tap’s bubbles shown', async () => {
+			// 35 members arrive first, then a tap adds 10: 45 members, 30 shown.
+			await seed(sut, ids('old', 35))
+			sut.setDisplayCount(30)
+			sut.addAt(ids('mid', 10), { x: 1, y: 1 })
+			const shownBefore = sut.field.slice(0, 30).map((a) => a.id)
+
+			sut.addAt(ids('new', 10), { x: 5, y: 6 })
+
+			const shownAfter = new Set(sut.field.slice(0, 30).map((a) => a.id))
+			const pushedOut = shownBefore.filter((id) => !shownAfter.has(id))
+			expect(pushedOut).toHaveLength(10)
+			// Every bubble pushed out is one of the first arrivals; every bubble
+			// of the later tap is still shown.
+			expect(pushedOut.every((id) => id.startsWith('old'))).toBe(true)
+			for (const a of ids('mid', 10)) expect(shownAfter.has(a.id)).toBe(true)
+		})
+
 		// A top-up is a source of the field too: followed artists are excluded by
 		// the field owner here, as for a reset.
 		// @spec components/infrastructure/fan/web/route/discovery "Followed exclusion happens once"

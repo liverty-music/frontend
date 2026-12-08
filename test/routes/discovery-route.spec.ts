@@ -714,6 +714,38 @@ describe('DiscoveryRoute', () => {
 			expect(mockConcert.listByArtist).toHaveBeenCalledWith('a1')
 		})
 
+		// @spec components/infrastructure/fan/web/route/discovery "Already-followed artists"
+		it('shows no bubble for a followed artist, and takes a bubble out as soon as its artist is followed', async () => {
+			simulateFollow(mockFollowClient, makeArtist('f1', 'Followed'))
+			;(mockArtistClient.listTop as ReturnType<typeof vi.fn>).mockResolvedValue(
+				[makeArtist('f1', 'Followed'), makeArtist('a2', 'Other')],
+			)
+			await sut.refreshField()
+			expect(sut.bubbleStore.field.map((a) => a.id)).toEqual(['a2'])
+
+			let answer: () => void = () => {}
+			;(
+				mockFollowClient.follow as ReturnType<typeof vi.fn>
+			).mockReturnValueOnce(
+				new Promise<void>((r) => {
+					answer = r
+				}),
+			)
+			const selected = sut.onArtistSelected(
+				new CustomEvent('artist-selected', {
+					cancelable: true,
+					detail: {
+						artist: makeArtist('a2', 'Other'),
+						position: { x: 0, y: 0 },
+					},
+				}),
+			)
+			// Gone before the follow is answered.
+			expect(sut.bubbleStore.field.map((a) => a.id)).toEqual([])
+			answer()
+			await selected
+		})
+
 		// @spec components/infrastructure/fan/web/route/discovery "Following an already-followed artist"
 		it('cancels the canvas’s tap on an already-followed artist: the bubble stays, no follow and no similar request', async () => {
 			const artist = makeArtist('a1', 'Artist')

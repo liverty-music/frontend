@@ -48,7 +48,8 @@ describe('onboarding-progress', () => {
 		expect(fixture.appHost.querySelector('a')).toBeNull()
 	})
 
-	// @spec components/infrastructure/fan/web/route/discovery "Button opens the Timetable"
+	// The tap itself opens the Timetable in e2e/functional/onboarding-flow.spec.ts
+	// ("Button opens the Timetable").
 	it('becomes the link to the Timetable when ready', async () => {
 		const fixture = await render(1)
 		const link = fixture.appHost.querySelector('a')

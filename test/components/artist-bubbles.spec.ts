@@ -370,6 +370,13 @@ describe('ArtistBubbles', () => {
 			).mockReturnValue({ width, height, top: 0, left: 0 })
 		}
 
+		/** The physics bodies' artist ids, sorted. */
+		const bodyIds = () =>
+			((sut as any).physics.getBubbles() as { artist: Artist }[])
+				.map((b) => b.artist.id)
+				.sort()
+		const ids = (artists: Artist[]) => artists.map((a) => a.id).sort()
+
 		function measured(): { displayCount: number; maxOrbRadius: number }[] {
 			return dispatchedEvents
 				.filter((e) => e.type === 'field-measured')
@@ -404,6 +411,8 @@ describe('ArtistBubbles', () => {
 				displayCount: 30,
 				maxOrbRadius: expect.closeTo(63.58, 2),
 			})
+			// The physics bodies are exactly the field's members shown.
+			expect(bodyIds()).toEqual(ids(field(30)))
 		})
 
 		it(`@spec ${DISCOVERY} "Follows do not change the count"`, async () => {
@@ -425,18 +434,74 @@ describe('ArtistBubbles', () => {
 
 		it(`@spec ${BUBBLES} "The floor stays where it is as the orb grows"`, async () => {
 			sizeTo(412, 578)
+			sut.artists = [makeArtist('rest', 'At Rest')]
 			const init = vi.spyOn((sut as any).physics, 'init')
 			await sut.attached()
 			const floorY = (sut as any).layout.floorY
 			expect(init).toHaveBeenCalledWith(412, 578, floorY)
+			const [resting] = (sut as any).physics.getBubbles()
+			const at = { ...resting.body.position }
+			const Matter = (await import('matter-js')).default
+			vi.mocked(Matter.Body.setPosition).mockClear()
+			vi.mocked(Matter.Body.applyForce).mockClear()
+			vi.mocked(Matter.Body.setVelocity).mockClear()
 
+			// Five follows, and the frames that grow the orb from 0 to 5.
+			// A frame steps the physics and the orb (the loop's drawing is left
+			// out: jsdom has no canvas).
 			for (let i = 0; i < 5; i++) (sut as any).onAbsorbComplete(200)
-			for (let i = 0; i < 100; i++) (sut as any).orbRenderer.update(16)
+			for (let i = 0; i < 100; i++) {
+				;(sut as any).physics.update(16)
+				;(sut as any).orbRenderer.update(16)
+			}
 
-			// The orb reached its largest radius; the floor was never set again.
+			// The orb reached its largest radius; the floor was never set again,
+			// and nothing moved the bubble at rest.
 			expect((sut as any).orbRenderer.orbRadius).toBeCloseTo(63.58, 1)
 			expect(init).toHaveBeenCalledTimes(1)
 			expect((sut as any).physics.floorY).toBe(floorY)
+			expect(resting.body.position).toEqual(at)
+			expect(Matter.Body.setPosition).not.toHaveBeenCalled()
+			expect(Matter.Body.applyForce).not.toHaveBeenCalled()
+			expect(Matter.Body.setVelocity).not.toHaveBeenCalled()
+		})
+
+		it(`@spec ${BUBBLES} "The floor moves with the field's size"`, async () => {
+			let report: () => void = () => {}
+			const Original = globalThis.ResizeObserver
+			globalThis.ResizeObserver = class {
+				constructor(callback: () => void) {
+					report = callback
+				}
+				observe() {}
+				unobserve() {}
+				disconnect() {}
+			} as unknown as typeof ResizeObserver
+			try {
+				sizeTo(412, 578)
+				await sut.attached()
+				const physics = (sut as any).physics
+				const init = vi.spyOn(physics, 'init')
+				const keepInside = vi.spyOn(physics, 'keepBubblesInside')
+
+				// The field gets shorter (the page header appears).
+				sizeTo(412, 450)
+				report()
+				await vi.advanceTimersByTimeAsync(200)
+
+				const floorY = fieldLayout(412, 450, 16).floorY
+				expect(init).toHaveBeenCalledWith(412, 450, floorY)
+				expect(physics.floorY).toBe(floorY)
+				// The bubbles below the new floor are moved back above it, once the
+				// floor is set (bubble-physics.spec.ts, "sets the floor again for a
+				// new field size, and moves bubbles below it back above").
+				expect(keepInside).toHaveBeenCalled()
+				expect(keepInside.mock.invocationCallOrder[0]).toBeGreaterThan(
+					init.mock.invocationCallOrder[0],
+				)
+			} finally {
+				globalThis.ResizeObserver = Original
+			}
 		})
 
 		it(`@spec ${BUBBLES} "Orb radius increases on follow"`, async () => {
@@ -448,9 +513,19 @@ describe('ArtistBubbles', () => {
 			;(sut as any).onAbsorbComplete(200)
 			// The stage formula: 24 px rising by 8.4 px per follow in a 600 px field.
 			expect(orb.getStageParams().orbRadius).toBeCloseTo(32.4, 10)
-			orb.update(16)
+			expect(orb.orbRadius).toBe(before)
 
+			// It starts growing on the next frame…
+			orb.update(16)
 			expect(orb.orbRadius).toBeGreaterThan(before)
+			expect(orb.orbRadius).toBeLessThan(32.4)
+
+			// …and reaches the new radius within 200 ms of frames: still short of
+			// it at 192 ms, there at 208 ms.
+			for (let elapsed = 16; elapsed < 192; elapsed += 16) orb.update(16)
+			expect(orb.orbRadius).toBeLessThan(32.4)
+			orb.update(16)
+			expect(orb.orbRadius).toBeCloseTo(32.4, 10)
 		})
 
 		it(`@spec ${DISCOVERY} "Resizing the field recomputes the count"`, async () => {
@@ -498,6 +573,10 @@ describe('ArtistBubbles', () => {
 					.slice(1)
 					.map((a) => a.id),
 			)
+			// Once a0's body has faded out, no orphan remains: the bodies are
+			// exactly the members shown, a30 among them.
+			;(sut as any).physics.update(1000)
+			expect(bodyIds()).toEqual(ids(field(31).slice(1)))
 		})
 
 		it('moves the floor when the page’s bottom band appears or goes, at the same size', async () => {
@@ -529,7 +608,21 @@ describe('ArtistBubbles', () => {
 			expect((sut as any).physics.floorY).toBe(floorY)
 		})
 
-		it('logs the tap-origin spawns physics refused at the 50-body ceiling', async () => {
+		it(`@spec ${DISCOVERY} "Physics never silently drops a target member" (a reconcile)`, async () => {
+			sizeTo(412, 578)
+			await sut.attached()
+			const warn = vi.spyOn((sut as any).logger, 'warn')
+			vi.spyOn((sut as any).physics, 'reconcile').mockReturnValue(3)
+
+			sut.artistsChanged(field(5))
+
+			expect(warn).toHaveBeenCalledWith(
+				expect.stringContaining('hard capacity ceiling'),
+				{ dropped: 3 },
+			)
+		})
+
+		it(`@spec ${DISCOVERY} "Physics never silently drops a target member" (a tap-origin spawn)`, async () => {
 			sizeTo(412, 578)
 			await sut.attached()
 			const warn = vi.spyOn((sut as any).logger, 'warn')
@@ -1439,6 +1532,19 @@ describe('ArtistBubbles', () => {
 				(sut as any).absorptionAnimator,
 				'startAbsorption',
 			)
+			const completed = vi.spyOn(sut as any, 'onAbsorbComplete')
+			// What had happened when the request for similar artists went out.
+			let atRequest: { started: number; completed: number } | null = null
+			vi.mocked(mockElement.dispatchEvent).mockImplementation((event) => {
+				dispatchedEvents.push(event as CustomEvent)
+				if (event.type === 'need-more-bubbles') {
+					atRequest = {
+						started: absorptionSpy.mock.calls.length,
+						completed: completed.mock.calls.length,
+					}
+				}
+				return true
+			})
 
 			sut.spawnAndAbsorbAfterSearch(makeArtist('s1', 'Searched'))
 
@@ -1453,12 +1559,15 @@ describe('ArtistBubbles', () => {
 				expect.any(Number),
 				expect.any(Function),
 			)
-			// Requested before the absorption completes.
+			// Requested as the absorption starts, not when it completes.
+			expect(atRequest).toEqual({ started: 1, completed: 0 })
+			// The similar artists spawn from that point: (50 %, 17 %) of the
+			// 400 × 600 canvas.
 			const more = dispatchedEvents.find((e) => e.type === 'need-more-bubbles')
 			expect(more?.detail).toEqual({
 				artistId: 's1',
 				artistName: 'Searched',
-				position: { x: 200, y: expect.closeTo(102) },
+				position: { x: 400 * 0.5, y: expect.closeTo(600 * 0.17) },
 			})
 		})
 	})
