@@ -1,5 +1,5 @@
 /* Registered so the fill and the spark can interpolate; the spark
-   (onboarding-progress-spark) reads it from the band. */
+   (onboarding-progress-spark) reads it from the ring. */
 @property --progress {
 	inherits: true;
 	initial-value: 0;
@@ -8,53 +8,58 @@
 
 @layer block {
 	@scope (onboarding-progress-meter) {
-		/* The host is the progress row's grid item; the band fills it. */
+		/* Material 3's circular progress indicator is 40 dp with a 4 dp track
+		   and active indicator (md.comp.progress-indicator.circular.size,
+		   .track.thickness, .active-indicator.thickness). This ring keeps the
+		   4 px thickness but is 28 px across: it sits in the page header's
+		   32 px title line, which must not grow. */
 		:scope {
-			--_band: linear-gradient(
-				90deg in oklch,
-				var(--color-brand-secondary),
-				var(--color-brand-primary) 60%,
-				var(--color-brand-accent)
-			);
-			--_track: oklch(100% 0 0deg / 10%);
+			--ring-size: 1.75rem;
+			--ring-thickness: 4px;
 
-			/* The track's edge marks its full length: 3:1 against the surface. */
-			--_track-edge: oklch(100% 0 0deg / 35%);
+			/* The groove marks the ring's full length: 3:1 against the header. */
+			--_groove: oklch(100% 0 0deg / 35%);
+
+			/* Only the ring's band: a disc with the centre cut out. */
+			--_ring-mask: radial-gradient(
+				farthest-side,
+				transparent calc(100% - var(--ring-thickness)),
+				black calc(100% - var(--ring-thickness))
+			);
 
 			display: block;
+			flex-shrink: 0;
 		}
 
-		/* A glass groove the light fills, revealed up to --progress so the
-		   gradient stays fixed to the groove as it grows. */
 		.onboarding-progress-meter {
 			position: relative;
-
-			block-size: 0.375rem;
-			border: 1px solid var(--_track-edge);
-			border-radius: var(--md-sys-shape-corner-full);
-
-			background: var(--_track);
-
+			inline-size: var(--ring-size);
+			block-size: var(--ring-size);
 			transition: --progress var(--md-sys-motion-spring-spatial-slow-duration)
 				var(--md-sys-motion-spring-spatial-slow);
 		}
 
+		.onboarding-progress-groove,
 		.onboarding-progress-fill {
 			position: absolute;
+			inset: 0;
+			border-radius: var(--md-sys-shape-corner-full);
+		}
 
-			/* Over the groove's 1 px edge too, as the edge was drawn under it. */
-			inset: -1px;
+		.onboarding-progress-groove {
+			background: var(--_groove);
+			mask: var(--_ring-mask);
+		}
 
+		/* The light, revealed clockwise from the top up to --progress, so the
+		   gradient stays fixed to the ring as it fills. */
+		.onboarding-progress-fill {
 			overflow: clip;
-
-			border-radius: inherit;
-
-			background: var(--_band);
-			clip-path: inset(
-				0 calc(100% - var(--progress) * 1%) 0 0 round
-					var(--md-sys-shape-corner-full)
-			);
-			box-shadow: var(--glow-progress);
+			background: var(--gradient-progress);
+			mask:
+				var(--_ring-mask),
+				conic-gradient(black calc(var(--progress) * 1%), transparent 0);
+			mask-composite: intersect;
 
 			/* The sheen: the band again at half the width, screened over the fill
 			   and slid by transform so the compositor moves it without a repaint.
@@ -69,7 +74,7 @@
 
 				inline-size: 200%;
 
-				background: var(--_band);
+				background: var(--gradient-progress);
 				background-size: 25% 100%;
 				mix-blend-mode: screen;
 

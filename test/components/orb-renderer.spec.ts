@@ -21,34 +21,40 @@ describe('OrbRenderer', () => {
 		vi.restoreAllMocks()
 	})
 
-	describe('floor inset', () => {
-		it('lifts the orb by the space kept clear under it', () => {
-			const plain = new OrbRenderer()
-			plain.init(360, 600)
-			const lifted = new OrbRenderer()
-			lifted.init(360, 600, 44)
+	describe('baseline', () => {
+		// The page's baseline: half the FAB (28 px) less the 12 px it covers.
+		const BASELINE = 16
 
-			expect(plain.orbY - lifted.orbY).toBe(44)
+		it(`@spec components/infrastructure/fan/web/route/discovery "The FAB overlaps the orb's bottom edge"`, () => {
+			for (const width of [375, 412]) {
+				for (const [height, level] of [
+					[600, 0], // radius 24
+					[600, 5], // radius 66
+				] as const) {
+					const orb = new OrbRenderer()
+					orb.init(width, height, BASELINE)
+					orb.applyLevel(level)
+					expect(orb.orbRadius).toBeCloseTo(level === 0 ? 24 : 66, 10)
+					expect(orb.orbY + orb.orbRadius).toBeCloseTo(height - BASELINE, 10)
+				}
+			}
 		})
-	})
 
-	// @spec components/infrastructure/fan/web/route/discovery "Discovery Orb grows from a fixed bottom baseline on narrow screens"
-	describe('narrow canvas baseline', () => {
-		it('keeps the orb bottom on one baseline and grows it upward from a small seed', () => {
+		it('keeps the orb bottom on the baseline while it grows upward', () => {
 			const orb = new OrbRenderer()
-			orb.init(360, 600)
+			orb.init(412, 600, BASELINE)
 			orb.applyLevel(0)
-			const seed = orb.orbRadius
 			const bottom = orb.orbY + orb.orbRadius
 
 			orb.applyLevel(5)
+			for (let i = 0; i < 3; i++) {
+				orb.update(16)
+				// Mid-growth too: the eased radius moves the centre, not the bottom.
+				expect(orb.orbY + orb.orbRadius).toBeCloseTo(bottom, 10)
+			}
 			for (let i = 0; i < 100; i++) orb.update(16)
-
-			expect(seed).toBe(24)
-			expect(orb.orbRadius).toBeGreaterThan(seed)
-			expect(orb.orbY + orb.orbRadius).toBeCloseTo(bottom, 5)
-			// The baseline sits a fixed gap above the canvas floor.
-			expect(600 - bottom).toBe(12)
+			expect(orb.orbRadius).toBeCloseTo(66, 1)
+			expect(orb.orbY + orb.orbRadius).toBeCloseTo(bottom, 10)
 		})
 	})
 
@@ -125,15 +131,16 @@ describe('OrbRenderer', () => {
 		it('should update orbRadius via stageParams on the entry seed', () => {
 			const r0 = createRenderer()
 			r0.applyLevel(0)
-			expect(r0.orbRadius).toBe(60)
+			expect(r0.orbRadius).toBe(24)
 
+			// A 600 px field: 24 px rising by 8.4 px per follow to 66 px.
 			const r3 = createRenderer()
 			r3.applyLevel(3)
-			expect(r3.orbRadius).toBe(82.5)
+			expect(r3.orbRadius).toBeCloseTo(49.2, 10)
 
 			const r5 = createRenderer()
 			r5.applyLevel(5)
-			expect(r5.orbRadius).toBe(90)
+			expect(r5.orbRadius).toBeCloseTo(66, 10)
 		})
 
 		it('should influence swirlMultiplier in update()', () => {
@@ -385,7 +392,7 @@ describe('OrbRenderer', () => {
 			renderer.applyLevel(3)
 
 			// First paint reflects stage 3 immediately (no ease-up from the default).
-			expect(renderer.orbRadius).toBe(82.5)
+			expect(renderer.orbRadius).toBeCloseTo(49.2, 10)
 			expect(renderer.getStageParams().level).toBe(3)
 			// Seeding is silent — no celebration side effects.
 			expect(pulseSpy).not.toHaveBeenCalled()
@@ -421,10 +428,10 @@ describe('OrbRenderer', () => {
 			renderer.update(16)
 			// One frame in: moved toward but not yet at the target.
 			expect(renderer.orbRadius).toBeGreaterThan(seededRadius)
-			expect(renderer.orbRadius).toBeLessThan(90)
+			expect(renderer.orbRadius).toBeLessThan(66)
 
 			settle(renderer)
-			expect(renderer.orbRadius).toBeCloseTo(90, 1)
+			expect(renderer.orbRadius).toBeCloseTo(66, 1)
 		})
 
 		it('does not reset in-flight particle trails on a repeated apply', () => {

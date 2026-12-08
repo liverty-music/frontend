@@ -16,7 +16,6 @@ import { opensOnDiscovery } from './user-hydration-task'
 export function runDiscoveryPrefetch(
 	container: IContainer,
 	pathname: string,
-	viewportWidth: number,
 ): void {
 	if (!opensOnDiscovery(pathname)) return
 	const auth = container.get(IAuthService)
@@ -33,7 +32,7 @@ export function runDiscoveryPrefetch(
 			// fresh list follows when it is set.
 			const kept = follows.keptFollowedArtists()
 			if (kept.length > 0) {
-				bubbles.prefetchInitial(viewportWidth, kept)
+				bubbles.prefetchInitial(kept)
 				return
 			}
 			await follows.ensureLoaded()
@@ -41,7 +40,7 @@ export function runDiscoveryPrefetch(
 			// The route's loading() prelude does the same for onboarding guests.
 			follows.hydrate(follows.guestFollows.map((f) => f.artist))
 		}
-		bubbles.prefetchInitial(viewportWidth)
+		bubbles.prefetchInitial()
 	})().catch((err: unknown) => {
 		// The route loads the field itself and reports a failure.
 		logger.warn('Discovery start-up load failed', { error: err })
@@ -51,9 +50,5 @@ export function runDiscoveryPrefetch(
 export const DiscoveryPrefetchTask = AppTask.activating(
 	IContainer,
 	(container: IContainer) =>
-		runDiscoveryPrefetch(
-			container,
-			window.location.pathname,
-			window.innerWidth,
-		),
+		runDiscoveryPrefetch(container, window.location.pathname),
 )

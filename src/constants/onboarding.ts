@@ -1,5 +1,5 @@
 /**
- * Targets of the Discovery onboarding progress row: the timetable is ready at
+ * Targets of the Discovery onboarding progress: the timetable is ready at
  * 5 followed artists, or at 3 followed artists with a found concert.
  */
 

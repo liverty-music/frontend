@@ -1,4 +1,8 @@
-import { getStageParams, type StageParams } from './stage-effects'
+import {
+	getStageParams,
+	SEED_ORB_RADIUS,
+	type StageParams,
+} from './stage-effects'
 
 interface TrailPoint {
 	x: number
@@ -42,9 +46,6 @@ const MAX_SHOCKWAVES = 5
 const MAX_PALETTE = 20
 const MAX_LIGHT_RAYS = 16
 
-// Gap (px) between the orb bottom and the canvas floor on narrow canvases.
-const ORB_BOTTOM_GAP = 12
-
 export class OrbRenderer {
 	private particles: OrbParticle[] = []
 	private orbitals: OrbitalParticle[] = []
@@ -60,12 +61,12 @@ export class OrbRenderer {
 	// these; `update()` eases the current values toward them each frame so a stage
 	// change transitions smoothly instead of snapping.
 	private targetBaseIntensity = 0
-	private targetOrbRadius = 60
+	private targetOrbRadius = SEED_ORB_RADIUS
 	// Whether a stage level has been applied yet. The first application (the entry
 	// seed) snaps to its stage so the orb paints at the right level on first frame;
 	// subsequent applications ease.
 	private seeded = false
-	private stageParams: StageParams = getStageParams(0)
+	private stageParams: StageParams = getStageParams(0, 0)
 	private canvasWidth = 0
 	private canvasHeight = 0
 	private beatPhase = 0
@@ -82,18 +83,19 @@ export class OrbRenderer {
 
 	public orbX = 0
 	public orbY = 0
-	public orbRadius = 60
+	public orbRadius = SEED_ORB_RADIUS
 
 	/**
-	 * Space kept clear under the orb, above the canvas floor, for whatever
-	 * overlaps the canvas bottom (the FAB in the navigation bar's notch).
+	 * Height of the orb's bottom above the canvas's bottom edge. The FAB in the
+	 * navigation bar's notch rises over the canvas bottom and covers the orb's
+	 * bottom edge.
 	 */
-	public floorInset = 0
+	public baseline = 0
 
-	public init(canvasWidth: number, canvasHeight: number, floorInset = 0): void {
+	public init(canvasWidth: number, canvasHeight: number, baseline = 0): void {
 		this.canvasWidth = canvasWidth
 		this.canvasHeight = canvasHeight
-		this.floorInset = floorInset
+		this.baseline = baseline
 		this.orbX = canvasWidth / 2
 		this.orbY = this.computeOrbY()
 		this.initParticles()
@@ -103,19 +105,11 @@ export class OrbRenderer {
 	}
 
 	/**
-	 * Vertical center of the orb. On narrow canvases (< 390px) the orb bottom is
-	 * anchored a fixed distance above the canvas floor, so a smaller orb sits on
-	 * the same baseline as a larger one and grows upward as follows accumulate —
-	 * removing the dead space a fixed center leaves under a small orb. Wide
-	 * canvases keep the original fixed center to preserve existing layout (and the
-	 * iPhone-14 visual-regression baseline).
+	 * Vertical center of the orb: its bottom stays on the baseline at every
+	 * width, so the orb grows upward from it as follows accumulate.
 	 */
 	private computeOrbY(): number {
-		const floor = this.canvasHeight - this.floorInset
-		if (this.canvasWidth < 390) {
-			return floor - this.orbRadius - ORB_BOTTOM_GAP
-		}
-		return floor - 80
+		return this.canvasHeight - this.baseline - this.orbRadius
 	}
 
 	private initParticles(): void {
@@ -253,8 +247,8 @@ export class OrbRenderer {
 		this.baseIntensity +=
 			(this.targetBaseIntensity - this.baseIntensity) * stageEase
 		this.orbRadius += (this.targetOrbRadius - this.orbRadius) * stageEase
-		// Track the eased radius so the narrow-canvas orb stays bottom-anchored as
-		// it grows/shrinks (no-op on wide canvases).
+		// Track the eased radius so the orb's bottom stays on the baseline as it
+		// grows.
 		this.orbY = this.computeOrbY()
 
 		if (this.pulseIntensity > 0) {
@@ -715,7 +709,7 @@ export class OrbRenderer {
 	 * and on every follow-count change from any source.
 	 */
 	public applyLevel(count: number): void {
-		this.stageParams = getStageParams(count, this.canvasWidth)
+		this.stageParams = getStageParams(count, this.canvasHeight)
 		this.targetBaseIntensity = count > 0 ? 1 - 1 / (1 + count * 0.5) : 0
 		this.targetOrbRadius = this.stageParams.orbRadius
 		if (!this.seeded) {
@@ -725,8 +719,8 @@ export class OrbRenderer {
 			this.orbRadius = this.targetOrbRadius
 			this.seeded = true
 		}
-		// Re-anchor after the radius (target) changes so the narrow-canvas orb keeps
-		// its bottom on a fixed baseline (no-op on wide canvases).
+		// Re-anchor after the radius (target) changes so the orb keeps its bottom
+		// on the baseline.
 		this.orbY = this.computeOrbY()
 		this.distributeColorsToOrbitals()
 	}

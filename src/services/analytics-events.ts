@@ -153,7 +153,7 @@ export type ArtistFollowGuestProps = {
 	followed_count: number
 }
 
-/** Discovery's onboarding progress row reached ready (the link to the Timetable). */
+/** Discovery's onboarding progress reached ready (the link to the Timetable). */
 export type OnboardingTimetableReadyProps = {
 	followed_count: number
 	artists_with_concerts_count: number

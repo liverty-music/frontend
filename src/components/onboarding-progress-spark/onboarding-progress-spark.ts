@@ -1,8 +1,8 @@
 import { bindable } from 'aurelia'
 
 /**
- * The spark at the leading edge of the onboarding band. It sits inside the
- * band (`onboarding-progress-meter`), which sets `--progress`, and flares once
+ * The spark at the leading end of the onboarding ring. It sits inside the
+ * ring (`onboarding-progress-meter`), which sets `--progress`, and flares once
  * whenever `rise` changes.
  */
 export class OnboardingProgressSpark {

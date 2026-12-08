@@ -1,9 +1,9 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import sharp from 'sharp'
 import { instantToWall } from '../../shared/lib/zoned-time/zoned-time'
+import { fakeId } from '../support/fake-id'
 import { FAN_SUB, type FanRpcAnswer } from '../support/fan-auth'
 import { seedSignedInFan } from '../support/fan-shell'
-import { fakeId } from '../support/fake-id'
 import {
 	FIXTURE_PATH,
 	type InstallScreenshotData,
@@ -182,7 +182,7 @@ test('Discovery', async ({ page }) => {
 	})
 	// The bubbles are drawn on a canvas, so their names are read from the bubbles
 	// the canvas component draws: those that have finished appearing.
-	const drawn = () =>
+	const field = () =>
 		page.evaluate(() => {
 			interface Bubble {
 				artist: { name: string }
@@ -192,23 +192,34 @@ test('Discovery', async ({ page }) => {
 			const host = document.querySelector('artist-bubbles') as unknown as {
 				$au?: Record<
 					string,
-					{ viewModel: { physics: { getBubbles(): Bubble[] } } }
+					{
+						viewModel: {
+							physics: { getBubbles(): Bubble[] }
+							layout: { displayCount: number }
+						}
+					}
 				>
 			} | null
-			const bubbles =
-				host?.$au?.[
-					'au:resource:custom-element'
-				]?.viewModel.physics.getBubbles()
-			return (bubbles ?? [])
+			const vm = host?.$au?.['au:resource:custom-element']?.viewModel
+			const drawn = (vm?.physics.getBubbles() ?? [])
 				.filter((b) => !b.isSpawning && !b.isFadingOut && b.artist.name)
 				.map((b) => b.artist.name)
+			return { drawn, shown: vm?.layout.displayCount ?? 0 }
 		})
-	// The whole field is on screen, as a first visit shows it.
+	// The leading members the field's size holds are on screen, as a first
+	// visit shows them.
 	await expect
-		.poll(async () => (await drawn()).sort())
-		.toEqual([...fieldNames].sort())
+		.poll(async () => {
+			const { drawn, shown } = await field()
+			return (
+				drawn.length > 0 &&
+				drawn.sort().join() === fieldNames.slice(0, shown).sort().join()
+			)
+		})
+		.toBe(true)
 	expect(fieldNames).not.toContain('Liverty Music Band')
-	await shoot(page, '1-discovery.png', await drawn(), new Set(fieldNames))
+	const { drawn } = await field()
+	await shoot(page, '1-discovery.png', drawn, new Set(fieldNames))
 })
 
 test('Timetable', async ({ page }) => {

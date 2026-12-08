@@ -11,6 +11,7 @@ import { IBottomSheetTracker } from './services/bottom-sheet-tracker'
 import { IErrorBoundaryService } from './services/error-boundary-service'
 import { INotificationStore } from './services/notification-store'
 import { IOnboardingService } from './services/onboarding-service'
+import { IPageHeaderSlot } from './services/page-header-slot'
 import { IPromptCoordinator } from './services/prompt-coordinator'
 import { IPwaInstallService } from './services/pwa-install-service'
 import { IScreenTransition } from './services/screen-transition'
@@ -372,6 +373,8 @@ export class AppShell {
 	public readonly auth = resolve(IAuthService)
 	public readonly onboarding = resolve(IOnboardingService)
 	public readonly notifications = resolve(INotificationStore)
+	/** The header's trailing place a route may fill (see the template). */
+	public readonly headerSlot = resolve(IPageHeaderSlot)
 	// Global FAB action launcher registry. The shell owns the single launcher
 	// instance and gates its visibility on `showNav && actions.length`.
 	public readonly actionMenu = resolve(IActionMenuService)

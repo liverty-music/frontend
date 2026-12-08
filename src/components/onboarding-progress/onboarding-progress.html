@@ -5,11 +5,11 @@
 <onboarding-ready-link if.bind="ready"></onboarding-ready-link>
 
 <div else class="onboarding-progress-track">
-  <span id="onboarding-progress-label" class="[ onboarding-progress-label ] [ md-typescale-body-medium ]" t="discovery.progress.label"></span>
   <onboarding-progress-meter
     percent.bind="percent"
     rise.bind="rises % 2"
-    labelled-by="onboarding-progress-label"
+    label.bind="'discovery.progress.label' | t"
   ></onboarding-progress-meter>
+  <span class="[ onboarding-progress-label ] [ md-typescale-label-medium ]" aria-hidden="true" t="discovery.progress.short"></span>
   <span class="[ onboarding-progress-value ] [ md-typescale-label-large ]" aria-hidden="true">${percent}%</span>
 </div>

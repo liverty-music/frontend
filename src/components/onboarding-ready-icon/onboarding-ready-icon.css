@@ -6,17 +6,19 @@
 		}
 
 		/* The finished timetable as a bright chip that keeps sending out a
-		   ring of light, inviting the tap. Same height as the band row, so
-		   the field below never moves when the row turns into the link. */
+		   ring of light, inviting the tap. It sits at the link's leading end,
+		   where the ring stood, inside the link's 2px border. */
 		.onboarding-progress-ready-icon {
+			--icon-size: 1rem;
+
 			position: relative;
 
 			display: grid;
 			flex-shrink: 0;
 			place-items: center;
 
-			inline-size: 2rem;
-			block-size: 2rem;
+			inline-size: 1.5rem;
+			block-size: 1.5rem;
 			border-radius: var(--md-sys-shape-corner-full);
 
 			color: var(--md-sys-color-primary);

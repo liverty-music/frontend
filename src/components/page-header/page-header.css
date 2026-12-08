@@ -29,6 +29,13 @@
 			}
 		}
 
+		/* The shell's place for a route's own trailing item (IPageHeaderSlot):
+		   what a route puts in it is a flex item of the header, beside the
+		   title and the bell. */
+		.page-header-trailing {
+			display: contents;
+		}
+
 		/* stylelint-disable-next-line media-feature-name-disallowed-list -- viewport width needed alongside height to isolate SE-class devices (375px) from wider phones; container queries cannot combine with @media height */
 		@media (height <= 700px) and (width < 390px) {
 			header {

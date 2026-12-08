@@ -3,12 +3,16 @@
 import { describe, expect, it } from 'vitest'
 import { getStageParams } from '../../src/components/artist-bubbles/stage-effects'
 
+const CAPABILITY = 'components/infrastructure/fan/web/global/artist-bubbles'
+// A bubble field 600 px tall, whose orb grows to 66 px.
+const FIELD = 600
+
 describe('getStageParams', () => {
 	describe('boundary values', () => {
-		it('should return base state at 0 follows', () => {
-			const p = getStageParams(0)
+		it(`@spec ${CAPABILITY} "Stage parameters at zero follows"`, () => {
+			const p = getStageParams(0, FIELD)
 			expect(p.level).toBe(0)
-			expect(p.orbRadius).toBe(60)
+			expect(p.orbRadius).toBe(24)
 			expect(p.orbitalCount).toBe(0)
 			expect(p.lightRayCount).toBe(0)
 			expect(p.groundGlowAlpha).toBe(0)
@@ -23,9 +27,9 @@ describe('getStageParams', () => {
 			expect(p.orbitalSize).toBe(2)
 		})
 
-		it('should activate breathing, orbitals and vortex at 1 follow', () => {
-			const p = getStageParams(1)
-			expect(p.orbRadius).toBe(67.5)
+		it(`@spec ${CAPABILITY} "Stage parameters at one follow"`, () => {
+			const p = getStageParams(1, FIELD)
+			expect(p.orbRadius).toBeCloseTo(32.4, 10)
 			expect(p.breathAmplitude).toBeGreaterThan(0)
 			expect(p.orbitalCount).toBe(2)
 			expect(p.particleVisibilityRatio).toBeGreaterThan(0.3)
@@ -34,8 +38,8 @@ describe('getStageParams', () => {
 			expect(p.orbitalSize).toBe(4)
 		})
 
-		it('should introduce light rays, nebula, beat sync at 2 follows', () => {
-			const p = getStageParams(2)
+		it(`@spec ${CAPABILITY} "Stage parameters at two follows"`, () => {
+			const p = getStageParams(2, FIELD)
 			expect(p.orbitalCount).toBe(5)
 			expect(p.lightRayCount).toBe(2)
 			expect(p.nebulaLayerCount).toBe(1)
@@ -43,8 +47,8 @@ describe('getStageParams', () => {
 			expect(p.orbitalTailArc).toBeGreaterThan(0)
 		})
 
-		it('should enable shockwave, strobe, comet trail at 3 follows', () => {
-			const p = getStageParams(3)
+		it(`@spec ${CAPABILITY} "Stage parameters at three follows"`, () => {
+			const p = getStageParams(3, FIELD)
 			expect(p.shockwaveEnabled).toBe(true)
 			expect(p.cometTrailEnabled).toBe(true)
 			expect(p.strobeEnabled).toBe(true)
@@ -52,16 +56,16 @@ describe('getStageParams', () => {
 			expect(p.lightRayCount).toBe(6)
 		})
 
-		it('should reach near-max at 4 follows', () => {
-			const p = getStageParams(4)
+		it(`@spec ${CAPABILITY} "Stage parameters at four follows"`, () => {
+			const p = getStageParams(4, FIELD)
 			expect(p.nebulaLayerCount).toBe(3)
 			expect(p.orbitalTailArc).toBe(45)
 			expect(p.orbitalSize).toBe(8)
 			expect(p.orbitalCount).toBe(11)
 		})
 
-		it('should reach full show at 5 follows', () => {
-			const p = getStageParams(5)
+		it(`@spec ${CAPABILITY} "Stage parameters at five follows (full show)"`, () => {
+			const p = getStageParams(5, FIELD)
 			expect(p.lightRayCount).toBeGreaterThanOrEqual(12)
 			expect(p.orbitalCount).toBe(12)
 			expect(p.beatBPM).toBe(2.0)
@@ -71,9 +75,9 @@ describe('getStageParams', () => {
 			expect(p.strobeEnabled).toBe(true)
 		})
 
-		it('should cap at full show values for 6+ follows', () => {
-			const p5 = getStageParams(5)
-			const p6 = getStageParams(6)
+		it(`@spec ${CAPABILITY} "Stage parameters at six or more follows"`, () => {
+			const p5 = getStageParams(5, FIELD)
+			const p6 = getStageParams(6, FIELD)
 			expect(p6.lightRayCount).toBe(p5.lightRayCount)
 			expect(p6.orbitalCount).toBe(p5.orbitalCount)
 			expect(p6.beatBPM).toBe(p5.beatBPM)
@@ -82,34 +86,31 @@ describe('getStageParams', () => {
 			expect(p6.orbitalSize).toBe(p5.orbitalSize)
 		})
 
-		it('should cap orbRadius at MAX_RADIUS for 4+ follows', () => {
-			const p4 = getStageParams(4)
-			expect(p4.orbRadius).toBe(90)
-			// Follow 5+ stays capped at MAX_RADIUS=90
-			const p5 = getStageParams(5)
-			expect(p5.orbRadius).toBe(90)
-			const p10 = getStageParams(10)
-			expect(p10.orbRadius).toBeLessThanOrEqual(90)
+		it(`@spec ${CAPABILITY} "Orb radius growth ceiling"`, () => {
+			// The same 66 px at every width: the curve takes no width at all.
+			expect(getStageParams(5, FIELD).orbRadius).toBeCloseTo(66, 10)
+			expect(getStageParams(6, FIELD).orbRadius).toBeCloseTo(66, 10)
+			expect(getStageParams(20, FIELD).orbRadius).toBeCloseTo(66, 10)
 		})
 
-		// @spec components/infrastructure/fan/web/route/discovery "Discovery Orb radius is constrained on narrow screens"
-		it('keeps the orb radius at most 70 px on a canvas narrower than 390 px', () => {
-			for (let follows = 0; follows <= 30; follows++) {
-				expect(getStageParams(follows, 389).orbRadius).toBeLessThanOrEqual(70)
+		it('rises by the same step with each follow up to follow 5', () => {
+			const radii = [0, 1, 2, 3, 4, 5].map(
+				(n) => getStageParams(n, FIELD).orbRadius,
+			)
+			for (let i = 1; i < radii.length; i++) {
+				expect(radii[i] - radii[i - 1]).toBeCloseTo(8.4, 10)
 			}
 		})
 
-		// @spec components/infrastructure/fan/web/route/discovery "Discovery Orb radius follows follow-count on wider screens"
-		it('grows the orb with the follow count up to 90 px on a canvas 390 px or wider', () => {
-			const radii = [0, 1, 2, 3, 4, 10].map(
-				(n) => getStageParams(n, 390).orbRadius,
-			)
-			expect(radii).toEqual([60, 67.5, 75, 82.5, 90, 90])
+		it('never grows the orb below its 24 px seed radius on a tiny field', () => {
+			for (let follows = 0; follows <= 10; follows++) {
+				expect(getStageParams(follows, 100).orbRadius).toBe(24)
+			}
 		})
 
 		it('should still compute valid params at 20 follows', () => {
-			const p = getStageParams(20)
-			expect(p.orbRadius).toBeLessThanOrEqual(120)
+			const p = getStageParams(20, FIELD)
+			expect(p.orbRadius).toBeCloseTo(66, 10)
 			expect(p.orbitalCount).toBeLessThanOrEqual(12)
 			expect(p.lightRayCount).toBeLessThanOrEqual(14)
 		})
@@ -117,7 +118,7 @@ describe('getStageParams', () => {
 
 	describe('monotonic growth', () => {
 		const counts = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 15, 20]
-		const params = counts.map((c) => getStageParams(c))
+		const params = counts.map((c) => getStageParams(c, FIELD))
 
 		it('orbRadius is non-decreasing', () => {
 			for (let i = 1; i < params.length; i++) {
@@ -185,69 +186,71 @@ describe('getStageParams', () => {
 	describe('ceiling assertions', () => {
 		it('orbRadius never exceeds 120', () => {
 			for (let i = 0; i <= 50; i++) {
-				expect(getStageParams(i).orbRadius).toBeLessThanOrEqual(120)
+				expect(getStageParams(i, FIELD).orbRadius).toBeLessThanOrEqual(120)
 			}
 		})
 
 		it('orbitalCount never exceeds 12', () => {
 			for (let i = 0; i <= 50; i++) {
-				expect(getStageParams(i).orbitalCount).toBeLessThanOrEqual(12)
+				expect(getStageParams(i, FIELD).orbitalCount).toBeLessThanOrEqual(12)
 			}
 		})
 
 		it('lightRayCount never exceeds 14', () => {
 			for (let i = 0; i <= 50; i++) {
-				expect(getStageParams(i).lightRayCount).toBeLessThanOrEqual(14)
+				expect(getStageParams(i, FIELD).lightRayCount).toBeLessThanOrEqual(14)
 			}
 		})
 
 		it('groundGlowAlpha never exceeds 0.2', () => {
 			for (let i = 0; i <= 50; i++) {
-				expect(getStageParams(i).groundGlowAlpha).toBeLessThanOrEqual(0.2)
+				expect(getStageParams(i, FIELD).groundGlowAlpha).toBeLessThanOrEqual(
+					0.2,
+				)
 			}
 		})
 
 		it('lightRayAlpha never exceeds 0.4', () => {
 			for (let i = 0; i <= 50; i++) {
-				expect(getStageParams(i).lightRayAlpha).toBeLessThanOrEqual(0.4)
+				expect(getStageParams(i, FIELD).lightRayAlpha).toBeLessThanOrEqual(0.4)
 			}
 		})
 
 		it('nebulaLayerCount never exceeds 3', () => {
 			for (let i = 0; i <= 50; i++) {
-				expect(getStageParams(i).nebulaLayerCount).toBeLessThanOrEqual(3)
+				expect(getStageParams(i, FIELD).nebulaLayerCount).toBeLessThanOrEqual(3)
 			}
 		})
 
 		it('nebulaAlpha never exceeds 0.25', () => {
 			for (let i = 0; i <= 50; i++) {
-				expect(getStageParams(i).nebulaAlpha).toBeLessThanOrEqual(0.25)
+				expect(getStageParams(i, FIELD).nebulaAlpha).toBeLessThanOrEqual(0.25)
 			}
 		})
 
 		it('orbitalTailArc never exceeds 45', () => {
 			for (let i = 0; i <= 50; i++) {
-				expect(getStageParams(i).orbitalTailArc).toBeLessThanOrEqual(45)
+				expect(getStageParams(i, FIELD).orbitalTailArc).toBeLessThanOrEqual(45)
 			}
 		})
 
 		it('orbitalSize never exceeds 8', () => {
 			for (let i = 0; i <= 50; i++) {
-				expect(getStageParams(i).orbitalSize).toBeLessThanOrEqual(8)
+				expect(getStageParams(i, FIELD).orbitalSize).toBeLessThanOrEqual(8)
 			}
 		})
 
 		it('beatBPM never exceeds 2.0', () => {
 			for (let i = 0; i <= 50; i++) {
-				expect(getStageParams(i).beatBPM).toBeLessThanOrEqual(2.0)
+				expect(getStageParams(i, FIELD).beatBPM).toBeLessThanOrEqual(2.0)
 			}
 		})
 	})
 
 	describe('full show at follow 5', () => {
 		it('follow 5 and follow 6 should have same capped values', () => {
-			const p5 = getStageParams(5)
-			const p6 = getStageParams(6)
+			const p5 = getStageParams(5, FIELD)
+			const p6 = getStageParams(6, FIELD)
 
 			expect(p6.orbitalCount).toBe(p5.orbitalCount)
 			expect(p6.lightRayCount).toBe(p5.lightRayCount)
@@ -261,9 +264,9 @@ describe('getStageParams', () => {
 	})
 
 	describe('determinism', () => {
-		it('should return identical results for the same input', () => {
-			const a = getStageParams(5)
-			const b = getStageParams(5)
+		it(`@spec ${CAPABILITY} "Stage params are deterministic"`, () => {
+			const a = getStageParams(5, FIELD)
+			const b = getStageParams(5, FIELD)
 			expect(a).toEqual(b)
 		})
 	})

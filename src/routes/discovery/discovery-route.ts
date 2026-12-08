@@ -20,7 +20,10 @@ import {
 	loadDiscoveryViewSwapped,
 	saveDiscoveryViewSwapped,
 } from '../../adapter/storage/guide-storage'
-import type { ArtistBubbles } from '../../components/artist-bubbles/artist-bubbles'
+import type {
+	ArtistBubbles,
+	FieldMeasured,
+} from '../../components/artist-bubbles/artist-bubbles'
 import { preloadPhysics } from '../../components/artist-bubbles/bubble-physics'
 import type { RevealMark } from '../../components/artist-bubbles/reveal-marks'
 import {
@@ -51,6 +54,7 @@ import {
 import { IFollowStore } from '../../services/follow-store'
 import { IGuideService } from '../../services/guide-service'
 import { IOnboardingService } from '../../services/onboarding-service'
+import { IPageHeaderSlot } from '../../services/page-header-slot'
 import { IResumeRevalidator } from '../../services/resume-revalidator'
 import { IUserStore } from '../../services/user-store'
 import type { NamesakeSheet } from './namesake-sheet'
@@ -71,6 +75,8 @@ export class DiscoveryRoute {
 	private readonly authService = resolve(IAuthService)
 	private readonly userStore = resolve(IUserStore)
 	private readonly guide = resolve(IGuideService)
+	/** Where the onboarding progress goes: the page header, before the bell. */
+	public readonly headerSlot = resolve(IPageHeaderSlot)
 	private readonly logger = resolve(ILogger).scopeTo('DiscoveryRoute')
 	public readonly i18n = resolve(I18N)
 
@@ -91,6 +97,19 @@ export class DiscoveryRoute {
 	public readonly concertsVisit = new DiscoveryConcertsVisit()
 	/** The Concerts view while it is shown; its filters open from the launcher. */
 	public discoveryConcerts: DiscoveryConcerts | undefined
+
+	/**
+	 * The orb's largest radius in px, as the canvas measured the bubble field;
+	 * written as `--orb-max-r` so the swap tile stays clear of the largest orb.
+	 * Until the first measurement, the value of a 375 x 667 screen's field
+	 * (381 px tall), so the first paint is close.
+	 */
+	public orbMaxRadius = 42
+
+	/** `orbMaxRadius` as the length the stylesheet reads. */
+	public get orbMaxLength(): string {
+		return `${this.orbMaxRadius}px`
+	}
 
 	/** True while a swap's View Transition runs (names the layout for it). */
 	public revealing = false
@@ -165,12 +184,12 @@ export class DiscoveryRoute {
 	}
 
 	/**
-	 * Report once per visit the moment the onboarding progress row is shown
-	 * as the link to the Timetable, with the counts that made it ready. The
-	 * row is hidden in search mode, so a follow from search results reports
-	 * when the search closes.
+	 * Report once per visit the moment the onboarding progress is shown as
+	 * the link to the Timetable, with the counts that made it ready. The
+	 * progress is hidden in search mode, so a follow from search results
+	 * reports when the search closes.
 	 */
-	@watch((vm: DiscoveryRoute) => vm.showProgressRow && vm.readiness >= 1)
+	@watch((vm: DiscoveryRoute) => vm.showProgress && vm.readiness >= 1)
 	protected onTimetableReadyChanged(ready: boolean): void {
 		if (!ready || this.readyReported) return
 		this.readyReported = true
@@ -181,10 +200,10 @@ export class DiscoveryRoute {
 	}
 
 	/**
-	 * The onboarding progress row shows while onboarding, on the artist bubbles
-	 * outside search mode.
+	 * The onboarding progress shows in the page header while onboarding, on
+	 * the artist bubbles outside search mode.
 	 */
-	public get showProgressRow(): boolean {
+	public get showProgress(): boolean {
 		return (
 			this.isOnboarding && !this.search.isSearchMode && this.view === 'artists'
 		)
@@ -268,7 +287,7 @@ export class DiscoveryRoute {
 
 		// Per-visit reset (re-detect country); the field owner keeps its cached
 		// field across the route churn.
-		this.bubbleStore.enterRoute(window.innerWidth)
+		this.bubbleStore.enterRoute()
 
 		// Prepare the instant paint: the field owner is an app-singleton that holds
 		// the in-session field across route churn, so a re-entry re-applies
@@ -581,6 +600,15 @@ export class DiscoveryRoute {
 	}
 
 	/**
+	 * The canvas measured the bubble field: the field owner learns how many
+	 * members it shows, and the swap tile how large the orb grows.
+	 */
+	public onFieldMeasured(event: CustomEvent<FieldMeasured>): void {
+		this.bubbleStore.setDisplayCount(event.detail.displayCount)
+		this.orbMaxRadius = event.detail.maxOrbRadius
+	}
+
+	/**
 	 * A cold-load reveal milestone drawn by the canvas. Once all three have
 	 * fired, send one reveal-timing event for this visit.
 	 */
@@ -719,7 +747,7 @@ export class DiscoveryRoute {
 
 	/**
 	 * Look up the catalog's concerts for an artist. Updates artistsWithConcerts
-	 * (which moves the onboarding progress row) and shows a snack notification
+	 * (which moves the onboarding progress) and shows a snack notification
 	 * if concerts are found. Errors are logged but do not propagate — the
 	 * follow operation remains successful regardless.
 	 */
