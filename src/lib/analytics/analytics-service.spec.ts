@@ -542,25 +542,23 @@ describe('AnalyticsService', () => {
 
 			expect(sessionStorage.getItem('analytics:pending-auth-start')).toBeNull()
 			await sut._waitForInitForTests()
-			expect(posthogStub.capture).not.toHaveBeenCalledWith(
-				Events.AuthStarted,
-				expect.anything(),
-				expect.anything(),
-			)
+			expect(
+				posthogStub.capture.mock.calls.map(([name]) => name),
+			).not.toContain(Events.AuthStarted)
 			sut.dispose()
 		})
 
 		it('drops events buffered before init when the user signs out', async () => {
+			// @spec components/infrastructure/fan/web/global/analytics "Signing out before the SDK is ready"
 			const sut = new AnalyticsService()
 			sut.capture(Events.ArtistSearch, { query_length: 3, result_count: 1 })
 
 			mockEa.publish(new SignedOut())
 			await sut._waitForInitForTests()
 
-			expect(posthogStub.capture).not.toHaveBeenCalledWith(
-				Events.ArtistSearch,
-				expect.anything(),
-			)
+			expect(
+				posthogStub.capture.mock.calls.map(([name]) => name),
+			).not.toContain(Events.ArtistSearch)
 			sut.dispose()
 		})
 
@@ -645,6 +643,7 @@ describe('AnalyticsService', () => {
 		})
 
 		it('warns and drops excess events when the pre-init queue overflows 100 entries', async () => {
+			// @spec components/infrastructure/fan/web/global/analytics "More than 100 events before the SDK is ready"
 			const warn = vi.fn()
 			const scopedLogger = {
 				trace: vi.fn(),
@@ -663,7 +662,11 @@ describe('AnalyticsService', () => {
 
 			await sut._waitForInitForTests()
 
-			expect(posthogStub.capture).toHaveBeenCalledTimes(100)
+			expect(
+				posthogStub.capture.mock.calls.map(
+					([, props]) => (props as { query_length: number }).query_length,
+				),
+			).toEqual(Array.from({ length: 100 }, (_, i) => i))
 			expect(warn).toHaveBeenCalledTimes(1)
 			expect(warn.mock.calls[0][0]).toMatch(/overflow/i)
 		})
