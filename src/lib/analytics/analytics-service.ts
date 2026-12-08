@@ -148,11 +148,11 @@ type QueuedStep = { step: string; props: Readonly<Record<string, unknown>> }
 type QueuedEntry = QueuedCapture | QueuedException | QueuedStep
 
 /**
- * Upper bound on the pre-init queue. The deferred-init window is bounded by
- * `requestIdleCallback` firing (at most ~2s due to the explicit timeout
- * below), so realistic pre-init traffic is a handful of events. 100 leaves
- * comfortable headroom while preventing a runaway page from flooding memory
- * if init somehow stalls.
+ * Upper bound on the pre-init queue. Init starts at the next idle slot (at
+ * most ~2s, the timeout below), or on Discovery only after the first artist
+ * name (at most 10s more), so realistic pre-init traffic is a handful of
+ * events. 100 leaves comfortable headroom while preventing a runaway page from
+ * flooding memory if init somehow stalls.
  */
 const PRE_INIT_QUEUE_LIMIT = 100
 
