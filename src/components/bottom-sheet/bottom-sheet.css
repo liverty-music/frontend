@@ -148,6 +148,11 @@
 			   popover crashed Chromium in the area filter's story. The close is
 			   the dismiss scroll, so there is no exit here. */
 			animation: initial-snap 0.01s backwards;
+
+			/* No `scroll-behavior: smooth` here: it animates the snap to the
+			   sheet on open too, and that scroll can stop short, so the sheet
+			   shows cut off and a swipe down no longer closes it. The dismiss
+			   scroll asks for smooth itself (`scrollTo` in bottom-sheet.ts). */
 		}
 
 		/* The sheet's colour: a consumer may set --sheet-bg on the sheet. */
@@ -185,14 +190,6 @@
 		.scroll-area:not([data-dismissable="true"]) .dismiss-zone {
 			pointer-events: none;
 			scroll-snap-align: none;
-		}
-
-		/* The dismiss close is a scroll to the top snap stop; make it smooth
-		   unless the user prefers reduced motion (then it jump-scrolls). */
-		@media (prefers-reduced-motion: no-preference) {
-			.scroll-area {
-				scroll-behavior: smooth;
-			}
 		}
 
 		@media (prefers-reduced-motion: reduce) {

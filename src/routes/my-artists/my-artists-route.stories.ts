@@ -1020,9 +1020,12 @@ export const NoFollowsRemaining = {
 		await waitFor(
 			() =>
 				expect(planCard(canvasElement)?.textContent).toContain(
-					'LIVE HOUSE でフォローできる30組に達しました',
+					'無料の LIVE HOUSE プランは30組まで',
 				),
 			{ timeout: 10_000 },
+		)
+		await expect(planCard(canvasElement)?.textContent).toContain(
+			'フォローできる上限に達しました',
 		)
 		// @spec components/infrastructure/fan/web/route/my-artists "Card opens the Plan screen"
 		openedPaths.length = 0

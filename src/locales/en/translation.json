@@ -1529,7 +1529,7 @@
 		}
 	},
 	"followLimit": {
-		"title": "{{tier}} lets you follow up to {{limit}} artists",
+		"title": "{{plan}} lets you follow up to {{limit}} artists",
 		"body": "To follow {{artist}}, choose a bigger plan or unfollow an artist.",
 		"bodyMax": "100 artists is the most anyone can follow. To follow {{artist}}, unfollow an artist.",
 		"tidy": "Tidy up",
@@ -1569,7 +1569,14 @@
 	},
 	"myArtistsPlanCard": {
 		"remaining": "You can follow {{count}} more",
-		"full": "You've reached the {{limit}} artists {{tier}} allows",
+		"full": "You've reached your follow limit",
+		"limit": "{{plan}} allows {{limit}} artists",
+		"limitUpgrade": "{{plan}} allows {{limit}} artists. Choose a bigger plan to follow more.",
 		"action": "See plans"
+	},
+	"planName": {
+		"liveHouse": "The free LIVE HOUSE plan",
+		"hall": "The HALL plan",
+		"arena": "The ARENA plan"
 	}
 }

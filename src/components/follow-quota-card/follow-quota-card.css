@@ -1,0 +1,87 @@
+@layer block {
+	@scope (follow-quota-card) {
+		:scope {
+			display: block;
+		}
+
+		/* Ring and text side by side, the action below at the end: the three
+		   in one row leave the text too narrow on a phone. The accent says
+		   which of the two states the card is in, lime while follows remain
+		   and magenta at the limit (the agreed mockup of change
+		   cap-follows-with-fan-plans). */
+		.follow-quota-card {
+			--_accent: var(--md-sys-color-tertiary);
+
+			display: grid;
+			grid-template-columns: auto 1fr;
+			gap: var(--space-2xs) var(--space-xs);
+			align-items: center;
+		}
+
+		/* With the attribute, to outrank the shared card's border: at equal
+		   specificity the nearer scope, `.card`, wins. */
+		.follow-quota-card[data-full] {
+			border-color: color-mix(in oklch, var(--_accent) 55%, transparent);
+		}
+
+		.follow-quota-card[data-full="true"] {
+			--_accent: var(--md-sys-color-primary);
+		}
+
+		/* A determinate circular indicator: 40 px across, 4 px thick, on a
+		   secondary-container track (M3 progress indicators, "Specs"). */
+		.follow-quota-ring {
+			--_band: radial-gradient(
+				farthest-side,
+				transparent calc(100% - 4px),
+				black calc(100% - 4px)
+			);
+
+			position: relative;
+
+			display: grid;
+			place-items: center;
+
+			inline-size: 2.5rem;
+			block-size: 2.5rem;
+
+			&::before,
+			&::after {
+				content: "";
+				position: absolute;
+				inset: 0;
+				border-radius: var(--md-sys-shape-corner-full);
+			}
+
+			&::before {
+				background: var(--md-sys-color-secondary-container);
+				mask: var(--_band);
+			}
+
+			/* The share in use, clockwise from the top. */
+			&::after {
+				background: var(--_accent);
+				/* stylelint-disable no-unknown-custom-properties -- --quota-used is set inline by the template */
+				mask:
+					var(--_band), conic-gradient(black var(--quota-used), transparent 0);
+				/* stylelint-enable no-unknown-custom-properties */
+				mask-composite: intersect;
+			}
+		}
+
+		.follow-quota-text {
+			--stack-gap: var(--space-3xs);
+
+			word-break: auto-phrase;
+		}
+
+		.follow-quota-limit {
+			color: var(--md-sys-color-on-surface-variant);
+		}
+
+		.follow-quota-action {
+			grid-column: 1 / -1;
+			justify-self: end;
+		}
+	}
+}

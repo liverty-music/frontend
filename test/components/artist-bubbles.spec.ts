@@ -1241,6 +1241,42 @@ describe('ArtistBubbles', () => {
 			)
 		})
 
+		// @spec components/infrastructure/fan/web/route/discovery "Signed-in fan at the limit taps a bubble"
+		it('keeps the bubble in the field when the parent cancels the tap', async () => {
+			await sut.attached()
+			const artist = makeArtist('a1', 'At The Limit')
+			const mockBubble = {
+				body: { position: { x: 100, y: 200 } },
+				artist,
+				radius: 30,
+				scale: 1,
+				opacity: 1,
+				isSpawning: false,
+				spawnProgress: 1,
+				isFadingOut: false,
+				fadeOutProgress: 0,
+			}
+			vi.spyOn((sut as any).physics, 'getBubbleAt').mockReturnValue(mockBubble)
+			const removeSpy = vi.spyOn((sut as any).physics, 'removeBubble')
+			const absorptionSpy = vi.spyOn(
+				(sut as any).absorptionAnimator,
+				'startAbsorption',
+			)
+			vi.mocked(mockElement.dispatchEvent).mockImplementation((event) => {
+				dispatchedEvents.push(event as CustomEvent)
+				event.preventDefault()
+				return !event.defaultPrevented
+			})
+			dispatchedEvents.length = 0
+
+			;(sut as any).handleInteraction(100, 200)
+			;(sut as any).tapEffects.update(100)
+
+			expect(removeSpy).not.toHaveBeenCalled()
+			expect(absorptionSpy).not.toHaveBeenCalled()
+			expect(dispatchedEvents.map((e) => e.type)).toEqual(['artist-selected'])
+		})
+
 		it('should prevent concurrent interactions (isProcessing guard)', async () => {
 			await sut.attached()
 

@@ -704,6 +704,17 @@ export class ArtistBubbles {
 			// Frame 0: immediate, coincident tap feedback (audio "puryu" + haptic).
 			this.emitTapFeedback(hue)
 
+			// Ask the parent first: a listener cancels the tap when no follow can be
+			// made (the plan's limit), and the bubble stays in the field.
+			const selected = this.element.dispatchEvent(
+				new CustomEvent('artist-selected', {
+					bubbles: true,
+					cancelable: true,
+					detail: { artist, position: { x: pos.x, y: pos.y } },
+				}),
+			)
+			if (!selected) return
+
 			// Remove from physics; the over-inflation holds the bubble's place
 			// while it swells, then ruptures: at the peak the bubble bursts (bright
 			// ring + color-droplet spray) and absorption into the orb begins.
@@ -723,14 +734,6 @@ export class ArtistBubbles {
 					(completedHue) => this.onAbsorbComplete(completedHue),
 				)
 			})
-
-			// Notify parent via DOM event
-			this.element.dispatchEvent(
-				new CustomEvent('artist-selected', {
-					bubbles: true,
-					detail: { artist, position: { x: pos.x, y: pos.y } },
-				}),
-			)
 
 			// Request parent to fetch similar artists and provide new bubbles
 			this.element.dispatchEvent(
