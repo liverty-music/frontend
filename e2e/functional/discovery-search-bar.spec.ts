@@ -91,7 +91,7 @@ function canvasAgainstField(
 		}
 		const vm = el.$au['au:resource:custom-element'].viewModel as {
 			artists: { id: string }[]
-			displayLimit: number
+			layout: { displayCount: number }
 			physics: {
 				getBubbles(): { artist: { id: string }; isFadingOut?: boolean }[]
 			}
@@ -101,7 +101,7 @@ function canvasAgainstField(
 			.filter((b) => !b.isFadingOut && !b.artist.id.startsWith('__ghost__'))
 			.map((b) => b.artist.id)
 		const field = vm.artists
-			.slice(0, vm.displayLimit)
+			.slice(0, vm.layout.displayCount)
 			.map((a) => a.id)
 			.filter((id) => !id.startsWith('__ghost__'))
 		return { drawn: drawn.sort(), field: field.sort() }
