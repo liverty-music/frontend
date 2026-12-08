@@ -18,11 +18,6 @@
 			   size into the field and covers the orb's bottom 12px. */
 			--orb-baseline: calc(var(--fab-size) / 2 - 12px);
 
-			/* The largest radius the orb grows to. The route writes the
-			   canvas's measurement here (field-measured); this default is the
-			   value of a 375 x 667 screen's field, so the first paint is close. */
-			--orb-max-r: 42px;
-
 			/* Room above the search bar: an empty first row, inside the area the
 			   Concerts view covers (it spans every row). */
 			--_search-gap: var(--space-xs);

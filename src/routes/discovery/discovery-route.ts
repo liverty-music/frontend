@@ -101,15 +101,14 @@ export class DiscoveryRoute {
 	/**
 	 * The orb's largest radius in px, as the canvas measured the bubble field;
 	 * written as `--orb-max-r` so the swap tile stays clear of the largest orb.
-	 * Null until the first measurement (the stylesheet's default applies).
+	 * Until the first measurement, the value of a 375 x 667 screen's field
+	 * (381 px tall), so the first paint is close.
 	 */
-	public orbMaxRadius: number | null = null
+	public orbMaxRadius = 42
 
-	/** The inline custom property carrying `orbMaxRadius`, once measured. */
-	public get orbMaxStyle(): string {
-		return this.orbMaxRadius === null
-			? ''
-			: `--orb-max-r: ${this.orbMaxRadius}px`
+	/** `orbMaxRadius` as the length the stylesheet reads. */
+	public get orbMaxLength(): string {
+		return `${this.orbMaxRadius}px`
 	}
 
 	/** True while a swap's View Transition runs (names the layout for it). */
