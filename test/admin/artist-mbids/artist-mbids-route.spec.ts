@@ -1,3 +1,4 @@
+import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import {
 	type Artist,
@@ -119,7 +120,7 @@ async function build(c: Clients) {
 	await fixture.started
 	const route = routeOf(fixture)
 	await route.loading()
-	await fixture.tasksSettled
+	await tasksSettled()
 	return fixture
 }
 
@@ -145,7 +146,7 @@ async function selectFirst(fixture: Fixture) {
 	await vi.waitFor(() =>
 		expect(routeOf(fixture).namesakePhase).not.toBe('loading'),
 	)
-	await fixture.tasksSettled
+	await tasksSettled()
 }
 
 function candidateCards(fixture: Fixture) {
@@ -169,7 +170,7 @@ function dialogButton(fixture: Fixture, label: string): HTMLButtonElement {
 async function confirm(fixture: Fixture) {
 	dialogButton(fixture, 'Set MBID').click()
 	await vi.waitFor(() => expect(routeOf(fixture).saving).toBe(false))
-	await fixture.tasksSettled
+	await tasksSettled()
 }
 
 async function enterMbid(fixture: Fixture, value: string) {
@@ -178,7 +179,7 @@ async function enterMbid(fixture: Fixture, value: string) {
 	input.value = value
 	input.dispatchEvent(new Event('input'))
 	q<HTMLButtonElement>(fixture, 'artist-mbids-set')?.click()
-	await fixture.tasksSettled
+	await tasksSettled()
 }
 
 describe('ArtistMbidsRoute', () => {
@@ -336,7 +337,7 @@ describe('ArtistMbidsRoute', () => {
 		candidateCards(fixture)[1]
 			.querySelector<HTMLButtonElement>('[data-testid="artist-mbids-choose"]')
 			?.click()
-		await fixture.tasksSettled
+		await tasksSettled()
 		expect(dialogOf(fixture).hasAttribute('open')).toBe(true)
 		expect(text(dialogOf(fixture))).toContain('Penthouse')
 		expect(document.activeElement).toBe(dialogButton(fixture, 'Cancel'))
@@ -357,7 +358,7 @@ describe('ArtistMbidsRoute', () => {
 		candidateCards(fixture)[0]
 			.querySelector<HTMLButtonElement>('[data-testid="artist-mbids-choose"]')
 			?.click()
-		await fixture.tasksSettled
+		await tasksSettled()
 		await confirm(fixture)
 
 		expect(c.artist.correctMbid).toHaveBeenCalledWith(PENTHOUSE_ID, UK_BAND)
@@ -372,10 +373,10 @@ describe('ArtistMbidsRoute', () => {
 		candidateCards(fixture)[1]
 			.querySelector<HTMLButtonElement>('[data-testid="artist-mbids-choose"]')
 			?.click()
-		await fixture.tasksSettled
+		await tasksSettled()
 		// Escape on a modal dialog closes it, firing its close event.
 		dialogOf(fixture).close()
-		await fixture.tasksSettled
+		await tasksSettled()
 
 		expect(dialogOf(fixture).hasAttribute('open')).toBe(false)
 		expect(routeOf(fixture).pending).toBeNull()
@@ -393,7 +394,7 @@ describe('ArtistMbidsRoute', () => {
 		candidateCards(fixture)[1]
 			.querySelector<HTMLButtonElement>('[data-testid="artist-mbids-choose"]')
 			?.click()
-		await fixture.tasksSettled
+		await tasksSettled()
 		await confirm(fixture)
 
 		expect(text(q(fixture, 'artist-mbids-choice-error'))).toBe(
@@ -469,7 +470,7 @@ describe('ArtistMbidsRoute', () => {
 		candidateCards(fixture)[1]
 			.querySelector<HTMLButtonElement>('[data-testid="artist-mbids-choose"]')
 			?.click()
-		await fixture.tasksSettled
+		await tasksSettled()
 		await confirm(fixture)
 
 		expect(text(q(fixture, 'artist-mbids-choice-error'))).toBe(
@@ -514,9 +515,9 @@ describe('ArtistMbidsRoute', () => {
 		candidateCards(fixture)[1]
 			.querySelector<HTMLButtonElement>('[data-testid="artist-mbids-choose"]')
 			?.click()
-		await fixture.tasksSettled
+		await tasksSettled()
 		dialogButton(fixture, 'Set MBID').click()
-		await fixture.tasksSettled
+		await tasksSettled()
 
 		// While the call is pending the other artist cannot be selected.
 		const buttons = all<HTMLButtonElement>(fixture, 'artist-mbids-artist')
@@ -526,7 +527,7 @@ describe('ArtistMbidsRoute', () => {
 
 		resolveCorrect(artist(PENTHOUSE_ID, 'Penthouse', JP_BAND))
 		await vi.waitFor(() => expect(routeOf(fixture).saving).toBe(false))
-		await fixture.tasksSettled
+		await tasksSettled()
 		expect(all(fixture, 'artist-mbids-artist').map(text)).toEqual([
 			`Yama ${JP_BAND}`,
 		])

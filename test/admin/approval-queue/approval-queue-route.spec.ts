@@ -1,3 +1,4 @@
+import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import {
 	type ApproveResponse,
@@ -428,7 +429,7 @@ describe('ApprovalQueueRoute', () => {
 					),
 			})
 			const fixture = await build(client)
-			await fixture.tasksSettled
+			await tasksSettled()
 
 			expect(routeOf(fixture).loadError).toBe(
 				'Your session expired — signing you back in…',
@@ -531,13 +532,13 @@ describe('ApprovalQueueRoute', () => {
 			// The route's scoped logger writes to the browser console.
 			// biome-ignore lint/complexity/useLiteralKeys: logger is private; bracket access is the type-checked way to reach it
 			const logError = vi.spyOn(vm['logger'], 'error')
-			await fixture.tasksSettled
+			await tasksSettled()
 
 			const group = vm.groups[0]
 			const series = group.series[0]
 			const row = series.rows[0]
 			await vm.approve(group, series, row)
-			await fixture.tasksSettled
+			await tasksSettled()
 
 			expect(row.actionError).toBe('Approval failed. Try again.')
 			expect(fixture.appHost.textContent).toContain(
@@ -630,7 +631,7 @@ describe('ApprovalQueueRoute', () => {
 			const group = vm.groups[0]
 			const series = group.series[0]
 			await vm.approve(group, series, series.rows[0])
-			await fixture.tasksSettled
+			await tasksSettled()
 
 			const lede = fixture.appHost
 				.querySelector('.approval-queue-conflict-lede')

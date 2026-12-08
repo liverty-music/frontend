@@ -1,3 +1,4 @@
+import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import { ArtistSchema } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/artist_pb.js'
 import { EventSchema } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/event_pb.js'
@@ -276,7 +277,7 @@ describe('ApprovedConcertsRoute', () => {
 
 		vm.requestDelete(group, series, row)
 		await vm.confirmDelete()
-		await fixture.tasksSettled
+		await tasksSettled()
 
 		expect(row.actionError).toBe('Delete failed. Try again.')
 		expect(fixture.appHost.textContent).toContain('Delete failed. Try again.')

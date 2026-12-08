@@ -1,4 +1,5 @@
 import { I18nConfiguration } from '@aurelia/i18n'
+import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import ja from '../../src/locales/ja/translation.json'
@@ -178,7 +179,7 @@ describe('virtual-ticket', () => {
 
 		// A tap on the ticket turns it over.
 		face.click()
-		await fixture.tasksSettled
+		await tasksSettled()
 		expect(card?.getAttribute('data-side')).toBe('back')
 		expect(back.inert).toBe(false)
 		expect(face.inert).toBe(true)
@@ -205,7 +206,7 @@ describe('virtual-ticket', () => {
 		fixture.appHost
 			.querySelector<HTMLElement>('[data-testid="virtual-ticket-flip"]')
 			?.click()
-		await fixture.tasksSettled
+		await tasksSettled()
 		expect(card?.getAttribute('data-side')).toBe('front')
 	})
 
@@ -233,7 +234,7 @@ describe('virtual-ticket', () => {
 			'electronic',
 		])
 		options[3].click()
-		await fixture.tasksSettled
+		await tasksSettled()
 
 		expect(card?.getAttribute('data-preset')).toBe('jazz')
 		expect(options[3].getAttribute('aria-pressed')).toBe('true')
@@ -258,11 +259,11 @@ describe('virtual-ticket', () => {
 
 	it('opens with every item and without the cover when the cover cannot load', async () => {
 		// @spec components/infrastructure/fan/web/route/tickets "Opened in the venue without a connection"
-		const { fixture, face } = await mount()
+		const { face } = await mount()
 		face
 			.querySelector('.ticket-front-cover img')
 			?.dispatchEvent(new Event('error'))
-		await fixture.tasksSettled
+		await tasksSettled()
 
 		expect(face.querySelector('.ticket-front-cover')).toBeNull()
 		const all = text(face)
@@ -314,7 +315,7 @@ describe('virtual-ticket', () => {
 		const back = fixture.appHost.querySelector<HTMLElement>('.ticket-back')
 		expect(back?.inert).toBe(true)
 		face.click()
-		await fixture.tasksSettled
+		await tasksSettled()
 		expect(back?.inert).toBe(false)
 		expect(face.inert).toBe(true)
 		expect(back?.getAttribute('aria-label')).toBe(ja.tickets.virtual.back)
