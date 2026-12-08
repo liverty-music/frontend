@@ -410,7 +410,7 @@ describe('ArtistBubbleStore', () => {
 		})
 	})
 
-	describe('loadSimilar during the initial load', () => {
+	describe('loadSimilar during a field load', () => {
 		it('waits for the initial load, then adds similar artists instead of reporting none', async () => {
 			followedArtists = [artist('f1')]
 			const s1 = deferred<Artist[]>()
@@ -428,6 +428,31 @@ describe('ArtistBubbleStore', () => {
 			await load
 			expect(await tap).toBe(true)
 			expect(sut.field.some((a) => a.id === 'tapSim')).toBe(true)
+		})
+
+		it('waits for the re-entry top-up, so the refresh does not overwrite the tap', async () => {
+			await seed(sut, [artist('a'), artist('b'), artist('c')])
+			const top = deferred<Artist[]>()
+			mockArtistStore.listTop.mockReturnValue(top.promise)
+			mockArtistStore.listSimilar.mockResolvedValue([artist('tapSim')])
+
+			// The field is fresh but below the floor, so re-entry tops it up.
+			const refresh = sut.reenter()
+			const tap = sut.loadSimilar('a', { x: 1, y: 2 })
+			await flush()
+			expect(mockArtistStore.listSimilar).not.toHaveBeenCalled()
+
+			top.resolve([artist('t1'), artist('t2')])
+			await refresh
+			expect(await tap).toBe(true)
+			expect(sut.field.map((x) => x.id)).toEqual([
+				'tapSim',
+				'a',
+				'b',
+				'c',
+				't1',
+				't2',
+			])
 		})
 	})
 
