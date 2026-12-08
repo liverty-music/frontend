@@ -7,27 +7,33 @@
 
 @layer block {
 	@scope (onboarding-ready-link) {
-		/* The link is the progress row's own child box. */
+		/* The link is the progress's own child box. */
 		:scope {
 			display: contents;
 		}
 
-		/* Ready: the row becomes the way to the timetable, ringed by a turning
-		   band of the same light. */
+		/* Ready: the progress becomes the way to the timetable, ringed by a
+		   turning band of the same light. Its box is the header's 32 px title
+		   line, so the header keeps its height; the 48 px target (Material 3
+		   "Target areas", --md-sys-target-size) reaches into the header's
+		   padding through ::after. */
 		.onboarding-progress-ready {
+			position: relative;
+
 			display: flex;
-			gap: var(--space-xs);
+			gap: var(--space-2xs);
 			align-items: center;
 			justify-content: center;
 
-			min-block-size: var(--md-sys-target-size);
-			padding-inline: var(--space-s);
+			block-size: 2rem;
+			padding-inline: var(--space-3xs) var(--space-xs);
 			border: 2px solid transparent;
 			border-radius: var(--md-sys-shape-corner-full);
 
 			color: var(--color-white);
 			text-align: center;
 			text-decoration: none;
+			white-space: nowrap;
 
 			background:
 				linear-gradient(
@@ -55,6 +61,15 @@
 			@starting-style {
 				scale: 0.92;
 				opacity: 0;
+			}
+
+			/* The target: the full 48 px tall, centred on the box. An absolute
+			   box starts inside the 2 px border, so the inset reaches past it. */
+			&::after {
+				content: "";
+				position: absolute;
+				inset-block: calc((2rem - var(--md-sys-target-size)) / 2 - 2px);
+				inset-inline: -2px;
 			}
 		}
 

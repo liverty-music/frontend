@@ -39,10 +39,12 @@ describe('onboarding-progress', () => {
 		expect(bar.getAttribute('aria-valuemin')).toBe('0')
 		expect(bar.getAttribute('aria-valuemax')).toBe('100')
 		expect(bar.getAttribute('aria-valuenow')).toBe('40')
-		const label = fixture.appHost.querySelector(
-			`#${bar.getAttribute('aria-labelledby')}`,
-		)
-		expect(label?.textContent).toBe('タイムテーブル完成まで')
+		expect(bar.getAttribute('aria-label')).toBe('タイムテーブル完成まで')
+		// Seen beside the ring, but not read twice: the ring names itself.
+		const shown = [...fixture.appHost.querySelectorAll('[aria-hidden="true"]')]
+			.map((el) => el.textContent)
+			.join(' ')
+		expect(shown).toBe('完成まで 40%')
 		expect(fixture.appHost.querySelector('a')).toBeNull()
 	})
 
@@ -68,7 +70,7 @@ describe('onboarding-progress', () => {
 		expect(fixture.appHost.querySelector('[role="progressbar"]')).toBeNull()
 	})
 
-	it('moves the band and flares the spark when the value rises', async () => {
+	it('moves the ring and flares the spark when the value rises', async () => {
 		const fixture = await render(0.2)
 		const bar = () =>
 			fixture.appHost.querySelector<HTMLElement>('[role="progressbar"]')

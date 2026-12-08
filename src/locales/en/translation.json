@@ -266,7 +266,8 @@
 		"progress": {
 			"label": "Until your timetable is ready",
 			"ready": "Complete!",
-			"readyAction": "Open my timetable"
+			"readyAction": "Open my timetable",
+			"short": "Timetable"
 		},
 		"popoverGuide": "Tap the artists you care about — your picks become a timetable in the next step",
 		"generateTimetable": "👉 Generate Timetable",

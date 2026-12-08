@@ -21,6 +21,15 @@
        result. Outside the layout, as the help sheet: it lays out no row. -->
   <namesake-sheet component.ref="namesakeSheet"></namesake-sheet>
 
+  <!-- Onboarding progress, in the page header before the bell, so it takes
+       no height from the bubble field (hidden during search, on the Concerts
+       view and after onboarding). -->
+  <onboarding-progress
+    if.bind="showProgress && headerSlot.element"
+    portal="target.bind: headerSlot.element"
+    value.bind="readiness"
+  ></onboarding-progress>
+
   <main class="[ discovery-layout ]" data-search-mode.bind="search.isSearchMode" data-view.bind="view" data-revealing.bind="revealing" style="${orbMaxStyle}">
 
     <!-- Decorative stars behind the rows -->
@@ -33,14 +42,6 @@
       search-clear.trigger="clearSearch()"
       bubbles-reset.trigger="onReset()"
     ></discovery-search-bar>
-
-    <!-- Onboarding progress row: outside the bubble field so it never covers a
-         bubble or the orb (hidden during search and after onboarding) -->
-    <onboarding-progress
-      if.bind="showProgressRow"
-      class="progress-row"
-      value.bind="readiness"
-    ></onboarding-progress>
 
     <!-- Bubble UI (hidden during search) -->
     <!-- The bubble field's guide moment glows along its inner edge. -->

@@ -413,22 +413,22 @@ describe('DiscoveryRoute', () => {
 		// @spec components/infrastructure/fan/web/route/discovery "Entering search mode"
 		// @spec components/infrastructure/fan/web/route/discovery "Search mode pauses the simulation"
 		// @spec components/infrastructure/fan/web/route/discovery "Exiting search mode"
-		// @spec components/infrastructure/fan/web/route/discovery "Search mode hides the row"
-		it('hides the bubbles and the progress row while searching, and restores them when the query is cleared', () => {
+		// @spec components/infrastructure/fan/web/route/discovery "Search mode hides the progress"
+		it('hides the bubbles and the header progress while searching, and restores them when the query is cleared', () => {
 			mockOnboarding.isOnboarding = true
-			expect(sut.showProgressRow).toBe(true)
+			expect(sut.showProgress).toBe(true)
 
 			sut.search.searchQuery = 'vau'
 
 			expect(sut.search.isSearchMode).toBe(true)
 			expect(sut.artistBubbles.pause).toHaveBeenCalled()
-			expect(sut.showProgressRow).toBe(false)
+			expect(sut.showProgress).toBe(false)
 
 			sut.search.searchQuery = ''
 
 			expect(sut.search.isSearchMode).toBe(false)
 			expect(sut.artistBubbles.resume).toHaveBeenCalled()
-			expect(sut.showProgressRow).toBe(true)
+			expect(sut.showProgress).toBe(true)
 		})
 	})
 
@@ -1205,7 +1205,7 @@ describe('DiscoveryRoute', () => {
 		})
 	})
 
-	describe('onboarding progress row', () => {
+	describe('onboarding progress', () => {
 		beforeEach(() => {
 			mockOnboarding.isOnboarding = true
 			// The store counts each artist whose lookup found a concert.
@@ -1263,7 +1263,7 @@ describe('DiscoveryRoute', () => {
 			expect(percent()).toBe(33)
 		})
 
-		// @spec components/infrastructure/fan/web/route/discovery "Every follow advances the row"
+		// @spec components/infrastructure/fan/web/route/discovery "Every follow advances the progress"
 		it('moves from 67 to 87 percent when a follow without a concert follows two with', async () => {
 			await follow('a1', 1)
 			await follow('a2', 3)
@@ -1290,7 +1290,7 @@ describe('DiscoveryRoute', () => {
 			for (const id of ['a1', 'a2', 'a3']) await follow(id, 2)
 
 			expect(sut.readiness).toBe(1)
-			expect(sut.showProgressRow).toBe(true)
+			expect(sut.showProgress).toBe(true)
 			// No coach mark is published or driven from Discovery.
 			expect(
 				(sut as unknown as Record<string, unknown>).coachMark,
@@ -1465,12 +1465,12 @@ describe('DiscoveryRoute', () => {
 		// @spec components/infrastructure/fan/web/route/discovery "Onboarding complete"
 		it('is not shown once onboarding is complete', () => {
 			mockOnboarding.isOnboarding = false
-			expect(sut.showProgressRow).toBe(false)
+			expect(sut.showProgress).toBe(false)
 		})
 
 		// @spec components/infrastructure/fan/web/route/discovery "Onboarding guidance overlay"
 		it('is shown directly under the search bar while onboarding', () => {
-			expect(sut.showProgressRow).toBe(true)
+			expect(sut.showProgress).toBe(true)
 		})
 	})
 
@@ -2119,13 +2119,13 @@ describe('DiscoveryRoute', () => {
 			expect(guest.view).toBe('artists')
 		})
 
-		it('hides the onboarding progress row on the Concerts view', () => {
+		it('hides the onboarding progress on the Concerts view', () => {
 			mockOnboarding.isOnboarding = true
 			const onboarding = buildSut()
 			onboarding.loading(undefined, routeTo())
-			expect(onboarding.showProgressRow).toBe(true)
+			expect(onboarding.showProgress).toBe(true)
 			onboarding.switchView()
-			expect(onboarding.showProgressRow).toBe(false)
+			expect(onboarding.showProgress).toBe(false)
 		})
 	})
 
@@ -2158,13 +2158,13 @@ describe('DiscoveryRoute', () => {
 
 		it(`@spec ${SPEC} "Onboarding guidance overlay"`, () => {
 			// The bubble field's moment guides a fan in onboarding; help stays
-			// closed (page-help has no auto-open) and the progress row shows.
+			// closed (page-help has no auto-open) and the header progress shows.
 			mockAuth.isAuthenticated = false
 			mockOnboarding.isOnboarding = true
 			const route = open()
 			route.onRevealMark(firstName)
 			expect(requested()).toEqual(['discovery.follow'])
-			expect(route.showProgressRow).toBe(true)
+			expect(route.showProgress).toBe(true)
 			route.detaching()
 		})
 

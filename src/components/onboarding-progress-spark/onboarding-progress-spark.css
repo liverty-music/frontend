@@ -1,7 +1,7 @@
-/* stylelint-disable no-unknown-custom-properties -- --progress is registered in onboarding-progress-meter.css and set on the band this spark sits in */
+/* stylelint-disable no-unknown-custom-properties -- --progress (registered), --ring-thickness and --ring-size are set by onboarding-progress-meter, the ring this spark sits in */
 @layer block {
 	@scope (onboarding-progress-spark) {
-		/* The spark sits on the band (onboarding-progress-meter), which sets
+		/* The spark sits on the ring (onboarding-progress-meter), which sets
 		   --progress. */
 		:scope {
 			--_spark: oklch(97% 0.05 140deg);
@@ -10,29 +10,42 @@
 			display: contents;
 		}
 
-		/* The leading spark rides the edge of the light. */
+		/* A point at the ring's centre, turned with the light, so the spark
+		   drawn one radius above it rides the leading end of the arc. A point
+		   and not a box, so turning it never widens what it covers. */
 		.onboarding-progress-spark {
+			pointer-events: none;
+
 			position: absolute;
 			inset-block-start: 50%;
-			inset-inline-start: calc(var(--progress) * 1%);
-			translate: -50% -50%;
-
-			inline-size: var(--_spark-size);
-			block-size: var(--_spark-size);
-			border-radius: var(--md-sys-shape-corner-full);
+			inset-inline-start: 50%;
+			rotate: calc(var(--progress) * 3.6deg);
 
 			opacity: calc(min(var(--progress), 1));
-			background: radial-gradient(circle, var(--_spark), transparent 70%);
+
+			&::before {
+				content: "";
+
+				position: absolute;
+				translate: -50%
+					calc(-50% - var(--ring-size) / 2 + var(--ring-thickness) / 2);
+
+				inline-size: var(--_spark-size);
+				block-size: var(--_spark-size);
+				border-radius: var(--md-sys-shape-corner-full);
+
+				background: radial-gradient(circle, var(--_spark), transparent 70%);
+			}
 		}
 
 		/* Two identical keyframes: switching between them restarts the flare.
 		   Decorative, so not under reduced motion. */
 		@media (prefers-reduced-motion: no-preference) {
-			.onboarding-progress-spark[data-rise="0"] {
+			.onboarding-progress-spark[data-rise="0"]::before {
 				animation: spark-flare-a 700ms var(--md-sys-motion-spring-effects);
 			}
 
-			.onboarding-progress-spark[data-rise="1"] {
+			.onboarding-progress-spark[data-rise="1"]::before {
 				animation: spark-flare-b 700ms var(--md-sys-motion-spring-effects);
 			}
 		}

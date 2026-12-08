@@ -24,10 +24,11 @@
  *   --label <text>     name printed with the results (default: the dist dir)
  *   --json <file>      append one JSON line per round to <file>
  *
- * Setup (the frame reference setup of the discovery spec): a 412 px wide
- * viewport, CPU throttled 4x, the network mocked (50 top artists, 30 similar
- * artists per tap, analytics and sign-in answered locally), `config.json`
- * served with `logLevel: info` as in production, and no service worker.
+ * Setup (the frame reference setup of the discovery spec): a 412 x 1,200 px
+ * viewport, where the bubble field is tall enough to show 50 bubbles, CPU
+ * throttled 4x, the network mocked (50 top artists, 30 similar artists per
+ * tap, analytics and sign-in answered locally), `config.json` served with
+ * `logLevel: info` as in production, and no service worker.
  */
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
@@ -63,7 +64,8 @@ const RUNS = Number(args.runs)
 const THROTTLE = Number(args.throttle)
 const DPR = Number(args.dpr)
 const LABEL = args.label ?? args.dist ?? 'dist'
-const VIEWPORT = { width: 412, height: 915 }
+// Tall enough that the field shows 50 bubbles (the count follows its area).
+const VIEWPORT = { width: 412, height: 1200 }
 const IDLE_MS = 6000
 const TAP_WINDOW_MS = 2500
 

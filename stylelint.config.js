@@ -168,8 +168,10 @@ export default {
 					'list-style': ['none'],
 				},
 				'declaration-property-custom-property-allowed-list': {
-					'/^(color|background(-color)?|border(-[a-z]+)*-color|fill|stroke|caret-color|accent-color)$/':
+					'/^(color|background-color|border(-[a-z]+)*-color|fill|stroke|caret-color|accent-color)$/':
 						COLOUR_TOKENS,
+					// A background may also paint a shared gradient of colour tokens.
+					'/^background(-image)?$/': [...COLOUR_TOKENS, '/^--gradient-/'],
 					'/^border(-[a-z]+)*-radius$/': ['/^--md-sys-shape-/', LOCAL_TOKEN],
 					'box-shadow': ['/^--md-sys-elevation-/', '/^--glow-/', LOCAL_TOKEN],
 					'/^(padding|gap|row-gap|column-gap)/': ['/^--space-/', LOCAL_TOKEN],

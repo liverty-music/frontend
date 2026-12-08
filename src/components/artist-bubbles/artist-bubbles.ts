@@ -322,8 +322,8 @@ export class ArtistBubbles {
 		await this.initPhysics(width, height)
 		if (this.detached) return
 		// Follow the element's own size from now on, not the window's: the field
-		// changes height when a row above it appears or changes (the onboarding
-		// progress row, search mode), and the orb at its bottom must stay in view.
+		// changes height when something above it changes (the page header
+		// appearing, search mode), and the orb at its bottom must stay in view.
 		this.layoutObserver = new ResizeObserver(this.onResize)
 		this.layoutObserver.observe(this.element)
 		// Seed the orb DORMANT on entry (stage 0) regardless of the user's total

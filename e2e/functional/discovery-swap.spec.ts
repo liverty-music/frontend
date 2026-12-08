@@ -149,6 +149,58 @@ function spacePx(page: Page, token: string): Promise<number> {
 	}, token)
 }
 
+/**
+ * The orb's largest radius, once the canvas has measured the field at its
+ * final size and the route has set it on the layout: 11 % of the field's
+ * height, at least 24 px. The field is measured again when it changes size,
+ * as it does once when the page header renders after the route on a cold
+ * load, so wait for the value of the field as it now is.
+ */
+async function measuredOrbMax(page: Page): Promise<number> {
+	const read = () =>
+		page.evaluate(() => {
+			const layout = document.querySelector<HTMLElement>('.discovery-layout')
+			const area = document.querySelector('.bubble-area')
+			const set = /--orb-max-r: ([\d.]+)px/.exec(
+				layout?.getAttribute('style') ?? '',
+			)
+			return {
+				set: set ? Number(set[1]) : null,
+				expected: Math.max(
+					24,
+					0.11 * (area?.getBoundingClientRect().height ?? 0),
+				),
+			}
+		})
+	await expect
+		.poll(
+			async () => {
+				const { set, expected } = await read()
+				return set !== null && Math.abs(set - expected) < 0.5
+			},
+			{ timeout: 20_000, message: 'the field measured at its final size' },
+		)
+		.toBe(true)
+	return (await read()).set ?? 0
+}
+
+/**
+ * The swap tile stands one space-s step beside the largest orb, on the side
+ * of the fan's hand.
+ */
+async function expectBesideOrb(page: Page, handed: 'right' | 'left') {
+	const r = await measuredOrbMax(page)
+	const gap = await spacePx(page, '--space-s')
+	const area = await box(page.locator('.bubble-area'))
+	const centre = area.x + area.width / 2
+	const t = await tileBox(page)
+	if (handed === 'right') expect(t.x).toBeCloseTo(centre + r + gap, 0)
+	else expect(t.x + t.width).toBeCloseTo(centre - r - gap, 0)
+	// Within the screen.
+	expect(t.x).toBeGreaterThanOrEqual(0)
+	expect(t.x + t.width).toBeLessThanOrEqual(area.x + area.width)
+}
+
 const tile = (page: Page) => page.getByTestId('discovery-swap')
 const tileBox = (page: Page) => box(tile(page))
 
@@ -205,11 +257,10 @@ test.describe('Discovery swap tile', () => {
 			.poll(async () => (await drawn(page)).bubbles.length, { timeout: 20_000 })
 			.toBeGreaterThan(20)
 		// The orb grows one stage per follow made in this visit; grow it to its
-		// largest (the narrow-screen ceiling, 56px) as ten follows would, one
-		// stage at a time. Each stage lifts the floor a few px and the engine
-		// pushes the resting bubbles up with it; lifting it by all ten at once
-		// leaves small bubbles under it, which no follow can do.
-		for (let level = 1; level <= 10; level++) {
+		// largest (follow 5, 11 % of the field's height) one stage at a time,
+		// as follows would. The floor stays where it is.
+		const maxR = await measuredOrbMax(page)
+		for (let level = 1; level <= 5; level++) {
 			await page.evaluate((level) => {
 				const el = document.querySelector('artist-bubbles') as HTMLElement & {
 					$au: Record<string, { viewModel: unknown }>
@@ -224,10 +275,8 @@ test.describe('Discovery swap tile', () => {
 			await page.clock.runFor(200)
 		}
 		await expect
-			.poll(async () => Math.round((await drawn(page)).orb.r), {
-				timeout: 10_000,
-			})
-			.toBe(56)
+			.poll(async () => (await drawn(page)).orb.r, { timeout: 10_000 })
+			.toBeCloseTo(maxR, 0)
 		const under = () =>
 			page.evaluate(() => {
 				const el = document.querySelector('artist-bubbles') as HTMLElement & {
@@ -247,10 +296,8 @@ test.describe('Discovery swap tile', () => {
 		await page.clock.runFor(2500)
 		expect(await under()).toBe(0)
 
+		await expectBesideOrb(page, 'right')
 		const t = await tileBox(page)
-		const c = centre(t)
-		expect(c.x).toBeGreaterThanOrEqual(260)
-		expect(c.x).toBeLessThanOrEqual(300)
 
 		// Sample the moving field for a while: nothing is ever drawn under it.
 		for (let i = 0; i < 10; i++) {
@@ -345,16 +392,16 @@ test.describe('Discovery swap tile', () => {
 
 	test(`@spec ${CAPABILITY} "Left-handed mode"`, async ({ page }) => {
 		await openDiscovery(page, '/discovery', { handed: 'left' })
-		const c = centre(await tileBox(page))
-		// Mirrored about the orb's centre line: 375 - (260..300).
-		expect(c.x).toBeGreaterThanOrEqual(75)
-		expect(c.x).toBeLessThanOrEqual(115)
+		// Mirrored about the orb's centre line.
+		await expectBesideOrb(page, 'left')
 	})
 
 	// @spec components/infrastructure/fan/web/global/snack-bar "A floating control stays in place"
 	test(`@spec ${CAPABILITY} "A snack bar is open"`, async ({ page }) => {
 		await openDiscovery(page)
 		await expect(tile(page)).toBeVisible()
+		// Once the field is measured, the tile keeps its place.
+		await measuredOrbMax(page)
 		await settle(page, 'discovery-route')
 		const before = await tileBox(page)
 

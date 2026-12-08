@@ -1,10 +1,11 @@
 import { bindable } from 'aurelia'
 
 /**
- * How close the fan's onboarding timetable is to ready, shown on Discovery
- * under the search bar: a band of light that fills with every follow. At
- * ready it becomes the link that opens the Timetable. The caller decides when
- * the row exists (onboarding only, not in search mode) and computes `value`.
+ * How close the fan's onboarding timetable is to ready, shown by Discovery at
+ * the trailing end of the page header: a ring of light that fills with every
+ * follow, 「完成まで」 and the percent. At ready it becomes the link that
+ * opens the Timetable. The caller decides when it is shown (onboarding only,
+ * not in search mode) and computes `value`.
  */
 export class OnboardingProgress {
 	/** Readiness from 0 to 1 (see `timetableReadiness`). */

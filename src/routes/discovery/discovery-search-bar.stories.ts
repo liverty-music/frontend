@@ -39,21 +39,19 @@ const searchNow = fn()
 const onReset = fn()
 
 /**
- * On Discovery's night sky, as the route lays it out: the bar, a stand-in for
- * the onboarding progress row and one for the bubble field, both positioned
- * and the field masked, as the route draws them. The host plays the route:
- * Clear empties the query.
+ * On Discovery's night sky, as the route lays it out: the bar and a stand-in
+ * for the bubble field directly under it, positioned and masked as the route
+ * draws it. The host plays the route: Clear empties the query.
  */
 const render: Story['render'] = (args) =>
 	defineAureliaStory({
-		template: `<div style="display:grid; grid-template:'.' 8px 'search' auto 'progress' 56px 'bubbles' 320px / minmax(0,1fr); background:oklch(13% 0.027 262deg)">
+		template: `<div style="display:grid; grid-template:'.' 8px 'search' auto 'bubbles' 320px / minmax(0,1fr); background:oklch(13% 0.027 262deg)">
 			<discovery-search-bar
 				search.bind="search"
 				resetting.bind="resetting"
 				search-clear.trigger="search.searchQuery = ''"
 				bubbles-reset.trigger="reset()"
 			></discovery-search-bar>
-			<div data-testid="progress" style="grid-area:progress; position:relative; display:grid; place-items:center; color:white">タイムテーブル完成まで</div>
 			<div data-testid="bubbles" style="grid-area:bubbles; position:relative; mask-image:linear-gradient(to bottom, transparent, black 24px); background:oklch(35.9% 0.135 279deg)"></div>
 		</div>`,
 		props: {
@@ -73,7 +71,6 @@ const parts = (canvasElement: HTMLElement) => {
 		input: () => canvas.getByRole('textbox'),
 		bar: () => canvasElement.querySelector('.search-bar') as HTMLElement,
 		bubbles: () => canvas.getByTestId('bubbles'),
-		progress: () => canvas.getByTestId('progress'),
 		reset: () =>
 			canvas.getByRole('button', { name: 'トップアーティストにリセット' }),
 		clear: () => canvas.queryByRole('button', { name: '検索をクリア' }),
@@ -96,10 +93,10 @@ export const AtRest = {
 		// Reset carries only its icon: no badge.
 		await expect(p.reset().children).toHaveLength(1)
 		await expect(p.reset().firstElementChild?.tagName).toBe('SVG-ICON')
-		// The field starts directly under the rows above it, as in the route.
-		const progress = p.progress().getBoundingClientRect()
-		await expect(p.bubbles().getBoundingClientRect().top).toBe(progress.bottom)
-		await expect(progress.top).toBe(p.bar().getBoundingClientRect().bottom)
+		// The field starts directly under the bar, as in the route.
+		await expect(p.bubbles().getBoundingClientRect().top).toBe(
+			p.bar().getBoundingClientRect().bottom,
+		)
 		// @spec components/infrastructure/fan/web/route/discovery "The search bar is 56 px tall"
 		// The M3 search bar's height on a 320 px phone too.
 		await expect(p.bar().getBoundingClientRect().height).toBe(56)
@@ -114,25 +111,23 @@ export const FocusOpensNothing = {
 		const p = parts(canvasElement)
 		const field = p.bubbles()
 		const before = field.getBoundingClientRect()
-		const progressBefore = p.progress().getBoundingClientRect()
 
 		await userEvent.click(p.input())
 
 		// @spec components/infrastructure/fan/web/route/discovery "Focus opens nothing"
 		await expect(p.input()).toHaveFocus()
 		// Nothing opens: no popover is shown, and what is drawn under the bar
-		// is still the progress row.
+		// is still the bubble field.
 		await expect(canvasElement.querySelector(':popover-open')).toBeNull()
-		const atProgress = document.elementFromPoint(
-			progressBefore.left + progressBefore.width / 2,
-			progressBefore.top + progressBefore.height / 2,
+		const under = document.elementFromPoint(
+			before.left + before.width / 2,
+			before.top + 8,
 		)
-		await expect(p.progress().contains(atProgress)).toBe(true)
+		await expect(field.contains(under)).toBe(true)
 		// The bubble field is the same element, at the same place and size: it
 		// is neither rebuilt nor resized.
 		await expect(p.bubbles()).toBe(field)
 		await expect(field.getBoundingClientRect()).toEqual(before)
-		await expect(p.progress().getBoundingClientRect()).toEqual(progressBefore)
 	},
 } satisfies Story
 

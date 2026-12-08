@@ -1,22 +1,24 @@
 @layer block {
 	@scope (onboarding-progress) {
+		/* A trailing item of the page header (Discovery renders it there):
+		   no taller than the header's title line, so the header keeps its
+		   height. */
 		:scope {
 			--_label: oklch(100% 0 0deg / 72%);
 
-			container: onboarding-progress / inline-size;
-			display: block;
-			padding-block: var(--space-3xs);
-			padding-inline: var(--space-s);
+			display: flex;
+			flex-shrink: 0;
+			align-items: center;
 		}
 
-		/* Label, band and number on one line; the band takes what is left. */
+		/* Ring, words and number on one line. The ring names itself for
+		   assistive technology, so the words and the number are hidden from
+		   it. */
 		.onboarding-progress-track {
-			display: grid;
-			grid-template-columns: auto minmax(0, 1fr) auto;
-			gap: var(--space-2xs) var(--space-xs);
+			display: flex;
+			gap: var(--space-3xs);
 			align-items: center;
-
-			min-block-size: var(--md-sys-target-size);
+			white-space: nowrap;
 		}
 
 		.onboarding-progress-label {
@@ -24,30 +26,9 @@
 		}
 
 		.onboarding-progress-value {
+			min-inline-size: 4ch;
 			font-variant-numeric: tabular-nums;
 			color: var(--color-white);
-		}
-
-		/* A narrow column: the label and the number above the band. */
-		@container onboarding-progress (inline-size < 18rem) {
-			.onboarding-progress-track {
-				grid-template-areas:
-					"label value"
-					"meter meter";
-				grid-template-columns: minmax(0, 1fr) auto;
-			}
-
-			.onboarding-progress-label {
-				grid-area: label;
-			}
-
-			.onboarding-progress-value {
-				grid-area: value;
-			}
-
-			onboarding-progress-meter {
-				grid-area: meter;
-			}
 		}
 	}
 }

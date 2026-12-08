@@ -54,6 +54,7 @@ import {
 import { IFollowStore } from '../../services/follow-store'
 import { IGuideService } from '../../services/guide-service'
 import { IOnboardingService } from '../../services/onboarding-service'
+import { IPageHeaderSlot } from '../../services/page-header-slot'
 import { IResumeRevalidator } from '../../services/resume-revalidator'
 import { IUserStore } from '../../services/user-store'
 import type { NamesakeSheet } from './namesake-sheet'
@@ -74,6 +75,8 @@ export class DiscoveryRoute {
 	private readonly authService = resolve(IAuthService)
 	private readonly userStore = resolve(IUserStore)
 	private readonly guide = resolve(IGuideService)
+	/** Where the onboarding progress goes: the page header, before the bell. */
+	public readonly headerSlot = resolve(IPageHeaderSlot)
 	private readonly logger = resolve(ILogger).scopeTo('DiscoveryRoute')
 	public readonly i18n = resolve(I18N)
 
@@ -182,12 +185,12 @@ export class DiscoveryRoute {
 	}
 
 	/**
-	 * Report once per visit the moment the onboarding progress row is shown
-	 * as the link to the Timetable, with the counts that made it ready. The
-	 * row is hidden in search mode, so a follow from search results reports
-	 * when the search closes.
+	 * Report once per visit the moment the onboarding progress is shown as
+	 * the link to the Timetable, with the counts that made it ready. The
+	 * progress is hidden in search mode, so a follow from search results
+	 * reports when the search closes.
 	 */
-	@watch((vm: DiscoveryRoute) => vm.showProgressRow && vm.readiness >= 1)
+	@watch((vm: DiscoveryRoute) => vm.showProgress && vm.readiness >= 1)
 	protected onTimetableReadyChanged(ready: boolean): void {
 		if (!ready || this.readyReported) return
 		this.readyReported = true
@@ -198,10 +201,10 @@ export class DiscoveryRoute {
 	}
 
 	/**
-	 * The onboarding progress row shows while onboarding, on the artist bubbles
-	 * outside search mode.
+	 * The onboarding progress shows in the page header while onboarding, on
+	 * the artist bubbles outside search mode.
 	 */
-	public get showProgressRow(): boolean {
+	public get showProgress(): boolean {
 		return (
 			this.isOnboarding && !this.search.isSearchMode && this.view === 'artists'
 		)
@@ -745,7 +748,7 @@ export class DiscoveryRoute {
 
 	/**
 	 * Look up the catalog's concerts for an artist. Updates artistsWithConcerts
-	 * (which moves the onboarding progress row) and shows a snack notification
+	 * (which moves the onboarding progress) and shows a snack notification
 	 * if concerts are found. Errors are logged but do not propagate — the
 	 * follow operation remains successful regardless.
 	 */

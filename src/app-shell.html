@@ -12,6 +12,9 @@
      AND a non-empty title, so header-less routes (legal, about, not-found)
      render no header row. -->
 <page-header if.bind="showNav && titleKey" title-key.bind="titleKey">
+  <!-- Where a route puts something of its own, before the bell
+       (IPageHeaderSlot; Discovery's onboarding progress). -->
+  <span class="page-header-trailing" ref="headerSlot.element"></span>
   <notification-bell
     if.bind="auth.isAuthenticated"
     unread-count.bind="notifications.unreadCount"
