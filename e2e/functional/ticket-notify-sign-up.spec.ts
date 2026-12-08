@@ -9,7 +9,6 @@ import {
 	mockFanRpc,
 	mockIdentityProvider,
 	type RpcCall,
-	seedSignedIn,
 } from '../support/fan-auth'
 import { flowShot } from '../support/flow-shot'
 import { expect, type Page, test } from '../support/test'
@@ -25,6 +24,11 @@ test.use({ locale: 'ja-JP' })
  * identity provider are mocked; journeys are kept by a stateful mock of
  * TicketJourneyService.
  */
+
+// "Sign-up abandoned" once failed with the sheet never rendered and passed on
+// its retry, so keep the trace of a failed first run. Only here: recording every
+// first run slows a spec with a large DOM past its timeout.
+test.use({ trace: 'retain-on-first-failure' })
 
 const TRACK = 'stories/track-ticket-journey'
 const USER_ID = '00000000-0000-4000-8000-c00000000003'
