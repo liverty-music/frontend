@@ -3,13 +3,11 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { readPolicy } from './vite-plugin-csp'
 
-const SPEC = 'components/infrastructure/fan/web/global/page-delivery'
-
 const read = (file: string) =>
 	readFileSync(fileURLToPath(new URL(`../${file}`, import.meta.url)), 'utf8')
 
 describe('Content-Security-Policy', () => {
-	it(`@spec ${SPEC} "A page is opened"`, () => {
+	it('sets the fan policy on HTML responses in the Caddyfile', () => {
 		const caddyfile = read('Caddyfile')
 
 		expect(caddyfile).toContain('match header Content-Type text/html*')

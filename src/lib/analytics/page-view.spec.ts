@@ -38,6 +38,11 @@ function publish(message: object): void {
 	if (!handler) throw new Error(`no subscriber for ${message.constructor.name}`)
 	handler(message)
 }
+function publishNavigationEnd(): void {
+	const handler = handlers.get('au:router:navigation-end')
+	if (!handler) throw new Error('no subscriber for navigation-end')
+	handler({})
+}
 // A fresh project key per test gives each SDK instance its own storage.
 let projectKey = ''
 
@@ -77,7 +82,12 @@ vi.mock('aurelia', async (importOriginal) => {
 						},
 					}
 				case 'IRouterEvents':
-					return { subscribe: () => ({ dispose: () => {} }) }
+					return {
+						subscribe: (name: string, handler: (m: unknown) => void) => {
+							handlers.set(name, handler)
+							return { dispose: () => {} }
+						},
+					}
 				default:
 					return {}
 			}
@@ -107,7 +117,8 @@ async function settle(): Promise<void> {
 	await new Promise((r) => setTimeout(r, 0))
 }
 
-async function start(path: string): Promise<AnalyticsService> {
+/** Opens the app on `path`; the SDK has not been asked to load yet. */
+async function open(path: string): Promise<AnalyticsService> {
 	window.history.replaceState(null, '', path)
 	// posthog-js is loaded outside the module registry, so `resetModules`
 	// does not renew its default instance: give each test its own.
@@ -119,6 +130,11 @@ async function start(path: string): Promise<AnalyticsService> {
 	const { AnalyticsService } = await import('./analytics-service')
 	const sut = new AnalyticsService()
 	current = sut
+	return sut
+}
+
+async function start(path: string): Promise<AnalyticsService> {
+	const sut = await open(path)
 	await sut._waitForInitForTests()
 	await settle()
 	return sut
@@ -163,6 +179,31 @@ describe('page views and campaign values (real SDK)', () => {
 		await settle()
 
 		expect(pageviews()).toEqual(['/welcome', '/discovery', '/timetable'])
+	})
+
+	it(`@spec ${SPEC} "A fan stays on Discovery"`, async () => {
+		const sut = await open('/discovery')
+		await settle()
+		expect(pageviews()).toEqual([])
+
+		document.dispatchEvent(
+			new CustomEvent('reveal-mark', { detail: { mark: 'first-name' } }),
+		)
+		await sut._waitForInitForTests()
+		await settle()
+
+		expect(pageviews()).toEqual(['/discovery'])
+	})
+
+	it(`@spec ${SPEC} "A screen left before the SDK is ready"`, async () => {
+		const sut = await open('/discovery')
+
+		window.history.pushState(null, '', '/timetable')
+		publishNavigationEnd()
+		await sut._waitForInitForTests()
+		await settle()
+
+		expect(pageviews()).toEqual(['/timetable'])
 	})
 
 	it(`@spec ${SPEC} "Leaving the app"`, async () => {

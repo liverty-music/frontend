@@ -229,8 +229,10 @@ describe('AnalyticsService', () => {
 			expect(idle()).not.toHaveBeenCalled()
 
 			reveal('first-name')
-			vi.runAllTimers()
+			// Before any timer runs: the name started the load, not the deadline.
+			expect(idle()).toHaveBeenCalledTimes(1)
 
+			vi.runAllTimers()
 			expect(idle()).toHaveBeenCalledTimes(1)
 		})
 
@@ -240,16 +242,20 @@ describe('AnalyticsService', () => {
 			expect(idle()).not.toHaveBeenCalled()
 
 			navigate('/timetable')
-			vi.advanceTimersByTime(10_000)
+			// Before any timer runs: leaving started the load, not the deadline.
+			expect(idle()).toHaveBeenCalledTimes(1)
 
+			vi.advanceTimersByTime(10_000)
 			expect(idle()).toHaveBeenCalledTimes(1)
 		})
 
 		it(`@spec components/infrastructure/fan/web/global/analytics "Discovery draws no artist name"`, () => {
 			new AnalyticsService()
 
-			vi.advanceTimersByTime(10_000)
+			vi.advanceTimersByTime(9_999)
+			expect(idle()).not.toHaveBeenCalled()
 
+			vi.advanceTimersByTime(1)
 			expect(idle()).toHaveBeenCalledTimes(1)
 		})
 	})
