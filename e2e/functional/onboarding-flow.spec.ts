@@ -298,6 +298,53 @@ test.describe('Onboarding flow (single-flag model)', () => {
 		await expect(page).toHaveURL(/discovery/, { timeout: 10_000 })
 	})
 
+	test(`@spec components/infrastructure/fan/web/global/page-header "A screen attaches under the chrome it shows"`, async ({
+		page,
+	}) => {
+		// Every size the bubble field is laid out at. Welcome shows no header
+		// or navigation bar; Discovery must not be laid out before they are
+		// there and then squeezed, which jams the bubbles at the new floor.
+		await page.addInitScript(() => {
+			const heights: number[] = []
+			Object.assign(window, { fieldHeights: heights })
+			document.addEventListener(
+				'field-measured',
+				(e) => {
+					heights.push(
+						Math.round((e.target as Element).getBoundingClientRect().height),
+					)
+				},
+				true,
+			)
+		})
+		await page.goto('/')
+		await page.getByTestId('welcome-see-preview').click()
+		await advanceDemoToTimetable(page)
+		await page
+			.getByTestId('welcome-timetable')
+			.getByTestId('welcome-get-started')
+			.click()
+		await expect(page).toHaveURL(/discovery/, { timeout: 10_000 })
+		await expect(page.locator('bottom-nav-bar')).toBeVisible()
+		await expect(page.locator('page-header')).toBeVisible()
+		await expect
+			.poll(() =>
+				page.evaluate(
+					() =>
+						(window as unknown as { fieldHeights: number[] }).fieldHeights
+							.length,
+				),
+			)
+			.toBeGreaterThan(0)
+		const heights = await page.evaluate(
+			() => (window as unknown as { fieldHeights: number[] }).fieldHeights,
+		)
+		const field = await page
+			.locator('artist-bubbles')
+			.evaluate((el) => Math.round(el.getBoundingClientRect().height))
+		expect(new Set(heights)).toEqual(new Set([field]))
+	})
+
 	test('Completed: welcome still exposes the primary CTA in the guided demo', async ({
 		page,
 	}) => {
