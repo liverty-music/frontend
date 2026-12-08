@@ -30,6 +30,20 @@ const REVEAL_IN_PLACE_SPEED = 1 / 150
 
 /** Tap-origin spawns that leave their tap point per frame. */
 export const SPAWNS_PER_FRAME = 3
+/**
+ * Updates between two looks for sleeping bubbles that overlap (about 0.5 s at
+ * 60 fps). Matter never separates two sleeping bodies, and a body pushed out
+ * of an overlap moves too little to count as moving, so it can fall asleep
+ * before the overlap is gone, most often after a fading bubble that others
+ * moved into comes back.
+ */
+const OVERLAP_CHECK_UPDATES = 30
+/**
+ * Overlap, as a share of the smaller radius, past which two sleeping bubbles
+ * are woken: under the third that counts as one resting on the other. A pair
+ * the engine holds just above it is woken at every look and does not move.
+ */
+const OVERLAP_WAKE_SHARE = 1 / 4
 // Matter's default collision mask: collide with every category.
 const COLLIDE_WITH_ALL = 0xffffffff
 
@@ -91,6 +105,7 @@ export class BubblePhysics {
 	private fadeOutResolve: (() => void) | null = null
 	private fadeOutPendingIds = new Set<string>()
 	private bottomWall: Matter.Body | null = null
+	private updatesSinceOverlapCheck = 0
 
 	/**
 	 * Size the field to `width` × `height` with its floor at `floorY` px from
@@ -195,6 +210,35 @@ export class BubblePhysics {
 		if (!sleeping) return
 		for (const b of this.bubbleMap.values()) {
 			if (b.body.isSleeping) sleeping.set(b.body, false)
+		}
+	}
+
+	/**
+	 * Wake both bubbles of every pair that overlaps by more than
+	 * `OVERLAP_WAKE_SHARE` of the smaller radius while one of them sleeps, so
+	 * the engine separates them.
+	 */
+	private wakeOverlappingSleepers(): void {
+		const sleeping = this.Matter?.Sleeping
+		if (!sleeping) return
+		const bubbles = Array.from(this.bubbleMap.values()).filter(
+			(b) => !b.isFadingOut,
+		)
+		for (let i = 0; i < bubbles.length; i++) {
+			const a = bubbles[i]
+			for (let j = i + 1; j < bubbles.length; j++) {
+				const b = bubbles[j]
+				if (!a.body.isSleeping && !b.body.isSleeping) continue
+				const gap = Math.hypot(
+					a.body.position.x - b.body.position.x,
+					a.body.position.y - b.body.position.y,
+				)
+				const overlap = a.radius + b.radius - gap
+				if (overlap > Math.min(a.radius, b.radius) * OVERLAP_WAKE_SHARE) {
+					sleeping.set(a.body, false)
+					sleeping.set(b.body, false)
+				}
+			}
 		}
 	}
 
@@ -488,6 +532,10 @@ export class BubblePhysics {
 	public update(delta: number, animDelta = delta): void {
 		this.releaseQueuedSpawns()
 		this.Matter?.Engine.update(this.engine, delta)
+		if (++this.updatesSinceOverlapCheck >= OVERLAP_CHECK_UPDATES) {
+			this.updatesSinceOverlapCheck = 0
+			this.wakeOverlappingSleepers()
+		}
 
 		const FADE_OUT_SPEED = 0.0033 // ~300ms to complete
 
