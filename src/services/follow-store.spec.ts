@@ -617,6 +617,16 @@ describe('FollowStore', () => {
 			expect(mockRpcClient.setHype).not.toHaveBeenCalled()
 		})
 
+		// @spec components/infrastructure/fan/web/route/discovery "Guest user follows artist via bubble tap"
+		// @spec components/infrastructure/fan/web/route/discovery "Follow RPC called on bubble tap"
+		it('keeps a guest follow on the device and sends no follow request', async () => {
+			await sut.follow(makeArtist('g1', 'Guest One'))
+
+			expect(sut.followedIds.has('g1')).toBe(true)
+			expect(guestSeed.map((f) => f.artist.id)).toEqual(['g1'])
+			expect(mockRpcClient.follow).not.toHaveBeenCalled()
+		})
+
 		// @spec stories/merge-guest-data-on-signup "Followed artists stored locally with hype"
 		it('stores a new guest follow at the default level, set by default', async () => {
 			await sut.follow(makeArtist('g1', 'Guest One'))
