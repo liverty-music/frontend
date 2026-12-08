@@ -1,17 +1,17 @@
-import { encodeQR } from '@paulmillr/qr'
+import { encodeQR } from 'qr'
 
 /** Light modules around the code, as the QR specification asks (4 modules). */
 const QUIET_ZONE = 4
 
 /**
- * The modules of the QR code for an AdmissionCode text: alphanumeric mode
- * (Base45 is its character set), error correction level M.
+ * The modules of the QR code for an AdmissionCode text, quiet zone included:
+ * alphanumeric mode (Base45 is its character set), error correction level M.
  */
 export function admissionQrModules(text: string): boolean[][] {
 	return encodeQR(text, 'raw', {
 		ecc: 'medium',
 		encoding: 'alphanumeric',
-		border: 0,
+		border: QUIET_ZONE,
 	})
 }
 
@@ -22,11 +22,11 @@ export function admissionQrModules(text: string): boolean[][] {
  */
 export function admissionQrSvg(text: string): string {
 	const modules = admissionQrModules(text)
-	const size = modules.length + QUIET_ZONE * 2
+	const size = modules.length
 	let path = ''
 	modules.forEach((row, y) => {
 		row.forEach((dark, x) => {
-			if (dark) path += `M${x + QUIET_ZONE} ${y + QUIET_ZONE}h1v1h-1z`
+			if (dark) path += `M${x} ${y}h1v1h-1z`
 		})
 	})
 	return (
