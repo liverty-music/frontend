@@ -413,22 +413,22 @@ describe('DiscoveryRoute', () => {
 		// @spec components/infrastructure/fan/web/route/discovery "Entering search mode"
 		// @spec components/infrastructure/fan/web/route/discovery "Search mode pauses the simulation"
 		// @spec components/infrastructure/fan/web/route/discovery "Exiting search mode"
-		// @spec components/infrastructure/fan/web/route/discovery "Search mode hides the row"
-		it('hides the bubbles and the progress row while searching, and restores them when the query is cleared', () => {
+		// @spec components/infrastructure/fan/web/route/discovery "Search mode hides the progress"
+		it('hides the bubbles and the header progress while searching, and restores them when the query is cleared', () => {
 			mockOnboarding.isOnboarding = true
-			expect(sut.showProgressRow).toBe(true)
+			expect(sut.showProgress).toBe(true)
 
 			sut.search.searchQuery = 'vau'
 
 			expect(sut.search.isSearchMode).toBe(true)
 			expect(sut.artistBubbles.pause).toHaveBeenCalled()
-			expect(sut.showProgressRow).toBe(false)
+			expect(sut.showProgress).toBe(false)
 
 			sut.search.searchQuery = ''
 
 			expect(sut.search.isSearchMode).toBe(false)
 			expect(sut.artistBubbles.resume).toHaveBeenCalled()
-			expect(sut.showProgressRow).toBe(true)
+			expect(sut.showProgress).toBe(true)
 		})
 	})
 
@@ -983,8 +983,9 @@ describe('DiscoveryRoute', () => {
 			await sut.onNeedMoreBubbles(event)
 
 			expect(mockArtistClient.listSimilar).toHaveBeenCalledWith('a1', 30)
-			// The field owner adds the similar artist with the tap-position placement.
-			expect(sut.bubbleStore.field.some((a) => a.id === 's1')).toBe(true)
+			// The field owner puts the similar artist first, so it is shown at
+			// once, with the tap-position placement.
+			expect(sut.bubbleStore.field[0]?.id).toBe('s1')
 			expect(sut.bubbleStore.pendingPlacements.get('s1')).toEqual({
 				x: 50,
 				y: 50,
@@ -1013,7 +1014,8 @@ describe('DiscoveryRoute', () => {
 			expect(sut.bubbleStore.field.some((a) => a.id === 't1')).toBe(true)
 		})
 
-		it('should evict the oldest bubbles (FIFO) when the field is full', async () => {
+		// @spec components/infrastructure/fan/web/route/discovery "Adding bubbles exceeding capacity"
+		it('puts similar artists first and drops the last members when the field is full', async () => {
 			// Fill the field to MAX with oldest→newest.
 			const initial = Array.from({ length: 50 }, (_, i) =>
 				makeArtist(`existing${i}`, `Existing ${i}`),
@@ -1038,10 +1040,10 @@ describe('DiscoveryRoute', () => {
 			})
 			await sut.onNeedMoreBubbles(event)
 
-			// New similar admitted, oldest evicted, still capped at 50.
+			// The similar artist goes first; the last member leaves; still 50.
 			expect(sut.bubbleStore.field).toHaveLength(50)
-			expect(sut.bubbleStore.field.some((a) => a.id === 'new1')).toBe(true)
-			expect(sut.bubbleStore.field.some((a) => a.id === 'existing0')).toBe(
+			expect(sut.bubbleStore.field[0].id).toBe('new1')
+			expect(sut.bubbleStore.field.some((a) => a.id === 'existing49')).toBe(
 				false,
 			)
 		})
@@ -1203,7 +1205,7 @@ describe('DiscoveryRoute', () => {
 		})
 	})
 
-	describe('onboarding progress row', () => {
+	describe('onboarding progress', () => {
 		beforeEach(() => {
 			mockOnboarding.isOnboarding = true
 			// The store counts each artist whose lookup found a concert.
@@ -1261,7 +1263,7 @@ describe('DiscoveryRoute', () => {
 			expect(percent()).toBe(33)
 		})
 
-		// @spec components/infrastructure/fan/web/route/discovery "Every follow advances the row"
+		// @spec components/infrastructure/fan/web/route/discovery "Every follow advances the progress"
 		it('moves from 67 to 87 percent when a follow without a concert follows two with', async () => {
 			await follow('a1', 1)
 			await follow('a2', 3)
@@ -1288,7 +1290,7 @@ describe('DiscoveryRoute', () => {
 			for (const id of ['a1', 'a2', 'a3']) await follow(id, 2)
 
 			expect(sut.readiness).toBe(1)
-			expect(sut.showProgressRow).toBe(true)
+			expect(sut.showProgress).toBe(true)
 			// No coach mark is published or driven from Discovery.
 			expect(
 				(sut as unknown as Record<string, unknown>).coachMark,
@@ -1463,12 +1465,13 @@ describe('DiscoveryRoute', () => {
 		// @spec components/infrastructure/fan/web/route/discovery "Onboarding complete"
 		it('is not shown once onboarding is complete', () => {
 			mockOnboarding.isOnboarding = false
-			expect(sut.showProgressRow).toBe(false)
+			expect(sut.showProgress).toBe(false)
 		})
 
-		// @spec components/infrastructure/fan/web/route/discovery "Onboarding guidance overlay"
-		it('is shown directly under the search bar while onboarding', () => {
-			expect(sut.showProgressRow).toBe(true)
+		// Where it shows (the page header) is checked by
+		// discovery-header-progress.fixture.spec.ts and discovery-layout.node.spec.ts.
+		it('is shown while onboarding', () => {
+			expect(sut.showProgress).toBe(true)
 		})
 	})
 
@@ -2117,13 +2120,13 @@ describe('DiscoveryRoute', () => {
 			expect(guest.view).toBe('artists')
 		})
 
-		it('hides the onboarding progress row on the Concerts view', () => {
+		it('hides the onboarding progress on the Concerts view', () => {
 			mockOnboarding.isOnboarding = true
 			const onboarding = buildSut()
 			onboarding.loading(undefined, routeTo())
-			expect(onboarding.showProgressRow).toBe(true)
+			expect(onboarding.showProgress).toBe(true)
 			onboarding.switchView()
-			expect(onboarding.showProgressRow).toBe(false)
+			expect(onboarding.showProgress).toBe(false)
 		})
 	})
 
@@ -2156,13 +2159,13 @@ describe('DiscoveryRoute', () => {
 
 		it(`@spec ${SPEC} "Onboarding guidance overlay"`, () => {
 			// The bubble field's moment guides a fan in onboarding; help stays
-			// closed (page-help has no auto-open) and the progress row shows.
+			// closed (page-help has no auto-open) and the header progress shows.
 			mockAuth.isAuthenticated = false
 			mockOnboarding.isOnboarding = true
 			const route = open()
 			route.onRevealMark(firstName)
 			expect(requested()).toEqual(['discovery.follow'])
-			expect(route.showProgressRow).toBe(true)
+			expect(route.showProgress).toBe(true)
 			route.detaching()
 		})
 

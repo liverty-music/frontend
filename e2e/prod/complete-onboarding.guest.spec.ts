@@ -8,7 +8,7 @@ import { optOutOfAnalytics } from './onboarding'
  *
  * Follows real artists found by search, so it needs no test data. The three
  * artists were picked because each has upcoming concerts; if one stops
- * having any, the progress row never becomes ready and the spec says so.
+ * having any, the header progress never becomes ready and the spec says so.
  */
 const ARTISTS = ['King Gnu', 'Official髭男dism', 'Mrs. GREEN APPLE']
 
@@ -34,7 +34,7 @@ test.describe('complete onboarding (guest)', () => {
 			page.getByRole('dialog', { name: 'ページのヘルプ' }),
 		).toBeHidden()
 
-		// Each follow fills the progress row; the row turns into the link to
+		// Each follow fills the header progress; it turns into the link to
 		// the timetable once the follows' concerts are found.
 		const search = page.locator('.search-input')
 		for (const name of ARTISTS) {

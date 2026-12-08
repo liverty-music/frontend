@@ -968,7 +968,7 @@ export class TimetableRoute {
 	 * celebration overlay rendered: a guest with `celebrationShown === '1'` (so
 	 * the light celebration is suppressed) must still latch. A zero-follow arrival
 	 * (deep-link to the empty-state timetable) must NOT latch, so the discovery
-	 * progress row and page-help auto-open still apply until the guest follows an
+	 * header progress and page-help auto-open still apply until the guest follows an
 	 * artist. `finish()` is idempotent and one-way.
 	 */
 	private maybeFinishOnboarding(): void {

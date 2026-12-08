@@ -42,19 +42,16 @@ export interface BubbleArtistParams {
 }
 
 /**
- * A random spawn point across the upper portion of a `width` × `height`
- * canvas. On narrow canvases the field is tall and the orb is small and
- * bottom-anchored, so it fills further down (80% vs 50%) to avoid a void
- * between the bubble cluster and the orb.
+ * A random spawn point across the area of a `width` px wide field above its
+ * floor at `floorY`, 50 px in from every edge, at every width.
  */
 export function randomSpawnPoint(
 	width: number,
-	height: number,
+	floorY: number,
 ): { x: number; y: number } {
-	const spawnFraction = width < 390 ? 0.8 : 0.5
 	return {
-		x: Math.random() * (width - 100) + 50,
-		y: Math.random() * (height * spawnFraction) + 50,
+		x: Math.random() * Math.max(0, width - 100) + 50,
+		y: Math.random() * Math.max(0, floorY - 100) + 50,
 	}
 }
 
@@ -87,29 +84,34 @@ export class BubblePhysics {
 
 	private width = 0
 	private height = 0
+	// The floor no bubble crosses, in px from the field's top.
+	private floorY = 0
 	private initPromise: Promise<void> | null = null
 	private initGeneration = 0
 	private fadeOutResolve: (() => void) | null = null
 	private fadeOutPendingIds = new Set<string>()
 	private bottomWall: Matter.Body | null = null
 
-	/** Space kept clear above the canvas floor (see OrbRenderer.floorInset). */
-	private floorInset = 0
-
+	/**
+	 * Size the field to `width` × `height` with its floor at `floorY` px from
+	 * the top. The floor stays there until the next `init`, as the orb grows
+	 * (the orb is drawn behind the bubbles).
+	 */
 	public async init(
 		width: number,
 		height: number,
-		floorInset = 0,
+		floorY: number,
 	): Promise<void> {
-		this.floorInset = floorInset
 		if (this.initPromise) {
 			this.width = width
 			this.height = height
+			this.floorY = floorY
 			return this.initPromise
 		}
 
 		this.width = width
 		this.height = height
+		this.floorY = floorY
 		const gen = ++this.initGeneration
 		const promise = (async () => {
 			// Lazy-load Matter.js on first init call
@@ -127,6 +129,7 @@ export class BubblePhysics {
 			// Use this.width/this.height so concurrent callers' updates are picked up
 			const w = this.width
 			const h = this.height
+			const floorY = this.floorY
 
 			for (const wall of this.walls) {
 				this.Matter?.Composite.remove(this.world, wall)
@@ -135,10 +138,9 @@ export class BubblePhysics {
 			this.wakeAll()
 
 			const wallThickness = 50
-			const orbZoneHeight = 130
 			this.bottomWall = this.Matter?.Bodies.rectangle(
 				w / 2,
-				h - this.floorInset - orbZoneHeight + wallThickness / 2,
+				floorY + wallThickness / 2,
 				w,
 				wallThickness,
 				{ isStatic: true },
@@ -168,7 +170,7 @@ export class BubblePhysics {
 					h,
 					{ isStatic: true },
 				),
-				// Bottom (above orb zone)
+				// Bottom: the floor
 				this.bottomWall,
 			]
 			if (gen !== this.initGeneration) return
@@ -181,20 +183,6 @@ export class BubblePhysics {
 		this.initPromise = promise
 
 		return this.initPromise
-	}
-
-	public updateOrbZone(orbRadius: number): void {
-		if (!this.Matter || !this.bottomWall || this.height === 0) return
-		const wallThickness = 50
-		const newY =
-			this.height - this.floorInset - (orbRadius * 2 + 20) + wallThickness / 2
-		this.Matter.Body.setPosition(this.bottomWall, {
-			x: this.width / 2,
-			y: newY,
-		})
-		// A sleeping body does not collide with a static one: the moved floor
-		// would pass through bubbles at rest.
-		this.wakeAll()
 	}
 
 	/**
@@ -212,7 +200,7 @@ export class BubblePhysics {
 
 	/**
 	 * Move every bubble back inside the walls after the field changed size, so a
-	 * shorter field never leaves bubbles under the floor above the orb or past a
+	 * shorter field never leaves bubbles under the floor or past a
 	 * side wall, where they would be stuck out of sight.
 	 */
 	public keepBubblesInside(): void {
@@ -255,7 +243,7 @@ export class BubblePhysics {
 				continue
 			}
 
-			const { x, y } = position ?? randomSpawnPoint(this.width, this.height)
+			const { x, y } = position ?? randomSpawnPoint(this.width, this.floorY)
 			const body = this.Matter?.Bodies.circle(x, y, radius, {
 				restitution: 0.6,
 				friction: 0.1,

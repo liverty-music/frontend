@@ -20,28 +20,32 @@ function layoutRows(): string[] {
 }
 
 describe('Discovery layout', () => {
-	// @spec components/infrastructure/fan/web/route/discovery "The row never overlaps the bubble field"
+	// @spec components/infrastructure/fan/web/route/discovery "The progress takes no height from the bubble field"
 	// @spec components/infrastructure/fan/web/route/discovery "Default Artists view display"
-	it('gives the progress row its own grid row above the bubble area, outside it', () => {
-		expect(layoutRows()).toEqual(['search', 'progress', 'bubbles'])
-		expect(css).toMatch(/\.progress-row \{[^}]*grid-area: progress;/)
+	it('puts the bubble area directly under the search bar and the progress in the page header', () => {
+		expect(layoutRows()).toEqual(['search', 'bubbles'])
 
+		// Rendered into the shell's header slot, outside the layout's grid.
 		const progress = html.indexOf('<onboarding-progress')
-		const bubbles = html.indexOf('<div class="bubble-area"')
-		const bubblesEnd = html.indexOf('</artist-bubbles>')
 		expect(progress).toBeGreaterThan(-1)
-		// A sibling before the bubble area, never inside it with the canvas.
-		expect(progress).toBeLessThan(bubbles)
-		expect(bubblesEnd).toBeGreaterThan(bubbles)
+		expect(progress).toBeLessThan(html.indexOf('<main'))
+		expect(html).toMatch(
+			/<onboarding-progress\s+if\.bind="showProgress && headerSlot\.element"\s+portal="target\.bind: headerSlot\.element"/,
+		)
+		// The slot sits in the header before the bell.
+		const shell = readFileSync(join(DIR, '../../app-shell.html'), 'utf8')
+		const slot = shell.indexOf('ref="headerSlot.element"')
+		expect(slot).toBeGreaterThan(shell.indexOf('<page-header'))
+		expect(slot).toBeLessThan(shell.indexOf('<notification-bell'))
 	})
 
 	// @spec components/infrastructure/fan/web/route/discovery "Bubble area top edge fades gracefully"
-	it('fades the bubble area out along its top edge, toward the search bar and the progress row', () => {
+	it('fades the bubble area out along its top edge, toward the search bar', () => {
 		expect(css).toMatch(
 			/\.bubble-area \{[\s\S]*?mask-image: linear-gradient\(to bottom, transparent, black var\(--space-m\)\);/,
 		)
-		// The rows above it are not inside it: the fade is the area's own edge.
-		expect(layoutRows().slice(-2)).toEqual(['progress', 'bubbles'])
+		// The search bar is not inside it: the fade is the area's own edge.
+		expect(layoutRows()).toEqual(['search', 'bubbles'])
 	})
 
 	// @spec components/infrastructure/fan/web/route/discovery "Search bar display"

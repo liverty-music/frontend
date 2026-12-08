@@ -155,7 +155,7 @@ async function mockRpcRoutes(page: Page): Promise<void> {
 
 		// ConcertService/List — returns 1 concert per artist.
 		// Makes concertService.artistsWithConcertsCount >= 3, which (while
-		// onboarding) fills the Discovery progress row to ready.
+		// onboarding) fills the Discovery header progress to ready.
 		if (url.includes('ConcertService/List')) {
 			return route.fulfill({
 				status: 200,
@@ -584,7 +584,7 @@ test.describe('Onboarding flow (single-flag model)', () => {
 		await expect(page.locator('state-placeholder').first()).toBeVisible({
 			timeout: 15_000,
 		})
-		// The guest stays in onboarding: Discovery's progress row still applies,
+		// The guest stays in onboarding: Discovery's header progress still applies,
 		// and Discovery's help does not open on its own.
 		expect(
 			await page.evaluate(() => localStorage.getItem('onboardingComplete')),
@@ -873,14 +873,14 @@ test.describe('Soft-gate roam (Discovery → Timetable → My Artists)', () => {
 			)
 		})
 
-		// -- DISCOVERY: reachable directly; the progress row becomes ready -------
+		// -- DISCOVERY: reachable directly; the header progress becomes ready ----
 		await page.goto('/discovery')
 		await expect(page.locator('.discovery-layout')).toBeVisible({
 			timeout: 30_000,
 		})
 
 		// The lookups for the 3 restored follows each find a concert, which
-		// fills the progress row and turns it into the link to the Timetable.
+		// fills the header progress and turns it into the link to the Timetable.
 		const ready = page.locator('onboarding-progress').getByRole('link')
 		await expect(ready).toBeVisible({ timeout: 30_000 })
 		// No spotlight on the bottom navigation.
@@ -934,5 +934,124 @@ test.describe('Soft-gate roam (Discovery → Timetable → My Artists)', () => {
 		expect(
 			await page.evaluate(() => localStorage.getItem('onboardingComplete')),
 		).toBe('true')
+	})
+})
+
+/** Boxes of the header and the rows under it, in px. */
+async function headerLayout(page: Page) {
+	return page.evaluate(() => {
+		const box = (selector: string) => {
+			const el = document.querySelector(selector)
+			if (!el) throw new Error(`no ${selector}`)
+			return el.getBoundingClientRect()
+		}
+		const lines = (selector: string) => {
+			const el = document.querySelector<HTMLElement>(selector)
+			if (!el) return null
+			// One line: no taller than its line, and nothing cut off.
+			const style = getComputedStyle(el)
+			return {
+				height: el.getBoundingClientRect().height,
+				lineHeight: Number.parseFloat(style.lineHeight),
+				cut: el.scrollWidth > el.clientWidth + 1,
+			}
+		}
+		return {
+			header: box('page-header header').height,
+			searchBottom: box('.search-bar').bottom,
+			bubblesTop: box('.bubble-area').top,
+			title: lines('page-header h1'),
+			progress: document.querySelector('onboarding-progress')
+				? box('onboarding-progress').height
+				: null,
+		}
+	})
+}
+
+test.describe('Onboarding progress in the page header', () => {
+	test.use({ viewport: { width: 375, height: 667 } })
+
+	const FIVE_FOLLOWS = JSON.stringify(
+		[1, 2, 3, 4, 5].map((n) => ({
+			artist: {
+				id: `00000000-0000-4000-8000-b1000000000${n}`,
+				name: `Artist ${n}`,
+			},
+			home: null,
+		})),
+	)
+
+	test(`@spec components/infrastructure/fan/web/route/discovery "The progress takes no height from the bubble field"`, async ({
+		page,
+	}) => {
+		await mockRpcRoutes(page)
+		await page.addInitScript(() => {
+			if (!sessionStorage.getItem('e2e.seeded')) {
+				sessionStorage.setItem('e2e.seeded', '1')
+				localStorage.setItem('onboardingComplete', 'false')
+				localStorage.setItem('guest.home', 'JP-13')
+				localStorage.setItem('onboarding.helpSeen:discovery', '1')
+				localStorage.setItem('language', 'ja')
+			}
+		})
+
+		// Onboarding: the progress sits in the header, before nothing (a
+		// guest has no bell), and the field starts under the search bar.
+		await page.goto('/discovery')
+		const progress = page.locator('page-header onboarding-progress')
+		await expect(progress.getByRole('progressbar')).toBeVisible({
+			timeout: 30_000,
+		})
+		await expect(progress).toContainText('完成まで')
+		const shown = await headerLayout(page)
+		expect(shown.bubblesTop).toBeCloseTo(shown.searchBottom, 0)
+		expect(shown.title?.cut).toBe(false)
+		expect(shown.title?.height).toBeLessThanOrEqual(
+			(shown.title?.lineHeight ?? 0) + 1,
+		)
+		expect(shown.progress).toBeLessThanOrEqual(32)
+
+		// Ready: the button is shown in full on one line in the same header.
+		await page.evaluate((follows) => {
+			localStorage.setItem('guest.followedArtists', follows)
+		}, FIVE_FOLLOWS)
+		await page.reload()
+		const ready = progress.getByRole('link')
+		await expect(ready).toBeVisible({ timeout: 30_000 })
+		await expect(ready).toContainText('完成しました！')
+		// Its words on one line, inside the button and the screen.
+		const readyBox = await ready.evaluate((el) => {
+			const words = el.querySelector(':scope > span:not(.visually-hidden)')
+			const link = el.getBoundingClientRect()
+			const text = words?.getBoundingClientRect()
+			return {
+				// The layout box: its entrance scales it past 1 for a moment.
+				height: (el as HTMLElement).offsetHeight,
+				lines: words?.getClientRects().length,
+				inside:
+					!!text &&
+					text.left >= link.left &&
+					text.right <= link.right &&
+					link.right <= window.innerWidth,
+			}
+		})
+		expect(readyBox.lines).toBe(1)
+		expect(readyBox.inside).toBe(true)
+		expect(readyBox.height).toBeLessThanOrEqual(32)
+		const withReady = await headerLayout(page)
+
+		// Without the progress (onboarding complete), the header is as tall.
+		await page.evaluate(() =>
+			localStorage.setItem('onboardingComplete', 'true'),
+		)
+		await page.reload()
+		await expect(page.locator('.discovery-layout')).toBeVisible({
+			timeout: 30_000,
+		})
+		await expect(page.locator('onboarding-progress')).toHaveCount(0)
+		const without = await headerLayout(page)
+		expect(shown.header).toBe(without.header)
+		expect(withReady.header).toBe(without.header)
+		expect(without.bubblesTop).toBe(shown.bubblesTop)
 	})
 })

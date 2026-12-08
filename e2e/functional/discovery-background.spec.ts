@@ -130,7 +130,7 @@ test(`@spec ${DISCOVERY} "Background visual depth" (onboarding and search)`, asy
 	await expect(page.locator('onboarding-progress')).toBeVisible({
 		timeout: 30_000,
 	})
-	await expectUnderRows(page, ['.search-bar', '.progress-row'])
+	await expectUnderRows(page, ['.search-bar', '.bubble-area'])
 
 	await page.locator('.search-input').fill('a')
 	await expect(page.locator('.search-results')).toBeVisible()

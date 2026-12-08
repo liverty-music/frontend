@@ -98,8 +98,8 @@ For more information, visit https://playwright.dev/docs/test-cli
 
 `scripts/measure-discovery-frames.ts` measures the bubble field of a
 production build on the frame reference setup of the Discovery spec
-("Physics-Based Bubble Animation"): a guest's field of 50 artists, a 412 px
-viewport, 4x CPU throttling, the network mocked and `config.json` served with
+("Physics-Based Bubble Animation"): a guest's field of 50 artists, a
+412 × 1,200 px viewport (where the field is tall enough to show 50 bubbles), 4x CPU throttling, the network mocked and `config.json` served with
 `logLevel: info`. It prints, per run and as medians, the frame intervals while
 idle and in the 2.5 s after a tap, against the spec's bounds. Run it with
 `node`, which strips the types itself (`tsx` adds helpers to the functions the
@@ -118,7 +118,7 @@ reaches it on `127.0.0.1`, and Chrome reaches the script's server on
     /mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile -Command \
       "Start-Process 'C:\Program Files\Google\Chrome\Application\chrome.exe' -ArgumentList \
       '--user-data-dir=C:\Users\<you>\AppData\Local\Temp\discovery-frames','--no-first-run',\
-      '--disable-extensions','--window-size=460,1000','--remote-debugging-port=9222','about:blank'"
+      '--disable-extensions','--window-size=460,1300','--remote-debugging-port=9222','about:blank'"
     node scripts/measure-discovery-frames.ts --cdp http://127.0.0.1:9222 --runs 5
 
 Keep the Chrome window visible while it runs: a hidden window gets no frames.

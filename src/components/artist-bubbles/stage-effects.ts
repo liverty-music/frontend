@@ -24,48 +24,42 @@ export interface StageParams {
 	lightRayWidthMax: number
 }
 
-const BASE_RADIUS = 60
-const GROWTH_PER_FOLLOW = 7.5
-const LOG_TAIL = 8
-const LINEAR_STEPS = 4
-const MAX_RADIUS = 90
-
-// Narrow-canvas (< 390px) orb radius curve: smaller seed and lower ceiling than
-// wide screens, but still a substantial presence.
-// Progression: 24 → 30 → 36 → 42 → 48 → … → 56 (diameter 48 → 112).
-const NARROW_BASE_RADIUS = 24
-const NARROW_GROWTH_PER_FOLLOW = 6
-const NARROW_LOG_TAIL = 5
-const NARROW_MAX_RADIUS = 56
+/** The orb's radius before any follow, at every screen width. */
+export const SEED_ORB_RADIUS = 24
+/** The orb's largest radius as a share of the bubble field's height. */
+const MAX_RADIUS_PER_FIELD_HEIGHT = 0.11
 const MAX_ORBITALS = 12
 const MAX_LIGHT_RAYS = 14
 const FULL_SHOW = 5
 
+/** The orb's largest radius, reached at follow 5, for a field `fieldHeight` px tall. */
+export function maxOrbRadius(fieldHeight: number): number {
+	return Math.max(SEED_ORB_RADIUS, MAX_RADIUS_PER_FIELD_HEIGHT * fieldHeight)
+}
+
+/**
+ * The orb's radius after `followCount` follows in a field `fieldHeight` px
+ * tall: one curve at every screen width, rising by the same step with each
+ * follow from the seed radius to the largest at follow 5, and staying there.
+ */
+export function orbRadiusAt(followCount: number, fieldHeight: number): number {
+	const max = maxOrbRadius(fieldHeight)
+	const steps = Math.min(Math.max(followCount, 0), FULL_SHOW)
+	return SEED_ORB_RADIUS + ((max - SEED_ORB_RADIUS) * steps) / FULL_SHOW
+}
+
+/**
+ * The stage's visual parameters for `followCount` follows in a bubble field
+ * `fieldHeight` px tall (a pure function).
+ */
 export function getStageParams(
 	followCount: number,
-	canvasWidth = 9999,
+	fieldHeight: number,
 ): StageParams {
 	const level = followCount
 	const fc = followCount
 
-	// Orb radius: linear for 0-4, logarithmic tail for 5+.
-	// Narrow canvases (< 390px) use a smaller-footprint curve so the orb starts
-	// as an unobtrusive "seed" and grows with follows, instead of dominating the
-	// screen from the first paint.
-	const narrow = canvasWidth < 390
-	const base = narrow ? NARROW_BASE_RADIUS : BASE_RADIUS
-	const growth = narrow ? NARROW_GROWTH_PER_FOLLOW : GROWTH_PER_FOLLOW
-	const tail = narrow ? NARROW_LOG_TAIL : LOG_TAIL
-	const max = narrow ? NARROW_MAX_RADIUS : MAX_RADIUS
-
-	let orbRadius: number
-	if (fc <= LINEAR_STEPS) {
-		orbRadius = base + fc * growth
-	} else {
-		const linearMax = base + LINEAR_STEPS * growth
-		orbRadius = linearMax + Math.log2(fc - LINEAR_STEPS + 1) * tail
-	}
-	orbRadius = Math.min(max, orbRadius)
+	const orbRadius = orbRadiusAt(fc, fieldHeight)
 
 	// Breathing pulse
 	const breathAmplitude = fc > 0 ? Math.min(0.05, 0.01 + fc * 0.01) : 0

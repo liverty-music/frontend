@@ -17,15 +17,10 @@ import {
 	type InstallScreenshotData,
 	type WireArtist,
 } from '../e2e/support/install-screenshot-data'
-import {
-	dedupById,
-	displayCapacityFor,
-} from '../src/services/bubble-invariants'
+import { dedupById, MAX_BUBBLES } from '../src/services/bubble-invariants'
 
 const APP_ORIGIN = 'https://liverty-music.app'
 const API_ORIGIN = 'https://api.liverty-music.app'
-/** The width of the screenshots, in CSS px. */
-const SCREEN_WIDTH = 412
 /**
  * Liverty Music Band, the Artist of the production E2E checks
  * (`docs/prod-e2e-fixtures.md`): ListTop returns it, and it is no act to show
@@ -90,7 +85,8 @@ const discoveryArtists = dedupById(
 			mbid: (a.mbid as { value?: string } | undefined)?.value ?? '',
 		})),
 )
-	.slice(0, displayCapacityFor(SCREEN_WIDTH))
+	// The field's members; the canvas shows as many as its size holds.
+	.slice(0, MAX_BUBBLES)
 	.map(({ id }) => listed.get(id) as WireArtist)
 
 const data: InstallScreenshotData = {

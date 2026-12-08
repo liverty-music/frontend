@@ -67,6 +67,16 @@
 			oklch(from var(--color-brand-primary) l c h / 55%);
 		--glow-progress-ready: 0 0 1.25rem
 			oklch(from var(--color-brand-primary) l c h / 55%);
+
+		/* The light of the onboarding progress: blue through magenta to lime.
+		   The progress ring draws it, and the ready link turns the same
+		   colours around its edge. */
+		--gradient-progress: linear-gradient(
+			90deg in oklch,
+			var(--color-brand-secondary),
+			var(--color-brand-primary) 60%,
+			var(--color-brand-accent)
+		);
 		--glow-beacon: 0 0 0 2px var(--color-brand-accent);
 
 		/* A guide moment's target (guide-moment): a ring with a soft halo, and the

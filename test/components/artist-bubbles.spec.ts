@@ -21,6 +21,7 @@ vi.mock('matter-js', () => ({
 		Bodies: {
 			circle: vi.fn(() => ({
 				position: { x: 100, y: 100 },
+				collisionFilter: {},
 			})),
 			rectangle: vi.fn(() => ({
 				position: { x: 0, y: 0 },
@@ -29,6 +30,7 @@ vi.mock('matter-js', () => ({
 		Body: {
 			applyForce: vi.fn(),
 			setPosition: vi.fn(),
+			setVelocity: vi.fn(),
 		},
 	},
 }))
@@ -352,35 +354,207 @@ describe('ArtistBubbles', () => {
 		})
 	})
 
-	describe('bubble count on the canvas', () => {
-		const fifty = () =>
-			Array.from({ length: 50 }, (_, i) => makeArtist(`a${i}`, `A${i}`))
+	describe('the bubble field laid out for its size', () => {
+		const DISCOVERY = 'components/infrastructure/fan/web/route/discovery'
+		const BUBBLES = 'components/infrastructure/fan/web/global/artist-bubbles'
+		const field = (n: number) =>
+			Array.from({ length: n }, (_, i) => makeArtist(`a${i}`, `A${i}`))
 
-		async function reconciledOn(width: number) {
+		/** Lay the element out at `width` × `height` with Discovery's baseline. */
+		function sizeTo(width: number, height: number): void {
 			;(
 				mockElement.getBoundingClientRect as ReturnType<typeof vi.fn>
-			).mockReturnValue({ width, height: 600, top: 0, left: 0 })
-			await sut.attached()
-			const reconcile = vi.spyOn((sut as any).physics, 'reconcile')
-			// A follow reconciles the field to its new members.
-			sut.artistsChanged(fifty())
-			return reconcile.mock.calls[0][0] as { radius: number }[]
+			).mockReturnValue({ width, height, top: 0, left: 0 })
 		}
 
-		// @spec components/infrastructure/fan/web/route/discovery "Bubble count is capped on narrow screens"
-		it('renders at most 30 bubbles on a canvas narrower than 390 px, at the same size', async () => {
-			const shown = await reconciledOn(375)
-			expect(shown).toHaveLength(30)
-			// The size range is the same on every width (toBubbleParams).
+		function measured(): { displayCount: number; maxOrbRadius: number }[] {
+			return dispatchedEvents
+				.filter((e) => e.type === 'field-measured')
+				.map((e) => e.detail)
+		}
+
+		beforeEach(() => {
+			// jsdom computes no custom properties: Discovery's --orb-baseline.
+			vi.spyOn(sut as any, 'readBaseline').mockReturnValue(16)
+		})
+
+		// @spec components/infrastructure/fan/web/route/discovery "Initial bubble display with Discovery Orb"
+		// @spec components/infrastructure/fan/web/route/discovery "Adding bubbles synchronizes pool and physics"
+		it('shows the leading members up to the count, at the same bubble size', async () => {
+			sizeTo(412, 578)
+			sut.artists = field(50)
+			await sut.attached()
+			const reconcile = vi.spyOn((sut as any).physics, 'reconcile')
+
+			sut.artistsChanged(field(50))
+
+			const shown = reconcile.mock.calls[0][0] as {
+				artist: Artist
+				radius: number
+			}[]
+			expect(shown.map((p) => p.artist.id)).toEqual(field(30).map((a) => a.id))
 			for (const { radius } of shown) {
 				expect(radius).toBeGreaterThanOrEqual(30)
 				expect(radius).toBeLessThanOrEqual(45)
 			}
+			expect(measured().at(-1)).toEqual({
+				displayCount: 30,
+				maxOrbRadius: expect.closeTo(63.58, 2),
+			})
 		})
 
-		// @spec components/infrastructure/fan/web/route/discovery "Bubble count is uncapped on wider screens"
-		it('renders up to 50 bubbles on a canvas 390 px wide or wider', async () => {
-			expect(await reconciledOn(390)).toHaveLength(50)
+		it(`@spec ${DISCOVERY} "Follows do not change the count"`, async () => {
+			sizeTo(412, 578)
+			sut.artists = field(50)
+			await sut.attached()
+			const reconcile = vi.spyOn((sut as any).physics, 'reconcile')
+			const before = measured().length
+
+			for (let i = 0; i < 5; i++) (sut as any).onAbsorbComplete(200)
+			// A followed bubble leaves; the next member takes its place.
+			sut.artistsChanged(field(50).slice(1))
+
+			expect(measured()).toHaveLength(before)
+			expect((sut as any).layout.displayCount).toBe(30)
+			const shown = reconcile.mock.calls[0][0] as { artist: Artist }[]
+			expect(shown).toHaveLength(30)
+		})
+
+		it(`@spec ${BUBBLES} "The floor stays where it is as the orb grows"`, async () => {
+			sizeTo(412, 578)
+			const init = vi.spyOn((sut as any).physics, 'init')
+			await sut.attached()
+			const floorY = (sut as any).layout.floorY
+			expect(init).toHaveBeenCalledWith(412, 578, floorY)
+
+			for (let i = 0; i < 5; i++) (sut as any).onAbsorbComplete(200)
+			for (let i = 0; i < 100; i++) (sut as any).orbRenderer.update(16)
+
+			// The orb reached its largest radius; the floor was never set again.
+			expect((sut as any).orbRenderer.orbRadius).toBeCloseTo(63.58, 1)
+			expect(init).toHaveBeenCalledTimes(1)
+			expect((sut as any).physics.floorY).toBe(floorY)
+		})
+
+		it(`@spec ${BUBBLES} "Orb radius increases on follow"`, async () => {
+			sizeTo(412, 600)
+			await sut.attached()
+			const orb = (sut as any).orbRenderer
+			const before = orb.orbRadius
+
+			;(sut as any).onAbsorbComplete(200)
+			// The stage formula: 24 px rising by 8.4 px per follow in a 600 px field.
+			expect(orb.getStageParams().orbRadius).toBeCloseTo(32.4, 10)
+			orb.update(16)
+
+			expect(orb.orbRadius).toBeGreaterThan(before)
+		})
+
+		it(`@spec ${DISCOVERY} "Resizing the field recomputes the count"`, async () => {
+			let report: () => void = () => {}
+			const Original = globalThis.ResizeObserver
+			globalThis.ResizeObserver = class {
+				constructor(callback: () => void) {
+					report = callback
+				}
+				observe() {}
+				unobserve() {}
+				disconnect() {}
+			} as unknown as typeof ResizeObserver
+			try {
+				sizeTo(412, 578)
+				sut.artists = field(50)
+				await sut.attached()
+				const reconcile = vi.spyOn((sut as any).physics, 'reconcile')
+
+				// The phone turns: the field is now far taller.
+				sizeTo(412, 1011)
+				report()
+				await vi.advanceTimersByTimeAsync(200)
+
+				expect(measured().at(-1)?.displayCount).toBe(50)
+				const shown = reconcile.mock.calls.at(-1)?.[0] as unknown[]
+				expect(shown).toHaveLength(50)
+			} finally {
+				globalThis.ResizeObserver = Original
+			}
+		})
+
+		it(`@spec ${DISCOVERY} "Removing a bubble synchronizes pool and physics"`, async () => {
+			sizeTo(412, 578)
+			sut.artists = field(31)
+			await sut.attached()
+			const reconcile = vi.spyOn((sut as any).physics, 'reconcile')
+
+			// a0 is followed and leaves the field: a30, waiting, enters.
+			sut.artistsChanged(field(31).slice(1))
+
+			const shown = reconcile.mock.calls[0][0] as { artist: Artist }[]
+			expect(shown.map((p) => p.artist.id)).toEqual(
+				field(31)
+					.slice(1)
+					.map((a) => a.id),
+			)
+		})
+
+		it(`@spec ${BUBBLES} "A grown orb passes behind the bubbles"`, async () => {
+			sizeTo(412, 600)
+			sut.artists = field(3)
+			await sut.attached()
+			const order: string[] = []
+			const orb = (sut as any).orbRenderer
+			for (const layer of [
+				'renderGroundGlow',
+				'renderLightRays',
+				'render',
+				'renderOrbitals',
+				'renderShockwaves',
+			]) {
+				vi.spyOn(orb, layer).mockImplementation(() => order.push(layer))
+			}
+			vi.spyOn(sut as any, 'renderBubble').mockImplementation(() => {
+				order.push('bubble')
+				return 'body-and-name'
+			})
+			vi.spyOn((sut as any).absorptionAnimator, 'render').mockImplementation(
+				() => order.push('absorption'),
+			)
+			vi.spyOn((sut as any).tapEffects, 'render').mockImplementation(() =>
+				order.push('tap'),
+			)
+
+			;(sut as any).render()
+
+			const at = (layer: string) => order.indexOf(layer)
+			const firstBubble = at('bubble')
+			expect(firstBubble).toBeGreaterThan(-1)
+			// The orb, its orbitals and its light rays are behind every bubble...
+			for (const layer of ['renderLightRays', 'render', 'renderOrbitals']) {
+				expect(at(layer)).toBeLessThan(firstBubble)
+			}
+			// ...the burst, comet trail and absorption in front of them.
+			const lastBubble = order.lastIndexOf('bubble')
+			expect(at('tap')).toBeGreaterThan(lastBubble)
+			expect(at('absorption')).toBeGreaterThan(lastBubble)
+		})
+
+		it(`@spec ${BUBBLES} "A grown orb passes behind the bubbles" (a tap on a bubble over the orb)`, async () => {
+			sizeTo(412, 600)
+			sut.artists = [makeArtist('over', 'Over The Orb')]
+			await sut.attached()
+			for (let i = 0; i < 5; i++) (sut as any).onAbsorbComplete(200)
+			const orb = (sut as any).orbRenderer
+			const [bubble] = (sut as any).physics.getBubbles()
+			// The bubble rests where the grown orb is drawn behind it.
+			bubble.body.position = { x: orb.orbX, y: orb.orbY }
+			dispatchedEvents.length = 0
+
+			;(sut as any).handleInteraction(orb.orbX, orb.orbY)
+
+			const selected = dispatchedEvents.find(
+				(e) => e.type === 'artist-selected',
+			)
+			expect(selected?.detail.artist.id).toBe('over')
 		})
 	})
 
@@ -970,6 +1144,8 @@ describe('ArtistBubbles', () => {
 	describe('handleInteraction (DOM event dispatch)', () => {
 		it('should dispatch artist-selected and need-more-bubbles events on bubble tap', async () => {
 			await sut.attached()
+			// Leave out the layout report sent while attaching.
+			dispatchedEvents.length = 0
 
 			const artist = makeArtist('a1', 'Tapped Artist')
 			const mockPhysicsBubble = {
@@ -1011,6 +1187,7 @@ describe('ArtistBubbles', () => {
 
 		it('should not dispatch events when no bubble at tap position', async () => {
 			await sut.attached()
+			dispatchedEvents.length = 0
 
 			vi.spyOn((sut as any).physics, 'getBubbleAt').mockReturnValue(undefined)
 

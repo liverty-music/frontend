@@ -1,5 +1,5 @@
 {
-	"capturedAt": "2026-12-06T02:31:31.431Z",
+	"capturedAt": "2026-12-08T07:35:31.618Z",
 	"previewArtists": [
 		{
 			"id": "019e3029-8044-75fc-a662-2ddfce51178e",
@@ -200,12 +200,7 @@
 			},
 			"name": {
 				"value": "緑黄色社会"
-			},
-			"mbid": {
-				"value": "3ed40054-97ab-4783-b3c3-15c2c7b06546"
-			},
-			"fanart": {},
-			"mbidStatus": "ARTIST_MBID_STATUS_VERIFIED"
+			}
 		}
 	],
 	"discoveryArtists": [
@@ -595,19 +590,6 @@
 		},
 		{
 			"id": {
-				"value": "019e302a-3ea8-7a4e-8a3a-ad1d4751a28a"
-			},
-			"name": {
-				"value": "なとり"
-			},
-			"mbid": {
-				"value": "cad9e169-893d-4432-a23f-3aa16beb9f0e"
-			},
-			"fanart": {},
-			"mbidStatus": "ARTIST_MBID_STATUS_VERIFIED"
-		},
-		{
-			"id": {
 				"value": "019e9ace-c081-786b-90fa-05891bb12140"
 			},
 			"name": {
@@ -714,6 +696,19 @@
 			},
 			"mbid": {
 				"value": "e5e045da-59a3-4b65-8bb4-3c7f3ac9a529"
+			},
+			"fanart": {},
+			"mbidStatus": "ARTIST_MBID_STATUS_VERIFIED"
+		},
+		{
+			"id": {
+				"value": "019e302a-3ea8-7a4e-8a3a-ad1d4751a28a"
+			},
+			"name": {
+				"value": "なとり"
+			},
+			"mbid": {
+				"value": "cad9e169-893d-4432-a23f-3aa16beb9f0e"
 			},
 			"fanart": {},
 			"mbidStatus": "ARTIST_MBID_STATUS_VERIFIED"
