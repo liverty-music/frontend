@@ -22,7 +22,7 @@ function check(fileName: string, moduleIds: string[]): void {
 }
 
 describe('appIsolation', () => {
-	it(`@spec ${SPEC} "A build would put console code in the cache"`, () => {
+	it(`@spec ${SPEC} "The fan app is built"`, () => {
 		expect(() =>
 			check('assets/approval-queue-route-a.js', [
 				'/repo/admin/approval-queue/approval-queue-route.ts',

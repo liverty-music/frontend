@@ -258,6 +258,48 @@ describe('AnalyticsService', () => {
 			vi.advanceTimersByTime(1)
 			expect(idle()).toHaveBeenCalledTimes(1)
 		})
+
+		it(`@spec components/infrastructure/fan/web/global/analytics "An error before the first artist name"`, async () => {
+			const sut = new AnalyticsService()
+
+			sut.captureException(new Error('early'), {})
+
+			await vi.waitFor(() => expect(posthogStub.init).toHaveBeenCalledTimes(1))
+			sut.dispose()
+		})
+
+		it(`@spec components/infrastructure/fan/web/global/analytics "An event before the SDK is ready"`, async () => {
+			const sut = new AnalyticsService()
+			const props = { query_length: 1, result_count: 1 }
+
+			sut.capture(Events.ArtistSearch, props)
+			reveal('first-name')
+			expect(posthogStub.capture).not.toHaveBeenCalled()
+
+			// The name cleared the deadline; the SDK's loading needs real timers.
+			vi.useRealTimers()
+			await sut._waitForInitForTests()
+
+			expect(posthogStub.capture).toHaveBeenCalledWith(
+				Events.ArtistSearch,
+				expect.objectContaining(props),
+				undefined,
+			)
+			sut.dispose()
+		})
+
+		it(`@spec components/infrastructure/fan/web/global/analytics "A visit ends before the SDK is ready"`, () => {
+			const sut = new AnalyticsService()
+			sut.capture(Events.ArtistSearch, { query_length: 1, result_count: 1 })
+
+			window.dispatchEvent(new Event('pagehide'))
+
+			// Leaving neither loads the SDK nor sends what was queued.
+			expect(posthogStub.init).not.toHaveBeenCalled()
+			expect(posthogStub.capture).not.toHaveBeenCalled()
+			expect(idle()).not.toHaveBeenCalled()
+			sut.dispose()
+		})
 	})
 
 	describe('nil-config (disabled) mode', () => {

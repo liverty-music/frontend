@@ -16,6 +16,11 @@ import { expect, type Page, test } from '../support/test'
  * (onboarding path returns store data without fanart URLs).
  */
 
+// "5.2b" once failed with the sheet not open after the card was clicked, as
+// sheet-close-url.spec.ts did, and passed on its retry, so keep the trace of a
+// failed first run.
+test.use({ trace: 'retain-on-first-failure' })
+
 // Use data: URLs to bypass CSP (img-src 'self' data: blob:).
 // 1x1 transparent PNGs with distinct colors for test identification.
 const FANART_BG_URL =
