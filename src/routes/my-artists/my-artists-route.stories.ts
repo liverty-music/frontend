@@ -967,8 +967,12 @@ export const TwoFollowsRemaining = {
 	play: async ({ canvasElement }) => {
 		await rendered(canvasElement, 28)
 		// @spec components/infrastructure/fan/web/route/my-artists "Two remaining"
-		await expect(planCard(canvasElement)?.textContent).toContain(
-			'あと2組フォローできるよ',
+		await waitFor(
+			() =>
+				expect(planCard(canvasElement)?.textContent).toContain(
+					'あと2組フォローできるよ',
+				),
+			{ timeout: 10_000 },
 		)
 		await expect(planCard(canvasElement)?.textContent).toContain('プランを見る')
 	},
@@ -984,6 +988,9 @@ export const PlentyRemaining = {
 		}),
 	play: async ({ canvasElement }) => {
 		await rendered(canvasElement, 30)
+		// A bounded absence window: the card's binding can follow the rows, and
+		// no signal marks the end of something that must not happen.
+		await new Promise((r) => setTimeout(r, 150))
 		// @spec components/infrastructure/fan/web/route/my-artists "Plenty remaining"
 		await expect(planCard(canvasElement)).toBeNull()
 	},
@@ -1010,8 +1017,12 @@ export const NoFollowsRemaining = {
 	play: async ({ canvasElement }) => {
 		await rendered(canvasElement, 30)
 		// @spec components/infrastructure/fan/web/route/my-artists "None remaining"
-		await expect(planCard(canvasElement)?.textContent).toContain(
-			'LIVE HOUSE でフォローできる30組に達しました',
+		await waitFor(
+			() =>
+				expect(planCard(canvasElement)?.textContent).toContain(
+					'LIVE HOUSE でフォローできる30組に達しました',
+				),
+			{ timeout: 10_000 },
 		)
 		// @spec components/infrastructure/fan/web/route/my-artists "Card opens the Plan screen"
 		openedPaths.length = 0
