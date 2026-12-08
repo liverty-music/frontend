@@ -729,6 +729,29 @@ export const InitialSnap = {
 	},
 } satisfies Story
 
+// The sheet is at its open position as soon as it is shown. An animated scroll
+// to that position (CSS `scroll-behavior: smooth` on the scroll area) can stop
+// short of it; the body then never reads as fully shown, so a swipe down hides
+// the sheet without closing it and the next tap only closes the unseen sheet.
+export const OpensFullyAtOnce = {
+	render: behaviour,
+	args: { open: false },
+	play: async ({ canvasElement }) => {
+		const area = scrollAreaOf(canvasElement)
+		const dialog = dialogOf(canvasElement)
+		vmOf(canvasElement).open = true
+		await waitFor(() => expect(dialog.matches(':popover-open')).toBe(true))
+		await nextPaint()
+
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "Whole sheet shown on open"
+		await expect(area.scrollTop).toBeGreaterThanOrEqual(
+			area.scrollHeight - area.clientHeight - 1,
+		)
+
+		await dismiss(canvasElement)
+	},
+} satisfies Story
+
 // A dismissable sheet marks its scroll area, its dismiss zone is a snap stop
 // above the body, and scrolling up (a swipe down moves the finger down and
 // scrollTop falls) brings the zone into view.
@@ -1297,7 +1320,10 @@ export const MotionPreference = {
 				seconds(getComputedStyle(dialog, '::backdrop').transitionDuration),
 			).toBeCloseTo(0.1, 2)
 		} else {
-			await expect(getComputedStyle(area).scrollBehavior).toBe('smooth')
+			// The dismiss scroll asks for smooth itself (`scrollTo`), so the sheet
+			// is still shown just after the tap; the scroll area sets no
+			// `scroll-behavior`, which would animate the opening snap too.
+			await expect(getComputedStyle(area).scrollBehavior).toBe('auto')
 			await expect(dialog.matches(':popover-open')).toBe(true)
 			await waitFor(() => expect(closed.n).toBe(1), { timeout: 3000 })
 			await expect(

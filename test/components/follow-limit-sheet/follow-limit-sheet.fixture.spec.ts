@@ -147,7 +147,9 @@ describe('FollowLimitSheet', () => {
 	it(`@spec ${SPEC} "LIVE HOUSE fan at 30"`, async () => {
 		const r = await render('liveHouse')
 
-		expect(r.heading()).toBe('LIVE HOUSE でフォローできるのは30組までです')
+		expect(r.heading()).toBe(
+			'無料の LIVE HOUSE プランでフォローできるのは30組までです',
+		)
 		expect(r.q('follow-limit-sheet')?.textContent).toContain(
 			'The Tapped Band をフォローするには',
 		)
@@ -162,7 +164,7 @@ describe('FollowLimitSheet', () => {
 	it(`@spec ${SPEC} "ARENA fan at 100"`, async () => {
 		const r = await render('arena', 100)
 
-		expect(r.heading()).toBe('ARENA でフォローできるのは100組までです')
+		expect(r.heading()).toBe('ARENA プランでフォローできるのは100組までです')
 		expect(r.q('follow-limit-sheet')?.textContent).toContain(
 			'100組が、フォローできるいちばん多い数です。',
 		)

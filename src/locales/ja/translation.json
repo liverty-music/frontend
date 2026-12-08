@@ -1526,7 +1526,7 @@
 		}
 	},
 	"followLimit": {
-		"title": "{{tier}} でフォローできるのは{{limit}}組までです",
+		"title": "{{plan}}でフォローできるのは{{limit}}組までです",
 		"body": "{{artist}} をフォローするには、プランを大きくするか、フォロー中のアーティストを外してください。",
 		"bodyMax": "100組が、フォローできるいちばん多い数です。{{artist}} をフォローするには、フォロー中のアーティストを外してください。",
 		"tidy": "整理する",
@@ -1566,7 +1566,14 @@
 	},
 	"myArtistsPlanCard": {
 		"remaining": "あと{{count}}組フォローできるよ",
-		"full": "{{tier}} でフォローできる{{limit}}組に達しました",
+		"full": "フォローできる上限に達しました",
+		"limit": "{{plan}}は{{limit}}組まで",
+		"limitUpgrade": "{{plan}}は{{limit}}組まで。プランを大きくすると、もっとフォローできます。",
 		"action": "プランを見る"
+	},
+	"planName": {
+		"liveHouse": "無料の LIVE HOUSE プラン",
+		"hall": "HALL プラン",
+		"arena": "ARENA プラン"
 	}
 }

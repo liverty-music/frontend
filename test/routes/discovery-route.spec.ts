@@ -801,12 +801,17 @@ describe('DiscoveryRoute', () => {
 		describe('at the follow limit', () => {
 			const DISCOVERY = 'components/infrastructure/fan/web/route/discovery'
 			const tapped = makeArtist('a31', 'Thirty One')
-			const tap = () =>
-				sut.onArtistSelected(
-					new CustomEvent('artist-selected', {
-						detail: { artist: tapped, position: { x: 10, y: 20 } },
-					}),
-				)
+			let event: CustomEvent<{
+				artist: typeof tapped
+				position: { x: number; y: number }
+			}>
+			const tap = () => {
+				event = new CustomEvent('artist-selected', {
+					cancelable: true,
+					detail: { artist: tapped, position: { x: 10, y: 20 } },
+				})
+				return sut.onArtistSelected(event)
+			}
 			const limitSheets = () =>
 				mockEa.publish.mock.calls
 					.map(([m]) => m)
@@ -830,6 +835,8 @@ describe('DiscoveryRoute', () => {
 
 				await tap()
 
+				// The field keeps the bubble it was about to take out.
+				expect(event.defaultPrevented).toBe(true)
 				expect(mockFollowClient.follow).not.toHaveBeenCalled()
 				expect(mockConcert.listByArtist).not.toHaveBeenCalled()
 				expect(sut.bubbleStore.field.some((a) => a.id === 'a31')).toBe(true)
