@@ -5,6 +5,15 @@
 	syntax: "<length>";
 }
 
+/* Registered as well: the band at the field's bottom edge the bubbles'
+   floor never drops into (field-layout.ts), set by a page that places
+   something there. */
+@property --bubble-floor-clearance {
+	inherits: true;
+	initial-value: 0;
+	syntax: "<length>";
+}
+
 @layer block {
 	@scope (artist-bubbles) {
 		:scope {

@@ -33,19 +33,24 @@ export const MIN_DISPLAY_COUNT = 15
 /**
  * Lay out a `width` × `height` bubble field whose orb stands `baseline` px
  * above the field's bottom edge. The floor sits 20 px above the top of the
- * 3-follow orb and does not move as the orb grows; the field shows 75 % of
- * the area above the floor divided by the mean bubble area, from 15 to 50.
+ * 3-follow orb, and never within `clearance` px of the bottom edge (where
+ * the page places something beside the orb, such as Discovery's swap tile);
+ * it does not move as the orb grows. The field shows 75 % of the area above
+ * the floor divided by the mean bubble area, from 15 to 50.
  */
 export function fieldLayout(
 	width: number,
 	height: number,
 	baseline: number,
+	clearance = 0,
 ): FieldLayout {
-	const floorY =
+	const floorY = Math.min(
 		height -
-		baseline -
-		2 * orbRadiusAt(FLOOR_CLEARS_FOLLOWS, height) -
-		FLOOR_GAP
+			baseline -
+			2 * orbRadiusAt(FLOOR_CLEARS_FOLLOWS, height) -
+			FLOOR_GAP,
+		height - clearance,
+	)
 	const fits = Math.floor(
 		(FILL_RATIO * width * Math.max(0, floorY)) / MEAN_BUBBLE_AREA,
 	)

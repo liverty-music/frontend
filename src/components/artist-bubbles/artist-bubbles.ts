@@ -579,7 +579,12 @@ export class ArtistBubbles {
 		this.sprites.setDpr(dpr)
 
 		const baseline = this.readBaseline()
-		this.layout = fieldLayout(rect.width, rect.height, baseline)
+		this.layout = fieldLayout(
+			rect.width,
+			rect.height,
+			baseline,
+			this.readLength('--bubble-floor-clearance'),
+		)
 		this.orbRenderer.init(rect.width, rect.height, baseline)
 		// Re-apply the current session activation level for the now-known field
 		// height, so the orb stays at whatever stage the session's follows have
@@ -604,10 +609,13 @@ export class ArtistBubbles {
 	 * in the navigation bar's notch covers the orb's bottom edge.
 	 */
 	private readBaseline(): number {
+		return this.readLength('--orb-baseline')
+	}
+
+	/** A registered length the page sets on the field, in px (0 when unset). */
+	private readLength(property: string): number {
 		if (!(this.element instanceof Element)) return 0
-		const value = getComputedStyle(this.element).getPropertyValue(
-			'--orb-baseline',
-		)
+		const value = getComputedStyle(this.element).getPropertyValue(property)
 		return Number.parseFloat(value) || 0
 	}
 

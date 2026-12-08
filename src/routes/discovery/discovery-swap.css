@@ -29,6 +29,18 @@
 			margin-inline-start: calc(50% + var(--orb-max-r) + var(--space-s));
 		}
 
+		/* The bubbles' floor stays a space-xs step above the tile's top (a
+		   pile of bubbles presses a few px into the floor). It matters on a
+		   field shorter than about 475px, where the floor over the 3-follow
+		   orb would sit lower; read by the canvas (field-layout.ts). */
+		.discovery-layout:has(.swap-tile-slot) {
+			--bubble-floor-clearance: calc(
+				var(--discovery-floor) +
+				var(--swap-tile-size) +
+				var(--space-xs)
+			);
+		}
+
 		/* Left-handed mode (the FAB menu's handedness) mirrors it. */
 		.swap-tile-slot[data-handed="left"] {
 			justify-self: end;

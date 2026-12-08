@@ -7,6 +7,9 @@ const BUBBLES = 'components/infrastructure/fan/web/global/artist-bubbles'
 
 // Discovery's orb baseline: half the FAB (28 px) less the 12 px it covers.
 const BASELINE = 16
+// Discovery's band for the swap tile (signed in): the 44 px floor, the 62 px
+// tile and a 12 px step above it.
+const TILE_BAND = 118
 
 describe('fieldLayout', () => {
 	it(`@spec ${DISCOVERY} "A tall phone shows about 30 bubbles"`, () => {
@@ -49,6 +52,18 @@ describe('fieldLayout', () => {
 		const { floorY } = fieldLayout(412, height, BASELINE)
 		const orbTop = height - BASELINE - 2 * orbRadiusAt(3, height)
 		expect(orbTop - floorY).toBeCloseTo(20, 10)
+	})
+
+	it(`@spec ${DISCOVERY} "A short field keeps its bubbles clear of the swap tile"`, () => {
+		// Over the 3-follow orb alone the floor would be 99 px up at 330 px.
+		expect(330 - fieldLayout(375, 330, BASELINE).floorY).toBeLessThan(TILE_BAND)
+		expect(fieldLayout(375, 330, BASELINE, TILE_BAND).floorY).toBe(
+			330 - TILE_BAND,
+		)
+		// A taller field's floor is already above the tile: unchanged.
+		expect(fieldLayout(412, 578, BASELINE, TILE_BAND).floorY).toBe(
+			fieldLayout(412, 578, BASELINE).floorY,
+		)
 	})
 
 	it('grows the orb to 11 % of the field height', () => {
