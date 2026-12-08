@@ -1,3 +1,4 @@
+import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import { ArtistSchema } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/artist_pb.js'
 import { EventSchema } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/event_pb.js'
@@ -146,7 +147,7 @@ async function build(c: Clients) {
 	// Load for the Artist; the loading hook does the same with the route params.
 	vm.artistId = ARTIST_ID
 	await vm.load()
-	await fixture.tasksSettled
+	await tasksSettled()
 	return { fixture, vm }
 }
 
@@ -315,11 +316,11 @@ describe('ArtistConcertsRoute', () => {
 			const { fixture, vm } = await build(c)
 
 			button(fixture, 'refund-all')?.click()
-			await fixture.tasksSettled
+			await tasksSettled()
 			expect(fixture.appHost.textContent).toContain('2 paid orders, 6,000 yen')
 			expect(fixture.appHost.textContent).toContain('中止 (cancellation)')
 			await vm.confirmRefundAll()
-			await fixture.tasksSettled
+			await tasksSettled()
 
 			expect(c.order.refundCancellation).toHaveBeenCalledTimes(2)
 			expect(c.order.refundCancellation).toHaveBeenNthCalledWith(1, 'o1')
@@ -376,7 +377,7 @@ describe('ArtistConcertsRoute', () => {
 
 			vm.requestRefundAll(vm.rows[0])
 			await vm.confirmRefundAll()
-			await fixture.tasksSettled
+			await tasksSettled()
 
 			expect(c.order.refundCancellation).toHaveBeenCalledTimes(2)
 			expect(c.order.refundCancellation).not.toHaveBeenCalledWith('o3')
@@ -400,7 +401,7 @@ describe('ArtistConcertsRoute', () => {
 			const { fixture, vm } = await build(c)
 
 			button(fixture, 'refund-all')?.click()
-			await fixture.tasksSettled
+			await tasksSettled()
 			expect(vm.refundDialog?.hasAttribute('open')).toBe(true)
 			expect(document.activeElement).toBe(vm.refundCancelButton)
 
@@ -422,11 +423,11 @@ describe('ArtistConcertsRoute', () => {
 			const { fixture, vm } = await build(c)
 
 			button(fixture, 'delete')?.click()
-			await fixture.tasksSettled
+			await tasksSettled()
 			expect(document.activeElement).toBe(vm.deleteCancelButton)
 			expect(vm.deleteDialog?.textContent).toContain('2026-11-20 · Test Tour')
 			await vm.confirmDelete()
-			await fixture.tasksSettled
+			await tasksSettled()
 
 			expect(c.concert.delete).toHaveBeenCalledTimes(1)
 			expect(c.concert.delete).toHaveBeenCalledWith('e1')
@@ -443,7 +444,7 @@ describe('ArtistConcertsRoute', () => {
 
 			vm.requestDelete(vm.rows[0])
 			await vm.confirmDelete()
-			await fixture.tasksSettled
+			await tasksSettled()
 
 			expect(vm.rows).toHaveLength(1)
 			expect(fixture.appHost.textContent).toContain(DELETE_BLOCKED)
@@ -459,7 +460,7 @@ describe('ArtistConcertsRoute', () => {
 
 			vm.requestDelete(vm.rows[0])
 			await vm.confirmDelete()
-			await fixture.tasksSettled
+			await tasksSettled()
 
 			expect(vm.rows).toHaveLength(1)
 			expect(fixture.appHost.textContent).toContain(
@@ -472,7 +473,7 @@ describe('ArtistConcertsRoute', () => {
 			const { fixture, vm } = await build(c)
 
 			button(fixture, 'delete')?.click()
-			await fixture.tasksSettled
+			await tasksSettled()
 			vm.cancelDelete()
 			await vm.confirmDelete()
 

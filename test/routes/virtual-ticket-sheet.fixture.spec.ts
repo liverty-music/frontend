@@ -1,4 +1,5 @@
 import { I18nConfiguration } from '@aurelia/i18n'
+import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import { describe, expect, it, vi } from 'vitest'
 import ja from '../../src/locales/ja/translation.json'
@@ -79,7 +80,7 @@ describe('virtual-ticket drawn as a sheet', () => {
 		// Closed: the renderer is destroyed and the DOM is as the template
 		// made it, because the view is kept and attached again.
 		host.shown = false
-		await fixture.tasksSettled
+		await tasksSettled()
 		expect(sheet.destroy).toHaveBeenCalledTimes(1)
 		expect(kept?.parentElement?.classList).toContain('virtual-ticket-fit')
 		expect(kept?.querySelector('canvas.virtual-ticket-sheet')).toBeNull()
@@ -89,7 +90,7 @@ describe('virtual-ticket drawn as a sheet', () => {
 
 		// Opened again: one canvas, not a canvas inside the last one.
 		host.shown = true
-		await fixture.tasksSettled
+		await tasksSettled()
 		await vi.waitFor(() => expect(sheets()).toHaveLength(1))
 		expect(card()?.parentElement).toBe(sheets()[0])
 		expect(sheets()[0].parentElement?.classList).toContain('virtual-ticket-fit')

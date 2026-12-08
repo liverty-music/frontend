@@ -1,3 +1,4 @@
+import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import {
 	type Organizer,
@@ -180,7 +181,7 @@ describe('OrganizerCommercialTerms', () => {
 			vm.business.businessPhoneNumber = '03-1234-5678'
 			vm.business.contactEmail = 'not-an-email'
 			await vm.saveBusinessDetails()
-			await fixture.tasksSettled
+			await tasksSettled()
 
 			expect(client.setBusinessDetails).not.toHaveBeenCalled()
 			expect(fieldsWithErrors(vm)).toEqual([
@@ -229,7 +230,7 @@ describe('OrganizerCommercialTerms', () => {
 			vm.business.contactEmail = DETAILS.contactEmail
 			vm.feeRateText = '12.50'
 			await vm.saveBusinessDetails()
-			await fixture.tasksSettled
+			await tasksSettled()
 
 			expect(client.setBusinessDetails).toHaveBeenCalledWith('o1', DETAILS)
 			expect(vm.business).toEqual(stored)
@@ -271,7 +272,7 @@ describe('OrganizerCommercialTerms', () => {
 
 			Object.assign(vm.business, DETAILS)
 			await vm.saveBusinessDetails()
-			await fixture.tasksSettled
+			await tasksSettled()
 
 			expect(vm.businessSaved).toBe(false)
 			expect(vm.businessSaveError).toBe(
@@ -296,7 +297,7 @@ describe('OrganizerCommercialTerms', () => {
 
 			Object.assign(vm.business, DETAILS)
 			await vm.saveBusinessDetails()
-			await fixture.tasksSettled
+			await tasksSettled()
 
 			expect(vm.businessSaved).toBe(false)
 			expect(vm.businessSaveError).toBe(
@@ -319,7 +320,7 @@ describe('OrganizerCommercialTerms', () => {
 
 			vm.feeRateText = '30.01'
 			await vm.saveFeeRate()
-			await fixture.tasksSettled
+			await tasksSettled()
 
 			expect(client.setPlatformFeeRate).not.toHaveBeenCalled()
 			expect(
@@ -350,7 +351,7 @@ describe('OrganizerCommercialTerms', () => {
 			vm.business.legalName = 'unsaved edit'
 			vm.feeRateText = '5'
 			await vm.saveFeeRate()
-			await fixture.tasksSettled
+			await tasksSettled()
 
 			expect(client.setPlatformFeeRate).toHaveBeenCalledWith('o1', 500)
 			expect(vm.feeRateText).toBe('5.00')
@@ -391,7 +392,7 @@ describe('OrganizerCommercialTerms', () => {
 
 			vm.feeRateText = '5.00'
 			await vm.saveFeeRate()
-			await fixture.tasksSettled
+			await tasksSettled()
 
 			expect(vm.feeRateSaved).toBe(false)
 			expect(vm.feeRateSaveError).toBe(
@@ -417,7 +418,7 @@ describe('OrganizerCommercialTerms for a deactivated Organizer', () => {
 			)
 			.build()
 		await fixture.started
-		await fixture.tasksSettled
+		await tasksSettled()
 		return fixture
 	}
 

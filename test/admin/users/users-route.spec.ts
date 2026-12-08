@@ -1,3 +1,4 @@
+import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import {
 	type DeletionBlocker,
@@ -90,7 +91,7 @@ async function lookUp(fixture: Fixture, email: string) {
 		.querySelector('form')
 		?.dispatchEvent(new Event('submit', { cancelable: true }))
 	await vi.waitFor(() => expect(routeOf(fixture).phase).not.toBe('loading'))
-	await fixture.tasksSettled
+	await tasksSettled()
 }
 
 describe('UsersRoute', () => {
@@ -206,7 +207,7 @@ describe('UsersRoute', () => {
 		const fixture = await build(client)
 		await lookUp(fixture, 'fan@example.com')
 		q<HTMLButtonElement>(fixture, 'users-delete')?.click()
-		await fixture.tasksSettled
+		await tasksSettled()
 
 		// The dialog names the User and says what stays; Cancel takes focus.
 		const dialog = dialogOf(fixture)
@@ -220,7 +221,7 @@ describe('UsersRoute', () => {
 
 		const confirm = dialogButton(fixture, 'Delete')
 		confirm.click()
-		await fixture.tasksSettled
+		await tasksSettled()
 		// In flight: the control is disabled and a second activation sends nothing.
 		expect(dialogButton(fixture, 'Deleting…').disabled).toBe(true)
 		confirm.click()
@@ -238,14 +239,14 @@ describe('UsersRoute', () => {
 		const fixture = await build(client)
 		await lookUp(fixture, 'fan@example.com')
 		q<HTMLButtonElement>(fixture, 'users-delete')?.click()
-		await fixture.tasksSettled
+		await tasksSettled()
 		const dialog = dialogOf(fixture)
 		expect(dialog.hasAttribute('open')).toBe(true)
 
 		// A browser closes a modal dialog on Escape and fires `close`; the
 		// stubbed close() does the same.
 		dialog.close()
-		await fixture.tasksSettled
+		await tasksSettled()
 
 		expect(dialog.hasAttribute('open')).toBe(false)
 		expect(routeOf(fixture).dialogOpen).toBe(false)
@@ -259,10 +260,10 @@ describe('UsersRoute', () => {
 		const fixture = await build(mockClient())
 		await lookUp(fixture, 'fan@example.com')
 		q<HTMLButtonElement>(fixture, 'users-delete')?.click()
-		await fixture.tasksSettled
+		await tasksSettled()
 		dialogButton(fixture, 'Delete').click()
 		await vi.waitFor(() => expect(routeOf(fixture).deleting).toBe(false))
-		await fixture.tasksSettled
+		await tasksSettled()
 
 		expect(q(fixture, 'users-deleted')?.textContent?.trim()).toBe(
 			'The account of fan@example.com was deleted.',
@@ -283,10 +284,10 @@ describe('UsersRoute', () => {
 			blockers: [blocker(DeletionBlocker_Kind.PAYMENT_IN_PROGRESS, 1)],
 		})
 		q<HTMLButtonElement>(fixture, 'users-delete')?.click()
-		await fixture.tasksSettled
+		await tasksSettled()
 		dialogButton(fixture, 'Delete').click()
 		await vi.waitFor(() => expect(routeOf(fixture).deleting).toBe(false))
-		await fixture.tasksSettled
+		await tasksSettled()
 
 		expect(client.getByEmail).toHaveBeenCalledTimes(2)
 		expect(q(fixture, 'users-blocker')?.textContent?.trim()).toBe(
@@ -303,10 +304,10 @@ describe('UsersRoute', () => {
 		const fixture = await build(client)
 		await lookUp(fixture, 'fan@example.com')
 		q<HTMLButtonElement>(fixture, 'users-delete')?.click()
-		await fixture.tasksSettled
+		await tasksSettled()
 		dialogButton(fixture, 'Delete').click()
 		await vi.waitFor(() => expect(routeOf(fixture).deleting).toBe(false))
-		await fixture.tasksSettled
+		await tasksSettled()
 
 		expect(q(fixture, 'users-delete-error')?.textContent?.trim()).toBe(
 			'Failed to delete the account.',

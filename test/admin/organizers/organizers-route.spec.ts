@@ -1,3 +1,4 @@
+import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import {
 	type Artist,
@@ -249,7 +250,7 @@ describe('OrganizersRoute', () => {
 			expect(vm.selected?.id).toBe('o-new')
 			expect(vm.selected?.shortName).toBe('xx-records')
 			expect(client.listByOrganizer).toHaveBeenCalledWith('o-new')
-			await fixture.tasksSettled
+			await tasksSettled()
 			expect(fixture.appHost.textContent).toContain('Short name: xx-records')
 		})
 
@@ -271,7 +272,7 @@ describe('OrganizersRoute', () => {
 			vm.newShortName = 'xx-records'
 			vm.newOwnerEmail = 'a@b.co'
 			await vm.createOrganizer()
-			await fixture.tasksSettled
+			await tasksSettled()
 
 			expect(vm.createError).toBe(
 				'The sign-in service did not accept this owner email. Check it or use a different address.',
@@ -598,7 +599,7 @@ function refusedControls(fixture: Fixture) {
 async function selectFirst(fixture: Fixture, index = 0) {
 	const vm = routeOf(fixture)
 	await vm.select(vm.organizers[index])
-	await fixture.tasksSettled
+	await tasksSettled()
 	return vm
 }
 
@@ -642,7 +643,7 @@ describe('OrganizersRoute status and lifecycle', () => {
 			list: vi.fn().mockResolvedValue(everyStatus()),
 		})
 		const fixture = await build(client, createMockSearchClient())
-		await fixture.tasksSettled
+		await tasksSettled()
 
 		expect(routeOf(fixture).organizers.map((o) => o.name)).toEqual([
 			'Pending Org',
@@ -746,7 +747,7 @@ describe('OrganizersRoute status and lifecycle', () => {
 		const fixture = await build(client, createMockSearchClient())
 		const vm = await selectFirst(fixture, 1)
 		vm.searchResults = [{ id: 'a9', name: 'Found Act' }]
-		await fixture.tasksSettled
+		await tasksSettled()
 
 		expect(refusedControls(fixture)).toEqual({
 			remove: 2,
@@ -772,7 +773,7 @@ describe('OrganizersRoute status and lifecycle', () => {
 
 			detailButtons(fixture, 'Deactivate')[0].click()
 			await vi.waitFor(() => expect(vm.deactivating).toBe(false))
-			await fixture.tasksSettled
+			await tasksSettled()
 
 			expect(client.deactivate).toHaveBeenCalledWith('o2')
 			expect(listStatusLabels(fixture)[1]).toBe('Deactivated')
@@ -802,7 +803,7 @@ describe('OrganizersRoute status and lifecycle', () => {
 			const vm = await selectFirst(fixture, 1)
 
 			await vm.deactivate()
-			await fixture.tasksSettled
+			await tasksSettled()
 
 			expect(vm.deactivateError).not.toBe('')
 			expect(
@@ -825,7 +826,7 @@ describe('OrganizersRoute status and lifecycle', () => {
 			const fixture = await build(client, createMockSearchClient())
 			const vm = await selectFirst(fixture, 1)
 			detailButtons(fixture, 'Delete')[0].click()
-			await fixture.tasksSettled
+			await tasksSettled()
 			return { fixture, vm }
 		}
 
@@ -845,7 +846,7 @@ describe('OrganizersRoute status and lifecycle', () => {
 
 			const confirm = dialogButton(fixture, 'Delete')
 			confirm.click()
-			await fixture.tasksSettled
+			await tasksSettled()
 			// In flight: the control is disabled and a second activation sends nothing.
 			expect(dialogButton(fixture, 'Deleting…').disabled).toBe(true)
 			confirm.click()
@@ -876,7 +877,7 @@ describe('OrganizersRoute status and lifecycle', () => {
 				// A browser closes a modal dialog on Escape and fires `close`;
 				// the stubbed close() does the same.
 				dismiss(dialog, fixture)
-				await fixture.tasksSettled
+				await tasksSettled()
 
 				expect(dialog.hasAttribute('open')).toBe(false)
 				expect(vm.pendingDelete).toBeNull()
@@ -905,7 +906,7 @@ describe('OrganizersRoute status and lifecycle', () => {
 			const { fixture, vm } = await openDialog(client)
 
 			await vm.confirmDelete()
-			await fixture.tasksSettled
+			await tasksSettled()
 
 			expect(dialogOf(fixture).hasAttribute('open')).toBe(false)
 			expect(vm.organizers.map((o) => o.id)).toEqual(['o1'])
@@ -933,7 +934,7 @@ describe('OrganizersRoute status and lifecycle', () => {
 			const { fixture, vm } = await openDialog(client)
 
 			await vm.confirmDelete()
-			await fixture.tasksSettled
+			await tasksSettled()
 
 			expect(dialogOf(fixture).hasAttribute('open')).toBe(false)
 			expect(vm.organizers.map((o) => o.id)).toContain('o2')
@@ -956,7 +957,7 @@ describe('OrganizersRoute status and lifecycle', () => {
 			const { fixture, vm } = await openDialog(client)
 
 			await vm.confirmDelete()
-			await fixture.tasksSettled
+			await tasksSettled()
 
 			expect(vm.organizers.map((o) => o.id)).toContain('o2')
 			expect(vm.selected?.id).toBe('o2')
@@ -986,7 +987,7 @@ describe('OrganizersRoute test artist and artist concerts', () => {
 		const fixture = await build(client, searchClient)
 		const vm = routeOf(fixture)
 		await vm.select(vm.organizers[0])
-		await fixture.tasksSettled
+		await tasksSettled()
 		return { fixture, vm }
 	}
 
@@ -1010,7 +1011,7 @@ describe('OrganizersRoute test artist and artist concerts', () => {
 
 		vm.testArtistName = ' E2E Test Artist '
 		await vm.createTestArtist()
-		await fixture.tasksSettled
+		await tasksSettled()
 
 		expect(searchClient.create).toHaveBeenCalledTimes(1)
 		const [name, mbid] = searchClient.create.mock.calls[0]
@@ -1047,7 +1048,7 @@ describe('OrganizersRoute test artist and artist concerts', () => {
 
 		vm.testArtistName = 'E2E Test Artist'
 		await vm.createTestArtist()
-		await fixture.tasksSettled
+		await tasksSettled()
 
 		expect(vm.testArtistError).toContain('Retry to associate it')
 		expect(fixture.appHost.textContent).toContain('Retry association')
@@ -1071,11 +1072,11 @@ describe('OrganizersRoute test artist and artist concerts', () => {
 				]),
 		})
 		const searchClient = createMockSearchClient()
-		const { fixture, vm } = await buildSelected(client, searchClient)
+		const { vm } = await buildSelected(client, searchClient)
 
 		vm.testArtistName = '   '
 		await vm.createTestArtist()
-		await fixture.tasksSettled
+		await tasksSettled()
 
 		expect(searchClient.create).not.toHaveBeenCalled()
 		expect(client.associateArtist).not.toHaveBeenCalled()
