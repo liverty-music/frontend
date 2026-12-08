@@ -33,13 +33,16 @@ export async function openDiscoveryFromWelcome(page: Page): Promise<void> {
 	await expect(heroCta.or(seePreview)).toBeVisible({ timeout: 30_000 })
 
 	if (await heroCta.isVisible()) {
-		// The preview may replace the button before the press lands.
-		const reached = await heroCta
+		// The preview may replace the button before the press lands; only then
+		// does the press fail. A press that lands always leads to Discovery.
+		const pressed = await heroCta
 			.click({ timeout: 5_000 })
-			.then(() => page.waitForURL(/\/discovery/, { timeout: 5_000 }))
 			.then(() => true)
 			.catch(() => false)
-		if (reached) return
+		if (pressed) {
+			await expect(page).toHaveURL(/\/discovery/)
+			return
+		}
 	}
 
 	await seePreview.click()
