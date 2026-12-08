@@ -169,6 +169,9 @@ const INIT_IDLE_TIMEOUT_MS = 2_000
  */
 const FIRST_CONTENT_TIMEOUT_MS = 10_000
 
+const onDiscovery = (): boolean =>
+	window.location.pathname === `/${pathOf('discovery')}`
+
 /**
  * `standalone` when the app runs installed (home-screen icon), `browser` in a
  * browser tab. iOS Safari reports an installed app through
@@ -248,6 +251,8 @@ export class AnalyticsService implements IAnalyticsService {
 	// it has settled.
 	private recorderLoad: Promise<void> | null = null
 	private recorderLoaded = false
+	// Set while init waits for Discovery's first artist name.
+	private endFirstContentWait: (() => void) | null = null
 
 	public constructor() {
 		// Subscribe BEFORE scheduling init so an opt-out emitted in the same
@@ -273,11 +278,14 @@ export class AnalyticsService implements IAnalyticsService {
 		// the next one.
 		this.navigationSubscription = this.routerEvents.subscribe(
 			'au:router:navigation-end',
-			() =>
+			() => {
+				// Nothing is left to wait for once the fan is on another screen.
+				if (!onDiscovery()) this.endFirstContentWait?.()
 				this.applySessionReplayToSdk(
 					this.consent.sessionReplay,
 					this.analyticsEnabled(),
-				),
+				)
+			},
 		)
 		this.scheduleInit()
 	}
@@ -498,7 +506,7 @@ export class AnalyticsService implements IAnalyticsService {
 				setTimeout(run, 0)
 			}
 		}
-		if (window.location.pathname === `/${pathOf('discovery')}`) {
+		if (onDiscovery()) {
 			this.afterFirstArtistName(whenIdle)
 		} else {
 			whenIdle()
@@ -510,6 +518,7 @@ export class AnalyticsService implements IAnalyticsService {
 		const done = (): void => {
 			clearTimeout(timeout)
 			document.removeEventListener('reveal-mark', onMark)
+			this.endFirstContentWait = null
 			then()
 		}
 		const onMark = (event: Event): void => {
@@ -517,6 +526,7 @@ export class AnalyticsService implements IAnalyticsService {
 		}
 		const timeout = setTimeout(done, FIRST_CONTENT_TIMEOUT_MS)
 		document.addEventListener('reveal-mark', onMark)
+		this.endFirstContentWait = done
 	}
 
 	/**

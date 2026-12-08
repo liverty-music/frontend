@@ -234,6 +234,17 @@ describe('AnalyticsService', () => {
 			expect(idle()).toHaveBeenCalledTimes(1)
 		})
 
+		it(`@spec components/infrastructure/fan/web/global/analytics "The fan leaves Discovery early"`, () => {
+			new AnalyticsService()
+			navigate('/discovery')
+			expect(idle()).not.toHaveBeenCalled()
+
+			navigate('/timetable')
+			vi.advanceTimersByTime(10_000)
+
+			expect(idle()).toHaveBeenCalledTimes(1)
+		})
+
 		it(`@spec components/infrastructure/fan/web/global/analytics "Discovery draws no artist name"`, () => {
 			new AnalyticsService()
 
