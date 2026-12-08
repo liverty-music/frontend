@@ -1,5 +1,6 @@
 import { concertWire } from '../support/concert-wire'
 import { fakeId } from '../support/fake-id'
+import { recordSheetOpening } from '../support/sheet-open-record'
 import { expect, type Page, test } from '../support/test'
 
 /**
@@ -51,6 +52,7 @@ const groups = Array.from({ length: 12 }, (_, i) => ({
 }))
 
 async function prepare(page: Page): Promise<void> {
+	await recordSheetOpening(page)
 	await page.addInitScript((followed) => {
 		localStorage.setItem('onboardingComplete', 'true')
 		localStorage.setItem('onboarding.celebrationShown', '1')
