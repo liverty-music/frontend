@@ -62,6 +62,9 @@ export const FollowsRemaining = {
 		)
 		await expect(card).toHaveAttribute('data-full', 'false')
 		await expectAccentBorder(card, '--md-sys-color-tertiary')
+		// 28 of 30 in use: the ring's mask stops there.
+		const ring = card.querySelector('.follow-quota-ring') as HTMLElement
+		await expect(getComputedStyle(ring, '::after').maskImage).toContain('93.33')
 		await userEvent.click(within(card).getByRole('button'))
 		await expect(args.onPlanRequested).toHaveBeenCalledOnce()
 	},

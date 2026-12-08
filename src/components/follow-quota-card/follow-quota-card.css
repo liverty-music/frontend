@@ -63,7 +63,8 @@
 				background: var(--_accent);
 				/* stylelint-disable no-unknown-custom-properties -- --quota-used is set inline by the template */
 				mask:
-					var(--_band), conic-gradient(black var(--quota-used), transparent 0);
+					var(--_band),
+					conic-gradient(black calc(var(--quota-used) * 1%), transparent 0);
 				/* stylelint-enable no-unknown-custom-properties */
 				mask-composite: intersect;
 			}
