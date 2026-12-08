@@ -13,13 +13,15 @@
 		}
 
 		.discovery-layout {
-			/* The FAB sits in the navigation bar's notch and rises into the
-			   bubble field; keep the orb and the bubbles' floor above it. */
-			--orb-floor: var(--discovery-floor);
+			/* The orb's bottom above the bubble field's bottom edge. The FAB's
+			   centre is on the navigation bar's top edge, so it rises half its
+			   size into the field and covers the orb's bottom 12px. */
+			--orb-baseline: calc(var(--fab-size) / 2 - 12px);
 
-			/* The largest radius the orb grows to (stage-effects.ts MAX_RADIUS,
-			   or NARROW_MAX_RADIUS on a canvas narrower than 390px). */
-			--orb-max-r: 90px;
+			/* The largest radius the orb grows to. The route writes the
+			   canvas's measurement here (field-measured); this default is the
+			   value of a 375 x 667 screen's field, so the first paint is close. */
+			--orb-max-r: 42px;
 
 			/* Room above the search bar: an empty first row, inside the area the
 			   Concerts view covers (it spans every row). */
@@ -35,7 +37,6 @@
 			grid-template:
 				"." var(--_search-gap)
 				"search" auto
-				"progress" auto
 				"bubbles" 1fr
 				/ minmax(0, 1fr);
 
@@ -48,12 +49,6 @@
 				var(--_bg-mid),
 				var(--_bg-dark)
 			);
-		}
-
-		/* Positioned, like every row after the starfield (discovery-starfield.css). */
-		.progress-row {
-			position: relative;
-			grid-area: progress;
 		}
 
 		.bubble-area {

@@ -10,6 +10,7 @@ import {
 	randomSpawnPoint,
 	SPAWNS_PER_FRAME,
 } from './bubble-physics'
+import { fieldLayout } from './field-layout'
 
 function mockBubble(
 	id: string,
@@ -114,9 +115,12 @@ function liveIds(physics: BubblePhysics): string[] {
 
 // Physics only creates bodies after init() loads Matter — addBubbles/spawnBubblesAt
 // no-op before then (they must never store bodyless bubbles).
+// A 400 × 600 field with its floor's top edge at y = 470.
+const FLOOR_Y = 470
+
 async function mkPhysics(): Promise<BubblePhysics> {
 	const physics = new BubblePhysics()
-	await physics.init(400, 600)
+	await physics.init(400, 600, FLOOR_Y)
 	return physics
 }
 
@@ -151,6 +155,7 @@ describe('BubblePhysics.reconcile', () => {
 	})
 
 	// @spec components/infrastructure/fan/web/route/discovery "Stale bodies removed on artist set replacement"
+	// @spec components/infrastructure/fan/web/route/discovery "Background refresh preserves render parity"
 	it('preserves render parity across a background refresh to a disjoint field', async () => {
 		const physics = await mkPhysics()
 		// Cache paint: 41 real bodies.
@@ -174,6 +179,28 @@ describe('BubblePhysics.reconcile', () => {
 				.map((b) => b.artist.id)
 				.sort(),
 		).toEqual(ids('new', 33).sort())
+	})
+
+	// @spec components/infrastructure/fan/web/route/discovery "Eviction synchronizes pool and physics"
+	it('fades out the shown bubbles pushed past the count by newcomers put first', async () => {
+		const physics = await mkPhysics()
+		// The field shows its first 30 members.
+		physics.addBubbles(params(ids('old', 30)))
+
+		// 10 newcomers go first: old20..old29 are no longer among the shown 30.
+		const shown = [...ids('new', 10), ...ids('old', 20)]
+		const dropped = physics.reconcile(params(shown))
+
+		expect(dropped).toBe(0)
+		const fading = physics
+			.getBubbles()
+			.filter((b) => b.isFadingOut)
+			.map((b) => b.artist.id)
+			.sort()
+		expect(fading).toEqual(ids('old', 30).slice(20).sort())
+		physics.update(1000)
+		expect(physics.bubbleCount).toBe(30)
+		expect(liveIds(physics)).toEqual([...shown].sort())
 	})
 
 	it('revives a mid-fade target member re-added within the fade window instead of dropping it', async () => {
@@ -243,31 +270,115 @@ describe('randomSpawnPoint', () => {
 	afterEach(() => vi.restoreAllMocks())
 
 	/** The lowest point a bubble can spawn at, with Math.random at its top. */
-	function lowest(width: number, height: number): number {
+	function lowest(width: number, floorY: number): number {
 		vi.spyOn(Math, 'random').mockReturnValue(0.999999)
-		return randomSpawnPoint(width, height).y
+		return randomSpawnPoint(width, floorY).y
 	}
 
-	// @spec components/infrastructure/fan/web/route/discovery "Bubble field fills toward the orb on narrow screens"
-	it('spawns bubbles down to 80% of a canvas narrower than 390 px, toward the orb', () => {
-		expect(lowest(375, 500)).toBeCloseTo(0.8 * 500 + 50, 2)
-	})
-
-	// @spec components/infrastructure/fan/web/route/discovery "Bubble distribution is unchanged on wider screens"
-	it('keeps spawning bubbles in the upper half of a canvas 390 px or wider', () => {
-		expect(lowest(390, 500)).toBeCloseTo(0.5 * 500 + 50, 2)
+	it('spawns across the area above the floor at every width', () => {
+		// 50 px above the floor, whatever the width.
+		expect(lowest(375, 400)).toBeCloseTo(350, 2)
+		expect(lowest(412, 400)).toBeCloseTo(350, 2)
 	})
 })
 
-describe('BubblePhysics floor inset', () => {
-	it('raises the floor above the orb by the space kept clear under it', async () => {
-		const plain = new BubblePhysics()
-		await plain.init(400, 600)
-		const lifted = new BubblePhysics()
-		await lifted.init(400, 600, 44)
+describe('the bubble floor', () => {
+	const floorTop = (p: BubblePhysics) =>
+		(p as any).bottomWall.bounds.min.y as number
 
-		const floorY = (p: BubblePhysics) => (p as any).bottomWall.position.y
-		expect(floorY(plain) - floorY(lifted)).toBe(44)
+	it('puts the floor where it is told', async () => {
+		const physics = await mkPhysics()
+		expect(floorTop(physics)).toBe(FLOOR_Y)
+	})
+
+	// @spec components/infrastructure/fan/web/global/artist-bubbles "The floor moves with the field's size"
+	it('sets the floor again for a new field size, and moves bubbles below it back above', async () => {
+		const physics = await mkPhysics()
+		physics.addBubbles([
+			{ artist: artist('low'), radius: 40, position: { x: 200, y: 420 } },
+		])
+
+		// The field gets shorter: its floor rises to y = 300.
+		await physics.init(400, 450, 300)
+		physics.keepBubblesInside()
+
+		expect(floorTop(physics)).toBe(300)
+		const [low] = physics.getBubbles()
+		expect(low.body.position.y).toBeLessThanOrEqual(300 - 40)
+	})
+
+	// @spec components/infrastructure/fan/web/route/discovery "Realistic bubble physics"
+	it('lets bubbles fall under gravity, collide and come to rest on the floor', async () => {
+		const physics = await mkPhysics()
+		physics.addBubbles([
+			{ artist: artist('a'), radius: 40, position: { x: 200, y: 100 } },
+			{ artist: artist('b'), radius: 40, position: { x: 210, y: 200 } },
+		])
+		for (let i = 0; i < 1500; i++) physics.update(16)
+		const [a, b] = physics.getBubbles()
+		const gap = Math.hypot(
+			a.body.position.x - b.body.position.x,
+			a.body.position.y - b.body.position.y,
+		)
+		// They touched and did not pass through each other.
+		expect(gap).toBeGreaterThanOrEqual(80 - 2)
+		for (const bubble of [a, b]) {
+			expect(bubble.body.position.y).toBeLessThanOrEqual(FLOOR_Y - 40 + 2)
+		}
+	})
+})
+
+describe('a field laid out for its size', () => {
+	// @spec components/infrastructure/fan/web/route/discovery "A tall phone shows about 30 bubbles"
+	afterEach(() => vi.restoreAllMocks())
+
+	/** A seeded stand-in for Math.random (mulberry32), so spawn points repeat. */
+	function seededRandom(seed: number): () => number {
+		let a = seed
+		return () => {
+			a = (a + 0x6d2b79f5) | 0
+			let t = Math.imul(a ^ (a >>> 15), 1 | a)
+			t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+			return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+		}
+	}
+
+	// Seeded so the spawn points repeat; 50 seeds passed when it was written.
+	it('rests the bubbles a 412 × 578 field shows without one on top of another', async () => {
+		vi.spyOn(Math, 'random').mockImplementation(seededRandom(1))
+		const { floorY, displayCount } = fieldLayout(412, 578, 16)
+		expect(displayCount).toBe(30)
+		const physics = new BubblePhysics()
+		await physics.init(412, 578, floorY)
+		// Bubble radii spread evenly over the 30 to 45 px range.
+		physics.addBubbles(
+			ids('t', displayCount).map((id, i) => ({
+				artist: artist(id),
+				radius: 30 + (15 * i) / (displayCount - 1),
+			})),
+		)
+		for (let i = 0; i < 3000; i++) physics.update(16)
+
+		// In a pile the engine lets touching bodies sink into each other by up
+		// to about 9 px (measured over many runs), so two bubbles may touch
+		// edges. Resting on top of another is an overlap of a third of the
+		// smaller radius or more: the old 50 bubbles in this field reached 36 px.
+		const bubbles = physics.getBubbles()
+		for (let i = 0; i < bubbles.length; i++) {
+			for (let j = i + 1; j < bubbles.length; j++) {
+				const a = bubbles[i]
+				const b = bubbles[j]
+				const gap = Math.hypot(
+					a.body.position.x - b.body.position.x,
+					a.body.position.y - b.body.position.y,
+				)
+				const overlap = a.radius + b.radius - gap
+				expect(overlap).toBeLessThan(Math.min(a.radius, b.radius) / 3)
+			}
+		}
+		for (const b of bubbles) {
+			expect(b.body.position.y - b.radius).toBeGreaterThanOrEqual(-3)
+		}
 	})
 })
 
@@ -319,7 +430,7 @@ describe('BubblePhysics init guard (regression #526)', () => {
 		physics.addBubbles(params(['a', 'b'])) // pre-init: dropped
 		expect(physics.bubbleCount).toBe(0)
 
-		await physics.init(400, 600)
+		await physics.init(400, 600, FLOOR_Y)
 		physics.addBubbles(params(['a', 'b'])) // post-init: real bodies
 		expect(physics.bubbleCount).toBe(2)
 		expect(physics.getBubbles().every((b) => b.body?.position)).toBe(true)
@@ -537,7 +648,7 @@ describe('bubbles at rest sleep until the field changes', () => {
 	it('wakes the bubbles when the walls are rebuilt on resize', async () => {
 		const { physics } = await stackAtRest()
 
-		await physics.init(400, 500)
+		await physics.init(400, 500, 370)
 
 		expect(physics.getBubbles().some((b) => b.body.isSleeping)).toBe(false)
 	})

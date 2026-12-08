@@ -20,7 +20,10 @@ import {
 	loadDiscoveryViewSwapped,
 	saveDiscoveryViewSwapped,
 } from '../../adapter/storage/guide-storage'
-import type { ArtistBubbles } from '../../components/artist-bubbles/artist-bubbles'
+import type {
+	ArtistBubbles,
+	FieldMeasured,
+} from '../../components/artist-bubbles/artist-bubbles'
 import { preloadPhysics } from '../../components/artist-bubbles/bubble-physics'
 import type { RevealMark } from '../../components/artist-bubbles/reveal-marks'
 import {
@@ -91,6 +94,20 @@ export class DiscoveryRoute {
 	public readonly concertsVisit = new DiscoveryConcertsVisit()
 	/** The Concerts view while it is shown; its filters open from the launcher. */
 	public discoveryConcerts: DiscoveryConcerts | undefined
+
+	/**
+	 * The orb's largest radius in px, as the canvas measured the bubble field;
+	 * written as `--orb-max-r` so the swap tile stays clear of the largest orb.
+	 * Null until the first measurement (the stylesheet's default applies).
+	 */
+	public orbMaxRadius: number | null = null
+
+	/** The inline custom property carrying `orbMaxRadius`, once measured. */
+	public get orbMaxStyle(): string {
+		return this.orbMaxRadius === null
+			? ''
+			: `--orb-max-r: ${this.orbMaxRadius}px`
+	}
 
 	/** True while a swap's View Transition runs (names the layout for it). */
 	public revealing = false
@@ -268,7 +285,7 @@ export class DiscoveryRoute {
 
 		// Per-visit reset (re-detect country); the field owner keeps its cached
 		// field across the route churn.
-		this.bubbleStore.enterRoute(window.innerWidth)
+		this.bubbleStore.enterRoute()
 
 		// Prepare the instant paint: the field owner is an app-singleton that holds
 		// the in-session field across route churn, so a re-entry re-applies
@@ -578,6 +595,15 @@ export class DiscoveryRoute {
 		if (this.abortController.signal.aborted) return
 
 		void this.searchConcertsForArtist(artistId, artist.name)
+	}
+
+	/**
+	 * The canvas measured the bubble field: the field owner learns how many
+	 * members it shows, and the swap tile how large the orb grows.
+	 */
+	public onFieldMeasured(event: CustomEvent<FieldMeasured>): void {
+		this.bubbleStore.setDisplayCount(event.detail.displayCount)
+		this.orbMaxRadius = event.detail.maxOrbRadius
 	}
 
 	/**

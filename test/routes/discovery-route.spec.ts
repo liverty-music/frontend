@@ -983,8 +983,9 @@ describe('DiscoveryRoute', () => {
 			await sut.onNeedMoreBubbles(event)
 
 			expect(mockArtistClient.listSimilar).toHaveBeenCalledWith('a1', 30)
-			// The field owner adds the similar artist with the tap-position placement.
-			expect(sut.bubbleStore.field.some((a) => a.id === 's1')).toBe(true)
+			// The field owner puts the similar artist first, so it is shown at
+			// once, with the tap-position placement.
+			expect(sut.bubbleStore.field[0]?.id).toBe('s1')
 			expect(sut.bubbleStore.pendingPlacements.get('s1')).toEqual({
 				x: 50,
 				y: 50,
@@ -1013,7 +1014,8 @@ describe('DiscoveryRoute', () => {
 			expect(sut.bubbleStore.field.some((a) => a.id === 't1')).toBe(true)
 		})
 
-		it('should evict the oldest bubbles (FIFO) when the field is full', async () => {
+		// @spec components/infrastructure/fan/web/route/discovery "Adding bubbles exceeding capacity"
+		it('puts similar artists first and drops the last members when the field is full', async () => {
 			// Fill the field to MAX with oldest→newest.
 			const initial = Array.from({ length: 50 }, (_, i) =>
 				makeArtist(`existing${i}`, `Existing ${i}`),
@@ -1038,10 +1040,10 @@ describe('DiscoveryRoute', () => {
 			})
 			await sut.onNeedMoreBubbles(event)
 
-			// New similar admitted, oldest evicted, still capped at 50.
+			// The similar artist goes first; the last member leaves; still 50.
 			expect(sut.bubbleStore.field).toHaveLength(50)
-			expect(sut.bubbleStore.field.some((a) => a.id === 'new1')).toBe(true)
-			expect(sut.bubbleStore.field.some((a) => a.id === 'existing0')).toBe(
+			expect(sut.bubbleStore.field[0].id).toBe('new1')
+			expect(sut.bubbleStore.field.some((a) => a.id === 'existing49')).toBe(
 				false,
 			)
 		})

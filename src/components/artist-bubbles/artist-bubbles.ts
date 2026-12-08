@@ -11,7 +11,7 @@ import type { Artist } from '../../entities/artist'
 import { IAnalyticsService } from '../../lib/analytics/analytics-service'
 import { Events } from '../../services/analytics-events'
 import { IAudioEngine } from '../../services/audio-engine'
-import { displayCapacityFor } from '../../services/bubble-invariants'
+import { MAX_BUBBLES } from '../../services/bubble-invariants'
 import { IHapticService } from '../../services/haptic-service'
 import {
 	onReducedMotionChange,
@@ -26,6 +26,7 @@ import {
 	randomSpawnPoint,
 } from './bubble-physics'
 import { BubbleSprites, type Sprite } from './bubble-sprites'
+import { type FieldLayout, fieldLayout } from './field-layout'
 import { FrameTimings } from './frame-timings'
 import { OrbRenderer } from './orb-renderer'
 import {
@@ -52,6 +53,16 @@ export {
 interface ElementSize {
 	width: number
 	height: number
+}
+
+/**
+ * What the canvas measured of the bubble field, sent in a `field-measured`
+ * event on every layout: how many of the field's leading members it shows,
+ * and the orb's largest radius.
+ */
+export interface FieldMeasured {
+	displayCount: number
+	maxOrbRadius: number
 }
 
 /** What `renderBubble` put on screen for one bubble. */
@@ -131,8 +142,12 @@ export class ArtistBubbles {
 	// One-shot observer that waits for a non-zero layout size before the first
 	// physics init/paint when the element attaches at 0×0 (SPA re-entry).
 	private sizeObserver: ResizeObserver | null = null
-	/** Space kept clear under the orb, read from `--orb-floor` on each layout. */
-	private floorInset = 0
+	/** The field's layout for its current size (see `fieldLayout`). */
+	private layout: FieldLayout = {
+		floorY: 0,
+		displayCount: MAX_BUBBLES,
+		maxOrbRadius: 0,
+	}
 	/** Re-lays the canvas out whenever the element's size changes. */
 	private layoutObserver: ResizeObserver | null = null
 	// Resolver for the size-wait promise, so `detaching()` can settle it (avoids a
@@ -140,8 +155,6 @@ export class ArtistBubbles {
 	private sizeResolve: (() => void) | null = null
 	// Set in `detaching` so a still-pending `initWhenSized` bails after the wait.
 	private detached = false
-
-	private displayLimit = 50
 
 	private focusedBubbleIndex = -1
 	private isProcessing = false
@@ -192,7 +205,8 @@ export class ArtistBubbles {
 
 	/**
 	 * Apply orb stage `level`: set the renderer's eased stage targets and mirror the
-	 * derived physics orb-zone and comet-trail flag. Silent — no celebration.
+	 * derived comet-trail flag. Silent — no celebration. The bubbles' floor does
+	 * not move: a grown orb passes behind the bubbles.
 	 *
 	 * The orb's activation is GESTURE-DRIVEN: `level` is `activationLevel` (the count
 	 * of genuine follow gestures completed this Discovery session), NOT the bound
@@ -205,7 +219,6 @@ export class ArtistBubbles {
 	private applyLevel(level: number): void {
 		this.orbRenderer.applyLevel(level)
 		const sp = this.orbRenderer.getStageParams()
-		this.physics.updateOrbZone(sp.orbRadius)
 		this.absorptionAnimator.cometTrailEnabled = sp.cometTrailEnabled
 	}
 
@@ -213,7 +226,7 @@ export class ArtistBubbles {
 		// Not attached, or physics not ready yet: attached() syncs the field once
 		// the engine is up.
 		if (!this.ctx || !this.physicsReady) return
-		const shown = newVal.slice(0, this.displayLimit)
+		const shown = newVal.slice(0, this.layout.displayCount)
 		const real = shown.filter((a) => !a.isGhost)
 		// An all-ghost field is the cold-visit placeholder: paint it as is.
 		if (real.length === 0 && shown.length > 0) {
@@ -299,9 +312,9 @@ export class ArtistBubbles {
 		// A cold visit's ghosts are drawn at once as static placeholders, and the
 		// frame loop starts now: the first bubbles need no physics engine.
 		this.placeholders = this.artists
-			.slice(0, this.displayLimit)
+			.slice(0, this.layout.displayCount)
 			.filter((a) => a.isGhost)
-			.map((a) => placeholderBubble(a, width, height))
+			.map((a) => placeholderBubble(a, width, this.layout.floorY))
 		this.lastTime = performance.now()
 		this.loopRestarted = true
 		this.animFrameId = requestAnimationFrame(this.loop)
@@ -328,7 +341,7 @@ export class ArtistBubbles {
 		)
 		this.placeholders = []
 		this.physicsReady = true
-		const shown = this.artists.slice(0, this.displayLimit)
+		const shown = this.artists.slice(0, this.layout.displayCount)
 		if (shown.some((a) => !a.isGhost)) {
 			this.artistsChanged(this.artists)
 		} else {
@@ -533,8 +546,13 @@ export class ArtistBubbles {
 	private async resize(): Promise<void> {
 		const rect = this.element.getBoundingClientRect()
 		if (!rect || rect.width === 0 || rect.height === 0) return
+		const shownBefore = this.layout.displayCount
 		const { width, height } = this.sizeCanvas(rect)
 		await this.initPhysics(width, height)
+		// A new size shows a new number of the field's members.
+		if (this.layout.displayCount !== shownBefore) {
+			this.artistsChanged(this.artists)
+		}
 	}
 
 	/**
@@ -548,7 +566,6 @@ export class ArtistBubbles {
 		// frame for bubbles whose edges are soft anyway.
 		const dpr = Math.min(window.devicePixelRatio || 1, MAX_CANVAS_DPR)
 		const rect = size
-		this.displayLimit = displayCapacityFor(rect.width)
 
 		this.canvas.width = rect.width * dpr
 		this.canvas.height = rect.height * dpr
@@ -561,37 +578,42 @@ export class ArtistBubbles {
 		this.dpr = dpr
 		this.sprites.setDpr(dpr)
 
-		this.floorInset = this.readFloorInset()
-		this.orbRenderer.init(rect.width, rect.height, this.floorInset)
-		// Re-apply the current session activation level for the now-known canvas
-		// width. `init()` alone leaves the orb at its width-agnostic default (radius
-		// 60); this keeps the orb at whatever stage the session's follows have
+		const baseline = this.readBaseline()
+		this.layout = fieldLayout(rect.width, rect.height, baseline)
+		this.orbRenderer.init(rect.width, rect.height, baseline)
+		// Re-apply the current session activation level for the now-known field
+		// height, so the orb stays at whatever stage the session's follows have
 		// reached (dormant stage 0 until the first follow).
 		this.orbRenderer.applyLevel(this.activationLevel)
+		const measured: FieldMeasured = {
+			displayCount: this.layout.displayCount,
+			maxOrbRadius: this.layout.maxOrbRadius,
+		}
+		this.element.dispatchEvent(
+			new CustomEvent<FieldMeasured>('field-measured', {
+				bubbles: true,
+				detail: measured,
+			}),
+		)
 		return { width: rect.width, height: rect.height }
 	}
 
 	/**
-	 * The space the page keeps clear under the orb (`--orb-floor`, a registered
-	 * length, so it reads back in px): whatever overlaps the canvas bottom, such
-	 * as the FAB in the navigation bar's notch on Discovery.
+	 * The orb's baseline above the canvas's bottom edge (`--orb-baseline`, a
+	 * registered length, so it reads back in px): the page sets it so the FAB
+	 * in the navigation bar's notch covers the orb's bottom edge.
 	 */
-	private readFloorInset(): number {
+	private readBaseline(): number {
 		if (!(this.element instanceof Element)) return 0
-		const value = getComputedStyle(this.element).getPropertyValue('--orb-floor')
+		const value = getComputedStyle(this.element).getPropertyValue(
+			'--orb-baseline',
+		)
 		return Number.parseFloat(value) || 0
 	}
 
 	/** Load and size the physics engine for a `width` × `height` canvas. */
 	private async initPhysics(width: number, height: number): Promise<void> {
-		await this.physics.init(width, height, this.floorInset)
-		// On narrow canvases the orb is smaller and bottom-anchored, so align the
-		// physics floor with its top here; init() resets the bottom wall to a
-		// width-agnostic default. Left untouched on wide canvases to preserve the
-		// established layout.
-		if (width < 390) {
-			this.physics.updateOrbZone(this.orbRenderer.getStageParams().orbRadius)
-		}
+		await this.physics.init(width, height, this.layout.floorY)
 		this.physics.keepBubblesInside()
 	}
 
@@ -789,7 +811,13 @@ export class ArtistBubbles {
 		// Layer 1: Light rays (additive blend, behind bubbles)
 		this.orbRenderer.renderLightRays(this.ctx)
 
-		// Layer 2: Bubbles (static placeholders until the physics engine is up)
+		// Layer 2-3: Orb body and orbital particles, behind the bubbles: the
+		// floor stays put as the orb grows, so a grown orb passes behind the
+		// lowest bubbles.
+		this.orbRenderer.render(this.ctx)
+		this.orbRenderer.renderOrbitals(this.ctx)
+
+		// Layer 4: Bubbles (static placeholders until the physics engine is up)
 		const bubbles = this.physicsReady
 			? this.physics.getBubbles()
 			: this.placeholders
@@ -807,17 +835,11 @@ export class ArtistBubbles {
 		}
 		if (counting) this.reportRevealMarks(frame)
 
-		// Layer 2.5: Tap ripples + squash-and-stretch press ghosts
+		// Layer 5: Tap ripples + squash-and-stretch press ghosts
 		this.tapEffects.render(this.ctx)
 
-		// Layer 3-4: Comet trails + absorption animations
+		// Layer 6: Burst, comet trails + absorption animations
 		this.absorptionAnimator.render(this.ctx)
-
-		// Layer 5: Orb body
-		this.orbRenderer.render(this.ctx)
-
-		// Layer 6: Orbital particles
-		this.orbRenderer.renderOrbitals(this.ctx)
 
 		// Layer 7: Shockwave rings
 		this.orbRenderer.renderShockwaves(this.ctx)
@@ -1035,11 +1057,11 @@ export function nextFocusableIndex(
 function placeholderBubble(
 	artist: Artist,
 	width: number,
-	height: number,
+	floorY: number,
 ): PhysicsBubble {
 	return {
 		body: {
-			position: randomSpawnPoint(width, height),
+			position: randomSpawnPoint(width, floorY),
 		} as PhysicsBubble['body'],
 		artist,
 		radius: 30 + Math.random() * 15,

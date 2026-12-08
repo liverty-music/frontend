@@ -251,16 +251,47 @@ describe('ArtistBubbleStore', () => {
 		})
 
 		// @spec components/infrastructure/fan/web/route/discovery "User has followed artists (Step 1-b)"
-		it('asks only for the bubbles a narrow screen shows', async () => {
-			followedArtists = ids('f', 8)
-			sut.enterRoute(375)
+		it('asks for the same 50 whatever the field shows, and takes the seeds in turn', async () => {
+			followedArtists = [artist('f1'), artist('f2')]
+			sut.setDisplayCount(17)
+			mockArtistStore.listSimilar.mockImplementation(async (id: string) =>
+				id === 'f1' ? ids('a', 25) : ids('b', 25),
+			)
 
 			await sut.loadInitial()
 
-			expect(mockArtistStore.listSimilar).toHaveBeenCalledTimes(5)
 			for (const call of mockArtistStore.listSimilar.mock.calls) {
-				expect(call[1]).toBe(6)
+				expect(call[1]).toBe(25)
 			}
+			// One from each seed before the second from any.
+			expect(sut.field.slice(0, 6).map((a) => a.id)).toEqual([
+				'a0',
+				'b0',
+				'a1',
+				'b1',
+				'a2',
+				'b2',
+			])
+			expect(sut.field).toHaveLength(50)
+		})
+
+		// @spec components/infrastructure/fan/web/route/discovery "A small screen shows artists of every seed"
+		it('shows artists similar to every seed among the 17 a small field shows', async () => {
+			followedArtists = ids('f', 5)
+			sut.setDisplayCount(17)
+			mockArtistStore.listSimilar.mockImplementation(async (id: string) =>
+				ids(`${id}-s`, 10),
+			)
+
+			await sut.loadInitial()
+
+			const shown = sut.field.slice(0, 17)
+			for (const seed of followedArtists) {
+				expect(shown.some((a) => a.id.startsWith(`${seed.id}-s`))).toBe(true)
+			}
+			// The rest stay in the field, behind the shown ones.
+			expect(sut.field).toHaveLength(50)
+			expect(sut.shownArtistCount).toBe(17)
 		})
 
 		it('picks 5 seeds at 10 each when more than 5 are followed', async () => {
@@ -451,18 +482,18 @@ describe('ArtistBubbleStore', () => {
 			const added = sut.addAt([artist('a'), artist('s1'), artist('c')])
 
 			expect(added.map((a) => a.id)).toEqual(['a', 's1'])
-			expect(sut.field.map((a) => a.id)).toEqual(['c', 'a', 's1'])
+			expect(sut.field.map((a) => a.id)).toEqual(['a', 's1', 'c'])
 		})
 	})
 
 	describe('shownArtistCount', () => {
-		it('counts real artists only, up to the display capacity', async () => {
+		it('counts real artists only, up to the display count', async () => {
 			expect(sut.prepareEntry()).toBe(true)
 			expect(sut.shownArtistCount).toBe(0)
 
 			await seed(sut, ids('a', 40))
 			expect(sut.shownArtistCount).toBe(40)
-			sut.enterRoute(375)
+			sut.setDisplayCount(30)
 			expect(sut.shownArtistCount).toBe(30)
 		})
 	})
@@ -496,7 +527,7 @@ describe('ArtistBubbleStore', () => {
 		// @spec components/infrastructure/fan/web/route/discovery "Initial load starts during start-up when the app opens on Discovery"
 		it('treats the first display of a field built during start-up as a cold visit, without ghosts', async () => {
 			mockArtistStore.listTop.mockResolvedValue([artist('a'), artist('b')])
-			sut.prefetchInitial(400)
+			sut.prefetchInitial()
 			await flush()
 
 			expect(sut.prepareEntry()).toBe(true)
@@ -513,7 +544,7 @@ describe('ArtistBubbleStore', () => {
 				id === 'k1' ? [artist('a1'), artist('b1')] : [artist('a2')],
 			)
 
-			sut.prefetchInitial(400, [artist('k1'), artist('k2')])
+			sut.prefetchInitial([artist('k1'), artist('k2')])
 			await flush()
 			await flush()
 
@@ -524,7 +555,7 @@ describe('ArtistBubbleStore', () => {
 
 		it('does not start a start-up load once the field has been shown', () => {
 			sut.prepareEntry()
-			sut.prefetchInitial(400)
+			sut.prefetchInitial()
 			expect(mockArtistStore.listTop).not.toHaveBeenCalled()
 		})
 
@@ -535,7 +566,7 @@ describe('ArtistBubbleStore', () => {
 			mockArtistStore.listSimilar.mockImplementation(async (id: string) =>
 				id === 'f1' ? s1.promise : s2.promise,
 			)
-			sut.prefetchInitial(400)
+			sut.prefetchInitial()
 
 			// The route shows the field before any seed answered: ghosts.
 			expect(sut.prepareEntry()).toBe(true)
@@ -571,7 +602,8 @@ describe('ArtistBubbleStore', () => {
 
 			sut.restore(artist('b'), { x: 3, y: 4 })
 
-			expect(sut.field.map((a) => a.id)).toEqual(['a', 'b'])
+			// First in the field, so it is shown again at once.
+			expect(sut.field.map((a) => a.id)).toEqual(['b', 'a'])
 			expect(sut.pendingPlacements.get('b')).toEqual({ x: 3, y: 4 })
 		})
 
@@ -586,12 +618,12 @@ describe('ArtistBubbleStore', () => {
 		})
 	})
 
-	describe('addAt — FIFO top-up', () => {
+	describe('addAt — newcomers first', () => {
 		// The field owner caps every update, a top-up included. The physics layer
 		// keeps only a safety ceiling that a field within capacity never reaches.
 		// @spec components/infrastructure/fan/web/route/discovery "Capacity enforced once"
-		it('keeps new candidates and evicts the oldest existing when over cap', async () => {
-			// Fill the field with 50 oldest→newest.
+		// @spec components/infrastructure/fan/web/route/discovery "Adding bubbles exceeding capacity"
+		it('puts new candidates first and drops the members past 50 from the end', async () => {
 			await seed(sut, ids('old', 50))
 			const added = sut.addAt([artist('new0'), artist('new1')], {
 				x: 10,
@@ -600,11 +632,52 @@ describe('ArtistBubbleStore', () => {
 
 			expect(added.map((a) => a.id)).toEqual(['new0', 'new1'])
 			expect(sut.field).toHaveLength(50)
-			// The two oldest were evicted; the new ones are present.
-			expect(sut.field.some((a) => a.id === 'old0')).toBe(false)
-			expect(sut.field.some((a) => a.id === 'old1')).toBe(false)
-			expect(sut.field.some((a) => a.id === 'new0')).toBe(true)
-			expect(sut.field.some((a) => a.id === 'new1')).toBe(true)
+			expect(sut.field.slice(0, 3).map((a) => a.id)).toEqual([
+				'new0',
+				'new1',
+				'old0',
+			])
+			// The last two members left the field.
+			expect(sut.field.some((a) => a.id === 'old48')).toBe(false)
+			expect(sut.field.some((a) => a.id === 'old49')).toBe(false)
+		})
+
+		// @spec components/infrastructure/fan/web/route/discovery "Adding bubbles within capacity"
+		it('adds every candidate to the front and keeps every member under the cap', async () => {
+			await seed(sut, ids('old', 20))
+
+			sut.addAt(ids('new', 5), { x: 1, y: 1 })
+
+			expect(sut.field.map((a) => a.id)).toEqual([
+				...ids('new', 5).map((a) => a.id),
+				...ids('old', 20).map((a) => a.id),
+			])
+		})
+
+		// @spec components/infrastructure/fan/web/route/discovery "Similar artists push the oldest shown bubbles out of sight"
+		it('shows 10 new similar artists at once and moves the 10 earliest shown behind them', async () => {
+			await seed(sut, ids('old', 45))
+			sut.setDisplayCount(30)
+
+			sut.addAt(ids('new', 10), { x: 5, y: 6 })
+
+			const shown = sut.field.slice(0, 30).map((a) => a.id)
+			expect(shown).toEqual([
+				...ids('new', 10).map((a) => a.id),
+				...ids('old', 20).map((a) => a.id),
+			])
+			// They spawn from the tapped bubble's position.
+			for (const a of ids('new', 10)) {
+				expect(sut.pendingPlacements.get(a.id)).toEqual({ x: 5, y: 6 })
+			}
+			// old20..old29 wait in the field; the last 5 left it.
+			expect(sut.field).toHaveLength(50)
+			expect(sut.field.slice(30, 40).map((a) => a.id)).toEqual(
+				ids('old', 45)
+					.slice(20, 30)
+					.map((a) => a.id),
+			)
+			expect(sut.field.some((a) => a.id === 'old40')).toBe(false)
 		})
 
 		// A top-up is a source of the field too: followed artists are excluded by
@@ -617,7 +690,7 @@ describe('ArtistBubbleStore', () => {
 			const added = sut.addAt([artist('f1'), artist('s1')], { x: 1, y: 1 })
 
 			expect(added.map((a) => a.id)).toEqual(['s1'])
-			expect(sut.field.map((a) => a.id)).toEqual(['a', 's1'])
+			expect(sut.field.map((a) => a.id)).toEqual(['s1', 'a'])
 		})
 
 		it('records placement hints for the added ids', async () => {
@@ -645,7 +718,8 @@ describe('ArtistBubbleStore', () => {
 
 	describe('loadSimilar', () => {
 		// @spec components/infrastructure/fan/web/route/discovery "Replacement bubbles partially available"
-		it('adds only the unseen top artists when similar is exhausted', async () => {
+		// @spec components/infrastructure/fan/web/route/discovery "No similar artists found"
+		it('adds only the unseen top artists, first in the field, when similar is exhausted', async () => {
 			await seed(sut, [artist('tapped'), artist('seen1'), artist('seen2')])
 			mockArtistStore.listSimilar.mockResolvedValue([artist('seen1')])
 			mockArtistStore.listTop.mockResolvedValue([
@@ -659,11 +733,11 @@ describe('ArtistBubbleStore', () => {
 
 			expect(added).toBe(true)
 			expect(sut.field.map((a) => a.id)).toEqual([
+				'new1',
+				'new2',
 				'tapped',
 				'seen1',
 				'seen2',
-				'new1',
-				'new2',
 			])
 		})
 

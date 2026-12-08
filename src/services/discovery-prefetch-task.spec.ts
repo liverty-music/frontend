@@ -68,11 +68,11 @@ describe('runDiscoveryPrefetch', () => {
 
 	// @spec components/infrastructure/fan/web/route/discovery "Initial load starts during start-up when the app opens on Discovery"
 	it('loads the follow list, then starts the field load, for a signed-in fan opening Discovery', async () => {
-		runDiscoveryPrefetch(container, '/discovery', 375)
+		runDiscoveryPrefetch(container, '/discovery')
 		await flush()
 
 		expect(mockFollows.ensureLoaded).toHaveBeenCalledOnce()
-		expect(mockBubbles.prefetchInitial).toHaveBeenCalledWith(375)
+		expect(mockBubbles.prefetchInitial).toHaveBeenCalledWith()
 		expect(mockFollows.ensureLoaded.mock.invocationCallOrder[0]).toBeLessThan(
 			mockBubbles.prefetchInitial.mock.invocationCallOrder[0],
 		)
@@ -85,10 +85,10 @@ describe('runDiscoveryPrefetch', () => {
 		mockFollows.keptFollowedArtists.mockImplementation(() => kept)
 		mockFollows.ensureLoaded.mockImplementation(() => new Promise(() => {}))
 
-		runDiscoveryPrefetch(container, '/discovery', 375)
+		runDiscoveryPrefetch(container, '/discovery')
 		await flush()
 
-		expect(mockBubbles.prefetchInitial).toHaveBeenCalledWith(375, kept)
+		expect(mockBubbles.prefetchInitial).toHaveBeenCalledWith(kept)
 		expect(mockFollows.ensureLoaded).not.toHaveBeenCalled()
 	})
 
@@ -97,15 +97,15 @@ describe('runDiscoveryPrefetch', () => {
 		mockOnboarding.isOnboarding = true
 		mockFollows.guestFollows = [{ artist: { id: 'g1' } }]
 
-		runDiscoveryPrefetch(container, '/discovery', 400)
+		runDiscoveryPrefetch(container, '/discovery')
 		await flush()
 
 		expect(mockFollows.hydrate).toHaveBeenCalledWith([{ id: 'g1' }])
-		expect(mockBubbles.prefetchInitial).toHaveBeenCalledWith(400)
+		expect(mockBubbles.prefetchInitial).toHaveBeenCalledWith()
 	})
 
 	it('does nothing when the app opens on another route', async () => {
-		runDiscoveryPrefetch(container, '/timetable', 400)
+		runDiscoveryPrefetch(container, '/timetable')
 		await flush()
 
 		expect(mockFollows.ensureLoaded).not.toHaveBeenCalled()
@@ -115,7 +115,7 @@ describe('runDiscoveryPrefetch', () => {
 	it('leaves the load to the route when the follow list fails', async () => {
 		mockFollows.ensureLoaded.mockRejectedValue(new Error('unavailable'))
 
-		runDiscoveryPrefetch(container, '/discovery', 400)
+		runDiscoveryPrefetch(container, '/discovery')
 		await flush()
 
 		expect(mockBubbles.prefetchInitial).not.toHaveBeenCalled()

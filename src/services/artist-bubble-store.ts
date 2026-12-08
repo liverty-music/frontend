@@ -5,7 +5,6 @@ import { IArtistStore } from './artist-store'
 import {
 	capTo,
 	dedupById,
-	displayCapacityFor,
 	excludeFollowed,
 	MAX_BUBBLES,
 	SeenTracker,
@@ -103,9 +102,6 @@ export class ArtistBubbleStore {
 	// re-surfacing artists already displayed this session.
 	private readonly seen = new SeenTracker()
 	private country = detectCountryFromTimezone()
-	// Bubbles the canvas shows (30 on narrow screens); the seed lookups ask for
-	// no more than this, since the rest would never be shown.
-	private displayCapacity = MAX_BUBBLES
 	private isLoading = false
 	// The in-flight `loadInitial`, so a tap during the reveal can wait for it.
 	private initialLoad: Promise<void> | null = null
@@ -131,21 +127,32 @@ export class ArtistBubbleStore {
 	 * component churn and backs the instant re-entry paint. It is refreshed via a
 	 * background `reenter` (non-destructive delta when fresh, full reload stale).
 	 */
-	public enterRoute(viewportWidth?: number): void {
+	public enterRoute(): void {
 		this.country = detectCountryFromTimezone()
-		if (viewportWidth !== undefined) {
-			this.displayCapacity = displayCapacityFor(viewportWidth)
-		}
 	}
 
 	/**
-	 * Real artists the canvas shows: the field's artists up to the display
-	 * capacity, ghosts not counted. Changes only when the field does.
+	 * How many of the field's leading members the canvas shows, as it measured
+	 * the bubble field's size (see `setDisplayCount`); the members after them
+	 * wait in the field. The field and its fetches do not depend on it.
+	 */
+	@observable public displayCount = MAX_BUBBLES
+
+	/** The canvas measured the bubble field: it shows `count` members. */
+	public setDisplayCount(count: number): void {
+		this.displayCount = count
+	}
+
+	/**
+	 * Real artists the canvas shows: the real artists among the field's leading
+	 * members up to the display count, ghosts not counted.
 	 */
 	public get shownArtistCount(): number {
 		let real = 0
-		for (const a of this.field) if (!a.isGhost) real++
-		return Math.min(real, this.displayCapacity)
+		for (const a of this.field.slice(0, this.displayCount)) {
+			if (!a.isGhost) real++
+		}
+		return real
 	}
 
 	/**
@@ -175,19 +182,15 @@ export class ArtistBubbleStore {
 	 * Start the initial load during app start-up, for an app opened on
 	 * Discovery, so the field is built (or well under way) by the time the
 	 * route shows it. Does nothing once the field has been shown or a load is
-	 * running. `viewportWidth` sets the display capacity, as `enterRoute` does.
-	 * `seedsFrom`, when given, replaces the follow list for choosing seeds (the
+	 * running. `seedsFrom`, when given, replaces the follow list for choosing seeds (the
 	 * list kept from the last start, before this session's list arrives); the
 	 * field still drops the artists in the follow list when it is set.
 	 */
-	public prefetchInitial(
-		viewportWidth: number,
-		seedsFrom?: readonly Artist[],
-	): void {
+	public prefetchInitial(seedsFrom?: readonly Artist[]): void {
 		if (this.fieldShown || this.isLoading || this.realField().length > 0) {
 			return
 		}
-		this.enterRoute(viewportWidth)
+		this.enterRoute()
 		this.loadInitial(seedsFrom).catch((err: unknown) => {
 			// The route's own load retries and reports a failure.
 			this.logger.warn('Start-up field load failed', { error: err })
@@ -384,10 +387,10 @@ export class ArtistBubbleStore {
 	}
 
 	/**
-	 * Top up the field with new candidates, animating them from `pos`. FIFO: the
-	 * candidates win and the OLDEST existing bubbles are evicted to make room (the
-	 * opposite of `setField`, which protects the visible field). Returns the
-	 * artists actually added.
+	 * Top up the field with new candidates, animating them from `pos`. The
+	 * candidates go first, so they are shown at once; the shown bubbles they
+	 * push past the display count wait in the field behind them, and members
+	 * past the cap leave from the end. Returns the artists actually added.
 	 */
 	public addAt(candidates: Artist[], pos?: Placement): Artist[] {
 		const fresh = this.freshFrom(candidates)
@@ -406,15 +409,18 @@ export class ArtistBubbleStore {
 		this.insertAt([artist], pos)
 	}
 
-	/** Append `fresh` to the field, evicting the oldest bubbles over the cap. */
+	/**
+	 * Put `fresh` first in the field. The field's order is display priority:
+	 * the canvas shows its leading members, so the newcomers show at once and
+	 * the shown bubbles they push past the display count (the earliest to have
+	 * entered) fade out and wait behind them. Over the cap, members leave from
+	 * the end.
+	 */
 	private insertAt(fresh: Artist[], pos?: Placement): Artist[] {
 		const existing = this.realField()
-		// existing (oldest→newest) first, fresh appended; dedup drops any fresh
-		// already present. Over cap → drop the oldest existing from the front,
-		// never the fresh candidates.
-		const merged = dedupById([...existing, ...fresh])
-		const overflow = Math.max(0, merged.length - MAX_BUBBLES)
-		const next = overflow > 0 ? merged.slice(overflow) : merged
+		// dedup keeps the first occurrence, so an existing duplicate of a
+		// newcomer moves to the front with it.
+		const next = capTo(dedupById([...fresh, ...existing]), MAX_BUBBLES)
 
 		const nextIds = new Set(next.map((n) => n.id))
 		const added = fresh.filter((a) => nextIds.has(a.id))
@@ -479,15 +485,18 @@ export class ArtistBubbleStore {
 	}
 
 	/**
-	 * Similar artists of every seed, in seed order. `onPartial`, when given,
-	 * receives the results answered so far (in seed order) each time a seed
-	 * answers. A failed seed contributes nothing.
+	 * Similar artists of every seed, taken in turn: the first of each seed,
+	 * then the second of each, and so on, so the leading members the canvas
+	 * shows come from every seed. Every seed is asked for an even share of the
+	 * field's cap, whatever the screen. `onPartial`, when given, receives the
+	 * results answered so far, in the same order, each time a seed answers. A
+	 * failed seed contributes nothing.
 	 */
 	private async fetchSeedSimilar(
 		seeds: Artist[],
 		onPartial?: (answered: Artist[]) => void,
 	): Promise<Artist[]> {
-		const limitPerSeed = Math.floor(this.displayCapacity / seeds.length)
+		const limitPerSeed = Math.floor(MAX_BUBBLES / seeds.length)
 		this.logger.info('Fetching seed-similar artists', {
 			seedCount: seeds.length,
 			limitPerSeed,
@@ -506,11 +515,11 @@ export class ArtistBubbleStore {
 					})
 					.then((list) => {
 						results[i] = list
-						onPartial?.(results.flatMap((r) => r ?? []))
+						onPartial?.(interleave(results))
 					}),
 			),
 		)
-		return results.flatMap((r) => r ?? [])
+		return interleave(results)
 	}
 
 	private pickRandomSeeds(followedArtists: Artist[]): Artist[] {
@@ -534,6 +543,23 @@ export class ArtistBubbleStore {
 		this.commitField([], new Map())
 		this.logger.info('Bubble field cleared')
 	}
+}
+
+/**
+ * The seeds' lists taken in turn: the first artist of each list, then the
+ * second of each, and so on. A list not answered yet counts as empty.
+ */
+export function interleave(
+	lists: readonly (readonly Artist[] | undefined)[],
+): Artist[] {
+	const out: Artist[] = []
+	const longest = Math.max(0, ...lists.map((l) => l?.length ?? 0))
+	for (let k = 0; k < longest; k++) {
+		for (const list of lists) {
+			if (list && k < list.length) out.push(list[k])
+		}
+	}
+	return out
 }
 
 /** Create N placeholder ghost artists for the pre-load skeleton. */

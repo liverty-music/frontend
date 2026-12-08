@@ -21,7 +21,7 @@
        result. Outside the layout, as the help sheet: it lays out no row. -->
   <namesake-sheet component.ref="namesakeSheet"></namesake-sheet>
 
-  <main class="[ discovery-layout ]" data-search-mode.bind="search.isSearchMode" data-view.bind="view" data-revealing.bind="revealing">
+  <main class="[ discovery-layout ]" data-search-mode.bind="search.isSearchMode" data-view.bind="view" data-revealing.bind="revealing" style="${orbMaxStyle}">
 
     <!-- Decorative stars behind the rows -->
     <discovery-starfield aria-hidden="true"></discovery-starfield>
@@ -53,6 +53,7 @@
         artist-selected.trigger="onArtistSelected($event)"
         need-more-bubbles.trigger="onNeedMoreBubbles($event)"
         reveal-mark.trigger="onRevealMark($event)"
+        field-measured.trigger="onFieldMeasured($event)"
       ></artist-bubbles>
 
     </div>
