@@ -1,3 +1,4 @@
+import { runTasks } from '@aurelia/runtime'
 import {
 	defineAureliaStory,
 	type Meta,
@@ -84,12 +85,17 @@ export const ReducedMotion = {
 
 		const from = indicator.getBoundingClientRect().left
 		const to = reception.getBoundingClientRect().left
-		// Select the tab and read the slide in the same task (the tabs measure
-		// in a microtask, which runs before this one resumes), so no frame can
+		// Select the tab and read the slide in the same task, so no frame can
 		// advance the slide before it is held. A pointer click returns some
 		// frames later, and on a loaded runner the slide may be over by then.
+		// `runTasks` applies Aurelia's queued updates here: left to itself, the
+		// queue moves them to a timer once a flush has run past its time budget,
+		// which on a loaded runner is after the assertions below.
 		reception.click()
+		runTasks()
+		// The tabs measure in a microtask, then the indicator's style is queued.
 		await Promise.resolve()
+		runTasks()
 
 		await expect(reception).toHaveAttribute('aria-current', 'page')
 		const duration = Number.parseFloat(
