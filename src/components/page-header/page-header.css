@@ -25,6 +25,11 @@
 
 			& h1 {
 				flex: 1;
+
+				/* One line tall while it has no title yet (a header that appears
+				   ahead of its screen), so the header keeps its height and the
+				   screen under it is laid out once. */
+				min-block-size: 1lh;
 				color: var(--md-sys-color-on-surface);
 			}
 		}
