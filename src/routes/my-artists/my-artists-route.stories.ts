@@ -988,9 +988,9 @@ export const PlentyRemaining = {
 		}),
 	play: async ({ canvasElement }) => {
 		await rendered(canvasElement, 30)
-		// The card's binding can follow the rows, so an absent card means
-		// something only after a paint.
-		await nextPaint()
+		// A bounded absence window: the card's binding can follow the rows, and
+		// no signal marks the end of something that must not happen.
+		await new Promise((r) => setTimeout(r, 150))
 		// @spec components/infrastructure/fan/web/route/my-artists "Plenty remaining"
 		await expect(planCard(canvasElement)).toBeNull()
 	},
