@@ -15,7 +15,7 @@ import {
 	type FollowedArtist,
 	type Hype,
 } from '../../entities/follow'
-import { tierSpec } from '../../entities/follow-plan'
+import { type FollowPlanTier, tierSpec } from '../../entities/follow-plan'
 import {
 	helpAction,
 	IActionMenuService,
@@ -108,14 +108,8 @@ export class MyArtistsRoute {
 		return remaining <= 3 ? remaining : null
 	}
 
-	public get planTierLabel(): string {
-		const plan = this.followPlan.plan
-		return plan ? tierSpec(plan.tier).label : ''
-	}
-
-	public get planLimit(): number {
-		const plan = this.followPlan.plan
-		return plan ? tierSpec(plan.tier).followLimit : 0
+	public get planTier(): FollowPlanTier {
+		return this.followPlan.plan?.tier ?? 'liveHouse'
 	}
 
 	public async openPlan(): Promise<void> {

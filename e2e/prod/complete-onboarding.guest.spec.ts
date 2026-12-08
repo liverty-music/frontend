@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { optOutOfAnalytics } from './onboarding'
+import { openDiscoveryFromWelcome, optOutOfAnalytics } from './onboarding'
 
 /**
  * Story `complete-onboarding`, as a guest who has never used the app, against
@@ -21,12 +21,10 @@ test.describe('complete onboarding (guest)', () => {
 		test.setTimeout(180_000)
 		await optOutOfAnalytics(page)
 
-		await page.goto('/?lang=ja')
+		await openDiscoveryFromWelcome(page)
 		expect(
 			await page.evaluate(() => localStorage.getItem('onboardingComplete')),
 		).not.toBe('true')
-		await page.getByTestId('welcome-get-started').first().click()
-		await expect(page).toHaveURL(/\/discovery/)
 
 		// The page help never opens on its own (page-help "Help never opens on
 		// its own"); nothing covers the search field on arrival.

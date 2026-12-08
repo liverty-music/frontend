@@ -73,7 +73,7 @@ export class FollowLimitSheet {
 		if (!plan) return ''
 		const spec = tierSpec(plan.tier)
 		return this.i18n.tr('followLimit.title', {
-			tier: spec.label,
+			plan: this.i18n.tr(`planName.${plan.tier}`),
 			limit: spec.followLimit,
 		})
 	}

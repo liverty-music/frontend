@@ -25,10 +25,6 @@
 			padding: var(--space-s);
 		}
 
-		.plan-card {
-			--stack-gap: var(--space-xs);
-		}
-
 		/* The placeholder's message column fills the route and centres its
 		   content vertically. */
 		.state-placeholder {

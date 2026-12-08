@@ -1,5 +1,6 @@
 <import from="./my-artists-route.css"></import>
 <import from="./artist-hype-table"></import>
+<import from="../../components/follow-quota-card/follow-quota-card"></import>
 
 <!-- The page title ("My Artists") is owned by the shell-hosted <page-header>,
      driven from the route's data.titleKey; it stays mounted across this route's
@@ -34,21 +35,11 @@
 
   <!-- Remaining follows under the plan, when 3 or fewer remain. -->
   <div if.bind="remainingFollows !== null" class="plan-card-slot">
-    <section class="[ plan-card ] [ card ] [ stack ]" data-testid="my-artists-plan-card">
-      <p
-        if.bind="remainingFollows > 0"
-        class="md-typescale-body-large"
-        t="myArtistsPlanCard.remaining"
-        t-params.bind="{ count: remainingFollows }"
-      ></p>
-      <p
-        else
-        class="md-typescale-body-large"
-        t="myArtistsPlanCard.full"
-        t-params.bind="{ tier: planTierLabel, limit: planLimit }"
-      ></p>
-      <button type="button" class="[ button ] [ state-layer ]" data-variant="outlined" click.trigger="openPlan()" t="myArtistsPlanCard.action" data-testid="my-artists-plan-card-action"></button>
-    </section>
+    <follow-quota-card
+      tier.bind="planTier"
+      remaining.bind="remainingFollows"
+      plan-requested.trigger="openPlan()"
+    ></follow-quota-card>
   </div>
 
   <!-- Artist hype table -->

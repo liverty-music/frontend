@@ -575,8 +575,10 @@ export class DiscoveryRoute {
 		})
 
 		// At the plan's limit the bubble stays where it is and the sheet opens.
-		// Checked at once, so the follow still shows at once below it.
+		// Checked at once, so the follow still shows at once below it, and so
+		// the cancel reaches the field before it takes the bubble out.
 		if (this.followStore.isAtLimit()) {
+			event.preventDefault()
 			this.ea.publish(new FollowLimitReached(artist))
 			return
 		}

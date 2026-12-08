@@ -113,6 +113,17 @@ function liveIds(physics: BubblePhysics): string[] {
 		.sort()
 }
 
+/** A seeded stand-in for Math.random (mulberry32), so spawn points repeat. */
+function seededRandom(seed: number): () => number {
+	let a = seed
+	return () => {
+		a = (a + 0x6d2b79f5) | 0
+		let t = Math.imul(a ^ (a >>> 15), 1 | a)
+		t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+		return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+	}
+}
+
 // Physics only creates bodies after init() loads Matter — addBubbles/spawnBubblesAt
 // no-op before then (they must never store bodyless bubbles).
 // A 400 × 600 field with its floor's top edge at y = 470.
@@ -331,17 +342,6 @@ describe('the bubble floor', () => {
 describe('a field laid out for its size', () => {
 	// @spec components/infrastructure/fan/web/route/discovery "A tall phone shows about 30 bubbles"
 	afterEach(() => vi.restoreAllMocks())
-
-	/** A seeded stand-in for Math.random (mulberry32), so spawn points repeat. */
-	function seededRandom(seed: number): () => number {
-		let a = seed
-		return () => {
-			a = (a + 0x6d2b79f5) | 0
-			let t = Math.imul(a ^ (a >>> 15), 1 | a)
-			t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-			return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-		}
-	}
 
 	// Seeded so the spawn points repeat; 50 seeds passed when it was written.
 	it('rests the bubbles a 412 × 578 field shows without one on top of another', async () => {
@@ -592,6 +592,76 @@ describe('revealed names fade in on real time', () => {
 		expect(bubble?.scale).toBe(0)
 		expect(bubble?.revealInPlace).toBeFalsy()
 	})
+})
+
+describe('bubbles that come back to a full field come to rest apart', () => {
+	afterEach(() => vi.restoreAllMocks())
+
+	function worstOverlapShare(physics: BubblePhysics): number {
+		const bubbles = physics.getBubbles()
+		let worst = 0
+		for (let i = 0; i < bubbles.length; i++) {
+			for (let j = i + 1; j < bubbles.length; j++) {
+				const a = bubbles[i]
+				const b = bubbles[j]
+				const gap = Math.hypot(
+					a.body.position.x - b.body.position.x,
+					a.body.position.y - b.body.position.y,
+				)
+				worst = Math.max(
+					worst,
+					(a.radius + b.radius - gap) / Math.min(a.radius, b.radius),
+				)
+			}
+		}
+		return worst
+	}
+
+	// @spec components/infrastructure/fan/web/route/discovery "Bubbles that come back to a full field come to rest apart"
+	// Seeded so the spawn points repeat. Without waking the sleeping pairs that
+	// overlap, 7 of these 8 seeds ended at 0.31 to 0.70 of the smaller radius.
+	// Bubbles revived while still fading did not need it (0.07 to 0.20).
+	it.each([1, 2, 3, 4, 5, 6, 7, 8])(
+		'rests apart after bubbles pushed out come back (seed %i)',
+		async (seed) => {
+			vi.spyOn(Math, 'random').mockImplementation(seededRandom(seed))
+			const { floorY, displayCount } = fieldLayout(412, 723, 16)
+			const physics = new BubblePhysics()
+			await physics.init(412, 723, floorY)
+			// Each artist keeps one radius, spread over the 30 to 45 px range.
+			const radius = (id: string) =>
+				30 + ((Number(id.slice(1)) * 7 + (id[0] === 's' ? 3 : 0)) % 16)
+			const param = (id: string) => ({ artist: artist(id), radius: radius(id) })
+			physics.addBubbles(ids('t', displayCount).map(param))
+			for (let i = 0; i < 1500; i++) physics.update(16)
+
+			// A follow: the highest bubble leaves for the orb, and the answers
+			// for its similar artists arrive one seed at a time.
+			const top = [...physics.getBubbles()].sort(
+				(a, b) => a.body.position.y - b.body.position.y,
+			)[0]
+			physics.removeBubble(top.artist.id)
+			const shown = ids('t', displayCount).filter((id) => id !== top.artist.id)
+			const newcomers = ids('s', 10).map(param)
+			// Each seed's answer puts its newcomers first and pushes the oldest
+			// out; the order of the next answer can bring some back.
+			for (let round = 0; round < 4; round++) {
+				const fresh =
+					round % 2 === 0 ? newcomers.slice(0, 8) : newcomers.slice(4)
+				const rest = shown.map(param)
+				physics.reconcile([...fresh, ...rest].slice(0, displayCount))
+				// 320 ms: the ones pushed out finish their 300 ms fade, so the next
+				// answer adds them anew, at a random point inside the pile.
+				for (let i = 0; i < 20; i++) physics.update(16)
+				expect(physics.getBubbles().some((b) => b.isFadingOut)).toBe(false)
+			}
+			for (let i = 0; i < 1200; i++) physics.update(16)
+
+			expect(worstOverlapShare(physics)).toBeLessThan(1 / 3)
+		},
+		// About 0.2 s each on an idle machine; the pre-push run shares a busy one.
+		20_000,
+	)
 })
 
 describe('bubbles at rest sleep until the field changes', () => {

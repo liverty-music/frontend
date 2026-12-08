@@ -1,0 +1,35 @@
+<import from="./follow-quota-card.css"></import>
+
+<section
+  class="[ follow-quota-card ] [ card ]"
+  data-full.bind="remaining === 0"
+  data-testid="my-artists-plan-card"
+>
+  <!-- The ring repeats the count the text carries, for the eye only. -->
+  <div class="follow-quota-ring" style="--quota-used: ${usedPercent}" aria-hidden="true">
+    <span class="md-typescale-title-small">${remaining}</span>
+  </div>
+  <div class="[ follow-quota-text ] [ stack ]">
+    <p
+      if.bind="remaining > 0"
+      class="md-typescale-title-small"
+      t="myArtistsPlanCard.remaining"
+      t-params.bind="{ count: remaining }"
+    ></p>
+    <p else class="md-typescale-title-small" t="myArtistsPlanCard.full"></p>
+    <p
+      class="[ follow-quota-limit ] [ md-typescale-body-small ]"
+      t.bind="suggestsUpgrade ? 'myArtistsPlanCard.limitUpgrade' : 'myArtistsPlanCard.limit'"
+      t-params.bind="{ plan: planName, limit: limit }"
+    ></p>
+  </div>
+  <button
+    type="button"
+    class="[ follow-quota-action ] [ button ] [ state-layer ]"
+    data-variant="outlined"
+    data-size="compact"
+    click.trigger="requestPlan()"
+    t="myArtistsPlanCard.action"
+    data-testid="my-artists-plan-card-action"
+  ></button>
+</section>
