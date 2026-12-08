@@ -31,6 +31,9 @@ export function scrollEnded(
 	})
 }
 
+/** A silence this long after a `scroll` is rest, `scrollend` or not. */
+const QUIET_MS = 1500
+
 /**
  * Tracks whether `scroll` is at rest: `scroll` events have stopped and the
  * `scrollend` that follows them has arrived. Start it before the action that
@@ -38,6 +41,10 @@ export function scrollEnded(
  * `scroll`), then `waitFor` it together with the place the scroll was meant to
  * reach. It reads "not at rest" only once a `scroll` event has been seen, so
  * pair it with a condition that is false until the scroll has begun.
+ *
+ * A `scrollend` does not always come (a snap on a sheet that has just opened
+ * has gone without one on CI), so a long silence after the last `scroll` also
+ * counts as rest, as the bottom sheet's own dismiss does.
  *
  * It listens on the window in the capture phase (these events do not bubble),
  * not on `scroll` itself, so a story that records the listeners a component
@@ -48,18 +55,19 @@ export function watchScrollRest(scroll: Element): {
 	stop: () => void
 } {
 	const view = scroll.ownerDocument.defaultView as Window
-	let atRest = true
+	// When the last `scroll` without its `scrollend` was seen.
+	let movedAt: number | null = null
 	const onScroll = (e: Event) => {
-		if (e.target === scroll) atRest = false
+		if (e.target === scroll) movedAt = performance.now()
 	}
 	const onEnd = (e: Event) => {
-		if (e.target === scroll) atRest = true
+		if (e.target === scroll) movedAt = null
 	}
 	view.addEventListener('scroll', onScroll, true)
 	view.addEventListener('scrollend', onEnd, true)
 	return {
 		get atRest() {
-			return atRest
+			return movedAt === null || performance.now() - movedAt >= QUIET_MS
 		},
 		stop() {
 			view.removeEventListener('scroll', onScroll, true)
