@@ -1025,7 +1025,8 @@ test.describe('Onboarding progress in the page header', () => {
 			const link = el.getBoundingClientRect()
 			const text = words?.getBoundingClientRect()
 			return {
-				height: link.height,
+				// The layout box: its entrance scales it past 1 for a moment.
+				height: (el as HTMLElement).offsetHeight,
 				lines: words?.getClientRects().length,
 				inside:
 					!!text &&
