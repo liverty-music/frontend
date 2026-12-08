@@ -102,7 +102,14 @@ export class ArtistBubbleStore {
 	// re-surfacing artists already displayed this session.
 	private readonly seen = new SeenTracker()
 	private country = detectCountryFromTimezone()
-	private isLoading = false
+	// How many loads are running. The initial load and the re-entry refresh
+	// refuse to start while any is; similar loads queue on each other.
+	private activeLoads = 0
+	private get isLoading(): boolean {
+		return this.activeLoads > 0
+	}
+	// The last queued similar load; the next one starts after it ends.
+	private similarQueue: Promise<unknown> = Promise.resolve()
 	// The in-flight `loadInitial`, so a tap during the reveal can wait for it.
 	private initialLoad: Promise<void> | null = null
 	// Wall-clock (ms) of the last full field FETCH (loadInitial/reset) — NOT
@@ -218,14 +225,14 @@ export class ArtistBubbleStore {
 	 */
 	public async loadInitial(seedsFrom?: readonly Artist[]): Promise<void> {
 		if (this.isLoading) return
-		this.isLoading = true
+		this.activeLoads++
 		const run = this.runInitialLoad(seedsFrom)
 		this.initialLoad = run
 		try {
 			await run
 		} finally {
 			this.initialLoad = null
-			this.isLoading = false
+			this.activeLoads--
 		}
 	}
 
@@ -309,7 +316,7 @@ export class ArtistBubbleStore {
 			return
 		}
 		if (this.isLoading) return
-		this.isLoading = true
+		this.activeLoads++
 		try {
 			// Keep the visible field; drop only artists followed while away.
 			let next = excludeFollowed(real, this.followStore.followedIds)
@@ -329,7 +336,7 @@ export class ArtistBubbleStore {
 			this.seen.trackAll(next)
 			this.commitField(next, new Map())
 		} finally {
-			this.isLoading = false
+			this.activeLoads--
 		}
 	}
 
@@ -351,16 +358,27 @@ export class ArtistBubbleStore {
 	 * Fetch similar artists for a tapped bubble and top up the field, animating
 	 * the additions outward from the tap position. Falls back to top artists when
 	 * similar is exhausted so the field refills instead of firing the
-	 * "unavailable" snack. A tap during the initial load waits for it first.
-	 * Otherwise guarded against concurrent loads (rapid taps). Returns whether
-	 * any bubble was added.
+	 * "unavailable" snack. A tap during the initial load waits for it first,
+	 * and a tap while another tap's load runs waits for that one (rapid taps),
+	 * so each tap brings its own artist's similar artists. Returns whether any
+	 * bubble was added: false only when this load ran and found nothing.
 	 */
-	public async loadSimilar(artistId: string, pos: Placement): Promise<boolean> {
+	public loadSimilar(artistId: string, pos: Placement): Promise<boolean> {
+		const run = this.similarQueue
+			.catch(() => undefined)
+			.then(() => this.runSimilarLoad(artistId, pos))
+		this.similarQueue = run
+		return run
+	}
+
+	private async runSimilarLoad(
+		artistId: string,
+		pos: Placement,
+	): Promise<boolean> {
 		while (this.initialLoad) {
 			await this.initialLoad.catch(() => undefined)
 		}
-		if (this.isLoading) return false
-		this.isLoading = true
+		this.activeLoads++
 		try {
 			const similar = await this.artists.listSimilar(
 				artistId,
@@ -382,7 +400,7 @@ export class ArtistBubbleStore {
 			const added = this.addAt(fresh, pos)
 			return added.length > 0
 		} finally {
-			this.isLoading = false
+			this.activeLoads--
 		}
 	}
 

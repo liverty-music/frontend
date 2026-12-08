@@ -409,6 +409,23 @@ describe('BubblePhysics.addBubbles capacity', () => {
 		expect(physics.bubbleCount).toBe(MAX_BUBBLES)
 		expect(dropped).toBe(10)
 	})
+
+	// @spec components/infrastructure/fan/web/route/discovery "Physics never silently drops a target member"
+	it('caps a tap-origin spawn past 50 live bodies and reports it from the frame that releases it', async () => {
+		const physics = await mkPhysics()
+		physics.addBubbles(params(ids('x', MAX_BUBBLES - 1)))
+
+		expect(physics.spawnBubblesAt(params(['t1', 't2']), 10, 10)).toBe(1)
+		expect(physics.bubbleCount).toBe(MAX_BUBBLES)
+
+		// The same ceiling for a spawn queued by a reconcile, counted by update.
+		const queued = ids('q', 2)
+		physics.reconcile(params([...ids('x', MAX_BUBBLES - 1), 't1', ...queued]), {
+			placements: new Map(queued.map((id) => [id, { x: 5, y: 5 }])),
+		})
+		expect(physics.update(16)).toBe(2)
+		expect(physics.bubbleCount).toBe(MAX_BUBBLES)
+	})
 })
 
 describe('BubblePhysics init guard (regression #526)', () => {

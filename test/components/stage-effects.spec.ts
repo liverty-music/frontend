@@ -76,14 +76,14 @@ describe('getStageParams', () => {
 		})
 
 		it(`@spec ${CAPABILITY} "Stage parameters at six or more follows"`, () => {
-			const p5 = getStageParams(5, FIELD)
-			const p6 = getStageParams(6, FIELD)
-			expect(p6.lightRayCount).toBe(p5.lightRayCount)
-			expect(p6.orbitalCount).toBe(p5.orbitalCount)
-			expect(p6.beatBPM).toBe(p5.beatBPM)
-			expect(p6.nebulaLayerCount).toBe(p5.nebulaLayerCount)
-			expect(p6.orbitalTailArc).toBe(p5.orbitalTailArc)
-			expect(p6.orbitalSize).toBe(p5.orbitalSize)
+			// Every parameter, lightRayWidthMax included, is the same as at 5;
+			// `level` only echoes the follow count.
+			const params = (follows: number) => {
+				const { level: _, ...rest } = getStageParams(follows, FIELD)
+				return rest
+			}
+			expect(params(6)).toEqual(params(5))
+			expect(params(10)).toEqual(params(5))
 		})
 
 		it(`@spec ${CAPABILITY} "Orb radius growth ceiling"`, () => {

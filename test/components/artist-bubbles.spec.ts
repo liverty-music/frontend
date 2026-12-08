@@ -39,6 +39,9 @@ vi.mock('matter-js', () => ({
 const { ArtistBubbles } = await import(
 	'../../src/components/artist-bubbles/artist-bubbles'
 )
+const { fieldLayout } = await import(
+	'../../src/components/artist-bubbles/field-layout'
+)
 const { BubbleSprites } = await import(
 	'../../src/components/artist-bubbles/bubble-sprites'
 )
@@ -497,6 +500,49 @@ describe('ArtistBubbles', () => {
 			)
 		})
 
+		it('moves the floor when the page’s bottom band appears or goes, at the same size', async () => {
+			// A short field, where the swap tile's band lies above the floor the
+			// orb alone would set.
+			sizeTo(412, 420)
+			let clearance = 0
+			const readLength = (sut as any).readLength.bind(sut)
+			vi.spyOn(sut as any, 'readLength').mockImplementation((property) =>
+				property === '--bubble-floor-clearance'
+					? clearance
+					: readLength(property),
+			)
+			await sut.attached()
+			const init = vi.spyOn((sut as any).physics, 'init')
+			const before = (sut as any).physics.floorY
+			expect(before).toBe(fieldLayout(412, 420, 16).floorY)
+
+			// The swap tile appears (a guest signs in): 118 px kept clear.
+			clearance = 118
+			sut.floorBand = true
+			;(sut as any).floorBandChanged()
+			await vi.waitFor(() => expect(init).toHaveBeenCalled())
+
+			const floorY = fieldLayout(412, 420, 16, 118).floorY
+			expect(floorY).toBe(420 - 118)
+			expect(floorY).toBeLessThan(before)
+			expect(init).toHaveBeenLastCalledWith(412, 420, floorY)
+			expect((sut as any).physics.floorY).toBe(floorY)
+		})
+
+		it('logs the tap-origin spawns physics refused at the 50-body ceiling', async () => {
+			sizeTo(412, 578)
+			await sut.attached()
+			const warn = vi.spyOn((sut as any).logger, 'warn')
+			vi.spyOn((sut as any).physics, 'update').mockReturnValue(2)
+
+			;(sut as any).loop(performance.now() + 16)
+
+			expect(warn).toHaveBeenCalledWith(
+				expect.stringContaining('hard capacity ceiling'),
+				{ dropped: 2 },
+			)
+		})
+
 		it(`@spec ${BUBBLES} "A grown orb passes behind the bubbles"`, async () => {
 			sizeTo(412, 600)
 			sut.artists = field(3)
@@ -555,6 +601,38 @@ describe('ArtistBubbles', () => {
 				(e) => e.type === 'artist-selected',
 			)
 			expect(selected?.detail.artist.id).toBe('over')
+		})
+	})
+
+	describe('the orb baseline the page sets', () => {
+		function onElement(style: string): void {
+			const el = document.createElement('div')
+			el.setAttribute('style', style)
+			document.body.append(el)
+			;(sut as any).element = el
+		}
+
+		afterEach(() => {
+			document.body.replaceChildren()
+		})
+
+		it('logs an error when the page sets no --orb-baseline, and still lays the field out at 0', () => {
+			onElement('')
+			const error = vi.spyOn((sut as any).logger, 'error')
+
+			expect((sut as any).readBaseline()).toBe(0)
+			expect(error).toHaveBeenCalledWith(
+				expect.stringContaining('--orb-baseline is not set'),
+				{ baseline: 0 },
+			)
+		})
+
+		it('reads the baseline the page sets, without an error', () => {
+			onElement('--orb-baseline: 16px')
+			const error = vi.spyOn((sut as any).logger, 'error')
+
+			expect((sut as any).readBaseline()).toBe(16)
+			expect(error).not.toHaveBeenCalled()
 		})
 	})
 

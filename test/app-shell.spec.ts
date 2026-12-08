@@ -25,6 +25,7 @@ import { IOnboardingService } from '../src/services/onboarding-service'
 import { IPromptCoordinator } from '../src/services/prompt-coordinator'
 import { IPushService } from '../src/services/push-service'
 import { IPwaInstallService } from '../src/services/pwa-install-service'
+import { IShellRoute } from '../src/services/shell-route'
 import {
 	createMockFollowPlanStore,
 	createMockFollowStore,
@@ -260,6 +261,9 @@ describe('app-shell', () => {
 		window.history.replaceState(null, '', '/')
 		myArtistsGuard.allow = true
 		myArtistsGuard.fail = false
+		myArtistsGuard.loadFail = false
+		myArtistsGuard.loadMs = 0
+		myArtistsGuard.onLoading = null
 		routeAttached.probe = null
 		fixture = await renderShell()
 		router = fixture.container.get(IRouter)
@@ -317,23 +321,25 @@ describe('app-shell', () => {
 
 		// @spec components/infrastructure/fan/web/global/page-header "A screen attaches under the chrome it shows"
 		it.each([
-			['welcome', 'discovery', 'nav.discovery', true],
-			['discovery', 'welcome', null, false],
-			['settings', 'about', null, true],
+			['welcome', 'discovery', true, true, 'nav.discovery'],
+			['discovery', 'welcome', false, false, null],
+			['settings', 'about', false, true, null],
 		])(
-			'%s → %s: the page attaches with its header and nav bar already in place',
-			async (from, to, title, nav) => {
+			'%s → %s: the page attaches with its header and nav bar already in place, titled once displayed',
+			async (from, to, header, nav, title) => {
 				await go(from)
-				let seen: { title: string | null; nav: boolean } | null = null
+				let seen: { header: boolean; nav: boolean } | null = null
 				routeAttached.probe = (el) => {
 					if (seen || !el.isConnected) return
 					seen = {
-						title: headerTitle(),
+						header: host().querySelector(PAGE_HEADER) != null,
 						nav: host().querySelector(BOTTOM_NAV) != null,
 					}
 				}
 				await go(to)
-				expect(seen).toEqual({ title, nav })
+				expect(seen).toEqual({ header, nav })
+				// After navigation-end the header names the displayed screen.
+				expect(headerTitle()).toBe(title)
 			},
 		)
 
@@ -408,6 +414,86 @@ describe('app-shell', () => {
 				expect(await identityWritesDuring(() => go('my-artists'))).toBe(true)
 			},
 		)
+
+		// @spec components/infrastructure/fan/web/global/page-header "A failed navigation leaves identity unchanged"
+		it('keeps the previous identity when the route fails in its own loading, after the shell hook ran', async () => {
+			await go('settings')
+			myArtistsGuard.loadFail = true
+			const shellRoute = fixture.container.get(IShellRoute)
+			const loaded: (string | undefined)[] = []
+			const titles = new Set<string | null>()
+			const observer = new MutationObserver(() => titles.add(headerTitle()))
+			observer.observe(host(), {
+				subtree: true,
+				childList: true,
+				characterData: true,
+			})
+			myArtistsGuard.onLoading = () => loaded.push(shellRoute.data?.titleKey)
+
+			await go('my-artists')
+			observer.disconnect()
+
+			// The route's own loading ran after ShellRouteHook had handed the
+			// shell My Artists' data, and then failed.
+			for (let i = 0; i < 5; i++) {
+				await new Promise((r) => setTimeout(r, 20))
+				await tasksSettled()
+				console.log(
+					'DBG',
+					i,
+					host().querySelector('au-viewport')?.innerHTML,
+					headerTitle(),
+					activeTabs(),
+				)
+			}
+			expect(loaded).toEqual(['nav.myArtists'])
+			expect(headerTitle()).toBe('nav.settings')
+			expect(activeTabs()).toEqual([])
+			expect(host().querySelector(PAGE_HEADER)).not.toBeNull()
+			expect(host().querySelector(BOTTOM_NAV)).not.toBeNull()
+			expect(titles.has('nav.myArtists')).toBe(false)
+		})
+
+		describe('a screen slower than the screen transition’s patience', () => {
+			beforeEach(() => {
+				vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+				myArtistsGuard.loadMs = 1500
+			})
+			afterEach(() => {
+				vi.useRealTimers()
+			})
+
+			// @spec components/infrastructure/fan/web/global/page-header "A slow screen keeps the shown screen's title"
+			it('keeps the shown screen’s title and tab until the new one is displayed', async () => {
+				await go('discovery')
+				const navigation = go('my-artists')
+				await vi.advanceTimersByTimeAsync(1400)
+				expect(displayedRoute()).toBe('discovery-route')
+				expect(headerTitle()).toBe('nav.discovery')
+				expect(activeTabs()).toEqual(['discovery'])
+
+				await vi.advanceTimersByTimeAsync(100)
+				await navigation
+				expect(displayedRoute()).toBe('my-artists-route')
+				expect(headerTitle()).toBe('nav.myArtists')
+				expect(activeTabs()).toEqual(['my-artists'])
+			})
+
+			// @spec components/infrastructure/fan/web/global/page-header "A slow screen keeps the shown screen's title"
+			it('shows the header without a title when it appears ahead of the new screen', async () => {
+				await go('welcome')
+				const navigation = go('my-artists')
+				await vi.advanceTimersByTimeAsync(1400)
+				expect(displayedRoute()).toBe('welcome-route')
+				expect(host().querySelector(PAGE_HEADER)).not.toBeNull()
+				expect(headerTitle()).toBe('')
+
+				await vi.advanceTimersByTimeAsync(100)
+				await navigation
+				expect(displayedRoute()).toBe('my-artists-route')
+				expect(headerTitle()).toBe('nav.myArtists')
+			})
+		})
 
 		// @spec components/infrastructure/fan/web/global/page-header "Redirects and the fallback route are reflected"
 		it('reflects the not-found fallback, not the requested path', async () => {

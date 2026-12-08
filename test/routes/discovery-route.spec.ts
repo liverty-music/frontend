@@ -714,18 +714,31 @@ describe('DiscoveryRoute', () => {
 			expect(mockConcert.listByArtist).toHaveBeenCalledWith('a1')
 		})
 
-		// @spec components/infrastructure/fan/web/route/discovery "Already-followed artists"
 		// @spec components/infrastructure/fan/web/route/discovery "Following an already-followed artist"
-		it('should skip if artist already followed', async () => {
+		it('cancels the canvas’s tap on an already-followed artist: the bubble stays, no follow and no similar request', async () => {
 			const artist = makeArtist('a1', 'Artist')
+			;(mockArtistClient.listTop as ReturnType<typeof vi.fn>).mockResolvedValue(
+				[artist, makeArtist('a2', 'Other')],
+			)
+			await sut.refreshField()
+			simulateFollow(mockFollowClient, artist)
+			const fieldBefore = sut.bubbleStore.field.map((a) => a.id)
+			// The event exactly as artist-bubbles dispatches it: the canvas keeps
+			// the bubble and sends no need-more-bubbles when it is cancelled
+			// (test/components/artist-bubbles.spec.ts, "keeps the bubble in the
+			// field when the parent cancels the tap").
 			const event = new CustomEvent('artist-selected', {
+				bubbles: true,
+				cancelable: true,
 				detail: { artist, position: { x: 0, y: 0 } },
 			})
 
 			await sut.onArtistSelected(event)
-			await sut.onArtistSelected(event)
 
-			expect(mockFollowClient.follow).toHaveBeenCalledTimes(1)
+			expect(event.defaultPrevented).toBe(true)
+			expect(sut.bubbleStore.field.map((a) => a.id)).toEqual(fieldBefore)
+			expect(mockFollowClient.follow).not.toHaveBeenCalled()
+			expect(mockArtistClient.listSimilar).not.toHaveBeenCalled()
 		})
 
 		it('should rollback bubble on follow failure', async () => {
@@ -999,6 +1012,52 @@ describe('DiscoveryRoute', () => {
 			})
 		})
 
+		// @spec components/infrastructure/fan/web/route/discovery "Successful tap and refill (Steps 3-4)"
+		it('brings both artists’ similar artists for two quick taps, with no unavailable snack and no duplicate', async () => {
+			;(mockArtistClient.listTop as ReturnType<typeof vi.fn>).mockResolvedValue(
+				[makeArtist('a1', 'First'), makeArtist('a2', 'Second')],
+			)
+			await sut.refreshField()
+			let answerFirst: (v: Artist[]) => void = () => {}
+			;(mockArtistClient.listSimilar as ReturnType<typeof vi.fn>)
+				.mockImplementationOnce(
+					() =>
+						new Promise<Artist[]>((r) => {
+							answerFirst = r
+						}),
+				)
+				.mockResolvedValueOnce([
+					makeArtist('shared', 'Shared'),
+					makeArtist('s2', 'Second Similar'),
+				])
+			const tap = (artistId: string, artistName: string) =>
+				sut.onNeedMoreBubbles(
+					new CustomEvent('need-more-bubbles', {
+						detail: { artistId, artistName, position: { x: 1, y: 1 } },
+					}),
+				)
+
+			const first = tap('a1', 'First')
+			const second = tap('a2', 'Second')
+			await vi.advanceTimersByTimeAsync(0)
+			expect(mockArtistClient.listSimilar).toHaveBeenCalledTimes(1)
+			answerFirst([
+				makeArtist('shared', 'Shared'),
+				makeArtist('s1', 'First Similar'),
+			])
+			await Promise.all([first, second])
+
+			expect(
+				(
+					mockArtistClient.listSimilar as ReturnType<typeof vi.fn>
+				).mock.calls.map((c) => c[0]),
+			).toEqual(['a1', 'a2'])
+			const ids = sut.bubbleStore.field.map((a) => a.id)
+			expect(ids).toEqual(expect.arrayContaining(['s1', 's2', 'shared']))
+			expect(new Set(ids).size).toBe(ids.length)
+			expect(mockEa.published).toHaveLength(0)
+		})
+
 		// @spec components/infrastructure/fan/web/route/discovery "Similar artists fully deduplicated"
 		it('should fall back to top artists when similar returns empty', async () => {
 			;(
@@ -1057,12 +1116,18 @@ describe('DiscoveryRoute', () => {
 
 		// @spec components/infrastructure/fan/web/route/discovery "No similar artists found"
 		// @spec components/infrastructure/fan/web/route/discovery "Top artist pool also exhausted"
-		it('should show info snack when no new bubbles are available', async () => {
+		it('should show info snack when no new bubbles are available, and leave the field unchanged', async () => {
+			;(mockArtistClient.listTop as ReturnType<typeof vi.fn>).mockResolvedValue(
+				[makeArtist('k1', 'Kept 1'), makeArtist('k2', 'Kept 2')],
+			)
+			await sut.refreshField()
+			const before = sut.bubbleStore.field.map((a) => a.id)
 			;(
 				mockArtistClient.listSimilar as ReturnType<typeof vi.fn>
 			).mockResolvedValue([])
+			// The top artists the fallback gets are all on the field already.
 			;(mockArtistClient.listTop as ReturnType<typeof vi.fn>).mockResolvedValue(
-				[],
+				[makeArtist('k1', 'Kept 1')],
 			)
 
 			const event = new CustomEvent('need-more-bubbles', {
@@ -1079,6 +1144,7 @@ describe('DiscoveryRoute', () => {
 			expect(mockEa.published[0].message).toBe(
 				'discovery.similarArtistsUnavailable name=Exhausted',
 			)
+			expect(sut.bubbleStore.field.map((a) => a.id)).toEqual(before)
 		})
 
 		// @spec components/infrastructure/fan/web/route/discovery "ListSimilar RPC failure"
@@ -1341,7 +1407,11 @@ describe('DiscoveryRoute', () => {
 		 * The route mounted with a bare template, so its `@watch` runs as in
 		 * the app; the canvas and the rest of the screen are left out.
 		 */
-		async function mountRoute(): Promise<{
+		async function mountRoute({
+			headerSlot = true,
+		}: {
+			headerSlot?: boolean
+		} = {}): Promise<{
 			vm: DiscoveryRoute
 			stop: () => Promise<void>
 		}> {
@@ -1375,6 +1445,9 @@ describe('DiscoveryRoute', () => {
 				fixture.appHost.querySelector('mounted-discovery-route') as HTMLElement,
 			).viewModel as DiscoveryRoute
 			vm.artistBubbles = sut.artistBubbles
+			// The shell's page header publishes its slot while it is on screen.
+			vm.headerSlot.element = headerSlot ? document.createElement('span') : null
+			await tasksSettled()
 			return { vm, stop: () => fixture.stop(true) as Promise<void> }
 		}
 
@@ -1415,6 +1488,19 @@ describe('DiscoveryRoute', () => {
 					{ followed_count: 3, artists_with_concerts_count: 3 },
 				],
 			])
+			await stop()
+		})
+
+		it('reports the ready timetable only once the header slot exists for the link', async () => {
+			const { vm, stop } = await mountRoute({ headerSlot: false })
+			for (const id of ['a1', 'a2', 'a3']) await followOn(vm, id, 1)
+
+			expect(readyEvents()).toEqual([])
+
+			vm.headerSlot.element = document.createElement('span')
+			await tasksSettled()
+
+			expect(readyEvents()).toHaveLength(1)
 			await stop()
 		})
 

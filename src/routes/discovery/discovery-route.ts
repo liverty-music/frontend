@@ -187,9 +187,14 @@ export class DiscoveryRoute {
 	 * Report once per visit the moment the onboarding progress is shown as
 	 * the link to the Timetable, with the counts that made it ready. The
 	 * progress is hidden in search mode, so a follow from search results
-	 * reports when the search closes.
+	 * reports when the search closes. The link is placed only once the
+	 * header's slot exists (the template's `headerSlot.element` condition),
+	 * so it is reported only then.
 	 */
-	@watch((vm: DiscoveryRoute) => vm.showProgress && vm.readiness >= 1)
+	@watch(
+		(vm: DiscoveryRoute) =>
+			vm.showProgress && vm.headerSlot.element != null && vm.readiness >= 1,
+	)
 	protected onTimetableReadyChanged(ready: boolean): void {
 		if (!ready || this.readyReported) return
 		this.readyReported = true
@@ -568,7 +573,13 @@ export class DiscoveryRoute {
 	): Promise<void> {
 		const { artist, position } = event.detail
 		const artistId = artist.id
-		if (this.followedIds.has(artistId)) return
+		// Already followed: nothing changes. The cancel keeps the bubble in the
+		// field and stops the canvas from absorbing it and asking for similar
+		// artists, as for the follow limit below.
+		if (this.followedIds.has(artistId)) {
+			event.preventDefault()
+			return
+		}
 		this.guide.acted('discovery.follow')
 		this.logger.info('Artist selected from bubbles', {
 			artist: artist.name,

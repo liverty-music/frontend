@@ -7,11 +7,12 @@
 <import from="./components/follow-limit-sheet/follow-limit-sheet"></import>
 
 <!-- Single shell-hosted page header, positioned in the shell grid's `header`
-     area (the CE sets its own `grid-area: header`). Its title is the displayed
-     route's `data.titleKey`. Gated on `showNav` (same visibility as the nav bar)
-     AND a non-empty title, so header-less routes (legal, about, not-found)
-     render no header row. -->
-<page-header if.bind="showNav && titleKey" title-key.bind="titleKey">
+     area (the CE sets its own `grid-area: header`). Whether it shows follows the
+     route being loaded (`showHeader`, like the nav bar), so the page attaches
+     under it; its title is the displayed route's `data.titleKey`, which changes
+     at navigation-end with the active tab. Header-less routes (legal, about,
+     not-found) render no header row. -->
+<page-header if.bind="showHeader" title-key.bind="titleKey">
   <!-- Where a route puts something of its own, before the bell
        (IPageHeaderSlot; Discovery's onboarding progress). -->
   <span class="page-header-trailing" ref="headerSlot.element"></span>

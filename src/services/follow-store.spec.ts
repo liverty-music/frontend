@@ -302,6 +302,43 @@ describe('FollowStore', () => {
 		})
 	})
 
+	describe('signed-in unfollow', () => {
+		// @spec components/infrastructure/fan/web/route/discovery "Unfollow an artist"
+		it('drops the artist from the count before the server answers', async () => {
+			let answer: () => void = () => {}
+			mockRpcClient.unfollow.mockReturnValueOnce(
+				new Promise<undefined>((r) => {
+					answer = () => r(undefined)
+				}),
+			)
+			sut.followedArtists = [makeArtist('a1', 'One'), makeArtist('a2', 'Two')]
+
+			const unfollowed = sut.unfollow('a1')
+
+			expect(sut.followedCount).toBe(1)
+			expect(sut.followedIds.has('a1')).toBe(false)
+			answer()
+			await unfollowed
+			expect(sut.followedArtists.map((a) => a.id)).toEqual(['a2'])
+		})
+
+		// @spec components/infrastructure/fan/web/route/discovery "Unfollow an artist"
+		it('puts the artist back at its old place and rethrows when the server refuses', async () => {
+			const error = new ConnectError('down', Code.Unavailable)
+			mockRpcClient.unfollow.mockRejectedValueOnce(error)
+			sut.followedArtists = [
+				makeArtist('a1', 'One'),
+				makeArtist('a2', 'Two'),
+				makeArtist('a3', 'Three'),
+			]
+
+			await expect(sut.unfollow('a2')).rejects.toBe(error)
+
+			expect(sut.followedArtists.map((a) => a.id)).toEqual(['a1', 'a2', 'a3'])
+			expect(mockHaptic.confirm).not.toHaveBeenCalled()
+		})
+	})
+
 	describe('unfollow — cache invalidation', () => {
 		it('calls invalidateFollowerCache on successful unfollow', async () => {
 			mockRpcClient.unfollow.mockResolvedValueOnce(undefined)

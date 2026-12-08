@@ -1,10 +1,25 @@
 import { CustomElement, INode, resolve } from 'aurelia'
 
 /**
- * Controls the stubbed My Artists route's `canLoad`, so a test can make a
- * navigation to it be cancelled (`allow = false`) or fail (`fail = true`).
+ * Controls the stubbed My Artists route: its `canLoad` can cancel a
+ * navigation to it (`allow = false`) or fail it (`fail = true`); its
+ * `loading`, which runs after the shell's `ShellRouteHook`, can fail
+ * (`loadFail = true`) or take `loadMs` milliseconds (a `setTimeout`, so a test
+ * with fake timers controls it); `onLoading` is called when it starts.
  */
-export const myArtistsGuard = { allow: true, fail: false }
+export const myArtistsGuard: {
+	allow: boolean
+	fail: boolean
+	loadFail: boolean
+	loadMs: number
+	onLoading: (() => void) | null
+} = {
+	allow: true,
+	fail: false,
+	loadFail: false,
+	loadMs: 0,
+	onLoading: null,
+}
 
 /**
  * Called by every stubbed route when it attaches, with its element, so a test
@@ -38,6 +53,15 @@ export function routeModule(exportName: string): Record<string, unknown> {
 					canLoad(): boolean {
 						if (myArtistsGuard.fail) throw new Error('guard failed')
 						return myArtistsGuard.allow
+					}
+					async loading(): Promise<void> {
+						myArtistsGuard.onLoading?.()
+						if (myArtistsGuard.loadMs > 0) {
+							await new Promise((done) =>
+								setTimeout(done, myArtistsGuard.loadMs),
+							)
+						}
+						if (myArtistsGuard.loadFail) throw new Error('loading failed')
 					}
 				}
 			: Probed

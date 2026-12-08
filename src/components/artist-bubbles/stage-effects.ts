@@ -84,8 +84,9 @@ export function getStageParams(
 	const lightRayAlpha = fc >= 2 ? Math.min(0.4, 0.1 + (fc - 2) * 0.1) : 0
 	const lightRayRotationSpeed = 0.3 + Math.min(fc, FULL_SHOW) * 0.1
 	const lightRayWidthMin = 0.08
+	// From follow 5 on the stage stays as it is (FULL_SHOW): 0.24.
 	const lightRayWidthMax =
-		fc >= 2 ? Math.min(0.25, 0.12 + (fc - 2) * 0.04) : 0.08
+		fc >= 2 ? 0.12 + (Math.min(fc, FULL_SHOW) - 2) * 0.04 : 0.08
 
 	// Ground glow: appears at 1
 	const groundGlowAlpha = fc >= 1 ? Math.min(0.2, fc * 0.04) : 0

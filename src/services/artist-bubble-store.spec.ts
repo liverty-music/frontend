@@ -753,18 +753,46 @@ describe('ArtistBubbleStore', () => {
 			expect(sut.field.some((a) => a.id === 'r1')).toBe(true)
 		})
 
-		it('guards against concurrent loads', async () => {
-			let resolveSimilar: (v: Artist[]) => void = () => {}
-			mockArtistStore.listSimilar.mockReturnValue(
-				new Promise<Artist[]>((r) => {
-					resolveSimilar = r
-				}),
-			)
+		// @spec components/infrastructure/fan/web/route/discovery "Successful tap and refill (Steps 3-4)"
+		it('runs a second quick tap’s load after the first, so both artists bring their similar artists', async () => {
+			await seed(sut, [artist('a'), artist('b')])
+			const firstSimilar = deferred<Artist[]>()
+			mockArtistStore.listSimilar
+				.mockReturnValueOnce(firstSimilar.promise)
+				.mockResolvedValueOnce([artist('b1'), artist('b2')])
+
 			const first = sut.loadSimilar('a', { x: 0, y: 0 })
-			const second = await sut.loadSimilar('b', { x: 0, y: 0 })
-			expect(second).toBe(false) // locked out
-			resolveSimilar([artist('s1')])
-			await first
+			const second = sut.loadSimilar('b', { x: 0, y: 0 })
+			await vi.waitFor(() =>
+				expect(mockArtistStore.listSimilar).toHaveBeenCalledTimes(1),
+			)
+			// The second waits for the first instead of being refused.
+			expect(mockArtistStore.listSimilar).toHaveBeenLastCalledWith('a', 30)
+
+			firstSimilar.resolve([artist('a1'), artist('a2')])
+			expect(await first).toBe(true)
+			expect(await second).toBe(true)
+			expect(mockArtistStore.listSimilar.mock.calls.map((c) => c[0])).toEqual([
+				'a',
+				'b',
+			])
+			const ids = sut.field.map((x) => x.id)
+			expect(ids).toEqual(expect.arrayContaining(['a1', 'a2', 'b1', 'b2']))
+			expect(new Set(ids).size).toBe(ids.length)
+		})
+
+		it('still runs the next tap’s load after one fails', async () => {
+			await seed(sut, [artist('a'), artist('b')])
+			mockArtistStore.listSimilar
+				.mockRejectedValueOnce(new Error('unavailable'))
+				.mockResolvedValueOnce([artist('b1')])
+
+			const first = sut.loadSimilar('a', { x: 0, y: 0 })
+			const second = sut.loadSimilar('b', { x: 0, y: 0 })
+
+			await expect(first).rejects.toThrow('unavailable')
+			expect(await second).toBe(true)
+			expect(sut.field.some((x) => x.id === 'b1')).toBe(true)
 		})
 	})
 
