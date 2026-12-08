@@ -1,6 +1,14 @@
 :80 {
 	root * /srv
 
+	# The Content-Security-Policy of every page. Vite's dev and preview servers
+	# read it from this line (scripts/vite-plugin-csp.ts). Documents only: on a
+	# worker script the header would restrict the worker itself.
+	header {
+		match header Content-Type text/html*
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://beat.liverty-music.app https://eu-assets.i.posthog.com https://js.stripe.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://*.zitadel.cloud https://*.liverty-music.app https://eu.i.posthog.com https://eu-assets.i.posthog.com https://api.stripe.com; img-src 'self' data: blob: https://beat.liverty-music.app https://eu.i.posthog.com https://cdn.liverty-music.app https://cdn.dev.liverty-music.app; frame-src https://*.zitadel.cloud https://js.stripe.com https://hooks.stripe.com; worker-src 'self' blob:"
+	}
+
 	@config path /config.json
 	header @config Cache-Control "no-store"
 	header @config Content-Type "application/json; charset=utf-8"
@@ -71,7 +79,11 @@
 			not file
 		}
 		header @missingAsset Cache-Control "no-store"
-		file_server
+		# The build writes a brotli copy of each text file under /assets/
+		# (scripts/precompress.ts); everything else is compressed by encode.
+		file_server {
+			precompressed br
+		}
 	}
 
 	handle_errors {

@@ -3,6 +3,8 @@ import aurelia from '@aurelia/vite-plugin'
 import posthog from '@posthog/rollup-plugin'
 import { defineConfig, loadEnv } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { appIsolation } from './scripts/vite-plugin-app-isolation'
+import { csp } from './scripts/vite-plugin-csp'
 import { ossLicenses } from './scripts/vite-plugin-oss-licenses'
 import { zoneNames } from './scripts/vite-plugin-zone-names'
 
@@ -104,23 +106,20 @@ export default defineConfig({
 				// (and any name-based tooling) can exclude each whole graph with a
 				// single glob. Chunks shared by MULTIPLE entries (e.g. the OIDC
 				// AuthService / config loader from shared/) stay in `assets/` — the
-				// consumer already loads them, so they belong in its precache. A chunk
-				// is admin/organizer-exclusive when every one of its module ids lives
-				// under that entry's source root (no module shared with the consumer
-				// graph).
+				// consumer already loads them, so they belong in its precache.
 				chunkFileNames: (chunkInfo) => {
 					const ids = (chunkInfo.moduleIds ?? []).map((id) =>
 						id.replace(/\\/g, '/'),
 					)
-					const allUnder = (root: string) =>
-						ids.length > 0 && ids.every((id) => id.includes(`/${root}/`))
-					if (allUnder('admin')) return 'assets/admin/[name]-[hash].js'
-					// A chunk holding ANY organizer module is organizer-only too: the
-					// consumer never imports organizer code (lint:boundaries), and Rollup
-					// groups modules by the entries that load them, so shared/ modules
-					// hoisted into such a chunk are loaded by the organizer alone.
-					if (ids.some((id) => id.includes('/organizer/')))
-						return 'assets/organizer/[name]-[hash].js'
+					const holds = (root: string) =>
+						ids.some((id) => id.includes(`/${root}/`))
+					// A chunk holding ANY admin or organizer module is that app's: the
+					// consumer never imports their code (lint:boundaries), and Rollup
+					// groups modules by the entries that load them, so the generated
+					// schemas and shared/ modules in such a chunk are loaded by that
+					// app alone.
+					if (holds('admin')) return 'assets/admin/[name]-[hash].js'
+					if (holds('organizer')) return 'assets/organizer/[name]-[hash].js'
 					return 'assets/[name]-[hash].js'
 				},
 				assetFileNames: (assetInfo) => {
@@ -184,7 +183,9 @@ export default defineConfig({
 				'shared/**/*.{ts,js,html}',
 			],
 		}),
+		csp(),
 		zoneNames(),
+		appIsolation(),
 		ossLicenses(),
 		VitePWA({
 			registerType: 'prompt',

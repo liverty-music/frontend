@@ -39,7 +39,8 @@ export default defineMain({
 					plugin && typeof plugin === 'object' && 'name' in plugin
 						? (plugin as { name?: string }).name
 						: undefined
-				return !name?.startsWith('vite-plugin-pwa')
+				// The app's CSP would block Storybook's own inline scripts.
+				return !name?.startsWith('vite-plugin-pwa') && name !== 'csp-headers'
 			})
 		// `vitest/browser` exists only in a Vitest run; in the Storybook UI a
 		// stand-in lets the console stories that import it render.

@@ -1,0 +1,50 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterAll, describe, expect, it } from 'vitest'
+import {
+	BUDGET_BYTES,
+	judge,
+	START_UP_ROUTES,
+	startUpScripts,
+} from './verify-bundle-size.lib'
+
+const SPEC = 'components/infrastructure/fan/web/global/page-delivery'
+
+const dist = mkdtempSync(join(tmpdir(), 'bundle-size-'))
+afterAll(() => rmSync(dist, { recursive: true, force: true }))
+
+describe('startUpScripts', () => {
+	it('counts the entry, the tab routes and their static imports once', () => {
+		mkdirSync(join(dist, 'assets'))
+		const write = (name: string, source: string) => {
+			writeFileSync(join(dist, 'assets', name), source)
+			writeFileSync(join(dist, 'assets', `${name}.br`), 'x'.repeat(10))
+		}
+		writeFileSync(
+			join(dist, 'index.html'),
+			'<script src="/assets/main-a.js"></script>',
+		)
+		write('main-a.js', 'import"./shared-b.js";import("./lazy-c.js")')
+		write('shared-b.js', '')
+		write('lazy-c.js', '')
+		for (const route of START_UP_ROUTES) {
+			write(`${route}-d.js`, 'import{a}from"./shared-b.js"')
+		}
+
+		const { files, bytes } = startUpScripts(dist)
+
+		expect(files).not.toContain('lazy-c.js')
+		expect(bytes).toBe((2 + START_UP_ROUTES.length) * 10)
+	})
+})
+
+describe('judge', () => {
+	it(`@spec ${SPEC} "A change grows the start-up code past the budget"`, () => {
+		expect(judge(BUDGET_BYTES + 1000)).toEqual({
+			ok: false,
+			report: '431.0 kB brotli (budget 430.0 kB)',
+		})
+		expect(judge(BUDGET_BYTES).ok).toBe(true)
+	})
+})

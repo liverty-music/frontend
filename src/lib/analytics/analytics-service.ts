@@ -33,6 +33,7 @@ import {
 	type SanitizedProps,
 	sanitizeEventProps,
 } from './sensitive-property-filter'
+import { pathOf } from '../../route-specs'
 import { isUnrecordedPath, sessionRecordingOptions } from './session-recording'
 
 /**
@@ -161,6 +162,12 @@ const PRE_INIT_QUEUE_LIMIT = 100
  * 2 seconds is roughly the LCP budget for the timetable.
  */
 const INIT_IDLE_TIMEOUT_MS = 2_000
+
+/**
+ * How long an app opened on Discovery waits for the first artist name before it
+ * loads the SDK anyway (a screen that shows no names, a failed load).
+ */
+const FIRST_CONTENT_TIMEOUT_MS = 10_000
 
 /**
  * `standalone` when the app runs installed (home-screen icon), `browser` in a
@@ -463,6 +470,11 @@ export class AnalyticsService implements IAnalyticsService {
 	 * `requestIdleCallback` keeps PostHog's dynamic import off the critical
 	 * path so it cannot regress INP / LCP. Safari has no
 	 * `requestIdleCallback`; fall back to `setTimeout(0)`.
+	 *
+	 * The main thread is idle while the first screen's data downloads, so an
+	 * app opened on Discovery also waits for its first artist name: the SDK and
+	 * the recorder (about 210 kB) delayed that name by 1.2 s on Slow 4G.
+	 * Events captured meanwhile are queued.
 	 */
 	private scheduleInit(): void {
 		if (this.initStarted) return
@@ -479,11 +491,32 @@ export class AnalyticsService implements IAnalyticsService {
 		const run = (): void => {
 			void this.init()
 		}
-		if (typeof win.requestIdleCallback === 'function') {
-			win.requestIdleCallback(run, { timeout: INIT_IDLE_TIMEOUT_MS })
-		} else {
-			setTimeout(run, 0)
+		const whenIdle = (): void => {
+			if (typeof win.requestIdleCallback === 'function') {
+				win.requestIdleCallback(run, { timeout: INIT_IDLE_TIMEOUT_MS })
+			} else {
+				setTimeout(run, 0)
+			}
 		}
+		if (window.location.pathname === `/${pathOf('discovery')}`) {
+			this.afterFirstArtistName(whenIdle)
+		} else {
+			whenIdle()
+		}
+	}
+
+	/** Runs `then` once: at Discovery's first artist name, or after a while. */
+	private afterFirstArtistName(then: () => void): void {
+		const done = (): void => {
+			clearTimeout(timeout)
+			document.removeEventListener('reveal-mark', onMark)
+			then()
+		}
+		const onMark = (event: Event): void => {
+			if ((event as CustomEvent).detail?.mark === 'first-name') done()
+		}
+		const timeout = setTimeout(done, FIRST_CONTENT_TIMEOUT_MS)
+		document.addEventListener('reveal-mark', onMark)
 	}
 
 	/**

@@ -1,6 +1,11 @@
 :80 {
 	root * /srv
-	file_server
+	# The build writes a brotli copy of each text file under /assets/
+	# (scripts/precompress.ts); everything else is compressed on the fly.
+	encode zstd gzip
+	file_server {
+		precompressed br
+	}
 	# SPA fallback to the reception entry. Mirrors Caddyfile.organizer, swapping
 	# the entry document. Reception links are `/#<token>`: the token is in the
 	# fragment, which never reaches this server.

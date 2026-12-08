@@ -12,16 +12,8 @@
   <title>Liverty Music Organizer Console</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
-  <meta http-equiv="Content-Security-Policy" content="
-    default-src 'self';
-    script-src 'self' 'wasm-unsafe-eval' blob:;
-    style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
-    font-src 'self' https://fonts.gstatic.com;
-    connect-src 'self' https://*.zitadel.cloud https://*.liverty-music.app https://storage.googleapis.com;
-    img-src 'self' data: blob: https://*.liverty-music.app;
-    frame-src https://*.zitadel.cloud;
-    worker-src 'self' blob:;
-  ">
+  <!-- The Content-Security-Policy is a response header set by Caddyfile.organizer. A <meta>
+       policy stops Chrome from preload-scanning the rest of the page. -->
   <!-- Noto Sans JP sets every style of the console, so it looks the same on
        Windows and on a Mac; Google Fonts splits it by Unicode range. -->
   <link rel="preconnect" href="https://fonts.googleapis.com">

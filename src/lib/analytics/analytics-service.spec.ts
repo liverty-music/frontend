@@ -197,11 +197,50 @@ describe('AnalyticsService', () => {
 		mockEa.reset()
 		setActiveSpan(undefined)
 		stubIdleCallback()
+		// The path decides when init is scheduled; no test inherits another's.
+		window.history.replaceState(null, '', '/')
 	})
 
 	afterEach(() => {
 		clearIdleCallback()
 		vi.restoreAllMocks()
+	})
+
+	describe('an app opened on Discovery', () => {
+		const idle = () =>
+			globalThis.requestIdleCallback as ReturnType<typeof vi.fn>
+		const reveal = (mark: string) =>
+			document.dispatchEvent(
+				new CustomEvent('reveal-mark', { detail: { mark } }),
+			)
+
+		beforeEach(() => {
+			vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+			window.history.replaceState(null, '', '/discovery')
+		})
+
+		afterEach(() => {
+			vi.useRealTimers()
+		})
+
+		it(`@spec components/infrastructure/fan/web/global/analytics "A fan opens Discovery"`, () => {
+			new AnalyticsService()
+			reveal('ghosts')
+			expect(idle()).not.toHaveBeenCalled()
+
+			reveal('first-name')
+			vi.runAllTimers()
+
+			expect(idle()).toHaveBeenCalledTimes(1)
+		})
+
+		it(`@spec components/infrastructure/fan/web/global/analytics "Discovery draws no artist name"`, () => {
+			new AnalyticsService()
+
+			vi.advanceTimersByTime(10_000)
+
+			expect(idle()).toHaveBeenCalledTimes(1)
+		})
 	})
 
 	describe('nil-config (disabled) mode', () => {
