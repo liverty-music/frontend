@@ -638,7 +638,6 @@ export class ArtistBubbles {
 	 * and the field is still laid out so the page stays usable.
 	 */
 	private readBaseline(): number {
-		if (!(this.element instanceof Element)) return 0
 		const baseline = this.readLength('--orb-baseline')
 		if (!(baseline > 0)) {
 			this.logger.error(
@@ -652,7 +651,6 @@ export class ArtistBubbles {
 
 	/** A registered length the page sets on the field, in px (0 when unset). */
 	private readLength(property: string): number {
-		if (!(this.element instanceof Element)) return 0
 		const value = getComputedStyle(this.element).getPropertyValue(property)
 		return Number.parseFloat(value) || 0
 	}

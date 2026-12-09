@@ -123,6 +123,15 @@ export class DiscoveryRoute {
 		return this.authService.isAuthenticated
 	}
 
+	/**
+	 * Whether the swap tile shows beside the orb (a signed-in fan's only). The
+	 * bubble field keeps its floor band free for the tile from the same value,
+	 * so the two cannot drift apart.
+	 */
+	public get showsSwapTile(): boolean {
+		return this.isAuthenticated
+	}
+
 	/** The bubble field has drawn its first artist name on this visit. */
 	private firstNameShown = false
 

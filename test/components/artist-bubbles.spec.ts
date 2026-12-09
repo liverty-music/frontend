@@ -168,18 +168,16 @@ describe('ArtistBubbles', () => {
 			style: { width: '400px', height: '600px' },
 		} as unknown as HTMLCanvasElement
 
-		mockElement = {
-			getBoundingClientRect: vi.fn(() => ({
-				width: 400,
-				height: 600,
-				top: 0,
-				left: 0,
-			})),
-			dispatchEvent: vi.fn((event: CustomEvent) => {
-				dispatchedEvents.push(event)
-				return true
-			}),
-		} as unknown as HTMLElement
+		// A real element, so the field reads its custom properties as the page
+		// sets them; only its size and its events are stubbed.
+		mockElement = document.createElement('div')
+		mockElement.getBoundingClientRect = vi.fn(
+			() => ({ width: 400, height: 600, top: 0, left: 0 }) as DOMRect,
+		)
+		mockElement.dispatchEvent = vi.fn((event: Event) => {
+			dispatchedEvents.push(event as CustomEvent)
+			return true
+		})
 
 		const container = createTestContainer(
 			Registration.instance(INode, mockElement),
