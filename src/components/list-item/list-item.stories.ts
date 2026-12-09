@@ -73,10 +73,17 @@ export const WithState = {
 			getComputedStyle(row.querySelector('.list-item-label') as Element)
 				.fontSize,
 		).toBe('16px')
-		await expect(
-			getComputedStyle(row.querySelector('.list-item-supporting') as Element)
-				.fontSize,
-		).toBe('14px')
+		// @spec components/infrastructure/fan/web/global/ui-primitives "A setting's current state"
+		const state = row.querySelector('.list-item-supporting') as HTMLElement
+		const label = row.querySelector('.list-item-label') as HTMLElement
+		await expect(getComputedStyle(state).fontSize).toBe('14px')
+		await expect(state.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+			label.getBoundingClientRect().bottom - 1,
+		)
+		await expect(state.getBoundingClientRect().left).toBeCloseTo(
+			label.getBoundingClientRect().left,
+			0,
+		)
 		await userEvent.click(row)
 		await expect(
 			(args as unknown as { tapped: () => void }).tapped,
