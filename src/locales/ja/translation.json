@@ -192,7 +192,7 @@
 			"viewArtists": "アーティスト一覧も見てみよう！"
 		},
 		"celebration": {
-			"complete": "タイムテーブル\u200b完成！",
+			"complete": "タイムテーブル​完成！",
 			"welcome": "ようこそ！\nもうライブは見逃さない",
 			"found": "{{artists}}組のアーティストの{{concerts}}公演が見つかりました",
 			"tapToView": "タップして見てみよう",
@@ -484,8 +484,8 @@
 	"tickets": {
 		"loading": "読み込んでいます…",
 		"empty": {
-			"title": "まだチケットがありません",
-			"subtitle": "抽選に当選してチケットが発行されると、ここに表示されます。"
+			"title": "Liverty Music でチケットをゲットして ここに思い出を集めよう!!",
+			"toTimetable": "タイムテーブルを見る"
 		},
 		"error": {
 			"title": "読み込みに失敗しました",
@@ -551,7 +551,7 @@
 			"moveFailed": "切り替えられませんでした。電波の良い場所でもう一度お試しください。"
 		},
 		"code": {
-			"show": "入場用QRコードを表示",
+			"show": "入場用QRコードを出す",
 			"title": "入場用QRコード",
 			"headCount": "{{count}}名",
 			"alt": "入場用QRコード（{{count}}名）",
@@ -560,7 +560,8 @@
 			"rotation": "QRコードは15秒ごとに自動で更新されます。スクリーンショットでは入場できません。",
 			"brightness": "読み取りやすいよう、画面の明るさを上げてください。",
 			"who": "一緒に入場するチケット",
-			"close": "閉じる"
+			"close": "閉じる",
+			"showToday": "QRコードを出して入場!"
 		},
 		"virtual": {
 			"title": "バーチャルチケット",
@@ -586,6 +587,18 @@
 				"classic": "クラシック",
 				"electronic": "エレクトロニック"
 			}
+		},
+		"stage": {
+			"today": "ついに当日!!",
+			"days_one": "あと{{count}}日!",
+			"days_other": "あと{{count}}日!",
+			"attended": "参戦済み",
+			"stamp": "入場済"
+		},
+		"line": {
+			"see": "タップして券を見る",
+			"door": "入口でQRを見せてね",
+			"entered": "思い出を見る"
 		}
 	},
 	"order": {

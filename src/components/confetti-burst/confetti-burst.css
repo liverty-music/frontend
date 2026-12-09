@@ -69,7 +69,8 @@
 		}
 
 		@media (prefers-reduced-motion: reduce) {
-			.confetti-container {
+			/* Unless the fan turned Animation on over the device's setting. */
+			:where(:root:not([data-animation="on"])) :scope .confetti-container {
 				display: none;
 			}
 		}

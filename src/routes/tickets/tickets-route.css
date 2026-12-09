@@ -2,7 +2,7 @@
 	@scope (tickets-route) {
 		:scope {
 			--flow-space: var(--space-m);
-			--skeleton-row-block-size: 28.9375rem;
+			--skeleton-row-block-size: 34.875rem;
 
 			overflow-y: auto;
 			display: flex;
@@ -33,6 +33,10 @@
 
 		.tickets-lead {
 			color: var(--md-sys-color-on-surface-variant);
+		}
+
+		.tickets-panel[data-state="empty"] {
+			text-align: center;
 		}
 
 		/* Virtual ticket sheet: the face, then its actions */

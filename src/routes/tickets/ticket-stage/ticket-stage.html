@@ -1,0 +1,50 @@
+<import from="./ticket-stage.css"></import>
+<import from="./ticket-stage-words.css"></import>
+<import from="./ticket-stage-motion.css"></import>
+<import from="./ticket-stage-shine.css"></import>
+
+<header class="ticket-stage" data-motion.bind="motion" data-kind.bind="nearness.kind">
+	<img
+		class="ticket-stage-cover"
+		if.bind="coverUrl && !coverFailed"
+		src.bind="coverUrl"
+		alt=""
+		data-testid="tickets-cover"
+		error.trigger="coverFailed = true"
+	>
+	<span class="ticket-stage-beam" aria-hidden="true"></span>
+	<span class="ticket-stage-beam" aria-hidden="true"></span>
+	<span class="ticket-stage-beam" aria-hidden="true"></span>
+	<span class="ticket-stage-crowd" aria-hidden="true">
+		<span repeat.for="person of crowd" css="--_height: ${person.height}; --_delay: ${person.delay}"></span>
+	</span>
+
+	<!-- On the day, while the card moves, the label is a button that bursts
+	     the confetti again; otherwise it is only text. -->
+	<button
+		type="button"
+		class="[ ticket-stage-label ] [ md-typescale-label-large ] [ state-layer ]"
+		if.bind="nearness.kind === 'today' && motion !== 'off'"
+		data-testid="tickets-countdown"
+		click.trigger="cheer()"
+		t="tickets.stage.today"
+	></button>
+	<template else>
+		<p class="[ ticket-stage-label ] [ md-typescale-label-large ]" if.bind="nearness.kind === 'today'" data-testid="tickets-countdown" t="tickets.stage.today"></p>
+		<p class="[ ticket-stage-label ] [ md-typescale-label-large ]" if.bind="nearness.kind === 'days'" data-testid="tickets-countdown" t="tickets.stage.days" t-params.bind="{ count: nearness.days }"></p>
+		<p class="[ ticket-stage-label ] [ md-typescale-label-large ]" if.bind="nearness.kind === 'attended'" data-testid="tickets-countdown" t="tickets.stage.attended"></p>
+	</template>
+	<p class="[ ticket-stage-stamp ] [ md-typescale-title-large-emphasized ]" if.bind="nearness.kind === 'attended'" data-testid="tickets-stamp" t="tickets.stage.stamp"></p>
+
+	<div class="ticket-stage-names">
+		<p class="[ ticket-stage-artist ] [ md-typescale-display-medium ]" if.bind="artist" data-testid="tickets-event-artist">
+			${artist}
+			<!-- The shine: a lime copy of the name seen through a moving window. -->
+			<span class="ticket-stage-shine" aria-hidden="true"><span data-text.bind="artist"></span></span>
+		</p>
+		<h2 class="[ ticket-stage-title ] [ md-typescale-title-medium-emphasized ]" id.bind="headingId">
+			<template if.bind="title">${title}</template>
+			<template else><span t="tickets.event.unknown"></span></template>
+		</h2>
+	</div>
+</header>

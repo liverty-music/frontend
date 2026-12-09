@@ -411,7 +411,9 @@ test(`@spec ${GUEST_STORY} "Guest navigates to Tickets after timetable"`, async 
 	await page.waitForURL((url) => url.pathname === '/tickets')
 	// The Tickets screen's own empty state, not a redirect.
 	await expect(page.locator('tickets-route')).toBeVisible()
-	await expect(page.getByText('まだチケットがありません')).toBeVisible()
+	await expect(
+		page.getByText('Liverty Music でチケットをゲットして'),
+	).toBeVisible()
 	expect(new URL(page.url()).pathname).toBe('/tickets')
 })
 

@@ -1,0 +1,66 @@
+/* The moving card below its stage: the date drops in, the entry button glows
+   and the rows slide in. `data-motion` is set only with Animation on. The
+   durations are written out: the motion tokens are zero when the device
+   reduces motion, and Animation on overrides that. */
+@layer block {
+	@scope (ticket-event) {
+		.tickets-event:not([data-motion="off"]) {
+			& .tickets-event-date {
+				animation: ticket-drop 650ms var(--md-sys-motion-spring-spatial-slow)
+					200ms both;
+			}
+
+			& .tickets-event-code::after {
+				pointer-events: none;
+				content: "";
+
+				position: absolute;
+				inset: 0;
+
+				border-radius: var(--md-sys-shape-corner-medium);
+
+				opacity: 0;
+				box-shadow: var(--glow-fab);
+
+				animation: ticket-glow 2s ease-in-out infinite;
+			}
+
+			& .tickets-row {
+				animation: ticket-slide 650ms var(--md-sys-motion-spring-spatial-slow)
+					350ms both;
+			}
+
+			& .tickets-row:nth-child(2) {
+				animation-delay: 470ms;
+			}
+
+			& .tickets-row:nth-child(n + 3) {
+				animation-delay: 590ms;
+			}
+		}
+
+		.tickets-event[data-motion="paused"] .tickets-event-code::after {
+			animation-play-state: paused;
+		}
+
+		@keyframes ticket-drop {
+			from {
+				translate: 0 -1.5rem;
+				opacity: 0;
+			}
+		}
+
+		@keyframes ticket-glow {
+			50% {
+				opacity: 1;
+			}
+		}
+
+		@keyframes ticket-slide {
+			from {
+				translate: 4rem;
+				opacity: 0;
+			}
+		}
+	}
+}

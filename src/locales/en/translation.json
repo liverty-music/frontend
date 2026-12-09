@@ -486,8 +486,8 @@
 	"tickets": {
 		"loading": "Loading…",
 		"empty": {
-			"title": "No tickets yet",
-			"subtitle": "Tickets issued from your lottery wins will appear here."
+			"title": "Get your tickets on Liverty Music and collect your memories here!!",
+			"toTimetable": "See the timetable"
 		},
 		"error": {
 			"title": "Failed to load tickets",
@@ -553,7 +553,7 @@
 			"moveFailed": "Could not switch. Try again where the signal is good."
 		},
 		"code": {
-			"show": "Show entry QR code",
+			"show": "Show your entry QR code",
 			"title": "Entry QR code",
 			"headCount": "Admits {{count}}",
 			"alt": "Entry QR code (admits {{count}})",
@@ -562,7 +562,8 @@
 			"rotation": "The QR code changes every 15 seconds. Screenshots will not admit you.",
 			"brightness": "Turn up your screen brightness so it scans easily.",
 			"who": "Tickets entering together",
-			"close": "Close"
+			"close": "Close",
+			"showToday": "Show your QR code and get in!"
 		},
 		"virtual": {
 			"title": "Virtual ticket",
@@ -588,6 +589,18 @@
 				"classic": "Classical",
 				"electronic": "Electronic"
 			}
+		},
+		"stage": {
+			"today": "It's today!!",
+			"days_one": "{{count}} day to go!",
+			"days_other": "{{count}} days to go!",
+			"attended": "You were there",
+			"stamp": "Entered"
+		},
+		"line": {
+			"see": "Tap to see your ticket",
+			"door": "Show the QR at the door",
+			"entered": "Relive it"
 		}
 	},
 	"order": {

@@ -57,8 +57,18 @@ function solidPng(width: number, height: number, [r, g, b]: readonly number[]) {
 	])
 }
 
-function concert() {
-	const d = new Date(Date.now() + 10 * DAY)
+export interface BackendOptions {
+	/** Days from today (at the venue) to the event. */
+	readonly daysAhead?: number
+	/** Whether the Series has a cover image. */
+	readonly cover?: boolean
+}
+
+function concert({ daysAhead = 10, cover = true }: BackendOptions) {
+	const today = new Intl.DateTimeFormat('en-CA', {
+		timeZone: 'Asia/Tokyo',
+	}).format(new Date())
+	const d = new Date(Date.parse(today) + daysAhead * DAY)
 	return {
 		id: { value: EVENT_ID },
 		performers: [
@@ -71,13 +81,13 @@ function concert() {
 			id: { value: fakeId('virtual-ticket-series') },
 			title: { value: 'Autumn Tour 2026' },
 			publishState: 'PUBLISH_STATE_PUBLISHED',
-			coverImage: { large: { value: COVER_URL } },
+			...(cover ? { coverImage: { large: { value: COVER_URL } } } : {}),
 		},
 		localDate: {
 			value: {
-				year: d.getFullYear(),
-				month: d.getMonth() + 1,
-				day: d.getDate(),
+				year: d.getUTCFullYear(),
+				month: d.getUTCMonth() + 1,
+				day: d.getUTCDate(),
 			},
 		},
 		openTime: wireTime('17:30'),
@@ -104,7 +114,7 @@ function ticketWire(id: string, admitTime?: string) {
 }
 
 /** Mock the backend; the tickets turn 入場済み once `admit()` is called. */
-export async function mockBackend(page: Page) {
+export async function mockBackend(page: Page, options: BackendOptions = {}) {
 	let admittedAt = ''
 	await seedSignedInFan(page, { language: 'ja' })
 	// The share sheet: keep the file the app hands over.
@@ -143,7 +153,7 @@ export async function mockBackend(page: Page) {
 				phoneNumber: { value: '+819012345678' },
 			},
 		},
-		'ConcertService/Get': concertWire({ concert: concert() }),
+		'ConcertService/Get': concertWire({ concert: concert(options) }),
 		'TicketService/List': () => ({
 			body: {
 				tickets: TICKETS.map((id) => ticketWire(id, admittedAt || undefined)),

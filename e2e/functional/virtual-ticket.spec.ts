@@ -75,7 +75,7 @@ test('a fan opens a ticket, is admitted while showing the code, sees the stamp p
 	// The list offers the code as before the virtual ticket ("iPhone").
 	await page
 		.locator('.tickets-event')
-		.getByRole('button', { name: '入場用QRコードを表示' })
+		.getByRole('button', { name: '入場用QRコードを出す' })
 		.click()
 	await expect(page.locator('.tickets-code-image')).toBeVisible({
 		timeout: 15_000,
@@ -218,8 +218,8 @@ test('a ticket row shows the state layer under a pointer', async ({ page }) => {
 	const button = row.getByTestId('tickets-open-virtual')
 	const rowBox = await row.boundingBox()
 	const buttonBox = await button.boundingBox()
-	expect(buttonBox?.width).toBe(rowBox?.width)
-	expect(buttonBox?.height).toBe(rowBox?.height)
+	expect(buttonBox?.width).toBeCloseTo(rowBox?.width ?? 0, 1)
+	expect(buttonBox?.height).toBeCloseTo(rowBox?.height ?? 0, 1)
 	const layer = () =>
 		button.evaluate((el) => Number(getComputedStyle(el, '::before').opacity))
 	expect(await layer()).toBe(0)

@@ -1,39 +1,51 @@
 <import from="./ticket-event.css"></import>
-<import from="../../../components/concert-details/concert-details"></import>
+<import from="./ticket-event-rows.css"></import>
+<import from="./ticket-event-motion.css"></import>
+<import from="../ticket-stage/ticket-stage"></import>
 
-<section class="[ tickets-event card ] [ flow ]" aria-labelledby.bind="headingId">
-	<!-- The title is the heading; the artist is under it, as in the concert sheet. -->
-	<header class="[ tickets-event-head ] [ flow ]">
-		<h2 class="[ tickets-event-title ] [ md-typescale-title-large-emphasized ]" id.bind="headingId">
-			<template if.bind="event">${event.title}</template>
-			<template else><span t="tickets.event.unknown"></span></template>
-		</h2>
-		<p class="[ tickets-event-artist ] [ md-typescale-title-medium ]" if.bind="performers" data-testid="tickets-event-artist">${performers}</p>
-	</header>
+<section class="tickets-event" aria-labelledby.bind="headingId" data-motion.bind="motion">
+	<ticket-stage
+		cover-url.bind="event.coverUrl || ''"
+		artist.bind="performers"
+		title.bind="event.title || ''"
+		heading-id.bind="headingId"
+		nearness.bind="nearness"
+		motion.bind="motion"
+	></ticket-stage>
 
-	<!-- Date and times with the add-to-calendar link, then the venue with its
-	     map link: the shared concert details. -->
-	<concert-details
-		if.bind="event"
-		date-key.bind="event.dateKey"
-		date-label.bind="dateLabel"
-		open-time-label.bind="times.open"
-		start-time-label.bind="times.start"
-		zone-label.bind="times.zone"
-		venue-name.bind="event.venueName"
-		prefecture.bind="prefecture"
-		maps-url.bind="mapsUrl"
-		calendar-url.bind="calendarUrl"
-	></concert-details>
+	<div class="[ tickets-event-body ] [ flow ]">
+		<!-- When and where: the date large, then the venue and times, the map
+		     link and the calendar link. -->
+		<div class="[ tickets-event-when ] [ flow ]" if.bind="event">
+			<p class="tickets-event-date">
+				<time class="md-typescale-display-small" datetime.attr="event.dateKey" data-testid="event-date">${dateLabel}</time>
+				<span class="md-typescale-title-medium" if.bind="otherYear">${otherYear}</span>
+			</p>
+			<div class="tickets-event-place">
+				<p class="md-typescale-title-medium" data-testid="event-venue">${event.venueName}</p>
+				<p class="[ tickets-event-meta ] [ md-typescale-body-medium ]" if.bind="prefecture" data-testid="event-prefecture">${prefecture}</p>
+				<p class="[ tickets-event-meta tickets-event-times ] [ md-typescale-body-medium ]" data-testid="event-times">
+					<span if.bind="times.open"><span t="concert.open"></span> ${times.open}</span>
+					<span if.bind="times.start"><span t="concert.start"></span> ${times.start}</span>
+					<span if.bind="times.zone" data-testid="event-zone">${times.zone}</span>
+				</p>
+			</div>
+			<div class="tickets-event-links">
+				<a class="text-link" data-variant="standalone" href.bind="mapsUrl" target="_blank" rel="noopener noreferrer" data-testid="event-maps" t="concertSheet.openInGoogleMaps"></a>
+				<a class="text-link" data-variant="standalone" if.bind="calendarUrl" href.bind="calendarUrl" target="_blank" rel="noopener noreferrer" data-testid="add-to-calendar" t="concertSheet.addToCalendar"></a>
+			</div>
+		</div>
 
-	<button
-		type="button"
-		class="[ button tickets-action ] [ state-layer ]"
-		data-testid="tickets-show-code"
-		if.bind="offersCode"
-		click.trigger="openCode()"
-		t="tickets.code.show"
-	></button>
+		<div class="tickets-event-code" if.bind="offersCode">
+			<button
+				type="button"
+				class="[ button tickets-action ] [ state-layer ]"
+				data-testid="tickets-show-code"
+				click.trigger="openCode()"
+				t.bind="eventDay ? 'tickets.code.showToday' : 'tickets.code.show'"
+			></button>
+		</div>
+	</div>
 
 	<!-- One row per ticket. The row is its button, so a tap anywhere on it
 	     opens the virtual ticket and the state layer answers the pointer. -->
@@ -51,6 +63,7 @@
 				click.trigger="openTicket(row)"
 			>
 				<span class="[ tickets-row-seat ] [ md-typescale-body-large ]" data-testid="tickets-seat-type">${row.seatTypeName}</span>
+				<span class="[ tickets-row-line ] [ md-typescale-body-medium ]" if.bind="row.line" data-testid="tickets-line">${row.line}</span>
 				<span class="[ tickets-row-admitted ] [ md-typescale-body-medium ]" if.bind="row.admitted">${row.admitted}</span>
 				<span class="[ status-label ] [ md-typescale-label-large ]" data-tone.bind="row.tone" data-testid="tickets-state">${row.stateLabel}</span>
 				<span class="visually-hidden">${row.openLabel}</span>

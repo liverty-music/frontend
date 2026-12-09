@@ -947,6 +947,124 @@ describe('TicketsRoute', () => {
 			await vi.advanceTimersByTimeAsync(ADMISSION_POLL_MS)
 		}
 
+		const STAGE = 'components/infrastructure/fan/web/route/tickets'
+		const text = (el: Element | null) => el?.textContent?.trim()
+		const confetti = (host: Element) => host.querySelectorAll('.confetti')
+
+		// @spec components/infrastructure/fan/web/route/tickets "Where and when"
+		// @spec components/infrastructure/fan/web/route/tickets "Ten days before"
+		it('counts the days and orders the details under the stage', async () => {
+			ticketClient.list.mockResolvedValue([protoTicket(1)])
+			const { fixture, $ } = await render()
+
+			expect(text($('tickets-countdown'))).toBe('あと10日!')
+			// Under the stage: date, venue, times, map, calendar, then the button.
+			const order = [
+				'event-date',
+				'event-venue',
+				'event-times',
+				'event-maps',
+				'add-to-calendar',
+				'tickets-show-code',
+			].map((id) => $(id))
+			for (const [i, el] of order.slice(1).entries()) {
+				expect(
+					el &&
+						order[i]?.compareDocumentPosition(el) &
+							Node.DOCUMENT_POSITION_FOLLOWING,
+				).toBeTruthy()
+			}
+			expect(text($('tickets-show-code'))).toBe('入場用QRコードを出す')
+			expect(text($('tickets-line'))).toBe('タップして券を見る')
+			expect($('tickets-stamp')).toBeNull()
+			expect(confetti(fixture.appHost)).toHaveLength(0)
+		})
+
+		// @spec components/infrastructure/fan/web/route/tickets "The day of the event"
+		// @spec components/infrastructure/fan/web/route/tickets "Wording on the day"
+		// @spec components/infrastructure/fan/web/route/tickets "Refunded ticket on the day"
+		// @spec components/infrastructure/fan/web/route/tickets "Confetti on the day"
+		it('greets the day of the event with its wording and confetti', async () => {
+			vi.setSystemTime(jst(20, 10))
+			ticketClient.list.mockResolvedValue([
+				protoTicket(1),
+				protoTicket(2, { status: TicketStatus.VOIDED }),
+			])
+			const { fixture, $, $$ } = await render()
+
+			expect(text($('tickets-countdown'))).toBe('ついに当日!!')
+			expect(text($('tickets-show-code'))).toBe('QRコードを出して入場!')
+			const [usable, refunded] = $$('tickets-row')
+			expect(text(usable.querySelector('[data-testid="tickets-line"]'))).toBe(
+				'入口でQRを見せてね',
+			)
+			expect(refunded.querySelector('[data-testid="tickets-line"]')).toBeNull()
+			expect(confetti(fixture.appHost).length).toBeGreaterThan(0)
+
+			// A tap on the label bursts it again.
+			const first = confetti(fixture.appHost)[0]
+			$('tickets-countdown')?.click()
+			await tasksSettled()
+			expect(confetti(fixture.appHost)[0]).not.toBe(first)
+		})
+
+		// @spec components/infrastructure/fan/web/route/tickets "After entry"
+		// @spec components/infrastructure/fan/web/route/tickets "Entered ticket"
+		it('stamps an event the fan has entered', async () => {
+			vi.setSystemTime(jst(20, 20))
+			ticketClient.list.mockResolvedValue([
+				protoTicket(1, { admitted: jst(20, 18) }),
+			])
+			const { fixture, $ } = await render()
+
+			expect(text($('tickets-countdown'))).toBe('参戦済み')
+			expect(text($('tickets-stamp'))).toBe('入場済')
+			expect(text($('tickets-line'))).toBe('思い出を見る')
+			expect(confetti(fixture.appHost)).toHaveLength(0)
+		})
+
+		// @spec components/infrastructure/fan/web/route/tickets "Every ticket refunded or resold"
+		it('gives no label to an event with nothing left to use', async () => {
+			vi.setSystemTime(jst(20, 10))
+			ticketClient.list.mockResolvedValue([
+				protoTicket(1, { status: TicketStatus.VOIDED }),
+			])
+			const { $ } = await render()
+
+			expect($('tickets-countdown')).toBeNull()
+			expect($('tickets-stamp')).toBeNull()
+			expect($('tickets-line')).toBeNull()
+		})
+
+		const motions = (host: Element) =>
+			[...host.querySelectorAll('.tickets-event')].map((el) =>
+				el.getAttribute('data-motion'),
+			)
+
+		// @spec components/infrastructure/fan/web/route/tickets "Two upcoming events"
+		it('moves only the nearer of two upcoming stages', async () => {
+			ticketClient.list.mockResolvedValue([
+				protoTicket(1),
+				protoTicket(2, { event: LATER_EVENT }),
+			])
+			const { fixture } = await render()
+
+			expect(motions(fixture.appHost)).toEqual(['running', 'off'])
+		})
+
+		// @spec components/infrastructure/fan/web/route/tickets "Animation off"
+		it('stands still on the day with Animation off', async () => {
+			vi.setSystemTime(jst(20, 10))
+			localStorage.setItem(StorageKeys.animation, 'off')
+			ticketClient.list.mockResolvedValue([protoTicket(1)])
+			const { fixture, $ } = await render()
+
+			expect(motions(fixture.appHost)).toEqual(['off'])
+			expect($('tickets-countdown')?.tagName).toBe('P')
+			expect(confetti(fixture.appHost)).toHaveLength(0)
+			localStorage.setItem(StorageKeys.animation, 'on')
+		})
+
 		it('shows the event with its artist, title, details and entry-code button, then one row per ticket without personal details', async () => {
 			// @spec components/infrastructure/fan/web/route/tickets "Fan opens their tickets"
 			// @spec components/infrastructure/fan/web/route/tickets "The artist is named"
@@ -966,17 +1084,17 @@ describe('TicketsRoute', () => {
 			const heading = event.querySelector('h2')
 			expect(heading?.textContent?.trim()).toBe('LIVE 20')
 			expect(event.getAttribute('aria-labelledby')).toBe(heading?.id)
-			// The artist under the title, as in the concert sheet.
+			// The artist and the title are over the stage, the artist first.
 			const artist = $('tickets-event-artist')
 			expect(artist?.textContent?.trim()).toBe('米津玄師')
 			expect(
 				heading &&
 					artist &&
-					heading.compareDocumentPosition(artist) &
+					artist.compareDocumentPosition(heading) &
 						Node.DOCUMENT_POSITION_FOLLOWING,
 			).toBeTruthy()
 			// Date, times and venue with the map and calendar links.
-			expect($('event-date')?.textContent?.trim()).toBe('2026年11月20日(金)')
+			expect($('event-date')?.textContent?.trim()).toBe('11/20(金)')
 			expect($('event-times')?.textContent).toContain('17:30')
 			expect($('event-times')?.textContent).toContain('18:30')
 			expect($('event-venue')?.textContent?.trim()).toBe('Shibuya WWW')
@@ -1113,7 +1231,7 @@ describe('TicketsRoute', () => {
 			expect(button?.tagName).toBe('BUTTON')
 			const name = (button?.textContent ?? '').replace(/\s+/g, ' ').trim()
 			expect(name).toBe(
-				'S席 未入場 LIVE 20 のチケット 2 をバーチャルチケットで見る',
+				'S席 タップして券を見る 未入場 LIVE 20 のチケット 2 をバーチャルチケットで見る',
 			)
 			button?.click()
 			await vi.waitFor(() => expect(sut.openedTicket?.id).toBe(ticketId(2)))
@@ -1239,7 +1357,8 @@ describe('TicketsRoute', () => {
 					({
 						matches: query.includes('reduce'),
 						media: query,
-					}) as MediaQueryList,
+						addEventListener: () => {},
+					}) as unknown as MediaQueryList,
 			)
 			ticketClient.list.mockResolvedValue([protoTicket(1)])
 			const { fixture, sut, $ } = await render()
