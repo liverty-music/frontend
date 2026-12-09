@@ -124,9 +124,12 @@ function expectSharedRing(rings: Ring[]): void {
 		// container.
 		expect(['2px', '-3px'], where).toContain(ring.offset)
 	}
-	// Most controls carry it outside.
-	const outside = rings.filter((r) => r.offset === '2px').length
-	expect(outside / rings.length).toBeGreaterThan(0.5)
+	// Most controls carry it outside. A list row reaches both sides of its
+	// list, so it carries the ring inside by design and is not counted: a
+	// screen of rows (Settings) would otherwise fail for being a list.
+	const standalone = rings.filter((r) => !r.focused.includes('list-row'))
+	const outside = standalone.filter((r) => r.offset === '2px').length
+	expect(outside / standalone.length).toBeGreaterThan(0.5)
 }
 
 test.describe('fan app', () => {

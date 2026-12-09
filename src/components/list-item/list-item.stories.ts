@@ -189,7 +189,11 @@ export const LongLabel = {
 		const row = canvasElement.querySelector('.list-item') as HTMLElement
 		await expect(label.getBoundingClientRect().height).toBeGreaterThan(24)
 		await expectWhole(value)
-		await expect(value.getBoundingClientRect().height).toBe(16)
+		// One line: the value is as tall as one line of its own type (16 px, 18
+		// px with the Japanese line height), not wrapped or cut.
+		await expect(value.getBoundingClientRect().height).toBe(
+			Number.parseFloat(getComputedStyle(value).lineHeight),
+		)
 		await expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth)
 	},
 } satisfies Story
