@@ -49,8 +49,9 @@
 			opacity: 1;
 		}
 
-		/* The bars bounce once, only as the launcher opens; idle, they are
-		   still. Each bar starts a little later than the one before it. */
+		/* The bars bounce once as the launcher opens, each starting a little
+		   later than the one before it. Their idle sway is in
+		   action-menu-glyph-sway.css. */
 		.action-menu-glyph[data-open="true"] .fab-bar {
 			animation: fab-bar-bounce
 				var(--md-sys-motion-spring-spatial-fast-duration)

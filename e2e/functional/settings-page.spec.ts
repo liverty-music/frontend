@@ -491,3 +491,53 @@ for (const language of ['ja', 'en'] as const) {
 		})
 	})
 }
+
+test.describe('the Animation switch', () => {
+	const toggle = (page: Page) =>
+		page.getByRole('switch', { name: 'アニメーション' })
+
+	/** The running idle animation of each equalizer bar, or 'none'. */
+	const sway = async (page: Page) => {
+		await tapTab(page, 'timetable')
+		const bars = page.locator('action-menu .fab-bar')
+		await expect(bars.first()).toBeAttached()
+		return bars.evaluateAll((els) =>
+			els.map((el) => getComputedStyle(el).animationName),
+		)
+	}
+	const SWAYING = [
+		'fab-bar-sway-first',
+		'fab-bar-sway-second',
+		'fab-bar-sway-third',
+	]
+	const STILL = ['none', 'none', 'none']
+
+	test(`@spec ${SETTINGS} "Turned off"`, async ({ page }) => {
+		await openAsFan(page)
+		await expect(toggle(page)).toHaveAttribute('aria-checked', 'true')
+		await toggle(page).click()
+		await expect(toggle(page)).toHaveAttribute('aria-checked', 'false')
+		expect(await sway(page)).toEqual(STILL)
+
+		// Opened again.
+		await page.reload()
+		expect(await sway(page)).toEqual(STILL)
+	})
+
+	test(`@spec ${SETTINGS} "Device asks to reduce motion"`, async ({ page }) => {
+		await page.emulateMedia({ reducedMotion: 'reduce' })
+		await openAsFan(page)
+		await expect(toggle(page)).toHaveAttribute('aria-checked', 'false')
+		expect(await sway(page)).toEqual(STILL)
+	})
+
+	test(`@spec ${SETTINGS} "Chosen over the device setting"`, async ({
+		page,
+	}) => {
+		await page.emulateMedia({ reducedMotion: 'reduce' })
+		await openAsFan(page)
+		await toggle(page).click()
+		await expect(toggle(page)).toHaveAttribute('aria-checked', 'true')
+		expect(await sway(page)).toEqual(SWAYING)
+	})
+})

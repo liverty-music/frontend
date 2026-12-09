@@ -51,3 +51,58 @@ export const Open = {
 		await expect(canvasElement.querySelector('.fab-close')).not.toBeNull()
 	},
 } satisfies Story
+
+/** Puts the Animation setting on the root, as the app does, for one story. */
+const animation = (value: 'on' | 'off') => () => {
+	document.documentElement.dataset.animation = value
+	return () => {
+		delete document.documentElement.dataset.animation
+	}
+}
+
+const bars = (canvasElement: HTMLElement) =>
+	[...canvasElement.querySelectorAll('.fab-bar')].map((bar) => {
+		const style = getComputedStyle(bar)
+		return {
+			name: style.animationName,
+			seconds: Number.parseFloat(style.animationDuration),
+			count: style.animationIterationCount,
+		}
+	})
+
+/** Closed with Animation on: each bar sways on its own period. */
+export const IdleSways = {
+	tags: ['reduced-motion'],
+	render,
+	args: { open: false },
+	beforeEach: animation('on'),
+	play: async ({ canvasElement }) => {
+		// @spec components/infrastructure/fan/web/global/action-menu "Idle glyph sways"
+		const sway = bars(canvasElement)
+		await expect(sway.map((b) => b.seconds)).toEqual([4.2, 3.4, 5])
+		await expect(sway.map((b) => b.count)).toEqual([
+			'infinite',
+			'infinite',
+			'infinite',
+		])
+		await expect(new Set(sway.map((b) => b.name)).size).toBe(3)
+		await expect(
+			canvasElement.querySelector('.fab-bar')?.getAnimations(),
+		).toHaveLength(1)
+	},
+} satisfies Story
+
+/** Closed with Animation off: the bars stand still. */
+export const IdleStill = {
+	render,
+	args: { open: false },
+	beforeEach: animation('off'),
+	play: async ({ canvasElement }) => {
+		// @spec components/infrastructure/fan/web/global/action-menu "Idle glyph is still"
+		await expect(bars(canvasElement).map((b) => b.name)).toEqual([
+			'none',
+			'none',
+			'none',
+		])
+	},
+} satisfies Story

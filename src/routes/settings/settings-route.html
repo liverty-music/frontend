@@ -257,6 +257,20 @@
           action.bind="() => actionMenu.toggleHanded()"
         ></settings-switch-row>
       </li>
+
+      <!-- Animation: the continuous decorative motion (the action menu's
+           equalizer, the Tickets stage). Follows the device's reduce-motion
+           setting until the fan chooses. -->
+      <li class="settings-list-item">
+        <settings-switch-row
+          icon="spotlight"
+          label.bind="'settings.animation' | t"
+          description.bind="'settings.animationDesc' | t"
+          description-id="animation-desc"
+          checked.bind="animation.enabled"
+          action.bind="() => animation.toggle()"
+        ></settings-switch-row>
+      </li>
     </ul>
   </section>
 

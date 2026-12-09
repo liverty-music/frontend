@@ -1,3 +1,4 @@
+import { IAnimationPreference } from './services/animation-preference'
 import { ICurrentRoute, IRouter, IRouterEvents, route } from '@aurelia/router'
 import { type IDisposable, ILogger, resolve, watch } from 'aurelia'
 import { createRouteModules } from './route-modules'
@@ -379,6 +380,8 @@ export class AppShell {
 	// Global FAB action launcher registry. The shell owns the single launcher
 	// instance and gates its visibility on `showNav && actions.length`.
 	public readonly actionMenu = resolve(IActionMenuService)
+	/** Resolved here so the root carries the Animation setting from the start. */
+	protected readonly animation = resolve(IAnimationPreference)
 	// The launcher's last item on the tab pages: the only way into Settings.
 	private readonly settingsItem = settingsAction(() => {
 		void this.router.load('settings')

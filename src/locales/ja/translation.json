@@ -414,6 +414,8 @@
 		"copyVersionSuccess": "バージョン情報をコピーしました",
 		"leftHanded": "左利きモード",
 		"leftHandedDesc": "アクションメニューを左手側に開きます",
+		"animation": "アニメーション",
+		"animationDesc": "アクションメニューやチケット画面の演出を動かします",
 		"passkeys": "パスキー",
 		"plan": "プラン",
 		"commercialTransactions": "特定商取引法に基づく表記"

@@ -20,6 +20,9 @@ export const StorageKeys = {
 	// FAB action-launcher placement (left-handed mode). 'left'/'right',
 	// defaults to 'right' (bottom-right corner). Mirrors the beam preference.
 	fabHanded: 'fab.handed',
+	// The Settings "Animation" switch: 'on' or 'off'. Absent until the fan
+	// chooses, and the device's reduce-motion setting decides meanwhile.
+	animation: 'animation',
 	// The Discovery view used last on this device: 'artists' (the bubbles) or
 	// 'concerts' (the Concerts view). Absent, or the retired 'nearby', means
 	// the bubbles.
