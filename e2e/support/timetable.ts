@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 import { concertWire } from './concert-wire'
 import { fakeId } from './fake-id'
 
@@ -150,23 +150,32 @@ export function topDate(page: Page): Promise<string | undefined> {
  * closed. Rare on a fast machine; on a CI runner it is the flake of
  * `artist-image-ui` "5.2a" (20 of 30 runs failed with the CPU throttled 8x).
  * Every click on a card goes through here.
+ *
+ * The card is scrolled into view first: a row outside the view has not
+ * started its deal-in (its trigger has not fired), so waiting before the
+ * scroll would never end. The wait is a poll bounded by `timeout`.
  */
 export async function clickCard(
 	card: Locator,
 	options?: { timeout?: number },
 ): Promise<void> {
-	await card.evaluate((el) => {
-		const host = el.closest('concert-card') ?? el
-		return Promise.allSettled(
-			host
-				.getAnimations({ subtree: true })
-				.filter(
-					(a) =>
-						(a as CSSAnimation).animationName === 'deal-in' &&
-						a.timeline instanceof DocumentTimeline,
-				)
-				.map((a) => a.finished),
+	await card.scrollIntoViewIfNeeded(options)
+	await expect
+		.poll(
+			() =>
+				card.evaluate((el) => {
+					const host = el.closest('concert-card') ?? el
+					return host
+						.getAnimations({ subtree: true })
+						.filter(
+							(a) =>
+								(a as CSSAnimation).animationName === 'deal-in' &&
+								a.timeline instanceof DocumentTimeline &&
+								a.playState !== 'finished',
+						).length
+				}),
+			{ message: 'the card has not finished dealing in', ...options },
 		)
-	})
+		.toBe(0)
 	await card.click(options)
 }
