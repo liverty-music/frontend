@@ -126,6 +126,43 @@ jobs:
       - name: Run security audit
         run: bun audit --prod --audit-level=moderate
 
+  # The Playwright image with Bun added (.github/ci-image/Dockerfile), named
+  # after the Dockerfile's hash and built only when that hash has no image yet,
+  # so the browser jobs below use the image the same commit describes.
+  ci-image:
+    name: CI image
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.name.outputs.image }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Name the image
+        id: name
+        run: |
+          hash=$(sha256sum .github/ci-image/Dockerfile | cut -c1-16)
+          echo "image=ghcr.io/${GITHUB_REPOSITORY}/ci:${hash}" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to GHCR
+        run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push when missing
+        run: |
+          image='${{ steps.name.outputs.image }}'
+          if docker manifest inspect "$image" > /dev/null 2>&1; then
+            echo "$image already exists"
+          else
+            docker build -t "$image" .github/ci-image
+            docker push "$image"
+          fi
+
   smoke:
     name: Smoke and phone E2E
     runs-on: ubuntu-latest
@@ -134,10 +171,14 @@ jobs:
     # it ships Chromium, WebKit and their system libraries, so there is no
     # `playwright install --with-deps` (its `apt-get update` failed for hours on
     # 2026-11-11 when the runners could not resolve the Ubuntu mirrors) and no
-    # browser cache to maintain. Keep the tag in lockstep with `@playwright/test`
-    # (Renovate moves them together).
+    # browser cache to maintain. The image is built from
+    # .github/ci-image/Dockerfile, whose Playwright tag moves with `@playwright/test`.
+    needs: ci-image
     container:
-      image: mcr.microsoft.com/playwright:v1.64.1-noble
+      image: ${{ needs.ci-image.outputs.image }}
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -146,12 +187,6 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version-file: .nvmrc
-
-      # setup-bun needs `unzip`, which the Playwright image lacks, and an apt step
-      # would depend on the Ubuntu mirrors (see the container comment above). The
-      # image ships Node, so install the pinned Bun from the npm registry instead.
-      - name: Install Bun
-        run: npm install --global "bun@$(awk '/^bun /{print $2}' .tool-versions)"
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -204,10 +239,14 @@ jobs:
     # it ships Chromium, WebKit and their system libraries, so there is no
     # `playwright install --with-deps` (its `apt-get update` failed for hours on
     # 2026-11-11 when the runners could not resolve the Ubuntu mirrors) and no
-    # browser cache to maintain. Keep the tag in lockstep with `@playwright/test`
-    # (Renovate moves them together).
+    # browser cache to maintain. The image is built from
+    # .github/ci-image/Dockerfile, whose Playwright tag moves with `@playwright/test`.
+    needs: ci-image
     container:
-      image: mcr.microsoft.com/playwright:v1.64.1-noble
+      image: ${{ needs.ci-image.outputs.image }}
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
     # Two shards, each with the whole time limit: one job ran ~505 tests in
     # 8-15 minutes and was cancelled at 15 (#989). `CI Success` reads the
     # matrix as one result, which fails when either shard fails. No fail-fast,
@@ -224,12 +263,6 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version-file: .nvmrc
-
-      # setup-bun needs `unzip`, which the Playwright image lacks, and an apt step
-      # would depend on the Ubuntu mirrors (see the container comment above). The
-      # image ships Node, so install the pinned Bun from the npm registry instead.
-      - name: Install Bun
-        run: npm install --global "bun@$(awk '/^bun /{print $2}' .tool-versions)"
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -267,10 +300,14 @@ jobs:
     # it ships Chromium, WebKit and their system libraries, so there is no
     # `playwright install --with-deps` (its `apt-get update` failed for hours on
     # 2026-11-11 when the runners could not resolve the Ubuntu mirrors) and no
-    # browser cache to maintain. Keep the tag in lockstep with `@playwright/test`
-    # (Renovate moves them together).
+    # browser cache to maintain. The image is built from
+    # .github/ci-image/Dockerfile, whose Playwright tag moves with `@playwright/test`.
+    needs: ci-image
     container:
-      image: mcr.microsoft.com/playwright:v1.64.1-noble
+      image: ${{ needs.ci-image.outputs.image }}
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -279,12 +316,6 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version-file: .nvmrc
-
-      # setup-bun needs `unzip`, which the Playwright image lacks, and an apt step
-      # would depend on the Ubuntu mirrors (see the container comment above). The
-      # image ships Node, so install the pinned Bun from the npm registry instead.
-      - name: Install Bun
-        run: npm install --global "bun@$(awk '/^bun /{print $2}' .tool-versions)"
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -338,8 +369,12 @@ jobs:
     # are generated in this same image). The image ships Chromium, so no separate
     # Playwright browser install/cache is needed. Keep the tag in lockstep with
     # the `@playwright/test` version and with the baseline-generation image.
+    needs: ci-image
     container:
-      image: mcr.microsoft.com/playwright:v1.64.1-noble
+      image: ${{ needs.ci-image.outputs.image }}
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
     timeout-minutes: 15
     steps:
       - name: Checkout
@@ -349,12 +384,6 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version-file: .nvmrc
-
-      # setup-bun needs `unzip`, which the Playwright image lacks, and an apt step
-      # would depend on the Ubuntu mirrors (see the container comment above). The
-      # image ships Node, so install the pinned Bun from the npm registry instead.
-      - name: Install Bun
-        run: npm install --global "bun@$(awk '/^bun /{print $2}' .tool-versions)"
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -382,7 +411,7 @@ jobs:
   ci-success:
     name: CI Success
     runs-on: ubuntu-latest
-    needs: [lint, test, security, smoke, e2e, prod-build, storybook-test]
+    needs: [lint, test, security, ci-image, smoke, e2e, prod-build, storybook-test]
     if: always()
     steps:
       - uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # release/v1
