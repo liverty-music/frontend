@@ -15,7 +15,7 @@
           if.bind="areaName"
           icon="map-pin"
           label.bind="'discoveryConcerts.filter.area' | t"
-          value.bind="areaName"
+          supporting.bind="areaName"
           caret.bind="true"
           test-id="nearby-area-row"
           click.trigger="choose('area')"
@@ -25,7 +25,7 @@
           else
           icon="map-pin"
           label.bind="'discoveryConcerts.filter.area' | t"
-          value.bind="'discoveryConcerts.area.choose' | t"
+          supporting.bind="'discoveryConcerts.area.choose' | t"
           caret.bind="true"
           test-id="nearby-area-row"
           click.trigger="choose('area')"
@@ -35,7 +35,7 @@
         <list-item
           icon="calendar"
           label.bind="'discoveryConcerts.filter.period' | t"
-          value.bind="periodLabel"
+          supporting.bind="periodLabel"
           caret.bind="true"
           test-id="nearby-period-row"
           click.trigger="choose('period')"

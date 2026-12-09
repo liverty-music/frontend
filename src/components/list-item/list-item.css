@@ -1,8 +1,9 @@
 /* Material 3 list item (m3.material.io/components/lists/specs): at least
    56 px tall, 16 px from both edges, 12 px between its parts, a 24 px leading
-   icon and caret in on-surface-variant, the label in body-large, supporting
-   text in body-medium and the value in label-small (the trailing supporting
-   text). */
+   icon and caret in on-surface-variant, the label in body-large and supporting
+   text in body-medium. A setting's current state is the supporting text: the
+   trailing text of the specs is label-small, meant for meta text such as a
+   count, so the list item has none. */
 @layer block {
 	@scope (list-item) {
 		:scope {
@@ -35,6 +36,7 @@
 		}
 
 		.list-item-label {
+			display: block;
 			overflow-wrap: break-word;
 		}
 
@@ -46,11 +48,6 @@
 				text-overflow: ellipsis;
 				white-space: nowrap;
 			}
-		}
-
-		.list-item-value {
-			color: var(--md-sys-color-on-surface-variant);
-			overflow-wrap: anywhere;
 		}
 	}
 }

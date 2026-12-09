@@ -121,7 +121,7 @@
         <list-item
           icon="my-artists"
           label.bind="'settings.plan' | t"
-          value.bind="planLabel"
+          supporting.bind="planLabel"
           test-id="settings-plan"
           caret.bind="true"
           click.trigger="openPlan()"
@@ -144,7 +144,7 @@
           if.bind="savedUser.fullName"
           icon="ticket"
           label.bind="savedUser.fullName"
-          value.bind="savedPhoneDisplay"
+          supporting.bind="savedPhoneDisplay"
           test-id="settings-personal-details-row"
           caret.bind="true"
           click.trigger="openPersonalDetails()"
@@ -153,7 +153,7 @@
           else
           icon="ticket"
           label.bind="'settings.notSet' | t"
-          value.bind="savedPhoneDisplay"
+          supporting.bind="savedPhoneDisplay"
           test-id="settings-personal-details-row"
           caret.bind="true"
           click.trigger="openPersonalDetails()"
@@ -228,7 +228,7 @@
         <list-item
           icon="map-pin"
           label.bind="'settings.myHomeArea' | t"
-          value.bind="currentHomeKey | t"
+          supporting.bind="currentHomeKey | t"
           caret.bind="true"
           click.trigger="openHomeSelector()"
         ></list-item>
@@ -239,7 +239,7 @@
         <list-item
           icon="globe"
           label.bind="'settings.language' | t"
-          value.bind="'languages.' + currentLocale | t"
+          supporting.bind="'languages.' + currentLocale | t"
           caret.bind="true"
           click.trigger="openLanguageSelector()"
         ></list-item>
@@ -355,7 +355,7 @@
       <li class="settings-list-item">
         <list-item
           label.bind="'settings.version' | t"
-          value.bind="releaseVersion"
+          supporting.bind="releaseVersion"
           click.trigger="copyVersion()"
         ></list-item>
       </li>

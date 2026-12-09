@@ -19,11 +19,8 @@ const meta = {
 		label: { control: 'text' },
 		supporting: {
 			control: 'text',
-			description: 'A second line below the label; empty for one line.',
-		},
-		value: {
-			control: 'text',
-			description: 'The current value at the trailing edge.',
+			description:
+				'A second line below the label: a description or the current state of a setting; empty for one line.',
 		},
 		caret: { control: 'boolean' },
 		href: {
@@ -34,8 +31,7 @@ const meta = {
 	args: {
 		icon: 'globe',
 		label: '言語',
-		supporting: '',
-		value: '日本語',
+		supporting: '日本語',
 		caret: true,
 		href: '',
 	},
@@ -45,7 +41,7 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 const ROW =
-	'<list-item icon.bind="icon" label.bind="label" supporting.bind="supporting" value.bind="value" caret.bind="caret" href.bind="href" click.trigger="tapped()"></list-item>'
+	'<list-item icon.bind="icon" label.bind="label" supporting.bind="supporting" caret.bind="caret" href.bind="href" click.trigger="tapped()"></list-item>'
 
 /** The row in a Settings card at a phone's content width (343 px). */
 const render: Story['render'] = (args) =>
@@ -57,8 +53,8 @@ const render: Story['render'] = (args) =>
 
 const px = (value: string) => Number.parseFloat(value)
 
-/** A selector row: icon, label, current value and caret; a tap reaches the parent. */
-export const WithValue = {
+/** A selector row: icon, label, current state and caret; a tap reaches the parent. */
+export const WithState = {
 	tags: ['japanese'],
 	args: { tapped: fn() },
 	render,
@@ -77,26 +73,35 @@ export const WithValue = {
 			getComputedStyle(row.querySelector('.list-item-label') as Element)
 				.fontSize,
 		).toBe('16px')
-		await expect(
-			getComputedStyle(row.querySelector('.list-item-value') as Element)
-				.fontSize,
-		).toBe('11px')
+		// @spec components/infrastructure/fan/web/global/ui-primitives "A setting's current state"
+		const state = row.querySelector('.list-item-supporting') as HTMLElement
+		const label = row.querySelector('.list-item-label') as HTMLElement
+		await expect(getComputedStyle(state).fontSize).toBe('14px')
+		await expect(state.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+			label.getBoundingClientRect().bottom - 1,
+		)
+		await expect(state.getBoundingClientRect().left).toBeCloseTo(
+			label.getBoundingClientRect().left,
+			0,
+		)
 		await userEvent.click(row)
 		await expect(
 			(args as unknown as { tapped: () => void }).tapped,
 		).toHaveBeenCalledOnce()
 		await atRest(userEvent, canvasElement)
-		await expectScreenshot(canvasElement, 'list-item-with-value')
+		await expectScreenshot(canvasElement, 'list-item-with-state')
 	},
 } satisfies Story
 
-/** A legal-page row: no icon, no value, a caret only. */
+/** A legal-page row: no icon, no state, a caret only. */
 export const CaretOnly = {
-	args: { icon: '', label: '利用規約', value: '' },
+	args: { icon: '', label: '利用規約', supporting: '' },
 	render,
 	play: async ({ canvasElement }) => {
 		await expect(canvasElement.querySelector('.list-item-icon')).toBeNull()
-		await expect(canvasElement.querySelector('.list-item-value')).toBeNull()
+		await expect(
+			canvasElement.querySelector('.list-item-supporting'),
+		).toBeNull()
 		// The leading place stays, so the label lines up with the icon rows'.
 		const row = canvasElement.querySelector('.list-item') as HTMLElement
 		await expect(
@@ -108,13 +113,13 @@ export const CaretOnly = {
 	},
 } satisfies Story
 
-/** The version row: a value and no caret. */
-export const ValueOnly = {
-	args: { icon: '', label: 'バージョン', value: 'v1.128.1', caret: false },
+/** The version row: a state and no caret. */
+export const StateOnly = {
+	args: { icon: '', label: 'バージョン', supporting: 'v1.128.1', caret: false },
 	render,
 	play: async ({ canvasElement }) => {
 		await expect(canvasElement.querySelector('.list-item-caret')).toBeNull()
-		await expectScreenshot(canvasElement, 'list-item-value-only')
+		await expectScreenshot(canvasElement, 'list-item-state-only')
 	},
 } satisfies Story
 
@@ -123,7 +128,7 @@ export const Link = {
 	args: {
 		icon: '',
 		label: 'お問い合わせ',
-		value: '',
+		supporting: '',
 		href: 'mailto:support@example.com',
 	},
 	render,
@@ -147,19 +152,19 @@ const expectWhole = async (el: HTMLElement) => {
 	)
 }
 
-/** A value too long to sit beside its label is shown whole under it. */
+/** A state too long for one line wraps and is shown whole under the label. */
 export const LongValue = {
 	tags: ['latin-metrics'],
 	args: {
 		icon: 'map-pin',
 		label: 'エリア',
-		value: '北海道札幌市中央区北一条西二丁目 札幌市役所前のあたり',
+		supporting: '北海道札幌市中央区北一条西二丁目 札幌市役所前のあたり',
 	},
 	render,
 	play: async ({ canvasElement }) => {
 		// @spec components/infrastructure/fan/web/global/ui-primitives "Long value"
 		const label = part(canvasElement, '-label')
-		const value = part(canvasElement, '-value')
+		const value = part(canvasElement, '-supporting')
 		const row = canvasElement.querySelector('.list-item') as HTMLElement
 		await expect(value.getBoundingClientRect().top).toBeGreaterThanOrEqual(
 			label.getBoundingClientRect().bottom - 1,
@@ -174,23 +179,23 @@ export const LongValue = {
 	},
 } satisfies Story
 
-/** A label longer than the row wraps; the value is still shown whole. */
+/** A label longer than the row wraps; the state is still shown whole. */
 export const LongLabel = {
 	args: {
 		icon: 'ticket',
 		label: 'ウォルフガング・アマデウス・モーツァルト・フォン・ザルツブルク',
-		value: '090-1234-5678',
+		supporting: '090-1234-5678',
 	},
 	render,
 	play: async ({ canvasElement }) => {
 		// @spec components/infrastructure/fan/web/global/ui-primitives "Long label"
 		const label = part(canvasElement, '-label')
-		const value = part(canvasElement, '-value')
+		const value = part(canvasElement, '-supporting')
 		const row = canvasElement.querySelector('.list-item') as HTMLElement
 		await expect(label.getBoundingClientRect().height).toBeGreaterThan(24)
 		await expectWhole(value)
-		// One line: the value is as tall as one line of its own type (16 px, 18
-		// px with the Japanese line height), not wrapped or cut.
+		// One line: the state is as tall as one line of its own type, not
+		// wrapped or cut.
 		await expect(value.getBoundingClientRect().height).toBe(
 			Number.parseFloat(getComputedStyle(value).lineHeight),
 		)
@@ -205,7 +210,6 @@ export const TwoLines = {
 		icon: 'chart',
 		label: '利用状況の送信',
 		supporting: 'どの画面がよく使われているかを匿名で送ります',
-		value: '',
 	},
 	render,
 	play: async ({ canvasElement }) => {
@@ -234,7 +238,6 @@ export const SupportingOneLine = {
 		label: 'リサ',
 		supporting:
 			'タイ出身の韓国の歌手、ラッパー、ダンサー、ファッションモデル、BLACKPINKのメンバー ・ 韓国',
-		value: '',
 		caret: false,
 	},
 	render: (args) =>
@@ -262,9 +265,9 @@ export const SettingsRowMatchesFilterRow = {
 	render: () =>
 		defineAureliaStory({
 			template: `
-				${inSettingsCard('<list-item icon="globe" label="言語" value="日本語" caret.bind="true" data-row="settings"></list-item>')}
+				${inSettingsCard('<list-item icon="globe" label="言語" supporting="日本語" caret.bind="true" data-row="settings"></list-item>')}
 				<ul role="list" style="inline-size: 375px; background: var(--md-sys-color-surface-container)">
-					<li><list-item icon="map-pin" label="エリア" value="福岡県" caret.bind="true" data-row="filter"></list-item></li>
+					<li><list-item icon="map-pin" label="エリア" supporting="福岡県" caret.bind="true" data-row="filter"></list-item></li>
 				</ul>
 			`,
 			register: [ListItem],
@@ -284,7 +287,7 @@ export const SettingsRowMatchesFilterRow = {
 				px(getComputedStyle(filter)[side]),
 			)
 		}
-		for (const part of ['.list-item-label', '.list-item-value']) {
+		for (const part of ['.list-item-label', '.list-item-supporting']) {
 			const a = getComputedStyle(settings.querySelector(part) as Element)
 			const b = getComputedStyle(filter.querySelector(part) as Element)
 			await expect(a.font).toBe(b.font)

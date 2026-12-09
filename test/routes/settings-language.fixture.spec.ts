@@ -137,7 +137,7 @@ async function render(o: Options) {
 		const label = [...host.querySelectorAll('.list-item-label')].find(
 			(l) => l.textContent === labelKey,
 		)
-		return label?.closest('button')?.querySelector('.list-item-value')
+		return label?.closest('button')?.querySelector('.list-item-supporting')
 			?.textContent
 	}
 	const languageRow = () =>
