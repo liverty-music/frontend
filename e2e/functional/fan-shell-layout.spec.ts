@@ -146,3 +146,40 @@ test(`@spec ${NAV} "Bar on a 320 px screen"`, async ({ page }) => {
 	await expect(page.locator('.snack-item')).toBeVisible()
 	await check()
 })
+
+for (const route of ['timetable', 'tickets'] as const) {
+	test(`@spec ${NAV} "Larger text" (${route})`, async ({ page }) => {
+		await seedSignedInFan(page, { language: 'ja' })
+		await page.setViewportSize({ width: 360, height: 800 })
+		await openShell(page, `/${route}`)
+		await expect(fab(page)).toBeVisible()
+		await page.addStyleTag({ content: ':root { font-size: 130% }' })
+		await page.evaluate(() => document.fonts.ready)
+		await settle(page, 'action-menu, bottom-nav-bar')
+
+		// The text did grow: label-small at 130%.
+		await expect
+			.poll(async () => (await navAt320(page)).fontSizes)
+			.toEqual(['14.3px', '14.3px', '14.3px', '14.3px'])
+		const m = await navAt320(page)
+		for (const gap of m.gaps) expect(gap).toBeGreaterThanOrEqual(2)
+		for (const d of m.toFab) expect(d).toBeGreaterThan(0)
+		// Every label is whole: inside the bar and not cut off.
+		const cut = await page.locator('.nav-label').evaluateAll((labels) =>
+			labels.filter((label) => {
+				const r = label.getBoundingClientRect()
+				const bar = (
+					label.closest('.nav-bar') as HTMLElement
+				).getBoundingClientRect()
+				return (
+					label.scrollWidth > Math.ceil(r.width) ||
+					r.left < 0 ||
+					r.right > window.innerWidth ||
+					r.bottom > bar.bottom
+				)
+			}),
+		)
+		expect(cut).toHaveLength(0)
+		await page.screenshot({ path: `test-results/nav-130-${route}.png` })
+	})
+}

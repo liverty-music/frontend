@@ -21,6 +21,9 @@
 
 			block-size: 100%;
 
+			/* A label that wraps at larger text stays under its icon. */
+			text-align: center;
+
 			transition: color var(--md-sys-motion-duration-medium1)
 				var(--md-sys-motion-spring-effects);
 		}
@@ -81,16 +84,13 @@
 			}
 		}
 
-		/* Below 360 px the four tabs beside the FAB's 72 px slot are 62 px
-		   wide. In Noto Sans JP label-medium (12 px), and still in label-small
-		   (11 px) with its 0.5 px tracking, the selected "Timetable" comes
-		   within 2 px of "Discovery". There the labels take label-small's
-		   size with no tracking, which leaves 6 px or more between two labels
-		   (Pixel 7, the widest rendering measured). Line height and weights
-		   are the same in both styles. A container query cannot switch the
-		   type class in the template, so the two values are set here. The
-		   container is the bar (bottom-nav-bar). */
-		@container nav-bar (inline-size < 360px) {
+		/* Below 360 px, and on a 360 px bar at 130% text (22.5rem is both), the
+		   tabs are 62 to 72 px wide, where label-medium, and label-small with its
+		   tracking, bring "Timetable" within 2 px of "Discovery". The labels take
+		   label-small's size with no tracking, which leaves 4 px or more. A
+		   container query cannot switch the type class in the template, so the
+		   two values are set here. The container is the bar (bottom-nav-bar). */
+		@container nav-bar (inline-size < 22.5rem) {
 			.nav-label {
 				/* stylelint-disable-next-line property-disallowed-list -- a narrow bar switches its labels to label-small, which only CSS can do by width; the value is the shared label-small token */
 				font-size: var(--md-sys-typescale-label-small-size);

@@ -33,12 +33,13 @@ const _sectionTitles = (page: Page) =>
 async function openAsFan(
 	page: Page,
 	details: { fullName?: string; phoneNumber?: string } = {},
+	language: 'ja' | 'en' = 'ja',
 ) {
-	await seedSignedInFan(page, { language: 'ja' })
+	await seedSignedInFan(page, { language })
 	const user = {
 		id: { value: FAN_SUB },
 		email: { value: FAN_EMAIL },
-		preferredLanguage: 'ja',
+		preferredLanguage: language,
 		home: { countryCode: 'JP', level1: 'JP-13' },
 		...(details.fullName ? { fullName: { value: details.fullName } } : {}),
 		...(details.phoneNumber
@@ -413,3 +414,80 @@ test(`@spec ${GUEST_STORY} "Guest navigates to Tickets after timetable"`, async 
 	await expect(page.getByText('まだチケットがありません')).toBeVisible()
 	expect(new URL(page.url()).pathname).toBe('/tickets')
 })
+
+/**
+ * Where the lines of every Settings label and value break, and which text is
+ * cut off. A break is inside a word when it parts two letters of one Latin or
+ * katakana run.
+ */
+const textLayout = (page: Page) =>
+	page.locator('settings-route').evaluate((route) => {
+		const inWord = /^(?:[A-Za-z0-9-]{2}|[\u30A1-\u30FC]{2})$/
+		const texts = [
+			...route.querySelectorAll<HTMLElement>(
+				'.list-item-label, .list-item-value, .settings-row-label',
+			),
+		]
+		const broken: string[] = []
+		const cut: string[] = []
+		for (const el of texts) {
+			if (el.scrollWidth > Math.ceil(el.getBoundingClientRect().width))
+				cut.push(el.textContent?.trim() ?? '')
+			const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+			for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+				const text = node.textContent ?? ''
+				const range = document.createRange()
+				let previous: number | undefined
+				for (let i = 0; i < text.length; i++) {
+					range.setStart(node, i)
+					range.setEnd(node, i + 1)
+					const top = range.getClientRects()[0]?.top
+					if (
+						previous !== undefined &&
+						top !== undefined &&
+						top > previous + 1 &&
+						inWord.test(text.slice(i - 1, i + 1))
+					)
+						broken.push(`${text.slice(0, i)}|${text.slice(i)}`.trim())
+					if (top !== undefined) previous = top
+				}
+			}
+		}
+		return { count: texts.length, broken, cut }
+	})
+
+for (const language of ['ja', 'en'] as const) {
+	test(`@spec ${SETTINGS} "Home area at larger text" (${language})`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 360, height: 800 })
+		await openAsFan(
+			page,
+			{ fullName: '山田 太郎', phoneNumber: '+819012345678' },
+			language,
+		)
+		await page.addStyleTag({ content: ':root { font-size: 130% }' })
+		await page.evaluate(() => document.fonts.ready)
+
+		const phone = page
+			.getByTestId('settings-personal-details-row')
+			.locator('.list-item-value')
+		await expect(phone).toHaveText('090-1234-5678')
+		const layout = await textLayout(page)
+		expect(layout.count).toBeGreaterThan(20)
+		expect(layout.broken).toEqual([])
+		expect(layout.cut).toEqual([])
+		// One line: the number itself is not split.
+		const lines = await phone.evaluate((el) => {
+			const range = document.createRange()
+			range.selectNodeContents(el)
+			return new Set([...range.getClientRects()].map((r) => Math.round(r.top)))
+				.size
+		})
+		expect(lines).toBe(1)
+		await page.screenshot({
+			path: `test-results/settings-130-${language}.png`,
+			fullPage: true,
+		})
+	})
+}

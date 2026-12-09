@@ -216,12 +216,17 @@
 		--md-state-selected: 12%;
 
 		/* ── FAB launcher layout + interaction tokens ── */
-		--fab-size: 3.5rem; /* 56px M3 FAB */
+
+		/* The M3 FAB is 56 dp, a size that does not follow the text size, so
+		   these are px: a rem slot would widen at larger text and take the room
+		   the tab labels beside it need (bottom-nav-bar spec, "Tab labels do not
+		   overlap at larger text"). */
+		--fab-size: 56px;
 
 		/* The FAB sits in a notch at the centre of the bottom navigation bar.
 		   The notch leaves --fab-notch-gap around the FAB, and the bar keeps a
 		   --fab-slot wide centre column for it on every route. */
-		--fab-notch-gap: 0.5rem;
+		--fab-notch-gap: 8px;
 		--fab-notch-radius: calc(var(--fab-size) / 2 + var(--fab-notch-gap));
 		--fab-slot: calc(var(--fab-size) + 2 * var(--fab-notch-gap));
 		--fab-icon-size: 2rem; /* the equalizer / close glyph */
