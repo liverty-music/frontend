@@ -1,5 +1,4 @@
 <import from="../settings-list/settings-list.css"></import>
-<import from="../settings-list/settings-row.css"></import>
 <import from="./settings-switch-row.css"></import>
 <import from="../settings-list/settings-toggle-track.css"></import>
 
@@ -10,15 +9,13 @@
   aria-checked.bind="checked"
   aria-disabled.bind="unavailable"
   aria-describedby.bind="description ? descriptionId : null"
-  class="[ settings-row ] [ settings-row-toggle ] [ state-layer ]"
+  class="[ settings-switch-row-button ] [ list-row ] [ state-layer ]"
   data-disabled.bind="unavailable"
 >
-  <svg-icon name.bind="icon" size="lg" class="settings-icon"></svg-icon>
-  <span class="[ settings-toggle-col ] [ stack ]">
-    <span class="[ settings-row-label ] [ md-typescale-body-large ]">${label}</span>
-    <span if.bind="description" id.bind="descriptionId" class="[ settings-toggle-desc ] [ md-typescale-body-medium ]">${description}</span>
-  </span>
-  <span class="settings-toggle-track" data-on.bind="checked">
+  <svg-icon name.bind="icon" size="lg" class="[ settings-icon ] [ list-row-leading ]"></svg-icon>
+  <span class="[ settings-row-label ] [ list-row-headline ] [ md-typescale-body-large ]">${label}</span>
+  <span if.bind="description" id.bind="descriptionId" class="[ settings-toggle-desc ] [ list-row-supporting ] [ md-typescale-body-medium ]">${description}</span>
+  <span class="[ settings-toggle-track ] [ list-row-trailing ]" data-on.bind="checked">
     <span class="settings-toggle-thumb" data-on.bind="checked"></span>
   </span>
 </button>

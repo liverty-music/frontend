@@ -5,7 +5,9 @@ import {
 	type StoryObj,
 } from '@aurelia/storybook'
 import { Registration } from 'aurelia'
-import { expect, waitFor } from 'storybook/test'
+import { expect, userEvent, waitFor } from 'storybook/test'
+import { transitionsEnded } from '../../../.storybook/transitions-ended'
+import { atWidth } from '../../../.storybook/viewport'
 import { ILocalStorage } from '../../adapter/storage/local-storage'
 import { ConfirmDialog } from '../../components/confirm-dialog/confirm-dialog'
 import { HomeAreaSelector } from '../../components/home-area-selector/home-area-selector'
@@ -125,5 +127,248 @@ export const ShortScreen = {
 			route.getBoundingClientRect().height + 1,
 		)
 		await expect(scroll.scrollHeight).toBeGreaterThan(scroll.clientHeight)
+	},
+} satisfies Story
+
+// A signed-in fan with every kind of row: status rows with an action, rows
+// with an icon, a value and a caret, switch rows with and without a
+// description, the volume row, consent rows, rows without an icon, Sign Out
+// and Delete account. Positions are asserted as numbers: a screenshot
+// baseline would accept whatever was recorded first.
+// A key registered twice resolves to the first one, so this list repeats the
+// fakes it shares with `items` instead of overriding them.
+const signedInItems = [
+	Registration.instance(ILocalStorage, {}),
+	Registration.instance(IErrorBoundaryService, {}),
+	Registration.instance(IRouter, { load: async () => true }),
+	Registration.instance(IAudioEngine, { muted: false, volume: 1 }),
+	Registration.instance(IConsentService, {
+		analytics: true,
+		sessionReplay: true,
+	}),
+	Registration.instance(IActionMenuService, { isLeftHanded: false }),
+	Registration.instance(IAuthService, {
+		isAuthenticated: true,
+		emailVerified: false,
+		user: { profile: { email: 'fan@example.com' } },
+		refreshEmailVerified: async () => {},
+	}),
+	Registration.instance(IUserStore, {
+		currentLanguage: 'ja',
+		currentHome: 'JP-13',
+		current: { fullName: '山田 太郎', phoneNumber: '+819012345678' },
+	}),
+	Registration.instance(IPushService, {
+		resolvePushState: async () => 'enabled',
+	}),
+	Registration.instance(IFollowPlanStore, {
+		plan: { tier: 'liveHouse' },
+		ensureLoaded: async () => {},
+	}),
+	Registration.instance(IAppConfig, {
+		vapidPublicKey: 'key',
+		releaseVersion: 'v1.128.1',
+	}),
+	Registration.instance(IIdentityVerificationService, {
+		current: undefined,
+		failure: null,
+		loaded: true,
+		get: async () => undefined,
+		takeVerifiedNotice: () => false,
+	}),
+]
+
+const signedIn = {
+	render: () =>
+		defineAureliaStory({
+			template:
+				'<div style="display: grid; block-size: 100rem"><settings-route></settings-route></div>',
+			register,
+			items: signedInItems,
+		}),
+}
+
+async function rendered(canvasElement: HTMLElement): Promise<HTMLElement[]> {
+	return waitFor(
+		() => {
+			const rows = [
+				...canvasElement.querySelectorAll<HTMLElement>(
+					'.settings-card .list-row',
+				),
+			]
+			if (rows.length < 21) throw new Error(`${rows.length} rows rendered`)
+			return rows
+		},
+		{ timeout: 5000 },
+	)
+}
+
+const q = (root: Element, selector: string) => {
+	const el = root.querySelector<HTMLElement>(selector)
+	if (!el) throw new Error(`no ${selector}`)
+	return el
+}
+
+const box = (el: Element) => el.getBoundingClientRect()
+
+const centre = (el: Element) => box(el).top + box(el).height / 2
+
+/** Centre of the first line of an element that holds text. */
+const firstLine = (el: Element) => {
+	const style = getComputedStyle(el)
+	return (
+		box(el).top +
+		Number.parseFloat(style.paddingTop) +
+		Number.parseFloat(style.lineHeight) / 2
+	)
+}
+
+/** The row of the switch named `label`. */
+const rowOf = (rows: HTMLElement[], label: string) => {
+	const row = rows.find((r) => r.textContent?.includes(label))
+	if (!row) throw new Error(`no row ${label}`)
+	return row
+}
+
+const LABEL = '.list-item-label, .settings-row-label, .settings-sign-out-text'
+
+export const SignedInRows = {
+	...signedIn,
+	play: async ({ canvasElement }) => {
+		await atWidth(360, async () => {
+			const rows = await rendered(canvasElement)
+
+			// @spec components/infrastructure/fan/web/route/settings "Labels line up"
+			const starts = rows.map((row) => {
+				const card = row.closest('.settings-card') as HTMLElement
+				return [
+					row.textContent?.trim().slice(0, 12),
+					Math.round(box(q(row, LABEL)).left - box(card).left),
+				]
+			})
+			// The card's 1 px border, 16 px, the 24 px leading place and 12 px.
+			await expect(starts.filter(([, x]) => x !== 53)).toEqual([])
+			await expect(
+				canvasElement.querySelector('.settings-volume-row'),
+			).not.toBeNull()
+
+			// @spec components/infrastructure/fan/web/route/settings "A switch row without a description"
+			// @spec components/infrastructure/fan/web/route/settings "Toggle beside a single line"
+			const push = rowOf(rows, 'プッシュ通知')
+			const [icon, label, track] = [
+				q(push, '.settings-icon'),
+				q(push, '.settings-row-label'),
+				q(push, '.settings-toggle-track'),
+			]
+			await expect(Math.abs(centre(icon) - centre(label))).toBeLessThanOrEqual(
+				0.5,
+			)
+			await expect(Math.abs(centre(track) - centre(label))).toBeLessThanOrEqual(
+				0.5,
+			)
+			await expect(
+				Math.abs(
+					box(track).top -
+						box(push).top -
+						(box(push).bottom - box(track).bottom),
+				),
+			).toBeLessThanOrEqual(1)
+
+			// Every one-line row: its parts are centred in the row.
+			let oneLine = 0
+			for (const row of rows) {
+				const supporting = row.querySelector(':scope > .list-row-supporting')
+				if (supporting && getComputedStyle(supporting).display !== 'none')
+					continue
+				// A wrapped label keeps the other parts on its first line.
+				if (box(q(row, ':scope > .list-row-headline')).height > 33) continue
+				oneLine++
+				for (const part of row.querySelectorAll(
+					':scope > .list-row-leading, :scope > .list-row-headline, :scope > .list-row-trailing',
+				)) {
+					await expect(
+						Math.abs(centre(part) - centre(row)),
+						`${row.textContent?.trim().slice(0, 12)} ${part.className}`,
+					).toBeLessThanOrEqual(1)
+				}
+			}
+			await expect(oneLine).toBeGreaterThanOrEqual(14)
+		})
+	},
+} satisfies Story
+
+/** Switches beside descriptions, and the consent rows' disclosure. */
+export const SignedInToggles = {
+	...signedIn,
+	play: async ({ canvasElement }) => {
+		await atWidth(360, async () => {
+			const rows = await rendered(canvasElement)
+
+			// @spec components/infrastructure/fan/web/route/settings "Toggle paired with a long multi-line description"
+			// @spec components/infrastructure/fan/web/route/settings "Toggle vertical alignment against multi-line content"
+			const left = rowOf(rows, '左利きモード')
+			const desc = q(left, '.settings-toggle-desc')
+			const track = q(left, '.settings-toggle-track')
+			const thumb = q(track, '.settings-toggle-thumb')
+			const card = left.closest('.settings-card') as HTMLElement
+			await expect(box(desc).height).toBeGreaterThan(20)
+			await expect(Math.round(box(track).width)).toBe(52)
+			await expect(box(thumb).left).toBeGreaterThanOrEqual(box(track).left)
+			await expect(box(thumb).right).toBeLessThanOrEqual(box(track).right)
+			await expect(box(track).right).toBeLessThanOrEqual(box(card).right)
+			await expect(
+				Math.abs(centre(track) - firstLine(q(left, '.settings-row-label'))),
+			).toBeLessThanOrEqual(0.5)
+
+			// @spec components/infrastructure/fan/web/route/settings "Collapsed description with expand affordance"
+			const analytics = rowOf(rows, '利用状況を共有する')
+			const disclosure = q(analytics, '.settings-expand')
+			const description = q(analytics, '.settings-toggle-desc')
+			const caret = q(analytics, '.settings-expand-caret')
+			const label = q(analytics, '.settings-row-label')
+			await expect(getComputedStyle(description).display).toBe('none')
+			// Beside the label's last line.
+			const lastLine =
+				box(label).bottom -
+				Number.parseFloat(getComputedStyle(label).lineHeight) / 2
+			await expect(Math.abs(centre(caret) - lastLine)).toBeLessThanOrEqual(1)
+			await expect(box(caret).left).toBeGreaterThanOrEqual(box(label).right)
+
+			// @spec components/infrastructure/fan/web/route/settings "Switch remains operable and accessibly separate"
+			const toggle = q(analytics, '[role="switch"]')
+			await expect(toggle).toHaveAttribute('aria-checked', 'true')
+			await expect(disclosure.contains(toggle)).toBe(false)
+			await expect(box(toggle).width).toBeGreaterThanOrEqual(24)
+			await expect(box(toggle).height).toBeGreaterThanOrEqual(24)
+
+			// @spec components/infrastructure/fan/web/route/settings "Expanding and collapsing the description"
+			// @spec components/infrastructure/fan/web/route/settings "A long description"
+			await userEvent.click(disclosure)
+			await expect(disclosure).toHaveAttribute('aria-expanded', 'true')
+			await transitionsEnded(analytics)
+			// @spec components/infrastructure/fan/web/global/design-tokens "A consent description"
+			const paragraphs = [...description.querySelectorAll('p')]
+			await expect(paragraphs).toHaveLength(3)
+			for (const paragraph of paragraphs) {
+				await expect(box(paragraph).width).toBe(box(description).width)
+				await expect(getComputedStyle(paragraph).opacity).toBe('1')
+			}
+			await expect(getComputedStyle(description).opacity).toBe('1')
+			// It reaches the row's end padding, under the switch.
+			await expect(
+				Math.round(box(analytics).right - box(description).right),
+			).toBe(16)
+			await expect(box(description).top).toBeGreaterThanOrEqual(
+				box(toggle).bottom - 1,
+			)
+			await userEvent.click(disclosure)
+			await expect(disclosure).toHaveAttribute('aria-expanded', 'false')
+			await expect(toggle).toHaveAttribute('aria-checked', 'true')
+
+			// @spec components/infrastructure/fan/web/route/settings "No expand affordance when nothing to expand"
+			await expect(
+				rowOf(rows, '効果音').querySelector('.settings-expand'),
+			).toBeNull()
+		})
 	},
 } satisfies Story

@@ -18,7 +18,7 @@
 			   size into the field and covers the orb's bottom 12px. */
 			--orb-baseline: calc(var(--fab-size) / 2 - 12px);
 
-			/* Room above the search bar: an empty first row, inside the area the
+			/* Room above the search bar: the `top` row, inside the area the
 			   Concerts view covers (it spans every row). */
 			--_search-gap: var(--space-xs);
 
@@ -30,7 +30,7 @@
 			display: grid;
 			grid-area: content;
 			grid-template:
-				"." var(--_search-gap)
+				"top" var(--_search-gap)
 				"search" auto
 				"bubbles" 1fr
 				/ minmax(0, 1fr);

@@ -398,9 +398,9 @@
 			"sectionTitle": "Help improve the service",
 			"intro": "Liverty Music grows with the people who use it. How you use the app is the best clue to what we update next.",
 			"toggleLabel": "Share usage",
-			"toggleDescription": "We use it to find where people get lost and where errors happen, and fix them. Your name, email address and phone number are not sent. Turn this off to stop sending usage and error information.",
+			"toggleDescription": "We use it to find where people get lost and where errors happen, and fix them.\nYour name, email address and phone number are not sent.\nTurn this off to stop sending usage and error information.",
 			"sessionReplayLabel": "Share screen interaction logs",
-			"sessionReplayDescription": "Records taps and scrolls with what you type and the text on screen hidden. We use it to find confusing buttons and steps. Turning this off does not affect any other setting.",
+			"sessionReplayDescription": "Records taps and scrolls with what you type and the text on screen hidden.\nWe use it to find confusing buttons and steps.\nTurning this off does not affect any other setting.",
 			"policyNotePrefix": "Our ",
 			"policyNoteLink": "Privacy Policy",
 			"policyNoteSuffix": " explains in detail how we handle your data."
@@ -414,6 +414,8 @@
 		"copyVersionSuccess": "Version copied",
 		"leftHanded": "Left-handed mode",
 		"leftHandedDesc": "Open the action menu toward your left hand",
+		"animation": "Animation",
+		"animationDesc": "Keep the action menu and the ticket stage moving",
 		"passkeys": "Passkeys",
 		"plan": "Plan",
 		"commercialTransactions": "Commercial Disclosure"
@@ -484,8 +486,8 @@
 	"tickets": {
 		"loading": "Loading…",
 		"empty": {
-			"title": "No tickets yet",
-			"subtitle": "Tickets issued from your lottery wins will appear here."
+			"title": "Get your tickets on Liverty Music and collect your memories here!!",
+			"toTimetable": "See the timetable"
 		},
 		"error": {
 			"title": "Failed to load tickets",
@@ -551,7 +553,7 @@
 			"moveFailed": "Could not switch. Try again where the signal is good."
 		},
 		"code": {
-			"show": "Show entry QR code",
+			"show": "Show your entry QR code",
 			"title": "Entry QR code",
 			"headCount": "Admits {{count}}",
 			"alt": "Entry QR code (admits {{count}})",
@@ -560,7 +562,8 @@
 			"rotation": "The QR code changes every 15 seconds. Screenshots will not admit you.",
 			"brightness": "Turn up your screen brightness so it scans easily.",
 			"who": "Tickets entering together",
-			"close": "Close"
+			"close": "Close",
+			"showToday": "Show your QR code and get in!"
 		},
 		"virtual": {
 			"title": "Virtual ticket",
@@ -586,6 +589,18 @@
 				"classic": "Classical",
 				"electronic": "Electronic"
 			}
+		},
+		"stage": {
+			"today": "It's today!!",
+			"days_one": "{{count}} day to go!",
+			"days_other": "{{count}} days to go!",
+			"attended": "You were there",
+			"stamp": "Entered"
+		},
+		"line": {
+			"see": "Tap to see your ticket",
+			"door": "Show the QR at the door",
+			"entered": "Relive it"
 		}
 	},
 	"order": {

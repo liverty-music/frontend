@@ -84,14 +84,14 @@
 		cursor: progress;
 	}
 
-	/* Both labels share one grid cell, so the button is as wide as the longer
-	   one and does not change size when the pending label shows. */
+	/* Both labels share one cell: the button is as wide as the longer one. */
 	.labels {
 		display: inline-grid;
+		grid-template-areas: "stack";
 	}
 
 	.labels > .label {
-		grid-area: 1 / 1;
+		grid-area: stack;
 	}
 
 	.labels > [aria-hidden="true"] {

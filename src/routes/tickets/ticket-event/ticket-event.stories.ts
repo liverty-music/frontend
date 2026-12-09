@@ -42,6 +42,7 @@ const row = (n: number, o: Partial<TicketRow> = {}): TicketRow => ({
 	stateLabel: '未入場',
 	tone: 'positive',
 	admitted: '',
+	line: 'タップして券を見る',
 	openLabel: `Autumn Tour 2026 のチケット ${n} をバーチャルチケットで見る`,
 	...o,
 })
@@ -68,6 +69,8 @@ const meta = {
 		rows: THREE,
 		offersCode: true,
 		language: 'ja',
+		nearness: { kind: 'days', days: 10 },
+		moving: false,
 	},
 	// A phone's width: the rows and the details must fit it.
 	globals: { viewport: { value: 'mobile1', isRotated: false } },
@@ -84,6 +87,8 @@ const render: Story['render'] = (args) =>
 			rows.bind="rows"
 			offers-code.bind="offersCode"
 			language.bind="language"
+			nearness.bind="nearness"
+			moving.bind="moving"
 		></ticket-event>`,
 		props: args,
 		register: [TicketEvent],
@@ -100,12 +105,19 @@ export const ThreeTickets = {
 		const artist = canvas.getByTestId('tickets-event-artist')
 		await expect(artist).toHaveTextContent('米津玄師')
 		await expect(
-			heading.compareDocumentPosition(artist) &
+			artist.compareDocumentPosition(heading) &
 				Node.DOCUMENT_POSITION_FOLLOWING,
 		).toBeTruthy()
-		await expect(canvas.getByTestId('event-date')).toHaveTextContent(
-			'2026年11月20日(金)',
-		)
+		// The date is the largest text of the card after the artist's name.
+		const size = (el: Element) =>
+			Number.parseFloat(getComputedStyle(el).fontSize)
+		const date = canvas.getByTestId('event-date')
+		await expect(date).toHaveTextContent('11/20(金)')
+		await expect(size(artist)).toBeGreaterThan(size(date))
+		const others = [...canvasElement.querySelectorAll('.tickets-event *')]
+			.filter((el) => el !== date && !artist.contains(el))
+			.map(size)
+		await expect(size(date)).toBeGreaterThan(Math.max(...others))
 		await expect(canvas.getByTestId('event-venue')).toHaveTextContent(
 			'Shibuya WWW',
 		)
@@ -126,7 +138,7 @@ export const ThreeTickets = {
 		// ticket's position and the event's title.
 		await expect(
 			canvas.getByRole('button', {
-				name: 'S席 未入場 Autumn Tour 2026 のチケット 2 をバーチャルチケットで見る',
+				name: 'S席 タップして券を見る 未入場 Autumn Tour 2026 のチケット 2 をバーチャルチケットで見る',
 			}),
 		).toBeVisible()
 
@@ -181,10 +193,21 @@ export const States = {
 				stateLabel: '入場済み',
 				tone: 'neutral',
 				admitted: '11月20日(金) 18:02',
+				line: '思い出を見る',
 			}),
-			row(3, { state: 'listed', stateLabel: '出品中', tone: 'neutral' }),
-			row(4, { state: 'resold', stateLabel: 'リセール済み', tone: 'neutral' }),
-			row(5, { state: 'void', stateLabel: '無効', tone: 'neutral' }),
+			row(3, {
+				state: 'listed',
+				stateLabel: '出品中',
+				tone: 'neutral',
+				line: '',
+			}),
+			row(4, {
+				state: 'resold',
+				stateLabel: 'リセール済み',
+				tone: 'neutral',
+				line: '',
+			}),
+			row(5, { state: 'void', stateLabel: '無効', tone: 'neutral', line: '' }),
 		],
 	},
 	play: async ({ canvasElement }) => {
@@ -223,5 +246,141 @@ export const UnknownEvent = {
 		await expect(canvas.queryByTestId('tickets-event-artist')).toBeNull()
 		await expect(canvas.queryByTestId('event-date')).toBeNull()
 		await expect(canvas.getAllByTestId('tickets-row')).toHaveLength(3)
+	},
+} satisfies Story
+
+/** A 1x1 image, so the cover needs no network. */
+const COVER =
+	'data:image/gif;base64,R0lGODlhAQABAIAAAHd3dwAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw=='
+
+const running = (el: Element | null) =>
+	(el?.getAnimations() ?? []).filter((a) => a.playState === 'running').length
+
+/**
+ * The nearest event while Animation is on: the lights sweep, the crowd jumps,
+ * the name shines, the label beats and the button glows.
+ */
+export const Moving = {
+	render,
+	args: { event: { ...EVENT, coverUrl: COVER }, moving: true },
+	play: async ({ canvasElement }) => {
+		const $ = (selector: string) => canvasElement.querySelector(selector)
+		await waitFor(() =>
+			expect($('.tickets-event')).toHaveAttribute('data-motion', 'running'),
+		)
+		await expect(
+			within(canvasElement).getByTestId('tickets-cover'),
+		).toBeTruthy()
+		for (const part of [
+			'.ticket-stage-beam',
+			'.ticket-stage-crowd > span',
+			'.ticket-stage-shine',
+			'.ticket-stage-label',
+		]) {
+			await expect(running($(part))).toBeGreaterThan(0)
+		}
+		await expect(
+			$('.tickets-event-code')?.getAnimations({ subtree: true }).length,
+		).toBeGreaterThan(0)
+	},
+} satisfies Story
+
+/** Any other card, or Animation off: nothing moves. */
+export const Still = {
+	render,
+	play: async ({ canvasElement }) => {
+		const card = canvasElement.querySelector('.tickets-event')
+		await expect(card).toHaveAttribute('data-motion', 'off')
+		await expect(card?.getAnimations({ subtree: true })).toHaveLength(0)
+	},
+} satisfies Story
+
+/** No cover image: the name and title stand over the lights and the crowd. */
+export const NoCover = {
+	render,
+	play: async ({ canvasElement }) => {
+		// @spec components/infrastructure/fan/web/route/tickets "No cover image"
+		const canvas = within(canvasElement)
+		await expect(canvas.queryByTestId('tickets-cover')).toBeNull()
+		await expect(canvas.getByTestId('tickets-event-artist')).toBeVisible()
+		await expect(
+			canvas.getByRole('heading', { name: 'Autumn Tour 2026' }),
+		).toBeVisible()
+		await expect(
+			canvasElement.querySelectorAll('.ticket-stage-beam'),
+		).toHaveLength(3)
+		await expect(
+			canvasElement.querySelectorAll('.ticket-stage-crowd > span').length,
+		).toBeGreaterThan(0)
+	},
+} satisfies Story
+
+/** A cover that cannot be loaded leaves the drawn stage. */
+export const BrokenCover = {
+	render,
+	args: { event: { ...EVENT, coverUrl: 'data:image/gif;base64,broken' } },
+	play: async ({ canvasElement }) => {
+		await waitFor(
+			() =>
+				expect(within(canvasElement).queryByTestId('tickets-cover')).toBeNull(),
+			{ timeout: 5000 },
+		)
+	},
+} satisfies Story
+
+/** The day of the event: the label, and the button's wording. */
+export const TheDay = {
+	render,
+	args: {
+		nearness: { kind: 'today' },
+		rows: [row(1, { line: '入口でQRを見せてね' })],
+	},
+	play: async ({ canvasElement }) => {
+		await expect(
+			within(canvasElement).getByTestId('tickets-countdown'),
+		).toHaveTextContent('ついに当日!!')
+	},
+} satisfies Story
+
+/** After entry: 参戦済み and the 入場済 stamp. */
+export const Attended = {
+	render,
+	args: {
+		offersCode: false,
+		nearness: { kind: 'attended' },
+		rows: [
+			row(1, {
+				state: 'entered',
+				stateLabel: '入場済み',
+				tone: 'neutral',
+				admitted: '11月20日(金) 18:02',
+				line: '思い出を見る',
+			}),
+		],
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement)
+		await expect(canvas.getByTestId('tickets-countdown')).toHaveTextContent(
+			'参戦済み',
+		)
+		await expect(canvas.getByTestId('tickets-stamp')).toHaveTextContent(
+			'入場済',
+		)
+	},
+} satisfies Story
+
+/** A long artist name wraps and the stage grows; nothing is cut off. */
+export const LongNames = {
+	render,
+	args: {
+		event: {
+			...EVENT,
+			title: 'Autumn Arena Tour 2026 "The Longest Night of the Year"',
+			performers: [
+				{ id: 'a-1', name: 'ずっと真夜中でいいのに。', mbid: '' },
+				{ id: 'a-2', name: 'Official髭男dism', mbid: '' },
+			],
+		},
+		moving: true,
 	},
 } satisfies Story

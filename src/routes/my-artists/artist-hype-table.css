@@ -22,10 +22,10 @@
 		   subgrid, so each header label sits over its column of dots. */
 		.artists-table {
 			display: grid;
-			grid-template-columns: auto repeat(
-					4,
-					minmax(var(--md-sys-target-size), 1fr)
-				);
+			grid-template-columns:
+				[row-start] auto [dots-start]
+				repeat(4, minmax(var(--md-sys-target-size), 1fr))
+				[dots-end row-end];
 			grid-template-rows: auto minmax(0, 1fr);
 			flex: 1;
 
@@ -38,7 +38,7 @@
 		tbody,
 		tr {
 			display: grid;
-			grid-column: 1 / -1;
+			grid-column: row;
 			grid-template-columns: subgrid;
 		}
 

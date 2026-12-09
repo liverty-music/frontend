@@ -17,8 +17,11 @@ const NOW = new Date('2026-11-07T12:00:00Z')
 function notification(init: Partial<Notification>): Notification {
 	return {
 		id: 'n-1',
+		kind: 'lost',
 		title: 'ヨルシカ',
-		body: '抽選は落選となりました。【11/20】ぴあアリーナMM\n前世 2026',
+		headline: '抽選は落選となりました。',
+		detail: '【11/20】ぴあアリーナMM',
+		tourTitle: '前世 2026',
 		link: '/tickets',
 		createTime: new Date(NOW.getTime() - 2 * 60 * 60 * 1000),
 		...init,
@@ -111,11 +114,23 @@ describe('NotificationsRoute', () => {
 		).toEqual([true, false, true])
 	})
 
-	it('keeps the line break of the body', async () => {
-		const { items } = await render({ notifications: [notification({})] })
+	it('shows the headline, detail and tour as lines of their own, and none that is empty', async () => {
+		const { items } = await render({
+			notifications: [
+				notification({ id: 'n-1' }),
+				notification({ id: 'n-2', detail: '', tourTitle: '' }),
+			],
+		})
 
-		const body = items()[0].querySelector('.notifications-item-body')
-		expect(body?.textContent).toContain('\n前世 2026')
+		const line = (i: number, name: string) =>
+			items()
+				[i].querySelector(`.notifications-item-${name}`)
+				?.textContent?.trim()
+		expect(line(0, 'headline')).toBe('抽選は落選となりました。')
+		expect(line(0, 'detail')).toBe('【11/20】ぴあアリーナMM')
+		expect(line(0, 'tour')).toBe('前世 2026')
+		expect(line(1, 'detail')).toBeUndefined()
+		expect(line(1, 'tour')).toBeUndefined()
 	})
 
 	it('shows the sent time relative to now for 24 hours and as month/day before that', async () => {

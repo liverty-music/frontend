@@ -1,0 +1,56 @@
+/* stylelint-disable no-unknown-custom-properties -- --_delay is set per person by the template */
+
+/* The stage of the nearest event, while Animation is on. The component sets
+   `data-motion` only then, so no prefers-reduced-motion rule applies here:
+   the Animation setting follows the device until the fan chooses. Only
+   `transform`, `rotate`, `scale`, `translate` and `opacity` move. */
+@layer block {
+	@scope (ticket-stage) {
+		.ticket-stage:not([data-motion="off"]) {
+			--_sweep: 3.6s;
+			--_jump: 0.55s;
+
+			&[data-kind="today"] {
+				--_sweep: 1.3s;
+				--_jump: 0.32s;
+			}
+
+			& .ticket-stage-beam {
+				animation: stage-sweep var(--_sweep) ease-in-out infinite alternate;
+			}
+
+			& .ticket-stage-beam:nth-of-type(2) {
+				animation-delay: -2s;
+			}
+
+			& .ticket-stage-beam:nth-of-type(3) {
+				animation-delay: -1s;
+			}
+
+			& .ticket-stage-crowd > span {
+				animation: stage-jump var(--_jump) ease-in-out var(--_delay) infinite
+					alternate;
+			}
+		}
+
+		.ticket-stage[data-motion="paused"] * {
+			animation-play-state: paused;
+		}
+
+		@keyframes stage-sweep {
+			from {
+				rotate: -24deg;
+			}
+
+			to {
+				rotate: 24deg;
+			}
+		}
+
+		@keyframes stage-jump {
+			to {
+				translate: 0 -9px;
+			}
+		}
+	}
+}

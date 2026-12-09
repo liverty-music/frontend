@@ -13,7 +13,7 @@
 			--_accent: var(--md-sys-color-tertiary);
 
 			display: grid;
-			grid-template-columns: auto 1fr;
+			grid-template-columns: [row-start] auto 1fr [row-end];
 			gap: var(--space-2xs) var(--space-xs);
 			align-items: center;
 		}
@@ -81,7 +81,7 @@
 		}
 
 		.follow-quota-action {
-			grid-column: 1 / -1;
+			grid-column: row;
 			justify-self: end;
 		}
 	}

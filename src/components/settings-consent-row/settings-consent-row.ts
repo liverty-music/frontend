@@ -21,6 +21,11 @@ export class SettingsConsentRow {
 	/** Whether the description is shown. View state only. */
 	public expanded = false
 
+	/** The description's topics, a paragraph each (a newline parts them). */
+	public get paragraphs(): string[] {
+		return this.description.split('\n')
+	}
+
 	public toggleExpanded(): void {
 		this.expanded = !this.expanded
 	}

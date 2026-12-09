@@ -7,4 +7,81 @@
 			);
 		gap: var(--grid-gap, var(--space-m));
 	}
+
+	/* One row of a fan list (route/settings "Every Settings row shares one row
+	   layout"; ui-primitives "One list item"): a 24 px leading place, the
+	   headline, the supporting text under it and a trailing place. Blocks give
+	   the parts their color, type and motion; only this composition places
+	   them. The parts are `list-row-leading`, `-headline`, `-supporting` and
+	   `-trailing`.
+
+	   The first line is as tall as the tallest trailing control (the 32 px
+	   switch). The leading place, the headline's first line and the trailing
+	   control are centred in it, so they line up in a one-line row and stay on
+	   the first line when the headline or the supporting text runs longer. */
+	.list-row {
+		--_line: 2rem;
+
+		display: grid;
+		grid-template-areas:
+			"leading headline trailing"
+			". supporting supporting";
+		grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+		column-gap: var(--space-xs);
+		align-content: center;
+		align-items: start;
+
+		inline-size: 100%;
+		min-block-size: 3.5rem;
+		padding: var(--space-2xs) var(--space-s);
+	}
+
+	/* Without a trailing control, the headline reaches the row's end. */
+	.list-row:not(:has(> .list-row-trailing)) {
+		grid-template-areas:
+			"leading headline headline"
+			". supporting supporting";
+	}
+
+	.list-row > :is(.list-row-leading, .list-row-trailing) {
+		display: grid;
+		align-content: center;
+		justify-items: center;
+		min-block-size: var(--_line);
+	}
+
+	.list-row > .list-row-leading {
+		grid-area: leading;
+	}
+
+	.list-row > .list-row-trailing {
+		grid-area: trailing;
+	}
+
+	/* The headline's own line height decides the space around its first line,
+	   so it carries the type style of its label. */
+	.list-row > .list-row-headline {
+		grid-area: headline;
+		min-inline-size: 0;
+		padding-block: max(0px, (var(--_line) - 1lh) / 2);
+	}
+
+	/* A label and its value: the value stays at the end of the label's line,
+	   and moves under the label when the two do not fit, so neither is cut. */
+	.list-row-pair {
+		display: flex;
+		flex-wrap: wrap;
+		column-gap: var(--space-xs);
+		align-items: center;
+	}
+
+	.list-row-pair > :first-child {
+		flex: 1 1 auto;
+		min-inline-size: 0;
+	}
+
+	.list-row > .list-row-supporting {
+		grid-area: supporting;
+		min-inline-size: 0;
+	}
 }

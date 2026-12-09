@@ -1,0 +1,35 @@
+/* The screen of an app that could not start (see startup-error.ts). Text and
+   background are the page's own, so they are each app's colours. */
+@layer block {
+	@scope (.startup-error) {
+		:scope {
+			display: grid;
+			gap: var(--space-s);
+			justify-items: start;
+
+			max-inline-size: 42rem;
+			padding-block: var(--space-m);
+			padding-inline: var(--space-s);
+
+			overflow-wrap: anywhere;
+		}
+
+		.startup-error-reload {
+			--_radius: 3rem;
+
+			min-block-size: 3rem;
+			padding-inline: var(--space-m);
+			border: 2px solid currentcolor;
+			border-radius: var(--_radius);
+
+			color: inherit;
+
+			background: transparent;
+		}
+
+		pre {
+			max-inline-size: 100%;
+			white-space: pre-wrap;
+		}
+	}
+}

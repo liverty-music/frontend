@@ -4,14 +4,15 @@
    small label over a large value. */
 @layer block {
 	@scope (virtual-ticket) {
-		/* Two rows of cells, ruled like a printed form. */
+		/* Two rows of cells, ruled like a printed form: the venue and date take
+		   half a row each, the cells after them a third. A missing cell lets the
+		   next one move up into its place. */
 		.ticket-front-facts {
 			position: relative;
 
 			overflow: hidden;
-			display: grid;
-			grid-template-columns: repeat(6, minmax(0, 1fr));
-			grid-template-rows: repeat(2, minmax(0, 1fr));
+			display: flex;
+			flex-wrap: wrap;
 
 			min-block-size: 0;
 		}
@@ -19,24 +20,25 @@
 		.ticket-front-facts > div {
 			overflow: hidden;
 			display: flex;
-			grid-column: span 2;
 			flex-direction: column;
 			gap: 0.25rem;
 			justify-content: center;
 
+			inline-size: calc(100% / 3);
 			min-inline-size: 0;
+			block-size: 50%;
 			padding: 0.25rem 0.75rem;
 			border-block-start: 1px solid var(--_rule);
 			border-inline-start: 1px solid var(--_rule);
 		}
 
 		.ticket-front-facts > .ticket-front-venue {
-			grid-column: span 3;
+			inline-size: 50%;
 			border-inline-start: 0;
 		}
 
 		.ticket-front-facts > .ticket-front-date {
-			grid-column: span 3;
+			inline-size: 50%;
 		}
 
 		.ticket-front-date dd {

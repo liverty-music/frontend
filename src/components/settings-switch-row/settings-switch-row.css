@@ -1,29 +1,22 @@
-/* A Settings row that is itself a switch. The card (settings-list.css) lays
-   out the row; this block stacks its label and description and dims the row
-   while the switch is unavailable. */
+/* A Settings row that is itself a switch. The `list-row` composition places
+   its parts; this block colors them and dims the row while the switch is
+   unavailable. */
 @layer block {
 	@scope (settings-switch-row) {
-		/* The host takes no box, so the row is still a subgrid item of the card. */
 		:scope {
-			display: contents;
+			display: block;
 		}
 
-		/* Content column (col2): label + optional description stacked. */
-		.settings-toggle-col {
-			--stack-gap: var(--space-3xs);
-
-			grid-column: 2;
-			align-items: flex-start;
-			min-inline-size: 0;
+		.settings-icon,
+		.settings-toggle-desc {
+			color: var(--md-sys-color-on-surface-variant);
 		}
 
-		/* The track (settings-toggle-track.css) is the trailing (col3) cell. */
-		.settings-toggle-track {
-			grid-column: 3;
-			justify-self: end;
+		.settings-toggle-desc {
+			text-wrap: pretty;
 		}
 
-		.settings-row[data-disabled="true"] {
+		.settings-switch-row-button[data-disabled="true"] {
 			cursor: not-allowed;
 			opacity: 0.5;
 		}

@@ -13,6 +13,10 @@ import {
 	saveTicketPreset,
 } from '../../adapter/storage/ticket-preset-storage'
 import {
+	type ConfettiPiece,
+	makeConfetti,
+} from '../../components/celebration-overlay/celebration-overlay'
+import {
 	RESALE_FEE_PERCENT,
 	type ResaleListing,
 } from '../../entities/resale-listing'
@@ -20,6 +24,7 @@ import {
 	displayLanguage,
 	formatPastMoment,
 } from '../../lib/time-format/time-format'
+import { IAnimationPreference } from '../../services/animation-preference'
 import {
 	type DeviceReadiness,
 	ITicketWallet,
@@ -37,7 +42,10 @@ import type { TicketRow } from './ticket-event/ticket-event'
 import {
 	enterableTickets,
 	groupByEvent,
+	isEventDay,
 	listingOf,
+	type Nearness,
+	nearnessOf,
 	presentedTickets,
 	restoreSnapshot,
 	type ShownTicketState,
@@ -109,6 +117,12 @@ export class TicketsRoute {
 	private readonly saleClient = resolve(ITicketSaleRpcClient)
 	private readonly orderClient = resolve(IOrderRpcClient)
 	private readonly shareImage = resolve(IShareImage)
+	public readonly animation = resolve(IAnimationPreference)
+
+	/** The confetti of the day of the event, burst over the screen. */
+	public confetti: ConfettiPiece[] = []
+	/** Whether this visit has had its one burst. */
+	private cheered = false
 
 	// ── List state ───────────────────────────────────────────────────────────
 	public step: TicketsViewStep = 'loading'
@@ -214,6 +228,7 @@ export class TicketsRoute {
 			this.logger.warn('Tickets read failed', { error: err })
 			if (saved) {
 				this.showSnapshot(saved)
+				this.cheerOnTheDay()
 			} else {
 				this.step = 'error'
 			}
@@ -232,6 +247,7 @@ export class TicketsRoute {
 		this.savedPersonalDetails = saved?.personalDetails ?? null
 		this.step = live.length === 0 ? 'empty' : 'loaded'
 		this.saveSnapshot()
+		this.cheerOnTheDay()
 
 		const check = await this.wallet.checkDevice(true, signal)
 		if (signal.aborted) return
@@ -909,6 +925,47 @@ export class TicketsRoute {
 		return this.userStore.currentLanguage
 	}
 
+	// ── Stage ────────────────────────────────────────────────────────────────
+
+	/** How near an event is, for its card's label. */
+	@computed
+	public nearness(group: WalletEventGroup): Nearness {
+		return nearnessOf(
+			group.event,
+			group.tickets.map((t) => this.shownState(t)),
+		)
+	}
+
+	/** The event whose stage moves: the nearest one still to come, or ''. */
+	public get stageEventId(): string {
+		const next = this.groups.find((g) => {
+			const { kind } = this.nearness(g)
+			return kind === 'today' || kind === 'days'
+		})
+		return next?.eventId ?? ''
+	}
+
+	/** Burst the confetti (again). */
+	public cheer(): void {
+		this.confetti = makeConfetti()
+	}
+
+	/** One burst when the screen shows the day of the event. */
+	private cheerOnTheDay(): void {
+		if (this.cheered || !this.animation.enabled) return
+		const next = this.groups.find((g) => g.eventId === this.stageEventId)
+		if (!next || this.nearness(next).kind !== 'today') return
+		this.cheered = true
+		this.cheer()
+	}
+
+	/** What the fan can do with a ticket now, or '' for one they cannot use. */
+	private rowLine(state: ShownTicketState, eventDay: boolean): string {
+		if (state === 'entered') return this.i18n.tr('tickets.line.entered')
+		if (state !== 'not-entered') return ''
+		return this.i18n.tr(eventDay ? 'tickets.line.door' : 'tickets.line.see')
+	}
+
 	/**
 	 * The rows of an event's tickets: seat type, state and admit time, and
 	 * what the row opens for a screen reader (the ticket's position and the
@@ -923,6 +980,7 @@ export class TicketsRoute {
 			stateLabel: this.stateLabel(ticket),
 			tone: this.stateTone(ticket),
 			admitted: ticket.state === 'entered' ? this.admitted(ticket) : '',
+			line: this.rowLine(this.shownState(ticket), isEventDay(group.event)),
 			openLabel: this.i18n.tr('tickets.virtual.open', {
 				title: group.event?.title ?? '',
 				n: i + 1,

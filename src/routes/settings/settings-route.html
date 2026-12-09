@@ -1,8 +1,8 @@
+<import from="./settings-route-rows.css"></import>
 <import from="./language-selector.css"></import>
 <import from="./identity-verification.css"></import>
 <import from="./personal-details.css"></import>
 <import from="../../components/settings-list/settings-list.css"></import>
-<import from="../../components/settings-list/settings-row.css"></import>
 <import from="../../components/confirm-dialog/confirm-dialog"></import>
 
 <!-- The page title ("Settings") is owned by the shell-hosted <page-header>,
@@ -28,10 +28,10 @@
        Notifications and sound, Display and controls, Help improve the
        service, About, then Sign Out and Delete account.
        Each card is a `role="list"` of settings; each row is wrapped in a
-       `<li class="settings-list-item">` (display:contents) so the row stays a
-       subgrid item spanning the card's `icon | content | control` columns while
-       SR users hear a bounded "list, N items". Row separators are CSS borders,
-       not `<hr>`s (which an `<ul>` may not contain and SR announces as noise). -->
+       `<li class="settings-list-item">` so SR users hear a bounded "list, N
+       items". The `list-row` composition lays out every row, so labels line up
+       across cards. Row separators are CSS borders, not `<hr>`s (which an
+       `<ul>` may not contain and SR announces as noise). -->
 
   <!-- ACCOUNT Section, first for a signed-in fan. Authenticated-only: the
        guest sign-in / sign-up entry lives in the top hero, so this section is
@@ -199,8 +199,9 @@
 
       <!-- Sound volume: a sub-row of Sound Effects, so no divider above it. -->
       <li if.bind="soundEnabled" class="[ settings-list-item ] [ settings-list-subitem ]">
-        <div class="settings-row settings-volume-row">
-          <label for="se-volume" t="settings.soundVolume" class="[ settings-row-label ] [ md-typescale-body-large ]"></label>
+        <div class="[ settings-volume-row ] [ list-row ]">
+          <div class="[ settings-volume-control ] [ list-row-headline ] [ cluster ] [ md-typescale-body-large ]">
+          <label for="se-volume" t="settings.soundVolume" class="settings-row-label"></label>
           <input
             id="se-volume"
             type="range"
@@ -212,6 +213,7 @@
             change.trigger="onSoundVolumePersist()"
             class="settings-volume-slider"
           >
+          </div>
         </div>
       </li>
     </ul>
@@ -253,6 +255,20 @@
           description-id="left-handed-desc"
           checked.bind="actionMenu.isLeftHanded"
           action.bind="() => actionMenu.toggleHanded()"
+        ></settings-switch-row>
+      </li>
+
+      <!-- Animation: the continuous decorative motion (the action menu's
+           equalizer, the Tickets stage). Follows the device's reduce-motion
+           setting until the fan chooses. -->
+      <li class="settings-list-item">
+        <settings-switch-row
+          icon="spotlight"
+          label.bind="'settings.animation' | t"
+          description.bind="'settings.animationDesc' | t"
+          description-id="animation-desc"
+          checked.bind="animation.enabled"
+          action.bind="() => animation.toggle()"
         ></settings-switch-row>
       </li>
     </ul>
@@ -302,8 +318,8 @@
     </p>
   </section>
 
-  <!-- ABOUT Section. Iconless rows: the label still lands in the content
-       column, so it lines up with the icon rows' labels above. -->
+  <!-- ABOUT Section. Iconless rows: the leading place stays, so their labels
+       line up with the icon rows' labels above. -->
   <section class="[ settings-section ] [ flow ]">
     <h2 t="settings.about" class="[ settings-section-title ] [ md-typescale-title-small ]"></h2>
     <ul class="[ settings-card card ]" role="list">
@@ -358,9 +374,9 @@
           aria-haspopup="dialog"
           data-busy.bind="signingOut || null"
           aria-busy.bind="signingOut || null"
-          class="[ settings-row settings-sign-out ] [ state-layer ]"
+          class="[ settings-sign-out ] [ list-row ] [ state-layer ]"
         >
-          <span t="settings.signOut" class="[ settings-sign-out-text ] [ md-typescale-label-large ]"></span>
+          <span t="settings.signOut" class="[ settings-sign-out-text ] [ list-row-headline ] [ md-typescale-label-large ]"></span>
         </button>
       </li>
     </ul>

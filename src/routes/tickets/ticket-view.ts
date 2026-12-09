@@ -8,7 +8,7 @@ import {
 	type WallTime,
 } from '../../../shared/lib/zoned-time/zoned-time'
 import type { ResaleListing } from '../../entities/resale-listing'
-import { todayAtVenue } from '../../lib/time-format/time-format'
+import { type CivilDate, todayAtVenue } from '../../lib/time-format/time-format'
 import {
 	type ConcertPageConcert,
 	eventStartInstant,
@@ -176,6 +176,47 @@ export function restoreSnapshot(saved: WalletSnapshot): WalletSnapshot {
 			}
 		}),
 	}
+}
+
+/**
+ * How near an event is to the fan holding its tickets:
+ * - `attended` (参戦済み): they have entered and hold nothing left to enter;
+ * - `today` (ついに当日!!) and `days` (あとN日!), by the Venue's calendar date;
+ * - `none`: no label (every ticket void or resold, a past or unknown event).
+ */
+export type Nearness =
+	| { readonly kind: 'attended' | 'today' | 'none' }
+	| { readonly kind: 'days'; readonly days: number }
+
+/** Whether today is the event's date at its Venue. */
+export function isEventDay(
+	event: ConcertPageConcert | null,
+	now: Date = new Date(),
+): boolean {
+	return !!event && event.dateKey === todayAtVenue(event.timeZone, now)
+}
+
+/** The nearness of an event, given its tickets' shown states. */
+export function nearnessOf(
+	event: ConcertPageConcert | null,
+	states: readonly ShownTicketState[],
+	now: Date = new Date(),
+): Nearness {
+	const entered = states.includes('entered')
+	const waiting = states.some((s) => s === 'not-entered' || s === 'listed')
+	if (!entered && !waiting) return { kind: 'none' }
+	if (!waiting) return { kind: 'attended' }
+	if (!event) return { kind: 'none' }
+	const today = parseDateKey(todayAtVenue(event.timeZone, now))
+	if (!today) return { kind: 'none' }
+	const days = dayNumber(event.localDate) - dayNumber(today)
+	if (days < 0) return { kind: 'none' }
+	return days === 0 ? { kind: 'today' } : { kind: 'days', days }
+}
+
+/** A calendar date as a count of days, for differences between dates. */
+function dayNumber(d: CivilDate): number {
+	return Date.UTC(d.year, d.month - 1, d.day) / 86_400_000
 }
 
 /**

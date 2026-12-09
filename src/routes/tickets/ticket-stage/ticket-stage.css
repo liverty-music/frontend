@@ -1,0 +1,93 @@
+/* stylelint-disable no-unknown-custom-properties -- --_height and --_delay are set per person by the template */
+@layer block {
+	@scope (ticket-stage) {
+		:scope {
+			display: block;
+		}
+
+		/* Every layer shares one cell, so a long name makes the stage taller
+		   instead of running over the label. */
+		.ticket-stage {
+			position: relative;
+
+			overflow: hidden;
+			display: grid;
+			grid-template-areas: "stack";
+			grid-template-columns: minmax(0, 1fr);
+
+			min-block-size: 13.125rem;
+
+			background: var(--md-sys-color-primary-container);
+		}
+
+		.ticket-stage-cover {
+			position: absolute;
+			inset: 0;
+
+			inline-size: 100%;
+			block-size: 100%;
+
+			object-fit: cover;
+		}
+
+		/* The three lights, from above, each in a brand colour. */
+		.ticket-stage-beam {
+			pointer-events: none;
+
+			position: absolute;
+			inset-block-start: -2rem;
+			inset-inline-start: 12%;
+			transform-origin: 50% 0;
+			rotate: 14deg;
+
+			inline-size: 22%;
+			block-size: 130%;
+
+			opacity: 0.7;
+			background: linear-gradient(var(--color-brand-primary), transparent);
+			clip-path: polygon(45% 0, 55% 0, 100% 100%, 0 100%);
+			mix-blend-mode: screen;
+
+			&:nth-of-type(2) {
+				inset-inline-start: 40%;
+				rotate: -6deg;
+				background: linear-gradient(var(--color-brand-accent), transparent);
+			}
+
+			&:nth-of-type(3) {
+				inset-inline-start: 68%;
+				rotate: -18deg;
+				background: linear-gradient(var(--color-brand-secondary), transparent);
+			}
+		}
+
+		.ticket-stage-crowd {
+			--_gap: 2px;
+
+			position: absolute;
+			inset-block-end: -0.375rem;
+			inset-inline: -0.625rem;
+
+			display: flex;
+			gap: var(--_gap);
+			align-items: flex-end;
+
+			block-size: 3.5rem;
+
+			& > span {
+				flex: 1;
+				block-size: var(--_height);
+				border-radius: var(--md-sys-shape-corner-full)
+					var(--md-sys-shape-corner-full) 0 0;
+				background: var(--md-sys-color-surface-container-lowest);
+			}
+		}
+
+		.ticket-stage-label,
+		.ticket-stage-stamp,
+		.ticket-stage-names {
+			position: relative;
+			grid-area: stack;
+		}
+	}
+}

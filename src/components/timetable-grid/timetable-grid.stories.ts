@@ -375,7 +375,10 @@ export const LanesAndDateSeparators = {
 			// The columns are three equal fractions of the row: three tracks of
 			// one width, and each lane is one third of the timetable's width (the
 			// list's own width, less its scrollbar).
-			const tracks = getComputedStyle(group).gridTemplateColumns.split(' ')
+			const tracks = getComputedStyle(group)
+				.gridTemplateColumns.split(' ')
+				// The computed value also lists the named lines around the tracks.
+				.filter((t) => !t.startsWith('['))
 			await expect(tracks).toHaveLength(3)
 			await expect(new Set(tracks.map((t) => Number.parseFloat(t))).size).toBe(
 				1,

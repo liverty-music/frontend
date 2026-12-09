@@ -1,0 +1,95 @@
+import {
+	defineAureliaStory,
+	type Meta,
+	type StoryObj,
+} from '@aurelia/storybook'
+import { expect, fn, userEvent, within } from 'storybook/test'
+import { TicketResaleConfirm } from './ticket-resale-confirm'
+
+const meta = {
+	title: 'Routes/Tickets/TicketResaleConfirm',
+	component: TicketResaleConfirm,
+	argTypes: {
+		eventTitle: { control: 'text' },
+		price: { control: 'text', description: 'The sale price, formatted.' },
+		fee: { control: 'text' },
+		refund: { control: 'text' },
+		deadline: { control: 'text', description: 'When listing closes.' },
+		busy: { control: 'boolean', description: 'A listing call is in flight.' },
+	},
+	args: {
+		eventTitle: 'ASIAN KUNG-FU GENERATION Tour 2026',
+		price: '5,000',
+		fee: '500',
+		refund: '4,500',
+		deadline: '11月20日(金) 12:00',
+		busy: false,
+	},
+	globals: { viewport: { value: 'mobile1' } },
+} satisfies Meta<typeof TicketResaleConfirm>
+
+export default meta
+type Story = StoryObj<typeof meta>
+
+const render: Story['render'] = (args) =>
+	defineAureliaStory({
+		template: `<div style="inline-size: 288px">
+			<ticket-resale-confirm
+				class="[ flow ]"
+				event-title.bind="eventTitle"
+				price.bind="price"
+				fee.bind="fee"
+				refund.bind="refund"
+				deadline.bind="deadline"
+				busy.bind="busy"
+				resale-confirm.trigger="confirmed()"
+				resale-cancel.trigger="cancelled()"
+			></ticket-resale-confirm>
+		</div>`,
+		props: args,
+		register: [TicketResaleConfirm],
+	})
+
+/** What the fan reads before listing, with the conditions as a list. */
+export const Terms = {
+	tags: ['japanese'],
+	args: { confirmed: fn(), cancelled: fn() },
+	render,
+	play: async ({ canvasElement, args }) => {
+		// @spec components/infrastructure/fan/web/global/design-tokens "Resale terms before listing"
+		const canvas = within(canvasElement)
+		const list = canvas.getByRole('list')
+		const items = within(list).getAllByRole('listitem')
+		await expect(items).toHaveLength(5)
+		await expect(getComputedStyle(list).listStyleType).toBe('disc')
+		const sheet = list.closest('ticket-resale-confirm') as HTMLElement
+		await expect(list.getBoundingClientRect().width).toBe(
+			sheet.getBoundingClientRect().width,
+		)
+		for (const item of items) {
+			await expect(getComputedStyle(item).opacity).toBe('1')
+			await expect(item.textContent?.trim().length).toBeGreaterThan(0)
+		}
+		await expect(canvasElement).toHaveTextContent('4,500')
+
+		const [confirm, cancel] = canvas.getAllByRole('button')
+		await userEvent.click(confirm)
+		await userEvent.click(cancel)
+		const spies = args as unknown as {
+			confirmed: () => void
+			cancelled: () => void
+		}
+		await expect(spies.confirmed).toHaveBeenCalledOnce()
+		await expect(spies.cancelled).toHaveBeenCalledOnce()
+	},
+} satisfies Story
+
+/** The listing is being made: neither choice can be taken. */
+export const Busy = {
+	args: { busy: true },
+	render,
+	play: async ({ canvasElement }) => {
+		for (const button of within(canvasElement).getAllByRole('button'))
+			await expect(button).toBeDisabled()
+	},
+} satisfies Story

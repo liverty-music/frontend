@@ -8,7 +8,7 @@
 		   left edges align across all four tiers regardless of icon width. */
 		:scope {
 			display: grid;
-			grid-template-columns: auto auto 1fr;
+			grid-template-columns: [row-start] auto auto 1fr [row-end];
 			gap: var(--space-xs) var(--space-s);
 
 			padding: var(--space-s);
@@ -22,7 +22,7 @@
 		   (`display: contents` drops it in some browsers). */
 		.help-hype-row {
 			display: grid;
-			grid-column: 1 / -1;
+			grid-column: row;
 			grid-template-columns: subgrid;
 		}
 

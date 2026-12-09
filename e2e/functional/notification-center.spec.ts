@@ -30,13 +30,19 @@ const USER = {
 }
 
 const ID = (n: number) => `019a0000-0000-7000-8000-00000000000${n}`
-const BODY = '抽選は落選となりました。【11/20】ぴあアリーナMM\n前世 2026'
+const BODY = {
+	headline: '抽選は落選となりました。',
+	detail: '【11/20】ぴあアリーナMM',
+	tourTitle: '前世 2026',
+}
 
 interface Stored {
 	id: string
 	title: string
 	url: string
 	read: boolean
+	/** A NotificationType name without its prefix; a lottery loss by default. */
+	type?: string
 }
 
 /** Signed in, with a mocked backend holding `stored`. */
@@ -60,13 +66,10 @@ async function openAs(
 				notifications: stored.map((n) => ({
 					id: { value: n.id },
 					userId: { value: USER.user.id.value },
-					type: 'NOTIFICATION_TYPE_LOTTERY_LOSS',
-					message: {
-						title: n.title,
-						body: BODY,
-						tag: n.id,
-						data: { url: n.url },
-					},
+					type: `NOTIFICATION_TYPE_${n.type ?? 'LOTTERY_LOSS'}`,
+					title: n.title,
+					body: BODY,
+					link: n.url,
 					createTime: new Date(Date.now() - 2 * 3_600_000).toISOString(),
 					readTime: n.read ? new Date().toISOString() : undefined,
 				})),
@@ -105,6 +108,40 @@ test.describe('the notification center', () => {
 		await expect(items(page).first()).toContainText('ヨルシカ')
 		await expect(items(page).first()).toContainText('抽選は落選となりました。')
 		await expect(items(page).first()).toContainText('2時間前')
+	})
+
+	test('each kind has its icon, and a tap opens its link', async ({
+		page,
+	}, info) => {
+		const kinds = [
+			['LOTTERY_WIN', 'ticket'],
+			['SALES_REMINDER', 'clock'],
+			['NEW_CONCERTS', 'music'],
+			['LOTTERY_LOSS', 'x-circle'],
+			['ORDER_REFUNDED', 'alert-triangle'],
+		]
+		const stored = kinds.map(([type], i) => ({
+			...lotteryLoss(i + 1, i === 4),
+			type,
+		}))
+		await openAs(page, stored)
+		await page.setViewportSize({ width: 390, height: 844 })
+
+		await page.goto('/notifications')
+
+		await expect(items(page)).toHaveCount(5)
+		for (const [i, [, icon]] of kinds.entries()) {
+			await expect(
+				items(page).nth(i).locator('.notifications-item-icon'),
+			).toHaveAttribute('data-icon', icon)
+		}
+		await page.screenshot({
+			path: info.outputPath('kinds.png'),
+			animations: 'disabled',
+		})
+		await items(page).first().click()
+		await expect(page).toHaveURL(/\/tickets$/)
+		await expect.poll(() => stored[0].read).toBe(true)
 	})
 
 	test(`@spec ${CAPABILITY} "Fan with push"`, async ({ page }) => {

@@ -67,7 +67,7 @@
 		   same structure as normal mode — no layout shift, no height change. */
 		.artist-remove-col {
 			display: flex;
-			grid-column: 2 / -1;
+			grid-column: dots;
 			align-items: center;
 			justify-content: flex-end;
 

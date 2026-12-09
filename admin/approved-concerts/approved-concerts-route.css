@@ -141,7 +141,7 @@
 
 		.approved-concerts-row {
 			display: grid;
-			grid-template-columns: var(--_cols);
+			grid-template-columns: [row-start] var(--_cols) [row-end];
 			gap: var(--space-xs) var(--space-s);
 			align-items: center;
 
@@ -170,7 +170,7 @@
 		}
 
 		.approved-concerts-row-error {
-			grid-column: 1 / -1;
+			grid-column: row;
 			font-size: var(--step--1);
 			color: var(--color-error);
 		}

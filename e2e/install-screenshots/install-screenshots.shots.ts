@@ -98,18 +98,14 @@ function newConcertNotifications() {
 			id: { value: notificationId },
 			userId: { value: FAN_SUB },
 			type: 'NOTIFICATION_TYPE_NEW_CONCERTS',
-			message: {
-				title: name,
-				body: `新着ライブが${count}件発表されたよ!!\n${series.title.value}`,
-				tag: `concert-${id}`,
-				data: {
-					url: series.organizerId
-						? `/concerts/${eventId}`
-						: `/timetable?concert=${eventId}`,
-					notification_id: notificationId,
-					type: 'new_concerts',
-				},
+			title: name,
+			body: {
+				headline: `新着ライブが${count}件発表されたよ!!`,
+				tourTitle: series.title.value,
 			},
+			link: series.organizerId
+				? `/concerts/${eventId}`
+				: `/timetable?concert=${eventId}`,
 			// Twelve minutes ago, then one more hour for each older one.
 			createTime: new Date(
 				capturedAt.getTime() - (12 + i * 60) * 60_000,

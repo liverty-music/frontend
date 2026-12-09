@@ -100,7 +100,9 @@ General Aurelia 2 guidance comes from the `aurelia` skill (web-frontend plugin) 
 - CSS rules live in `stylelint.config.js`, not here: the `@layer` order of `src/styles/main.css`,
   `@scope` per block, one block per file, `data-*` exceptions, single-property utilities,
   colour tokens (no hex, `rgb()` or `hsl()`), logical properties, container queries over width
-  media queries, and no `z-index` or `!important` (the `cube/*` rules come from
+  media queries, grid items placed by a named area or line, never by number or `span`
+  (`grid-column: row`, with `[row-start] … [row-end]` in the grid's template; items stacked in one
+  cell share a `"stack"` area), and no `z-index` or `!important` (the `cube/*` rules come from
   `stylelint-plugin-cube-css/`). Run `npm run lint:css` and read the failing rule's source in
   `stylelint-plugin-cube-css/lib/rules/` before working around it. Class attributes use CUBE
   bracket groups: `class="[ block ] [ composition ] [ utilities ]"`.

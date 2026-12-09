@@ -1,13 +1,12 @@
 <import from="../settings-list/settings-list.css"></import>
-<import from="../settings-list/settings-row.css"></import>
 <import from="./settings-consent-row.css"></import>
 <import from="./settings-consent-description.css"></import>
 <import from="../settings-list/settings-toggle-track.css"></import>
 
-<div class="[ settings-row ] [ settings-row-toggle ]">
-  <svg-icon name.bind="icon" size="lg" class="settings-icon"></svg-icon>
-  <button type="button" click.trigger="toggleExpanded()" aria-expanded.bind="expanded" aria-controls.bind="descriptionId" class="[ settings-expand ] [ state-layer ]">
-    <span class="[ settings-row-label ] [ md-typescale-body-large ]">${label}</span>
+<div class="list-row">
+  <svg-icon name.bind="icon" size="lg" class="[ settings-icon ] [ list-row-leading ]"></svg-icon>
+  <button type="button" click.trigger="toggleExpanded()" aria-expanded.bind="expanded" aria-controls.bind="descriptionId" class="[ settings-expand ] [ list-row-headline ] [ state-layer ] [ md-typescale-body-large ]">
+    <span class="settings-row-label">${label}</span>
     <svg-icon name="chevron-right" size="sm" class="settings-expand-caret" data-expanded.bind="expanded"></svg-icon>
   </button>
   <button
@@ -16,7 +15,7 @@
     role="switch"
     aria-checked.bind="checked"
     aria-label.bind="label"
-    class="[ settings-switch ] [ state-layer ]"
+    class="[ settings-switch ] [ list-row-trailing ] [ state-layer ]"
   >
     <span class="settings-toggle-track" data-on.bind="checked">
       <span class="settings-toggle-thumb" data-on.bind="checked"></span>
@@ -24,5 +23,7 @@
   </button>
   <!-- Outside the disclosure button: the text is not a control, so the
        hover and press layer covers the label row only. -->
-  <span id.bind="descriptionId" hidden.bind="!expanded" class="[ settings-toggle-desc ] [ md-typescale-body-medium ]">${description}</span>
+  <div id.bind="descriptionId" hidden.bind="!expanded" class="[ settings-toggle-desc ] [ list-row-supporting ] [ flow ] [ md-typescale-body-medium ]">
+    <p repeat.for="paragraph of paragraphs">${paragraph}</p>
+  </div>
 </div>

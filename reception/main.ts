@@ -6,6 +6,7 @@ import Aurelia, {
 	LogLevel,
 	Registration,
 } from 'aurelia'
+import { showStartupError } from '../shared/ui/startup-error/startup-error'
 import {
 	IReceptionConfig,
 	loadReceptionConfig,
@@ -28,25 +29,8 @@ function removeBootstrapLoadingIndicator(): void {
 	document.getElementById('bootstrap-loading')?.remove()
 }
 
-function escapeHtml(s: string): string {
-	return s
-		.replace(/&/g, '&amp;')
-		.replace(/</g, '&lt;')
-		.replace(/>/g, '&gt;')
-		.replace(/"/g, '&quot;')
-		.replace(/'/g, '&#39;')
-}
-
 function showStaticErrorPage(err: unknown): void {
-	const message = err instanceof Error ? err.message : String(err)
-	const detail = import.meta.env.DEV ? `<pre>${escapeHtml(message)}</pre>` : ''
-	document.body.innerHTML = `
-		<main lang="ja" style="font-family:system-ui;max-width:42rem;margin:4rem auto;padding:0 1rem;color:#222">
-			<h1 style="font-size:1.5rem;margin:0 0 1rem">受付画面を開けませんでした</h1>
-			<p>ページを再読み込みしてください。</p>
-			${detail}
-		</main>
-	`.trim()
+	showStartupError(err)
 	console.error('Reception bootstrap failure:', err)
 }
 

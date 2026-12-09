@@ -9,14 +9,16 @@
 		.settings-toggle-desc {
 			/* Above the disclosure's touch target (::after), which reaches below
 			   the label row. */
+			--flow-space: var(--space-2xs);
+
 			position: relative;
 
 			overflow: clip;
-			grid-column: 2;
-			grid-row: 2;
 
 			interpolate-size: allow-keywords;
 			padding-block-start: var(--space-3xs);
+
+			color: var(--md-sys-color-on-surface-variant);
 
 			transition:
 				block-size var(--md-sys-motion-duration-medium2)

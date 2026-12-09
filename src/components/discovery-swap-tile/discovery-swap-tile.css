@@ -16,6 +16,7 @@
 
 		.swap-tile {
 			display: grid;
+			grid-template-areas: "stack";
 			place-items: center;
 		}
 

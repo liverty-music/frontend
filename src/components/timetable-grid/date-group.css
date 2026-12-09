@@ -19,7 +19,7 @@
 
 		.month-separator {
 			display: flex;
-			grid-column: 1 / -1;
+			grid-column: row;
 			gap: var(--space-s);
 			align-items: center;
 
@@ -42,7 +42,7 @@
 			position: sticky;
 			inset-block-start: 0;
 
-			grid-column: 1 / -1;
+			grid-column: row;
 
 			padding: var(--space-2xs) var(--space-xs);
 			border-block-end: 1px solid var(--_border-light);

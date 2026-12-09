@@ -1,7 +1,9 @@
 <import from="./virtual-ticket/virtual-ticket"></import>
+<import from="../../components/confetti-burst/confetti-burst"></import>
 <import from="./ticket-event/ticket-event"></import>
 <import from="./ticket-entry-code/ticket-entry-code"></import>
 <import from="./ticket-device-notices/ticket-device-notices"></import>
+<import from="./ticket-resale-confirm/ticket-resale-confirm"></import>
 
 <template class="[ tickets-route ] [ flow ]">
 
@@ -23,14 +25,14 @@
 		move-cancel.trigger="cancelMove()"
 	></ticket-device-notices>
 
-	<!-- Loading: an event with one ticket, 463 px at a phone's width
+	<!-- Loading: an event with one ticket, 558 px at a phone's width
 	     (`--skeleton-row-block-size` in tickets-route.css). -->
 	<state-placeholder class="wrapper" if.bind="step === 'loading'" loading.bind="true" variant="card" rows="1" label.bind="'tickets.loading' | t"></state-placeholder>
 
-	<!-- Empty: no issued tickets yet -->
-	<section class="[ tickets-panel card ] [ flow wrapper ]" if.bind="step === 'empty'">
+	<!-- Empty: an invitation to the first ticket -->
+	<section class="[ tickets-panel card ] [ flow wrapper ]" data-state="empty" if.bind="step === 'empty'">
 		<h2 class="[ tickets-step-title ] [ md-typescale-title-large-emphasized ]" t="tickets.empty.title"></h2>
-		<p class="[ tickets-lead ] [ md-typescale-body-medium ]" t="tickets.empty.subtitle"></p>
+		<a href="/timetable" class="[ button tickets-action ] [ state-layer ]" t="tickets.empty.toTimetable"></a>
 	</section>
 
 	<!-- Error -->
@@ -54,6 +56,9 @@
 			rows.bind="rows(group)"
 			offers-code.bind="canShowCode && offersCode(group)"
 			language.bind="language"
+			nearness.bind="nearness(group)"
+			moving.bind="animation.enabled && group.eventId === stageEventId"
+			cheer.trigger="cheer()"
 			ticket-open.trigger="openTicketById(group, $event.detail.ticketId)"
 			code-open.trigger="openCode(group)"
 		></ticket-event>
@@ -159,52 +164,19 @@
 			</div>
 
 			<!-- Confirmation before listing this ticket for official resale -->
-			<div class="[ tickets-resale-confirm ] [ flow ]" if.bind="isListingOpen" data-testid="tickets-resale-confirm">
-				<!-- Focus moves here when the confirmation replaces the ticket, and
-				     back to the ticket's resale button when it closes
-				     (closeListing in tickets-route.ts). -->
-				<h2 class="md-typescale-title-large" tabindex="-1" focus.one-time="true" t="tickets.resale.confirmTitle"></h2>
-				<p class="md-typescale-title-medium">${listingGroup.event?.title}</p>
-				<dl class="summary-list">
-					<div>
-						<dt class="md-typescale-label-large" t="tickets.resale.price"></dt>
-						<dd class="md-typescale-body-large" t="tickets.resale.yen" t-params.bind="{ amount: yen(listingPrice(listingTicket)) }"></dd>
-					</div>
-					<div>
-						<dt class="md-typescale-label-large" t="tickets.resale.fee"></dt>
-						<dd class="md-typescale-body-large" t="tickets.resale.yen" t-params.bind="{ amount: yen(listingFee(listingPrice(listingTicket))) }"></dd>
-					</div>
-					<div>
-						<dt class="md-typescale-label-large" t="tickets.resale.refundAmount"></dt>
-						<dd class="md-typescale-body-large" t="tickets.resale.yen" t-params.bind="{ amount: yen(listingPrice(listingTicket) - listingFee(listingPrice(listingTicket))) }"></dd>
-					</div>
-				</dl>
-				<ul class="[ tickets-resale-terms ] [ flow ]" role="list">
-					<li t="tickets.resale.termRefund"></li>
-					<li t="tickets.resale.termDeadline" t-params.bind="{ deadline: listingDeadlineLabel(listingGroup) }"></li>
-					<li t="tickets.resale.termNotGuaranteed"></li>
-					<li t="tickets.resale.termWithdraw"></li>
-					<li t="tickets.resale.termInvalid"></li>
-				</ul>
-				<div class="cluster">
-					<button
-						type="button"
-						class="[ button tickets-action ] [ state-layer ]"
-						data-testid="tickets-resale-confirm-list"
-						disabled.bind="resaleBusy"
-						click.trigger="confirmListing()"
-						t="tickets.resale.confirm"
-					></button>
-					<button
-						type="button"
-						class="[ button tickets-action ] [ state-layer ]"
-						data-variant="outlined"
-						disabled.bind="resaleBusy"
-						click.trigger="closeListing()"
-						t="tickets.resale.cancel"
-					></button>
-				</div>
-			</div>
+			<ticket-resale-confirm
+				class="[ tickets-resale-confirm ] [ flow ]"
+				if.bind="isListingOpen"
+				data-testid="tickets-resale-confirm"
+				event-title.bind="listingGroup.event?.title ?? ''"
+				price.bind="yen(listingPrice(listingTicket))"
+				fee.bind="yen(listingFee(listingPrice(listingTicket)))"
+				refund.bind="yen(listingPrice(listingTicket) - listingFee(listingPrice(listingTicket)))"
+				deadline.bind="listingDeadlineLabel(listingGroup)"
+				busy.bind="resaleBusy"
+				resale-confirm.trigger="confirmListing()"
+				resale-cancel.trigger="closeListing()"
+			></ticket-resale-confirm>
 		</div>
 	</bottom-sheet>
 
@@ -225,4 +197,7 @@
 			code-close.trigger="closeCode()"
 		></ticket-entry-code>
 	</bottom-sheet>
+
+	<!-- Confetti on the day of the event, over the whole screen -->
+	<confetti-burst if.bind="confetti.length" pieces.bind="confetti"></confetti-burst>
 </template>

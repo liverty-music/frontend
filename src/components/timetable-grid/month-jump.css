@@ -11,7 +11,7 @@
 			inset-block-end: calc(var(--fab-notch-radius) + var(--space-2xs));
 
 			display: flex;
-			grid-column: 1 / -1;
+			grid-column: lane-home / lane-away;
 			align-items: end;
 			justify-content: center;
 

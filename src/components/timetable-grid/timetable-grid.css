@@ -69,15 +69,15 @@
 			   chain is internal to the date group. */
 			& > .date-group {
 				display: grid;
-				grid-column: 1 / -1;
-				grid-template-columns: var(--_lane-columns);
+				grid-column: lane-home / lane-away;
+				grid-template-columns: [row-start] var(--_lane-columns) [row-end];
 			}
 		}
 
 		/* Edge markers of the date window: zero-height, full-width rows the
 		   highway's observer watches. Nothing to see and nothing to lay out. */
 		.window-edge {
-			grid-column: 1 / -1;
+			grid-column: lane-home / lane-away;
 			block-size: 0;
 		}
 

@@ -33,12 +33,13 @@ const _sectionTitles = (page: Page) =>
 async function openAsFan(
 	page: Page,
 	details: { fullName?: string; phoneNumber?: string } = {},
+	language: 'ja' | 'en' = 'ja',
 ) {
-	await seedSignedInFan(page, { language: 'ja' })
+	await seedSignedInFan(page, { language })
 	const user = {
 		id: { value: FAN_SUB },
 		email: { value: FAN_EMAIL },
-		preferredLanguage: 'ja',
+		preferredLanguage: language,
 		home: { countryCode: 'JP', level1: 'JP-13' },
 		...(details.fullName ? { fullName: { value: details.fullName } } : {}),
 		...(details.phoneNumber
@@ -158,10 +159,7 @@ test.describe('section order', () => {
 		const title = page.locator('settings-route .settings-section-title').first()
 		await expect(title).toHaveText('アカウント')
 		const firstRow = page.locator('settings-route .settings-card').first()
-		for (const el of [
-			title,
-			firstRow.locator(':is(.settings-row, .list-item)').first(),
-		]) {
+		for (const el of [title, firstRow.locator('.list-row').first()]) {
 			await expect(el).toBeInViewport()
 			expect((await box(el)).y).toBeGreaterThanOrEqual(
 				header.y + header.height - 1,
@@ -191,7 +189,7 @@ test.describe('rows', () => {
 		]) {
 			await openAsGuest(page)
 			await page
-				.locator('settings-route :is(.settings-row, .list-item)', {
+				.locator('settings-route .list-row', {
 					hasText: label,
 				})
 				.click()
@@ -374,9 +372,7 @@ test.describe('sign out', () => {
 		const about = page.locator('settings-route section', {
 			has: page.locator('h2', { hasText: 'このアプリについて' }),
 		})
-		const lastRow = await box(
-			about.locator(':is(.settings-row, .list-item)').last(),
-		)
+		const lastRow = await box(about.locator('.list-row').last())
 		const group = await box(page.getByTestId('settings-sign-out-group'))
 		expect(group.y - (lastRow.y + lastRow.height)).toBeGreaterThanOrEqual(24)
 	})
@@ -415,6 +411,135 @@ test(`@spec ${GUEST_STORY} "Guest navigates to Tickets after timetable"`, async 
 	await page.waitForURL((url) => url.pathname === '/tickets')
 	// The Tickets screen's own empty state, not a redirect.
 	await expect(page.locator('tickets-route')).toBeVisible()
-	await expect(page.getByText('まだチケットがありません')).toBeVisible()
+	await expect(
+		page.getByText('Liverty Music でチケットをゲットして'),
+	).toBeVisible()
 	expect(new URL(page.url()).pathname).toBe('/tickets')
+})
+
+/**
+ * Where the lines of every Settings label and value break, and which text is
+ * cut off. A break is inside a word when it parts two letters of one Latin or
+ * katakana run.
+ */
+const textLayout = (page: Page) =>
+	page.locator('settings-route').evaluate((route) => {
+		const inWord = /^(?:[A-Za-z0-9-]{2}|[\u30A1-\u30FC]{2})$/
+		const texts = [
+			...route.querySelectorAll<HTMLElement>(
+				'.list-item-label, .list-item-value, .settings-row-label',
+			),
+		]
+		const broken: string[] = []
+		const cut: string[] = []
+		for (const el of texts) {
+			if (el.scrollWidth > Math.ceil(el.getBoundingClientRect().width))
+				cut.push(el.textContent?.trim() ?? '')
+			const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+			for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+				const text = node.textContent ?? ''
+				const range = document.createRange()
+				let previous: number | undefined
+				for (let i = 0; i < text.length; i++) {
+					range.setStart(node, i)
+					range.setEnd(node, i + 1)
+					const top = range.getClientRects()[0]?.top
+					if (
+						previous !== undefined &&
+						top !== undefined &&
+						top > previous + 1 &&
+						inWord.test(text.slice(i - 1, i + 1))
+					)
+						broken.push(`${text.slice(0, i)}|${text.slice(i)}`.trim())
+					if (top !== undefined) previous = top
+				}
+			}
+		}
+		return { count: texts.length, broken, cut }
+	})
+
+for (const language of ['ja', 'en'] as const) {
+	test(`@spec ${SETTINGS} "Home area at larger text" (${language})`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 360, height: 800 })
+		await openAsFan(
+			page,
+			{ fullName: '山田 太郎', phoneNumber: '+819012345678' },
+			language,
+		)
+		await page.addStyleTag({ content: ':root { font-size: 130% }' })
+		await page.evaluate(() => document.fonts.ready)
+
+		const phone = page
+			.getByTestId('settings-personal-details-row')
+			.locator('.list-item-value')
+		await expect(phone).toHaveText('090-1234-5678')
+		const layout = await textLayout(page)
+		expect(layout.count).toBeGreaterThan(20)
+		expect(layout.broken).toEqual([])
+		expect(layout.cut).toEqual([])
+		// One line: the number itself is not split.
+		const lines = await phone.evaluate((el) => {
+			const range = document.createRange()
+			range.selectNodeContents(el)
+			return new Set([...range.getClientRects()].map((r) => Math.round(r.top)))
+				.size
+		})
+		expect(lines).toBe(1)
+		await page.screenshot({
+			path: `test-results/settings-130-${language}.png`,
+			fullPage: true,
+		})
+	})
+}
+
+test.describe('the Animation switch', () => {
+	const toggle = (page: Page) =>
+		page.getByRole('switch', { name: 'アニメーション' })
+
+	/** The running idle animation of each equalizer bar, or 'none'. */
+	const sway = async (page: Page) => {
+		await tapTab(page, 'timetable')
+		const bars = page.locator('action-menu .fab-bar')
+		await expect(bars.first()).toBeAttached()
+		return bars.evaluateAll((els) =>
+			els.map((el) => getComputedStyle(el).animationName),
+		)
+	}
+	const SWAYING = [
+		'fab-bar-sway-first',
+		'fab-bar-sway-second',
+		'fab-bar-sway-third',
+	]
+	const STILL = ['none', 'none', 'none']
+
+	test(`@spec ${SETTINGS} "Turned off"`, async ({ page }) => {
+		await openAsFan(page)
+		await expect(toggle(page)).toHaveAttribute('aria-checked', 'true')
+		await toggle(page).click()
+		await expect(toggle(page)).toHaveAttribute('aria-checked', 'false')
+		expect(await sway(page)).toEqual(STILL)
+
+		// Opened again.
+		await page.reload()
+		expect(await sway(page)).toEqual(STILL)
+	})
+
+	test(`@spec ${SETTINGS} "Device asks to reduce motion"`, async ({ page }) => {
+		await page.emulateMedia({ reducedMotion: 'reduce' })
+		await openAsFan(page)
+		await expect(toggle(page)).toHaveAttribute('aria-checked', 'false')
+		expect(await sway(page)).toEqual(STILL)
+	})
+
+	test(`@spec ${SETTINGS} "Chosen over the device setting"`, async ({
+		page,
+	}) => {
+		await page.emulateMedia({ reducedMotion: 'reduce' })
+		await openAsFan(page)
+		await toggle(page).click()
+		await expect(toggle(page)).toHaveAttribute('aria-checked', 'true')
+		expect(await sway(page)).toEqual(SWAYING)
+	})
 })

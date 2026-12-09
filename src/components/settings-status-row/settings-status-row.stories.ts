@@ -51,14 +51,19 @@ const render: Story['render'] = (args) =>
 		register: [SettingsStatusRow, BusyOnClickCustomAttribute],
 	})
 
-/** The icon is centred on the first line (the label), not on the whole block. */
+/** The icon is centred on the first line of the label, not on the whole block. */
 async function expectIconOnLabelLine(
 	canvasElement: HTMLElement,
 ): Promise<void> {
 	const icon = canvasElement.querySelector('.settings-icon')
 	const label = canvasElement.querySelector('.settings-row-label')
 	if (!icon || !label) throw new Error('no icon or label')
-	await expect(Math.abs(centreY(icon) - centreY(label))).toBeLessThanOrEqual(1)
+	const style = getComputedStyle(label)
+	const firstLine =
+		label.getBoundingClientRect().top +
+		Number.parseFloat(style.paddingTop) +
+		Number.parseFloat(style.lineHeight) / 2
+	await expect(Math.abs(centreY(icon) - firstLine)).toBeLessThanOrEqual(1)
 }
 
 /** Unverified: the badge and the action it allows on the line under the label. */

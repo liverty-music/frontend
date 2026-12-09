@@ -12,11 +12,16 @@ const searchBarHtml = readFileSync(
 )
 const searchBarCss = readFileSync(join(DIR, 'discovery-search-bar.css'), 'utf8')
 
-/** The rows of the `.discovery-layout` grid, top to bottom. */
+/**
+ * The rows of the `.discovery-layout` grid that hold content, top to bottom:
+ * the first row, `top`, is only the room above the search bar.
+ */
 function layoutRows(): string[] {
 	const block = css.match(/\.discovery-layout \{[\s\S]*?grid-template:([^;]+);/)
 	if (!block) throw new Error('discovery-layout grid-template not found')
-	return [...block[1].matchAll(/"([\w-]+)"/g)].map((m) => m[1])
+	return [...block[1].matchAll(/"([\w-]+)"/g)]
+		.map((m) => m[1])
+		.filter((row) => row !== 'top')
 }
 
 describe('Discovery layout', () => {

@@ -6,8 +6,8 @@
 		   Positioned like the bubble area, so DOM order puts it on top. */
 		.concerts-view {
 			position: relative;
-			grid-column: 1 / -1;
-			grid-row: 1 / -1;
+			grid-column: bubbles;
+			grid-row: top / bubbles;
 			background: var(--md-sys-color-surface);
 		}
 

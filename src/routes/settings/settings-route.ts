@@ -21,6 +21,7 @@ import {
 	IConsentService,
 } from '../../lib/consent/consent-service'
 import { toDomesticDisplay, toE164 } from '../../lib/to-e164'
+import { IAnimationPreference } from '../../services/animation-preference'
 import { IActionMenuService } from '../../services/action-menu-service'
 import { IAudioEngine } from '../../services/audio-engine'
 import { IAuthService } from '../../services/auth-service'
@@ -70,6 +71,7 @@ export class SettingsRoute {
 	// (`actionMenu.isLeftHanded`) directly; toggleHanded() persists via the storage
 	// adapter (mirrors the consent/auth exposure pattern).
 	public readonly actionMenu = resolve(IActionMenuService)
+	public readonly animation = resolve(IAnimationPreference)
 
 	public soundEnabled = !this.audio.muted
 	public soundVolume = Math.round(this.audio.volume * 100)

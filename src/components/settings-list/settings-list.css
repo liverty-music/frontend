@@ -1,46 +1,37 @@
-/* The Settings list: a `card` of rows sharing one icon | content | control
-   grid. The rows (settings-row.css) pad themselves, so the card has no
-   padding. Used by the Settings route and by the settings-*-row components,
-   so it is scoped to the card, not to a route. Row components keep their
-   host out of layout (display: contents), so each row is still a subgrid
-   item of the card. */
+/* The Settings list: a `card` of rows, each laid out by the `list-row`
+   composition. The rows pad themselves, so the card has no padding. Used by
+   the Settings route and by the settings-*-row components, so it is scoped to
+   the card, not to a route. */
 @layer block {
 	@scope (.settings-card) {
 		:scope {
 			--card-padding: 0;
 
 			overflow: hidden;
-			display: grid;
-			grid-template-columns: auto 1fr auto;
-		}
-
-		/* A list item lays out its own row, across the whole card. */
-		list-item {
-			grid-column: 1 / -1;
-		}
-
-		/* Each settings row is wrapped in a semantic <li>; display:contents keeps
-		   the row itself the subgrid item so the card's column tracks still align
-		   every row (icon | content | control). */
-		.settings-list-item {
-			display: contents;
 		}
 
 		/* Inter-row separator. Replaces the former <hr> dividers (an <ul> may not
 		   contain <hr>, and SR announced them as separator noise). A hairline on
 		   every row after the first, except a sub-row (`.settings-list-subitem`,
 		   e.g. the volume slider) which reads as a continuation of the row above. */
-
-		/* The row is the item's child, or a row component's (whose host takes
-		   no box). */
-		.settings-list-item
-			+ .settings-list-item:not(.settings-list-subitem)
-			> .settings-row,
-		.settings-list-item
-			+ .settings-list-item:not(.settings-list-subitem)
-			> *
-			> :is(.settings-row, .list-item) {
+		.settings-list-item + .settings-list-item:not(.settings-list-subitem) {
 			border-block-start: 1px solid var(--md-sys-color-outline-variant);
+		}
+
+		/* A row reaches both edges of the card: square, so a divider runs
+		   straight past it (the global <button> rule rounds a button), with its
+		   text at the start (a <button> centres it). */
+		.list-row {
+			border-radius: var(--md-sys-shape-corner-none);
+			text-align: start;
+
+			&:focus-visible {
+				/* stylelint-disable-next-line property-disallowed-list -- a row spans the card, which clips the global ring; Material 3 draws it inside (list item focus indicator offset -3 dp) */
+				outline-offset: calc(
+					-1 *
+					var(--md-sys-state-focus-indicator-thickness)
+				);
+			}
 		}
 	}
 }

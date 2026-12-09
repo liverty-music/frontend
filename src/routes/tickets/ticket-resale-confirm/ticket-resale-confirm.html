@@ -1,0 +1,46 @@
+<import from="./ticket-resale-confirm.css"></import>
+
+<!-- Focus moves here when the confirmation replaces the ticket, and back to
+     the ticket's resale button when it closes (closeListing in
+     tickets-route.ts). -->
+<h2 class="md-typescale-title-large" tabindex="-1" focus.one-time="true" t="tickets.resale.confirmTitle"></h2>
+<p class="md-typescale-title-medium">${eventTitle}</p>
+<dl class="summary-list">
+	<div>
+		<dt class="md-typescale-label-large" t="tickets.resale.price"></dt>
+		<dd class="md-typescale-body-large" t="tickets.resale.yen" t-params.bind="{ amount: price }"></dd>
+	</div>
+	<div>
+		<dt class="md-typescale-label-large" t="tickets.resale.fee"></dt>
+		<dd class="md-typescale-body-large" t="tickets.resale.yen" t-params.bind="{ amount: fee }"></dd>
+	</div>
+	<div>
+		<dt class="md-typescale-label-large" t="tickets.resale.refundAmount"></dt>
+		<dd class="md-typescale-body-large" t="tickets.resale.yen" t-params.bind="{ amount: refund }"></dd>
+	</div>
+</dl>
+<ul class="[ tickets-resale-terms ] [ stack ]" role="list">
+	<li t="tickets.resale.termRefund"></li>
+	<li t="tickets.resale.termDeadline" t-params.bind="{ deadline: deadline }"></li>
+	<li t="tickets.resale.termNotGuaranteed"></li>
+	<li t="tickets.resale.termWithdraw"></li>
+	<li t="tickets.resale.termInvalid"></li>
+</ul>
+<div class="cluster">
+	<button
+		type="button"
+		class="[ button tickets-action ] [ state-layer ]"
+		data-testid="tickets-resale-confirm-list"
+		disabled.bind="busy"
+		click.trigger="send('resale-confirm')"
+		t="tickets.resale.confirm"
+	></button>
+	<button
+		type="button"
+		class="[ button tickets-action ] [ state-layer ]"
+		data-variant="outlined"
+		disabled.bind="busy"
+		click.trigger="send('resale-cancel')"
+		t="tickets.resale.cancel"
+	></button>
+</div>

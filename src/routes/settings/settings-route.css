@@ -52,10 +52,6 @@
 			color: var(--md-sys-color-on-surface-variant);
 		}
 
-		/* The card and every row in it, including the volume and sign-out rows,
-		   are styled by settings-list.css: one scope, so its own source order
-		   decides between a row's shared and specific rules. */
-
 		/* Guest sign-in hero. Brand-tinted to stand apart from the plain
 		   raised list cards — this is the primary action for a guest. Only the
 		   actions sit a further --space-2xs below the body (flow). */
