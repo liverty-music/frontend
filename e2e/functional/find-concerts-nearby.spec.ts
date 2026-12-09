@@ -10,6 +10,7 @@ import {
 import { openConcertsFilters } from '../support/fan-shell'
 import { flowShot } from '../support/flow-shot'
 import { expect, type Page, test } from '../support/test'
+import { clickCard } from '../support/timetable'
 
 /**
  * A signed-in fan finds the concerts near their area in a period from
@@ -318,7 +319,7 @@ test(`@spec ${STORY} "Signed-in fan follows from a nearby concert"`, {
 	const calls = await openApp(page, { signedIn: true })
 	await openNearby(page)
 
-	await cardOf(page, ARTISTS.kumamoto.name).click({ timeout: 15_000 })
+	await clickCard(cardOf(page, ARTISTS.kumamoto.name), { timeout: 15_000 })
 	// 「Follow」 on the right of the artist name, at the top of the sheet.
 	const follow = page.getByRole('button', { name: 'Follow', exact: true })
 	await expect(follow).toBeVisible()
@@ -375,11 +376,12 @@ test(`@spec ${STORY} "Guest taps follow"`, async ({ page }) => {
 		guestFollows: ['fukuoka'],
 	})
 	await page.goto('/timetable')
-	await page
-		.locator('timetable-route [data-live-card]', {
+	await clickCard(
+		page.locator('timetable-route [data-live-card]', {
 			hasText: ARTISTS.fukuoka.name,
-		})
-		.click({ timeout: 30_000 })
+		}),
+		{ timeout: 30_000 },
+	)
 	await expect(
 		page.locator('concert-sheet').getByText('Zepp Fukuoka').first(),
 	).toBeVisible()

@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { concertWire } from './concert-wire'
 import { fakeId } from './fake-id'
 
@@ -137,4 +137,36 @@ export function topDate(page: Page): Promise<string | undefined> {
 			(g) => g.getBoundingClientRect().bottom > edge + 0.5,
 		)?.dataset.dateKey
 	})
+}
+
+/**
+ * Click a concert card once it has dealt in.
+ *
+ * A card's deal-in (`lane-grid.css`) holds it at its first keyframe, turned
+ * away and moved aside, through a delay that grows with its place in the row,
+ * and then moves it into place. Playwright's stability check passes while the
+ * card sits still in the delay, so a click can be aimed at that pose and press
+ * where the card no longer is: it lands on the lane behind and the sheet stays
+ * closed. Rare on a fast machine; on a CI runner it is the flake of
+ * `artist-image-ui` "5.2a" (20 of 30 runs failed with the CPU throttled 8x).
+ * Every click on a card goes through here.
+ */
+export async function clickCard(
+	card: Locator,
+	options?: { timeout?: number },
+): Promise<void> {
+	await card.evaluate((el) => {
+		const host = el.closest('concert-card') ?? el
+		return Promise.allSettled(
+			host
+				.getAnimations({ subtree: true })
+				.filter(
+					(a) =>
+						(a as CSSAnimation).animationName === 'deal-in' &&
+						a.timeline instanceof DocumentTimeline,
+				)
+				.map((a) => a.finished),
+		)
+	})
+	await card.click(options)
 }

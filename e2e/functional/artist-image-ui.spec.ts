@@ -1,6 +1,6 @@
 import { concertWire } from '../support/concert-wire'
-import { recordSheetOpening } from '../support/sheet-open-record'
 import { expect, type Page, test } from '../support/test'
+import { clickCard } from '../support/timetable'
 
 /**
  * E2E tests for artist image UI integration.
@@ -322,7 +322,6 @@ test.describe('Event card artist name', () => {
 
 test.describe('Event detail sheet hero image', () => {
 	test.beforeEach(async ({ page }) => {
-		await recordSheetOpening(page)
 		await mockRpcRoutes(page)
 		// OIDC discovery is stubbed globally by the shared `test` fixture.
 		await page.addInitScript(seedAuthenticatedState())
@@ -341,7 +340,7 @@ test.describe('Event detail sheet hero image', () => {
 			.filter({ has: page.locator('.artist-name', { hasText: 'YOASOBI' }) })
 			.first()
 		await expect(yoasobiCard).toBeVisible({ timeout: 5_000 })
-		await yoasobiCard.click()
+		await clickCard(yoasobiCard)
 
 		// The image offers the hero's four widths for the whole screen width.
 		const heroImg = page.locator('.sheet-hero-img')
@@ -390,7 +389,7 @@ test.describe('Event detail sheet hero image', () => {
 
 		// Click a card without fanart (Vaundy)
 		const textCards = cards.filter({ has: page.locator('.artist-name') })
-		await textCards.first().click()
+		await clickCard(textCards.first())
 
 		// Detail sheet should open without hero section
 		const sheetContent = page.locator('.sheet-content')

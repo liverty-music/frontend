@@ -12,6 +12,7 @@ import {
 } from '../support/fan-auth'
 import { flowShot } from '../support/flow-shot'
 import { expect, type Page, test } from '../support/test'
+import { clickCard } from '../support/timetable'
 
 // The first page load compiles the app on the dev server; allow for it.
 test.describe.configure({ timeout: 90_000 })
@@ -170,7 +171,7 @@ async function pressNotifyAndChoose(
 }
 
 async function openSheet(page: Page): Promise<void> {
-	await card(page).first().click({ timeout: 30_000 })
+	await clickCard(card(page).first(), { timeout: 30_000 })
 	await expect(sheet(page).getByText('Zepp Haneda').first()).toBeVisible()
 }
 

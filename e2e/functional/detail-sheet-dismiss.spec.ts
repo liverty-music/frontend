@@ -1,5 +1,6 @@
 import { concertWire } from '../support/concert-wire'
 import { expect, type Page, test } from '../support/test'
+import { clickCard } from '../support/timetable'
 
 /**
  * E2E tests for concert detail sheet dismiss behavior.
@@ -252,7 +253,7 @@ function seedPostTimetableState() {
 async function openDetailSheet(page: Page): Promise<void> {
 	const card = page.locator('[data-live-card]').first()
 	await expect(card).toBeVisible({ timeout: 15_000 })
-	await card.click()
+	await clickCard(card)
 
 	// Wait for sheet — bottom-sheet is a popover, wait for popover-open state
 	const sheet = page.locator('concert-sheet bottom-sheet')

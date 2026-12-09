@@ -1,7 +1,7 @@
 import { concertWire } from '../support/concert-wire'
 import { fakeId } from '../support/fake-id'
-import { recordSheetOpening } from '../support/sheet-open-record'
 import { expect, type Page, test } from '../support/test'
+import { clickCard } from '../support/timetable'
 
 /**
  * Closing a concert's detail sheet returns to the timetable URL the fan was on,
@@ -52,7 +52,6 @@ const groups = Array.from({ length: 12 }, (_, i) => ({
 }))
 
 async function prepare(page: Page): Promise<void> {
-	await recordSheetOpening(page)
 	await page.addInitScript((followed) => {
 		localStorage.setItem('onboardingComplete', 'true')
 		localStorage.setItem('onboarding.celebrationShown', '1')
@@ -138,7 +137,7 @@ test('@spec components/infrastructure/fan/web/route/timetable "Closing keeps the
 	await page.locator('[data-live-card]').first().waitFor({ timeout: 15_000 })
 	expect(await shownArtists(page)).toEqual(['ARTIST 2'])
 
-	await page.locator('[data-live-card]').first().click()
+	await clickCard(page.locator('[data-live-card]').first())
 	await expect.poll(() => sheetOpen(page)).toBe(true)
 	await expect(page).toHaveURL(/\/timetable\?artists=[^&]+&concert=/)
 
