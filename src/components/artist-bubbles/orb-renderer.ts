@@ -1,8 +1,16 @@
+import { easeOutQuad } from './easing'
 import {
 	getStageParams,
 	SEED_ORB_RADIUS,
 	type StageParams,
 } from './stage-effects'
+
+/**
+ * How long the orb takes to grow to a new radius after a follow
+ * (artist-bubbles spec, "Orb radius increases on follow": it starts on the
+ * next frame and reaches the new radius in about 200 ms).
+ */
+export const ORB_GROWTH_MS = 200
 
 interface TrailPoint {
 	x: number
@@ -62,6 +70,10 @@ export class OrbRenderer {
 	// change transitions smoothly instead of snapping.
 	private targetBaseIntensity = 0
 	private targetOrbRadius = SEED_ORB_RADIUS
+	// The radius grows to a new target in ORB_GROWTH_MS, from where it was when
+	// the target changed (a follow during the growth restarts it from there).
+	private radiusFrom = SEED_ORB_RADIUS
+	private radiusElapsed = ORB_GROWTH_MS
 	// Whether a stage level has been applied yet. The first application (the entry
 	// seed) snaps to its stage so the orb paints at the right level on first frame;
 	// subsequent applications ease.
@@ -240,13 +252,17 @@ export class OrbRenderer {
 		this.time += delta * 0.001
 
 		// Ease the continuous stage quantities toward their targets on the render
-		// loop (mirrors the pulse/swirl decay below). Exponential smoothing makes
-		// rapid successive follows collapse to the latest target without stacking
-		// per-call tweens, and keeps all stage animation off Aurelia's task queue.
+		// loop (mirrors the pulse/swirl decay below), off Aurelia's task queue.
+		// The intensity smooths exponentially; the radius runs one ease-out
+		// tween of ORB_GROWTH_MS, so it reaches the new radius on time.
 		const stageEase = Math.min(1, delta / 200)
 		this.baseIntensity +=
 			(this.targetBaseIntensity - this.baseIntensity) * stageEase
-		this.orbRadius += (this.targetOrbRadius - this.orbRadius) * stageEase
+		this.radiusElapsed = Math.min(ORB_GROWTH_MS, this.radiusElapsed + delta)
+		this.orbRadius =
+			this.radiusFrom +
+			(this.targetOrbRadius - this.radiusFrom) *
+				easeOutQuad(this.radiusElapsed / ORB_GROWTH_MS)
 		// Track the eased radius so the orb's bottom stays on the baseline as it
 		// grows.
 		this.orbY = this.computeOrbY()
@@ -711,12 +727,18 @@ export class OrbRenderer {
 	public applyLevel(count: number): void {
 		this.stageParams = getStageParams(count, this.canvasHeight)
 		this.targetBaseIntensity = count > 0 ? 1 - 1 / (1 + count * 0.5) : 0
+		if (this.stageParams.orbRadius !== this.targetOrbRadius) {
+			this.radiusFrom = this.orbRadius
+			this.radiusElapsed = 0
+		}
 		this.targetOrbRadius = this.stageParams.orbRadius
 		if (!this.seeded) {
 			// Entry seed: snap to the stage so the orb paints at its level on the
 			// first frame instead of easing up from the default radius.
 			this.baseIntensity = this.targetBaseIntensity
 			this.orbRadius = this.targetOrbRadius
+			this.radiusFrom = this.targetOrbRadius
+			this.radiusElapsed = ORB_GROWTH_MS
 			this.seeded = true
 		}
 		// Re-anchor after the radius (target) changes so the orb keeps its bottom

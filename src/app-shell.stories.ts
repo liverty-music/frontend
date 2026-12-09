@@ -158,12 +158,14 @@ function shell({
 				},
 			},
 		],
+		// The displayed route: the header's title and the FAB's Settings item
+		// read it, as the router updates it at navigation-end.
 		currentRoute: [
 			ICurrentRoute,
 			{ parameterInformation: [{ config: { nav: tab, data: { titleKey } } }] },
 		],
-		// The data the chrome follows, as ShellRouteHook sets it while a route
-		// loads.
+		// The data the chrome follows (whether the header and the navigation
+		// bar show), as ShellRouteHook sets it while a route loads.
 		shellRoute: [IShellRoute, { data: { titleKey } }],
 		auth: [
 			IAuthService,

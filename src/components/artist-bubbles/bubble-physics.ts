@@ -405,17 +405,27 @@ export class BubblePhysics {
 		return this.addBubbles(instantParams)
 	}
 
+	/**
+	 * Pop bubbles out of a tap point. Capped against live bodies like
+	 * `addBubbles`; returns how many the ceiling refused.
+	 */
 	public spawnBubblesAt(
 		params: BubbleArtistParams[],
 		fromX: number,
 		fromY: number,
-	): void {
+	): number {
 		// Skip if init has not run yet — never store a bodyless bubble (see addBubbles).
-		if (!this.Matter || !this.world) return
+		if (!this.Matter || !this.world) return 0
 		if (params.length > 0) this.wakeAll()
+		let dropped = 0
 		for (const { artist, radius } of params) {
 			const id = artist.id
 			if (!id || this.bubbleMap.has(id)) continue
+			if (this.liveBubbleCount() >= MAX_BUBBLES) {
+				// The same hard ceiling as addBubbles, reported the same way.
+				dropped++
+				continue
+			}
 
 			const body = this.Matter?.Bodies.circle(fromX, fromY, radius, {
 				restitution: 0.6,
@@ -445,6 +455,7 @@ export class BubblePhysics {
 				fadeOutProgress: 0,
 			})
 		}
+		return dropped
 	}
 
 	/**
@@ -528,10 +539,11 @@ export class BubblePhysics {
 	 * Advance one frame. `delta` steps the physics engine and should be capped
 	 * by the caller so a long frame cannot make bodies explode. `animDelta` is
 	 * the real elapsed time and drives the spawn and fade-out progress, so a
-	 * revealed name becomes readable on real time at any frame rate.
+	 * revealed name becomes readable on real time at any frame rate. Returns how
+	 * many queued tap-origin spawns the 50-body ceiling refused.
 	 */
-	public update(delta: number, animDelta = delta): void {
-		this.releaseQueuedSpawns()
+	public update(delta: number, animDelta = delta): number {
+		const dropped = this.releaseQueuedSpawns()
 		this.Matter?.Engine.update(this.engine, delta)
 		if (++this.updatesSinceOverlapCheck >= OVERLAP_CHECK_UPDATES) {
 			this.updatesSinceOverlapCheck = 0
@@ -584,18 +596,24 @@ export class BubblePhysics {
 				}
 			}
 		}
+		return dropped
 	}
 
-	/** Let the next few queued tap-origin spawns leave their tap point. */
-	private releaseQueuedSpawns(): void {
-		if (this.queuedSpawns.size === 0) return
+	/**
+	 * Let the next few queued tap-origin spawns leave their tap point. Returns
+	 * how many the 50-body ceiling refused.
+	 */
+	private releaseQueuedSpawns(): number {
+		if (this.queuedSpawns.size === 0) return 0
 		let released = 0
+		let dropped = 0
 		for (const [id, q] of this.queuedSpawns) {
 			if (released >= SPAWNS_PER_FRAME) break
 			this.queuedSpawns.delete(id)
-			this.spawnBubblesAt([q.params], q.x, q.y)
+			dropped += this.spawnBubblesAt([q.params], q.x, q.y)
 			released++
 		}
+		return dropped
 	}
 
 	public getBubbles(): PhysicsBubble[] {

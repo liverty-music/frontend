@@ -1101,4 +1101,32 @@ test.describe('Onboarding progress in the page header', () => {
 		expect(withReady.header).toBe(without.header)
 		expect(without.bubblesTop).toBe(shown.bubblesTop)
 	})
+
+	test(`@spec components/infrastructure/fan/web/route/discovery "Button opens the Timetable"`, async ({
+		page,
+	}) => {
+		await mockRpcRoutes(page)
+		await page.addInitScript((follows) => {
+			if (!sessionStorage.getItem('e2e.seeded')) {
+				sessionStorage.setItem('e2e.seeded', '1')
+				localStorage.setItem('onboardingComplete', 'false')
+				localStorage.setItem('guest.home', 'JP-13')
+				localStorage.setItem('onboarding.helpSeen:discovery', '1')
+				localStorage.setItem('language', 'ja')
+				localStorage.setItem('guest.followedArtists', follows)
+			}
+		}, FIVE_FOLLOWS)
+
+		await page.goto('/discovery')
+		const ready = page
+			.locator('page-header onboarding-progress')
+			.getByRole('link', { name: /完成しました！/ })
+		await expect(ready).toBeVisible({ timeout: 30_000 })
+		await ready.click()
+
+		await expect(page).toHaveURL(/\/timetable$/)
+		await expect(page.locator('timetable-route')).toBeVisible({
+			timeout: 30_000,
+		})
+	})
 })

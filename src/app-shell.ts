@@ -411,25 +411,44 @@ export class AppShell {
 	// guards pass and before its page attaches (ShellRouteHook).
 	private readonly shellRoute = resolve(IShellRoute)
 
+	/** The displayed route's data, updated at navigation-end. */
+	private get displayedData(): ShellRouteData | undefined {
+		return this.currentRoute.parameterInformation[0]?.config?.data as
+			| ShellRouteData
+			| undefined
+	}
+
 	/**
-	 * i18n key of the route's header title (`data.titleKey`), or empty for a
-	 * route that shows no page header (`data.header: false`: about, the
-	 * concert page, legal, the not-found fallback), which then renders no
-	 * header. Follows the route being shown from the moment it loads, so the
-	 * page attaches under its own header; a navigation a guard stops never
-	 * reaches `loading` and leaves it unchanged.
+	 * i18n key of the displayed route's header title (`data.titleKey`). It
+	 * changes at navigation-end, with the bottom-nav highlight, not while the
+	 * next route loads: a route slower than ScreenTransition's patience (1 s)
+	 * leaves the old page in view, and a title changed earlier would name a
+	 * screen that is not shown. Empty while a header appears ahead of its
+	 * route (welcome → Discovery), and on a route that shows no header.
 	 */
 	public get titleKey(): string {
-		const data = this.shellRoute.data
-		if (data?.header === false) return ''
+		const data = this.displayedData
+		if (data?.chrome === false || data?.header === false) return ''
 		return data?.titleKey ?? ''
 	}
 
 	/**
+	 * Whether the page header shows. Follows the route being loaded, like
+	 * `showNav`, so the page attaches under the header it will have; a route
+	 * with `header: false` or no title (about, the concert page, legal, the
+	 * not-found fallback) renders none.
+	 */
+	public get showHeader(): boolean {
+		const data = this.shellRoute.data
+		if (!this.showNav || data?.header === false) return false
+		return Boolean(data?.titleKey)
+	}
+
+	/**
 	 * Whether the header and the navigation bar show (`data.chrome`). Changes
-	 * with `titleKey`, before the page attaches: a page that measures itself
-	 * when it attaches (Discovery's bubble field) is laid out once, at its
-	 * final size. True until the first route loads.
+	 * while the next route loads, before the page attaches: a page that
+	 * measures itself when it attaches (Discovery's bubble field) is laid out
+	 * once, at its final size. True until the first route loads.
 	 */
 	public get showNav(): boolean {
 		return this.shellRoute.data?.chrome !== false
@@ -554,10 +573,7 @@ export class AppShell {
 	 * then failed, so the chrome matches the page still on screen.
 	 */
 	private restoreShellRoute(): void {
-		const data = this.currentRoute.parameterInformation[0]?.config?.data as
-			| ShellRouteData
-			| undefined
-		this.shellRoute.data = data ?? null
+		this.shellRoute.data = this.displayedData ?? null
 	}
 
 	public unbinding(): void {

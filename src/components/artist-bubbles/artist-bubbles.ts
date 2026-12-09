@@ -2,6 +2,7 @@ import {
 	bindable,
 	ILogger,
 	INode,
+	queueTask,
 	resolve,
 	shadowCSS,
 	useShadowDOM,
@@ -100,6 +101,14 @@ export class ArtistBubbles {
 	// current when `artistsChanged` fires.
 	@bindable public placements: ReadonlyMap<string, { x: number; y: number }> =
 		new Map()
+	/**
+	 * Whether the page keeps a band at the field's bottom edge clear for a
+	 * control of its own (it then sets `--bubble-floor-clearance`; Discovery's
+	 * swap tile). The element keeps its size when the control appears or goes,
+	 * so a change, not a resize, tells the canvas to read the clearance again
+	 * and move the floor.
+	 */
+	@bindable public floorBand = false
 
 	private readonly element = resolve(INode) as HTMLElement
 	private canvas!: HTMLCanvasElement
@@ -246,13 +255,21 @@ export class ArtistBubbles {
 				keepGhosts: real.length < shown.length,
 			},
 		)
-		if (dropped > 0) {
-			this.logger.warn(
-				'Bubble reconcile hit the hard capacity ceiling; some artists were not rendered',
-				{ dropped },
-			)
-		}
+		this.warnDropped(dropped)
 		this.requestFieldSprites()
+	}
+
+	/**
+	 * Physics refused `dropped` artists at its 50-body ceiling, on a reconcile
+	 * or when a tap-origin spawn left its queue. The field owner keeps the
+	 * field within capacity, so this means an upstream cap failed.
+	 */
+	private warnDropped(dropped: number): void {
+		if (dropped <= 0) return
+		this.logger.warn(
+			'Bubble reconcile hit the hard capacity ceiling; some artists were not rendered',
+			{ dropped },
+		)
 	}
 
 	/**
@@ -555,6 +572,15 @@ export class ArtistBubbles {
 		}
 	}
 
+	protected floorBandChanged(): void {
+		if (!this.physicsReady || this.detached) return
+		// After this flush, once the page's control is in or out of the DOM and
+		// its clearance applies.
+		queueTask(() => {
+			if (!this.detached) void this.resize()
+		})
+	}
+
 	/**
 	 * Size the canvas backing store and the orb to the element (synchronous; no
 	 * physics), so the first frame can be drawn before the engine loads.
@@ -606,10 +632,22 @@ export class ArtistBubbles {
 	/**
 	 * The orb's baseline above the canvas's bottom edge (`--orb-baseline`, a
 	 * registered length, so it reads back in px): the page sets it so the FAB
-	 * in the navigation bar's notch covers the orb's bottom edge.
+	 * in the navigation bar's notch covers the orb's bottom edge. A page that
+	 * forgot to set it reads the registration's initial 0, which would sink the
+	 * orb's lower half under the navigation bar: that is logged as an error,
+	 * and the field is still laid out so the page stays usable.
 	 */
 	private readBaseline(): number {
-		return this.readLength('--orb-baseline')
+		if (!(this.element instanceof Element)) return 0
+		const baseline = this.readLength('--orb-baseline')
+		if (!(baseline > 0)) {
+			this.logger.error(
+				'--orb-baseline is not set on the bubble field; the orb sits on its bottom edge',
+				{ baseline },
+			)
+			return 0
+		}
+		return baseline
 	}
 
 	/** A registered length the page sets on the field, in px (0 when unset). */
@@ -778,7 +816,7 @@ export class ArtistBubbles {
 
 		// Physics steps by the capped delta; the spawn and fade progress follow
 		// real elapsed time, so a name fades in on time even when frames are slow.
-		this.physics.update(delta, elapsed)
+		this.warnDropped(this.physics.update(delta, elapsed))
 		this.orbRenderer.update(delta)
 		this.absorptionAnimator.update(delta)
 		this.tapEffects.update(delta)

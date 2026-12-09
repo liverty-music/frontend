@@ -1,4 +1,4 @@
-import { I18N } from '@aurelia/i18n'
+import { I18N, I18nConfiguration } from '@aurelia/i18n'
 import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import { CustomElement, DI, IEventAggregator, Registration } from 'aurelia'
@@ -7,7 +7,10 @@ import { Snack } from '../../shared/ui/snack-bar/snack'
 import { IHistory } from '../../src/adapter/browser/history'
 import { IAppConfig } from '../../src/config/app-config'
 import type { Artist } from '../../src/entities/artist'
+import { OnboardingProgress } from '../../src/components/onboarding-progress/onboarding-progress'
+import { SvgIcon } from '../../src/components/svg-icon/svg-icon'
 import type { CatalogArtist } from '../../src/entities/catalog-artist'
+import ja from '../../src/locales/ja/translation.json'
 import {
 	Events,
 	IAnalyticsService,
@@ -715,17 +718,62 @@ describe('DiscoveryRoute', () => {
 		})
 
 		// @spec components/infrastructure/fan/web/route/discovery "Already-followed artists"
+		it('shows no bubble for a followed artist, and takes a bubble out as soon as its artist is followed', async () => {
+			simulateFollow(mockFollowClient, makeArtist('f1', 'Followed'))
+			;(mockArtistClient.listTop as ReturnType<typeof vi.fn>).mockResolvedValue(
+				[makeArtist('f1', 'Followed'), makeArtist('a2', 'Other')],
+			)
+			await sut.refreshField()
+			expect(sut.bubbleStore.field.map((a) => a.id)).toEqual(['a2'])
+
+			let answer: () => void = () => {}
+			;(
+				mockFollowClient.follow as ReturnType<typeof vi.fn>
+			).mockReturnValueOnce(
+				new Promise<void>((r) => {
+					answer = r
+				}),
+			)
+			const selected = sut.onArtistSelected(
+				new CustomEvent('artist-selected', {
+					cancelable: true,
+					detail: {
+						artist: makeArtist('a2', 'Other'),
+						position: { x: 0, y: 0 },
+					},
+				}),
+			)
+			// Gone before the follow is answered.
+			expect(sut.bubbleStore.field.map((a) => a.id)).toEqual([])
+			answer()
+			await selected
+		})
+
 		// @spec components/infrastructure/fan/web/route/discovery "Following an already-followed artist"
-		it('should skip if artist already followed', async () => {
+		it('cancels the canvas’s tap on an already-followed artist: the bubble stays, no follow and no similar request', async () => {
 			const artist = makeArtist('a1', 'Artist')
+			;(mockArtistClient.listTop as ReturnType<typeof vi.fn>).mockResolvedValue(
+				[artist, makeArtist('a2', 'Other')],
+			)
+			await sut.refreshField()
+			simulateFollow(mockFollowClient, artist)
+			const fieldBefore = sut.bubbleStore.field.map((a) => a.id)
+			// The event exactly as artist-bubbles dispatches it: the canvas keeps
+			// the bubble and sends no need-more-bubbles when it is cancelled
+			// (test/components/artist-bubbles.spec.ts, "keeps the bubble in the
+			// field when the parent cancels the tap").
 			const event = new CustomEvent('artist-selected', {
+				bubbles: true,
+				cancelable: true,
 				detail: { artist, position: { x: 0, y: 0 } },
 			})
 
 			await sut.onArtistSelected(event)
-			await sut.onArtistSelected(event)
 
-			expect(mockFollowClient.follow).toHaveBeenCalledTimes(1)
+			expect(event.defaultPrevented).toBe(true)
+			expect(sut.bubbleStore.field.map((a) => a.id)).toEqual(fieldBefore)
+			expect(mockFollowClient.follow).not.toHaveBeenCalled()
+			expect(mockArtistClient.listSimilar).not.toHaveBeenCalled()
 		})
 
 		it('should rollback bubble on follow failure', async () => {
@@ -999,6 +1047,52 @@ describe('DiscoveryRoute', () => {
 			})
 		})
 
+		// @spec components/infrastructure/fan/web/route/discovery "Successful tap and refill (Steps 3-4)"
+		it('brings both artists’ similar artists for two quick taps, with no unavailable snack and no duplicate', async () => {
+			;(mockArtistClient.listTop as ReturnType<typeof vi.fn>).mockResolvedValue(
+				[makeArtist('a1', 'First'), makeArtist('a2', 'Second')],
+			)
+			await sut.refreshField()
+			let answerFirst: (v: Artist[]) => void = () => {}
+			;(mockArtistClient.listSimilar as ReturnType<typeof vi.fn>)
+				.mockImplementationOnce(
+					() =>
+						new Promise<Artist[]>((r) => {
+							answerFirst = r
+						}),
+				)
+				.mockResolvedValueOnce([
+					makeArtist('shared', 'Shared'),
+					makeArtist('s2', 'Second Similar'),
+				])
+			const tap = (artistId: string, artistName: string) =>
+				sut.onNeedMoreBubbles(
+					new CustomEvent('need-more-bubbles', {
+						detail: { artistId, artistName, position: { x: 1, y: 1 } },
+					}),
+				)
+
+			const first = tap('a1', 'First')
+			const second = tap('a2', 'Second')
+			await vi.advanceTimersByTimeAsync(0)
+			expect(mockArtistClient.listSimilar).toHaveBeenCalledTimes(1)
+			answerFirst([
+				makeArtist('shared', 'Shared'),
+				makeArtist('s1', 'First Similar'),
+			])
+			await Promise.all([first, second])
+
+			expect(
+				(
+					mockArtistClient.listSimilar as ReturnType<typeof vi.fn>
+				).mock.calls.map((c) => c[0]),
+			).toEqual(['a1', 'a2'])
+			const ids = sut.bubbleStore.field.map((a) => a.id)
+			expect(ids).toEqual(expect.arrayContaining(['s1', 's2', 'shared']))
+			expect(new Set(ids).size).toBe(ids.length)
+			expect(mockEa.published).toHaveLength(0)
+		})
+
 		// @spec components/infrastructure/fan/web/route/discovery "Similar artists fully deduplicated"
 		it('should fall back to top artists when similar returns empty', async () => {
 			;(
@@ -1057,12 +1151,18 @@ describe('DiscoveryRoute', () => {
 
 		// @spec components/infrastructure/fan/web/route/discovery "No similar artists found"
 		// @spec components/infrastructure/fan/web/route/discovery "Top artist pool also exhausted"
-		it('should show info snack when no new bubbles are available', async () => {
+		it('should show info snack when no new bubbles are available, and leave the field unchanged', async () => {
+			;(mockArtistClient.listTop as ReturnType<typeof vi.fn>).mockResolvedValue(
+				[makeArtist('k1', 'Kept 1'), makeArtist('k2', 'Kept 2')],
+			)
+			await sut.refreshField()
+			const before = sut.bubbleStore.field.map((a) => a.id)
 			;(
 				mockArtistClient.listSimilar as ReturnType<typeof vi.fn>
 			).mockResolvedValue([])
+			// The top artists the fallback gets are all on the field already.
 			;(mockArtistClient.listTop as ReturnType<typeof vi.fn>).mockResolvedValue(
-				[],
+				[makeArtist('k1', 'Kept 1')],
 			)
 
 			const event = new CustomEvent('need-more-bubbles', {
@@ -1079,6 +1179,7 @@ describe('DiscoveryRoute', () => {
 			expect(mockEa.published[0].message).toBe(
 				'discovery.similarArtistsUnavailable name=Exhausted',
 			)
+			expect(sut.bubbleStore.field.map((a) => a.id)).toEqual(before)
 		})
 
 		// @spec components/infrastructure/fan/web/route/discovery "ListSimilar RPC failure"
@@ -1281,7 +1382,6 @@ describe('DiscoveryRoute', () => {
 			expect(percent()).toBe(87)
 		})
 
-		// @spec components/infrastructure/fan/web/route/discovery "Ready by follows alone"
 		it('is ready after 5 follows whose lookups find no concert', async () => {
 			for (const id of ['a1', 'a2', 'a3', 'a4']) await follow(id, 0)
 			expect(sut.readiness).toBeLessThan(1)
@@ -1291,8 +1391,6 @@ describe('DiscoveryRoute', () => {
 			expect(sut.readiness).toBe(1)
 		})
 
-		// @spec components/infrastructure/fan/web/route/discovery "Ready by found concerts"
-		// @spec components/infrastructure/fan/web/route/discovery "Ready timetable is offered without a spotlight"
 		it('is ready after 3 follows whose lookups each find a concert, with no spotlight', async () => {
 			for (const id of ['a1', 'a2', 'a3']) await follow(id, 2)
 
@@ -1304,7 +1402,6 @@ describe('DiscoveryRoute', () => {
 			).toBeUndefined()
 		})
 
-		// @spec components/infrastructure/fan/web/route/discovery "Already ready when Discovery opens"
 		// @spec components/infrastructure/fan/web/route/discovery "Initial page load with existing guest data"
 		it('reflects the follows a guest restores on entry, ready at 5', async () => {
 			const restored = ['g1', 'g2', 'g3'].map((id) => makeArtist(id, id))
@@ -1341,14 +1438,47 @@ describe('DiscoveryRoute', () => {
 		 * The route mounted with a bare template, so its `@watch` runs as in
 		 * the app; the canvas and the rest of the screen are left out.
 		 */
-		async function mountRoute(): Promise<{
+		async function mountRoute({
+			headerSlot = true,
+			progress = false,
+		}: {
+			headerSlot?: boolean
+			/**
+			 * Render the header progress as discovery-route.html does (the line
+			 * test/routes/discovery-layout.node.spec.ts pins), into a header
+			 * slot, with the app's Japanese catalog.
+			 */
+			progress?: boolean
+		} = {}): Promise<{
 			vm: DiscoveryRoute
 			stop: () => Promise<void>
 		}> {
 			const Mounted = CustomElement.define(
-				{ name: 'mounted-discovery-route', template: '<div></div>' },
+				{
+					name: 'mounted-discovery-route',
+					template: progress
+						? `<span class="page-header-trailing" ref="headerSlot.element"></span>
+							<onboarding-progress
+								if.bind="showProgress && headerSlot.element"
+								portal="target.bind: headerSlot.element"
+								value.bind="readiness"
+							></onboarding-progress>`
+						: '<div></div>',
+				},
 				DiscoveryRoute,
 			)
+			const i18n = progress
+				? [
+						I18nConfiguration.customize((options) => {
+							options.initOptions = {
+								lng: 'ja',
+								resources: { ja: { translation: ja } },
+							}
+						}),
+						OnboardingProgress,
+						SvgIcon,
+					]
+				: [Registration.instance(I18N, createMockI18n())]
 			const fixture = await createFixture
 				.html('<mounted-discovery-route></mounted-discovery-route>')
 				.deps(
@@ -1363,7 +1493,7 @@ describe('DiscoveryRoute', () => {
 					Registration.instance(mockIGuideService, mockGuide),
 					Registration.instance(mockIUserStore, mockUserStore),
 					Registration.instance(IAnalyticsService, mockAnalytics),
-					Registration.instance(I18N, createMockI18n()),
+					...i18n,
 					Registration.instance(IAppConfig, createMockAppConfig()),
 					Registration.instance(
 						IErrorBoundaryService,
@@ -1375,6 +1505,13 @@ describe('DiscoveryRoute', () => {
 				fixture.appHost.querySelector('mounted-discovery-route') as HTMLElement,
 			).viewModel as DiscoveryRoute
 			vm.artistBubbles = sut.artistBubbles
+			// The shell's page header publishes its slot while it is on screen.
+			if (!progress) {
+				vm.headerSlot.element = headerSlot
+					? document.createElement('span')
+					: null
+			}
+			await tasksSettled()
 			return { vm, stop: () => fixture.stop(true) as Promise<void> }
 		}
 
@@ -1397,6 +1534,78 @@ describe('DiscoveryRoute', () => {
 			await tasksSettled()
 		}
 
+		/** The 「完成しました！」 link rendered in the header slot, if any. */
+		function readyLink(): HTMLAnchorElement | null {
+			const link = document.querySelector<HTMLAnchorElement>(
+				'.page-header-trailing onboarding-progress a',
+			)
+			return link?.textContent?.includes('完成しました！') ? link : null
+		}
+
+		/** The progress ring, while the timetable is not ready. */
+		function progressBar(): Element | null {
+			return document.querySelector(
+				'.page-header-trailing onboarding-progress [role="progressbar"]',
+			)
+		}
+
+		// @spec components/infrastructure/fan/web/route/discovery "Ready by follows alone"
+		it('renders the 「完成しました！」 link after 5 follows whose lookups find no concert', async () => {
+			const { vm, stop } = await mountRoute({ progress: true })
+			for (const id of ['a1', 'a2', 'a3', 'a4']) await followOn(vm, id, 0)
+			expect(readyLink()).toBeNull()
+			expect(progressBar()?.getAttribute('aria-valuenow')).toBe('80')
+
+			await followOn(vm, 'a5', 0)
+
+			expect(readyLink()?.getAttribute('href')).toBe('/timetable')
+			expect(progressBar()).toBeNull()
+			await stop()
+		})
+
+		// @spec components/infrastructure/fan/web/route/discovery "Ready by found concerts"
+		// @spec components/infrastructure/fan/web/route/discovery "Ready timetable is offered without a spotlight"
+		it('renders the 「完成しました！」 link after 3 follows with found concerts, with no spotlight', async () => {
+			const { vm, stop } = await mountRoute({ progress: true })
+			for (const id of ['a1', 'a2']) await followOn(vm, id, 1)
+			expect(readyLink()).toBeNull()
+
+			await followOn(vm, 'a3', 2)
+
+			expect(readyLink()?.getAttribute('href')).toBe('/timetable')
+			// No spotlight or coach mark on the bottom navigation.
+			expect(mockOnboarding.spotlightActive ?? false).toBe(false)
+			expect(document.querySelector('coach-mark')).toBeNull()
+			await stop()
+		})
+
+		// @spec components/infrastructure/fan/web/route/discovery "Already ready when Discovery opens"
+		it('renders the 「完成しました！」 link once the stored follows and their lookups are restored', async () => {
+			// Three stored follows, each with a concert in the catalog: ready only
+			// once the lookups made on entry have answered.
+			const restored = ['g1', 'g2', 'g3'].map((id) => makeArtist(id, id))
+			;(mockFollowClient as { guestFollows: unknown[] }).guestFollows =
+				restored.map((artist) => ({ artist, hype: 'nearby' }))
+			;(
+				mockFollowClient.hydrate as ReturnType<typeof vi.fn>
+			).mockImplementation((artists: Artist[]) => {
+				for (const a of artists) simulateFollow(mockFollowClient, a)
+			})
+			;(mockConcert.listByArtist as ReturnType<typeof vi.fn>).mockResolvedValue(
+				[{ id: 'c1' }],
+			)
+			const { vm, stop } = await mountRoute({ progress: true })
+
+			vm.loading()
+			await vi.runAllTimersAsync()
+			await tasksSettled()
+
+			expect(mockConcert.listByArtist).toHaveBeenCalledTimes(3)
+			expect(readyLink()?.getAttribute('href')).toBe('/timetable')
+			expect(mockFollowClient.follow).not.toHaveBeenCalled()
+			await stop()
+		})
+
 		function readyEvents(): unknown[][] {
 			return mockAnalytics.capture.mock.calls.filter(
 				([name]) => name === Events.OnboardingTimetableReady,
@@ -1415,6 +1624,19 @@ describe('DiscoveryRoute', () => {
 					{ followed_count: 3, artists_with_concerts_count: 3 },
 				],
 			])
+			await stop()
+		})
+
+		it('reports the ready timetable only once the header slot exists for the link', async () => {
+			const { vm, stop } = await mountRoute({ headerSlot: false })
+			for (const id of ['a1', 'a2', 'a3']) await followOn(vm, id, 1)
+
+			expect(readyEvents()).toEqual([])
+
+			vm.headerSlot.element = document.createElement('span')
+			await tasksSettled()
+
+			expect(readyEvents()).toHaveLength(1)
 			await stop()
 		})
 
@@ -2169,10 +2391,16 @@ describe('DiscoveryRoute', () => {
 			// closed (page-help has no auto-open) and the header progress shows.
 			mockAuth.isAuthenticated = false
 			mockOnboarding.isOnboarding = true
-			const route = open()
+			const route = buildSut()
+			// The page-help sheet the template refers to.
+			const help = { open: vi.fn() }
+			route.pageHelp = help as never
+			route.loading(undefined, { queryParams: new URLSearchParams() } as never)
+			route.attached()
 			route.onRevealMark(firstName)
 			expect(requested()).toEqual(['discovery.follow'])
 			expect(route.showProgress).toBe(true)
+			expect(help.open).not.toHaveBeenCalled()
 			route.detaching()
 		})
 

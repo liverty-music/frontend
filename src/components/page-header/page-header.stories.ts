@@ -85,3 +85,27 @@ export const WithSlottedAction = {
 		).toBeInTheDocument()
 	},
 } satisfies Story
+
+// No title yet: the shell shows the header as soon as the next screen starts
+// loading, before that screen's title is known. The empty H1 stays one line
+// tall, so the header keeps a titled header's height and the screen under it
+// is laid out once.
+export const NoTitleYet = {
+	args: { titleKey: '' },
+	parameters: {
+		a11y: {
+			config: {
+				// The empty H1 is the state under test: in the app it lasts only
+				// until the screen's title arrives.
+				rules: [{ id: 'empty-heading', enabled: false }],
+			},
+		},
+	},
+	play: async ({ canvasElement }) => {
+		const h1 = canvasElement.querySelector('page-header h1') as HTMLElement
+		await expect(h1.textContent).toBe('')
+		await expect(`${h1.getBoundingClientRect().height}px`).toBe(
+			getComputedStyle(h1).lineHeight,
+		)
+	},
+} satisfies Story

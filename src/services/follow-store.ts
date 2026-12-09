@@ -269,7 +269,8 @@ export class FollowStore {
 
 	/**
 	 * Unfollow an artist. Unauthenticated users write to guest storage.
-	 * Authenticated users call the backend RPC.
+	 * Authenticated users call the backend RPC, after removing the artist at
+	 * once (rolled back, and the error rethrown, if the RPC fails).
 	 */
 	public async unfollow(artistId: string): Promise<void> {
 		this.errorBoundary.addBreadcrumb('action', 'unfollow_artist')
@@ -284,12 +285,26 @@ export class FollowStore {
 			this.haptic.confirm()
 			return
 		}
-		await this.rpcClient.unfollow(artistId)
+		// Optimistic update: the artist leaves the list (and the count drops) at
+		// once, and comes back at its old place if the server refuses.
+		const index = this.followedArtists.findIndex((a) => a.id === artistId)
+		const removed = this.followedArtists[index]
+		this.followedArtists = this.followedArtists.filter((a) => a.id !== artistId)
+		try {
+			await this.rpcClient.unfollow(artistId)
+		} catch (err) {
+			// Rollback, unless a follow put the artist back meanwhile.
+			if (removed && !this.followedIds.has(artistId)) {
+				const next = [...this.followedArtists]
+				next.splice(index, 0, removed)
+				this.followedArtists = next
+			}
+			throw err
+		}
 		// Confirm only after the RPC resolves, so a rejected unfollow never
 		// pulses for an action that did not take effect.
 		this.haptic.confirm()
 		this.concertStore.invalidateFollowerCache()
-		this.followedArtists = this.followedArtists.filter((a) => a.id !== artistId)
 	}
 
 	/**

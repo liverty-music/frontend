@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { OrbRenderer } from '../../src/components/artist-bubbles/orb-renderer'
 
@@ -21,9 +23,34 @@ describe('OrbRenderer', () => {
 		vi.restoreAllMocks()
 	})
 
+	/**
+	 * Discovery's `--orb-baseline`, evaluated from the stylesheets that set it:
+	 * `calc(var(--fab-size) / 2 - <n>px)` in discovery-route.css and
+	 * `--fab-size` in tokens.css. Returns the baseline and the band the FAB
+	 * covers (its centre sits on the field's bottom edge).
+	 */
+	function discoveryBaseline(): { baseline: number; covered: number } {
+		const src = join(__dirname, '../../src')
+		const route = readFileSync(
+			join(src, 'routes/discovery/discovery-route.css'),
+			'utf8',
+		)
+		const tokens = readFileSync(join(src, 'styles/tokens.css'), 'utf8')
+		const rule =
+			/--orb-baseline:\s*calc\(var\(--fab-size\) \/ 2 - ([\d.]+)px\);/.exec(
+				route,
+			)
+		const fab = /--fab-size:\s*([\d.]+)rem;/.exec(tokens)
+		if (!rule || !fab) throw new Error('--orb-baseline or --fab-size not found')
+		const fabPx = Number(fab[1]) * 16
+		const covered = Number(rule[1])
+		return { baseline: fabPx / 2 - covered, covered }
+	}
+
 	describe('baseline', () => {
-		// The page's baseline: half the FAB (28 px) less the 12 px it covers.
-		const BASELINE = 16
+		// The page's baseline, read from its stylesheet: half the FAB less the
+		// band the FAB covers.
+		const { baseline: BASELINE, covered: COVERED } = discoveryBaseline()
 
 		it(`@spec components/infrastructure/fan/web/route/discovery "The FAB overlaps the orb's bottom edge"`, () => {
 			for (const width of [375, 412]) {
@@ -36,6 +63,9 @@ describe('OrbRenderer', () => {
 					orb.applyLevel(level)
 					expect(orb.orbRadius).toBeCloseTo(level === 0 ? 24 : 66, 10)
 					expect(orb.orbY + orb.orbRadius).toBeCloseTo(height - BASELINE, 10)
+					// The FAB's top edge, half its size above the field's bottom.
+					const fabTop = height - (BASELINE + COVERED)
+					expect(orb.orbY + orb.orbRadius - fabTop).toBeCloseTo(12, 10)
 				}
 			}
 		})

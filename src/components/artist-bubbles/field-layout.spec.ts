@@ -1,15 +1,24 @@
 import { describe, expect, it } from 'vitest'
+import { cssLength, customProperties } from '../../../test/helpers/css-length'
+import type { Artist } from '../../entities/artist'
+import { BubblePhysics } from './bubble-physics'
 import { fieldLayout } from './field-layout'
 import { orbRadiusAt } from './stage-effects'
 
 const DISCOVERY = 'components/infrastructure/fan/web/route/discovery'
 const BUBBLES = 'components/infrastructure/fan/web/global/artist-bubbles'
 
-// Discovery's orb baseline: half the FAB (28 px) less the 12 px it covers.
-const BASELINE = 16
-// Discovery's band for the swap tile (signed in): the 44 px floor, the 62 px
+// Read from the stylesheets that set them on Discovery.
+const DISCOVERY_CSS = customProperties(
+	'routes/discovery/discovery-route.css',
+	'routes/discovery/discovery-swap.css',
+	'styles/tokens.css',
+)
+// The orb baseline: half the FAB (28 px) less the 12 px it covers.
+const BASELINE = cssLength('--orb-baseline', DISCOVERY_CSS)
+// The band kept for the swap tile (signed in): the 44 px floor, the 62 px
 // tile and a 12 px step above it.
-const TILE_BAND = 118
+const TILE_BAND = cssLength('--bubble-floor-clearance', DISCOVERY_CSS)
 
 describe('fieldLayout', () => {
 	it(`@spec ${DISCOVERY} "A tall phone shows about 30 bubbles"`, () => {
@@ -54,16 +63,36 @@ describe('fieldLayout', () => {
 		expect(orbTop - floorY).toBeCloseTo(20, 10)
 	})
 
-	it(`@spec ${DISCOVERY} "A short field keeps its bubbles clear of the swap tile"`, () => {
+	it("reads Discovery's baseline and swap-tile band from its stylesheets", () => {
+		expect(BASELINE).toBe(16)
+		expect(TILE_BAND).toBe(118)
+	})
+
+	it(`@spec ${DISCOVERY} "A short field keeps its bubbles clear of the swap tile"`, async () => {
 		// Over the 3-follow orb alone the floor would be 99 px up at 330 px.
 		expect(330 - fieldLayout(375, 330, BASELINE).floorY).toBeLessThan(TILE_BAND)
-		expect(fieldLayout(375, 330, BASELINE, TILE_BAND).floorY).toBe(
-			330 - TILE_BAND,
-		)
+		const { floorY, displayCount } = fieldLayout(375, 330, BASELINE, TILE_BAND)
+		expect(floorY).toBe(330 - TILE_BAND)
 		// A taller field's floor is already above the tile: unchanged.
 		expect(fieldLayout(412, 578, BASELINE, TILE_BAND).floorY).toBe(
 			fieldLayout(412, 578, BASELINE).floorY,
 		)
+
+		// The bubbles the short field shows come to rest above the band.
+		const physics = new BubblePhysics()
+		await physics.init(375, 330, floorY)
+		physics.addBubbles(
+			Array.from({ length: displayCount }, (_, i) => ({
+				artist: { id: `a${i}`, name: `A${i}`, mbid: '' } as Artist,
+				radius: 30,
+			})),
+		)
+		for (let i = 0; i < 1500; i++) physics.update(16)
+		const band = 330 - TILE_BAND
+		for (const { body, radius } of physics.getBubbles()) {
+			// A pile presses a few px into the floor (discovery-swap.css).
+			expect(body.position.y + radius).toBeLessThanOrEqual(band + 2)
+		}
 	})
 
 	it('grows the orb to 11 % of the field height', () => {

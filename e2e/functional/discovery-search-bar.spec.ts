@@ -172,11 +172,23 @@ test.describe('Discovery search bar', () => {
 	}) => {
 		await openDiscovery(page)
 		const input = page.locator('.search-input')
+		const layout = page.locator('.discovery-layout')
+
+		// @spec components/infrastructure/fan/web/route/discovery "At rest"
+		// Reset in the trailing slot, and the bubble area directly under the bar.
+		await expect(page.locator('.reset-button')).toBeVisible()
+		await expect(page.locator('.clear-button')).toHaveCount(0)
+		await expect(layout).toHaveAttribute('data-search-mode', 'false')
+		const bar = await page.locator('.search-bar').boundingBox()
+		const bubbles = await page.locator('.bubble-area').boundingBox()
+		expect(bubbles?.y).toBeCloseTo((bar?.y ?? 0) + (bar?.height ?? 0), 0)
 
 		await input.click()
 		await input.pressSequentially('Y')
 		await expect(page.locator('.clear-button')).toBeVisible()
 		await expect(page.locator('.reset-button')).toHaveCount(0)
+		// Search mode begins with the first character.
+		await expect(layout).toHaveAttribute('data-search-mode', 'true')
 
 		// @spec components/infrastructure/fan/web/route/discovery "Clearing restores Reset"
 		await page.locator('.clear-button').click()

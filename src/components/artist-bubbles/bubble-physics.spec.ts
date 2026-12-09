@@ -105,6 +105,14 @@ function ids(prefix: string, n: number): string[] {
 	return Array.from({ length: n }, (_, i) => `${prefix}${i}`)
 }
 
+/** Every body's artist id, fading or not: the physics projection itself. */
+function bodyIds(physics: BubblePhysics): string[] {
+	return physics
+		.getBubbles()
+		.map((b) => b.artist.id)
+		.sort()
+}
+
 function liveIds(physics: BubblePhysics): string[] {
 	return physics
 		.getBubbles()
@@ -151,6 +159,9 @@ describe('BubblePhysics.reconcile', () => {
 		expect(liveIds(physics)).toEqual(['b', 'c', 'd'])
 		const stale = physics.getBubbles().find((b) => b.artist.id === 'a')
 		expect(stale?.isFadingOut).toBe(true)
+		// Once the fade ends the body set is exactly the target.
+		physics.update(1000)
+		expect(bodyIds(physics)).toEqual(['b', 'c', 'd'])
 	})
 
 	it('keeps matching bodies in place without recreating them', async () => {
@@ -184,12 +195,7 @@ describe('BubblePhysics.reconcile', () => {
 		// After fades flush, exactly the target remains — full render parity.
 		physics.update(1000)
 		expect(physics.bubbleCount).toBe(33)
-		expect(
-			physics
-				.getBubbles()
-				.map((b) => b.artist.id)
-				.sort(),
-		).toEqual(ids('new', 33).sort())
+		expect(bodyIds(physics)).toEqual(ids('new', 33).sort())
 	})
 
 	// @spec components/infrastructure/fan/web/route/discovery "Eviction synchronizes pool and physics"
@@ -211,7 +217,7 @@ describe('BubblePhysics.reconcile', () => {
 		expect(fading).toEqual(ids('old', 30).slice(20).sort())
 		physics.update(1000)
 		expect(physics.bubbleCount).toBe(30)
-		expect(liveIds(physics)).toEqual([...shown].sort())
+		expect(bodyIds(physics)).toEqual([...shown].sort())
 	})
 
 	it('revives a mid-fade target member re-added within the fade window instead of dropping it', async () => {
@@ -408,6 +414,23 @@ describe('BubblePhysics.addBubbles capacity', () => {
 
 		expect(physics.bubbleCount).toBe(MAX_BUBBLES)
 		expect(dropped).toBe(10)
+	})
+
+	// @spec components/infrastructure/fan/web/route/discovery "Physics never silently drops a target member"
+	it('caps a tap-origin spawn past 50 live bodies and reports it from the frame that releases it', async () => {
+		const physics = await mkPhysics()
+		physics.addBubbles(params(ids('x', MAX_BUBBLES - 1)))
+
+		expect(physics.spawnBubblesAt(params(['t1', 't2']), 10, 10)).toBe(1)
+		expect(physics.bubbleCount).toBe(MAX_BUBBLES)
+
+		// The same ceiling for a spawn queued by a reconcile, counted by update.
+		const queued = ids('q', 2)
+		physics.reconcile(params([...ids('x', MAX_BUBBLES - 1), 't1', ...queued]), {
+			placements: new Map(queued.map((id) => [id, { x: 5, y: 5 }])),
+		})
+		expect(physics.update(16)).toBe(2)
+		expect(physics.bubbleCount).toBe(MAX_BUBBLES)
 	})
 })
 
@@ -759,6 +782,39 @@ describe('a tap top-up enters a few bubbles per frame', () => {
 		physics.update(16)
 
 		expect(liveIds(physics)).toEqual(['a', 'c'])
+	})
+})
+
+describe('similar artists replace the shown bubbles they push out', () => {
+	// @spec components/infrastructure/fan/web/route/discovery "Similar artist bubble spawning"
+	it('starts fading the pushed-out bubbles in the same reconcile that queues the new spawns', async () => {
+		const physics = await mkPhysics()
+		const old = ids('o', 30)
+		physics.addBubbles(params(old))
+		const added = ids('n', 10)
+
+		// The field owner puts the 10 similar artists first; the last 10 of
+		// the shown 30 are pushed past the display count.
+		physics.reconcile(params([...added, ...old.slice(0, 20)]), {
+			placements: new Map(added.map((id) => [id, { x: 120, y: 300 }])),
+		})
+
+		// No frame has run: the fade and the spawn queue start together.
+		const fading = physics
+			.getBubbles()
+			.filter((b) => b.isFadingOut)
+			.map((b) => b.artist.id)
+			.sort()
+		expect(fading).toEqual(old.slice(20).sort())
+		expect(physics.pendingSpawnParams().map((p) => p.artist.id)).toEqual(added)
+
+		// The first spawns leave the tap point on the next frame, while the
+		// pushed-out bubbles are still fading.
+		physics.update(16)
+		const byId = new Map(physics.getBubbles().map((b) => [b.artist.id, b]))
+		expect(byId.get('n0')?.isSpawning).toBe(true)
+		expect(byId.get('o29')?.isFadingOut).toBe(true)
+		expect(byId.get('o29')?.fadeOutProgress).toBeLessThan(1)
 	})
 })
 
