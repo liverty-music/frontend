@@ -23,6 +23,7 @@
 		}
 
 		button.ticket-stage-label {
+			cursor: pointer;
 			min-block-size: 3rem;
 		}
 
