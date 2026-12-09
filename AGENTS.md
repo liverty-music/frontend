@@ -277,11 +277,11 @@ catches a changed quoted word or a missing chapter id; reviewers check the rest
 (order of steps, defaults, what the screens do not say) in the chapter of the
 screen they change. A new screen gets its chapter in `organizer/guide/guide-link.ts`.
 
-## Playwright MCP (Authenticated E2E Testing)
+## Authenticated E2E Testing
 
 All routes require authentication by default (`AuthHook` in `src/hooks/auth-hook.ts`). Public routes explicitly set `data: { auth: false }` in route config.
 
-Authenticated E2E setup (test user, `npm run auth:capture:password`, expired storageState): see the `e2e-auth` skill.
+Authenticated E2E setup (prod test user, `npm run auth:capture:password:prod`, expired storageState): see the `e2e-auth` skill.
 
 ## npm `overrides` — exit conditions, not neglect
 
