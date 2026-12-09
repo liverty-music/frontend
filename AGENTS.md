@@ -21,7 +21,7 @@ This repository carries no planning of its own: `openspec/config.yaml` declares 
 - **The store must resolve.** Run `openspec doctor` on a fresh machine and at the start of every cloud thread; when the store is not registered, register a `specification` checkout as the README says ("Local setup", "Cloud").
 - **Progress goes to the store, uncommitted.** `/opsx:apply` checks off `tasks.md` and updates `design.md` in the `specification` checkout on `main`; the guidance it prints lists what never to run in that shared working tree.
 - **Every PR cites its change**: the `OpenSpec-Change` (or `OpenSpec-Spec`) field and the store commit in the template's OpenSpec Traceability section.
-- **The close-out is not run from this repository.** The session that implements the change closes it out after the last task, in `specification` (README "Lifecycle of a change", step 5). Never run `openspec archive` here: through the store pointer it would rewrite the store's shared working tree on `main` instead of a reviewed branch.
+- **The close-out is not run from this repository.** The session that implements the change closes it out in `specification` once every implementing PR has merged and the release is confirmed in production (README "Lifecycle of a change", step 5). Never run `openspec archive` here: through the store pointer it would rewrite the store's shared working tree on `main` instead of a reviewed branch.
 - **Checks before a commit**: in a local session the commit hook runs `make pre-commit` (lint, and the unit specs named after the changed files); do not run lint or tests yourself just before committing. Cloud threads run no repository hooks: there, run `make check` before committing. CI runs the whole suite and is the gate.
 
 ## Cross-repo workflow (poly-repo)
@@ -366,7 +366,7 @@ The sign-in callback reads the flow a redirect started as from the OIDC state (`
 - Names are the ones the project defines: the organizer console is "Organizer Console" in every language, and no screen coins a product or brand name.
 - Text is translated in templates (`t`, `& t`); a view-model getter that returns a translated string does not follow a language switch.
 - A component's `@scope` is bounded or its styles sit in a shadow root: a generic class name in an unbounded scope restyles nested components.
-- A UI change is looked at rendered (both themes, phone and PC) and walked through its user story end to end; green stories and E2E are the floor, not the goal.
+- A UI change is looked at rendered (phone and PC, in each theme the surface has) and walked through its user story end to end; green stories and E2E are the floor, not the goal.
 - Trigger: a template binding calls a view-model method (`if.bind="isOpen(row)"`). Check: if the method reads component state (`this.*`), it carries `@computed` (from `aurelia`), so the binding tracks what the method reads (cf. `src/routes/tickets/tickets-route.ts` `shownState`); without it, Aurelia re-evaluates the call only when its arguments change and the view does not re-render. Passing the state as extra arguments instead is the workaround this replaces. A method that reads only its arguments needs nothing. Source: #694, #717, #812.
 
 </agent-rules>
