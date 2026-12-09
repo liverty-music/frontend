@@ -219,8 +219,7 @@ describe('WelcomeRoute', () => {
 			})
 		})
 
-		// Requirement "A sign-in from any screen resolves the account with Create"
-		// (stories/sign-up-or-sign-in) merges guest data after sign-in, so Welcome must not discard it first.
+		// @spec stories/sign-up-or-sign-in "Guest logs in from the landing page and keeps their follows"
 		it('keeps guest follows, home and help-seen flags so the callback can merge them', async () => {
 			await sut.handleLogin()
 
