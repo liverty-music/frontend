@@ -1,7 +1,6 @@
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { OrbRenderer } from '../../src/components/artist-bubbles/orb-renderer'
+import { cssLength, customProperties } from '../helpers/css-length'
 
 describe('OrbRenderer', () => {
 	function createRenderer(): OrbRenderer {
@@ -24,27 +23,18 @@ describe('OrbRenderer', () => {
 	})
 
 	/**
-	 * Discovery's `--orb-baseline`, evaluated from the stylesheets that set it:
-	 * `calc(var(--fab-size) / 2 - <n>px)` in discovery-route.css and
-	 * `--fab-size` in tokens.css. Returns the baseline and the band the FAB
-	 * covers (its centre sits on the field's bottom edge).
+	 * Discovery's `--orb-baseline`, evaluated from the stylesheets that set it
+	 * (discovery-route.css, and `--fab-size` in tokens.css). Returns the
+	 * baseline and the band the FAB covers (its centre sits on the field's
+	 * bottom edge).
 	 */
 	function discoveryBaseline(): { baseline: number; covered: number } {
-		const src = join(__dirname, '../../src')
-		const route = readFileSync(
-			join(src, 'routes/discovery/discovery-route.css'),
-			'utf8',
+		const props = customProperties(
+			'routes/discovery/discovery-route.css',
+			'styles/tokens.css',
 		)
-		const tokens = readFileSync(join(src, 'styles/tokens.css'), 'utf8')
-		const rule =
-			/--orb-baseline:\s*calc\(var\(--fab-size\) \/ 2 - ([\d.]+)px\);/.exec(
-				route,
-			)
-		const fab = /--fab-size:\s*([\d.]+)rem;/.exec(tokens)
-		if (!rule || !fab) throw new Error('--orb-baseline or --fab-size not found')
-		const fabPx = Number(fab[1]) * 16
-		const covered = Number(rule[1])
-		return { baseline: fabPx / 2 - covered, covered }
+		const baseline = cssLength('--orb-baseline', props)
+		return { baseline, covered: cssLength('--fab-size', props) / 2 - baseline }
 	}
 
 	describe('baseline', () => {

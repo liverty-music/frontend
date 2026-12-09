@@ -51,7 +51,7 @@
         artists.bind="bubbleStore.field"
         placements.bind="bubbleStore.pendingPlacements"
         followed-count.bind="followedCount"
-        floor-band.bind="isAuthenticated"
+        floor-band.bind="showsSwapTile"
         artist-selected.trigger="onArtistSelected($event)"
         need-more-bubbles.trigger="onNeedMoreBubbles($event)"
         reveal-mark.trigger="onRevealMark($event)"
@@ -80,7 +80,7 @@
          bubble enters; mirrored in left-handed mode, hidden in search mode.
          A signed-in fan's only: a guest gets no Concerts view. -->
     <discovery-swap-tile
-      if.bind="isAuthenticated"
+      if.bind="showsSwapTile"
       guide-target="discovery.swap"
       class="swap-tile-slot"
       data-handed.bind="actionMenu.handed"
