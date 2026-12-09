@@ -697,6 +697,12 @@ describe('SettingsRoute Plan and 特商法 rows (fixture)', () => {
 		)
 		expect(row?.textContent).toContain('プラン')
 		expect(row?.textContent).toContain('HALL')
+		// @spec components/infrastructure/fan/web/global/ui-primitives "A setting's current state"
+		// The state is the supporting line under the label, never a trailing value.
+		expect(row?.querySelector('.list-item-supporting')?.textContent).toBe(
+			'HALL',
+		)
+		expect(row?.querySelector('.list-item-value')).toBeNull()
 		row?.click()
 		await tasksSettled()
 		expect(fixture.container.get(IRouter).load).toHaveBeenCalledWith(

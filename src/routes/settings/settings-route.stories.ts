@@ -292,7 +292,8 @@ export const SignedInRows = {
 					).toBeLessThanOrEqual(1)
 				}
 			}
-			await expect(oneLine).toBeGreaterThanOrEqual(14)
+			// The rows that show a current state have a second line, so are not counted.
+			await expect(oneLine).toBeGreaterThanOrEqual(11)
 		})
 	},
 } satisfies Story

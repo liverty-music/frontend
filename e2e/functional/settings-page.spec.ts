@@ -427,7 +427,7 @@ const textLayout = (page: Page) =>
 		const inWord = /^(?:[A-Za-z0-9-]{2}|[\u30A1-\u30FC]{2})$/
 		const texts = [
 			...route.querySelectorAll<HTMLElement>(
-				'.list-item-label, .list-item-value, .settings-row-label',
+				'.list-item-label, .list-item-supporting, .settings-row-label',
 			),
 		]
 		const broken: string[] = []
@@ -473,7 +473,7 @@ for (const language of ['ja', 'en'] as const) {
 
 		const phone = page
 			.getByTestId('settings-personal-details-row')
-			.locator('.list-item-value')
+			.locator('.list-item-supporting')
 		await expect(phone).toHaveText('090-1234-5678')
 		const layout = await textLayout(page)
 		expect(layout.count).toBeGreaterThan(20)

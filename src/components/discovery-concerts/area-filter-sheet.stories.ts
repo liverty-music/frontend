@@ -142,7 +142,7 @@ export const NarrowWindow = {
 			await expect(title.getBoundingClientRect().height).toBe(28)
 			for (const row of rows) {
 				await expect(row.getBoundingClientRect().width).toBeLessThanOrEqual(320)
-				for (const part of ['.list-item-label', '.list-item-value']) {
+				for (const part of ['.list-item-label', '.list-item-supporting']) {
 					const el = row.querySelector(part) as HTMLElement
 					await expect(el.scrollWidth).toBeLessThanOrEqual(el.clientWidth)
 				}

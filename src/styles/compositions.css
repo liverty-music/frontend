@@ -66,20 +66,6 @@
 		padding-block: max(0px, (var(--_line) - 1lh) / 2);
 	}
 
-	/* A label and its value: the value stays at the end of the label's line,
-	   and moves under the label when the two do not fit, so neither is cut. */
-	.list-row-pair {
-		display: flex;
-		flex-wrap: wrap;
-		column-gap: var(--space-xs);
-		align-items: center;
-	}
-
-	.list-row-pair > :first-child {
-		flex: 1 1 auto;
-		min-inline-size: 0;
-	}
-
 	.list-row > .list-row-supporting {
 		grid-area: supporting;
 		min-inline-size: 0;
