@@ -555,16 +555,6 @@ export class FollowStore {
 		this.hypeByArtist = next
 	}
 
-	/**
-	 * Reset the guest follow slice for a fresh tutorial start (welcome route).
-	 * Same effect as the sign-out `clear()` — drops the guest follow queue and
-	 * evicts the projection. Named separately so the welcome reset coordinator
-	 * reads as a deliberate guest-state reset rather than a sign-out side effect.
-	 */
-	public clearGuest(): void {
-		this.clear()
-	}
-
 	// --- Guest follow queue (localStorage-backed) ---
 
 	/**
