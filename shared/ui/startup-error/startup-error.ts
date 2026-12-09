@@ -17,7 +17,7 @@ export function showStartupError(err: unknown): void {
 
 	const advice = document.createElement('p')
 	advice.textContent =
-		'ページを再読み込みしてください。直らないときは、お問い合わせください。'
+		'ページを再読み込みしてください。直らないときは、しばらくしてからもう一度お試しください。'
 
 	const reload = document.createElement('button')
 	reload.type = 'button'
