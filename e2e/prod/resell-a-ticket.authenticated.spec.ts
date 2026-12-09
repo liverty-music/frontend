@@ -67,7 +67,7 @@ import {
  *   docker run --rm --network host -e E2E_RESALE_EVENT_ID=… \
  *     --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/work -w /work \
  *     mcr.microsoft.com/playwright:v1.64.1-noble \
- *     bun run playwright test -c playwright.prod.config.mjs resell-a-ticket
+ *     node_modules/.bin/playwright test -c playwright.prod.config.mjs resell-a-ticket
  */
 const EVENT_ID = process.env.E2E_RESALE_EVENT_ID ?? ''
 

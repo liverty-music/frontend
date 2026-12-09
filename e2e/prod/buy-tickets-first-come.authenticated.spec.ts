@@ -63,7 +63,7 @@ import {
  *   docker run --rm --network host -e E2E_SALE_EVENT_ID=… \
  *     --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/work -w /work \
  *     mcr.microsoft.com/playwright:v1.64.1-noble \
- *     bun run playwright test -c playwright.prod.config.mjs buy-tickets-first-come
+ *     node_modules/.bin/playwright test -c playwright.prod.config.mjs buy-tickets-first-come
  *
  * What a browser cannot see is checked separately against production:
  * one confirmation email per Order (`orders.confirmation_sent_at`), the card

@@ -178,7 +178,7 @@ header shows. Mount `.auth/` so the renewed sessions are written back to it:
 docker run --rm --network host --env-file .auth/prod-e2e.env \
   --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/work -w /work \
   mcr.microsoft.com/playwright:v1.64.1-noble \
-  bun run playwright test -c playwright.prod.config.mjs
+  node_modules/.bin/playwright test -c playwright.prod.config.mjs
 ```
 
 The whole suite takes over an hour, because the purchase specs wait out

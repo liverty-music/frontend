@@ -41,7 +41,7 @@ import { FAN_STATE, hasOrganizerSession, organizerToken, test } from './session'
  *   docker run --rm --network host -e E2E_REFERRAL_EVENT_ID=… \
  *     --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/work -w /work \
  *     mcr.microsoft.com/playwright:v1.64.1-noble \
- *     bun run playwright test -c playwright.prod.config.mjs attribute-a-purchase
+ *     node_modules/.bin/playwright test -c playwright.prod.config.mjs attribute-a-purchase
  */
 const EVENT_ID = process.env.E2E_REFERRAL_EVENT_ID ?? ''
 
