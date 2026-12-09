@@ -450,8 +450,7 @@ export class WelcomeRoute implements IRouteViewModel {
 		// A returning guest (onboarding finished, still following an artist) opens
 		// on their timetable, like a signed-in fan, so an installed PWA whose
 		// `start_url` is `/` does not land on the landing page every time. The
-		// follow requirement keeps a signed-out fan and a guest who tapped
-		// [Log In] and came back (handleLogin discarded the follows) on Welcome,
+		// follow requirement keeps a signed-out fan with no follows on Welcome,
 		// where the Log In button is. Nothing is discarded here.
 		if (
 			this.onboarding.isCompleted &&
@@ -496,33 +495,14 @@ export class WelcomeRoute implements IRouteViewModel {
 		}
 	}
 
-	/**
-	 * Coordinated guest-state reset replacing the old `GuestService.clearAll()`.
-	 * UserStore owns home/language/help-seen; FollowStore owns the follow queue +
-	 * projection cache. Both clears are idempotent and order-independent.
-	 */
-	private resetGuestState(): void {
-		this.userStore.clearGuest()
-		this.followStore.clearGuest()
-	}
-
 	async handleLogin(): Promise<void> {
 		this.logger.info('Login tapped')
-		// Discard any anonymous trial state (guest follows, guest home) before
-		// starting sign-in. Login is an explicit assertion of "I am a returning
-		// user", so leftover guest data must not leak into auth-callback's
-		// post-sign-in heuristics — most importantly the guestHome-driven
-		// new-signup detection in ensureUserProvisioned, which would otherwise
-		// surface PostSignupDialog to an existing user who happened to pick a
-		// home during a prior anonymous session.
-		//
-		// Coordinated reset across the stores that now own the guest slices:
-		// UserStore drops home/help-seen; FollowStore drops the follow queue +
-		// projection cache. Together these reproduce the old
-		// GuestService.clearAll() semantics. The locale is untouched — it lives
-		// solely in the i18next detector's `language` key, which persists across
-		// the reset (the cancelled-login behavior).
-		this.resetGuestState()
+		// Guest follows, home and help-seen flags are kept, exactly as for sign-up
+		// and the Settings [Log In]: the auth callback merges them into the
+		// account and then clears the guest slices (spec stories/sign-up-or-sign-in,
+		// "A sign-in from any screen resolves the account with Create"). Leftover
+		// guest data cannot make an existing user see PostSignupDialog: the callback
+		// shows it only for the sign-up flow marker AND a User the server just created.
 		this.errorBoundary.addBreadcrumb('action', 'start_sign_in')
 		try {
 			await this.authService.signIn({
