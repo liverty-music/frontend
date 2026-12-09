@@ -398,9 +398,9 @@
 			"sectionTitle": "Help improve the service",
 			"intro": "Liverty Music grows with the people who use it. How you use the app is the best clue to what we update next.",
 			"toggleLabel": "Share usage",
-			"toggleDescription": "We use it to find where people get lost and where errors happen, and fix them. Your name, email address and phone number are not sent. Turn this off to stop sending usage and error information.",
+			"toggleDescription": "We use it to find where people get lost and where errors happen, and fix them.\nYour name, email address and phone number are not sent.\nTurn this off to stop sending usage and error information.",
 			"sessionReplayLabel": "Share screen interaction logs",
-			"sessionReplayDescription": "Records taps and scrolls with what you type and the text on screen hidden. We use it to find confusing buttons and steps. Turning this off does not affect any other setting.",
+			"sessionReplayDescription": "Records taps and scrolls with what you type and the text on screen hidden.\nWe use it to find confusing buttons and steps.\nTurning this off does not affect any other setting.",
 			"policyNotePrefix": "Our ",
 			"policyNoteLink": "Privacy Policy",
 			"policyNoteSuffix": " explains in detail how we handle your data."

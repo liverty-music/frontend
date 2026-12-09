@@ -1,0 +1,15 @@
+@layer block {
+	@scope (ticket-resale-confirm) {
+		:scope {
+			display: block;
+		}
+
+		/* Parallel conditions, one to an item. */
+		.tickets-resale-terms {
+			--stack-gap: var(--space-2xs);
+
+			padding-inline-start: var(--space-m);
+			list-style: disc;
+		}
+	}
+}

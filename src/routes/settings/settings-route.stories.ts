@@ -328,9 +328,10 @@ export const SignedInToggles = {
 			const label = q(analytics, '.settings-row-label')
 			await expect(getComputedStyle(description).display).toBe('none')
 			// Beside the label's last line.
-			await expect(
-				Math.abs(centre(caret) - (box(label).bottom - 12)),
-			).toBeLessThanOrEqual(1)
+			const lastLine =
+				box(label).bottom -
+				Number.parseFloat(getComputedStyle(label).lineHeight) / 2
+			await expect(Math.abs(centre(caret) - lastLine)).toBeLessThanOrEqual(1)
 			await expect(box(caret).left).toBeGreaterThanOrEqual(box(label).right)
 
 			// @spec components/infrastructure/fan/web/route/settings "Switch remains operable and accessibly separate"
@@ -345,6 +346,14 @@ export const SignedInToggles = {
 			await userEvent.click(disclosure)
 			await expect(disclosure).toHaveAttribute('aria-expanded', 'true')
 			await transitionsEnded(analytics)
+			// @spec components/infrastructure/fan/web/global/design-tokens "A consent description"
+			const paragraphs = [...description.querySelectorAll('p')]
+			await expect(paragraphs).toHaveLength(3)
+			for (const paragraph of paragraphs) {
+				await expect(box(paragraph).width).toBe(box(description).width)
+				await expect(getComputedStyle(paragraph).opacity).toBe('1')
+			}
+			await expect(getComputedStyle(description).opacity).toBe('1')
 			// It reaches the row's end padding, under the switch.
 			await expect(
 				Math.round(box(analytics).right - box(description).right),

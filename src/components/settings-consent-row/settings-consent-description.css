@@ -9,6 +9,8 @@
 		.settings-toggle-desc {
 			/* Above the disclosure's touch target (::after), which reaches below
 			   the label row. */
+			--flow-space: var(--space-2xs);
+
 			position: relative;
 
 			overflow: clip;

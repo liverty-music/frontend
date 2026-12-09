@@ -8,13 +8,13 @@ import { IConcertRpcClient } from '../../src/adapter/rpc/client/concert-client'
 import { IIdentityVerificationRpcClient } from '../../src/adapter/rpc/client/identity-verification-client'
 import { ITicketJourneyRpcClient } from '../../src/adapter/rpc/client/ticket-journey-client'
 import { IUserRpcClient } from '../../src/adapter/rpc/client/user-client'
-import settingsListCss from '../../src/components/settings-list/settings-row.css?raw'
 import { IAppConfig } from '../../src/config/app-config'
 import { BusyOnClickCustomAttribute } from '../../src/custom-attributes/busy-on-click'
 import type { IdentityVerification } from '../../src/entities/identity-verification'
 import { IConsentService } from '../../src/lib/consent/consent-service'
 import ja from '../../src/locales/ja/translation.json'
 import { SettingsRoute } from '../../src/routes/settings/settings-route'
+import settingsRowsCss from '../../src/routes/settings/settings-route-rows.css?raw'
 import { IActionMenuService } from '../../src/services/action-menu-service'
 import { IAudioEngine } from '../../src/services/audio-engine'
 import { IAuthService } from '../../src/services/auth-service'
@@ -164,8 +164,8 @@ describe('Sign-out from the settings screen (fixture)', () => {
 			'settings-delete-account-group',
 		)
 		expect(signOut?.querySelector('.settings-sign-out-text')).not.toBeNull()
-		const textRule = settingsListCss.slice(
-			settingsListCss.indexOf('.settings-sign-out-text {'),
+		const textRule = settingsRowsCss.slice(
+			settingsRowsCss.indexOf('.settings-sign-out-text {'),
 		)
 		expect(textRule.slice(0, textRule.indexOf('}'))).toContain(
 			'color: var(--md-sys-color-error)',

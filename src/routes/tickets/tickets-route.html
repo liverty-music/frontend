@@ -2,6 +2,7 @@
 <import from="./ticket-event/ticket-event"></import>
 <import from="./ticket-entry-code/ticket-entry-code"></import>
 <import from="./ticket-device-notices/ticket-device-notices"></import>
+<import from="./ticket-resale-confirm/ticket-resale-confirm"></import>
 
 <template class="[ tickets-route ] [ flow ]">
 
@@ -159,52 +160,19 @@
 			</div>
 
 			<!-- Confirmation before listing this ticket for official resale -->
-			<div class="[ tickets-resale-confirm ] [ flow ]" if.bind="isListingOpen" data-testid="tickets-resale-confirm">
-				<!-- Focus moves here when the confirmation replaces the ticket, and
-				     back to the ticket's resale button when it closes
-				     (closeListing in tickets-route.ts). -->
-				<h2 class="md-typescale-title-large" tabindex="-1" focus.one-time="true" t="tickets.resale.confirmTitle"></h2>
-				<p class="md-typescale-title-medium">${listingGroup.event?.title}</p>
-				<dl class="summary-list">
-					<div>
-						<dt class="md-typescale-label-large" t="tickets.resale.price"></dt>
-						<dd class="md-typescale-body-large" t="tickets.resale.yen" t-params.bind="{ amount: yen(listingPrice(listingTicket)) }"></dd>
-					</div>
-					<div>
-						<dt class="md-typescale-label-large" t="tickets.resale.fee"></dt>
-						<dd class="md-typescale-body-large" t="tickets.resale.yen" t-params.bind="{ amount: yen(listingFee(listingPrice(listingTicket))) }"></dd>
-					</div>
-					<div>
-						<dt class="md-typescale-label-large" t="tickets.resale.refundAmount"></dt>
-						<dd class="md-typescale-body-large" t="tickets.resale.yen" t-params.bind="{ amount: yen(listingPrice(listingTicket) - listingFee(listingPrice(listingTicket))) }"></dd>
-					</div>
-				</dl>
-				<ul class="[ tickets-resale-terms ] [ flow ]" role="list">
-					<li t="tickets.resale.termRefund"></li>
-					<li t="tickets.resale.termDeadline" t-params.bind="{ deadline: listingDeadlineLabel(listingGroup) }"></li>
-					<li t="tickets.resale.termNotGuaranteed"></li>
-					<li t="tickets.resale.termWithdraw"></li>
-					<li t="tickets.resale.termInvalid"></li>
-				</ul>
-				<div class="cluster">
-					<button
-						type="button"
-						class="[ button tickets-action ] [ state-layer ]"
-						data-testid="tickets-resale-confirm-list"
-						disabled.bind="resaleBusy"
-						click.trigger="confirmListing()"
-						t="tickets.resale.confirm"
-					></button>
-					<button
-						type="button"
-						class="[ button tickets-action ] [ state-layer ]"
-						data-variant="outlined"
-						disabled.bind="resaleBusy"
-						click.trigger="closeListing()"
-						t="tickets.resale.cancel"
-					></button>
-				</div>
-			</div>
+			<ticket-resale-confirm
+				class="[ tickets-resale-confirm ] [ flow ]"
+				if.bind="isListingOpen"
+				data-testid="tickets-resale-confirm"
+				event-title.bind="listingGroup.event?.title ?? ''"
+				price.bind="yen(listingPrice(listingTicket))"
+				fee.bind="yen(listingFee(listingPrice(listingTicket)))"
+				refund.bind="yen(listingPrice(listingTicket) - listingFee(listingPrice(listingTicket)))"
+				deadline.bind="listingDeadlineLabel(listingGroup)"
+				busy.bind="resaleBusy"
+				resale-confirm.trigger="confirmListing()"
+				resale-cancel.trigger="closeListing()"
+			></ticket-resale-confirm>
 		</div>
 	</bottom-sheet>
 
