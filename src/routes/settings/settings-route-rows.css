@@ -1,0 +1,24 @@
+@layer block {
+	@scope (settings-route) {
+		/* The card is styled by settings-list.css and its rows are laid out by
+		   the `list-row` composition. The volume and sign-out rows are the
+		   route's own. */
+		.settings-volume-control {
+			--cluster-gap: var(--space-s);
+		}
+
+		/* The slider's accent colour comes from global.css (Chrome/Android;
+		   iOS keeps the native control). */
+		.settings-volume-slider {
+			cursor: pointer;
+			flex: 1 1 8rem;
+
+			/* The 48 px touch target; the track stays centred in it. */
+			block-size: var(--md-sys-target-size);
+		}
+
+		.settings-sign-out-text {
+			color: var(--md-sys-color-error);
+		}
+	}
+}

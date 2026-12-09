@@ -97,6 +97,13 @@ export const CaretOnly = {
 	play: async ({ canvasElement }) => {
 		await expect(canvasElement.querySelector('.list-item-icon')).toBeNull()
 		await expect(canvasElement.querySelector('.list-item-value')).toBeNull()
+		// The leading place stays, so the label lines up with the icon rows'.
+		const row = canvasElement.querySelector('.list-item') as HTMLElement
+		await expect(
+			(
+				canvasElement.querySelector('.list-item-label') as HTMLElement
+			).getBoundingClientRect().left - row.getBoundingClientRect().left,
+		).toBe(16 + 24 + 12)
 		await expectScreenshot(canvasElement, 'list-item-caret-only')
 	},
 } satisfies Story
@@ -128,7 +135,19 @@ export const Link = {
 	},
 } satisfies Story
 
-/** A value too long for the row is cut off; the label keeps its width. */
+const part = (canvasElement: HTMLElement, name: string) =>
+	canvasElement.querySelector(`.list-item${name}`) as HTMLElement
+
+/** The text of `el` is all on screen: nothing clipped sideways or below. */
+const expectWhole = async (el: HTMLElement) => {
+	await expect(getComputedStyle(el).textOverflow).toBe('clip')
+	await expect(getComputedStyle(el).whiteSpace).not.toBe('nowrap')
+	await expect(el.scrollWidth).toBeLessThanOrEqual(
+		Math.ceil(el.getBoundingClientRect().width),
+	)
+}
+
+/** A value too long to sit beside its label is shown whole under it. */
 export const LongValue = {
 	tags: ['latin-metrics'],
 	args: {
@@ -139,20 +158,23 @@ export const LongValue = {
 	render,
 	play: async ({ canvasElement }) => {
 		// @spec components/infrastructure/fan/web/global/ui-primitives "Long value"
-		const label = canvasElement.querySelector('.list-item-label') as HTMLElement
-		const value = canvasElement.querySelector('.list-item-value') as HTMLElement
+		const label = part(canvasElement, '-label')
+		const value = part(canvasElement, '-value')
 		const row = canvasElement.querySelector('.list-item') as HTMLElement
-		await expect(getComputedStyle(value).textOverflow).toBe('ellipsis')
-		await expect(value.scrollWidth).toBeGreaterThan(value.clientWidth)
-		// The label is as wide as its text: not cut, not wrapped.
-		await expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth)
-		await expect(label.getBoundingClientRect().height).toBe(24)
+		await expect(value.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+			label.getBoundingClientRect().bottom - 1,
+		)
+		await expect(value.getBoundingClientRect().left).toBeCloseTo(
+			label.getBoundingClientRect().left,
+			0,
+		)
+		await expectWhole(value)
 		await expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth)
 		await expectScreenshot(canvasElement, 'list-item-long-value')
 	},
 } satisfies Story
 
-/** A label longer than the row wraps; the value stays visible. */
+/** A label longer than the row wraps; the value is still shown whole. */
 export const LongLabel = {
 	args: {
 		icon: 'ticket',
@@ -162,14 +184,12 @@ export const LongLabel = {
 	render,
 	play: async ({ canvasElement }) => {
 		// @spec components/infrastructure/fan/web/global/ui-primitives "Long label"
-		const label = canvasElement.querySelector('.list-item-label') as HTMLElement
-		const value = canvasElement.querySelector('.list-item-value') as HTMLElement
+		const label = part(canvasElement, '-label')
+		const value = part(canvasElement, '-value')
 		const row = canvasElement.querySelector('.list-item') as HTMLElement
-		// The value keeps at least 6em (66 px at label-small) and cuts the rest.
-		await expect(value.getBoundingClientRect().width).toBeGreaterThanOrEqual(66)
-		await expect(getComputedStyle(value).textOverflow).toBe('ellipsis')
-		// The label wraps onto a second line instead of pushing the value out.
 		await expect(label.getBoundingClientRect().height).toBeGreaterThan(24)
+		await expectWhole(value)
+		await expect(value.getBoundingClientRect().height).toBe(16)
 		await expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth)
 	},
 } satisfies Story

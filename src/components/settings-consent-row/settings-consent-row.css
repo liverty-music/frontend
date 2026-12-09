@@ -1,23 +1,25 @@
 /* A Settings consent row: a disclosure (label, caret and collapsible
-   description) beside a switch. The card (settings-list.css) lays out the
-   row; this block lays out the two controls. */
+   description) beside a switch. The `list-row` composition places the parts;
+   this block draws the two controls. */
 @layer block {
 	@scope (settings-consent-row) {
-		/* The host takes no box, so the row is still a subgrid item of the card. */
 		:scope {
-			display: contents;
+			display: block;
 		}
 
-		/* Disclosure control (col2): the label and its caret. A sibling of
-		   `.settings-switch` — never a parent of it (a role="switch" must not
-		   nest another interactive control). The description it opens is the
-		   next row of the grid, outside the button. */
+		.settings-icon {
+			color: var(--md-sys-color-on-surface-variant);
+		}
+
+		/* Disclosure control: the label and its caret, at the label's last
+		   line. A sibling of `.settings-switch` — never a parent of it (a
+		   role="switch" must not nest another interactive control). The
+		   description it opens is the row's supporting text, outside the
+		   button. */
 		.settings-expand {
 			display: flex;
-			grid-column: 2;
-			grid-row: 1;
 			gap: var(--space-2xs);
-			align-items: center;
+			align-items: flex-end;
 
 			min-inline-size: 0;
 
@@ -46,6 +48,7 @@
 		}
 
 		.settings-expand-caret {
+			block-size: 1lh;
 			color: var(--md-sys-color-on-surface-variant);
 			transition: transform var(--md-sys-motion-duration-short4);
 		}
@@ -54,18 +57,14 @@
 			transform: rotate(90deg);
 		}
 
-		/* Switch control: the trailing (col3) cell. A button wrapping just the
-		   track, with no padding, so the track sits flush at col3's end edge,
-		   pixel-aligned with every other row's trailing control. The track
-		   (2.75rem × 1.5rem) is the activation target: ≥24px on both axes per
-		   WCAG 2.5.8 (AA), with the adjacent disclosure control offering a
-		   larger neighbouring target. */
+		/* Switch control: a button wrapping just the track, with no padding, so
+		   the track sits at the end edge like every other row's trailing control.
+		   The track (3.25rem × 2rem) is the activation target: ≥24px on both
+		   axes per WCAG 2.5.8 (AA), with the adjacent disclosure control
+		   offering a larger neighbouring target. */
 		.settings-switch {
 			display: flex;
-			grid-column: 3;
-			grid-row: 1;
 			align-items: center;
-			justify-self: end;
 		}
 	}
 }

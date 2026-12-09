@@ -1,7 +1,6 @@
 /**
- * Story frame for the settings-*-row components: the rows only lay out inside
- * a `.settings-card` list (they are subgrid items of its icon | content |
- * control tracks), at a phone's content width (375 px screen, 16 px gutters; narrower on a narrower screen).
+ * Story frame for the settings-*-row components: a `.settings-card` list,
+ * which draws the rows' dividers and edges, at a phone's content width (375 px screen, 16 px gutters; narrower on a narrower screen).
  */
 export function inSettingsCard(...rows: string[]): string {
 	const items = rows

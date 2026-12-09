@@ -158,10 +158,7 @@ test.describe('section order', () => {
 		const title = page.locator('settings-route .settings-section-title').first()
 		await expect(title).toHaveText('アカウント')
 		const firstRow = page.locator('settings-route .settings-card').first()
-		for (const el of [
-			title,
-			firstRow.locator(':is(.settings-row, .list-item)').first(),
-		]) {
+		for (const el of [title, firstRow.locator('.list-row').first()]) {
 			await expect(el).toBeInViewport()
 			expect((await box(el)).y).toBeGreaterThanOrEqual(
 				header.y + header.height - 1,
@@ -191,7 +188,7 @@ test.describe('rows', () => {
 		]) {
 			await openAsGuest(page)
 			await page
-				.locator('settings-route :is(.settings-row, .list-item)', {
+				.locator('settings-route .list-row', {
 					hasText: label,
 				})
 				.click()
@@ -374,9 +371,7 @@ test.describe('sign out', () => {
 		const about = page.locator('settings-route section', {
 			has: page.locator('h2', { hasText: 'このアプリについて' }),
 		})
-		const lastRow = await box(
-			about.locator(':is(.settings-row, .list-item)').last(),
-		)
+		const lastRow = await box(about.locator('.list-row').last())
 		const group = await box(page.getByTestId('settings-sign-out-group'))
 		expect(group.y - (lastRow.y + lastRow.height)).toBeGreaterThanOrEqual(24)
 	})
