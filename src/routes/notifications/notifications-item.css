@@ -1,0 +1,80 @@
+/* One notification, a card of its own (the `card` block): the kind's icon,
+   the artist and the time, then the headline, the detail and the tour. An
+   unread card has a bar at its leading edge; a read one is written in the
+   muted text colour. */
+@layer block {
+	@scope (notifications-route) {
+		.notifications-item {
+			display: grid;
+			grid-template:
+				"icon title time" auto
+				"icon headline headline" auto
+				"icon detail detail" auto
+				"icon tour tour" auto
+				/ auto minmax(0, 1fr) auto;
+			gap: var(--space-3xs) var(--space-xs);
+			align-items: baseline;
+
+			inline-size: 100%;
+
+			color: var(--md-sys-color-on-surface);
+			text-align: start;
+			overflow-wrap: anywhere;
+
+			&[data-read="false"] {
+				border-inline-start: 4px solid var(--color-brand-primary);
+			}
+
+			&[data-read="true"] {
+				color: var(--md-sys-color-on-surface-variant);
+			}
+		}
+
+		.notifications-item-icon {
+			grid-area: icon;
+			align-self: start;
+			color: var(--md-sys-color-on-surface-variant);
+
+			:where([data-kind="win"]) & {
+				color: var(--color-brand-accent);
+			}
+
+			:where([data-kind="sale"]) & {
+				color: var(--color-brand-secondary);
+			}
+
+			:where([data-kind="concerts"]) & {
+				color: var(--color-brand-primary);
+			}
+
+			:where([data-kind="cancelled"]) & {
+				color: var(--color-warning);
+			}
+		}
+
+		.notifications-item-title {
+			grid-area: title;
+		}
+
+		.notifications-item-time {
+			grid-area: time;
+		}
+
+		.notifications-item-headline {
+			grid-area: headline;
+		}
+
+		.notifications-item-detail {
+			grid-area: detail;
+		}
+
+		.notifications-item-tour {
+			grid-area: tour;
+		}
+
+		.notifications-item-time,
+		.notifications-item-tour {
+			color: var(--md-sys-color-on-surface-variant);
+		}
+	}
+}

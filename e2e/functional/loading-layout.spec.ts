@@ -91,12 +91,13 @@ test(`@spec ${UI} "List loads" notifications`, async ({ page }) => {
 						id: { value: n.id },
 						userId: { value: USER.user.id.value },
 						type: 'NOTIFICATION_TYPE_LOTTERY_LOSS',
-						message: {
-							title: n.title,
-							body: '抽選は落選となりました。【11/20】ぴあアリーナMM\n前世 2026',
-							tag: n.id,
-							data: { url: '/tickets' },
+						title: n.title,
+						body: {
+							headline: '抽選は落選となりました。',
+							detail: '【11/20】ぴあアリーナMM',
+							tourTitle: '前世 2026',
 						},
+						link: '/tickets',
 						createTime: new Date(Date.now() - 2 * 3_600_000).toISOString(),
 					})),
 				},

@@ -11,10 +11,9 @@
 			padding-inline: var(--space-m);
 		}
 
-		/* A notification is its title, a two-line body and its time, 168 px
-		   at a phone's width, so the placeholder rows take that room. */
+		/* The placeholder rows take a card's room at a phone's width. */
 		state-placeholder {
-			--skeleton-row-block-size: 10.5rem;
+			--skeleton-row-block-size: 8.8125rem;
 		}
 
 		.notifications-list {
@@ -23,49 +22,8 @@
 
 			display: flex;
 			flex-direction: column;
+			gap: var(--space-xs);
 			inline-size: 100%;
-		}
-
-		.notifications-item {
-			--stack-gap: var(--space-3xs);
-
-			align-items: flex-start;
-
-			inline-size: 100%;
-			padding-block: var(--space-xs);
-			padding-inline: var(--space-s);
-			border-block-end: 1px solid
-				color-mix(in oklch, currentcolor 15%, transparent);
-
-			text-align: start;
-
-			&[data-read="true"] {
-				opacity: 0.6;
-			}
-		}
-
-		.notifications-item-head {
-			display: flex;
-			gap: var(--space-2xs);
-			align-items: center;
-		}
-
-		.notifications-unread {
-			flex: none;
-
-			inline-size: 0.5rem;
-			block-size: 0.5rem;
-			border-radius: var(--md-sys-shape-corner-full);
-
-			background: var(--color-brand-primary);
-		}
-
-		.notifications-item-body {
-			white-space: pre-line;
-		}
-
-		.notifications-item-time {
-			opacity: 0.8;
 		}
 	}
 }

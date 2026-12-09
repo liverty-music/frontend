@@ -6,13 +6,26 @@ import {
 } from '@aurelia/router'
 import { IEventAggregator, resolve } from 'aurelia'
 import { Snack } from '../../../shared/ui/snack-bar/snack'
-import type { Notification } from '../../entities/notification'
+import type {
+	Notification,
+	NotificationKind,
+} from '../../entities/notification'
 import { IAuthService } from '../../services/auth-service'
 import { INotificationStore } from '../../services/notification-store'
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
+
+/** Each kind's icon, so a card never tells its kind by colour alone. */
+const ICONS: Record<NotificationKind, string> = {
+	win: 'ticket',
+	sale: 'clock',
+	concerts: 'music',
+	lost: 'x-circle',
+	cancelled: 'alert-triangle',
+	other: 'bell',
+}
 
 /**
  * The notification center (`/notifications`): the signed-in fan's newest
@@ -41,6 +54,10 @@ export class NotificationsRoute implements IRouteViewModel {
 
 	public loading(): void {
 		void this.store.refresh()
+	}
+
+	public icon(notification: Notification): string {
+		return ICONS[notification.kind]
 	}
 
 	/** Mark the notification read without waiting, and open its link. */
