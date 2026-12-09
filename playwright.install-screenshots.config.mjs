@@ -23,7 +23,7 @@ if (!drawnWith.includes('Noto Sans JP')) {
 
 /**
  * Renders the install dialog's screenshots into `public/install-screenshots/`
- * (`npm run screenshots:install`). Its own config, and run by hand only: it
+ * (`bun run screenshots:install`). Its own config, and run by hand only: it
  * rewrites committed images from data captured in production, so neither CI nor
  * the e2e suite runs it.
  */
@@ -57,7 +57,7 @@ export default defineConfig({
 	outputDir: 'test-results/install-screenshots/',
 	/* The production build, so the screens are the ones fans see. */
 	webServer: {
-		command: `npm run build && npx vite preview --port ${E2E_PORT} --strictPort`,
+		command: `bun run build && bun run vite preview --port ${E2E_PORT} --strictPort`,
 		port: E2E_PORT,
 		reuseExistingServer: false,
 		timeout: 180_000,

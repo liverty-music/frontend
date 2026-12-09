@@ -2,8 +2,8 @@
  * Measures the frames of Discovery's bubble field in a production build: a
  * guest's field of 50 artists, idle and after a tap on a bubble.
  *
- *   npm run build
- *   npx tsx scripts/measure-discovery-frames.ts [options]
+ *   bun run build
+ *   node scripts/measure-discovery-frames.ts [options]
  *
  * Options:
  *   --dist <dir>       build to serve (default: dist)
@@ -596,7 +596,7 @@ async function main(): Promise<void> {
 		return
 	}
 	await stat(join(DIST, 'index.html')).catch(() => {
-		throw new Error(`No build at ${DIST}; run npm run build first`)
+		throw new Error(`No build at ${DIST}; run bun run build first`)
 	})
 	const server = await serve(DIST)
 	const { port } = server.address() as AddressInfo

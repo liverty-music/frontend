@@ -18,7 +18,7 @@ adopt the generated types here:
 ```bash
 # Install the released schema package. @latest now resolves to the v2 build,
 # matching the app's @bufbuild/protobuf@^2 — no manual v1-pin dance needed.
-npm install @buf/liverty-music_schema.bufbuild_es@latest
+bun install @buf/liverty-music_schema.bufbuild_es@latest
 make check
 ```
 

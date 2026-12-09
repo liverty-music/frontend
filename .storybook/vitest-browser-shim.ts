@@ -4,11 +4,11 @@
  * replaced every console story that imports it (through `story-support.ts` or
  * for `userEvent`) with an error before it rendered. With this module the story
  * renders; a step that drives the page through `vitest/browser` reports that it
- * needs Vitest (`npm run test-storybook`) instead of failing at import.
+ * needs Vitest (`bun run test-storybook`) instead of failing at import.
  */
 function unavailable(): never {
 	throw new Error(
-		'This step uses vitest/browser, which runs only under Vitest (npm run test-storybook). The story is rendered; its interaction is not run in the Storybook UI.',
+		'This step uses vitest/browser, which runs only under Vitest (bun run test-storybook). The story is rendered; its interaction is not run in the Storybook UI.',
 	)
 }
 

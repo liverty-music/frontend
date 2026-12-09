@@ -4,7 +4,7 @@
  * DevTools' "Slow 4G" network, 4x CPU throttling, the HTTP cache enabled, on a
  * repeat visit (one warm-up load caches the app's code first).
  *
- *   npm run build
+ *   bun run build
  *   node scripts/measure-cold-load.ts [options]
  *
  * Options:
@@ -360,7 +360,7 @@ function median(values: (number | null)[]): number | null {
 
 async function main(): Promise<void> {
 	await stat(join(DIST, 'index.html')).catch(() => {
-		throw new Error(`No build at ${DIST}; run npm run build first`)
+		throw new Error(`No build at ${DIST}; run bun run build first`)
 	})
 	const server = await serve(DIST)
 	const { port } = server.address() as AddressInfo

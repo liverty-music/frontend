@@ -7,15 +7,15 @@ import { defineConfig, devices } from '@playwright/test'
  *
  * Not run by pull-request CI: it needs production test data (the ids of a
  * test Organizer's Events, passed in env vars) and a `storageState` from a
- * real OIDC login (`npm run auth:capture:password:prod` →
+ * real OIDC login (`bun run auth:capture:password:prod` →
  * `.auth/storageState.prod.json`). Recorded in `docs/ci-coverage-gaps.md`.
  * How to create, retire and pass those Events, and the organizer access
  * token: `docs/prod-e2e-fixtures.md`.
  *
  * Usage:
- *   npm run auth:capture:password:prod          # once; needs .auth/password.prod.md
+ *   bun run auth:capture:password:prod          # once; needs .auth/password.prod.md
  *   E2E_EVENT_PUBLIC_ID=… E2E_EVENT_UNLISTED_ID=… E2E_EVENT_CANCELLED_ID=… \
- *     npm run test:e2e:prod
+ *     bun run test:e2e:prod
  *
  * `PROD_BASE_URL` / `PROD_API_BASE_URL` override the targets.
  */

@@ -3,7 +3,7 @@
  * `verify-e2e-coverage.lib.ts` and maps its result to console output and an
  * exit code.
  *
- * Run via `npm run verify:e2e-coverage` (wired into `make lint`).
+ * Run via `bun run verify:e2e-coverage` (wired into `make lint`).
  *
  * The set of executed projects is DERIVED from the workflow files rather than
  * listed here. Hardcoding it would reproduce the failure this check exists to
@@ -111,7 +111,7 @@ interface Invocation {
 }
 
 /**
- * Find every `playwright test` CI actually runs, resolving `npm run <script>`
+ * Find every `playwright test` CI actually runs, resolving `bun run <script>` (or `npm run <script>`)
  * through package.json so an invocation hidden behind a script alias still
  * counts.
  */
@@ -128,7 +128,7 @@ function ciInvocations(): Invocation[] {
 		const source = readFileSync(join('.github/workflows', wf), 'utf8')
 		for (let line of source.split('\n')) {
 			line = line.trim()
-			const alias = line.match(/npm run ([\w:-]+)/)
+			const alias = line.match(/(?:bun|npm) run ([\w:-]+)/)
 			if (alias?.[1] && pkg.scripts[alias[1]]) {
 				line = pkg.scripts[alias[1]]
 			}
@@ -150,7 +150,6 @@ function ciInvocations(): Invocation[] {
 /** Ask Playwright which specs a project matches. `--list` starts no server. */
 function listSpecs(config: string, project?: string): string[] {
 	const args = [
-		'playwright',
 		'test',
 		`--config=${config}`,
 		'--list',
@@ -159,7 +158,7 @@ function listSpecs(config: string, project?: string): string[] {
 	if (project) args.push(`--project=${project}`)
 	let raw: string
 	try {
-		raw = execFileSync('npx', args, {
+		raw = execFileSync('node_modules/.bin/playwright', args, {
 			encoding: 'utf8',
 			stdio: ['ignore', 'pipe', 'ignore'],
 			maxBuffer: 32 * 1024 * 1024,

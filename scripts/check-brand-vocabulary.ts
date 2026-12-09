@@ -13,7 +13,7 @@
  * to Layer B invariant brand expressions); any re-introduction will fail the
  * unknown-stem check.
  *
- * Exits 0 on success, 1 on failure. Run via `npx tsx scripts/check-brand-vocabulary.ts`.
+ * Exits 0 on success, 1 on failure. Run via `bun scripts/check-brand-vocabulary.ts`.
  */
 import * as fs from 'node:fs'
 import * as path from 'node:path'

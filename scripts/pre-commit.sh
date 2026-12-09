@@ -9,6 +9,9 @@
 # because it walks the import graph of every spec (measured 2026-11-12).
 set -euo pipefail
 
+# The project's own binaries, as in the Makefile (no `npx`).
+PATH="$(pwd)/node_modules/.bin:$PATH"
+
 # Changed files: staged, unstaged and untracked. The hook runs before a
 # `git add ... && git commit` in the same command has staged anything.
 changed=$( { git diff --name-only HEAD; git ls-files --others --exclude-standard; } | sort -u)
@@ -23,17 +26,17 @@ make --no-print-directory lint-brand-vocabulary lint-boundaries lint-route-loadi
 if grep -qE '^(e2e/|playwright[^/]*\.config\.mjs$|scripts/verify-e2e-coverage)' <<<"$changed"; then
 	make --no-print-directory lint-e2e-coverage
 fi
-npx biome lint src admin organizer reception shared test e2e
-npx biome format src admin organizer reception shared test e2e
-npm run --silent lint:css
+biome lint src admin organizer reception shared test e2e
+biome format src admin organizer reception shared test e2e
+bun run --silent lint:css
 node ./node_modules/typescript/bin/tsc --noEmit
 node ./node_modules/typescript/bin/tsc --noEmit -p e2e
 
 # Tests: the projects of `make test` (`unit`, `unit-node`, `scripts`). A
 # change to the test setup or the dependencies can break any spec, so it runs
 # the whole suite.
-vitest=(npx vitest run --project=unit --project=unit-node --project=scripts --passWithNoTests)
-if grep -qE '^(vitest\.config\.ts|test/setup[^/]*\.ts|package(-lock)?\.json|tsconfig[^/]*\.json)$' <<<"$changed"; then
+vitest=(vitest run --project=unit --project=unit-node --project=scripts --passWithNoTests)
+if grep -qE '^(vitest\.config\.ts|test/setup[^/]*\.ts|package\.json|bun\.lock|tsconfig[^/]*\.json)$' <<<"$changed"; then
 	exec "${vitest[@]}"
 fi
 

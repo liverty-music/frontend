@@ -7,7 +7,7 @@ import type { Page, TestInfo } from '@playwright/test'
  * `LAYOUT_DIR` set, every test that passes writes the box of each rendered
  * element (inside shadow roots too) to `<LAYOUT_DIR>/<project>--<test>.json`.
  * Record once before and once after the change, then compare the two folders
- * with `npm run compare-layout -- <before> <after>`.
+ * with `bun run compare-layout -- <before> <after>`.
  *
  * Web fonts are blocked while recording, so text widths do not depend on when
  * the font arrives. Without `LAYOUT_DIR` nothing changes.

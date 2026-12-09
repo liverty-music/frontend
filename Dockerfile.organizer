@@ -1,4 +1,4 @@
-# Organizer console image. Built from the SAME single `npm run build` as the
+# Organizer console image. Built from the SAME single `bun run build` as the
 # consumer image (one build emits all entries into dist/, design D4), but serves
 # ONLY the organizer entry's output: `organizer.html` as the SPA fallback, the
 # organizer chunks, and the shared chunks the organizer graph references. It
@@ -6,12 +6,16 @@
 # service worker (`sw.js` / `registerSW.js`), or the PWA manifest.
 
 # Stage 1: Build the frontend application (all entries)
+# The Bun version is pinned in .tool-versions (scripts/check-bun-version.ts keeps this tag equal to it).
+FROM oven/bun:1.4.5-alpine@sha256:da816670775f4c2b4e990b6b1847cf5540dcdc721a42033dd331ce7a88ba6a3b AS bun
+
 FROM node:26-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f AS builder
 
 WORKDIR /app
 
-COPY package*.json ./
-RUN npm ci
+COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile
 
 COPY . .
 
@@ -20,13 +24,13 @@ COPY . .
 # organizer client id at the canonical path; the Organizer's Organization is pinned per
 # session by org-pinned entry, so no org id is baked in). See OpenSpec change
 # `organizer-console`.
-RUN npm run build
+RUN bun run build
 
 # Defense-in-depth: the consumer entry graph must not reference admin or
 # organizer code. Run the same isolation gate here so the organizer image build
-# also fails on a boundary violation (a single `npm run build` produced every
+# also fails on a boundary violation (a single `bun run build` produced every
 # graph).
-RUN npm run verify:bundle-isolation
+RUN bun run verify:bundle-isolation
 
 # Assemble the organizer-only serving root. Copy the shared `assets/` (content-
 # hashed chunks; the organizer entry references shared chunks that live here)

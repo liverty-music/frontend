@@ -176,7 +176,7 @@ jobs:
           # `admin.html` / `Dockerfile.admin` / `Caddyfile.admin` are NOT here:
           # an admin-only change must not rebuild the consumer image (the admin
           # image has its own job below).
-          if echo "${changed}" | grep -qE '^src/|^shared/|^public/|^scripts/|^index\.html$|^package\.json$|^package-lock\.json$|^vite\.config\.ts$|^Dockerfile$|^Caddyfile$|^\.github/workflows/push-image\.yaml$'; then
+          if echo "${changed}" | grep -qE '^src/|^shared/|^public/|^scripts/|^index\.html$|^package\.json$|^bun\.lock$|^vite\.config\.ts$|^Dockerfile$|^Caddyfile$|^\.github/workflows/push-image\.yaml$'; then
             echo "Build-relevant change detected -> build."
             echo "mode=build" >> "$GITHUB_OUTPUT"
           else
@@ -201,8 +201,8 @@ jobs:
       # No env-specific build-args: per OpenSpec archive
       # `adopt-runtime-config-for-frontend`, the bundle is env-agnostic.
       # Per-env values come from /config.json at runtime (mounted from a
-      # K8s ConfigMap). The Dockerfile runs `npm run verify:build-templates`
-      # after `npm run build` as a defense-in-depth gate against
+      # K8s ConfigMap). The Dockerfile runs `bun run verify:build-templates`
+      # after `bun run build` as a defense-in-depth gate against
       # template-stripping regressions (the class of bug that produced
       # the v1.0.0 blank-screen Sev-1).
       #
@@ -213,10 +213,10 @@ jobs:
       # upload fails the build.
       # No BuildKit cache is read or written (`cache-from` / `cache-to`).
       # Exporting it took 57.7 s of a 109 s build step (web, run 43747143317),
-      # longer than the build itself (`npm ci` 17 s, Vite 25.5 s), and the four
+      # longer than the build itself (`bun install --frozen-lockfile` 17 s, Vite 25.5 s), and the four
       # images wrote 5.25 GB of the repository's 10 GB cache quota (10.72 GB
       # used on 2026-11-16). The lock file changed in about half of the
-      # recent pushes, so the `npm ci` layer was reused in the other half only.
+      # recent pushes, so the dependency install layer was reused in the other half only.
       - name: Build and Push Docker Image
         if: github.event_name == 'push' && steps.decide.outputs.mode == 'build'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
@@ -414,7 +414,7 @@ jobs:
   # =====================================================================
   # A SECOND artifact, structurally identical to `build-and-push` but for the
   # admin entry: image `admin-app` (sibling of `web-app` in the SAME `frontend`
-  # AR repo), built from `Dockerfile.admin` (one `npm run build` emits both
+  # AR repo), built from `Dockerfile.admin` (one `bun run build` emits both
   # entries; the admin Dockerfile copies only the admin entry's output). Admin
   # and consumer are independently releasable — this job has its own
   # build-vs-inherit decision over the pushed range, scoped to admin-relevant
@@ -499,7 +499,7 @@ jobs:
           changed=$(git diff --name-only "${BEFORE}" "${SHA}")
           echo "Changed files in ${BEFORE}..${SHA}:"
           echo "${changed}"
-          if echo "${changed}" | grep -qE '^admin/|^shared/|^public/|^scripts/|^admin\.html$|^package\.json$|^package-lock\.json$|^vite\.config\.ts$|^Dockerfile\.admin$|^Caddyfile\.admin$|^\.github/workflows/push-image\.yaml$'; then
+          if echo "${changed}" | grep -qE '^admin/|^shared/|^public/|^scripts/|^admin\.html$|^package\.json$|^bun\.lock$|^vite\.config\.ts$|^Dockerfile\.admin$|^Caddyfile\.admin$|^\.github/workflows/push-image\.yaml$'; then
             echo "Admin-relevant change detected -> build."
             echo "mode=build" >> "$GITHUB_OUTPUT"
           else
@@ -623,7 +623,7 @@ jobs:
   # A THIRD artifact, structurally identical to `build-and-push-admin` but for
   # the organizer entry: image `organizer-app` (sibling of `web-app`/`admin-app`
   # in the SAME `frontend` AR repo), built from `Dockerfile.organizer` (one
-  # `npm run build` emits all entries; the organizer Dockerfile copies only the
+  # `bun run build` emits all entries; the organizer Dockerfile copies only the
   # organizer entry's output). Organizer, admin, and consumer are independently
   # releasable — this job has its own build-vs-inherit decision over the pushed
   # range, scoped to organizer-relevant files, and its own release retag.
@@ -702,7 +702,7 @@ jobs:
           changed=$(git diff --name-only "${BEFORE}" "${SHA}")
           echo "Changed files in ${BEFORE}..${SHA}:"
           echo "${changed}"
-          if echo "${changed}" | grep -qE '^organizer/|^shared/|^public/|^scripts/|^organizer\.html$|^package\.json$|^package-lock\.json$|^vite\.config\.ts$|^Dockerfile\.organizer$|^Caddyfile\.organizer$|^\.github/workflows/push-image\.yaml$'; then
+          if echo "${changed}" | grep -qE '^organizer/|^shared/|^public/|^scripts/|^organizer\.html$|^package\.json$|^bun\.lock$|^vite\.config\.ts$|^Dockerfile\.organizer$|^Caddyfile\.organizer$|^\.github/workflows/push-image\.yaml$'; then
             echo "Organizer-relevant change detected -> build."
             echo "mode=build" >> "$GITHUB_OUTPUT"
           else
@@ -847,7 +847,7 @@ jobs:
   # the reception app served at `reception.<domain>`: image `reception-web` in
   # the SAME `frontend` AR repo, built from `Dockerfile.reception`. Unlike the
   # other three, it comes from its own build (`vite.reception.config.ts`, output
-  # `dist-reception/`), not the shared multi-entry `npm run build`, so the image
+  # `dist-reception/`), not the shared multi-entry `bun run build`, so the image
   # holds no console, consumer or OIDC code. Independently releasable: its own
   # build-vs-inherit decision over the pushed range, scoped to
   # reception-relevant files, and its own release retag.
@@ -922,7 +922,7 @@ jobs:
           changed=$(git diff --name-only "${BEFORE}" "${SHA}")
           echo "Changed files in ${BEFORE}..${SHA}:"
           echo "${changed}"
-          if echo "${changed}" | grep -qE '^reception/|^shared/|^public/|^scripts/|^reception\.html$|^package\.json$|^package-lock\.json$|^vite\.reception\.config\.ts$|^Dockerfile\.reception$|^Caddyfile\.reception$|^\.github/workflows/push-image\.yaml$'; then
+          if echo "${changed}" | grep -qE '^reception/|^shared/|^public/|^scripts/|^reception\.html$|^package\.json$|^bun\.lock$|^vite\.reception\.config\.ts$|^Dockerfile\.reception$|^Caddyfile\.reception$|^\.github/workflows/push-image\.yaml$'; then
             echo "Reception-relevant change detected -> build."
             echo "mode=build" >> "$GITHUB_OUTPUT"
           else
@@ -1161,13 +1161,17 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version-file: .nvmrc
-          cache: 'npm'
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .tool-versions
 
       - name: Install dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium
+        run: bun run playwright install --with-deps chromium
 
       # Pick the target URLs up-front and validate that they point at a
       # known production-tier hostname. The workflow_dispatch input
@@ -1263,7 +1267,7 @@ jobs:
         env:
           SMOKE_BASE_URL: ${{ steps.target.outputs.url }}
           SMOKE_ORGANIZER_URL: ${{ steps.target.outputs.organizer_url }}
-        run: npm run test:smoke
+        run: bun run test:smoke
 
       - name: Upload Playwright report on failure
         if: failure()

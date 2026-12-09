@@ -3,7 +3,7 @@
  * `verify-reception-bundle.lib.ts` (pure, testable) and maps the result to
  * console output + exit code.
  *
- * Run via `npm run verify:reception-bundle` after `npm run build:reception`
+ * Run via `bun run verify:reception-bundle` after `bun run build:reception`
  * (wired into `make check`, CI and Dockerfile.reception). Fails when
  * `dist-reception/` contains the OIDC client or console code, and reports the
  * output size (OpenSpec change `isolate-venue-reception`, design D4).
@@ -19,7 +19,7 @@ function run(distDir: string): never {
 	switch (result.kind) {
 		case 'missing-entry':
 			console.error(
-				`[verify-reception-bundle] reception entry not found: ${result.entryHtml}. Did you run \`npm run build:reception\` first?`,
+				`[verify-reception-bundle] reception entry not found: ${result.entryHtml}. Did you run \`bun run build:reception\` first?`,
 			)
 			exit(2)
 		case 'not-reception':

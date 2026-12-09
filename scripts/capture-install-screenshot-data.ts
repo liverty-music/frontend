@@ -6,7 +6,7 @@
  * Read-only and without sign-in. It must not call `ArtistService.Search`,
  * which registers every unregistered catalog match in production.
  *
- * Run through `npm run screenshots:install`, which renders the screenshots
+ * Run through `bun run screenshots:install`, which renders the screenshots
  * from the captured data afterwards.
  */
 

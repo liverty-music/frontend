@@ -2,7 +2,7 @@
  * Prints, for each test recorded in both folders, the elements whose box
  * moved or changed size (`e2e/support/layout-record.ts` explains recording).
  *
- *   npm run compare-layout -- <before-dir> <after-dir>
+ *   bun run compare-layout -- <before-dir> <after-dir>
  *
  * Exits 1 when any test differs. Animation frames that the last step of a
  * test caught mid-way (a sheet opening, a scroll in progress) show up too;

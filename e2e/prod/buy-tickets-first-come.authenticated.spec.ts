@@ -55,7 +55,7 @@ import {
  *      the hold (waits 16 minutes).
  *   5. Last ticket, two fans: the test user buys tickets until one remains,
  *      then the test user and a second fan (`.auth/storageState.prod.fan2.json`,
- *      from `E2E_USERNAME=… E2E_STATE_FILE=storageState.prod.fan2.json npm run
+ *      from `E2E_USERNAME=… E2E_STATE_FILE=storageState.prod.fan2.json bun run
  *      auth:capture:password:prod`) start a checkout for it at the same moment.
  *
  * Run it in the pinned Playwright container with the host network, which
@@ -63,7 +63,7 @@ import {
  *   docker run --rm --network host -e E2E_SALE_EVENT_ID=… \
  *     --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/work -w /work \
  *     mcr.microsoft.com/playwright:v1.64.1-noble \
- *     npx playwright test -c playwright.prod.config.mjs buy-tickets-first-come
+ *     node_modules/.bin/playwright test -c playwright.prod.config.mjs buy-tickets-first-come
  *
  * What a browser cannot see is checked separately against production:
  * one confirmation email per Order (`orders.confirmation_sent_at`), the card
@@ -112,7 +112,7 @@ test.describe('buy tickets first come (signed in)', () => {
 	test.beforeAll(async ({ request, browser }) => {
 		if (!existsSync(FAN_STATE)) {
 			throw new Error(
-				`${FAN_STATE} is missing: run npm run auth:capture:password:prod`,
+				`${FAN_STATE} is missing: run bun run auth:capture:password:prod`,
 			)
 		}
 		if (!SALE_EVENT_ID) return

@@ -5,15 +5,15 @@ import { defineConfig, devices } from '@playwright/test'
  * (deployed) URL.
  *
  * Driven by `SMOKE_BASE_URL`. Unlike the main config, this one does NOT
- * declare a `webServer` block — the smoke job must NOT spawn `npm start`
+ * declare a `webServer` block — the smoke job must NOT spawn `bun run start`
  * in CI, and having a separate config keeps that concern isolated from
  * developer workflows.
  *
  * Usage:
  *   SMOKE_BASE_URL=https://dev.liverty-music.app \
- *     npx playwright test --config=playwright.smoke.config.mjs
+ *     bun run playwright test --config=playwright.smoke.config.mjs
  *
- * Or via the npm alias: `npm run test:smoke` (env still required).
+ * Or via the package script alias: `bun run test:smoke` (env still required).
  */
 export default defineConfig({
 	testDir: './e2e/smoke',

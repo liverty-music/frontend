@@ -38,7 +38,7 @@ import {
  *
  * The listing fan is the prod E2E test user (`.auth/storageState.prod.json`);
  * a second fan (`.auth/storageState.prod.fan2.json`, from `E2E_USERNAME=…
- * E2E_STATE_FILE=storageState.prod.fan2.json npm run
+ * E2E_STATE_FILE=storageState.prod.fan2.json bun run
  * auth:capture:password:prod`) looks at the concert page.
  *
  * Needs a published Event of the test Organizer with a start time more than
@@ -67,7 +67,7 @@ import {
  *   docker run --rm --network host -e E2E_RESALE_EVENT_ID=… \
  *     --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/work -w /work \
  *     mcr.microsoft.com/playwright:v1.64.1-noble \
- *     npx playwright test -c playwright.prod.config.mjs resell-a-ticket
+ *     node_modules/.bin/playwright test -c playwright.prod.config.mjs resell-a-ticket
  */
 const EVENT_ID = process.env.E2E_RESALE_EVENT_ID ?? ''
 

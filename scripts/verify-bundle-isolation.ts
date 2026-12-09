@@ -2,8 +2,8 @@
  * Post-build assertion entry. Delegates to `verify-bundle-isolation.lib.ts`
  * (pure, testable) and maps the result to console output + exit code.
  *
- * Run via `npm run verify:bundle-isolation` (wired into the consumer Dockerfile
- * after `npm run build`, and into `make check`). Fails the build if the
+ * Run via `bun run verify:bundle-isolation` (wired into the consumer Dockerfile
+ * after `bun run build`, and into `make check`). Fails the build if the
  * consumer entry (index.html) chunk graph references any admin- or
  * organizer-origin module (OpenSpec changes `add-admin-console` /
  * `organizer-console`, design D2 bundle-isolation requirement).
@@ -17,7 +17,7 @@ function run(distDir: string): never {
 	switch (result.kind) {
 		case 'missing-entry':
 			console.error(
-				`[verify-bundle-isolation] consumer entry not found: ${result.entryHtml}. Did you run \`npm run build\` first?`,
+				`[verify-bundle-isolation] consumer entry not found: ${result.entryHtml}. Did you run \`bun run build\` first?`,
 			)
 			exit(2)
 		case 'no-seeds':

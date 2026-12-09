@@ -8,12 +8,12 @@
  *
  * Usage:
  *
- *   npm run auth:capture:password        # dev, against the local dev server
- *   npm run auth:capture:password:prod   # prod, against https://liverty-music.app
+ *   bun run auth:capture:password        # dev, against the local dev server
+ *   bun run auth:capture:password:prod   # prod, against https://liverty-music.app
  *
  * Prerequisites:
  *
- *   - dev: the frontend dev server must be running (`npm start`). prod
+ *   - dev: the frontend dev server must be running (`bun run start`). prod
  *     needs nothing local: it signs in on the deployed fan web.
  *   - The password test user has been provisioned via Pulumi
  *     (`cloud-provisioning` change `playwright-password-test-user`).

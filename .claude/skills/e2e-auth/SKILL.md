@@ -15,11 +15,11 @@ The dev environment is stopped, so sign in against production. Its Pulumi-manage
    ```
 2. Capture the session into `.auth/storageState.prod.json`:
    ```bash
-   npm run auth:capture:password:prod
+   bun run auth:capture:password:prod
    ```
 3. Run the prod specs (`playwright.prod.config.mjs`):
    ```bash
-   npm run test:e2e:prod
+   bun run test:e2e:prod
    ```
 
 Rules:

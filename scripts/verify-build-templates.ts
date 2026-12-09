@@ -3,8 +3,8 @@
  * `verify-build-templates.lib.ts` (which is pure and testable) and maps
  * the returned result to console output + exit code.
  *
- * Run via `npm run verify:build-templates` (wired into the Dockerfile
- * RUN that follows `npm run build`, and the `prod-build` job of PR CI).
+ * Run via `bun run verify:build-templates` (wired into the Dockerfile
+ * RUN that follows `bun run build`, and the `prod-build` job of PR CI).
  */
 
 import { argv, exit } from 'node:process'
@@ -15,7 +15,7 @@ function run(distDir: string): never {
 	switch (result.kind) {
 		case 'missing-assets':
 			console.error(
-				`[verify-build-templates] assets directory not found: ${result.assetsDir}. Did you run \`npm run build\` first?`,
+				`[verify-build-templates] assets directory not found: ${result.assetsDir}. Did you run \`bun run build\` first?`,
 			)
 			exit(2)
 		case 'failed':

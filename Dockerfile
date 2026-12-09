@@ -1,13 +1,17 @@
 # Stage 1: Build the frontend application
+# The Bun version is pinned in .tool-versions (scripts/check-bun-version.ts keeps this tag equal to it).
+FROM oven/bun:1.4.5-alpine@sha256:da816670775f4c2b4e990b6b1847cf5540dcdc721a42033dd331ce7a88ba6a3b AS bun
+
 FROM node:26-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f AS builder
 
 WORKDIR /app
 
 # Copy package files
-COPY package*.json ./
+COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
+COPY package.json bun.lock ./
 
 # Install dependencies
-RUN npm ci
+RUN bun install --frozen-lockfile
 
 # Copy source code
 COPY . .
@@ -27,22 +31,22 @@ ARG GIT_SHA=""
 RUN --mount=type=secret,id=posthog_sourcemap_key,required=false \
 	if [ -s /run/secrets/posthog_sourcemap_key ]; then \
 		POSTHOG_SOURCEMAP_API_KEY="$(cat /run/secrets/posthog_sourcemap_key)" \
-		GIT_SHA="$GIT_SHA" npm run build; \
+		GIT_SHA="$GIT_SHA" bun run build; \
 	else \
-		npm run build; \
+		bun run build; \
 	fi
 
 # Defense-in-depth: assert every route chunk still contains its compiled
 # template marker. Catches the class of bug that produced the v1.0.0
 # blank-screen regression (template stripping when a build-time toggle
 # interacts badly with the Aurelia Vite plugin).
-RUN npm run verify:build-templates
+RUN bun run verify:build-templates
 
 # Defense-in-depth: assert the consumer entry (index.html) chunk graph
 # references no admin-origin module. Guards the bundle-isolation invariant
 # (OpenSpec change `add-admin-console`, design D2) against a stray
 # src/ -> admin/ import sneaking admin code into the fan-facing bundle.
-RUN npm run verify:bundle-isolation
+RUN bun run verify:bundle-isolation
 
 #----------------------------
 

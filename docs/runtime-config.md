@@ -42,11 +42,11 @@ On any failure between (1) and (6), `bootstrap().catch(showStaticErrorPage)` rep
 
 | Where the SPA runs | What it reads at `/config.json` |
 |---|---|
-| `npm start` (Vite dev server, local) | [`public/config.json`](../public/config.json) — served by Vite from the public dir |
+| `bun run start` (Vite dev server, local) | [`public/config.json`](../public/config.json) — served by Vite from the public dir |
 | Storybook, local Playwright | Same as above |
 | Inside a K8s pod (dev / staging / prod) | The image's `public/config.json` is **shadowed** by a `subPath` mount of `web-app-runtime-config` ConfigMap at `/srv/config.json`. Caddy serves the mounted file |
 
-**The container image is identical across environments.** The bundled `public/config.json` exists only so `npm start` works out-of-the-box and as a loud-failure beacon: if a non-dev cluster's mount goes missing, `validateEnvironmentMatchesHost` refuses to start (dev values served from a prod host → throw).
+**The container image is identical across environments.** The bundled `public/config.json` exists only so `bun run start` works out-of-the-box and as a loud-failure beacon: if a non-dev cluster's mount goes missing, `validateEnvironmentMatchesHost` refuses to start (dev values served from a prod host → throw).
 
 ---
 
@@ -71,7 +71,7 @@ Add a unit test in [`src/config/app-config.spec.ts`](../src/config/app-config.sp
 
 ### 2. `public/config.json`
 
-Add the dev value for the new field. This unblocks `npm start` + Storybook + local Playwright.
+Add the dev value for the new field. This unblocks `bun run start` + Storybook + local Playwright.
 
 ### 3. Every overlay's `configmap.yaml`
 
@@ -137,12 +137,12 @@ The contract test in [`scripts/verify-build-templates.spec.ts`](../scripts/verif
 ### 3. Run locally to verify
 
 ```bash
-npm run build
-npm run verify:build-templates   # asserts every route chunk contains its marker
-npm run test:scripts             # tests the ROUTE_MARKERS shape contract
+bun run build
+bun run verify:build-templates   # asserts every route chunk contains its marker
+bun run test:scripts             # tests the ROUTE_MARKERS shape contract
 ```
 
-The Dockerfile runs `npm run verify:build-templates` as a hard gate, so a CI build fails fast on a missing marker.
+The Dockerfile runs `bun run verify:build-templates` as a hard gate, so a CI build fails fast on a missing marker.
 
 ---
 
@@ -169,8 +169,8 @@ Out of scope for the runtime-config capability.
 | Layer | What | Where |
 |---|---|---|
 | Unit | Schema validator, host cross-check | [`src/config/app-config.spec.ts`](../src/config/app-config.spec.ts) |
-| Build-time gate | Every route chunk contains its template marker | `npm run verify:build-templates` (Dockerfile + CI) |
-| Post-deploy | SPA renders + `/config.json` env field matches host | `npm run test:smoke` (auto on push-to-main via `Deploy Frontend` workflow's `post-deploy-smoke` job; manual via `workflow_dispatch` for prod after the automated cloud-provisioning pin-bump lands on `main`) |
+| Build-time gate | Every route chunk contains its template marker | `bun run verify:build-templates` (Dockerfile + CI) |
+| Post-deploy | SPA renders + `/config.json` env field matches host | `bun run test:smoke` (auto on push-to-main via `Deploy Frontend` workflow's `post-deploy-smoke` job; manual via `workflow_dispatch` for prod after the automated cloud-provisioning pin-bump lands on `main`) |
 
 ---
 

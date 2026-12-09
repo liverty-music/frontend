@@ -43,10 +43,14 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version-file: .nvmrc
-          cache: 'npm'
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .tool-versions
 
       - name: Install dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: Run make lint
         run: make lint lint-templates
@@ -69,10 +73,14 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version-file: .nvmrc
-          cache: 'npm'
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .tool-versions
 
       - name: Install dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: Run make test
         run: make test
@@ -106,13 +114,17 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version-file: .nvmrc
-          cache: 'npm'
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .tool-versions
 
       - name: Install dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: Run security audit
-        run: npm audit --omit=dev --audit-level=moderate
+        run: bun audit --prod --audit-level=moderate
 
   smoke:
     name: Smoke and phone E2E
@@ -134,10 +146,15 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version-file: .nvmrc
-          cache: 'npm'
+
+      # setup-bun needs `unzip`, which the Playwright image lacks, and an apt step
+      # would depend on the Ubuntu mirrors (see the container comment above). The
+      # image ships Node, so install the pinned Bun from the npm registry instead.
+      - name: Install Bun
+        run: npm install --global "bun@$(awk '/^bun /{print $2}' .tool-versions)"
 
       - name: Install dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
 
 
       # The suite runs against the built app served by `vite preview`, as
@@ -146,15 +163,15 @@ jobs:
       # `NODE_ENV=development` keeps `import.meta.env.DEV` true, so dev-only
       # hooks stay and the service worker is not registered.
       - name: Build the app
-        run: NODE_ENV=development npx vite build
+        run: NODE_ENV=development bun run vite build
 
       - name: Run smoke tests
-        run: npx playwright test --project=smoke
+        run: bun run playwright test --project=smoke
         env:
           E2E_SERVER: preview
 
       - name: Run onboarding tests
-        run: npx playwright test --project=onboarding
+        run: bun run playwright test --project=onboarding
         env:
           E2E_SERVER: preview
 
@@ -167,7 +184,7 @@ jobs:
       # on the grounds that they cover it. They must therefore run here, or
       # that spec has no CI coverage at all.
       - name: Run WebKit and typeface tests
-        run: npx playwright test --project=webkit-repro --project=chromium-control --project=webkit-shell --project=webkit-virtual-ticket --project=webkit-organizer-guide --project=typefaces-pixel7 --project=typefaces-iphone
+        run: bun run playwright test --project=webkit-repro --project=chromium-control --project=webkit-shell --project=webkit-virtual-ticket --project=webkit-organizer-guide --project=typefaces-pixel7 --project=typefaces-iphone
         env:
           E2E_SERVER: preview
 
@@ -207,10 +224,15 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version-file: .nvmrc
-          cache: 'npm'
+
+      # setup-bun needs `unzip`, which the Playwright image lacks, and an apt step
+      # would depend on the Ubuntu mirrors (see the container comment above). The
+      # image ships Node, so install the pinned Bun from the npm registry instead.
+      - name: Install Bun
+        run: npm install --global "bun@$(awk '/^bun /{print $2}' .tool-versions)"
 
       - name: Install dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
 
 
       # The suite runs against the built app served by `vite preview`, as
@@ -219,7 +241,7 @@ jobs:
       # `NODE_ENV=development` keeps `import.meta.env.DEV` true, so dev-only
       # hooks stay and the service worker is not registered.
       - name: Build the app
-        run: NODE_ENV=development npx vite build
+        run: NODE_ENV=development bun run vite build
 
       # Only `functional`: the WebKit and typeface projects run in the `smoke`
       # job. A shard is a contiguous slice of the test list, so with them here
@@ -227,7 +249,7 @@ jobs:
       - name: Run E2E tests
         env:
           E2E_SERVER: preview
-        run: npx playwright test --shard=${{ matrix.shard }}/2 --project=functional
+        run: bun run playwright test --shard=${{ matrix.shard }}/2 --project=functional
 
       - name: Upload test results
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -257,10 +279,15 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version-file: .nvmrc
-          cache: 'npm'
+
+      # setup-bun needs `unzip`, which the Playwright image lacks, and an apt step
+      # would depend on the Ubuntu mirrors (see the container comment above). The
+      # image ships Node, so install the pinned Bun from the npm registry instead.
+      - name: Install Bun
+        run: npm install --global "bun@$(awk '/^bun /{print $2}' .tool-versions)"
 
       - name: Install dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
 
 
       # Builds the production bundle, serves it with `vite preview` and opens
@@ -271,17 +298,17 @@ jobs:
       # defect of the production CSS chunks (v1.89.0). OpenSpec change
       # `redesign-organizer-console`, design D22.
       - name: Run production-build checks
-        run: npm run test:prod-build
+        run: bun run test:prod-build
 
       # The step above leaves the production bundle in `dist/` (its webServer
-      # runs `npm run build`, as the Dockerfile does). Check that every route
+      # runs `bun run build`, as the Dockerfile does). Check that every route
       # chunk still holds its template marker here, on the PR, and not first in
       # the image build after the merge.
       - name: Verify build templates
-        run: npm run verify:build-templates
+        run: bun run verify:build-templates
 
       - name: Verify the start-up bundle size
-        run: npm run verify:bundle-size
+        run: bun run verify:bundle-size
 
       # PWA / service-worker specs run from their own config against a
       # production build (`vite preview`). vite-plugin-pwa disables the service
@@ -291,7 +318,7 @@ jobs:
       # production build, and in the e2e job's second shard they made it the
       # slowest job (about 25 s of tests plus a second build).
       - name: Run PWA tests
-        run: npm run test:pwa
+        run: bun run test:pwa
 
       - name: Upload test results
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -322,10 +349,15 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version-file: .nvmrc
-          cache: 'npm'
+
+      # setup-bun needs `unzip`, which the Playwright image lacks, and an apt step
+      # would depend on the Ubuntu mirrors (see the container comment above). The
+      # image ships Node, so install the pinned Bun from the npm registry instead.
+      - name: Install Bun
+        run: npm install --global "bun@$(awk '/^bun /{print $2}' .tool-versions)"
 
       - name: Install dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       # Compares each story's render against its committed baseline
       # (src/components/**/__screenshots__/). No baseline artifact download/upload:
@@ -336,7 +368,7 @@ jobs:
       # gesture story missed its wait or the 30 s timeout on about half of
       # the runs (liverty-music/frontend#1145).
       - name: Run Storybook component tests
-        run: npx vitest run --project=storybook --project=storybook-reduced-motion --project=storybook-more-contrast --project=storybook-ja --maxWorkers=2 --reporter=default --reporter=html --outputFile.html=./storybook-test-report/index.html
+        run: bun run vitest run --project=storybook --project=storybook-reduced-motion --project=storybook-more-contrast --project=storybook-ja --maxWorkers=2 --reporter=default --reporter=html --outputFile.html=./storybook-test-report/index.html
 
       - name: Upload visual diff report on failure
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
