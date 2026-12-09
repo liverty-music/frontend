@@ -1,4 +1,8 @@
 import { DI } from 'aurelia'
+import {
+	configReadError,
+	StartupError,
+} from '../../shared/config/startup-error'
 
 /**
  * Shape of the reception app's runtime `/config.json`, fetched at bootstrap
@@ -31,23 +35,26 @@ const CONFIG_FETCH_TIMEOUT_MS = 5_000
 export async function loadReceptionConfig(
 	fetchImpl: typeof fetch = fetch,
 ): Promise<ReceptionConfig> {
-	const res = await fetchImpl('/config.json', {
-		cache: 'no-store',
-		signal: AbortSignal.timeout(CONFIG_FETCH_TIMEOUT_MS),
-	})
+	let res: Response
+	try {
+		res = await fetchImpl('/config.json', {
+			cache: 'no-store',
+			signal: AbortSignal.timeout(CONFIG_FETCH_TIMEOUT_MS),
+		})
+	} catch (err) {
+		throw configReadError(err, 'fetch')
+	}
 	if (!res.ok) {
-		throw new Error(
+		throw new StartupError(
 			`config.json fetch failed: HTTP ${res.status} ${res.statusText}`,
+			`config.json: HTTP ${res.status}`,
 		)
 	}
 	let parsed: unknown
 	try {
 		parsed = await res.json()
 	} catch (err) {
-		throw new Error(
-			`config.json parse failed: ${err instanceof Error ? err.message : String(err)}`,
-			{ cause: err },
-		)
+		throw configReadError(err, 'parse')
 	}
 	return validateReceptionConfig(parsed)
 }
@@ -60,28 +67,34 @@ export async function loadReceptionConfig(
  */
 export function validateReceptionConfig(parsed: unknown): ReceptionConfig {
 	if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
-		throw new Error('config.json: top-level value must be a JSON object')
+		throw new StartupError(
+			'config.json: top-level value must be a JSON object',
+			'config.json: not a JSON object',
+		)
 	}
 	const o = parsed as Record<string, unknown>
 
 	const unknown = Object.keys(o).filter((k) => !KNOWN_KEYS.includes(k))
 	if (unknown.length > 0) {
-		throw new Error(
+		throw new StartupError(
 			`config.json: unexpected field(s) for the reception app: ${unknown.join(', ')}`,
+			`config.json: unexpected field ${unknown.join(', ')}`,
 		)
 	}
 
 	const environment = requireString(o, 'environment')
 	if (!(VALID_ENVIRONMENTS as readonly string[]).includes(environment)) {
-		throw new Error(
+		throw new StartupError(
 			`config.json: environment must be one of ${VALID_ENVIRONMENTS.join('|')}, got '${environment}'`,
+			'config.json: field environment',
 		)
 	}
 
 	const logLevel = requireString(o, 'logLevel')
 	if (!(VALID_LOG_LEVELS as readonly string[]).includes(logLevel)) {
-		throw new Error(
+		throw new StartupError(
 			`config.json: logLevel must be one of ${VALID_LOG_LEVELS.join('|')}, got '${logLevel}'`,
+			'config.json: field logLevel',
 		)
 	}
 
@@ -95,7 +108,10 @@ export function validateReceptionConfig(parsed: unknown): ReceptionConfig {
 function requireString(o: Record<string, unknown>, key: string): string {
 	const v = o[key]
 	if (typeof v !== 'string' || v.length === 0) {
-		throw new Error(`config.json missing or empty required field: ${key}`)
+		throw new StartupError(
+			`config.json missing or empty required field: ${key}`,
+			`config.json: field ${key}`,
+		)
 	}
 	return v
 }

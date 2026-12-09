@@ -13,6 +13,7 @@ import Aurelia, {
 import { onCLS, onINP, onLCP } from 'web-vitals/attribution'
 import type { SnackHandle } from '../shared/ui/snack-bar/snack'
 import { Snack } from '../shared/ui/snack-bar/snack'
+import { showStartupError } from '../shared/ui/startup-error/startup-error'
 import { IArtistRpcClient } from './adapter/rpc/client/artist-client'
 import { IConcertRpcClient } from './adapter/rpc/client/concert-client'
 import { IFollowRpcClient } from './adapter/rpc/client/follow-client'
@@ -130,25 +131,8 @@ function resolveLogLevel(configLogLevel: AppConfig['logLevel']): LogLevel {
 }
 
 function showStaticErrorPage(err: unknown): void {
-	const message = err instanceof Error ? err.message : String(err)
-	const detail = import.meta.env.DEV ? `<pre>${escapeHtml(message)}</pre>` : ''
-	document.body.innerHTML = `
-		<main style="font-family:system-ui;max-width:42rem;margin:4rem auto;padding:0 1rem;color:#222">
-			<h1 style="font-size:1.5rem;margin:0 0 1rem">App failed to start</h1>
-			<p>The application could not initialize. Please try reloading the page. If the problem persists, contact support.</p>
-			${detail}
-		</main>
-	`.trim()
+	showStartupError(err)
 	console.error('Bootstrap failure:', err)
-}
-
-function escapeHtml(s: string): string {
-	return s
-		.replace(/&/g, '&amp;')
-		.replace(/</g, '&lt;')
-		.replace(/>/g, '&gt;')
-		.replace(/"/g, '&quot;')
-		.replace(/'/g, '&#39;')
 }
 
 async function bootstrap(): Promise<void> {

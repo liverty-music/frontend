@@ -1,5 +1,6 @@
 import { DI } from 'aurelia'
 import { KNOWN_HOSTS, PREVIEW_API_BASE_URL, PREVIEW_HOST } from './known-hosts'
+import { configReadError, StartupError } from './startup-error'
 
 export { KNOWN_HOSTS } from './known-hosts'
 
@@ -189,24 +190,27 @@ function takeStartedConfigRequest(): Promise<Response> | null {
 async function doLoadAppConfig(
 	options?: LoadAppConfigOptions,
 ): Promise<AppConfig> {
-	const res = await (takeStartedConfigRequest() ??
-		fetch('/config.json', {
-			cache: 'no-store',
-			signal: AbortSignal.timeout(CONFIG_FETCH_TIMEOUT_MS),
-		}))
+	let res: Response
+	try {
+		res = await (takeStartedConfigRequest() ??
+			fetch('/config.json', {
+				cache: 'no-store',
+				signal: AbortSignal.timeout(CONFIG_FETCH_TIMEOUT_MS),
+			}))
+	} catch (err) {
+		throw configReadError(err, 'fetch')
+	}
 	if (!res.ok) {
-		throw new Error(
+		throw new StartupError(
 			`config.json fetch failed: HTTP ${res.status} ${res.statusText}`,
+			`config.json: HTTP ${res.status}`,
 		)
 	}
 	let parsed: unknown
 	try {
 		parsed = await res.json()
 	} catch (err) {
-		throw new Error(
-			`config.json parse failed: ${err instanceof Error ? err.message : String(err)}`,
-			{ cause: err },
-		)
+		throw configReadError(err, 'parse')
 	}
 	const config = withPreviewApi(validateAppConfig(parsed, options))
 	// Opt-in only: the local override is attempted solely when a developer has
@@ -299,8 +303,9 @@ export function validateEnvironmentMatchesHost(config: AppConfig): void {
 	const host = window.location.hostname
 	const expected = KNOWN_HOSTS[host]
 	if (expected !== undefined && config.environment !== expected) {
-		throw new Error(
+		throw new StartupError(
 			`Config environment mismatch: host '${host}' expects environment '${expected}', but config.json says '${config.environment}'. Likely a misconfigured ConfigMap mount.`,
+			'config.json: field environment',
 		)
 	}
 }
@@ -310,29 +315,35 @@ function validateAppConfig(
 	options?: LoadAppConfigOptions,
 ): AppConfig {
 	if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
-		throw new Error('config.json: top-level value must be a JSON object')
+		throw new StartupError(
+			'config.json: top-level value must be a JSON object',
+			'config.json: not a JSON object',
+		)
 	}
 	const o = parsed as Record<string, unknown>
 
 	const env = requireString(o, 'environment')
 	if (!(VALID_ENVIRONMENTS as readonly string[]).includes(env)) {
-		throw new Error(
+		throw new StartupError(
 			`config.json: environment must be one of ${VALID_ENVIRONMENTS.join('|')}, got '${env}'`,
+			'config.json: field environment',
 		)
 	}
 
 	const logLevel = requireString(o, 'logLevel')
 	if (!(VALID_LOG_LEVELS as readonly string[]).includes(logLevel)) {
-		throw new Error(
+		throw new StartupError(
 			`config.json: logLevel must be one of ${VALID_LOG_LEVELS.join('|')}, got '${logLevel}'`,
+			'config.json: field logLevel',
 		)
 	}
 
 	const previewArtistIds = requireStringArray(o, 'previewArtistIds')
 	const previewArtistNames = requireStringArray(o, 'previewArtistNames')
 	if (previewArtistIds.length !== previewArtistNames.length) {
-		throw new Error(
+		throw new StartupError(
 			`config.json: previewArtistIds (${previewArtistIds.length}) and previewArtistNames (${previewArtistNames.length}) length mismatch`,
+			'config.json: field previewArtistIds',
 		)
 	}
 
@@ -441,13 +452,15 @@ function validateBaseUrl(value: string): void {
 	try {
 		url = new URL(value)
 	} catch {
-		throw new Error(
+		throw new StartupError(
 			`config.json: receptionBaseUrl must be an absolute URL, got '${value}'`,
+			'config.json: field receptionBaseUrl',
 		)
 	}
 	if (url.protocol !== 'https:' && url.protocol !== 'http:') {
-		throw new Error(
+		throw new StartupError(
 			`config.json: receptionBaseUrl must be an http(s) URL, got '${value}'`,
+			'config.json: field receptionBaseUrl',
 		)
 	}
 }
@@ -455,7 +468,10 @@ function validateBaseUrl(value: string): void {
 function requireString(o: Record<string, unknown>, key: string): string {
 	const v = o[key]
 	if (typeof v !== 'string' || v.length === 0) {
-		throw new Error(`config.json missing or empty required field: ${key}`)
+		throw new StartupError(
+			`config.json missing or empty required field: ${key}`,
+			`config.json: field ${key}`,
+		)
 	}
 	return v
 }
@@ -476,7 +492,10 @@ function readOptionalString(
 	const v = o[key]
 	if (v === undefined || v === null) return undefined
 	if (typeof v !== 'string') {
-		throw new Error(`config.json field '${key}' must be a string`)
+		throw new StartupError(
+			`config.json field '${key}' must be a string`,
+			`config.json: field ${key}`,
+		)
 	}
 	return v
 }
@@ -487,12 +506,16 @@ function requireStringArray(
 ): readonly string[] {
 	const v = o[key]
 	if (!Array.isArray(v)) {
-		throw new Error(`config.json field '${key}' must be an array`)
+		throw new StartupError(
+			`config.json field '${key}' must be an array`,
+			`config.json: field ${key}`,
+		)
 	}
 	for (const item of v) {
 		if (typeof item !== 'string') {
-			throw new Error(
+			throw new StartupError(
 				`config.json field '${key}' contains a non-string element`,
+				`config.json: field ${key}`,
 			)
 		}
 	}
@@ -513,12 +536,16 @@ function readOptionalStringArray(
 	const v = o[key]
 	if (v === undefined || v === null) return []
 	if (!Array.isArray(v)) {
-		throw new Error(`config.json field '${key}' must be an array`)
+		throw new StartupError(
+			`config.json field '${key}' must be an array`,
+			`config.json: field ${key}`,
+		)
 	}
 	for (const item of v) {
 		if (typeof item !== 'string') {
-			throw new Error(
+			throw new StartupError(
 				`config.json field '${key}' contains a non-string element`,
+				`config.json: field ${key}`,
 			)
 		}
 	}

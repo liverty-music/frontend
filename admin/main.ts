@@ -13,6 +13,7 @@ import {
 	validateEnvironmentMatchesHost,
 } from '../shared/config/app-config'
 import { IAuthService } from '../shared/services/auth-service'
+import { showStartupError } from '../shared/ui/startup-error/startup-error'
 import { AdminShell } from './admin-shell/admin-shell'
 import { AdminAuthHook } from './hooks/auth-hook'
 
@@ -31,25 +32,8 @@ function removeBootstrapLoadingIndicator(): void {
 	document.getElementById('bootstrap-loading')?.remove()
 }
 
-function escapeHtml(s: string): string {
-	return s
-		.replace(/&/g, '&amp;')
-		.replace(/</g, '&lt;')
-		.replace(/>/g, '&gt;')
-		.replace(/"/g, '&quot;')
-		.replace(/'/g, '&#39;')
-}
-
 function showStaticErrorPage(err: unknown): void {
-	const message = err instanceof Error ? err.message : String(err)
-	const detail = import.meta.env.DEV ? `<pre>${escapeHtml(message)}</pre>` : ''
-	document.body.innerHTML = `
-		<main style="font-family:system-ui;max-width:42rem;margin:4rem auto;padding:0 1rem;color:#222">
-			<h1 style="font-size:1.5rem;margin:0 0 1rem">Admin console failed to start</h1>
-			<p>The console could not initialize. Please try reloading the page.</p>
-			${detail}
-		</main>
-	`.trim()
+	showStartupError(err)
 	console.error('Admin bootstrap failure:', err)
 }
 
