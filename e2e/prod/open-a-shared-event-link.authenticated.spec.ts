@@ -5,7 +5,7 @@ import { EVENTS, fillAndSubmit, testUser } from './support'
 
 /**
  * Story `open-a-shared-event-link`, signed in as the prod E2E test user
- * (`.auth/storageState.prod.json`, from `npm run auth:capture:password:prod`).
+ * (`.auth/storageState.prod.json`, from `bun run auth:capture:password:prod`).
  */
 test.describe('open a shared event link (signed in)', () => {
 	test.beforeAll(() => {
@@ -14,7 +14,7 @@ test.describe('open a shared event link (signed in)', () => {
 		// still pass. Fail instead.
 		if (!existsSync('.auth/storageState.prod.json')) {
 			throw new Error(
-				'.auth/storageState.prod.json is missing: run npm run auth:capture:password:prod',
+				'.auth/storageState.prod.json is missing: run bun run auth:capture:password:prod',
 			)
 		}
 	})

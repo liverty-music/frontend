@@ -21,6 +21,16 @@
       "groupName": "stylelint"
     },
     {
+      "description": "The Bun version lives in two places that cannot read each other: `.tool-versions` (CI's setup-bun and mise read it; the asdf manager updates it from the oven-sh/bun releases) and the `oven/bun` tag in the four Dockerfiles (the docker manager updates it). One pull request moves both, and `make lint` (scripts/check-bun-version.ts) fails when they differ. A Bun release that contains oven-sh/bun#44833 (Vitest compatibility for `bun test`, on main since 2026-10-31, not in 1.4.5) reopens the `bun test` migration of liverty-music/frontend#1242: when this group's pull request takes Bun past 1.4.5 and the release notes list it, run the evaluation harness again before merging anything that uses it.",
+      "matchPackageNames": [
+        "bun",
+        "oven-sh/bun",
+        "oven/bun"
+      ],
+      "groupName": "bun",
+      "automerge": false
+    },
+    {
       "description": "HOLD vite below 8. Two independent breaks, both seen in Renovate's Vite 8 pull request (#667). (1) Vite 8 transforms TypeScript with Oxc instead of esbuild, and Oxc does not lower native (TC39 2023-11) decorators yet — the Vite 8 migration guide says so and offers a Babel or SWC plugin as the workaround. Every Aurelia component is declared with native decorators, so this is the production build, not only the ten unit suites that failed with `SyntaxError: Invalid or unexpected token` on an inline `@customElement`. (2) Vite 8 minifies CSS with Lightning CSS, which rejects a rule in our stylesheets (`[lightningcss minify] Invalid qualified rule`), so `vite build` — and with it the E2E web server — fails. Adding a Babel/SWC pass to every build for a Vite upgrade that delivers nothing on its own was judged not worth it. REMOVE THIS RULE when Oxc lowers native decorators (then fix the Lightning CSS rejection, or set `build.cssMinify: 'esbuild'`), or when a decision is made to adopt the Babel/SWC workaround.",
       "matchPackageNames": [
         "vite"
@@ -63,14 +73,14 @@
       "enabled": false
     },
     {
-      "description": "NEVER automerge an npm `overrides` entry. These encode a human judgement about a transitive advisory, and their correct resolution is often REMOVAL rather than upgrade — `fflate` was removed rather than raised when Renovate proposed moving it to a line outside posthog-js's range (frontend#687), and `dompurify` was removed once posthog-js required the same range the override forced. Renovate can raise the version inside an override but cannot decide the override should cease to exist.",
+      "description": "NEVER automerge a package.json `overrides` entry. These encode a human judgement about a transitive advisory, and their correct resolution is often REMOVAL rather than upgrade — `fflate` was removed rather than raised when Renovate proposed moving it to a line outside posthog-js's range (frontend#687), and `dompurify` was removed once posthog-js required the same range the override forced. Renovate can raise the version inside an override but cannot decide the override should cease to exist.",
       "matchDepTypes": [
         "overrides"
       ],
       "automerge": false
     },
     {
-      "description": "Do not update the `workbox-build` > `glob` override. It is a security pin that ends by REMOVAL once `workbox-build` asks for `glob >= 14.0.6` (AGENTS.md, npm `overrides`); a newer major here would only push `workbox-build` further from the range it declares.",
+      "description": "Do not update the `workbox-build` > `glob` override. It is a security pin that ends by REMOVAL once `workbox-build` asks for `glob >= 14.0.6` (AGENTS.md, `overrides`); a newer major here would only push `workbox-build` further from the range it declares.",
       "matchDepTypes": [
         "overrides"
       ],

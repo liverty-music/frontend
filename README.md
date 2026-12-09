@@ -4,19 +4,21 @@ This project is bootstrapped by [aurelia/new](https://github.com/aurelia/new).
 
 ## Quick start
 
-    npm install
-    npm start
+Install Node (`.nvmrc`) and [Bun](https://bun.com) (the version in `.tool-versions`; `mise install` reads it). Bun installs the dependencies from `bun.lock` and runs the scripts in `scripts/`; Node still runs Vite, Vitest, Biome and Playwright.
+
+    bun install
+    bun run start
 
 Run unit tests:
 
-    npm test
+    bun run test
 Run Storybook:
 
-    npm run storybook
+    bun run storybook
 Run Playwright e2e:
 
-    npx playwright install --with-deps
-    npx playwright test
+    bun run playwright install --with-deps
+    bun run playwright test
 
 ## TailwindCSS Integration
 
@@ -62,35 +64,35 @@ module.exports = {
 
 ## Start dev web server
 
-    npm start
+    bun run start
 
 ## Build the app in production mode
 
-    npm run build
+    bun run build
 
 
 ## Unit Tests
 
-    npm run test
+    bun run test
 
 Run unit tests in watch mode.
 
-    npm run test:watch
+    bun run test:watch
 
 
 ## Playwright e2e test
 
 You may need to install playwright test browsers if have not.
 
-   npx playwright install --with-deps
+   bun run playwright install --with-deps
 
 All e2e tests are in `e2e/`.
 
 Run e2e tests with:
 
-    npm run test:e2e
+    bun run test:e2e
 
-Note the playwright config automatically runs "npm start" before playwright.
+Note the playwright config automatically runs "bun run start" before playwright.
 
 For more information, visit https://playwright.dev/docs/test-cli
 
@@ -105,7 +107,7 @@ idle and in the 2.5 s after a tap, against the spec's bounds. Run it with
 `node`, which strips the types itself (`tsx` adds helpers to the functions the
 script sends into the page, and they fail there):
 
-    npm run build
+    bun run build
     node scripts/measure-discovery-frames.ts --runs 5
 
 Playwright's Chromium in WSL draws with SwiftShader (the GPU emulated on the
@@ -134,7 +136,7 @@ every option.
 Container images are built and promoted by `.github/workflows/push-image.yaml`:
 
 - **Push to `main`** → dev Artifact Registry (`liverty-music-dev/frontend`). Every push runs the workflow; a per-run decision over the changed files picks one of:
-  - **build** — when a build-relevant file changed (`src/**`, `public/**`, `scripts/**`, `package.json`, `package-lock.json`, `vite.config.ts`, `Dockerfile`, `Caddyfile`, or the workflow itself): `web-app` is rebuilt and pushed as `:latest`, `:main`, `:<sha>`.
+  - **build** — when a build-relevant file changed (`src/**`, `public/**`, `scripts/**`, `package.json`, `bun.lock`, `vite.config.ts`, `Dockerfile`, `Caddyfile`, or the workflow itself): `web-app` is rebuilt and pushed as `:latest`, `:main`, `:<sha>`.
   - **inherit** — when nothing build-relevant changed (docs/CI only): no rebuild; the parent commit's digest is `crane copy`-ed onto `:<sha>`. This guarantees **every `main` commit has a resolvable dev `:<sha>` image**, so a release can be cut on `main` HEAD at any time.
 - **GitHub Release** → prod Artifact Registry (`liverty-music-prod/frontend`). The release path never rebuilds — it promotes the exact dev `:<sha>` digest to prod via `crane copy` (byte-identical to what ran in dev). The bundle is env-agnostic; per-environment values come from `/config.json` at runtime.
 

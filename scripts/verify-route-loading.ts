@@ -3,7 +3,7 @@
  * `verify-route-loading.lib.ts` and maps its result to console output and an
  * exit code.
  *
- * Run via `npm run verify:route-loading` (wired into `make lint`).
+ * Run via `bun run verify:route-loading` (wired into `make lint`).
  */
 
 import { readdirSync, readFileSync, statSync } from 'node:fs'

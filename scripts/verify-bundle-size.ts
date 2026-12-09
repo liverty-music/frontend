@@ -1,6 +1,6 @@
 /**
  * Post-build assertion: the fan app's start-up JavaScript stays within its
- * budget (`npm run verify:bundle-size`, in CI's production build job). A first
+ * budget (`bun run verify:bundle-size`, in CI's production build job). A first
  * visit on a slow network downloads all of it before it shows anything.
  *
  * Raise the budget only when the growth belongs on the first screen; otherwise

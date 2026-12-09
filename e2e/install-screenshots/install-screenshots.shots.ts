@@ -15,7 +15,7 @@ import { expect, type Page, test } from '../support/test'
 /**
  * Renders the screenshots of the install dialog (`public/install-screenshots/`,
  * listed in the web app manifest) from the data captured in `FIXTURE_PATH`:
- * `npm run screenshots:install`. It rewrites committed images, so it is a
+ * `bun run screenshots:install`. It rewrites committed images, so it is a
  * generator run by hand and not a `.spec.ts` of the e2e suite.
  *
  * @spec components/infrastructure/fan/web/global/app-shell "Screenshots carry no fan's data"

@@ -5,17 +5,17 @@ import { defineConfig, devices } from '@playwright/test'
  *
  * These specs are the only ones that MUST run against a production build.
  * `vite.config.ts` sets the vite-plugin-pwa `devOptions.enabled: false`, so the
- * dev server registers no service worker at all — running them against `npm
+ * dev server registers no service worker at all — running them against `bun run
  * start` (the main config's server) exercises nothing, and an offline
  * assertion there passes or fails for reasons unrelated to caching. That is how
  * `pwa-offline-cache.spec.ts` came to be excluded from CI with an inaccurate
  * reason ("not available in CI headless").
  *
  * Kept as a separate config, following `playwright.smoke.config.mjs`, so the
- * `npm run build` this needs does not run on every ordinary e2e invocation.
+ * `bun run build` this needs does not run on every ordinary e2e invocation.
  *
  * Usage:
- *   npx playwright test --config=playwright.pwa.config.mjs
+ *   bun run playwright test --config=playwright.pwa.config.mjs
  */
 export default defineConfig({
 	testDir: './e2e/pwa',
@@ -70,7 +70,7 @@ export default defineConfig({
 	// server serves whatever `dist/` already holds, which would otherwise be
 	// a stale or absent bundle.
 	webServer: {
-		command: 'npm run build && npm run preview',
+		command: 'bun run build && bun run preview',
 		port: 9100,
 		reuseExistingServer: !process.env.CI,
 		timeout: 180_000,

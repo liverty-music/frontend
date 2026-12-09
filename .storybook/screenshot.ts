@@ -4,7 +4,7 @@ import { storyLanguage } from './story-language'
  * Compares `element` with its committed baseline (`__screenshots__`).
  *
  * `toMatchScreenshot` is a @vitest/browser matcher: it works only while Vitest
- * runs the story (`npm run test-storybook`, the `storybook-test` CI job), where
+ * runs the story (`bun run test-storybook`, the `storybook-test` CI job), where
  * Vite's mode is `test`. In the Storybook UI no test is running, so this step is
  * skipped and the story still renders and runs its other assertions.
  *

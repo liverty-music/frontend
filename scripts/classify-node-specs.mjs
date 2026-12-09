@@ -17,8 +17,8 @@ const root = new URL('..', import.meta.url).pathname
 const out = join(tmpdir(), `classify-node-specs-${process.pid}.json`)
 
 const run = spawnSync(
-	'npx',
-	['vitest', 'run', '--project=unit', '--reporter=json', `--outputFile=${out}`],
+	'node_modules/.bin/vitest',
+	['run', '--project=unit', '--reporter=json', `--outputFile=${out}`],
 	{
 		cwd: root,
 		stdio: ['ignore', 'inherit', 'inherit'],

@@ -17,7 +17,7 @@ import { defineConfig, devices } from '@playwright/test'
  * build it needs does not run on every ordinary e2e invocation.
  *
  * Usage:
- *   npm run test:prod-build
+ *   bun run test:prod-build
  */
 const PHONE = { width: 390, height: 844 }
 const DESKTOP = { width: 1280, height: 800 }
@@ -69,7 +69,7 @@ export default defineConfig({
 	// `vite preview` serves whatever `dist/` holds, so the build is part of the
 	// command; otherwise a stale or absent bundle would be checked.
 	webServer: {
-		command: 'npm run build && npm run preview',
+		command: 'bun run build && bun run preview',
 		port: 9100,
 		reuseExistingServer: !process.env.CI,
 		timeout: 180_000,

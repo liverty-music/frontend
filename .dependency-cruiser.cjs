@@ -14,7 +14,7 @@
  *   - `shared/` MUST NOT import `src/`, `admin/`, `organizer/` or
  *     `reception/` (it stays a leaf)
  *
- * Wired into `make lint` and CI via `npm run lint:boundaries`. A cross-import
+ * Wired into `make lint` and CI via `bun run lint:boundaries`. A cross-import
  * fails the build (exit code non-zero).
  */
 /** @type {import('dependency-cruiser').IConfiguration} */

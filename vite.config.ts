@@ -94,7 +94,7 @@ export default defineConfig({
 			// consumer (`main`) graph never references admin- or organizer-only
 			// modules, so the fan-facing bundle does not grow (design D2; verified
 			// post-build by scripts/verify-bundle-isolation.ts). A single
-			// `npm run build` emits all entries into dist/.
+			// `bun run build` emits all entries into dist/.
 			input: {
 				main: fileURLToPath(new URL('./index.html', import.meta.url)),
 				admin: fileURLToPath(new URL('./admin.html', import.meta.url)),

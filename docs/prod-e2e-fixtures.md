@@ -67,7 +67,7 @@ Two rules make a used Event unusable for the next run:
 
 | File | Account | How to get it |
 |---|---|---|
-| `.auth/storageState.prod.json` | the prod E2E test user | `npm run auth:capture:password:prod` |
+| `.auth/storageState.prod.json` | the prod E2E test user | `bun run auth:capture:password:prod` |
 | `.auth/storageState.prod.fan2.json` | the second fan | the same command, with `E2E_USERNAME=<fan email> E2E_STATE_FILE=storageState.prod.fan2.json` |
 | `.auth/storageState.prod.fan3.json` | the third fan (unused until buying listed tickets returns with `resell-tickets-by-lottery`) | the same command, with `E2E_STATE_FILE=storageState.prod.fan3.json` |
 | `.auth/storageState.organizer.prod.json` | the e2e-test Organizer's test member (owner role) | see "The test member" |
@@ -178,7 +178,7 @@ header shows. Mount `.auth/` so the renewed sessions are written back to it:
 docker run --rm --network host --env-file .auth/prod-e2e.env \
   --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/work -w /work \
   mcr.microsoft.com/playwright:v1.64.1-noble \
-  npx playwright test -c playwright.prod.config.mjs
+  bun run playwright test -c playwright.prod.config.mjs
 ```
 
 The whole suite takes over an hour, because the purchase specs wait out

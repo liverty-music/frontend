@@ -1,27 +1,31 @@
 # Reception app image (`reception-web`, OpenSpec change `isolate-venue-reception`,
 # design D4). Unlike the consumer, admin and organizer images, which share ONE
-# `npm run build` of every entry, this image comes from the reception app's own
+# `bun run build` of every entry, this image comes from the reception app's own
 # build (`vite.reception.config.ts`, output `dist-reception/`). It serves only
 # that output: the reception screen, its QR decoder worker and WebAssembly, the
 # site icons and its bundled `config.json` (each environment's pod mounts its
 # own over it). No console, consumer or OIDC code is in it.
 
 # Stage 1: Build the reception app
+# The Bun version is pinned in .tool-versions (scripts/check-bun-version.ts keeps this tag equal to it).
+FROM oven/bun:1.4.5-alpine@sha256:da816670775f4c2b4e990b6b1847cf5540dcdc721a42033dd331ce7a88ba6a3b AS bun
+
 FROM node:26-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f AS builder
 
 WORKDIR /app
 
-COPY package*.json ./
-RUN npm ci
+COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile
 
 COPY . .
 
 # Env-agnostic build: the bundle fetches /config.json at runtime.
-RUN npm run build:reception
+RUN bun run build:reception
 
 # Fail the image build when the output contains the OIDC client or console
 # code; also prints the output size.
-RUN npm run verify:reception-bundle
+RUN bun run verify:reception-bundle
 
 #----------------------------
 

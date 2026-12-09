@@ -41,7 +41,7 @@ import { FAN_STATE, hasOrganizerSession, organizerToken, test } from './session'
  *   docker run --rm --network host -e E2E_REFERRAL_EVENT_ID=… \
  *     --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/work -w /work \
  *     mcr.microsoft.com/playwright:v1.64.1-noble \
- *     npx playwright test -c playwright.prod.config.mjs attribute-a-purchase
+ *     bun run playwright test -c playwright.prod.config.mjs attribute-a-purchase
  */
 const EVENT_ID = process.env.E2E_REFERRAL_EVENT_ID ?? ''
 
@@ -104,7 +104,7 @@ test.describe('attribute a purchase to a referral link (signed in)', () => {
 	test.beforeAll(async ({ request, browser }) => {
 		if (!existsSync(FAN_STATE)) {
 			throw new Error(
-				`${FAN_STATE} is missing: run npm run auth:capture:password:prod`,
+				`${FAN_STATE} is missing: run bun run auth:capture:password:prod`,
 			)
 		}
 		// Start from an open sale with stock, whatever an earlier run of this or

@@ -7,7 +7,7 @@
  * So the ~44 KB polyfill must never appear in `dist/`. This guard fails the
  * build if it ever does — keeping the change's bundle impact at +0 KB.
  *
- * Run via `npm run verify:no-temporal-polyfill` (wired into `make check` after
+ * Run via `bun run verify:no-temporal-polyfill` (wired into `make check` after
  * the build). See OpenSpec `introduce-swappable-plain-date-lib`, design D5.
  */
 
@@ -45,7 +45,7 @@ function run(distDir: string): never {
 		files = jsFiles(distDir)
 	} catch {
 		console.error(
-			`[verify-no-temporal-polyfill] dist dir not found: ${distDir}. Did you run \`npm run build\` first?`,
+			`[verify-no-temporal-polyfill] dist dir not found: ${distDir}. Did you run \`bun run build\` first?`,
 		)
 		exit(2)
 	}

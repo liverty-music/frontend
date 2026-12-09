@@ -27,7 +27,7 @@ test.describe('complete onboarding (sign-up payoff)', () => {
 	test.beforeAll(() => {
 		if (!existsSync(FAN_STATE)) {
 			throw new Error(
-				`${FAN_STATE} is missing: run npm run auth:capture:password:prod`,
+				`${FAN_STATE} is missing: run bun run auth:capture:password:prod`,
 			)
 		}
 	})

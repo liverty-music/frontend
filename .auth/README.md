@@ -12,7 +12,7 @@ The dev Zitadel hosts a single Pulumi-managed E2E test user:
 
 | User | Auth | Capture command |
 |---|---|---|
-| `e2e-test-password@dev.liverty-music.app` | Username + password | `npm run auth:capture:password` |
+| `e2e-test-password@dev.liverty-music.app` | Username + password | `bun run auth:capture:password` |
 
 Provisioned by `cloud-provisioning/src/zitadel/components/e2e-test-user.ts` (OpenSpec change `playwright-password-test-user`, archived 2026-05-14). The script runs **headless** against `https://auth.dev.liverty-music.app` — no display server required, works on macOS / Linux / WSL2 + WSLg / CI runners.
 
@@ -45,7 +45,7 @@ The file's contents are read verbatim (whitespace trimmed). No markdown formatti
 The capture script navigates to the local dev server (default: `http://localhost:9000`):
 
 ```bash
-npm start
+bun run start
 ```
 
 Leave it running.
@@ -53,7 +53,7 @@ Leave it running.
 ### 4. Run the capture script
 
 ```bash
-npm run auth:capture:password
+bun run auth:capture:password
 ```
 
 Expected output:
@@ -73,7 +73,7 @@ The script writes `.auth/storageState.json` and exits 0 on success. On failure (
 ### 5. Run E2E
 
 ```bash
-npx playwright test
+bun run playwright test
 ```
 
 The `authenticated` and `authenticated-visual` Playwright projects (see `playwright.config.mjs`) consume `.auth/storageState.json` automatically.
@@ -87,16 +87,16 @@ If the ESC secret is rotated (or the user changes the `--secret` value), Pulumi 
 1. Set the new ESC value: `esc env set liverty-music/dev pulumiConfig.zitadel.e2eTestUser.password <new> --secret`
 2. Trigger Pulumi up with explicit replace: `pulumi up --replace 'urn:pulumi:dev::liverty-music::...:E2eTestUser$zitadel:index/humanUser:HumanUser::e2e-test-password'`
 3. Update `.auth/password.md` with the new value
-4. Re-run `npm run auth:capture:password`
+4. Re-run `bun run auth:capture:password`
 
 ---
 
 ## When the storage state expires
 
-Zitadel access tokens have a finite TTL. After expiry, `npx playwright test` will start failing with 401 / redirects to landing. Just re-run the capture script:
+Zitadel access tokens have a finite TTL. After expiry, `bun run playwright test` will start failing with 401 / redirects to landing. Just re-run the capture script:
 
 ```bash
-npm run auth:capture:password
+bun run auth:capture:password
 ```
 
 No need to refresh `.auth/password.md` — the password itself hasn't rotated.
@@ -126,9 +126,9 @@ Prod has its own password test user, `e2e-test-password@liverty-music.app` (clou
 
 ```bash
 pulumi env get liverty-music/prod pulumiConfig.zitadel.e2eTestUser.password --value string --show-secrets > .auth/password.prod.md
-npm run auth:capture:password:prod     # signs in on https://liverty-music.app → .auth/storageState.prod.json
+bun run auth:capture:password:prod     # signs in on https://liverty-music.app → .auth/storageState.prod.json
 E2E_EVENT_PUBLIC_ID=… E2E_EVENT_UPCOMING_ID=… E2E_EVENT_UNLISTED_ID=… E2E_EVENT_CANCELLED_ID=… \
-  npm run test:e2e:prod               # playwright.prod.config.mjs: prod-guest + prod-authenticated
+  bun run test:e2e:prod               # playwright.prod.config.mjs: prod-guest + prod-authenticated
 ```
 
 No dev server is needed. On a host without Chromium's system libraries, run either command inside the pinned image: `docker run --rm --user $(id -u):$(id -g) -v "$PWD":/work -w /work -e HOME=/tmp mcr.microsoft.com/playwright:v1.64.1-noble <command>`.

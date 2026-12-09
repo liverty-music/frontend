@@ -73,7 +73,7 @@ export default defineConfig({
 		},
 		// The user stories' screens, for people to page through: the tests tagged
 		// `@flow`, at a phone size, each step's screenshot in the HTML report
-		// (`npm run e2e:flows`, then `npx playwright show-report`). Not run in CI:
+		// (`bun run e2e:flows`, then `bun run playwright show-report`). Not run in CI:
 		// the same tests run there in `functional`.
 		{
 			name: 'flows',
@@ -88,7 +88,7 @@ export default defineConfig({
 		// WebKit regression guard: real WebKit engine, iPhone 14 viewport.
 		// RED before the bottom-sheet dismiss fix, GREEN after.
 		// Requires the WebKit browser to be installed:
-		//   npx @playwright/mcp install-browser chrome-for-testing  (or `npx playwright install webkit`)
+		//   npx @playwright/mcp install-browser chrome-for-testing  (or `bun run playwright install webkit`)
 		{
 			name: 'webkit-repro',
 			testMatch: 'e2e/functional/page-help-sheet-webkit.spec.ts',
@@ -210,7 +210,7 @@ export default defineConfig({
 			},
 		},
 		// Visual regression has moved to component-level Storybook browser tests
-		// (Vitest `toMatchScreenshot`, `npm run test-storybook`). The page-level
+		// (Vitest `toMatchScreenshot`, `bun run test-storybook`). The page-level
 		// Playwright `mobile-visual` / `authenticated-visual` projects and their
 		// `e2e/visual/**` specs were retired to keep a single visual-regression
 		// pipeline (OpenSpec `adopt-storybook-component-testing`). Page-level route
@@ -223,7 +223,7 @@ export default defineConfig({
 		// Authenticated E2E (non-visual).
 		//
 		// NOT RUN IN CI, and cannot be: `storageState` is produced by
-		// `npm run auth:capture:password`, which drives a real OIDC login against
+		// `bun run auth:capture:password`, which drives a real OIDC login against
 		// the dev Zitadel using a credential held in ESC. CI has no way to obtain
 		// it, and `.auth/` is gitignored.
 		//
@@ -252,21 +252,21 @@ export default defineConfig({
 	webServer: preview
 		? {
 				/* The app built into `dist/` by
-       `NODE_ENV=development npx vite build` (run it first; CI builds once per
+       `NODE_ENV=development bun run vite build` (run it first; CI builds once per
        job). `NODE_ENV=development` keeps `import.meta.env.DEV` true in the
        bundle (`--mode development` alone leaves NODE_ENV=production), so
        dev-only hooks such as `?devPreview=1` stay and the service worker stays
        unregistered. */
-				command: `npx vite preview --port ${E2E_PORT} --strictPort`,
+				command: `bun run vite preview --port ${E2E_PORT} --strictPort`,
 				port: E2E_PORT,
-				/* Never reuse: the default port is the one `npm start` listens on, and a
+				/* Never reuse: the default port is the one `bun run start` listens on, and a
        dev server found there would be tested in place of the build. */
 				reuseExistingServer: false,
 			}
 		: {
 				/* `--strictPort`: if E2E_PORT is taken, vite exits instead of moving to
        another port that Playwright would never find. */
-				command: `npm start -- --port ${E2E_PORT} --strictPort`,
+				command: `bun run start -- --port ${E2E_PORT} --strictPort`,
 				port: E2E_PORT,
 				reuseExistingServer: !process.env.CI,
 			},

@@ -2,12 +2,12 @@
   <responsibilities>Aurelia 2 single-page PWA for music fans. Vite build, CUBE CSS methodology,
   Biome linter, Zitadel OIDC auth, Vitest + Playwright testing.</responsibilities>
   <essential-commands>
-    npm run test-storybook # Storybook component tests (browser mode; run in the pinned Playwright container for visual baselines)
-    npx playwright test    # E2E tests (functional/smoke/onboarding/pwa — no visual project)
-    E2E_PORT=<p> npx playwright test # runs a worktree in isolation on its own dev server (default port 9000)
-    NODE_ENV=development npx vite build && E2E_SERVER=preview npx playwright test # the same against the built app (what CI runs); NODE_ENV=development keeps import.meta.env.DEV code
-    npm run e2e:flows && npx playwright show-report # the user stories' screens, step by step at a phone size (tests tagged @flow; screenshots via e2e/support/flow-shot.ts)
-    npm run screenshots:install # by hand, never in CI: retake public/install-screenshots/ (the web app manifest's) from prod's public data; needs the font Noto Sans JP installed
+    bun run test-storybook # Storybook component tests (browser mode; run in the pinned Playwright container for visual baselines)
+    bun run playwright test    # E2E tests (functional/smoke/onboarding/pwa — no visual project)
+    E2E_PORT=<p> bun run playwright test # runs a worktree in isolation on its own dev server (default port 9000)
+    NODE_ENV=development bun run vite build && E2E_SERVER=preview bun run playwright test # the same against the built app (what CI runs); NODE_ENV=development keeps import.meta.env.DEV code
+    bun run e2e:flows && bun run playwright show-report # the user stories' screens, step by step at a phone size (tests tagged @flow; screenshots via e2e/support/flow-shot.ts)
+    bun run screenshots:install # by hand, never in CI: retake public/install-screenshots/ (the web app manifest's) from prod's public data; needs the font Noto Sans JP installed
   </essential-commands>
 </poly-repo-context>
 
@@ -23,6 +23,13 @@ This repository carries no planning of its own: `openspec/config.yaml` declares 
 - **Every PR cites its change**: the `OpenSpec-Change` (or `OpenSpec-Spec`) field and the store commit in the template's OpenSpec Traceability section.
 - **The close-out is not run from this repository.** The session that implements the change closes it out in `specification` once every implementing PR has merged and the release is confirmed in production (README "Lifecycle of a change", step 5). Never run `openspec archive` here: through the store pointer it would rewrite the store's shared working tree on `main` instead of a reviewed branch.
 - **Checks before a commit**: in a local session the commit hook runs `make pre-commit` (lint, and the unit specs named after the changed files); do not run lint or tests yourself just before committing. Cloud threads run no repository hooks: there, run `make check` before committing. CI runs the whole suite and is the gate.
+
+## Toolchain: Bun installs, Node runs the tools
+
+- **Bun** (the version in `.tool-versions`, also read by CI and mise; the `oven/bun` tag of the four Dockerfiles must equal it, which `make lint` checks) installs from `bun.lock` and runs `scripts/*.ts` (`bun scripts/<name>.ts`) and the `package.json` scripts (`bun run <script>`). `package-lock.json` does not exist; never run `npm install`.
+- **Node** (`.nvmrc`) runs every tool: Vite, Vitest, Biome, Stylelint, Playwright, `tsc`. Call them as `bun run <bin>` or, in the Makefile and shell scripts, as the bare binary (the Makefile puts `node_modules/.bin` on `PATH`). Do not use `npx` or `bun x`: they download a package the lock did not install. Do not pass `--bun`: running the tools on the Bun runtime gave no speed-up and hung intermittently (liverty-music/frontend#1242).
+- **`bun test` stays out until** the Bun release that contains oven-sh/bun#44833 (Vitest compatibility) is published. Renovate's `bun` group raises it; when it moves Bun past 1.4.5, re-run the evaluation of #1242 before using `bun test`. Vitest stays for coverage in any case (Bun reports no branch coverage, and `vitest.config.ts` enforces `branches`).
+- **Not adopted** (measured in #1242): `bun fmt` (Biome is the formatter), `bun build` and HTML imports (the build needs Vite's PWA and Aurelia plugins), `--linker isolated` (undeclared `@aurelia/*` dependencies; the licence plugin reads `npm ls`).
 
 ## Cross-repo workflow (poly-repo)
 
@@ -103,7 +110,7 @@ General Aurelia 2 guidance comes from the `aurelia` skill (web-frontend plugin) 
   media queries, grid items placed by a named area or line, never by number or `span`
   (`grid-column: row`, with `[row-start] … [row-end]` in the grid's template; items stacked in one
   cell share a `"stack"` area), and no `z-index` or `!important` (the `cube/*` rules come from
-  `stylelint-plugin-cube-css/`). Run `npm run lint:css` and read the failing rule's source in
+  `stylelint-plugin-cube-css/`). Run `bun run lint:css` and read the failing rule's source in
   `stylelint-plugin-cube-css/lib/rules/` before working around it. Class attributes use CUBE
   bracket groups: `class="[ block ] [ composition ] [ utilities ]"`.
 - A component's stylesheet cannot undo a shared layer: it sets no margin, font or focus outline,
@@ -111,7 +118,7 @@ General Aurelia 2 guidance comes from the `aurelia` skill (web-frontend plugin) 
   `stylelint.config.js`; `stylelint-plugin-cube-css/test/config/` shows what passes and fails).
 - A `stylelint-disable` comment needs a rule name and a reason after `--`, and it must disable a
   real problem; lint fails otherwise. Reviewers check the reason.
-- There is no list of known violations: `npm run lint:css` passes with no suppressions file, so a new
+- There is no list of known violations: `bun run lint:css` passes with no suppressions file, so a new
   violation fails at once. Fix it, or disable the one line with a reason.
 
 ### Inline styles (CUBE CSS)
@@ -257,8 +264,8 @@ Baseline generation, the pinned container, and the CI job: see the `visual-basel
 
 Stories cover components; a CSS refactor can still move something on a screen no story renders.
 Record the box of every element at the end of each e2e test before and after the change, then
-compare: `LAYOUT_DIR=<dir> npx playwright test --project=functional` on the base commit (a
-separate worktree) and on the branch, then `npm run compare-layout -- <before> <after>`. Web fonts
+compare: `LAYOUT_DIR=<dir> bun run playwright test --project=functional` on the base commit (a
+separate worktree) and on the branch, then `bun run compare-layout -- <before> <after>`. Web fonts
 are blocked while recording so text widths match. Re-run a test whose difference looks like an
 animation frame before treating it as a change (`e2e/support/layout-record.ts`).
 
@@ -268,7 +275,7 @@ animation frame before treating it as a change (`e2e/support/layout-record.ts`).
   a template-derived marker (see `scripts/verify-build-templates.lib.ts` `ROUTE_MARKERS`), guarding against
   template stripping. It runs in PR CI (the `prod-build` job, on the bundle `test:prod-build` built) and
   again in the Docker image build, not in `make check`. **If you change a route's template structure
-  (remove/rename a marker class/element), update `ROUTE_MARKERS`**; `npm run build && npm run
+  (remove/rename a marker class/element), update `ROUTE_MARKERS`**; `bun run build && bun run
   verify:build-templates` checks it locally. (A dashboard `loading-text` removal once broke the prod image
   build this way, before the check ran on PRs.)
 
@@ -287,19 +294,19 @@ screen they change. A new screen gets its chapter in `organizer/guide/guide-link
 
 All routes require authentication by default (`AuthHook` in `src/hooks/auth-hook.ts`). Public routes explicitly set `data: { auth: false }` in route config.
 
-Authenticated E2E setup (prod test user, `npm run auth:capture:password:prod`, expired storageState): see the `e2e-auth` skill.
+Authenticated E2E setup (prod test user, `bun run auth:capture:password:prod`, expired storageState): see the `e2e-auth` skill.
 
 ## Running E2E locally
 
 - Run only the specs the change touches; CI runs the full suites.
-- Run several specs against a build with two workers: `NODE_ENV=development npx vite build && E2E_SERVER=preview npx playwright test --workers=2 <specs>`. On the dev server, four workers and on-demand compiling starve the app under other sessions' load and fail tests with "App failed to start".
+- Run several specs against a build with two workers: `NODE_ENV=development bun run vite build && E2E_SERVER=preview bun run playwright test --workers=2 <specs>`. On the dev server, four workers and on-demand compiling starve the app under other sessions' load and fail tests with "App failed to start".
 - Rebuild before a preview run: the pre-push gate (`make check`) leaves a production build in `dist/`.
 - WebKit projects fail on WSL for missing system libraries; CI runs them.
 - Another checkout may already serve port 9000 (`reuseExistingServer` would test it): use `E2E_PORT=<free port>`.
 - Set `trace: 'retain-on-first-failure'` per spec file (`test.use`), not suite-wide: it records every first run and slowed one deep-scroll test from 5 s to over 60 s.
 - A canvas, WebGL or worker feature counts as verified only in the app (dev or preview server, which send the production Content-Security-Policy of `Caddyfile`, or prod), never in Storybook alone, which sends none. Assert the real state (`data-drawn="true"`), not one a fallback also reaches, and log a renderer start's failure instead of a bare `catch {}` (the v1.159.0 virtual ticket shipped with no effects that way).
 
-## npm `overrides` — exit conditions, not neglect
+## `overrides` — exit conditions, not neglect
 
 `package.json` carries three `overrides`. `playwright` and `playwright-core`
 are version bindings and move on upgrade; `workbox-build` > `glob` is a security

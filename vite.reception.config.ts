@@ -11,7 +11,7 @@ import { defineConfig, type Plugin } from 'vite'
  * It is a separate build, not an input of the main `vite.config.ts`: its only
  * input is `reception.html` and its output directory is `dist-reception/`, so
  * the output holds only what the reception screen reaches (plus the shared/
- * modules it imports from source). `npm run verify:reception-bundle` checks
+ * modules it imports from source). `bun run verify:reception-bundle` checks
  * after the build that no OIDC client or console code got in, and reports the
  * output size.
  */
