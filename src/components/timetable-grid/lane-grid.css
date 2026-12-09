@@ -7,7 +7,7 @@
 			--_lane-step: 0;
 
 			display: grid;
-			grid-column: 1 / -1;
+			grid-column: row;
 			grid-template-columns: subgrid;
 		}
 

@@ -36,7 +36,7 @@
 
 			container: bottom-banner / inline-size;
 			display: grid;
-			grid-template-columns: minmax(0, 1fr) auto;
+			grid-template-columns: [row-start] minmax(0, 1fr) auto [row-end];
 			column-gap: var(--space-xs);
 			align-items: center;
 

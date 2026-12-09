@@ -9,7 +9,7 @@
 			position: relative;
 			transform-origin: 0 0;
 
-			grid-area: 1 / 1;
+			grid-area: stack;
 
 			inline-size: var(--_icon-size);
 			block-size: var(--_icon-size);

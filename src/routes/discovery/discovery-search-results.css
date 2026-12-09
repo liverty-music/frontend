@@ -47,7 +47,7 @@
 
 		.results-list {
 			display: grid;
-			grid-template-columns: auto 1fr auto;
+			grid-template-columns: [row-start] auto 1fr auto [row-end];
 			gap: var(--space-3xs);
 		}
 
@@ -55,7 +55,7 @@
 			cursor: pointer;
 
 			display: grid;
-			grid-column: 1 / -1;
+			grid-column: row;
 			grid-template-columns: subgrid;
 			gap: var(--space-xs);
 			align-items: center;

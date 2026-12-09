@@ -112,6 +112,7 @@ export default {
 		'cube/prefer-vi-over-vw': true,
 		'cube/require-container-name': true,
 		'cube/prefer-color-mix': true,
+		'cube/no-numbered-grid-placement': true,
 	},
 	overrides: [
 		{

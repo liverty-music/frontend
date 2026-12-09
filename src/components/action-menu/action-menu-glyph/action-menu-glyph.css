@@ -7,12 +7,13 @@
 
 		.action-menu-glyph {
 			display: grid;
+			grid-template-areas: "stack";
 			place-items: center;
 		}
 
 		.fab-equalizer,
 		.fab-close {
-			grid-area: 1 / 1;
+			grid-area: stack;
 			inline-size: var(--fab-icon-size);
 			block-size: var(--fab-icon-size);
 			transition:

@@ -19,7 +19,7 @@
 			display: grid;
 			grid-template-columns:
 				repeat(2, minmax(0, 7.5rem)) var(--fab-slot)
-				repeat(2, minmax(0, 7.5rem));
+				[after-fab] repeat(2, minmax(0, 7.5rem));
 			align-items: center;
 			justify-content: center;
 
@@ -78,7 +78,7 @@
 		/* Tabs 3 and 4 sit after the FAB's centre slot. Each tab's link is
 		   the grid item; its element (bottom-nav-tab) draws no box. */
 		bottom-nav-tab:nth-child(3) > .nav-tab {
-			grid-column-start: 4;
+			grid-column-start: after-fab;
 		}
 
 		/* The tabs' pill fill (bottom-nav-tab draws the pill's shape, and shows
