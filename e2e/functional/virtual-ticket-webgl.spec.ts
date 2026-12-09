@@ -129,6 +129,18 @@ test('a ticket opened again after it was closed is drawn again and the page stay
 			'true',
 			{ timeout: 30_000 },
 		)
+		// The screen still answers taps: the tap on the button turns the ticket
+		// over and the next turns it back. A stalled page does neither.
+		const card = sheet.locator('.virtual-ticket-card')
+		const flip = sheet.getByTestId('virtual-ticket-flip')
+		await flip.click({ timeout: 10_000 })
+		await expect(card).toHaveAttribute('data-side', 'back', {
+			timeout: 10_000,
+		})
+		await flip.click({ timeout: 10_000 })
+		await expect(card).toHaveAttribute('data-side', 'front', {
+			timeout: 10_000,
+		})
 		await page.keyboard.press('Escape')
 		await expect(sheet).toHaveCount(0, { timeout: 30_000 })
 	}
