@@ -147,14 +147,11 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      # The Playwright image has no `unzip`, which setup-bun needs to unpack Bun.
-      - name: Install unzip for setup-bun
-        run: apt-get update && apt-get install -y --no-install-recommends unzip
-
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version-file: .tool-versions
+      # setup-bun needs `unzip`, which the Playwright image lacks, and an apt step
+      # would depend on the Ubuntu mirrors (see the container comment above). The
+      # image ships Node, so install the pinned Bun from the npm registry instead.
+      - name: Install Bun
+        run: npm install --global "bun@$(awk '/^bun /{print $2}' .tool-versions)"
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -228,14 +225,11 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      # The Playwright image has no `unzip`, which setup-bun needs to unpack Bun.
-      - name: Install unzip for setup-bun
-        run: apt-get update && apt-get install -y --no-install-recommends unzip
-
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version-file: .tool-versions
+      # setup-bun needs `unzip`, which the Playwright image lacks, and an apt step
+      # would depend on the Ubuntu mirrors (see the container comment above). The
+      # image ships Node, so install the pinned Bun from the npm registry instead.
+      - name: Install Bun
+        run: npm install --global "bun@$(awk '/^bun /{print $2}' .tool-versions)"
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -286,14 +280,11 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      # The Playwright image has no `unzip`, which setup-bun needs to unpack Bun.
-      - name: Install unzip for setup-bun
-        run: apt-get update && apt-get install -y --no-install-recommends unzip
-
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version-file: .tool-versions
+      # setup-bun needs `unzip`, which the Playwright image lacks, and an apt step
+      # would depend on the Ubuntu mirrors (see the container comment above). The
+      # image ships Node, so install the pinned Bun from the npm registry instead.
+      - name: Install Bun
+        run: npm install --global "bun@$(awk '/^bun /{print $2}' .tool-versions)"
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -359,14 +350,11 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      # The Playwright image has no `unzip`, which setup-bun needs to unpack Bun.
-      - name: Install unzip for setup-bun
-        run: apt-get update && apt-get install -y --no-install-recommends unzip
-
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version-file: .tool-versions
+      # setup-bun needs `unzip`, which the Playwright image lacks, and an apt step
+      # would depend on the Ubuntu mirrors (see the container comment above). The
+      # image ships Node, so install the pinned Bun from the npm registry instead.
+      - name: Install Bun
+        run: npm install --global "bun@$(awk '/^bun /{print $2}' .tool-versions)"
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
