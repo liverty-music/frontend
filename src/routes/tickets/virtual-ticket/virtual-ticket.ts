@@ -125,6 +125,13 @@ export class VirtualTicket {
 	 */
 	public settled = false
 	private detached = false
+	/**
+	 * The template's canvas has had a WebGL context. Destroying the renderer
+	 * loses that context for good (PixiJS calls `loseContext()`), and
+	 * `getContext` on the same element then hands the lost one back, so a
+	 * renderer started on it never draws. A reopened ticket gets a new canvas.
+	 */
+	private canvasSpent = false
 	private askedForTilt = false
 
 	public eventChanged(): void {
@@ -252,11 +259,27 @@ export class VirtualTicket {
 	}
 
 	/**
+	 * The canvas the art is drawn on: the template's own the first time, and
+	 * an identical new element once a renderer has used it (see `canvasSpent`).
+	 */
+	private freshCanvas(): HTMLCanvasElement | undefined {
+		const canvas = this.canvas
+		if (!canvas) return undefined
+		if (this.canvasSpent) {
+			const next = canvas.cloneNode(false) as HTMLCanvasElement
+			canvas.replaceWith(next)
+			this.canvas = next
+		}
+		this.canvasSpent = true
+		return this.canvas
+	}
+
+	/**
 	 * Draw the art with WebGL. PixiJS is loaded only here; when it cannot
 	 * load or WebGL is unavailable, the front stays as plain DOM.
 	 */
 	private async startRenderer(): Promise<void> {
-		const canvas = this.canvas
+		const canvas = this.freshCanvas()
 		const face = this.face
 		const fit = this.fit
 		if (!canvas || !face || !fit) return

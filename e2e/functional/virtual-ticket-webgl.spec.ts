@@ -107,3 +107,29 @@ test('the art is drawn under the page’s Content-Security-Policy and the ticket
 		expect(green.length).toBeGreaterThanOrEqual(10)
 	}
 })
+
+test('a ticket opened again after it was closed is drawn again and the page stays responsive', async ({
+	page,
+}) => {
+	// @spec components/infrastructure/fan/web/route/tickets "Opened again after it was closed"
+	// Closing a ticket destroys its renderer, which loses the WebGL context of
+	// the canvas it drew on for good; a ticket opened again must draw on a
+	// canvas of its own, or its art is never drawn and the page stalls.
+	await mockBackend(page)
+	await page.goto('/tickets')
+	const rows = page.getByTestId('tickets-row')
+	await expect(rows).toHaveCount(2, { timeout: 30_000 })
+	const sheet = page.getByTestId('tickets-virtual')
+	const face = sheet.locator('.virtual-ticket')
+
+	for (const round of [1, 2, 3]) {
+		await rows.first().click()
+		await expect(face, `drawn in round ${round}`).toHaveAttribute(
+			'data-drawn',
+			'true',
+			{ timeout: 30_000 },
+		)
+		await page.keyboard.press('Escape')
+		await expect(sheet).toHaveCount(0, { timeout: 30_000 })
+	}
+})
