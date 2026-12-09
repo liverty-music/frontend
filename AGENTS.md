@@ -134,6 +134,11 @@ with springs for components (transitions still use easing and duration).
   printed in their images, the motion timings read from the sample videos, and the Web token values.
   In the PR description, name the page and the token or measurement behind each dimension, color role
   or motion value you set.
+- **Local sessions: also read the `frontend-design` skill** (frontend-design plugin) when you design or
+  change a screen. `m3-design` gives the values; `frontend-design` gives the judgment around them: copy
+  on controls, errors and empty screens, restrained motion, and a screenshot review of the result. Where
+  it asks you to choose a new palette, typeface or visual identity, this section and "Brand expression
+  and copy voice" win: the fan app's look is already decided. Cloud threads may not have the plugin.
 - **The skill is private, not part of this repository.** Google publishes the guideline text with no
   redistribution licence, and this repository is public, so the snapshot cannot live here. Cloud threads
   do not have the skill: read the component's or style's page on https://m3.material.io/ and say in the PR
