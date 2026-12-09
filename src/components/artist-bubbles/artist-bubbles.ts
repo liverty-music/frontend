@@ -314,6 +314,9 @@ export class ArtistBubbles {
 		)
 
 		this.canvas.addEventListener('pointerdown', this.onPointerDown)
+		this.canvas.addEventListener('touchend', this.onTouchEnd, {
+			passive: false,
+		})
 		this.canvas.addEventListener('keydown', this.onKeyDown)
 
 		// On SPA re-entry the element can still be 0×0 at `attached()`; `resize()`
@@ -462,6 +465,7 @@ export class ArtistBubbles {
 		this.layoutObserver = null
 		window.clearTimeout(this.resizeTimeout)
 		this.canvas.removeEventListener('pointerdown', this.onPointerDown)
+		this.canvas.removeEventListener('touchend', this.onTouchEnd)
 		this.canvas.removeEventListener('keydown', this.onKeyDown)
 		this.physics.destroy()
 		this.reducedMotionUnsub?.()
@@ -670,9 +674,26 @@ export class ArtistBubbles {
 		}, 150)
 	}
 
+	/** The press under way hit a bubble, so it has already done its work. */
+	private pressHitBubble = false
+
 	private readonly onPointerDown = (e: PointerEvent): void => {
 		const rect = this.canvas.getBoundingClientRect()
-		this.handleInteraction(e.clientX - rect.left, e.clientY - rect.top)
+		this.pressHitBubble = this.handleInteraction(
+			e.clientX - rect.left,
+			e.clientY - rect.top,
+		)
+	}
+
+	/**
+	 * A bubble answers the press, not the click. After a touch the browser still
+	 * sends a `click` to whatever is under the finger by then: a sheet the tap
+	 * opened (the follow limit), whose dimmed area closed it again at once.
+	 * Canceling `touchend` stops that click.
+	 */
+	private readonly onTouchEnd = (e: TouchEvent): void => {
+		if (this.pressHitBubble && e.cancelable) e.preventDefault()
+		this.pressHitBubble = false
 	}
 
 	private readonly onKeyDown = (e: KeyboardEvent): void => {
@@ -720,14 +741,15 @@ export class ArtistBubbles {
 		}
 	}
 
-	private handleInteraction(x: number, y: number): void {
-		if (this.isProcessing) return
+	/** Act on a press at the canvas point; whether it hit a bubble. */
+	private handleInteraction(x: number, y: number): boolean {
+		if (this.isProcessing) return false
 		this.isProcessing = true
 		try {
 			const bubble = this.physics.getBubbleAt(x, y)
 			if (!bubble) {
 				this.isProcessing = false
-				return
+				return false
 			}
 
 			const pos = bubble.body.position
@@ -749,7 +771,7 @@ export class ArtistBubbles {
 					detail: { artist, position: { x: pos.x, y: pos.y } },
 				}),
 			)
-			if (!selected) return
+			if (!selected) return true
 
 			// Remove from physics; the over-inflation holds the bubble's place
 			// while it swells, then ruptures: at the peak the bubble bursts (bright
@@ -782,6 +804,7 @@ export class ArtistBubbles {
 					},
 				}),
 			)
+			return true
 		} finally {
 			this.isProcessing = false
 		}
