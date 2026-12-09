@@ -15,14 +15,13 @@
 
 ## OpenSpec (planning lives in the store)
 
-This repository carries no planning of its own. `openspec/config.yaml` declares `store: openspec-store` (the `liverty-music/specification` repository), so every `openspec` command run here resolves to that store; the `Using OpenSpec root: openspec-store` banner confirms it. The full workflow, local and cloud, is in the `specification` README ("Development workflow"); the rules that bind a session here are:
+This repository carries no planning of its own: `openspec/config.yaml` declares `store: openspec-store` (the `liverty-music/specification` repository), so every `openspec` command run here resolves to that store, as the `Using OpenSpec root: openspec-store` banner confirms. The procedure for a change, local and cloud, is the `specification` README "Development workflow"; what binds a session here:
 
-- **Before implementing**, read the change's artifacts and the affected specs in the store: `openspec show <change>`, `openspec instructions apply --change <change>`, and `openspec show <spec-id> --type spec`. Implement against the spec, not against memory.
-- **Run `openspec doctor` first** on a fresh machine and at the start of every cloud thread. If the store is not registered, register a `specification` checkout: the sibling clone when one exists (`openspec store register "$(git rev-parse --show-toplevel)/../specification" --id openspec-store`, the layout of a multi-repo Claude Project thread), otherwise clone the public repo first (`git clone --depth 1 https://github.com/liverty-music/specification.git /tmp/openspec-store`) and register that path. Keep that checkout on `main` and pull it before implementing: OpenSpec never pulls.
-- **Isolate local work with `claude --worktree <change>`** (`.claude/worktrees/<change>`, branch `worktree-<change>`). In `specification`, the main checkout is the shared store and stays on `main`; branch work there (plan PR, proto PR, archive) goes through its own worktrees (`specification` README "Branch work in this repository").
-- **Record progress in the store, never commit there.** `/opsx:apply` checks off `tasks.md` and updates `design.md` in the `specification` checkout's working tree on `main`, uncommitted. Several changes share that working tree, so never run `git stash`, `git reset --hard`, `git checkout -- .` / `git restore .` or `git clean` there, never `git add -A` / `git add .`, and never switch its branch.
-- **Every PR must cite its change**: fill the `OpenSpec-Change` (or `OpenSpec-Spec`) field and the store commit SHA in the PR template's OpenSpec Traceability section.
-- **Close-out happens in `specification`**, after every implementing PR has merged and the release is confirmed in production: `/opsx:verify`, then archive in a `<change>-archive` worktree of `specification`, staging only that change's paths (README "Lifecycle of a change", step 5). Do not archive from this repository.
+- **Before implementing**, read the change and the affected specs in the store (`openspec show <change>`, `openspec instructions apply --change <change>`, `openspec show <spec-id> --type spec`) and implement against the spec, not against memory.
+- **The store must resolve.** Run `openspec doctor` on a fresh machine and at the start of every cloud thread; when the store is not registered, register a `specification` checkout as the README says ("Local setup", "Cloud").
+- **Progress goes to the store, uncommitted.** `/opsx:apply` checks off `tasks.md` and updates `design.md` in the `specification` checkout on `main`; the guidance it prints lists what never to run in that shared working tree.
+- **Every PR cites its change**: the `OpenSpec-Change` (or `OpenSpec-Spec`) field and the store commit in the template's OpenSpec Traceability section.
+- **The close-out is not run from this repository.** The session that implements the change closes it out in `specification` once every implementing PR has merged and the release is confirmed in production (README "Lifecycle of a change", step 5). Never run `openspec archive` here: through the store pointer it would rewrite the store's shared working tree on `main` instead of a reviewed branch.
 - **Checks before a commit**: in a local session the commit hook runs `make pre-commit` (lint, and the unit specs named after the changed files); do not run lint or tests yourself just before committing. Cloud threads run no repository hooks: there, run `make check` before committing. CI runs the whole suite and is the gate.
 
 ## Cross-repo workflow (poly-repo)
@@ -135,6 +134,11 @@ with springs for components (transitions still use easing and duration).
   printed in their images, the motion timings read from the sample videos, and the Web token values.
   In the PR description, name the page and the token or measurement behind each dimension, color role
   or motion value you set.
+- **Local sessions: also read the `frontend-design` skill** (frontend-design plugin) when you design or
+  change a screen. `m3-design` gives the values; `frontend-design` gives the judgment around them: copy
+  on controls, errors and empty screens, restrained motion, and a screenshot review of the result. Where
+  it asks you to choose a new palette, typeface or visual identity, this section and "Brand expression
+  and copy voice" win: the fan app's look is already decided. Cloud threads may not have the plugin.
 - **The skill is private, not part of this repository.** Google publishes the guideline text with no
   redistribution licence, and this repository is public, so the snapshot cannot live here. Cloud threads
   do not have the skill: read the component's or style's page on https://m3.material.io/ and say in the PR
@@ -283,6 +287,16 @@ All routes require authentication by default (`AuthHook` in `src/hooks/auth-hook
 
 Authenticated E2E setup (prod test user, `npm run auth:capture:password:prod`, expired storageState): see the `e2e-auth` skill.
 
+## Running E2E locally
+
+- Run only the specs the change touches; CI runs the full suites.
+- Run several specs against a build with two workers: `NODE_ENV=development npx vite build && E2E_SERVER=preview npx playwright test --workers=2 <specs>`. On the dev server, four workers and on-demand compiling starve the app under other sessions' load and fail tests with "App failed to start".
+- Rebuild before a preview run: the pre-push gate (`make check`) leaves a production build in `dist/`.
+- WebKit projects fail on WSL for missing system libraries; CI runs them.
+- Another checkout may already serve port 9000 (`reuseExistingServer` would test it): use `E2E_PORT=<free port>`.
+- Set `trace: 'retain-on-first-failure'` per spec file (`test.use`), not suite-wide: it records every first run and slowed one deep-scroll test from 5 s to over 60 s.
+- A canvas, WebGL or worker feature counts as verified only in the app (dev or preview server, which send the production Content-Security-Policy of `Caddyfile`, or prod), never in Storybook alone, which sends none. Assert the real state (`data-drawn="true"`), not one a fallback also reaches, and log a renderer start's failure instead of a bare `catch {}` (the v1.159.0 virtual ticket shipped with no effects that way).
+
 ## npm `overrides` — exit conditions, not neglect
 
 `package.json` carries three `overrides`. `playwright` and `playwright-core`
@@ -349,6 +363,10 @@ The sign-in callback reads the flow a redirect started as from the OIDC state (`
 - `@observable` mutations update optimistically and roll back on RPC failure (cf. `follow-store.ts follow()`).
 - A ConnectError is never swallowed. An expected code becomes a state, mapped in the RPC client (cf. `wallet-public-key-client.ts` `get()`: NotFound → `null`) or in the route that shows it (cf. `checkout-route.ts` `explainAuthorizeCardFailure`); any other code is logged and shown as a retryable error, or rethrown.
 - A screen reads every value it shows from the server by the resource's id (cf. `src/routes/order/order-route.ts` `loading` → `IOrderRpcClient`). The URL, history state and storage carry only ids and the user's own input (search terms, filters, `ref`); a display value such as a name, price or state is never handed from another screen. When no RPC returns the value, the read is missing from the change — raise it, do not work around it.
+- Names are the ones the project defines: the organizer console is "Organizer Console" in every language, and no screen coins a product or brand name.
+- Text is translated in templates (`t`, `& t`); a view-model getter that returns a translated string does not follow a language switch.
+- A component's `@scope` is bounded or its styles sit in a shadow root: a generic class name in an unbounded scope restyles nested components.
+- A UI change is looked at rendered (phone and PC, in each theme the surface has) and walked through its user story end to end; green stories and E2E are the floor, not the goal.
 - Trigger: a template binding calls a view-model method (`if.bind="isOpen(row)"`). Check: if the method reads component state (`this.*`), it carries `@computed` (from `aurelia`), so the binding tracks what the method reads (cf. `src/routes/tickets/tickets-route.ts` `shownState`); without it, Aurelia re-evaluates the call only when its arguments change and the view does not re-render. Passing the state as extra arguments instead is the workaround this replaces. A method that reads only its arguments needs nothing. Source: #694, #717, #812.
 
 </agent-rules>
