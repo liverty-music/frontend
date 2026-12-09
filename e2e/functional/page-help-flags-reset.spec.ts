@@ -80,8 +80,8 @@ test('@spec components/infrastructure/fan/web/global/page-help "Help-seen flags 
 	await expectReset(getStarted, false)
 	await getStarted.context().close()
 
-	// Sign-in from Welcome resets the guest's local data, the snack flags
-	// included.
+	// Sign-in from Welcome keeps the guest's data until the callback has merged
+	// it, then the callback clears the snack flags.
 	const signIn = await freshGuest(browser)
 	await signIn.goto('/')
 	await signIn.getByTestId('welcome-login').first().click({ timeout: 30_000 })

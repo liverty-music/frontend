@@ -219,19 +219,13 @@ describe('WelcomeRoute', () => {
 			})
 		})
 
-		it('clears guest data before initiating sign-in to prevent stale guest.home from leaking into the auth-callback signup heuristic', async () => {
+		// @spec stories/sign-up-or-sign-in "A sign-in from any screen resolves the account with Create"
+		it('keeps guest follows, home and help-seen flags so the callback can merge them', async () => {
 			await sut.handleLogin()
 
-			// Coordinated reset across the stores that own the guest slices,
-			// replacing the old GuestService.clearAll().
-			expect(mockUserStore.clearGuest).toHaveBeenCalledOnce()
-			expect(mockFollowStore.clearGuest).toHaveBeenCalledOnce()
+			expect(mockUserStore.clearGuest).not.toHaveBeenCalled()
+			expect(mockFollowStore.clearGuest).not.toHaveBeenCalled()
 			expect(mockAuth.signIn).toHaveBeenCalledOnce()
-			// Order matters: the reset MUST happen before signIn so the OIDC
-			// redirect leaves no stale guest state behind.
-			expect(mockUserStore.clearGuest.mock.invocationCallOrder[0]).toBeLessThan(
-				mockAuth.signIn.mock.invocationCallOrder[0],
-			)
 		})
 	})
 
