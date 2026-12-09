@@ -1,30 +1,31 @@
 ---
 name: e2e-auth
-description: Authenticated E2E testing via the playwright-auth MCP server - the dev Zitadel test user, retrieving its password from ESC, capturing .auth/storageState.json, and recovering from an expired session. Use when driving protected routes in Playwright or when storageState needs to be (re)captured.
+description: Authenticated E2E testing against production - the prod Zitadel test user, retrieving its password from ESC, capturing .auth/storageState.prod.json, running the prod specs, and recovering from an expired session. Use when driving protected routes in Playwright or when a storageState needs to be (re)captured.
 ---
 
-## Playwright MCP (Authenticated E2E Testing)
+## Authenticated E2E
 
 All routes require authentication by default (`AuthHook` in `src/hooks/auth-hook.ts`). Public routes explicitly set `data: { auth: false }` in route config.
 
-The dev Zitadel hosts a single Pulumi-managed test user for E2E:
+The dev environment is stopped, so sign in against production. Its Pulumi-managed test user is `e2e-test-password@liverty-music.app` (username and password). Capture runs headless against `https://liverty-music.app`; no dev server is needed.
 
-| Test user | Auth | Capture command |
-|---|---|---|
-| `e2e-test-password@dev.liverty-music.app` | Username + password | `npm run auth:capture:password` |
-
-Capture runs headless against `https://auth.dev.liverty-music.app` — no display server required, works on macOS / Linux / WSL2 + WSLg / CI runners. The script writes `.auth/storageState.json`, which the `playwright-auth` MCP server (configured in `.claude/settings.json`) consumes automatically.
-
-Setup:
-
-1. Retrieve the password from ESC once and mirror it locally:
+1. Mirror the password from ESC into the gitignored file, without printing it:
    ```bash
-   esc env get liverty-music/dev pulumiConfig.zitadel.e2eTestUser.password --show-secrets
-   # write the value into frontend/.auth/password.md (gitignored)
+   pulumi env get liverty-music/prod pulumiConfig.zitadel.e2eTestUser.password --value string --show-secrets > .auth/password.prod.md
    ```
-2. Start the dev server: `npm start`
-3. Run: `npm run auth:capture:password`
+2. Capture the session into `.auth/storageState.prod.json`:
+   ```bash
+   npm run auth:capture:password:prod
+   ```
+3. Run the prod specs (`playwright.prod.config.mjs`):
+   ```bash
+   npm run test:e2e:prod
+   ```
 
-The script is fully headless, drives the OIDC username/password flow, and self-verifies (atomic write — fails non-zero without destroying any prior working `storageState.json`). See [`frontend/.auth/README.md`](.auth/README.md) for the full setup, rotation protocol, and credential-file conventions.
+Rules:
 
-If navigation to a protected route redirects away from the requested page, the storageState has likely expired. Re-run the capture script.
+- A session file keeps working only until its refresh token is first used, unless the renewed session is written back. The `test` exported by `e2e/prod/session.ts` does that; any other script that opens a context from the file must write it back too.
+- Do not rotate or reset the test user's password casually (`.auth/README.md` "Production" says why).
+- If a protected route redirects away from the requested page, the session has expired: run the capture again.
+
+Fixtures, the second and third fan and the Organizer's test member: `docs/prod-e2e-fixtures.md`. Credential files and the dev setup: `.auth/README.md`.
