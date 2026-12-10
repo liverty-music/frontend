@@ -78,6 +78,8 @@ vi.mock('aurelia', async (importOriginal) => {
 					return mockConsent
 				case 'IVisitorSession':
 					return mockSession
+				case 'IAdMeasurementService':
+					return { configured: false, open: () => {} }
 				case 'IEventAggregator':
 					return {
 						subscribe: (

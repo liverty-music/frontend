@@ -77,6 +77,8 @@ const mockConfig: { current: Partial<AppConfig> } = {
 }
 
 // Default-on opt-out posture: both purposes enabled unless a test opts out.
+const mockAds = { configured: false, open: vi.fn() }
+
 const mockConsent: { analytics: boolean; sessionReplay: boolean } = {
 	analytics: true,
 	sessionReplay: true,
@@ -145,6 +147,8 @@ vi.mock('aurelia', async (importOriginal) => {
 					return mockConsent
 				case 'IVisitorSession':
 					return { hasStoredSession: async () => true }
+				case 'IAdMeasurementService':
+					return mockAds
 				case 'IEventAggregator':
 					return mockEa
 				case 'IRouterEvents':
@@ -203,6 +207,8 @@ describe('AnalyticsService', () => {
 		}
 		mockConsent.analytics = true
 		mockConsent.sessionReplay = true
+		mockAds.configured = false
+		mockAds.open.mockReset()
 		mockEa.reset()
 		setActiveSpan(undefined)
 		stubIdleCallback()
@@ -308,6 +314,32 @@ describe('AnalyticsService', () => {
 			expect(posthogStub.capture).not.toHaveBeenCalled()
 			expect(idle()).not.toHaveBeenCalled()
 			sut.dispose()
+		})
+	})
+
+	describe('ad tags', () => {
+		const idle = () =>
+			globalThis.requestIdleCallback as ReturnType<typeof vi.fn>
+
+		it(`@spec components/infrastructure/fan/web/global/ad-measurement "Analytics on"`, () => {
+			new AnalyticsService()
+			// Not before the browser is idle after the first screen.
+			expect(mockAds.open).not.toHaveBeenCalled()
+
+			idle().mock.calls[0]?.[0]()
+
+			expect(mockAds.open).toHaveBeenCalledOnce()
+		})
+
+		it('opens the same gate for the tags without a PostHog key', () => {
+			mockConfig.current = { posthogProjectKey: undefined }
+			mockAds.configured = true
+
+			new AnalyticsService()
+			idle().mock.calls[0]?.[0]()
+
+			expect(mockAds.open).toHaveBeenCalledOnce()
+			expect(posthogStub.init).not.toHaveBeenCalled()
 		})
 	})
 

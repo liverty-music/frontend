@@ -9,6 +9,7 @@ import {
 	Events,
 	IAnalyticsService,
 } from '../../lib/analytics/analytics-service'
+import { IAdMeasurementService } from '../../lib/ads/ad-measurement-service'
 import type { AuthStartSource } from '../../services/analytics-events'
 import {
 	IAuthService,
@@ -51,6 +52,7 @@ export class SignInCallbackRoute {
 	private readonly storage = resolve(ILocalStorage)
 	private readonly logger = resolve(ILogger).scopeTo('SignInCallbackRoute')
 	private readonly analytics = resolve(IAnalyticsService)
+	private readonly ads = resolve(IAdMeasurementService)
 	private readonly journeyStore = resolve(ITicketJourneyStore)
 
 	public async canLoad(
@@ -171,6 +173,11 @@ export class SignInCallbackRoute {
 			const isSignUpFlow = resolveAuthFlow(user) === 'signup'
 			const fromConcertPage = resolveAuthOrigin(user) === 'concert-page'
 			const trackEventId = resolveAuthTrackEventId(user)
+			// The ad platforms hear of every account a sign-up created, from
+			// whichever screen it started on.
+			if (isSignUpFlow && created && userId) {
+				this.ads.signUpCompleted(userId)
+			}
 			if (isSignUpFlow && created && !fromConcertPage) {
 				this.storage.setItem(
 					StorageKeys.postSignupShown,
