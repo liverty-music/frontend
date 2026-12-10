@@ -1,0 +1,67 @@
+/* stylelint-disable no-unknown-custom-properties -- each item's --i and --n are set inline by the template */
+@layer block {
+	/* Where the action menu's items go: the thumb arc. The panel and the items'
+	   look are action-menu.css and action-menu-item.css. */
+	@scope (action-menu) {
+		/* Two arcs from the FAB, up and to the right: up to four items take the
+		   short one, where four 48px items stay 56px or more apart vertically;
+		   five take the one that rises higher, so labels of two lines still
+		   clear each other. Both keep 16px or more inside a 320px screen. */
+		.fab-panel {
+			--_arc-short: path("M0 0 C 0 -100, 70 -140, 110 -260");
+			--_arc-long: path("M0 0 C 0 -125, 70 -175, 110 -325");
+		}
+
+		/* Left-handed: the arc mirrors up and to the left; the FAB stays put. */
+		.fab-panel[data-handed="left"] {
+			--_arc-short: path("M0 0 C 0 -100, -70 -140, -110 -260");
+			--_arc-long: path("M0 0 C 0 -125, -70 -175, -110 -325");
+		}
+
+		/* Each item travels from the FAB along the arc to its place with the
+		   spatial spring, fading in, closest to the FAB first. Up to four items
+		   take fixed steps along the arc; more share it evenly. */
+		.fab-list-item {
+			--_place: calc((var(--i) + 1) / max(var(--n), 4) * 92%);
+
+			position: absolute;
+			inset-block-start: 0;
+			inset-inline-start: 0;
+			offset-path: var(--_arc-short);
+			offset-distance: 0%;
+			offset-rotate: 0deg;
+
+			opacity: 0;
+
+			transition:
+				offset-distance var(--md-sys-motion-spring-spatial-duration)
+				var(--md-sys-motion-spring-spatial),
+				opacity var(--md-sys-motion-spring-effects-duration)
+				var(--md-sys-motion-spring-effects);
+			transition-delay: calc(var(--i) * 40ms);
+
+			offset-anchor: center;
+		}
+
+		.fab-list:has(> :nth-child(5)) > .fab-list-item {
+			offset-path: var(--_arc-long);
+		}
+
+		.fab-panel:popover-open .fab-list-item {
+			offset-distance: var(--_place);
+			opacity: 1;
+
+			@starting-style {
+				offset-distance: 0%;
+				opacity: 0;
+			}
+		}
+
+		/* Reduced motion: the duration tokens are 0 ms; drop the stagger too. */
+		@media (prefers-reduced-motion: reduce) {
+			.fab-list-item {
+				transition-delay: 0ms;
+			}
+		}
+	}
+}

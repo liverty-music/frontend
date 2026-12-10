@@ -24,6 +24,7 @@ function makeConcert(overrides: Partial<Concert>): Concert {
 		id: 'e1',
 		artistName: 'Artist',
 		artistId: 'a1',
+		performerNames: ['Artist'],
 		venueName: 'Venue',
 		locationLabel: 'Tokyo',
 		date: new Date('2026-04-01'),

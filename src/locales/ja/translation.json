@@ -179,6 +179,10 @@
 		}
 	},
 	"timetable": {
+		"share": {
+			"heading": "このライブ、一緒に行かない？",
+			"failed": "画像を共有できませんでした。少し時間を置いてもう一度お試しください。"
+		},
 		"monthJump": {
 			"prev": "{{date, datetime(month: long)}}へ移動",
 			"next": "{{date, datetime(month: long)}}へ移動"
@@ -996,6 +1000,7 @@
 		"panelAriaLabel": "アクション",
 		"beam": "レーザー演出切り替え",
 		"filter": "コンサート一覧の絞り込み",
+		"share": "タイムテーブルを共有",
 		"help": "ヘルプ",
 		"leftHanded": "左利きモード",
 		"leftHandedDesc": "アクションメニューを左手側に開きます",

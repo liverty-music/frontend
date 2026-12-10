@@ -537,6 +537,7 @@ function buildDevPreviewGroups(): DateGroup[] {
 		id,
 		artistName: name,
 		artistId: id,
+		performerNames: [name],
 		venueName: venue,
 		locationLabel: location,
 		date,

@@ -1,17 +1,19 @@
 import { DI } from 'aurelia'
+import {
+	downloadFile,
+	type ShareFileEnv,
+	type ShareFileOutcome,
+	shareFile,
+} from '../../../lib/share/share-file'
 import { ticketOutline } from './ticket-outline'
 
 /** The file name the share image is handed over with. */
 export const SHARE_FILE_NAME = 'liverty-ticket.png'
 
-/**
- * What became of a share: handed to the share sheet, downloaded (no file
- * sharing in this browser), or the fan closed the share sheet.
- */
-export type ShareOutcome = 'shared' | 'downloaded' | 'cancelled'
+export type ShareOutcome = ShareFileOutcome
 
 /** The browser features making and handing over the image depends on. */
-export interface ShareImageEnv {
+export interface ShareImageEnv extends ShareFileEnv {
 	/**
 	 * Draw the copy of `face` over the art into a PNG. `face` is the live
 	 * front, measured for the size; it is never changed. `art` is the front's
@@ -22,8 +24,6 @@ export interface ShareImageEnv {
 		face: HTMLElement,
 		art: HTMLCanvasElement | null,
 	): Promise<Blob>
-	readonly navigator: Pick<Navigator, 'share' | 'canShare'>
-	download(file: File): void
 }
 
 /**
@@ -93,27 +93,8 @@ export class ShareImage {
 		art: HTMLCanvasElement | null,
 	): Promise<ShareOutcome> {
 		const blob = await this.env.render(shareClone(face), face, art)
-		return await this.handOff(
-			new File([blob], SHARE_FILE_NAME, { type: 'image/png' }),
-		)
-	}
-
-	private async handOff(file: File): Promise<ShareOutcome> {
-		const nav = this.env.navigator
-		const data: ShareData = { files: [file] }
-		if (typeof nav.canShare === 'function' && nav.canShare(data)) {
-			try {
-				await nav.share(data)
-				return 'shared'
-			} catch (err) {
-				if (err instanceof DOMException && err.name === 'AbortError') {
-					return 'cancelled'
-				}
-				throw err
-			}
-		}
-		this.env.download(file)
-		return 'downloaded'
+		const file = new File([blob], SHARE_FILE_NAME, { type: 'image/png' })
+		return await shareFile(this.env, { files: [file] })
 	}
 }
 
@@ -128,20 +109,8 @@ function browserEnv(): ShareImageEnv {
 	return {
 		render: renderShareImage,
 		navigator,
-		download,
+		download: downloadFile,
 	}
-}
-
-function download(file: File): void {
-	const url = URL.createObjectURL(file)
-	const a = document.createElement('a')
-	a.href = url
-	a.download = file.name
-	document.body.append(a)
-	a.click()
-	a.remove()
-	// Revoke once the browser has started the download.
-	setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
 /**

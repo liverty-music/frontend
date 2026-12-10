@@ -27,11 +27,21 @@ import type {
 } from '../../entities/concert'
 import { isJourneyStatus } from '../../entities/ticket-journey'
 import {
+	Events,
+	IAnalyticsService,
+} from '../../lib/analytics/analytics-service'
+import {
 	type CalendarDate,
 	formatDateInput,
 	parseDateInput,
 	todayCalendarDate,
 } from '../../lib/plain-date'
+import { shareAddress } from '../../lib/share/share-address'
+import {
+	displayLanguage,
+	formatTabDay,
+} from '../../lib/time-format/time-format'
+import { pathOf } from '../../route-specs'
 import {
 	helpAction,
 	IActionMenuService,
@@ -50,6 +60,8 @@ import { ITicketJourneyStore } from '../../services/ticket-journey-store'
 import { IUserStore } from '../../services/user-store'
 import { currentLanguage } from '../../util/change-locale'
 import { CONCERT_QUERY_PARAM } from '../../util/concert-sheet-link'
+import { ITimetableShare } from './share/timetable-share'
+import { concertDay, upcomingConcerts } from './share/upcoming-concerts'
 
 export class TimetableRoute {
 	public dateGroups: DateGroup[] = []
@@ -164,6 +176,10 @@ export class TimetableRoute {
 	private readonly history = resolve(IHistory)
 	private readonly router = resolve(IRouter)
 	private readonly resumeRevalidator = resolve(IResumeRevalidator)
+	private readonly timetableShare = resolve(ITimetableShare)
+	private readonly analytics = resolve(IAnalyticsService)
+	/** The image is being made or the share sheet is open. */
+	private sharing = false
 	private abortController: AbortController | null = null
 
 	public get isOnboarding(): boolean {
@@ -222,6 +238,49 @@ export class TimetableRoute {
 				away: g.away.filter(keep),
 			}))
 			.filter((g) => g.home.length + g.nearby.length + g.away.length > 0)
+	}
+
+	/** Whether the timetable shows a concert still to come, so it can be shared. */
+	public get isShareable(): boolean {
+		return upcomingConcerts(this.filteredDateGroups).length > 0
+	}
+
+	/**
+	 * Share an image of the next concerts the timetable shows, with the Welcome
+	 * address named as a timetable share.
+	 */
+	public async shareTimetable(): Promise<void> {
+		const concerts = upcomingConcerts(this.filteredDateGroups)
+		if (concerts.length === 0 || this.sharing) return
+		this.sharing = true
+		const lang = displayLanguage(currentLanguage(this.i18n))
+		const welcome = `/${pathOf('welcome')}`
+		try {
+			const outcome = await this.timetableShare.share(
+				{
+					heading: this.i18n.tr('timetable.share.heading'),
+					concerts: concerts.map((c) => ({
+						date: formatTabDay(concertDay(c), lang),
+						artists: c.performerNames.join(' / '),
+						venue: c.venueName,
+						hue: c.artistHue,
+					})),
+					address: `${window.location.host}${welcome}`,
+				},
+				shareAddress(window.location.origin, welcome, 'timetable'),
+			)
+			this.analytics.capture(Events.TimetableShared, {
+				outcome: outcome === 'shared' ? 'completed' : outcome,
+				concert_count: concerts.length,
+			})
+		} catch (err) {
+			this.logger.warn('Sharing the timetable failed', { error: err })
+			this.ea.publish(
+				new Snack(this.i18n.tr('timetable.share.failed'), 'error'),
+			)
+		} finally {
+			this.sharing = false
+		}
 	}
 
 	/**
@@ -337,9 +396,11 @@ export class TimetableRoute {
 
 	/**
 	 * Build this route's FAB launcher action set for the current context. The
-	 * first action sits closest to the FAB on the thumb arc: beam, filter, help.
-	 * The filter is left out during onboarding (timetable-artist-filter spec:
-	 * "Filter still suppressed during onboarding"); the beam is not.
+	 * first action sits closest to the FAB on the thumb arc: beam, filter,
+	 * share, help. The filter is left out during onboarding
+	 * (timetable-artist-filter spec: "Filter still suppressed during
+	 * onboarding"); the beam is not. Share is offered only while the timetable
+	 * shows a concert still to come.
 	 */
 	private buildMenuActions(): MenuAction[] {
 		const actions: MenuAction[] = [
@@ -360,6 +421,15 @@ export class TimetableRoute {
 				kind: 'command',
 				isOn: () => this.filterBar?.isFilterActive ?? false,
 				invoke: () => this.filterBar?.openSheet(),
+			})
+		}
+		if (this.isShareable) {
+			actions.push({
+				id: 'share',
+				labelKey: 'actionMenu.share',
+				icon: 'share',
+				kind: 'command',
+				invoke: () => void this.shareTimetable(),
 			})
 		}
 		actions.push(helpAction(() => this.pageHelp?.open()))
@@ -384,6 +454,15 @@ export class TimetableRoute {
 	@watch((vm: TimetableRoute) => vm.isOnboarding)
 	protected onFabContextChanged(): void {
 		this.registerMenuActions()
+	}
+
+	/**
+	 * Concerts arrive after the actions were registered, and the filters can
+	 * hide them all: add or drop the share action then.
+	 */
+	@watch((vm: TimetableRoute) => vm.isShareable)
+	protected onShareableChanged(): void {
+		if (this.isAttached) this.registerMenuActions()
 	}
 
 	public async loading(_params?: Params, next?: RouteNode): Promise<void> {

@@ -179,6 +179,10 @@
 		}
 	},
 	"timetable": {
+		"share": {
+			"heading": "Wanna go to one of these with me?",
+			"failed": "Couldn't share the image. Wait a moment and try again."
+		},
 		"monthJump": {
 			"prev": "Go to {{date, datetime(month: long)}}",
 			"next": "Go to {{date, datetime(month: long)}}"
@@ -999,6 +1003,7 @@
 		"panelAriaLabel": "Actions",
 		"beam": "Laser effect",
 		"filter": "Filter concerts",
+		"share": "Share timetable",
 		"help": "Help",
 		"leftHanded": "Left-handed mode",
 		"leftHandedDesc": "Open the action menu toward your left hand",
