@@ -680,16 +680,18 @@
 		"triggerAriaLabel": "Show help",
 		"discovery": {
 			"findingSectionTitle": "Finding Artists",
-			"description": "Tap a bubble to follow an artist.",
-			"searchTip": "Search by name using the search bar",
+			"description": "Tap a bubble to follow an artist you like!",
+			"searchTip": "Not seeing your favorite? Find them by name in the search bar",
 			"concertsSectionTitle": "Concerts",
-			"concertsDesc": "Tap the tile beside the orb to see the concerts in an area and period you choose, including artists you don’t follow yet. Open a concert to follow its artist.",
+			"concertsDesc": "Tap the tile beside the orb to see concerts near your chosen area, for whatever dates you like. Artists you don’t follow yet show up too, so open a concert and Follow them right there!",
 			"unfollowSectionTitle": "Unfollowing",
-			"unfollowDesc": "You can unfollow from the My Artists page."
+			"unfollowDesc": "You can unfollow from the My Artists page.",
+			"limitSignedIn": "The free LIVE HOUSE plan lets you follow up to 30 artists. Check out the bigger plans under Plan in Settings.",
+			"limitGuest": "As a guest you can follow up to 30 artists. Sign Up to unlock the bigger plans!"
 		},
 		"timetable": {
 			"lanesSectionTitle": "Reading the Stage Lanes",
-			"description": "Your followed artists' lives are shown by distance.",
+			"description": "Concerts by the artists you follow, sorted by how far away they are.",
 			"homeLabel": "HOME",
 			"homeDesc": "Lives in your home area",
 			"nearLabel": "NEAR",
@@ -697,7 +699,9 @@
 			"awayLabel": "AWAY",
 			"awayDesc": "Lives anywhere",
 			"detailsSectionTitle": "Viewing Concert Details",
-			"cardTip": "Tap a card to see concert details"
+			"cardTip": "Tap a card to see the concert details.",
+			"shareSectionTitle": "Sharing Your Timetable",
+			"shareDesc": "“Share timetable” in the action menu turns your next concerts into an image. Send it to a friend and go together!"
 		},
 		"myArtists": {
 			"hypeSectionTitle": "About Hype",
@@ -710,7 +714,14 @@
 			"flames_other": "{{count}} flames",
 			"tip": "Set artists you'd travel for to Away to never miss them!",
 			"unfollowSectionTitle": "Unfollowing",
-			"editModeTip": "Choose Edit in the action menu at the bottom centre to show a remove button on each row and unfollow artists."
+			"editModeTip": "Choose Edit in the action menu at the bottom centre to show a remove button on each row and unfollow artists.",
+			"limitSignedIn": "Everyone you follow counts toward your plan’s follow limit. The bigger plans are under Plan in Settings.",
+			"limitGuest": "Everyone you follow counts toward the guest limit of 30 artists. Sign Up to unlock the bigger plans!"
+		},
+		"support": {
+			"title": "If you're stuck",
+			"description": "Something not working, or got a question? Just email {{email}}.",
+			"action": "Email us"
 		}
 	},
 	"legal": {

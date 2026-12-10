@@ -25,16 +25,7 @@ type Story = StoryObj<typeof meta>
  * 「チュートリアル」.
  */
 export const MyArtists = {
-	// The shared bottom sheet's scroll area is not focusable when its content
-	// has no focusable element (the help text has none). That gap belongs to
-	// the bottom sheet, not to this grid; it is filed separately.
-	parameters: {
-		a11y: {
-			config: {
-				rules: [{ id: 'scrollable-region-focusable', enabled: false }],
-			},
-		},
-	},
+	globals: { viewport: { value: 'mobile1', isRotated: false } },
 	render: () =>
 		defineAureliaStory({
 			template:
@@ -119,18 +110,10 @@ export const MyArtists = {
 
 /**
  * The Discovery help sheet for a signed-in fan on the artist bubbles: how to
- * find artists (one tip: the search bar), the Concerts
- * view, and unfollowing.
+ * find artists (one tip: the search bar) and the free plan's follow limit, the
+ * Concerts view, unfollowing, and how to reach support.
  */
 export const Discovery = {
-	// The same bottom sheet scroll area as above.
-	parameters: {
-		a11y: {
-			config: {
-				rules: [{ id: 'scrollable-region-focusable', enabled: false }],
-			},
-		},
-	},
 	globals: { viewport: { value: 'mobile1', isRotated: false } },
 	// The sheet opens, and its tips read, with reduced motion and at more
 	// contrast too.
@@ -171,6 +154,80 @@ export const Discovery = {
 			t.findingSectionTitle,
 			t.concertsSectionTitle,
 			t.unfollowSectionTitle,
+			ja.pageHelp.support.title,
+		])
+	},
+} satisfies Story
+
+/** Opens the sheet of `page` and resolves its section titles once shown. */
+async function openSheet(canvasElement: HTMLElement): Promise<string[]> {
+	const host = canvasElement.querySelector('page-help')
+	if (!host) throw new Error('no help')
+	CustomElement.for<PageHelp>(host).viewModel.open()
+	const doc = canvasElement.ownerDocument
+	const contact = await waitFor(
+		() => {
+			const found = doc.querySelector<HTMLAnchorElement>(
+				'[data-testid="help-contact"]',
+			)
+			if (!found?.getBoundingClientRect().width) {
+				throw new Error('help sheet not open yet')
+			}
+			return found
+		},
+		{ timeout: 5000 },
+	)
+	// @spec components/infrastructure/fan/web/global/page-help "Contact from help"
+	await expect(contact.getAttribute('href')).toBe(
+		'mailto:support@liverty-music.app',
+	)
+	return [...doc.querySelectorAll('.help-section-title')].map(
+		(h) => h.textContent ?? '',
+	)
+}
+
+function sheet(page: 'discovery' | 'timetable', isAuthenticated: boolean) {
+	return () =>
+		defineAureliaStory({
+			template: `<page-help page="${page}" view="artists"></page-help>`,
+			register: [PageHelp],
+			items: [
+				Registration.instance(IAuthService, { isAuthenticated }),
+				Registration.instance(IGuideService, { replay() {} }),
+			],
+		})
+}
+
+/** A guest's Discovery help: no Concerts view, and the guest's follow limit. */
+export const DiscoveryGuest = {
+	globals: { viewport: { value: 'mobile1', isRotated: false } },
+	render: sheet('discovery', false),
+	play: async ({ canvasElement }) => {
+		const t = ja.pageHelp.discovery
+		await expect(await openSheet(canvasElement)).toEqual([
+			t.findingSectionTitle,
+			t.unfollowSectionTitle,
+			ja.pageHelp.support.title,
+		])
+		await expect(
+			canvasElement.ownerDocument.querySelector(
+				'[data-testid="help-follow-limit"]',
+			)?.textContent,
+		).toBe(t.limitGuest)
+	},
+} satisfies Story
+
+/** The Timetable help: the stage lanes, concert details and sharing. */
+export const Timetable = {
+	globals: { viewport: { value: 'mobile1', isRotated: false } },
+	render: sheet('timetable', true),
+	play: async ({ canvasElement }) => {
+		const t = ja.pageHelp.timetable
+		await expect(await openSheet(canvasElement)).toEqual([
+			t.lanesSectionTitle,
+			t.detailsSectionTitle,
+			t.shareSectionTitle,
+			ja.pageHelp.support.title,
 		])
 	},
 } satisfies Story

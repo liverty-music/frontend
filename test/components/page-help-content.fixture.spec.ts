@@ -72,8 +72,7 @@ async function render(
 }
 
 describe('page help content', () => {
-	// @spec components/infrastructure/fan/web/global/page-help "Discovery help content"
-	it('Discovery: finding artists, concerts and unfollowing', async () => {
+	it('@spec components/infrastructure/fan/web/global/page-help "Discovery help content"', async () => {
 		const { host, titles, text } = await render('discovery')
 		const t = ja.pageHelp.discovery
 
@@ -81,8 +80,15 @@ describe('page help content', () => {
 			t.findingSectionTitle,
 			t.concertsSectionTitle,
 			t.unfollowSectionTitle,
+			ja.pageHelp.support.title,
 		])
 		expect(t.concertsSectionTitle).toBe('ライブ')
+		expect(ja.pageHelp.support.title).toBe('困ったときは')
+		// The follow limit as it applies to a signed-in fan.
+		const limit = host.querySelector('[data-testid="help-follow-limit"]')
+		expect(limit?.textContent).toBe(t.limitSignedIn)
+		expect(limit?.textContent).toContain('無料の LIVE HOUSE プランは30組まで')
+		expect(limit?.textContent).toContain('設定の「プラン」')
 		expect(text).toContain(t.concertsDesc)
 		expect(text).toContain(t.description)
 		// One tip, the search bar; no genre tip and no chip picture, since
@@ -103,13 +109,20 @@ describe('page help content', () => {
 		).toBe('チュートリアル')
 	})
 
-	// @spec components/infrastructure/fan/web/global/page-help "Discovery help content"
-	it('Discovery for a guest: no 「ライブ」 section', async () => {
-		const { titles, replays } = await render('discovery', 'ja', {
+	it('@spec components/infrastructure/fan/web/global/page-help "Discovery help content" (guest)', async () => {
+		const { host, titles, replays } = await render('discovery', 'ja', {
 			signedIn: false,
 		})
 		const t = ja.pageHelp.discovery
-		expect(titles).toEqual([t.findingSectionTitle, t.unfollowSectionTitle])
+		expect(titles).toEqual([
+			t.findingSectionTitle,
+			t.unfollowSectionTitle,
+			ja.pageHelp.support.title,
+		])
+		const limit = host.querySelector('[data-testid="help-follow-limit"]')
+		expect(limit?.textContent).toBe(t.limitGuest)
+		expect(limit?.textContent).toContain('30組まで')
+		expect(limit?.textContent).toContain('Sign Up')
 		expect(replays).toEqual(['help-replay-finding'])
 	})
 
@@ -118,12 +131,20 @@ describe('page help content', () => {
 		expect(replays).toEqual(['help-replay-concerts'])
 	})
 
-	// @spec components/infrastructure/fan/web/global/page-help "Timetable help content"
-	it('Timetable: the stage lanes and concert details', async () => {
+	it('@spec components/infrastructure/fan/web/global/page-help "Timetable help content"', async () => {
 		const { host, titles, text } = await render('timetable')
 		const t = ja.pageHelp.timetable
 
-		expect(titles).toEqual([t.lanesSectionTitle, t.detailsSectionTitle])
+		expect(titles).toEqual([
+			t.lanesSectionTitle,
+			t.detailsSectionTitle,
+			t.shareSectionTitle,
+			ja.pageHelp.support.title,
+		])
+		expect(t.shareSectionTitle).toBe('タイムテーブルを共有')
+		expect(text).toContain(t.shareDesc)
+		// It names the action as the action menu does.
+		expect(t.shareDesc).toContain(ja.actionMenu.share)
 		expect(
 			[...host.querySelectorAll('.page-help-lanes dt')].map((dt) => [
 				dt.textContent,
@@ -137,12 +158,18 @@ describe('page help content', () => {
 		expect(text).toContain(t.cardTip)
 	})
 
-	// @spec components/infrastructure/fan/web/global/page-help "My Artists help content"
 	// @spec components/infrastructure/fan/web/route/my-artists "Help text visible to touch device users"
-	it('My Artists: hype, and Edit in the action menu at the bottom centre', async () => {
-		const { titles, text } = await render('my-artists')
+	it('@spec components/infrastructure/fan/web/global/page-help "My Artists help content"', async () => {
+		const { host, titles, text } = await render('my-artists')
 
-		expect(titles).toEqual(['Hype（熱量） について', 'フォロー解除'])
+		expect(titles).toEqual([
+			'Hype（熱量） について',
+			'フォロー解除',
+			'困ったときは',
+		])
+		expect(
+			host.querySelector('[data-testid="help-follow-limit"]')?.textContent,
+		).toBe(ja.pageHelp.myArtists.limitSignedIn)
 		expect(text).toContain('Hype（熱量）で通知の範囲が変わります。')
 		expect(text).toContain(
 			'遠征してでも見たいアーティストは Away に設定してみましょう！',
@@ -152,6 +179,31 @@ describe('page help content', () => {
 		)
 		expect(text).not.toMatch(/スライダー|ヘッダー|長押し|右下/)
 	})
+
+	it('@spec components/infrastructure/fan/web/global/page-help "My Artists help content" (guest)', async () => {
+		const { host } = await render('my-artists', 'ja', { signedIn: false })
+
+		const limit = host.querySelector('[data-testid="help-follow-limit"]')
+		expect(limit?.textContent).toBe(ja.pageHelp.myArtists.limitGuest)
+		expect(limit?.textContent).toContain('30組')
+		expect(limit?.textContent).toContain('Sign Up')
+	})
+
+	it.each(['discovery', 'timetable', 'my-artists'] as const)(
+		'@spec components/infrastructure/fan/web/global/page-help "Contact from help" (%s)',
+		async (page) => {
+			const { host, titles } = await render(page)
+
+			// The last section of the sheet, with a mail link to support.
+			expect(titles.at(-1)).toBe('困ったときは')
+			const last = [...host.querySelectorAll('.page-help-content')].at(-1)
+			const contact = last?.querySelector('a')
+			expect(contact?.getAttribute('href')).toBe(
+				'mailto:support@liverty-music.app',
+			)
+			expect(last?.textContent).toContain('support@liverty-music.app')
+		},
+	)
 
 	it('My Artists: 「チュートリアル」 in the Hype section only with a followed artist', async () => {
 		const withArtists = await render('my-artists')
@@ -164,7 +216,7 @@ describe('page help content', () => {
 	it('My Artists in English', async () => {
 		const { titles, text } = await render('my-artists', 'en')
 
-		expect(titles).toEqual(['About Hype', 'Unfollowing'])
+		expect(titles).toEqual(['About Hype', 'Unfollowing', "If you're stuck"])
 		expect(text).toContain('Hype controls how far away you get notified.')
 		expect(text).toContain(
 			'Choose Edit in the action menu at the bottom centre to show a remove button on each row and unfollow artists.',
