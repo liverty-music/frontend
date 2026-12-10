@@ -144,6 +144,11 @@ test.describe('recommend Liverty Music to a friend', () => {
 			Object.defineProperty(Navigator.prototype, 'userAgentData', {
 				get: () => undefined,
 			})
+			// A beacon sent as the page is left does not pass through `route`
+			// and would reach PostHog.
+			Object.defineProperty(Navigator.prototype, 'sendBeacon', {
+				value: () => true,
+			})
 		})
 		await context.credentials.install()
 		const config = await (await request.get('/config.json')).json()
