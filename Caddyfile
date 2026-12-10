@@ -23,12 +23,31 @@
 	header @sw Cache-Control "no-cache"
 	header @sw Service-Worker-Allowed "/"
 
+	# Pages that need an account or show a guest's own data are not indexed
+	# (spec search-indexing): the tab pages, notifications, every screen under
+	# Settings, checkout, entries, orders and the sign-in callbacks.
+	# e2e/caddy/search-indexing.spec.ts fails when a new route is in neither
+	# this list nor its list of indexable pages.
+	@noindex path_regexp ^/((timetable|discovery|my-artists|tickets|notifications|settings|resale-entries|orders|auth)(/|$)|verify/callback|concerts/[^/]+/(checkout|lottery-entries|resale-entries)(/|$))
+	header @noindex X-Robots-Tag "noindex"
+
+	# The sitemap is built by fan-api from the published concerts. An error
+	# passes through as an error, so a search engine tries again later instead
+	# of reading something that is not a sitemap.
+	handle /sitemap.xml {
+		reverse_proxy {$FAN_API_UPSTREAM:fan-api-svc.backend.svc.cluster.local:80} {
+			transport http {
+				dial_timeout 2s
+				response_header_timeout 10s
+			}
+		}
+	}
+
 	# Concert page link previews (OpenSpec change public-event-page, design D4;
 	# address from unify-fan-web-naming).
-	# index.html carries the placeholder
-	#   <!--{{httpInclude (printf "/__link-preview%s" .OriginalReq.URL.Path)}}-->
-	# which, for /concerts/*, includes this sub-request's answer: fan-api's
-	# escaped og:/twitter: tags for the concert, or an empty body.
+	# For /concerts/*, index.html's template includes this sub-request's answer:
+	# fan-api's escaped title, description, og:/twitter: tags and structured
+	# data for the concert, or an empty body.
 	#
 	# httpInclude fails the whole page on a non-2xx sub-response or a dial
 	# error, so every failure here becomes an empty 200 and the site-default
@@ -48,8 +67,8 @@
 	}
 
 	handle {
-		# Compress text responses. encode runs before templates, so the
-		# /concerts/* link-preview HTML is compressed after templating.
+		# Compress text responses. encode runs before templates, so the HTML is
+		# compressed after templating.
 		encode zstd gzip
 
 		# Vite emits only content-hashed files under /assets/. Only a file that
@@ -60,10 +79,12 @@
 		}
 		header @assets Cache-Control "public, max-age=31536000, immutable"
 
-		# The rewrite to /index.html below runs before templates, so
-		# the matcher tests the original request path.
-		@concert expression {http.request.orig_uri.path}.startsWith("/concerts/")
-		templates @concert {
+		# Every HTML page runs through templates: index.html writes the page's
+		# canonical address from the request path, and on /concerts/* includes
+		# the concert's own head tags. The rewrite to /index.html below runs
+		# before templates, so they read the original request path.
+		templates {
+			mime text/html
 			between "<!--{{" "}}-->"
 		}
 

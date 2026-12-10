@@ -93,6 +93,7 @@
 		"preview": "vite preview --port 9100 --strictPort",
 		"test:pwa": "playwright test --config=playwright.pwa.config.mjs",
 		"test:prod-build": "playwright test --config=playwright.prod-build.config.mjs",
+		"test:caddy": "playwright test --config=playwright.caddy.config.mjs",
 		"build": "vite build && bun scripts/precompress.ts dist",
 		"build:reception": "vite build --config vite.reception.config.ts && bun scripts/precompress.ts dist-reception",
 		"verify:build-templates": "bun scripts/verify-build-templates.ts",

@@ -6,6 +6,7 @@
     bun run playwright test    # E2E tests (functional/smoke/onboarding/pwa — no visual project)
     E2E_PORT=<p> bun run playwright test # runs a worktree in isolation on its own dev server (default port 9000)
     NODE_ENV=development bun run vite build && E2E_SERVER=preview bun run playwright test # the same against the built app (what CI runs); NODE_ENV=development keeps import.meta.env.DEV code
+    bun run build && bun run test:caddy # what only the Caddyfile does, behind the shipped Caddy image (needs Docker)
     bun run e2e:flows && bun run playwright show-report # the user stories' screens, step by step at a phone size (tests tagged @flow; screenshots via e2e/support/flow-shot.ts)
     bun run screenshots:install # by hand, never in CI: retake public/install-screenshots/ (the web app manifest's) from prod's public data; needs the font Noto Sans JP installed
   </essential-commands>
