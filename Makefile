@@ -1,4 +1,4 @@
-.PHONY: lint lint-ci-image lint-bun-version pre-commit pre-push lint-brand-vocabulary lint-boundaries lint-route-loading lint-no-style lint-no-class-ternary lint-no-data-interpolation lint-no-bind-ternary lint-no-div-popover lint-no-div-role-status lint-templates fix test check verify-bundle-isolation verify-reception-bundle
+.PHONY: lint lint-ci-image lint-bun-version pre-commit pre-push lint-brand-vocabulary lint-boundaries lint-route-loading lint-no-style lint-no-class-ternary lint-no-data-interpolation lint-no-bind-ternary lint-no-div-popover lint-no-div-role-status lint-templates fix test check verify-bundle-isolation verify-reception-bundle check-event-catalog
 
 # Tools run from the project's own binaries (no `npx`: it costs about 0.5 s a call and
 # downloads what the lockfile did not install). `bun run` and `bun scripts/<name>.ts`
@@ -39,6 +39,12 @@ lint-ci-image:
 ## lint-bun-version: the Dockerfiles install the Bun version pinned in .tool-versions
 lint-bun-version:
 	bun scripts/check-bun-version.ts
+
+## check-event-catalog: fail when an analytics event constant is missing from
+## the event catalogue on specification's main (a CI step; it needs the
+## network). EVENT_CATALOG=<URL or file> reads another copy.
+check-event-catalog:
+	bun scripts/check-event-catalog.ts
 
 ## lint-boundaries: enforce src/ <-> admin/ <-> organizer/ <-> reception/ isolation (only shared/ crosses)
 lint-boundaries:
