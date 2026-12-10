@@ -22,6 +22,7 @@ import { IOnboardingService } from '../../src/services/onboarding-service'
 import { ITicketJourneyStore } from '../../src/services/ticket-journey-store'
 import { IUserStore } from '../../src/services/user-store'
 import { createTestContainer } from '../helpers/create-container'
+import { createMockAnalytics } from '../helpers/mock-analytics'
 import { createMockAppConfig } from '../helpers/mock-app-config'
 import { createMockAuth } from '../helpers/mock-auth'
 import type { createMockI18n } from '../helpers/mock-i18n'
@@ -657,6 +658,7 @@ describe('SignInCallbackRoute page', () => {
 						resources: { ja: { translation: ja }, en: { translation: en } },
 					}
 				}),
+				Registration.instance(IAnalyticsService, createMockAnalytics()),
 				Registration.instance(IAuthService, auth),
 				Registration.instance(IUserStore, createMockUserStore()),
 				Registration.instance(IOnboardingService, createMockOnboarding()),

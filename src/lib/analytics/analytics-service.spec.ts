@@ -14,6 +14,8 @@ const posthogStub = {
 	opt_out_capturing: vi.fn(),
 	set_config: vi.fn(),
 	register: vi.fn(),
+	get_property: vi.fn(),
+	get_distinct_id: vi.fn(),
 	captureException: vi.fn(),
 	addExceptionStep: vi.fn(),
 }
@@ -133,9 +135,14 @@ vi.mock('aurelia', async (importOriginal) => {
 				case 'ILogger':
 					return mockLogger
 				case 'IAppConfig':
-					return mockConfig.current
+					return {
+						zitadelIssuer: 'https://auth.example.test',
+						...mockConfig.current,
+					}
 				case 'IConsentService':
 					return mockConsent
+				case 'IVisitorSession':
+					return { hasStoredSession: async () => true }
 				case 'IEventAggregator':
 					return mockEa
 				case 'IRouterEvents':

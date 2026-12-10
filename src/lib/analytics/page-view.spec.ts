@@ -21,8 +21,9 @@ vi.mock('./error-report-filter', async (importOriginal) => {
 		filterAnalyticsEvent: <T extends object>(
 			event: T | null,
 			origin: string,
+			issuer: string,
 		) => {
-			const out = actual.filterAnalyticsEvent(event, origin)
+			const out = actual.filterAnalyticsEvent(event, origin, issuer)
 			if (out !== null) sent.push(out as unknown as SentEvent)
 			return out
 		},
@@ -30,6 +31,9 @@ vi.mock('./error-report-filter', async (importOriginal) => {
 })
 
 const mockConsent = { analytics: true, sessionReplay: false }
+// Whether a session is stored on the device when the SDK starts.
+let signedIn = false
+const mockSession = { hasStoredSession: async () => signedIn }
 // Event aggregator handlers by message class name, so a test can publish
 // one: each test re-imports the service, and with it a new class object.
 const handlers = new Map<string, (message: unknown) => void>()
@@ -67,10 +71,13 @@ vi.mock('aurelia', async (importOriginal) => {
 					return {
 						posthogProjectKey: projectKey,
 						posthogApiHost: 'https://ph.example.test',
+						zitadelIssuer: 'https://auth.example.test',
 						internalTrafficUserIds: [],
 					}
 				case 'IConsentService':
 					return mockConsent
+				case 'IVisitorSession':
+					return mockSession
 				case 'IEventAggregator':
 					return {
 						subscribe: (
@@ -140,11 +147,40 @@ async function start(path: string): Promise<AnalyticsService> {
 	return sut
 }
 
+/**
+ * Loads the app anew on the same device: a new SDK instance over the storage
+ * the earlier ones left.
+ */
+async function reload(path: string): Promise<AnalyticsService> {
+	vi.resetModules()
+	window.history.pushState = originalPushState
+	window.history.replaceState = originalReplaceState
+	return start(path)
+}
+
+const distinctId = (event: SentEvent): unknown => event.properties.distinct_id
+
+/** Every event of `name`, in the order sent. */
+const named = (name: string): SentEvent[] =>
+	sent.filter((e) => e.event === name)
+
+/** An earlier account used this device and is still known to the SDK. */
+async function earlierAccountOnThisDevice(): Promise<void> {
+	signedIn = true
+	const earlier = await start('/timetable')
+	earlier.identify('earlier-account')
+	// Its session is gone, without the app ever running a sign-out.
+	signedIn = false
+	sent.length = 0
+}
+
 describe('page views and campaign values (real SDK)', () => {
 	beforeEach(async () => {
 		sent.length = 0
 		handlers.clear()
 		mockConsent.analytics = true
+		signedIn = false
+		sessionStorage.clear()
 		projectKey = `phc_test_${testIndex++}`
 		// Each test gets a fresh SDK singleton.
 		vi.resetModules()
@@ -164,6 +200,7 @@ describe('page views and campaign values (real SDK)', () => {
 			current as unknown as { posthog: { opt_out_capturing(): void } | null }
 		)?.posthog?.opt_out_capturing()
 		current = null
+		vi.restoreAllMocks()
 		vi.unstubAllGlobals()
 	})
 
@@ -300,5 +337,93 @@ describe('page views and campaign values (real SDK)', () => {
 		sut.capture('onboarding.started', {})
 
 		expect(sent.at(-1)?.properties.display_mode).toBe('browser')
+	})
+
+	it(`@spec ${SPEC} "Sign-up from a guest visit"`, async () => {
+		await earlierAccountOnThisDevice()
+
+		const guest = await reload('/welcome')
+		guest.capture('onboarding.started', {})
+		const [started] = named('onboarding.started')
+		const guestId = distinctId(started)
+		expect(guestId).not.toBe('earlier-account')
+
+		// Back from hosted login: the callback identifies the new account.
+		const callback = await reload('/auth/callback?code=c&state=s')
+		callback.identify('new-account')
+		callback.capture('guest.follows.merged', { merged_count: 1 })
+
+		// One `$identify` ties the guest's id to the account.
+		const [identify, ...more] = named('$identify')
+		expect(more).toEqual([])
+		expect(distinctId(identify)).toBe('new-account')
+		expect(identify.properties.$anon_distinct_id).toBe(guestId)
+		expect(distinctId(named('guest.follows.merged')[0])).toBe('new-account')
+		// Nothing of this visit went to the earlier account.
+		expect(sent.map(distinctId)).not.toContain('earlier-account')
+	})
+
+	it('ties a sign-in as another account while one is still known to the SDK', async () => {
+		// @spec components/infrastructure/fan/web/global/analytics "Sign-up from a guest visit"
+		signedIn = true
+		const sut = await start('/timetable')
+		sut.identify('first-account')
+		sent.length = 0
+
+		sut.identify('second-account')
+
+		const [identify] = named('$identify')
+		expect(distinctId(identify)).toBe('second-account')
+		expect(identify.properties.$anon_distinct_id).not.toBe('first-account')
+	})
+
+	it('keeps the identity of a signed-in fan who opens the app again', async () => {
+		signedIn = true
+		const first = await start('/timetable')
+		first.identify('fan')
+
+		const again = await reload('/timetable')
+		sent.length = 0
+		again.capture('onboarding.started', {})
+
+		expect(distinctId(sent.at(-1) as SentEvent)).toBe('fan')
+	})
+
+	it(`@spec ${SPEC} "First campaign survives sign-up"`, async () => {
+		await earlierAccountOnThisDevice()
+
+		const guest = await reload('/welcome?utm_source=x&utm_campaign=launch')
+		window.history.pushState(null, '', '/discovery')
+		await settle()
+		guest.capture('artist.follow.guest', {
+			artist_id: 'a1',
+			followed_count: 1,
+		})
+		vi.spyOn(document, 'referrer', 'get').mockReturnValue(
+			'https://auth.example.test/',
+		)
+		const callback = await reload('/auth/callback?code=c&state=s')
+		callback.identify('new-account')
+
+		const [identify] = named('$identify')
+		expect(identify?.$set_once).toMatchObject({
+			$initial_utm_source: 'x',
+			$initial_utm_campaign: 'launch',
+		})
+		expect(JSON.stringify(sent)).not.toContain('auth.example.test')
+	})
+
+	it('names no hosted-login referrer when the SDK first loads on the return', async () => {
+		// @spec components/infrastructure/fan/web/global/analytics "First campaign survives sign-up"
+		// The fan left for hosted login before the SDK had loaded.
+		vi.spyOn(document, 'referrer', 'get').mockReturnValue(
+			'https://auth.example.test/ui/v2/login',
+		)
+
+		const callback = await start('/auth/callback?code=c&state=s')
+		callback.identify('new-account')
+
+		expect(named('$identify')).toHaveLength(1)
+		expect(JSON.stringify(sent)).not.toContain('auth.example.test')
 	})
 })

@@ -1,3 +1,4 @@
+import { dropHostedLoginReferrer } from './drop-hosted-login-referrer'
 import { redactSecrets } from './redact-secrets'
 import {
 	type AnalyticsEventLike,
@@ -18,18 +19,23 @@ interface ErrorReportLike extends AnalyticsEventLike {
 }
 
 /**
- * `before_send` for every event. An `$exception` (error report) keeps
- * `artists`, `journey` and `from` on its `$current_url` and has its exception
- * values redacted; every other address, and every other event, goes through
- * {@link stripOwnUrlQuery} unchanged.
+ * `before_send` for every event. No event names hosted login (`issuer`) as
+ * its referrer. An `$exception` (error report) keeps `artists`, `journey` and
+ * `from` on its `$current_url` and has its exception values redacted; every
+ * other address, and every other event, goes through {@link stripOwnUrlQuery}
+ * unchanged.
  *
  * Pure: the event is not mutated; a copy is returned.
  */
 export function filterAnalyticsEvent<T extends ErrorReportLike>(
 	event: T | null,
 	origin: string,
+	issuer: string,
 ): T | null {
-	const stripped = stripOwnUrlQuery(event, origin)
+	const stripped = stripOwnUrlQuery(
+		dropHostedLoginReferrer(event, issuer),
+		origin,
+	)
 	if (event === null || stripped === null || event.event !== '$exception') {
 		return stripped
 	}

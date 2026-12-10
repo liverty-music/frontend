@@ -71,6 +71,7 @@ import {
 	createLongFrameReporter,
 	type LongFrameEntry,
 } from './lib/analytics/long-frame-reporter'
+import { IVisitorSession } from './lib/analytics/visitor-session'
 import { IConsentService } from './lib/consent/consent-service'
 import { FanI18nConfiguration } from './lib/i18n/fan-i18n-configuration'
 import { PUSH_SUBSCRIPTION_CHANGED_MESSAGE } from './lib/push/push-renewal'
@@ -183,6 +184,7 @@ async function bootstrap(): Promise<void> {
 	// AppShell) starts the moment Aurelia.start() resolves, so both
 	// registrations MUST be in place before app() is called below.
 	au.register(IConsentService)
+	au.register(Registration.aliasTo(IAuthService, IVisitorSession))
 	au.register(IAnalyticsService)
 	// RPC telemetry records client-observed call durations/outcomes through the
 	// shared transport and flushes aggregates via AnalyticsService — register it

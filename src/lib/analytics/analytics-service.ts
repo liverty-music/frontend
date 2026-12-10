@@ -13,6 +13,7 @@ import {
 	takePendingAuthStart,
 } from '../../adapter/storage/pending-auth-start-storage'
 import { IAppConfig } from '../../config/app-config'
+import { pathOf } from '../../route-specs'
 import {
 	type AuthStartedProps,
 	type AuthStartSource,
@@ -33,8 +34,8 @@ import {
 	type SanitizedProps,
 	sanitizeEventProps,
 } from './sensitive-property-filter'
-import { pathOf } from '../../route-specs'
 import { isUnrecordedPath, sessionRecordingOptions } from './session-recording'
+import { IVisitorSession } from './visitor-session'
 
 /**
  * Public surface for the typed PostHog wrapper. Every consumer (route VMs,
@@ -75,10 +76,11 @@ export interface IAnalyticsService {
 
 	/**
 	 * Associates the current session with the real user id. Called from
-	 * `UserHydrationTask` after `UserService.GetMe`. No-op when analytics is
-	 * opted out OR when running in nil-config mode. Does NOT call `reset()`
-	 * on this path so the anonymous pre-identification history MERGES into
-	 * the identified profile.
+	 * `UserHydrationTask` after `UserService.GetMe` and from the sign-in
+	 * callback. No-op when analytics is opted out OR when running in
+	 * nil-config mode. An anonymous history MERGES into the identified
+	 * profile; an SDK still identified as another account is reset first,
+	 * because it would switch accounts without tying anything.
 	 */
 	identify(userId: string, properties?: Readonly<Record<string, unknown>>): void
 
@@ -190,6 +192,7 @@ export class AnalyticsService implements IAnalyticsService {
 	private readonly logger = resolve(ILogger).scopeTo('AnalyticsService')
 	private readonly config = resolve(IAppConfig)
 	private readonly consent = resolve(IConsentService)
+	private readonly session = resolve(IVisitorSession)
 	private readonly ea = resolve(IEventAggregator)
 	private readonly routerEvents = resolve(IRouterEvents)
 
@@ -418,9 +421,6 @@ export class AnalyticsService implements IAnalyticsService {
 			this.logger.debug('identify deferred to SDK init', { userId })
 			return
 		}
-		// IMPORTANT: no preceding reset() — the anonymous pre-identification
-		// history MERGES into the identified profile so pre-signup discovery
-		// stays connected to post-signup conversion.
 		this.applyIdentify(userId, safeProps, internal)
 	}
 
@@ -558,6 +558,9 @@ export class AnalyticsService implements IAnalyticsService {
 					: null
 			const module = await import('posthog-js')
 			await recorder
+			// Whether anyone is signed in decides, before the first event, whose
+			// visit this is (`forgetAnotherAccount`).
+			const signedOut = !(await this.session.hasStoredSession())
 			const posthog = module.default
 			const apiHost =
 				this.config.posthogApiHost && this.config.posthogApiHost.length > 0
@@ -613,7 +616,8 @@ export class AnalyticsService implements IAnalyticsService {
 				// value stays on the platform (OpenSpec `referral-attribution`,
 				// design D11). An error report keeps the timetable filter keys
 				// and has tokens redacted (OpenSpec `global/analytics`).
-				before_send: (event) => filterAnalyticsEvent(event, origin),
+				before_send: (event) =>
+					filterAnalyticsEvent(event, origin, this.config.zitadelIssuer),
 				loaded: () => {
 					this.logger.debug('PostHog SDK loaded')
 				},
@@ -621,6 +625,8 @@ export class AnalyticsService implements IAnalyticsService {
 			posthog.init(this.config.posthogProjectKey, initConfig)
 			this.posthog = posthog
 			this.recordingDisabled = initConfig.disable_session_recording ?? null
+			// Before anything is captured, the opt-in below included.
+			this.forgetAnotherAccount(signedOut)
 			this.registerAppState()
 
 			if (analyticsEnabled) {
@@ -640,7 +646,7 @@ export class AnalyticsService implements IAnalyticsService {
 			this.sendPendingAuthStart(analyticsEnabled)
 			// Replay a buffered identify AFTER the queue flush so any pre-init
 			// `capture` is attributed to the anonymous id first; identify then
-			// MERGES that history into the real user_id (no reset()).
+			// MERGES that history into the real user_id.
 			this.replayPendingIdentifyIfAllowed()
 			// Publish the initial snapshot (covers the opted-out-at-boot and
 			// no-pending-identify cases) and flush any interactions the SW
@@ -908,9 +914,30 @@ export class AnalyticsService implements IAnalyticsService {
 	}
 
 	/**
+	 * At start, drops an identity the SDK kept from an account this visit is
+	 * not: one other than the account about to be identified, or any at all
+	 * when nobody is signed in. A visit without a session is anonymous, so the
+	 * sign-up or sign-in that follows can tie its events to the account; the
+	 * SDK ties nothing from an identity that is already identified.
+	 */
+	private forgetAnotherAccount(signedOut: boolean): void {
+		const known = this.identifiedAs()
+		if (known === null) return
+		const next = this.pendingIdentify?.userId
+		if (next === undefined ? signedOut : next !== known) {
+			this.posthog?.reset()
+		}
+	}
+
+	/** The account the SDK is identified as; null while it is anonymous. */
+	private identifiedAs(): string | null {
+		if (this.posthog?.get_property('$user_state') !== 'identified') return null
+		return this.posthog.get_distinct_id()
+	}
+
+	/**
 	 * Calls `posthog.identify` with the buffered user_id iff the SDK is
-	 * loaded AND analytics is not opted out. No reset() precedes it, so the
-	 * anonymous history merges. One-shot: clears `pendingIdentify` after
+	 * loaded AND analytics is not opted out. One-shot: clears `pendingIdentify` after
 	 * dispatch so the steady-state boot path does not double-dispatch.
 	 */
 	private replayPendingIdentifyIfAllowed(): void {
@@ -941,6 +968,13 @@ export class AnalyticsService implements IAnalyticsService {
 		internal: boolean,
 	): void {
 		if (this.posthog === null) return
+		// `identify` sends `$identify`, which ties the earlier events to the
+		// account, only from an anonymous identity.
+		const known = this.identifiedAs()
+		if (known !== null && known !== userId) {
+			this.posthog.reset()
+			this.registerAppState()
+		}
 		this.lastDistinctId = userId
 		if (!internal) {
 			this.posthog.identify(userId, properties)

@@ -290,6 +290,7 @@ describe('ErrorBoundaryService', () => {
 			const sent = filterAnalyticsEvent(
 				{ event: '$exception', properties },
 				window.location.origin,
+				'https://auth.example.test',
 			)
 			const reported = JSON.stringify(sent?.properties.$exception_list)
 			expect(reported).toContain('Bearer [REDACTED]')
