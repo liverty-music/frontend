@@ -413,6 +413,25 @@ describe('page views and campaign values (real SDK)', () => {
 		expect(distinctId(sent.at(-1) as SentEvent)).toBe('fan')
 	})
 
+	it(`@spec ${SPEC} "Account deleted"`, async () => {
+		signedIn = true
+		// The SDK has not loaded yet: deletion runs right after the fresh
+		// sign-in returns.
+		const sut = await open('/settings/delete-account')
+		sut.identify('fan')
+
+		await sut.captureBeforeReset('account.deleted', {})
+		publish(new SignedOut())
+		sut.capture('onboarding.started', {})
+
+		const [deleted, ...more] = named('account.deleted')
+		expect(more).toEqual([])
+		expect(distinctId(deleted)).toBe('fan')
+		const later = distinctId(named('onboarding.started')[0])
+		expect(later).not.toBe('fan')
+		expect(named('onboarding.started')[0].properties.$is_identified).toBe(false)
+	})
+
 	it(`@spec ${SPEC} "First campaign survives sign-up"`, async () => {
 		await earlierAccountOnThisDevice()
 
@@ -422,6 +441,7 @@ describe('page views and campaign values (real SDK)', () => {
 		guest.capture('artist.follow.guest', {
 			artist_id: 'a1',
 			followed_count: 1,
+			source: 'discovery',
 		})
 		vi.spyOn(document, 'referrer', 'get').mockReturnValue(
 			'https://auth.example.test/',

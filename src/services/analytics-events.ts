@@ -146,12 +146,57 @@ export type AuthStartedProps = {
 	source: AuthStartSource
 }
 
+/** The screen a follow, or the follow limit, happened on. */
+export type FollowScreen = 'discovery' | 'concert_page' | 'other'
+
 /** A guest's follow took effect (a signed-in follow is reported by the server). */
 export type ArtistFollowGuestProps = {
 	artist_id: string
 	/** Artists the guest follows after this follow. */
 	followed_count: number
+	source: FollowScreen
 }
+
+/** A FollowPlan tier as events name it. */
+export type AnalyticsFollowTier = 'live_house' | 'hall' | 'arena'
+
+/** The follow limit sheet opened. */
+export type FollowLimitShownProps = {
+	/** `guest`: a visitor without an account, who has no plan. */
+	tier: AnalyticsFollowTier | 'guest'
+	source: FollowScreen
+}
+
+/** The fan chose a tier on the Plan screen or in the follow limit sheet. */
+export type FollowPlanChosenProps = {
+	tier: AnalyticsFollowTier
+	/** The tier the fan had when choosing. */
+	previous_tier: AnalyticsFollowTier
+}
+
+/**
+ * Why the sign-in callback failed: `rejected` (hosted login answered with an
+ * error), `network`, `state_missing` (a callback with no sign-in started in
+ * this tab) or `other`.
+ */
+export type AuthFailureKind = 'rejected' | 'network' | 'state_missing' | 'other'
+
+/** The sign-in callback showed its failure screen. */
+export type AuthFailedProps = {
+	/** `unknown`: no start of this sign-in is kept in this tab. */
+	flow: 'sign_up' | 'sign_in' | 'unknown'
+	source: AuthStartSource | 'unknown'
+	failure_kind: AuthFailureKind
+}
+
+/** Timetable showed concerts on this device for the first time. */
+export type TimetableFirstShownProps = {
+	concert_count: number
+	is_guest: boolean
+}
+
+/** The fan's account was deleted. */
+export type AccountDeletedProps = Record<string, never>
 
 /** Discovery's onboarding progress reached ready (the link to the Timetable). */
 export type OnboardingTimetableReadyProps = {
@@ -421,6 +466,11 @@ export const Events = {
 	CheckoutStepViewed: 'checkout.step.viewed',
 	OnboardingStarted: 'onboarding.started',
 	AuthStarted: 'auth.started',
+	AuthFailed: 'auth.failed',
+	AccountDeleted: 'account.deleted',
+	TimetableFirstShown: 'timetable.first_shown',
+	FollowLimitShown: 'follow_limit.shown',
+	FollowPlanChosen: 'follow_plan.chosen',
 	ArtistFollowGuest: 'artist.follow.guest',
 	OnboardingTimetableReady: 'onboarding.timetable.ready',
 	GuestFollowsMerged: 'guest.follows.merged',
@@ -464,6 +514,11 @@ export type EventPropsMap = {
 	'checkout.step.viewed': CheckoutStepViewedProps
 	'onboarding.started': OnboardingStartedProps
 	'auth.started': AuthStartedProps
+	'auth.failed': AuthFailedProps
+	'account.deleted': AccountDeletedProps
+	'timetable.first_shown': TimetableFirstShownProps
+	'follow_limit.shown': FollowLimitShownProps
+	'follow_plan.chosen': FollowPlanChosenProps
 	'artist.follow.guest': ArtistFollowGuestProps
 	'onboarding.timetable.ready': OnboardingTimetableReadyProps
 	'guest.follows.merged': GuestFollowsMergedProps

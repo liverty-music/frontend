@@ -27,6 +27,11 @@ import {
 	tierRank,
 	tierSpec,
 } from '../../entities/follow-plan'
+import {
+	Events,
+	IAnalyticsService,
+} from '../../lib/analytics/analytics-service'
+import { tierProperty } from '../../lib/analytics/follow-properties'
 import { IFollowPlanStore } from '../../services/follow-plan-store'
 import {
 	IStripeService,
@@ -101,6 +106,7 @@ export class PlanList {
 	public paymentElementHost?: HTMLElement
 
 	private readonly logger = resolve(ILogger).scopeTo('PlanList')
+	private readonly analytics = resolve(IAnalyticsService)
 	private readonly store = resolve(IFollowPlanStore)
 	private readonly stripe = resolve(IStripeService)
 	private readonly ea = resolve(IEventAggregator)
@@ -160,6 +166,10 @@ export class PlanList {
 		const plan = this.plan
 		if (!plan || !row.action || this.busy) return
 		const tier = row.spec.tier
+		this.analytics.capture(Events.FollowPlanChosen, {
+			tier: tierProperty(tier),
+			previous_tier: tierProperty(plan.tier),
+		})
 		this.target = tier
 		this.errorKey = null
 		this.upgradeRefused = false

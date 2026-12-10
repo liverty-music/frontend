@@ -592,6 +592,28 @@ export class TimetableRoute {
 		// empty states on this, never on `dateGroups.length` alone. An aborted load
 		// returned early above and deliberately leaves this false.
 		this.hasSettled = true
+		if (succeeded) this.reportFirstShown()
+	}
+
+	/**
+	 * Report the first time Timetable shows a concert on this device, with how
+	 * many it shows (OpenSpec `route/timetable`, "The first Timetable with
+	 * concerts is recorded"). Called wherever concerts arrive.
+	 */
+	private reportFirstShown(): void {
+		// Without a home area the timetable stays blurred behind its sheet.
+		if (this.needsRegion) return
+		if (this.storage.getItem(StorageKeys.timetableFirstShown) !== null) return
+		const count = this.filteredDateGroups.reduce(
+			(sum, g) => sum + g.home.length + g.nearby.length + g.away.length,
+			0,
+		)
+		if (count === 0) return
+		this.storage.setItem(StorageKeys.timetableFirstShown, 'true')
+		this.analytics.capture(Events.TimetableFirstShown, {
+			concert_count: count,
+			is_guest: !this.authService.isAuthenticated,
+		})
 	}
 
 	/**
@@ -614,6 +636,7 @@ export class TimetableRoute {
 		this.dateGroups = cached
 		this.hasSettled = true
 		this.timetableLoaded = true
+		this.reportFirstShown()
 	}
 
 	/**
@@ -842,6 +865,7 @@ export class TimetableRoute {
 			this.freshGroupsLanded = true
 			this.pendingCachedGroups = null
 			this.hasSettled = true
+			this.reportFirstShown()
 			// Fast path: this background fetch is the authoritative list. Resolve any
 			// pending `/timetable?concert=:id` deep-link now that fresh data has settled.
 			this.resolvePendingDeepLink()

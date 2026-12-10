@@ -26,6 +26,7 @@ import {
 	planListDeps,
 	snacksOf,
 } from '../../helpers/plan-fixture'
+import { createMockAnalytics } from '../../helpers/mock-analytics'
 
 const SPEC = 'components/infrastructure/fan/web/global/follow-limit-sheet'
 const ARTIST: Artist = { id: 'tapped', name: 'The Tapped Band', mbid: '' }
@@ -60,6 +61,7 @@ async function render(
 		}),
 	}
 	const auth = { isAuthenticated: tier !== null, signUp: vi.fn(async () => {}) }
+	const analytics = createMockAnalytics()
 	const followStore = {
 		followedCount: followCount,
 		followedIds: new Set<string>(),
@@ -85,7 +87,7 @@ async function render(
 	const fixture = await createFixture
 		.html('<follow-limit-sheet></follow-limit-sheet>')
 		.deps(
-			...planListDeps(store, stripe, router),
+			...planListDeps(store, stripe, router, undefined, analytics),
 			Registration.instance(IAuthService, auth),
 			Registration.instance(IFollowStore, followStore),
 			Registration.instance(IRouterEvents, routerEvents),
@@ -129,6 +131,7 @@ async function render(
 		stripe,
 		router,
 		auth,
+		analytics,
 		followStore,
 		followedAfter,
 		limitPublished: () => limitPublished,
@@ -144,6 +147,37 @@ async function render(
 }
 
 describe('FollowLimitSheet', () => {
+	it(`@spec components/infrastructure/fan/web/global/analytics "Limit reached on Discovery"`, async () => {
+		window.history.replaceState(null, '', '/discovery')
+
+		const r = await render('liveHouse')
+
+		expect(r.analytics.capture).toHaveBeenCalledExactlyOnceWith(
+			'follow_limit.shown',
+			{ tier: 'live_house', source: 'discovery' },
+		)
+		window.history.replaceState(null, '', '/')
+		await r.fixture.stop(true)
+	})
+
+	it('reports the sheet a guest sees, and the tier chosen in it', async () => {
+		// @spec components/infrastructure/fan/web/global/analytics "Limit reached on Discovery"
+		const guest = await render(null)
+		expect(guest.analytics.capture).toHaveBeenCalledExactlyOnceWith(
+			'follow_limit.shown',
+			{ tier: 'guest', source: 'other' },
+		)
+		await guest.fixture.stop(true)
+
+		const fan = await render('liveHouse')
+		await fan.tap(fan.q('plan-action-arena'))
+		expect(fan.analytics.capture).toHaveBeenLastCalledWith(
+			'follow_plan.chosen',
+			{ tier: 'arena', previous_tier: 'live_house' },
+		)
+		await fan.fixture.stop(true)
+	})
+
 	it(`@spec ${SPEC} "LIVE HOUSE fan at 30"`, async () => {
 		const r = await render('liveHouse')
 

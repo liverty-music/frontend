@@ -20,6 +20,7 @@ import {
 	planListDeps,
 	snacksOf,
 } from '../../helpers/plan-fixture'
+import { createMockAnalytics } from '../../helpers/mock-analytics'
 
 const SPEC = 'components/infrastructure/fan/web/global/plan-list'
 
@@ -36,6 +37,7 @@ async function render(
 	const store = fakePlanStore(initial)
 	const stripe = fakeStripe()
 	const location = { assign: vi.fn() }
+	const analytics = createMockAnalytics()
 	const keepRequests: KeepPickerRequestedDetail[] = []
 	const planChanged: string[] = []
 	const fixture = await createFixture(
@@ -53,7 +55,7 @@ async function render(
 				planChanged.push(tier)
 			}
 		},
-		[...planListDeps(store, stripe, undefined, location), PlanList],
+		[...planListDeps(store, stripe, undefined, location, analytics), PlanList],
 	).started
 	const snacks = snacksOf(fixture.container)
 	const host = fixture.appHost
@@ -75,6 +77,7 @@ async function render(
 		store,
 		stripe,
 		location,
+		analytics,
 		snacks,
 		keepRequests,
 		planChanged,
@@ -125,6 +128,21 @@ describe('PlanList', () => {
 			expect(byTestId('plan-link-terms')?.textContent).toBe('利用規約')
 			await fixture.stop(true)
 		}
+	})
+
+	it('reports the tier chosen on the Plan screen with the tier the fan had', async () => {
+		const { fixture, action, analytics, tap } = await render(
+			plan('hall'),
+			'plan',
+		)
+
+		await tap(action('liveHouse'))
+
+		expect(analytics.capture).toHaveBeenCalledExactlyOnceWith(
+			'follow_plan.chosen',
+			{ tier: 'live_house', previous_tier: 'hall' },
+		)
+		await fixture.stop(true)
 	})
 
 	it('never mentions AI', async () => {

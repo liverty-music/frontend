@@ -8,6 +8,7 @@ import {
 	resolve,
 } from 'aurelia'
 import type { CaptureOptions, PostHog, PostHogConfig } from 'posthog-js'
+import { saveAuthAttempt } from '../../adapter/storage/auth-attempt-storage'
 import {
 	savePendingAuthStart,
 	takePendingAuthStart,
@@ -73,6 +74,16 @@ export interface IAnalyticsService {
 	 * precise birth date / age are stripped, age-derived values bucketized.
 	 */
 	capture<E extends EventName>(name: E, props: EventProps<E>): void
+
+	/**
+	 * Sends an event that must leave as the current identity before the
+	 * `reset()` the caller makes next. It waits for the SDK to load, because a
+	 * reset drops what is still queued.
+	 */
+	captureBeforeReset<E extends EventName>(
+		name: E,
+		props: EventProps<E>,
+	): Promise<void>
 
 	/**
 	 * Associates the current session with the real user id. Called from
@@ -305,6 +316,16 @@ export class AnalyticsService implements IAnalyticsService {
 		this.dispatch(name, props)
 	}
 
+	public async captureBeforeReset<E extends EventName>(
+		name: E,
+		props: EventProps<E>,
+	): Promise<void> {
+		if (!this.isEnabled() || !this.analyticsEnabled()) return
+		await this.init()
+		if (this.flushing) this.drainQueue()
+		this.dispatch(name, props)
+	}
+
 	/**
 	 * Reports a start of sign-up or sign-in. The page leaves for hosted login
 	 * right after, so the event is sent at once (`fetch` with keepalive
@@ -321,6 +342,7 @@ export class AnalyticsService implements IAnalyticsService {
 			kind: event.kind,
 			source: event.source as AuthStartSource,
 		}
+		saveAuthAttempt(props)
 		if (this.posthog === null) {
 			if (this.analyticsEnabled()) {
 				savePendingAuthStart({ ...props, time: Date.now() })

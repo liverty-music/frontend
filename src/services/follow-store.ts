@@ -24,6 +24,7 @@ import {
 } from '../entities/follow'
 import { GUEST_FOLLOW_LIMIT } from '../entities/follow-plan'
 import { Events, IAnalyticsService } from '../lib/analytics/analytics-service'
+import { followScreen } from '../lib/analytics/follow-properties'
 import { IAuthService } from './auth-service'
 import { IConcertStore } from './concert-store'
 import { IErrorBoundaryService } from './error-boundary-service'
@@ -168,6 +169,8 @@ export class FollowStore {
 	 */
 	public async follow(artist: Artist): Promise<void> {
 		if (this.followedIds.has(artist.id)) return
+		// Read before any wait: the fan may have moved on by the time it ends.
+		const screen = followScreen(window.location.pathname)
 		if (await this.atLimit()) {
 			this.logger.info('Follow refused at the plan limit', {
 				artist: artist.name,
@@ -191,6 +194,7 @@ export class FollowStore {
 			this.analytics.capture(Events.ArtistFollowGuest, {
 				artist_id: artist.id,
 				followed_count: this.guestFollowsState.length,
+				source: screen,
 			})
 			// Meaningful confirm: pulse only once the action has committed (guest
 			// writes are synchronous), never on a path that rolls back. No-op

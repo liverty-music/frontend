@@ -2,11 +2,13 @@ import { IRouter } from '@aurelia/router'
 import { DI, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { StorageKeys } from '../../src/constants/storage-keys'
+import { IAnalyticsService } from '../../src/lib/analytics/analytics-service'
 import {
 	type IActionMenuService,
 	settingsAction,
 } from '../../src/services/action-menu-service'
 import { createTestContainer } from '../helpers/create-container'
+import { createMockAnalytics } from '../helpers/mock-analytics'
 import { createMockHistory } from '../helpers/mock-history'
 import { createMockLocalStorage } from '../helpers/mock-local-storage'
 import { createMockRouter } from '../helpers/mock-router'
@@ -161,8 +163,9 @@ describe('TimetableRoute', () => {
 	let mockStorage: ReturnType<typeof createMockLocalStorage>
 	let mockHistory: ReturnType<typeof createMockHistory>
 
-	function buildSut() {
+	function buildSut(...overrides: Parameters<typeof createTestContainer>) {
 		const container = createTestContainer(
+			...overrides,
 			Registration.instance(mockIAuthService, mockAuth),
 			Registration.instance(mockIConcertStore, mockConcert),
 			Registration.instance(mockIFollowStore, mockFollow),
@@ -696,6 +699,53 @@ describe('TimetableRoute', () => {
 				expect(link.closest('state-placeholder')).not.toBeNull()
 			}
 			expect(sut.showGuestEmptyState).toBe(false)
+		})
+	})
+
+	describe('first Timetable with concerts', () => {
+		const concerts = (n: number) =>
+			Array.from({ length: n }, (_, i) => ({
+				id: `c${i}`,
+				artistId: 'a1',
+				date: new Date(2030, 0, 1),
+				timeZone: 'Asia/Tokyo',
+			}))
+
+		it(`@spec components/infrastructure/fan/web/route/timetable "First Timetable with concerts"`, async () => {
+			const analytics = createMockAnalytics()
+			const open = async () => {
+				const route = buildSut(
+					Registration.instance(IAnalyticsService, analytics),
+				)
+				await route.loadData()
+				return route
+			}
+			mockUserStore.needsHome = false
+			mockConcert.listFollowed.mockResolvedValue([{}])
+			mockConcert.toDateGroups.mockReturnValue([
+				{ dateKey: '2030-01-01', home: concerts(12), nearby: [], away: [] },
+			])
+
+			await open()
+			// Reopening paints the cached timetable, then refreshes it.
+			;(await open()).binding()
+
+			expect(analytics.capture).toHaveBeenCalledExactlyOnceWith(
+				'timetable.first_shown',
+				{ concert_count: 12, is_guest: true },
+			)
+		})
+
+		it('waits for a concert before it counts as shown', async () => {
+			const analytics = createMockAnalytics()
+			mockUserStore.needsHome = false
+
+			await buildSut(
+				Registration.instance(IAnalyticsService, analytics),
+			).loadData()
+
+			expect(analytics.capture).not.toHaveBeenCalled()
+			expect(mockStorage.getItem(StorageKeys.timetableFirstShown)).toBeNull()
 		})
 	})
 

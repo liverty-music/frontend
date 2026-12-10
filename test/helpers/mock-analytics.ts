@@ -8,6 +8,7 @@ import type { IAnalyticsService } from '../../src/lib/analytics/analytics-servic
 export function createMockAnalytics() {
 	return {
 		capture: vi.fn(),
+		captureBeforeReset: vi.fn(async () => {}),
 		identify: vi.fn(),
 		reset: vi.fn(),
 		getFeatureFlag: vi.fn(
