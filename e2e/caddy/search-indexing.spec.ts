@@ -101,7 +101,12 @@ test.afterAll(() => {
 
 /** Every value `pattern` captures in the document, comments left out. */
 function all(html: string, pattern: RegExp): string[] {
-	const markup = html.replace(/<!--[\s\S]*?-->/g, '')
+	// Split rather than replace, so no "<!--" can be left behind.
+	const [before, ...comments] = html.split('<!--')
+	const markup = [
+		before,
+		...comments.map((part) => part.split('-->').slice(1).join('-->')),
+	].join('')
 	return [...markup.matchAll(pattern)].map((m) => m[1])
 }
 const titles = (html: string) => all(html, /<title>([^<]*)<\/title>/g)

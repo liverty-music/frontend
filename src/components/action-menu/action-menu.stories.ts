@@ -17,7 +17,7 @@ import {
 import { ActionMenu } from './action-menu'
 
 // The launcher with the timetable's actions (beam toggle, filter, help,
-// settings), mounted on its own: its service is a fake, and the page behind
+// settings; share too once a concert is to come), mounted on its own: its service is a fake, and the page behind
 // it is a pair of plain buttons that stand for a navigation tab and the
 // page's own link. The launcher in the shell, with the bar, its notch, the
 // snack bar and the install banner, is checked in src/app-shell.stories.ts;
@@ -56,6 +56,16 @@ const ACTIONS: MenuAction[] = [
 	},
 ]
 
+const SHARE: MenuAction = {
+	id: 'share',
+	labelKey: 'actionMenu.share',
+	icon: 'share',
+	kind: 'command',
+	invoke: noop,
+}
+/** The timetable's menu while it has a concert to share: the longest one. */
+const FIVE_ACTIONS = [...ACTIONS.slice(0, 2), SHARE, ...ACTIONS.slice(2)]
+
 const meta = {
 	title: 'Components/ActionMenu',
 	component: ActionMenu,
@@ -75,7 +85,7 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-function launcher(handed: 'left' | 'right' = 'right') {
+function launcher(handed: 'left' | 'right' = 'right', actions = ACTIONS) {
 	return defineAureliaStory({
 		template: `
 			<div style="min-block-size: 100svh; display: grid; align-content: start; gap: 1rem">
@@ -86,7 +96,7 @@ function launcher(handed: 'left' | 'right' = 'right') {
 		`,
 		register: [ActionMenu],
 		items: [
-			Registration.instance(IActionMenuService, { actions: ACTIONS, handed }),
+			Registration.instance(IActionMenuService, { actions, handed }),
 			Registration.instance(IRouterEvents, {
 				subscribe: () => ({ dispose: () => {} }),
 			}),
@@ -186,6 +196,41 @@ export const OpenArc = {
 		}
 	},
 } satisfies Story
+
+/**
+ * Five items take the arc that rises higher: on the narrowest phone, to either
+ * hand, no label runs into another and all of them stay on the screen.
+ */
+function fiveItems(handed: 'left' | 'right') {
+	return {
+		render: () => launcher(handed, FIVE_ACTIONS),
+		play: async ({ canvasElement }) => {
+			// @spec components/infrastructure/fan/web/global/action-menu "Every item shows icon and label"
+			await atWidth(320, async () => {
+				await openArc(canvasElement)
+				const list = items(canvasElement)
+				await expect(list.map((i) => i.dataset.actionId)).toEqual(
+					FIVE_ACTIONS.map((a) => a.id),
+				)
+				const labels = list.map((item) => {
+					const label = item.querySelector<HTMLElement>('.fab-item-label')
+					if (!label) throw new Error('item without label')
+					return box(label)
+				})
+				for (const [i, label] of labels.entries()) {
+					await expect(label.left).toBeGreaterThanOrEqual(0)
+					await expect(label.right).toBeLessThanOrEqual(innerWidth)
+					// Each item sits above the one before it.
+					const below = labels[i - 1]
+					if (below) await expect(label.bottom).toBeLessThanOrEqual(below.top)
+				}
+			})
+		},
+	} satisfies Story
+}
+
+export const OpenArcFiveItems = fiveItems('right')
+export const OpenArcFiveItemsLeftHanded = fiveItems('left')
 
 /**
  * The arc open over the page: the label's text and each item's surface stand
