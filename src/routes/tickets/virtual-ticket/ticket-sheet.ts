@@ -201,8 +201,6 @@ export class TicketSheet {
 			resolution,
 		})
 		this.backTexture = new Texture({ source: this.backSource })
-		options.canvas.addEventListener('paint', this.onPaint)
-		this.askForPaint()
 
 		// `dynamic`: the source takes its size at the first paint, and the
 		// sprite has to hear of it.
@@ -240,6 +238,11 @@ export class TicketSheet {
 			height + margin * 2,
 		)
 		this.place()
+		// Last: a sheet that could not be made is never destroyed, and a
+		// listener it left would ask for paints for as long as the ticket is
+		// open.
+		options.canvas.addEventListener('paint', this.onPaint)
+		this.askForPaint()
 	}
 
 	public setLook(look: TicketLook): void {

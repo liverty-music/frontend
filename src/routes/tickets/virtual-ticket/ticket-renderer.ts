@@ -82,7 +82,13 @@ export class TicketRenderer {
 			preference: 'webgl',
 			autoStart: !options.still,
 		})
-		return new TicketRenderer(app, options)
+		try {
+			return new TicketRenderer(app, options)
+		} catch (err) {
+			// Nobody gets a renderer to destroy: give the context back here.
+			release(app)
+			throw err
+		}
 	}
 
 	/** The canvas the ticket is drawn on, for the component to put in the page. */
@@ -214,13 +220,7 @@ export class TicketRenderer {
 		this.sheet?.destroy(this.art)
 		this.sheet?.view.removeFromParent()
 		this.art.destroy()
-		// `releaseGlobalResources`: the next ticket makes a new application,
-		// which would otherwise be handed this one's pooled textures
-		// (PixiJS, "Lifecycle: construct, init, render, destroy").
-		this.app.destroy(
-			{ removeView: true, releaseGlobalResources: true },
-			{ children: true },
-		)
+		release(this.app)
 	}
 
 	private tick(dt: number): void {
@@ -261,6 +261,19 @@ export class TicketRenderer {
 		this.pose()
 		this.draw()
 	}
+}
+
+/**
+ * Destroy the application, its canvas and its WebGL context.
+ * `releaseGlobalResources`: the next ticket makes a new application, which
+ * would otherwise be handed this one's pooled textures (PixiJS, "Lifecycle:
+ * construct, init, render, destroy").
+ */
+function release(app: Application): void {
+	app.destroy(
+		{ removeView: true, releaseGlobalResources: true },
+		{ children: true },
+	)
 }
 
 function clamp(v: number): number {
