@@ -10,14 +10,15 @@ export interface DisclosureRow {
 }
 
 const SELLER_ROWS = [
+	'tradeName',
 	'seller',
-	'responsible',
 	'address',
 	'phone',
 	'email',
 ] as const
 const TERM_ROWS = [
 	'price',
+	'term',
 	'otherCharges',
 	'payment',
 	'paymentTiming',
@@ -42,10 +43,10 @@ export class CommercialTransactionsRoute {
 			this.i18n.tr(`legal.commercialTransactions.${key}`)
 		const onRequest = t('disclosedOnRequest')
 		const seller: Record<(typeof SELLER_ROWS)[number], string> = {
-			seller: SELLER_DISCLOSURE.sellerName,
-			responsible: SELLER_DISCLOSURE.personResponsible,
-			address: SELLER_DISCLOSURE.address ?? onRequest,
-			phone: SELLER_DISCLOSURE.phone ?? onRequest,
+			tradeName: SELLER_DISCLOSURE.tradeName,
+			seller: onRequest,
+			address: onRequest,
+			phone: onRequest,
 			email: SELLER_DISCLOSURE.email,
 		}
 		return [

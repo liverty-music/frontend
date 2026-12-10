@@ -203,6 +203,39 @@ describe('PlanList', () => {
 		await fixture.stop(true)
 	})
 
+	it(`@spec ${SPEC} "Terms on the payment confirmation"`, async () => {
+		const r = await render(plan('liveHouse'), 'limit')
+		await r.tap(r.action('hall'))
+
+		const text = r.byTestId('plan-pay-sheet')?.textContent
+		expect(text).toContain('月300円 (税込)')
+		expect(text).toContain('1年間の合計')
+		expect(text).toContain('3,600円 (税込)')
+		expect(text).toContain('お支払いが完了するとすぐに使えます')
+		expect(text).toContain('解約するまで毎月同じ日に自動で更新されます')
+		expect(text).toContain('Plan 画面から変更・解約')
+		expect(text).toContain('残りの期間分の返金はありません')
+		await r.fixture.stop(true)
+	})
+
+	it(`@spec ${SPEC} "Terms on the upgrade confirmation"`, async () => {
+		const r = await render(plan('hall', { periodEndTime: PERIOD_END }), 'plan')
+		await r.tap(r.action('arena'))
+
+		const sheet = r.byTestId('plan-upgrade-sheet')
+		expect(sheet?.textContent).toContain('差額の月400円 (税込)')
+		expect(sheet?.textContent).toContain(
+			'ARENA は解約するまで毎月自動で更新されます (1年間で8,400円、税込)',
+		)
+		expect(sheet?.textContent).toContain('残りの期間分の返金はありません')
+		expect(
+			[...(sheet?.querySelectorAll('a') ?? [])].map((a) =>
+				a.getAttribute('href'),
+			),
+		).toEqual(['/legal/commercial-transactions', '/legal/terms'])
+		await r.fixture.stop(true)
+	})
+
 	it(`@spec ${SPEC} "Fan pays for HALL"`, async () => {
 		const r = await render(plan('liveHouse'), 'limit')
 		await r.tap(r.action('hall'))

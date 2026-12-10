@@ -152,6 +152,12 @@ export class PlanList {
 		return this.target ? tierSpec(this.target) : null
 	}
 
+	/** What a year of the chosen tier costs, as the confirmations state it. */
+	public get yearlyTotal(): string {
+		const monthly = this.targetSpec?.monthlyPriceYen ?? 0
+		return (monthly * 12).toLocaleString('en-US')
+	}
+
 	/** The monthly difference an upgrade charges for the rest of the period. */
 	public get priceDifference(): number {
 		if (!this.plan || !this.target) return 0

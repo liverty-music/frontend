@@ -67,6 +67,10 @@
         <dt t="planList.pay.priceLabel"></dt>
         <dd t="planList.monthly" t-params.bind="{ price: targetSpec?.monthlyPriceYen }"></dd>
       </div>
+      <div>
+        <dt t="planList.pay.yearlyLabel"></dt>
+        <dd t="planList.pay.yearly" t-params.bind="{ total: yearlyTotal }"></dd>
+      </div>
     </dl>
     <p class="[ plan-list-sheet-body ] [ md-typescale-body-medium ]" t="planList.pay.terms"></p>
     <div ref="paymentElementHost" class="plan-list-payment" data-testid="plan-payment-element"></div>
@@ -103,10 +107,19 @@
         t="planList.upgrade.body"
         t-params.bind="{ tier: targetSpec?.label, limit: targetSpec?.followLimit, price: targetSpec?.monthlyPriceYen, diff: priceDifference }"
       ></p>
+      <p
+        class="[ plan-list-sheet-body ] [ md-typescale-body-medium ]"
+        t="planList.upgrade.terms"
+        t-params.bind="{ tier: targetSpec?.label, total: yearlyTotal }"
+      ></p>
       <div class="[ plan-list-actions ] [ stack ]">
         <button type="button" class="[ button ] [ state-layer ]" busy-on-click.bind="() => confirmChange()" t="planList.upgrade.confirm" data-testid="plan-upgrade-confirm"></button>
         <button type="button" class="[ button ] [ state-layer ]" data-variant="outlined" disabled.bind="busy" click.trigger="closeSheet()" t="planList.cancel"></button>
       </div>
+      <p class="[ plan-list-links ] [ cluster ] [ md-typescale-body-small ]">
+        <a class="text-link" href="/legal/commercial-transactions" click.trigger:prevent="openLegal('/legal/commercial-transactions')" t="planList.commercialTransactions"></a>
+        <a class="text-link" href="/legal/terms" click.trigger:prevent="openLegal('/legal/terms')" t="planList.terms"></a>
+      </p>
     </template>
     <template else>
       <p class="[ plan-list-error ] [ md-typescale-body-medium ]" role="alert" t="planList.upgrade.refused" data-testid="plan-upgrade-refused"></p>

@@ -543,13 +543,14 @@ const DISCLOSURE = {
 		title: '特定商取引法に基づく表記',
 		onRequest: '請求があった場合、遅滞なく開示します',
 		rows: {
-			seller: '販売業者',
-			responsible: '運営統括責任者',
+			tradeName: '屋号',
+			seller: '販売業者の氏名',
 			address: '所在地',
 			phone: '電話番号',
 			email: 'メールアドレス',
 			price:
-				'HALL: 月300円 (税込)、ARENA: 月700円 (税込)。LIVE HOUSE は無料です。',
+				'HALL: 月300円 (税込、1年間で3,600円)、ARENA: 月700円 (税込、1年間で8,400円)。LIVE HOUSE は無料です。',
+			term: '解約するまで毎月自動で更新されます',
 			payment: 'クレジットカード',
 			paymentTiming:
 				'初月分はお申し込みの時点で、翌月以降は毎月お申し込み日と同じ日',
@@ -562,13 +563,14 @@ const DISCLOSURE = {
 		title: 'Specified Commercial Transactions Act',
 		onRequest: 'Disclosed without delay on request',
 		rows: {
-			seller: 'Seller',
-			responsible: 'Person responsible for operations',
+			tradeName: 'Trade name',
+			seller: "Seller's name",
 			address: 'Address',
 			phone: 'Phone number',
 			email: 'Email',
 			price:
-				'HALL: ¥300/month (tax incl.), ARENA: ¥700/month (tax incl.). LIVE HOUSE is free.',
+				'HALL: ¥300/month (¥3,600 a year, tax incl.), ARENA: ¥700/month (¥8,400 a year, tax incl.). LIVE HOUSE is free.',
+			term: 'renews every month until you cancel',
 			payment: 'Credit card',
 			paymentTiming:
 				'The first month when you apply, then every month on the same day.',
@@ -596,14 +598,25 @@ describe('the 特商法 表記 discloses the seller and the plan terms', () => {
 			for (const [key, phrase] of Object.entries(DISCLOSURE[lng].rows)) {
 				expect(row(key)).toContain(phrase)
 			}
-			expect(row('seller')).toContain(SELLER_DISCLOSURE.sellerName)
 			expect(row('email')).toContain(SELLER_DISCLOSURE.email)
-			// Address and phone may be disclosed on request (特商法 第11条).
-			for (const key of ['address', 'phone'] as const) {
-				expect(row(key)).toContain(
-					SELLER_DISCLOSURE[key] ?? DISCLOSURE[lng].onRequest,
-				)
+			await fixture.stop(true)
+		})
+
+		it(`@spec components/infrastructure/fan/web/global/legal-document "Seller's details on request" (${lng})`, async () => {
+			const fixture = await createFixture
+				.html('<commercial-transactions-route></commercial-transactions-route>')
+				.deps(i18nFor(lng), CommercialTransactionsRoute)
+				.build().started
+			const value = (key: string) =>
+				fixture.appHost.querySelector(`[data-row="${key}"] dd`)?.textContent
+
+			expect(value('tradeName')).toBe('pannpers.dev')
+			for (const key of ['seller', 'address', 'phone']) {
+				expect(value(key)).toBe(DISCLOSURE[lng].onRequest)
 			}
+			expect(
+				fixture.appHost.querySelector('[data-row="responsible"]'),
+			).toBeNull()
 			await fixture.stop(true)
 		})
 	}
