@@ -1,6 +1,7 @@
 import { concertWire } from '../support/concert-wire'
 import { fakeId } from '../support/fake-id'
 import { expect, type Page, test } from '../support/test'
+import { clickCard } from '../support/timetable'
 
 /**
  * A browser that cannot parse typed `attr()` drops the one declaration that
@@ -156,7 +157,7 @@ test('beams are absent without typed attr(), and nothing else changes', async ({
 		'aria-expanded',
 		'false',
 	)
-	await page.locator('[data-live-card]').first().click()
+	await clickCard(page.locator('[data-live-card]').first())
 	await expect(
 		page.locator('concert-sheet [role="dialog"], concert-sheet dialog').first(),
 	).toBeVisible()

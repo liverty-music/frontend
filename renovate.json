@@ -52,7 +52,7 @@
       "enabled": false
     },
     {
-      "description": "NEVER automerge @playwright/test. A version bump changes Chromium's rendering and therefore invalidates every committed toMatchScreenshot baseline, which Renovate cannot regenerate — CI goes red and stays red until a human regenerates them inside the pinned container. The package version, the CI container tag and the tag in the documented regeneration command must also move together; see the custom manager binding them. `playwright-core` is in the group because it is pinned by an npm override of its own: `@axe-core/playwright` asks for `playwright-core >= 1.0.0`, so without that pin a lock refresh hoists the newest core while `playwright` keeps its own nested copy, and the two `Page` types stop matching (frontend#779 failed typecheck that way).",
+      "description": "NEVER automerge @playwright/test. A version bump changes Chromium's rendering and therefore invalidates every committed toMatchScreenshot baseline, which Renovate cannot regenerate — CI goes red and stays red until a human regenerates them inside the pinned container. The package version, the Playwright tag in .github/ci-image/Dockerfile (the base of the CI container) and the tag in the documented regeneration command must also move together; see the custom manager binding them. `playwright-core` is in the group because it is pinned by an npm override of its own: `@axe-core/playwright` asks for `playwright-core >= 1.0.0`, so without that pin a lock refresh hoists the newest core while `playwright` keeps its own nested copy, and the two `Page` types stop matching (frontend#779 failed typecheck that way).",
       "matchPackageNames": [
         "@playwright/test",
         "playwright",
@@ -63,7 +63,7 @@
       "groupName": "playwright"
     },
     {
-      "description": "Do NOT let the github-actions manager propose the Playwright CI container on its own. The `container: image:` in .github/workflows/ci.yaml is ALSO detected by that manager as a plain docker dependency, which opened a second branch (`renovate/mcr.microsoft.com-playwright-1.x`) that moves the container tag without the package — and, being a github-actions minor, it fell under the organization's stage 1 automerge. The custom manager below already moves this tag together with @playwright/test inside the `playwright` group, so this path adds nothing but a way to split them. Matching `datasource: docker` leaves the custom manager's dependency (`@playwright/test` on the npm datasource) untouched.",
+      "description": "Do NOT let the dockerfile manager propose the Playwright CI image base on its own. The `FROM mcr.microsoft.com/playwright` line in .github/ci-image/Dockerfile is ALSO detected by that manager as a plain docker dependency, which opened a second branch (`renovate/mcr.microsoft.com-playwright-1.x`) that moves the container tag without the package — and, being a github-actions minor, it fell under the organization's stage 1 automerge. The custom manager below already moves this tag together with @playwright/test inside the `playwright` group, so this path adds nothing but a way to split them. Matching `datasource: docker` leaves the custom manager's dependency (`@playwright/test` on the npm datasource) untouched.",
       "matchDatasources": [
         "docker"
       ],
@@ -95,7 +95,7 @@
       "description": "Bind every mcr.microsoft.com/playwright image tag to @playwright/test. This is the ONLY custom manager in this project, and it exists because the other locations are prose: the `visual-baselines` skill (.claude/skills/visual-baselines/SKILL.md) documents the baseline-regeneration command with the same tag, the e2e/prod specs document their `docker run` command in a header comment, .auth/README.md documents it for capturing a signed-in storageState, and docs/prod-e2e-fixtures.md documents it for running the prod specs; no tool derives a version from a contributor document. Go and Node duplication was removed by deriving from go.mod / .nvmrc instead — see design D4. If a way to derive this one appears, delete this manager rather than maintaining it. A mismatch here is not cosmetic: a human following the skill would regenerate committed visual baselines against a different renderer than the one CI validates them with, silently poisoning the PNGs.",
       "customType": "regex",
       "managerFilePatterns": [
-        "/^\\.github/workflows/ci\\.yaml$/",
+        "/^\\.github/ci-image/Dockerfile$/",
         "/^\\.claude/skills/visual-baselines/SKILL\\.md$/",
         "/^e2e/prod/.+\\.spec\\.ts$/",
         "/^\\.auth/README\\.md$/",

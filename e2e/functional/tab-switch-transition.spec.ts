@@ -1,6 +1,6 @@
 import { openShell, seedSignedInFan, tapTab } from '../support/fan-shell'
 import { expect, type Page, test } from '../support/test'
-import { openTimetable } from '../support/timetable'
+import { clickCard, openTimetable } from '../support/timetable'
 
 // The first page load compiles the app on the dev server; allow for it.
 test.describe.configure({ timeout: 60_000 })
@@ -150,7 +150,7 @@ test(`@spec ${SHELL} "Route change from inside a page"`, async ({ page }) => {
 	// first-party concert on the timetable opens its concert page.
 	await recordTransitions(page)
 	await openTimetable(page, { firstParty: true })
-	await page.locator('[data-live-card]').first().click()
+	await clickCard(page.locator('[data-live-card]').first())
 	await expect(page).toHaveURL(/\/concerts\/[^/?]+$/)
 	await expect(page.locator('concert-route')).toBeVisible()
 
