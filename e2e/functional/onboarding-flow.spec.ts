@@ -1,6 +1,6 @@
 import { concertWire } from '../support/concert-wire'
-import { fakeId } from '../support/fake-id'
 import { expect, type Page, test } from '../support/test'
+import { welcomePreviewBody } from '../support/welcome-preview'
 
 /**
  * E2E tests for the single-flag onboarding model.
@@ -21,21 +21,6 @@ import { expect, type Page, test } from '../support/test'
  * - My Artists hype change is fully decoupled from onboarding: every tap
  *   applies/persists with no dialog, no step advance, no revert.
  */
-
-/**
- * A date `offset` days after a month from now, in the shape of the wire's
- * `LocalDate`. The guest timetable hides dates before today, so a mocked
- * concert needs a date that stays ahead of the day the test runs.
- */
-function upcomingDate(offset: number): {
-	year: number
-	month: number
-	day: number
-} {
-	const d = new Date()
-	d.setDate(d.getDate() + 30 + offset)
-	return { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate() }
-}
 
 // ---------------------------------------------------------------------------
 // localStorage seeding helpers (single-flag model)
@@ -67,56 +52,10 @@ async function mockRpcRoutes(page: Page): Promise<void> {
 		const url = route.request().url()
 
 		if (url.includes('ListByArtists')) {
-			// Return concerts for 6 preview artists to satisfy
-			// PREVIEW_MIN_ARTISTS_WITH_CONCERTS (=5). Performer IDs MUST
-			// match `config.json` `previewArtistIds` — otherwise
-			// concert-service's `toDateGroups` performer-resolution loop
-			// won't find them in the artistMap (built from preview UUIDs),
-			// produces `resolved=0`, drops the group, leaves `dateGroups`
-			// empty, and the welcome page falls back to the inline-CTA
-			// path (no see-preview button).
-			const artists = [
-				'019c8655-7a05-71ef-82b4-a4ac2494e29f',
-				'019c8655-7a05-721d-b0a8-4c11724d5c90',
-				'019c8655-7a05-71e9-9af5-e1cd4fbfd367',
-				'019c899e-baff-7ecd-8af2-e8dc819e29e4',
-				'019c8655-7a05-71f5-acd4-46157dcb0bec',
-				'019c8655-7a05-722a-bdae-a89596378f90',
-			]
 			return route.fulfill({
 				status: 200,
 				contentType: 'application/json',
-				body: JSON.stringify(
-					concertWire({
-						groups: artists.map((aid, i) => ({
-							date: { value: upcomingDate(i) },
-							home: [],
-							nearby: [],
-							away: [
-								{
-									id: { value: fakeId(`c-${aid}`) },
-									performers: [
-										{
-											id: { value: aid },
-											name: { value: `Artist ${i + 1}` },
-											mbid: { value: '' },
-										},
-									],
-									series: {
-										id: { value: fakeId(`s-${aid}`) },
-										title: { value: `Concert ${i + 1}` },
-										sourceUrl: { value: '' },
-									},
-									localDate: { value: upcomingDate(i) },
-									venue: {
-										name: { value: `Venue ${i + 1}` },
-										adminArea: { value: 'JP-13' },
-									},
-								},
-							],
-						})),
-					}),
-				),
+				body: welcomePreviewBody(),
 			})
 		}
 

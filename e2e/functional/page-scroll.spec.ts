@@ -3,6 +3,7 @@ import { ROUTE_SPECS, type RouteName } from '../../src/route-specs'
 import { mockIdentityProvider } from '../support/fan-auth'
 import { box, openShell, seedSignedInFan, tapTab } from '../support/fan-shell'
 import { expect, test } from '../support/test'
+import { welcomePreviewBody } from '../support/welcome-preview'
 
 /**
  * Every page of the fan app on a screen too short for it: the fan can scroll to
@@ -48,26 +49,54 @@ const PAGES: Record<RouteName, string> = {
 	'legal/commercial-transactions': '/legal/commercial-transactions',
 }
 
+// A signed-in fan is sent on from Welcome, and from a sign-in callback that
+// carries no sign-in, so a guest opens these.
+const AS_GUEST: RouteName[] = ['welcome', 'sign-in-callback']
+
 async function open(page: Page, name: RouteName): Promise<void> {
-	// A signed-in fan is sent on from Welcome, so a guest opens it.
-	if (name !== 'welcome') await seedSignedInFan(page, { language: 'ja' })
+	if (!AS_GUEST.includes(name)) {
+		await seedSignedInFan(page, { language: 'ja' })
+	}
 	await mockIdentityProvider(page)
+	// This callback leaves for Settings once the verification is answered, and
+	// shows its progress until then.
+	const waits = name === 'identity-verification-callback'
+	if (waits) {
+		// The session the fan started before leaving for the PocketSign app.
+		await page.addInitScript(() =>
+			localStorage.setItem('verify.sessionId', 'session-1'),
+		)
+		await page.route('**/*IdentityVerificationService/Create', () => {})
+	}
 	await page.goto(PAGES[name])
-	await settled(page)
+	await settled(page, { busy: waits })
+	// The page measured is this route's, not one it sent the fan on to.
+	await expect(
+		page.locator(`au-viewport > ${name.replace('legal/', '')}-route`),
+	).toBeVisible()
 }
 
 /** The page is on screen, with its data answered and its entry motion over. */
-async function settled(page: Page): Promise<void> {
+async function settled(page: Page, { busy = false } = {}): Promise<void> {
 	await page.locator('au-viewport > *').first().waitFor({ timeout: 30_000 })
-	await expect(page.locator('au-viewport [aria-busy="true"]')).toHaveCount(0, {
-		timeout: 30_000,
-	})
+	if (!busy) {
+		await expect(page.locator('au-viewport [aria-busy="true"]')).toHaveCount(
+			0,
+			{ timeout: 30_000 },
+		)
+	}
 	await page.evaluate(async () => {
 		await document.fonts.ready
 		await Promise.all(
 			document
 				.getAnimations()
-				.filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
+				// A paused animation or one driven by a scroll never finishes.
+				.filter(
+					(a) =>
+						a.playState === 'running' &&
+						a.timeline === document.timeline &&
+						a.effect?.getComputedTiming().endTime !== Infinity,
+				)
 				.map((a) => a.finished.catch(() => undefined)),
 		)
 	})
@@ -85,9 +114,11 @@ const scrolled = (page: Page): Promise<number> =>
  * Scroll as a fan does, with the wheel, until nothing moves any more. A script
  * scroll would also move an `overflow: hidden` box and pass on a broken page.
  */
-async function wheelToEnd(page: Page): Promise<void> {
+async function wheelToEnd(page: Page, { atEdge = false } = {}): Promise<void> {
 	const area = await box(page.locator('au-viewport').first())
-	await page.mouse.move(area.x + area.width / 2, area.y + area.height / 2)
+	// At the edge, the wheel is beside an inner scroller and moves the page.
+	const x = atEdge ? area.x + 4 : area.x + area.width / 2
+	await page.mouse.move(x, area.y + area.height / 2)
 	let last = -1
 	let still = 0
 	await expect
@@ -169,6 +200,38 @@ test.describe(`${APP_SHELL} "An empty page on a short screen"`, () => {
 			expect(await outside(page, 'end')).toEqual([])
 		})
 	}
+})
+
+// The demo below Welcome's first screen shows only with preview concerts.
+test(`${APP_SHELL} "Every page on a short screen" welcome with its demo`, async ({
+	page,
+}) => {
+	await page.route('**/*ListByArtists', (route) =>
+		route.fulfill({
+			status: 200,
+			contentType: 'application/json',
+			body: welcomePreviewBody(),
+		}),
+	)
+	await open(page, 'welcome')
+	await expect(page.getByTestId('welcome-demo')).toBeAttached({
+		timeout: 15_000,
+	})
+	// The demo's notification gives way to its timetable once it is on screen.
+	await wheelToEnd(page, { atEdge: true })
+	const button = page
+		.getByTestId('welcome-timetable')
+		.getByTestId('welcome-get-started')
+	await expect(button).toBeAttached({ timeout: 15_000 })
+	await settled(page)
+
+	await wheelToEnd(page, { atEdge: true })
+
+	await expect(button).toBeInViewport({ ratio: 1 })
+	// The timetable the demo is about keeps room to be read, instead of being
+	// squeezed out between the texts and buttons around it.
+	const preview = await box(page.getByTestId('welcome-preview'))
+	expect(preview.height).toBeGreaterThanOrEqual(100)
 })
 
 test(`${APP_SHELL} "The shell stays in place"`, async ({ page }) => {
