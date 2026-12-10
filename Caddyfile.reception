@@ -26,6 +26,13 @@
 	header @config Cache-Control "no-store"
 	header @config Content-Type "application/json; charset=utf-8"
 
+	# A page names the hashed files of its release, so it is revalidated on
+	# every load (see Caddyfile).
+	header {
+		match header Content-Type text/html*
+		Cache-Control "no-cache"
+	}
+
 	# Same sources as the organizer entry's CSP (organizer.html), narrowed to
 	# what the reception screen loads: no identity provider, and connect-src
 	# only this origin and the reception API. 'wasm-unsafe-eval' runs the ZXing
