@@ -14,6 +14,8 @@ const posthogStub = {
 	opt_out_capturing: vi.fn(),
 	set_config: vi.fn(),
 	register: vi.fn(),
+	register_once: vi.fn(),
+	register_for_session: vi.fn(),
 	get_property: vi.fn(),
 	get_distinct_id: vi.fn(),
 	captureException: vi.fn(),

@@ -457,6 +457,75 @@ describe('page views and campaign values (real SDK)', () => {
 		expect(JSON.stringify(sent)).not.toContain('auth.example.test')
 	})
 
+	it(`@spec ${SPEC} "Campaign link with a referral code" (navigated before the SDK loaded)`, async () => {
+		const sut = await open(
+			'/welcome?utm_source=x&utm_campaign=launch&twclid=abc123&ref=member-a',
+		)
+		// The fan moves on before the library has loaded.
+		window.history.pushState(null, '', '/discovery')
+		publishNavigationEnd()
+
+		await sut._waitForInitForTests()
+		await settle()
+		sut.capture('onboarding.started', {})
+		sut.identify('user-1')
+
+		const campaign = {
+			utm_source: 'x',
+			utm_campaign: 'launch',
+			twclid: 'abc123',
+		}
+		expect(named('onboarding.started')).toHaveLength(1)
+		for (const event of sent) {
+			expect(event.properties).toMatchObject(campaign)
+			expect(JSON.stringify(event)).not.toContain('member-a')
+		}
+		expect(named('$identify')[0].$set_once).toMatchObject({
+			$initial_utm_source: 'x',
+			$initial_utm_campaign: 'launch',
+			$initial_twclid: 'abc123',
+			$initial_current_url: `${window.location.origin}/welcome`,
+		})
+	})
+
+	it(`@spec ${SPEC} "First campaign survives sign-up" (left for hosted login before the SDK loaded)`, async () => {
+		// On Discovery the library waits for the first artist name, so it has
+		// not loaded when this page is left.
+		await open('/discovery?utm_source=x&utm_campaign=launch')
+		vi.spyOn(document, 'referrer', 'get').mockReturnValue(
+			'https://auth.example.test/',
+		)
+
+		const callback = await reload('/auth/callback?code=c&state=s')
+		callback.identify('new-account')
+
+		const [identify] = named('$identify')
+		expect(identify.properties).toMatchObject({
+			utm_source: 'x',
+			utm_campaign: 'launch',
+		})
+		expect(identify.$set_once).toMatchObject({
+			$initial_utm_source: 'x',
+			$initial_utm_campaign: 'launch',
+		})
+		expect(JSON.stringify(sent)).not.toContain('auth.example.test')
+	})
+
+	it('sends and keeps no landing campaign with analytics off', async () => {
+		// @spec components/infrastructure/fan/web/global/analytics "No page views with analytics off"
+		mockConsent.analytics = false
+		const sut = await open('/welcome?utm_source=x&utm_campaign=launch')
+		window.history.pushState(null, '', '/discovery')
+
+		await sut._waitForInitForTests()
+		await settle()
+		sut.capture('onboarding.started', {})
+
+		expect(sent).toEqual([])
+		expect(JSON.stringify({ ...sessionStorage })).not.toContain('launch')
+		expect(JSON.stringify({ ...localStorage })).not.toContain('launch')
+	})
+
 	it('names no hosted-login referrer when the SDK first loads on the return', async () => {
 		// @spec components/infrastructure/fan/web/global/analytics "First campaign survives sign-up"
 		// The fan left for hosted login before the SDK had loaded.

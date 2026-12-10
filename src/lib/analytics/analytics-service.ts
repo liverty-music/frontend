@@ -8,8 +8,11 @@ import {
 	resolve,
 } from 'aurelia'
 import type { CaptureOptions, PostHog, PostHogConfig } from 'posthog-js'
-import { isInstalledApp } from '../../util/is-installed-app'
 import { saveAuthAttempt } from '../../adapter/storage/auth-attempt-storage'
+import {
+	keepLandingVisit,
+	takeLandingVisit,
+} from '../../adapter/storage/landing-visit-storage'
 import {
 	savePendingAuthStart,
 	takePendingAuthStart,
@@ -25,6 +28,7 @@ import {
 } from '../../services/analytics-events'
 import { AuthStarted } from '../../services/events/auth-started'
 import { SignedOut } from '../../services/events/signed-out'
+import { isInstalledApp } from '../../util/is-installed-app'
 import { ConsentChanged } from '../consent/consent-changed'
 import { IConsentService } from '../consent/consent-service'
 import { filterAnalyticsEvent } from './error-report-filter'
@@ -32,6 +36,7 @@ import {
 	NOTIFICATION_FLUSH_MESSAGE,
 	writeIdentitySnapshot,
 } from './notification-interaction'
+import { registerLandingVisit } from './register-landing-visit'
 import {
 	type SanitizedProps,
 	sanitizeEventProps,
@@ -196,6 +201,12 @@ export class AnalyticsService implements IAnalyticsService {
 	private readonly config = resolve(IAppConfig)
 	private readonly consent = resolve(IConsentService)
 	private readonly session = resolve(IVisitorSession)
+	// Read at construction, as the app starts and before the router moves: the
+	// SDK loads later, when the address may no longer be the one arrived on.
+	private readonly landing = {
+		url: window.location.href,
+		referrer: document.referrer,
+	}
 	private readonly ea = resolve(IEventAggregator)
 	private readonly routerEvents = resolve(IRouterEvents)
 
@@ -293,6 +304,13 @@ export class AnalyticsService implements IAnalyticsService {
 				)
 			},
 		)
+		// Kept on the device too, in case the page is left before the SDK
+		// loads. Nothing is kept with Analytics off.
+		if (this.isEnabled() && this.consent.analytics) {
+			keepLandingVisit(this.landing)
+		} else {
+			takeLandingVisit()
+		}
 		this.scheduleInit()
 	}
 
@@ -642,8 +660,10 @@ export class AnalyticsService implements IAnalyticsService {
 			// Before anything is captured, the opt-in below included.
 			this.forgetAnotherAccount(signedOut)
 			this.registerAppState()
+			const arrival = takeLandingVisit() ?? this.landing
 
 			if (analyticsEnabled) {
+				registerLandingVisit(posthog, arrival, this.landing)
 				// Default state: ensure capture is opted in (the SDK persists
 				// the opt flag, so a returning user who opted out then back in
 				// needs an explicit opt_in_capturing).
