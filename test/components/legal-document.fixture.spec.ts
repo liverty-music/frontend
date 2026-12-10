@@ -280,6 +280,76 @@ describe('text that points at the Settings switches', () => {
 	}
 })
 
+// The 外部送信 entries of the two ad tags, per language: who receives, what,
+// why and how to stop it.
+const AD_TAG_DISCLOSURES = {
+	ja: {
+		heading: '外部送信について',
+		entries: [
+			[
+				'送信先：Google LLC (Google タグ)',
+				'広告のクリック識別子 (gclid 等)',
+				'アカウントを登録した事実',
+				'利用目的：Google に出稿した広告の効果測定',
+				'「利用状況を共有する」をオフにすると送信を停止します',
+			],
+			[
+				'送信先：X Corp. (X ピクセル)',
+				'広告のクリック識別子 (twclid)',
+				'アカウントを登録した事実',
+				'利用目的：X に出稿した広告の効果測定',
+				'「利用状況を共有する」をオフにすると送信を停止します',
+			],
+		],
+	},
+	en: {
+		heading: 'External Transmission',
+		entries: [
+			[
+				'Recipient: Google LLC (Google tag)',
+				'the ad click identifier (such as gclid)',
+				'the fact that you signed up',
+				'Purpose: measuring and optimizing the ads we run on Google',
+				'Turning off "Share usage" in Settings stops it',
+			],
+			[
+				'Recipient: X Corp. (X Pixel)',
+				'the ad click identifier (twclid)',
+				'the fact that you signed up',
+				'Purpose: measuring and optimizing the ads we run on X',
+				'Turning off "Share usage" in Settings stops it',
+			],
+		],
+	},
+} as const
+
+describe('Privacy Policy discloses ad measurement as 外部送信', () => {
+	for (const lng of ['ja', 'en'] as const) {
+		it(`names Google and X, what each receives, why and how to stop in ${lng}`, async () => {
+			// @spec components/infrastructure/fan/web/global/legal-document "Ad tags disclosed"
+			const fixture = await createFixture
+				.html('<legal-document doc-key="privacy"></legal-document>')
+				.deps(i18nFor(lng), LegalDocument)
+				.build().started
+			const { heading, entries } = AD_TAG_DISCLOSURES[lng]
+
+			const section = [
+				...fixture.appHost.querySelectorAll('.legal-section'),
+			].find((s) => s.querySelector('h2')?.textContent?.includes(heading))
+			const paragraphs = [...(section?.querySelectorAll('p') ?? [])].map(
+				(p) => p.textContent ?? '',
+			)
+
+			for (const [recipient, ...parts] of entries) {
+				const entry = paragraphs.find((p) => p.includes(recipient))
+				for (const part of parts) {
+					expect(entry).toContain(part)
+				}
+			}
+		})
+	}
+})
+
 // What the Privacy Policy says about deleting an account, per language.
 const WITHDRAWAL_DISCLOSURES = {
 	ja: [

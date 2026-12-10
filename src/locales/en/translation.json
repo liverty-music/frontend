@@ -880,10 +880,13 @@
 				{
 					"heading": "5. External Transmission (Use of Cookies, etc.)",
 					"body": [
-						"To provide the Service's features and to analyze usage, the Service transmits information directly from your device to the following external services:",
+						"To provide the Service's features, to analyze usage and to measure advertising effectiveness, the Service transmits information directly from your device to the following external services:",
 						"- Recipient: Google (Google Fonts) / Information transmitted: IP address, browser type, etc. / Purpose: display of fonts",
 						"- Recipient: Stripe (on the checkout, lottery entry and official resale entry screens) / Information transmitted: IP address, browser information, the card details you enter, etc. / Purpose: processing card payments and preventing fraudulent use",
-						"- Recipient: PostHog / Information transmitted: usage data recorded in cookies, localStorage, etc., and error reports / Purpose: improving the Service, measuring advertising effectiveness, and detecting and fixing defects"
+						"- Recipient: PostHog / Information transmitted: usage data recorded in cookies, localStorage, etc., and error reports / Purpose: improving the Service, measuring advertising effectiveness, and detecting and fixing defects / Turning off \"Share usage\" in Settings stops it",
+						"- Recipient: Google LLC (Google tag) / Information transmitted: the address of the pages you view, the ad click identifier (such as gclid), the fact that you signed up, identifiers stored in cookies, IP address and browser information / Purpose: measuring and optimizing the ads we run on Google / Turning off \"Share usage\" in Settings stops it",
+						"- Recipient: X Corp. (X Pixel) / Information transmitted: the address of the pages you view, the ad click identifier (twclid), the fact that you signed up, identifiers stored in cookies, IP address and browser information / Purpose: measuring and optimizing the ads we run on X / Turning off \"Share usage\" in Settings stops it",
+						"We send Google and X neither your name, email address, phone number nor account identifier."
 					]
 				},
 				{
