@@ -80,6 +80,11 @@ const KNOWN_GAPS: KnownGap[] = [
 			"Signs up and deletes throwaway accounts at production's hosted login; a pull-request build has no identity provider to sign up at.",
 	},
 	{
+		spec: 'e2e/prod/recommend-liverty-music-to-a-friend.guest.spec.ts',
+		reason:
+			"Signs up a throwaway account at production's hosted login from a concert the public sitemap lists; a pull-request build has neither.",
+	},
+	{
 		spec: 'e2e/prod/hosted-login-offers-no-password-setup.guest.spec.ts',
 		reason:
 			'Checks the patched Login V2 image that only production runs; a pull-request build has no hosted login.',
