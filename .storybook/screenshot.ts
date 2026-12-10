@@ -22,8 +22,13 @@ export async function expectScreenshot(
 	// screenshot unless it is tagged `japanese`, and then its own baseline.
 	if (storyLanguage.lang !== '' && !storyLanguage.baseline) return
 	const { expect } = await import('vitest')
+	const { page } = await import('vitest/browser')
+	// A locator, not the element: for a bare element `expect.element` retries a
+	// failed comparison until the story's time limit, which reports a mismatch
+	// as a timeout with no diff (Vitest 4.1.12 stops after one comparison only
+	// for a locator).
 	await expect
-		.element(element)
+		.element(page.elementLocator(element))
 		.toMatchScreenshot(
 			storyLanguage.lang ? `${name}-${storyLanguage.lang}` : name,
 		)

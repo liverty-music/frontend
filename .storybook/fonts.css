@@ -1,0 +1,13 @@
+/* Stories are set in pinned copies of the app's two typefaces and of the
+   emoji font, so a story draws the same on every machine. The app's own stack
+   starts with the Noto the device has installed (`Local Noto Sans JP`,
+   shared/styles/m3-sys.css), which differs between machines: the CI container
+   has no Noto Sans JP and drew Japanese in WenQuanYi Zen Hei, so a layout
+   assertion or a screenshot passed there and failed on a laptop with Noto
+   installed.
+
+   Unlayered, so it wins over the token in `@layer tokens`. */
+:root {
+	--md-ref-typeface-plain:
+		"Noto Sans JP Variable", "Noto Color Emoji", sans-serif;
+}

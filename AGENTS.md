@@ -2,7 +2,7 @@
   <responsibilities>Aurelia 2 single-page PWA for music fans. Vite build, CUBE CSS methodology,
   Biome linter, Zitadel OIDC auth, Vitest + Playwright testing.</responsibilities>
   <essential-commands>
-    bun run test-storybook # Storybook component tests (browser mode; run in the pinned Playwright container for visual baselines)
+    bun run test-storybook # Storybook component tests (browser mode; regenerate visual baselines in the pinned Playwright container)
     bun run playwright test    # E2E tests (functional/smoke/onboarding/pwa — no visual project)
     E2E_PORT=<p> bun run playwright test # runs a worktree in isolation on its own dev server (default port 9000)
     NODE_ENV=development bun run vite build && E2E_SERVER=preview bun run playwright test # the same against the built app (what CI runs); NODE_ENV=development keeps import.meta.env.DEV code
@@ -207,6 +207,9 @@ it runs, such as `reduced-motion`.
   `color-contrast` rule then verifies REAL role/`on-*` contrast, and global primitives (`.skeleton`,
   `[data-selected-morph]`, state layers) actually render. **Do NOT remove that import**; without it stories
   test token-less fallback rendering and both a11y and visual baselines become meaningless.
+- **Stories draw in pinned fonts** (`.storybook/fonts.ts`: Noto Sans JP, Righteous and Noto Color
+  Emoji from the `@fontsource` packages), not the ones installed on the machine, so a layout assertion or a screenshot
+  gives the same result on a laptop and in CI.
 - **Global M3 primitives/tokens** (things in the `@layer` chain, not a single component) get their own
   `Foundations/*` story (see `src/styles/m3-primitives.stories.ts`) so new roles/utilities are contrast-
   and render-checked. Do NOT `toMatchScreenshot` an animated element (e.g. `.skeleton` shimmer) — the
