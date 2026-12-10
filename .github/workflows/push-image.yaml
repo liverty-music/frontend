@@ -26,6 +26,13 @@ name: Deploy Frontend
 # "any main commit is releasable" a true invariant: a release cut on main
 # HEAD always resolves a dev image. The former glob set now drives the
 # in-workflow build-vs-inherit decision instead of gating the trigger.
+#
+# A main commit whose push event GitHub never delivered has no image, so the
+# next push cannot inherit from it (seen 2026-12-09: the merge of #1248 answered
+# 502, moved main and started no run). workflow_dispatch does not build. Recover
+# by merging a change to this file: it is in every job's build list, so all the
+# images are built afresh. A change under one app's sources rebuilds only that
+# app and leaves the others without a parent to inherit.
 on:
   push:
     branches:
@@ -320,7 +327,7 @@ jobs:
           final_stderr=$(cat "$stderr_file" 2>/dev/null || echo "(no stderr captured)")
           rm -f "$stderr_file"
           if [ -z "${digest}" ]; then
-            echo "::error::Cannot resolve parent dev image ${DEV_AR_IMAGE}:${BEFORE} after 3 attempts. The inherit chain is broken — the parent push failed or never wrote :${BEFORE}. Seed by pushing a build-relevant change (any src/** / package.json / Dockerfile) to main to force a fresh build, then re-cut the release on the new HEAD. Not writing :${SHA} to avoid pinning a wrong digest. Last gcloud stderr: ${final_stderr}"
+            echo "::error::Cannot resolve parent dev image ${DEV_AR_IMAGE}:${BEFORE} after 3 attempts. The inherit chain is broken — the parent push failed or never wrote :${BEFORE}. To recover, merge a change to .github/workflows/push-image.yaml to main, which builds all four images afresh (an app-only change leaves the others without a parent), then re-cut the release on the new HEAD. Not writing :${SHA} to avoid pinning a wrong digest. Last gcloud stderr: ${final_stderr}"
             exit 1
           fi
           echo "Inheriting digest ${digest} onto :${SHA}, :main, :latest."
@@ -562,7 +569,7 @@ jobs:
           done
           rm -f "$stderr_file"
           if [ -z "${digest}" ]; then
-            echo "::error::Cannot resolve parent admin dev image ${DEV_AR_IMAGE}:${BEFORE}. The inherit chain is broken — push an admin-relevant change to force a fresh build."
+            echo "::error::Cannot resolve parent admin dev image ${DEV_AR_IMAGE}:${BEFORE}. The inherit chain is broken. To recover, merge a change to .github/workflows/push-image.yaml to main, which builds all four images afresh (an app-only change leaves the others without a parent)."
             exit 1
           fi
           echo "Inheriting admin digest ${digest} onto :${SHA}, :main, :latest."
@@ -765,7 +772,7 @@ jobs:
           done
           rm -f "$stderr_file"
           if [ -z "${digest}" ]; then
-            echo "::error::Cannot resolve parent organizer dev image ${DEV_AR_IMAGE}:${BEFORE}. The inherit chain is broken — push an organizer-relevant change to force a fresh build."
+            echo "::error::Cannot resolve parent organizer dev image ${DEV_AR_IMAGE}:${BEFORE}. The inherit chain is broken. To recover, merge a change to .github/workflows/push-image.yaml to main, which builds all four images afresh (an app-only change leaves the others without a parent)."
             exit 1
           fi
           echo "Inheriting organizer digest ${digest} onto :${SHA}, :main, :latest."
@@ -985,7 +992,7 @@ jobs:
           done
           rm -f "$stderr_file"
           if [ -z "${digest}" ]; then
-            echo "::error::Cannot resolve parent reception dev image ${DEV_AR_IMAGE}:${BEFORE}. The inherit chain is broken — push a reception-relevant change to force a fresh build."
+            echo "::error::Cannot resolve parent reception dev image ${DEV_AR_IMAGE}:${BEFORE}. The inherit chain is broken. To recover, merge a change to .github/workflows/push-image.yaml to main, which builds all four images afresh (an app-only change leaves the others without a parent)."
             exit 1
           fi
           echo "Inheriting reception digest ${digest} onto :${SHA}, :main, :latest."
