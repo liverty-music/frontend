@@ -75,6 +75,7 @@ import { IVisitorSession } from './lib/analytics/visitor-session'
 import { IConsentService } from './lib/consent/consent-service'
 import { FanI18nConfiguration } from './lib/i18n/fan-i18n-configuration'
 import { PUSH_SUBSCRIPTION_CHANGED_MESSAGE } from './lib/push/push-renewal'
+import { reloadOnPreloadError } from './lib/pwa/reload-on-preload-error'
 import { checkForServiceWorkerUpdates } from './lib/pwa/sw-update-check'
 import { documentTitle } from './route-title'
 import { IActionMenuService } from './services/action-menu-service'
@@ -359,6 +360,9 @@ async function bootstrap(): Promise<void> {
 		}
 	}
 }
+
+// Before bootstrap, which imports the first screen.
+reloadOnPreloadError()
 
 bootstrap().catch(showStaticErrorPage)
 

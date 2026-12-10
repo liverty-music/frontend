@@ -31,6 +31,18 @@ const page = (path: string): Expectation => ({
 	cacheControl: REVALIDATE,
 	status: 200,
 })
+/** A file whose name stays the same across releases. */
+const unhashed = (path: string): Expectation => ({
+	path,
+	cacheControl: REVALIDATE,
+	status: 200,
+})
+const unhashedFiles = [
+	// @spec components/infrastructure/fan/web/global/page-delivery "A file with an unchanging name"
+	unhashed('/favicon.ico'),
+	unhashed('/manifest.webmanifest'),
+	unhashed('/config-prefetch.js'),
+]
 const missingAsset: Expectation = {
 	path: '/assets/gone-0000.js',
 	cacheControl: 'no-store',
@@ -46,7 +58,9 @@ const apps: App[] = [
 			page('/index.html'),
 			page('/timetable'),
 			page('/concerts/abc'),
-			{ path: '/sw.js', cacheControl: REVALIDATE, status: 200 },
+			unhashed('/sw.js'),
+			...unhashedFiles,
+			{ path: '/config.json', cacheControl: 'no-store', status: 200 },
 			{ path: '/assets/main-abc123.js', cacheControl: IMMUTABLE, status: 200 },
 			{ path: '/assets/main-abc123.css', cacheControl: IMMUTABLE, status: 200 },
 			missingAsset,
@@ -55,17 +69,32 @@ const apps: App[] = [
 	{
 		caddyfile: 'Caddyfile.admin',
 		entry: 'admin.html',
-		expect: [page('/events'), page('/admin.html'), missingAsset],
+		expect: [
+			page('/events'),
+			page('/admin.html'),
+			missingAsset,
+			...unhashedFiles,
+		],
 	},
 	{
 		caddyfile: 'Caddyfile.organizer',
 		entry: 'organizer.html',
-		expect: [page('/events'), page('/organizer.html'), missingAsset],
+		expect: [
+			page('/events'),
+			page('/organizer.html'),
+			missingAsset,
+			...unhashedFiles,
+		],
 	},
 	{
 		caddyfile: 'Caddyfile.reception',
 		entry: 'reception.html',
-		expect: [page('/'), page('/reception.html'), missingAsset],
+		expect: [
+			page('/'),
+			page('/reception.html'),
+			missingAsset,
+			...unhashedFiles,
+		],
 	},
 ]
 
@@ -83,7 +112,15 @@ function standInBuild(entry: string): string {
 	chmodSync(root, 0o755)
 	mkdirSync(join(root, 'assets'))
 	writeFileSync(join(root, entry), '<!doctype html><title>stand-in</title>')
-	writeFileSync(join(root, 'sw.js'), '// stand-in')
+	for (const name of [
+		'sw.js',
+		'config.json',
+		'favicon.ico',
+		'manifest.webmanifest',
+		'config-prefetch.js',
+	]) {
+		writeFileSync(join(root, name), '// stand-in')
+	}
 	writeFileSync(join(root, 'assets/main-abc123.js'), '// stand-in')
 	writeFileSync(join(root, 'assets/main-abc123.css'), '/* stand-in */')
 	return root
