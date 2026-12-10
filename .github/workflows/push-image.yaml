@@ -327,7 +327,7 @@ jobs:
           final_stderr=$(cat "$stderr_file" 2>/dev/null || echo "(no stderr captured)")
           rm -f "$stderr_file"
           if [ -z "${digest}" ]; then
-            echo "::error::Cannot resolve parent dev image ${DEV_AR_IMAGE}:${BEFORE} after 3 attempts. The inherit chain is broken — the parent push failed or never wrote :${BEFORE}. Seed by pushing a build-relevant change (any src/** / package.json / Dockerfile) to main to force a fresh build, then re-cut the release on the new HEAD. Not writing :${SHA} to avoid pinning a wrong digest. Last gcloud stderr: ${final_stderr}"
+            echo "::error::Cannot resolve parent dev image ${DEV_AR_IMAGE}:${BEFORE} after 3 attempts. The inherit chain is broken — the parent push failed or never wrote :${BEFORE}. To recover, merge a change to .github/workflows/push-image.yaml to main, which builds all four images afresh (an app-only change leaves the others without a parent), then re-cut the release on the new HEAD. Not writing :${SHA} to avoid pinning a wrong digest. Last gcloud stderr: ${final_stderr}"
             exit 1
           fi
           echo "Inheriting digest ${digest} onto :${SHA}, :main, :latest."
@@ -569,7 +569,7 @@ jobs:
           done
           rm -f "$stderr_file"
           if [ -z "${digest}" ]; then
-            echo "::error::Cannot resolve parent admin dev image ${DEV_AR_IMAGE}:${BEFORE}. The inherit chain is broken — push an admin-relevant change to force a fresh build."
+            echo "::error::Cannot resolve parent admin dev image ${DEV_AR_IMAGE}:${BEFORE}. The inherit chain is broken. To recover, merge a change to .github/workflows/push-image.yaml to main, which builds all four images afresh (an app-only change leaves the others without a parent)."
             exit 1
           fi
           echo "Inheriting admin digest ${digest} onto :${SHA}, :main, :latest."
@@ -772,7 +772,7 @@ jobs:
           done
           rm -f "$stderr_file"
           if [ -z "${digest}" ]; then
-            echo "::error::Cannot resolve parent organizer dev image ${DEV_AR_IMAGE}:${BEFORE}. The inherit chain is broken — push an organizer-relevant change to force a fresh build."
+            echo "::error::Cannot resolve parent organizer dev image ${DEV_AR_IMAGE}:${BEFORE}. The inherit chain is broken. To recover, merge a change to .github/workflows/push-image.yaml to main, which builds all four images afresh (an app-only change leaves the others without a parent)."
             exit 1
           fi
           echo "Inheriting organizer digest ${digest} onto :${SHA}, :main, :latest."
@@ -992,7 +992,7 @@ jobs:
           done
           rm -f "$stderr_file"
           if [ -z "${digest}" ]; then
-            echo "::error::Cannot resolve parent reception dev image ${DEV_AR_IMAGE}:${BEFORE}. The inherit chain is broken — push a reception-relevant change to force a fresh build."
+            echo "::error::Cannot resolve parent reception dev image ${DEV_AR_IMAGE}:${BEFORE}. The inherit chain is broken. To recover, merge a change to .github/workflows/push-image.yaml to main, which builds all four images afresh (an app-only change leaves the others without a parent)."
             exit 1
           fi
           echo "Inheriting reception digest ${digest} onto :${SHA}, :main, :latest."
