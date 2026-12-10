@@ -403,6 +403,22 @@ export class AuthService {
 		}
 	}
 
+	/**
+	 * Whether this device keeps a session, once the boot-time restore has
+	 * settled. Unlike {@link isAuthenticated} it is also true while an expired
+	 * token could not be renewed, as on an offline start, so it says whether
+	 * anyone is signed in here at all.
+	 */
+	public async hasStoredSession(): Promise<boolean> {
+		await this.ready
+		try {
+			return (await this.userManager.getUser()) !== null
+		} catch (err) {
+			this.logger.warn('Could not read the stored session', { error: err })
+			return false
+		}
+	}
+
 	private async restoreSession(): Promise<User | null> {
 		const user = await this.userManager.getUser()
 		if (user?.expired) {

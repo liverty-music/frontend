@@ -5,6 +5,8 @@ export const StorageKeys = {
 	pushOfferDeclines: 'push.offerDeclines',
 	pwaInstalled: 'pwa.installed',
 	postSignupShown: 'postSignup.shown',
+	// Set once Timetable has shown a concert on this device.
+	timetableFirstShown: 'timetable.firstShown',
 	// Celebration shown-once flag (guest light tier on first timetable arrival).
 	// Shared with the E2E suite, which seeds/removes this key to control the
 	// celebration overlay's visibility.

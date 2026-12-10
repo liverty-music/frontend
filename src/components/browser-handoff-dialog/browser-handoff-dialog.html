@@ -1,0 +1,48 @@
+<import from="./browser-handoff-dialog.css"></import>
+
+<!-- Modal: showModal() puts it in the top layer, above any open bottom sheet,
+     traps focus and closes on Escape. -->
+<dialog
+  ref="dialog"
+  class="browser-handoff"
+  aria-labelledby="browser-handoff-heading"
+  aria-describedby="browser-handoff-text"
+  data-testid="browser-handoff"
+  close.trigger="onClose()"
+  keydown.trigger="onKeydown($event)"
+>
+  <div class="[ browser-handoff-body ] [ stack ]">
+    <h2 id="browser-handoff-heading" class="[ md-typescale-headline-small ]" t="browserHandoff.heading"></h2>
+    <p id="browser-handoff-text" class="[ browser-handoff-text ] [ md-typescale-body-medium ]" t="browserHandoff.body"></p>
+    <template if.bind="showsSteps">
+      <p class="[ md-typescale-body-medium ]" t.bind="stepsKey" data-testid="browser-handoff-steps"></p>
+      <p class="[ browser-handoff-address ] [ md-typescale-body-small ]" data-testid="browser-handoff-address">${address}</p>
+    </template>
+    <div class="[ browser-handoff-actions ] [ stack ]">
+      <button
+        if.bind="showsSteps"
+        type="button"
+        class="[ button ] [ state-layer ]"
+        click.trigger="copyAddress()"
+        t="browserHandoff.copy"
+        data-testid="browser-handoff-copy"
+      ></button>
+      <button
+        else
+        type="button"
+        class="[ button ] [ state-layer ]"
+        click.trigger="openInBrowser()"
+        t="browserHandoff.open"
+        data-testid="browser-handoff-open"
+      ></button>
+      <button
+        type="button"
+        class="[ button ] [ state-layer ]"
+        data-variant="outlined"
+        click.trigger="continueHere()"
+        t="browserHandoff.continue"
+        data-testid="browser-handoff-continue"
+      ></button>
+    </div>
+  </div>
+</dialog>

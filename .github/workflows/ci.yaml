@@ -55,6 +55,11 @@ jobs:
       - name: Run make lint
         run: make lint lint-templates
 
+      # Every analytics event the app names is in the event catalogue on
+      # specification's main (OpenSpec `global/analytics`).
+      - name: Check the analytics event catalogue
+        run: make check-event-catalog
+
       # The reception app's own build, then the check that its output holds no
       # OIDC client or console code (prints the output size). OpenSpec change
       # `isolate-venue-reception`, design D4.

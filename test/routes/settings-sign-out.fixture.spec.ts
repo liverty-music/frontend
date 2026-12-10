@@ -11,6 +11,7 @@ import { IUserRpcClient } from '../../src/adapter/rpc/client/user-client'
 import { IAppConfig } from '../../src/config/app-config'
 import { BusyOnClickCustomAttribute } from '../../src/custom-attributes/busy-on-click'
 import type { IdentityVerification } from '../../src/entities/identity-verification'
+import { IAnalyticsService } from '../../src/lib/analytics/analytics-service'
 import { IConsentService } from '../../src/lib/consent/consent-service'
 import ja from '../../src/locales/ja/translation.json'
 import { SettingsRoute } from '../../src/routes/settings/settings-route'
@@ -25,6 +26,7 @@ import { IIdentityVerificationService } from '../../src/services/identity-verifi
 import { IPushService } from '../../src/services/push-service'
 import { ITicketJourneyStore } from '../../src/services/ticket-journey-store'
 import { IUserStore } from '../../src/services/user-store'
+import { createMockAnalytics } from '../helpers/mock-analytics'
 import { createMockFollowPlanStore } from '../helpers/mock-rpc-clients'
 import { SETTINGS_ROWS } from '../helpers/settings-rows'
 
@@ -102,6 +104,7 @@ describe('Sign-out from the settings screen (fixture)', () => {
 						fallbackLng: 'ja',
 					}
 				}),
+				Registration.instance(IAnalyticsService, createMockAnalytics()),
 				Registration.instance(IAuthService, auth),
 				Registration.instance(IUserRpcClient, userRpc),
 				Registration.instance(IConcertRpcClient, concertRpc),
@@ -213,6 +216,7 @@ async function renderGuest() {
 					fallbackLng: 'ja',
 				}
 			}),
+			Registration.instance(IAnalyticsService, createMockAnalytics()),
 			Registration.instance(IAuthService, {
 				isAuthenticated: false,
 				user: null,

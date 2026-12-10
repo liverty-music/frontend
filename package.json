@@ -32,6 +32,7 @@
 		"aurelia": "^2.0.0-rc.2",
 		"cldr-dates-full": "49.0.0",
 		"i18next-browser-languagedetector": "^8.2.1",
+		"inapp-spy": "^5.0.10",
 		"matter-js": "^0.20.0",
 		"oidc-client-ts": "^3.4.1",
 		"pixi-filters": "6.1.5",

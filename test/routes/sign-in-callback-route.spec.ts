@@ -8,7 +8,12 @@ import {
 	IEventAggregator,
 	Registration,
 } from 'aurelia'
+import { ErrorResponse } from 'oidc-client-ts'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+	saveAuthAttempt,
+	takeAuthAttempt,
+} from '../../src/adapter/storage/auth-attempt-storage'
 import { ILocalStorage } from '../../src/adapter/storage/local-storage'
 import { IAppConfig } from '../../src/config/app-config'
 import { StorageKeys } from '../../src/constants/storage-keys'
@@ -22,6 +27,7 @@ import { IOnboardingService } from '../../src/services/onboarding-service'
 import { ITicketJourneyStore } from '../../src/services/ticket-journey-store'
 import { IUserStore } from '../../src/services/user-store'
 import { createTestContainer } from '../helpers/create-container'
+import { createMockAnalytics } from '../helpers/mock-analytics'
 import { createMockAppConfig } from '../helpers/mock-app-config'
 import { createMockAuth } from '../helpers/mock-auth'
 import type { createMockI18n } from '../helpers/mock-i18n'
@@ -150,6 +156,59 @@ describe('SignInCallbackRoute', () => {
 		mockOnboarding = createMockOnboarding()
 		mockEa = { publish: vi.fn(), subscribe: vi.fn() }
 		setup()
+	})
+
+	describe('failure report', () => {
+		beforeEach(() => sessionStorage.clear())
+
+		it(`@spec components/infrastructure/fan/web/global/analytics "Failed sign-in"`, async () => {
+			saveAuthAttempt({ kind: 'sign_in', source: 'welcome' })
+			mockAuth.handleCallback = vi
+				.fn()
+				.mockRejectedValue(new Error('No matching state found in storage'))
+
+			await sut.canLoad({}, {} as RouteNode)
+
+			expect(sut.failed).toBe(true)
+			const analytics = container.get(IAnalyticsService)
+			expect(analytics.capture).toHaveBeenCalledExactlyOnceWith('auth.failed', {
+				flow: 'sign_in',
+				source: 'welcome',
+				failure_kind: 'state_missing',
+			})
+		})
+
+		it.each([
+			[new ErrorResponse({ error: 'access_denied' }), 'rejected'],
+			[new TypeError('Failed to fetch'), 'network'],
+			[new Error('signinCallback returned no user'), 'other'],
+		])('names the kind of %s as %s', async (error, failure_kind) => {
+			mockAuth.handleCallback = vi.fn().mockRejectedValue(error)
+
+			await sut.canLoad({}, {} as RouteNode)
+
+			// Nothing kept of a start in this tab: said so, not guessed.
+			expect(container.get(IAnalyticsService).capture).toHaveBeenCalledWith(
+				'auth.failed',
+				{ flow: 'unknown', source: 'unknown', failure_kind },
+			)
+		})
+
+		it(`@spec components/infrastructure/fan/web/global/analytics "Successful sign-up"`, async () => {
+			saveAuthAttempt({ kind: 'sign_up', source: 'welcome' })
+			mockAuth.handleCallback = vi
+				.fn()
+				.mockResolvedValue(authUser('new@example.com', 'signup'))
+
+			await sut.canLoad({}, {} as RouteNode)
+
+			expect(container.get(IAnalyticsService).capture).not.toHaveBeenCalledWith(
+				'auth.failed',
+				expect.anything(),
+			)
+			// A later callback cannot claim this start.
+			expect(takeAuthAttempt()).toBeNull()
+		})
 	})
 
 	describe('canLoad', () => {
@@ -657,6 +716,7 @@ describe('SignInCallbackRoute page', () => {
 						resources: { ja: { translation: ja }, en: { translation: en } },
 					}
 				}),
+				Registration.instance(IAnalyticsService, createMockAnalytics()),
 				Registration.instance(IAuthService, auth),
 				Registration.instance(IUserStore, createMockUserStore()),
 				Registration.instance(IOnboardingService, createMockOnboarding()),

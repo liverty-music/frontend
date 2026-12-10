@@ -1,3 +1,5 @@
+import { IAnalyticsService } from '../../src/lib/analytics/analytics-service'
+import { createMockAnalytics } from './mock-analytics'
 import { I18nConfiguration } from '@aurelia/i18n'
 import { IRouter } from '@aurelia/router'
 import { CustomElement, IEventAggregator, Registration } from 'aurelia'
@@ -112,8 +114,10 @@ export function planListDeps(
 	stripe: ReturnType<typeof fakeStripe>,
 	router = { load: vi.fn(async () => true) },
 	location = { assign: vi.fn() },
+	analytics = createMockAnalytics(),
 ) {
 	return [
+		Registration.instance(IAnalyticsService, analytics),
 		jaI18n(),
 		BottomSheetStub,
 		BusyOnClickCustomAttribute,

@@ -10,6 +10,7 @@ import { IUserRpcClient } from '../../src/adapter/rpc/client/user-client'
 import { IAppConfig } from '../../src/config/app-config'
 import { StorageKeys } from '../../src/constants/storage-keys'
 import { BusyOnClickCustomAttribute } from '../../src/custom-attributes/busy-on-click'
+import { IAnalyticsService } from '../../src/lib/analytics/analytics-service'
 import { IConsentService } from '../../src/lib/consent/consent-service'
 import en from '../../src/locales/en/translation.json'
 import ja from '../../src/locales/ja/translation.json'
@@ -21,6 +22,7 @@ import { IFollowPlanStore } from '../../src/services/follow-plan-store'
 import { IIdentityVerificationService } from '../../src/services/identity-verification-service'
 import { IPushService } from '../../src/services/push-service'
 import { IUserStore, UserStore } from '../../src/services/user-store'
+import { createMockAnalytics } from '../helpers/mock-analytics'
 import { createMockFollowPlanStore } from '../helpers/mock-rpc-clients'
 import { SETTINGS_ROWS } from '../helpers/settings-rows'
 
@@ -89,6 +91,7 @@ async function render(o: Options) {
 					resources: { ja: { translation: ja }, en: { translation: en } },
 				}
 			}),
+			Registration.instance(IAnalyticsService, createMockAnalytics()),
 			Registration.instance(IAuthService, auth),
 			Registration.instance(IUserRpcClient, rpc),
 			Registration.singleton(IUserStore, UserStore),

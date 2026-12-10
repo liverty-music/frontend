@@ -1,10 +1,15 @@
 import { I18N } from '@aurelia/i18n'
 import type { NavigationInstruction, Params, RouteNode } from '@aurelia/router'
 import { IEventAggregator, ILogger, resolve } from 'aurelia'
+import { takeAuthAttempt } from '../../adapter/storage/auth-attempt-storage'
 import { ILocalStorage } from '../../adapter/storage/local-storage'
 import { codeToHome } from '../../constants/iso3166'
 import { StorageKeys } from '../../constants/storage-keys'
-import { IAnalyticsService } from '../../lib/analytics/analytics-service'
+import {
+	Events,
+	IAnalyticsService,
+} from '../../lib/analytics/analytics-service'
+import type { AuthStartSource } from '../../services/analytics-events'
 import {
 	IAuthService,
 	resolveAuthFlow,
@@ -20,6 +25,7 @@ import {
 	isSupportedLanguage,
 	normalizeToSupportedLanguage,
 } from '../../util/change-locale'
+import { authFailureKind } from './auth-failure-kind'
 
 /**
  * OIDC callback handler that processes the authorization code exchange
@@ -52,6 +58,7 @@ export class SignInCallbackRoute {
 		_next: RouteNode,
 	): Promise<boolean | NavigationInstruction> {
 		this.logger.info('Processing OIDC callback...')
+		const attempt = takeAuthAttempt()
 		try {
 			const user = await this.authService.handleCallback()
 			this.logger.info('handleCallback success!')
@@ -214,6 +221,11 @@ export class SignInCallbackRoute {
 			this.authService.takeReturnTo()
 			// Let the component render the fixed failure copy.
 			this.failed = true
+			this.analytics.capture(Events.AuthFailed, {
+				flow: attempt?.kind ?? 'unknown',
+				source: (attempt?.source as AuthStartSource | undefined) ?? 'unknown',
+				failure_kind: authFailureKind(err),
+			})
 			return true
 		}
 	}

@@ -4,6 +4,15 @@ import { type IDisposable, IEventAggregator, ILogger, resolve } from 'aurelia'
 import { Snack } from '../../../shared/ui/snack-bar/snack'
 import type { Artist } from '../../entities/artist'
 import { type FollowPlan, tierSpec } from '../../entities/follow-plan'
+import {
+	Events,
+	IAnalyticsService,
+} from '../../lib/analytics/analytics-service'
+import {
+	followScreen,
+	tierProperty,
+} from '../../lib/analytics/follow-properties'
+import type { FollowScreen } from '../../services/analytics-events'
 import { IAuthService } from '../../services/auth-service'
 import { IFollowPlanStore } from '../../services/follow-plan-store'
 import {
@@ -53,6 +62,7 @@ export class FollowLimitSheet {
 	private readonly router = resolve(IRouter)
 	private readonly routerEvents = resolve(IRouterEvents)
 	private readonly logger = resolve(ILogger).scopeTo('FollowLimitSheet')
+	private readonly analytics = resolve(IAnalyticsService)
 	private subscriptions: IDisposable[] = []
 
 	public get isGuest(): boolean {
@@ -103,7 +113,11 @@ export class FollowLimitSheet {
 		this.artist = artist
 		this.atBiggest = this.plan?.tier === 'arena'
 		this.open = true
-		if (this.isGuest) return
+		const screen = followScreen(window.location.pathname)
+		if (this.isGuest) {
+			this.reportShown('guest', screen)
+			return
+		}
 		// Read the plan again: the refusal may come from a plan kept since a
 		// payment that showed late or a change made on another device.
 		try {
@@ -116,6 +130,8 @@ export class FollowLimitSheet {
 				return
 			}
 		}
+		// The tier as just read, which a payment elsewhere may have changed.
+		if (this.plan) this.reportShown(tierProperty(this.plan.tier), screen)
 		if (this.artist !== artist) return
 		this.atBiggest = this.plan?.tier === 'arena'
 		// At ARENA the plan list is gone, and with it any sheet it had open.
@@ -197,6 +213,13 @@ export class FollowLimitSheet {
 			return
 		}
 		this.announceFollowed(artist)
+	}
+
+	private reportShown(
+		tier: ReturnType<typeof tierProperty> | 'guest',
+		source: FollowScreen,
+	): void {
+		this.analytics.capture(Events.FollowLimitShown, { tier, source })
 	}
 
 	private closeIfStill(artist: Artist): void {

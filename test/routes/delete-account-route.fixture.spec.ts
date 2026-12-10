@@ -427,6 +427,28 @@ describe('Withdrawal screen (fixture)', () => {
 		expect(app.freshSignIn.sessionFor('deleteAccount')).toBeNull()
 	})
 
+	it(`@spec components/infrastructure/fan/web/global/analytics "Account deleted"`, async () => {
+		const app = setup(async () => [])
+		await confirmFromScreen(app)
+		app.manager.signInAs(FAN_SUB)
+		await app.callback()
+		await app.open()
+
+		expect(app.analytics.captureBeforeReset).toHaveBeenCalledExactlyOnceWith(
+			'account.deleted',
+			{},
+		)
+		// Sent as the fan: before signing out clears the identity.
+		const order = (fn: unknown) =>
+			vi.mocked(fn as () => void).mock.invocationCallOrder[0]
+		expect(order(app.analytics.captureBeforeReset)).toBeLessThan(
+			order(app.auth.signOutLocally),
+		)
+		expect(order(app.analytics.captureBeforeReset)).toBeLessThan(
+			order(app.analytics.reset),
+		)
+	})
+
 	it('signs the fan out on this device, resets analytics and shows the deleted view', async () => {
 		// @spec components/infrastructure/fan/web/route/delete-account "Deletion succeeds"
 		const app = setup(async () => [])

@@ -123,6 +123,8 @@ vi.mock('aurelia', async (importOriginal) => {
 				IHapticService: mockHaptic,
 				IFollowPlanStore: mockFollowPlan,
 				I18N: mockI18n,
+				// No in-app browser: a guest's follow proceeds at once.
+				IBrowserHandoffService: { confirm: async () => {} },
 			}
 			const tokenAny = token as { friendlyName?: string }
 			return map[tokenAny.friendlyName ?? ''] ?? {}
@@ -542,9 +544,30 @@ describe('FollowStore', () => {
 			expect(mockAnalytics.capture).toHaveBeenCalledOnce()
 			expect(mockAnalytics.capture).toHaveBeenCalledWith(
 				Events.ArtistFollowGuest,
-				{ artist_id: 'g5', followed_count: 5 },
+				{ artist_id: 'g5', followed_count: 5, source: 'other' },
 			)
 		})
+
+		it.each([
+			['/concerts/019c8655-7a05-71ef-82b4-a4ac2494e29f', 'concert_page'],
+			['/discovery', 'discovery'],
+			['/my-artists', 'other'],
+		])(
+			'names the screen of a guest follow on %s as %s',
+			async (path, source) => {
+				// @spec components/infrastructure/fan/web/global/analytics "Follow from a Concert page"
+				window.history.replaceState(null, '', path)
+				sut = new FollowStore()
+
+				await sut.follow(makeArtist('g1', 'First'))
+
+				expect(mockAnalytics.capture).toHaveBeenCalledWith(
+					Events.ArtistFollowGuest,
+					expect.objectContaining({ source }),
+				)
+				window.history.replaceState(null, '', '/')
+			},
+		)
 
 		it('does not report a signed-in follow (the server reports it)', async () => {
 			mockAuth.isAuthenticated = true

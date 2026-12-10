@@ -9,7 +9,10 @@ import type {
 	DeletionBlockerKind,
 } from '../../entities/deletion-blocker'
 import { tierSpec } from '../../entities/follow-plan'
-import { IAnalyticsService } from '../../lib/analytics/analytics-service'
+import {
+	Events,
+	IAnalyticsService,
+} from '../../lib/analytics/analytics-service'
 import { IAuthService } from '../../services/auth-service'
 import { IFollowPlanStore } from '../../services/follow-plan-store'
 import {
@@ -217,6 +220,8 @@ export class DeleteAccountRoute {
 		} finally {
 			this.freshSignIn.discard()
 		}
+		// Reported as the fan, before signing out clears the analytics identity.
+		await this.analytics.captureBeforeReset(Events.AccountDeleted, {})
 		// The account is gone whatever happens next; a failure to clear the
 		// stored session only leaves a token that no longer signs in.
 		try {
