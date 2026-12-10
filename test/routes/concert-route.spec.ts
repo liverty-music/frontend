@@ -1004,7 +1004,7 @@ describe('ConcertRoute', () => {
 	})
 
 	describe('share and calendar', () => {
-		it('shares the canonical event URL without any query', async () => {
+		it("shares the event's address with the campaign values, not the page's query", async () => {
 			window.history.replaceState(
 				null,
 				'',
@@ -1017,9 +1017,10 @@ describe('ConcertRoute', () => {
 
 			await sut.share()
 
+			// @spec components/infrastructure/fan/web/route/concert "Share carries the campaign values"
 			expect(share).toHaveBeenCalledWith({
 				title: 'ONE MAN LIVE',
-				url: `${window.location.origin}/concerts/${EVENT_ID}`,
+				url: `${window.location.origin}/concerts/${EVENT_ID}?utm_source=share&utm_medium=fan&utm_campaign=concert`,
 			})
 			Reflect.deleteProperty(navigator, 'share')
 		})
@@ -1066,11 +1067,12 @@ describe('ConcertRoute', () => {
 			await sut.share()
 
 			expect(writeText).toHaveBeenCalledWith(
-				`${window.location.origin}/concerts/${EVENT_ID}`,
+				`${window.location.origin}/concerts/${EVENT_ID}?utm_source=share&utm_medium=fan&utm_campaign=concert`,
 			)
 		})
 
-		it('downloads an .ics carrying the event start', async () => {
+		it('downloads an .ics carrying the event start and the plain address', async () => {
+			// @spec components/infrastructure/fan/web/route/concert "Calendar entry stays plain"
 			concertClient.get.mockResolvedValue(
 				protoConcert({ open: jst(20, 18), start: jst(20, 19) }),
 			)
@@ -1097,7 +1099,7 @@ describe('ConcertRoute', () => {
 			expect(ics).toContain('DTSTART;TZID=Asia/Tokyo:20261120T190000')
 			expect(ics).toContain('SUMMARY:ONE MAN LIVE')
 			expect(ics).toContain(
-				`URL:${window.location.origin}/concerts/${EVENT_ID}`,
+				`URL:${window.location.origin}/concerts/${EVENT_ID}\r\n`,
 			)
 		})
 	})
@@ -1135,9 +1137,9 @@ describe('ConcertRoute', () => {
 				seriesId: SERIES_ID,
 				expireTime: jst(8, 12).getTime(),
 			})
-			// Nothing the page links to carries the code.
+			// Nothing the page shares carries the code.
 			expect(sut.shareUrl).toBe(
-				`${window.location.origin}/concerts/${EVENT_ID}`,
+				`${window.location.origin}/concerts/${EVENT_ID}?utm_source=share&utm_medium=fan&utm_campaign=concert`,
 			)
 		})
 
