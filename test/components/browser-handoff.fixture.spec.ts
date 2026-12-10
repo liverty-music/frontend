@@ -162,7 +162,8 @@ describe('Browser handoff', () => {
 		}
 	})
 
-	it('is not shown in the installed app, whose user agent reads as a web view', async () => {
+	// An installed app's iOS user agent reads as a web view's.
+	it(`@spec ${SPEC} "Installed app on iOS"`, async () => {
 		const original = window.matchMedia
 		vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
 			...original(query),
