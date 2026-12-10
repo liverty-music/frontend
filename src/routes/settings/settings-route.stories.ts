@@ -102,7 +102,7 @@ export const ShortScreen = {
 	render: () =>
 		defineAureliaStory({
 			template:
-				'<div style="display: grid; block-size: 24rem"><settings-route></settings-route></div>',
+				'<au-viewport style="display: grid; block-size: 24rem"><settings-route></settings-route></au-viewport>',
 			register,
 			items,
 		}),
@@ -182,7 +182,7 @@ const signedIn = {
 	render: () =>
 		defineAureliaStory({
 			template:
-				'<div style="display: grid; block-size: 100rem"><settings-route></settings-route></div>',
+				'<au-viewport style="display: grid; block-size: 100rem"><settings-route></settings-route></au-viewport>',
 			register,
 			items: signedInItems,
 		}),

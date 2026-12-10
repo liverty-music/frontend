@@ -1,10 +1,6 @@
 @layer block {
 	@scope (concert-route) {
 		:scope {
-			overflow-y: auto;
-			display: block;
-
-			block-size: 100%;
 			padding-block: var(--space-m) var(--space-xl);
 			padding-inline: var(--space-m);
 		}

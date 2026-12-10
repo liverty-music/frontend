@@ -17,7 +17,10 @@
 			align-items: center;
 			justify-content: center;
 
-			block-size: 100svh;
+			/* At least a screen, and as tall as its content on a short one: a
+			   fixed height lets the buttons run past a snap area the page snaps
+			   back from, so they cannot be reached. */
+			min-block-size: 100svh;
 			padding-inline: var(--space-l);
 
 			text-align: center;

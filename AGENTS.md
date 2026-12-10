@@ -249,7 +249,9 @@ it runs, such as `reduced-motion`.
   register an `IErrorBoundaryService`/`I18N` mock via `items`, or drive an EA-published component from a host.
 
 **Route stories**: a route component may have stories when every store and RPC client it resolves is
-registered as a fake through `defineAureliaStory({ items })`, so nothing reaches the network. A full page
+registered as a fake through `defineAureliaStory({ items })`, so nothing reaches the network. The template
+puts the route inside `<au-viewport>`, as the app does: the shell, not the route's stylesheet, gives a
+page its height and scroll (`au-viewport > *` in `src/styles/compositions.css`). A full page
 is a connected component, and rendering one needs its data and modules mocked (Storybook, "Build pages
 with Storybook"). Use one when the defect lives in the route's own layout (its scroll container, what
 sits above what), which a component story does not render; cf. `src/routes/my-artists/my-artists-route.stories.ts`.

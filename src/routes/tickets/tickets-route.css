@@ -4,12 +4,10 @@
 			--flow-space: var(--space-m);
 			--skeleton-row-block-size: 34.875rem;
 
-			overflow-y: auto;
 			display: flex;
 			flex-direction: column;
 			gap: var(--space-m);
 
-			block-size: 100%;
 			padding-block: var(--space-l);
 			padding-inline: var(--space-m);
 		}

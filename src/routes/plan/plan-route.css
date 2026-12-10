@@ -2,16 +2,6 @@
    plans, the plan list, and the keep picker in place of them. */
 @layer block {
 	@scope (plan-route) {
-		/* Like the other routes without an inner scroller, the host owns the
-		   scroll within the shell's viewport row, so the plans below the first
-		   screen can be reached. */
-		:scope {
-			overflow-y: auto;
-			display: block;
-			block-size: 100%;
-			min-block-size: 0;
-		}
-
 		.plan {
 			--stack-gap: var(--space-m);
 			--wrapper-max: var(--page-max-inline-size);

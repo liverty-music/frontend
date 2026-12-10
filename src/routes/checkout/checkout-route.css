@@ -1,10 +1,6 @@
 @layer block {
 	@scope (checkout-route) {
 		:scope {
-			overflow-y: auto;
-			display: block;
-
-			block-size: 100%;
 			padding-block: var(--space-l);
 			padding-inline: var(--space-m);
 		}

@@ -1,14 +1,5 @@
 @layer block {
 	@scope (commercial-transactions-route) {
-		/* Like the other legal routes, the host owns the scroll within the
-		   shell's viewport row. */
-		:scope {
-			overflow-y: auto;
-			display: block;
-			block-size: 100%;
-			min-block-size: 0;
-		}
-
 		.commercial-transactions {
 			--wrapper-max: 70ch;
 			--gutter: var(--space-s);

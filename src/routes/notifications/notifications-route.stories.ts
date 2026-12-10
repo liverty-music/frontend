@@ -55,7 +55,8 @@ const renderWith =
 	(notifications: readonly Notification[]): Story['render'] =>
 	() =>
 		defineAureliaStory({
-			template: '<notifications-route></notifications-route>',
+			template:
+				'<au-viewport style="display: block"><notifications-route></notifications-route></au-viewport>',
 			register: [NotificationsRoute],
 			items: [
 				Registration.instance(INotificationStore, {

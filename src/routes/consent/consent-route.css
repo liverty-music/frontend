@@ -3,11 +3,8 @@
 		:scope {
 			--flow-space: var(--space-m);
 
-			overflow-y: auto;
 			display: flex;
 			flex-direction: column;
-
-			block-size: 100%;
 			padding-block: var(--space-l);
 			padding-inline: var(--space-m);
 		}
