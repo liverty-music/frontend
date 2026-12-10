@@ -62,6 +62,10 @@
 		.search-input {
 			flex: 1;
 
+			/* An input's automatic minimum is its 20-character default width,
+			   which grows with the font and pushed Reset off a 320 px screen. */
+			min-inline-size: 0;
+
 			/* The 48 px touch target fills the bar's height. */
 			min-block-size: var(--md-sys-target-size);
 			padding-block: var(--space-2xs);
