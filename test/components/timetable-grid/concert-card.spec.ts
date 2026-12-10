@@ -24,6 +24,7 @@ describe('ConcertCard', () => {
 				artistName: 'Artist',
 				id: 'event-1',
 				artistId: 'artist-1',
+				performerNames: ['Artist'],
 				venueName: 'Venue',
 				locationLabel: 'Tokyo',
 				date: new Date(2026, 2, 15), // March 15, 2026
@@ -46,6 +47,7 @@ describe('ConcertCard', () => {
 			artistName: 'Artist',
 			id: 'event-1',
 			artistId: 'artist-1',
+			performerNames: ['Artist'],
 			venueName: 'Venue',
 			locationLabel: 'Tokyo',
 			date: new Date(2026, 2, 15),
@@ -93,6 +95,7 @@ describe('ConcertCard', () => {
 			artistName: 'Artist',
 			id: 'event-1',
 			artistId: 'artist-1',
+			performerNames: ['Artist'],
 			venueName: 'Venue',
 			locationLabel: 'Tokyo',
 			date: new Date(2026, 2, 15),

@@ -20,6 +20,7 @@ const LIT: Concert = {
 	id: 'ev-1',
 	artistName: 'VAUNDY',
 	artistId: 'artist-1',
+	performerNames: ['VAUNDY'],
 	venueName: 'Zepp DiverCity',
 	locationLabel: '東京',
 	date: new Date('2026-07-15T19:00:00+09:00'),
