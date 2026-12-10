@@ -99,7 +99,7 @@ async function expectTitle(canvasElement: HTMLElement, title: string) {
 	const body = within(canvasElement.ownerDocument.body)
 	const heading = await body.findByRole('heading', { name: title })
 	// The sheet slides in; wait until it has.
-	await waitFor(() => expect(heading).toBeVisible(), { timeout: 3000 })
+	await waitFor(() => expect(heading).toBeVisible())
 	// Japanese wraps at phrase boundaries, with balanced lines.
 	await expect(getComputedStyle(heading).textWrap).toContain('balance')
 	return body

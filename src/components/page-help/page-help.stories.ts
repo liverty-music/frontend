@@ -165,18 +165,15 @@ async function openSheet(canvasElement: HTMLElement): Promise<string[]> {
 	if (!host) throw new Error('no help')
 	CustomElement.for<PageHelp>(host).viewModel.open()
 	const doc = canvasElement.ownerDocument
-	const contact = await waitFor(
-		() => {
-			const found = doc.querySelector<HTMLAnchorElement>(
-				'[data-testid="help-contact"]',
-			)
-			if (!found?.getBoundingClientRect().width) {
-				throw new Error('help sheet not open yet')
-			}
-			return found
-		},
-		{ timeout: 5000 },
-	)
+	const contact = await waitFor(() => {
+		const found = doc.querySelector<HTMLAnchorElement>(
+			'[data-testid="help-contact"]',
+		)
+		if (!found?.getBoundingClientRect().width) {
+			throw new Error('help sheet not open yet')
+		}
+		return found
+	})
 	// @spec components/infrastructure/fan/web/global/page-help "Contact from help"
 	await expect(contact.getAttribute('href')).toBe(
 		'mailto:support@liverty-music.app',

@@ -192,18 +192,15 @@ const signedIn = {
 }
 
 async function rendered(canvasElement: HTMLElement): Promise<HTMLElement[]> {
-	return waitFor(
-		() => {
-			const rows = [
-				...canvasElement.querySelectorAll<HTMLElement>(
-					'.settings-card .list-row',
-				),
-			]
-			if (rows.length < 21) throw new Error(`${rows.length} rows rendered`)
-			return rows
-		},
-		{ timeout: 5000 },
-	)
+	return waitFor(() => {
+		const rows = [
+			...canvasElement.querySelectorAll<HTMLElement>(
+				'.settings-card .list-row',
+			),
+		]
+		if (rows.length < 21) throw new Error(`${rows.length} rows rendered`)
+		return rows
+	})
 }
 
 const q = (root: Element, selector: string) => {

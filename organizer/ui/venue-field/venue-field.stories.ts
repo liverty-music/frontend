@@ -94,9 +94,8 @@ async function openList(root: HTMLElement): Promise<HTMLElement[]> {
 	// Resolved outside `waitFor`: `canvasOf` sets an attribute, and a mutation
 	// inside the callback would wake `waitFor`'s observer forever.
 	const input = combobox(root)
-	await waitFor(
-		() => expect(input.element()).toHaveAttribute('aria-expanded', 'true'),
-		{ timeout: 3000 },
+	await waitFor(() =>
+		expect(input.element()).toHaveAttribute('aria-expanded', 'true'),
 	)
 	return deepQueryAll(root, '[role="option"]')
 }
@@ -240,12 +239,10 @@ export const NoMatch = {
 	play: async ({ canvasElement }) => {
 		// @spec components/infrastructure/organizer/web/route/concert-editor "No match"
 		await userEvent.fill(combobox(canvasElement), 'どこにもない会場')
-		await waitFor(
-			() =>
-				expect(statusOf(canvasElement)).toHaveTextContent(
-					'会場が見つかりませんでした。別の名前で検索してください。',
-				),
-			{ timeout: 3000 },
+		await waitFor(() =>
+			expect(statusOf(canvasElement)).toHaveTextContent(
+				'会場が見つかりませんでした。別の名前で検索してください。',
+			),
 		)
 		await expect(combobox(canvasElement).element()).toHaveAttribute(
 			'aria-expanded',
@@ -273,12 +270,10 @@ export const UnavailableWithRetry = {
 		// @spec components/infrastructure/organizer/web/route/concert-editor "Search unavailable"
 		const canvas = canvasOf(canvasElement)
 		await userEvent.fill(combobox(canvasElement), 'Zepp Haneda')
-		await waitFor(
-			() =>
-				expect(statusOf(canvasElement)).toHaveTextContent(
-					'会場を検索できません。',
-				),
-			{ timeout: 3000 },
+		await waitFor(() =>
+			expect(statusOf(canvasElement)).toHaveTextContent(
+				'会場を検索できません。',
+			),
 		)
 		await expect(canvas.getByTestId('value').element()).toHaveTextContent(
 			'none',
@@ -343,13 +338,9 @@ export const StaleAnswerDropped = {
 	play: async ({ canvasElement }) => {
 		// @spec components/infrastructure/organizer/web/route/concert-editor "Typing on"
 		await userEvent.fill(combobox(canvasElement), 'LIQUID')
-		await waitFor(() => expect(pending.has('LIQUID')).toBe(true), {
-			timeout: 3000,
-		})
+		await waitFor(() => expect(pending.has('LIQUID')).toBe(true))
 		await userEvent.fill(combobox(canvasElement), 'LIQUIDROOM')
-		await waitFor(() => expect(pending.has('LIQUIDROOM')).toBe(true), {
-			timeout: 3000,
-		})
+		await waitFor(() => expect(pending.has('LIQUIDROOM')).toBe(true))
 		// The newer text aborted the request in flight.
 		await expect(signals.get('LIQUID')?.aborted).toBe(true)
 

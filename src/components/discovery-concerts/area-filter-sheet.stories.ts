@@ -85,7 +85,7 @@ function play(area: string, period: string): Story['play'] {
 		})
 		await userEvent.click(areaRow)
 		// @spec components/infrastructure/fan/web/route/discovery "A row opens its selector"
-		await waitFor(() => expect(chosen).toBe('area'), { timeout: 2000 })
+		await waitFor(() => expect(chosen).toBe('area'))
 	}
 }
 

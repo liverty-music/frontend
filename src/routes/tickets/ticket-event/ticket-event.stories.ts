@@ -320,10 +320,8 @@ export const BrokenCover = {
 	render,
 	args: { event: { ...EVENT, coverUrl: 'data:image/gif;base64,broken' } },
 	play: async ({ canvasElement }) => {
-		await waitFor(
-			() =>
-				expect(within(canvasElement).queryByTestId('tickets-cover')).toBeNull(),
-			{ timeout: 5000 },
+		await waitFor(() =>
+			expect(within(canvasElement).queryByTestId('tickets-cover')).toBeNull(),
 		)
 	},
 } satisfies Story

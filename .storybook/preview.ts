@@ -9,6 +9,7 @@ import '../src/styles/main.css'
 import { I18nConfiguration } from '@aurelia/i18n'
 import { definePreview } from '@aurelia/storybook'
 import addonA11y from '@storybook/addon-a11y'
+import { configure } from 'storybook/test'
 import { BottomSheet } from '../src/components/bottom-sheet/bottom-sheet'
 import { SvgIcon } from '../src/components/svg-icon/svg-icon'
 import { RovingFocusCustomAttribute } from '../src/custom-attributes/roving-focus'
@@ -16,6 +17,13 @@ import en from '../src/locales/en/translation.json'
 import ja from '../src/locales/ja/translation.json'
 import { expectFitsScreen } from './fits-screen'
 import { applyStoryLanguage } from './story-language'
+
+// How long `waitFor` and `findBy*` wait before they fail. Testing Library's
+// default is 1 s, which a busy CI runner exceeds on a 400 ms motion, so a
+// story that passed locally failed there. The bound only decides how long a
+// real failure takes to report: a wait that succeeds returns at once. A story
+// does not pass a shorter one.
+configure({ asyncUtilTimeout: 10_000 })
 
 // Project annotations for the Storybook UI and for the Vitest storybook
 // projects alike: `@storybook/addon-vitest` applies this file (with the

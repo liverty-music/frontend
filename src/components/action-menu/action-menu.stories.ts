@@ -119,12 +119,7 @@ async function expanded(
 	button: HTMLButtonElement,
 	value: 'true' | 'false',
 ): Promise<void> {
-	await waitFor(
-		() => expect(button.getAttribute('aria-expanded')).toBe(value),
-		{
-			timeout: 5000,
-		},
-	)
+	await waitFor(() => expect(button.getAttribute('aria-expanded')).toBe(value))
 }
 
 async function openArc(root: HTMLElement): Promise<HTMLButtonElement> {
@@ -141,20 +136,17 @@ async function openArc(root: HTMLElement): Promise<HTMLButtonElement> {
 
 /** Every finite animation under the launcher has ended. */
 async function settled(root: HTMLElement): Promise<void> {
-	await waitFor(
-		() => {
-			const running = root
-				.querySelector('action-menu')
-				?.getAnimations({ subtree: true })
-				.filter(
-					(a) =>
-						a.effect?.getTiming().iterations !== Infinity &&
-						a.playState === 'running',
-				)
-			if (running?.length) throw new Error('still moving')
-		},
-		{ timeout: 5000 },
-	)
+	await waitFor(() => {
+		const running = root
+			.querySelector('action-menu')
+			?.getAnimations({ subtree: true })
+			.filter(
+				(a) =>
+					a.effect?.getTiming().iterations !== Infinity &&
+					a.playState === 'running',
+			)
+		if (running?.length) throw new Error('still moving')
+	})
 }
 
 const box = (el: Element) => el.getBoundingClientRect()

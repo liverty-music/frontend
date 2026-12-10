@@ -119,7 +119,7 @@ export const FadesIn = {
 		requestAnimationFrame(tick)
 		await userEvent.click(within(canvasElement).getByTestId('load'))
 		await waitFor(() => expect(box).toHaveAttribute('data-state', 'loaded'))
-		await waitFor(() => expect(seen.at(-1)).toBe(1), { timeout: 2000 })
+		await waitFor(() => expect(seen.at(-1)).toBe(1))
 		sampling = false
 		observer.disconnect()
 		await expect(seen[0]).toBe(0)

@@ -336,9 +336,7 @@ export const ConfirmSelection = {
 			within(canvasElement).getByRole('button', { name: '完了' }),
 		)
 		await expect(committed(canvasElement)).toBe('a1,a3')
-		await waitFor(() => expect(dialog.matches(':popover-open')).toBe(false), {
-			timeout: 3000,
-		})
+		await waitFor(() => expect(dialog.matches(':popover-open')).toBe(false))
 	},
 } satisfies Story
 
@@ -362,27 +360,21 @@ export const ConfirmEmptySelection = {
 		await userEvent.click(chipOf(canvasElement, 'Vaundy'))
 		await confirm()
 		await expect(committed(canvasElement)).toBe('')
-		await waitFor(() => expect(dialog.matches(':popover-open')).toBe(false), {
-			timeout: 3000,
-		})
+		await waitFor(() => expect(dialog.matches(':popover-open')).toBe(false))
 
 		// By 全て解除, from a filter that is active again.
 		await openFilter(canvasElement)
 		await userEvent.click(chipOf(canvasElement, 'Ado'))
 		await confirm()
 		await expect(committed(canvasElement)).toBe('a3')
-		await waitFor(() => expect(dialog.matches(':popover-open')).toBe(false), {
-			timeout: 3000,
-		})
+		await waitFor(() => expect(dialog.matches(':popover-open')).toBe(false))
 		await openFilter(canvasElement)
 		await userEvent.click(
 			within(canvasElement).getByRole('button', { name: '全て解除' }),
 		)
 		await confirm()
 		await expect(committed(canvasElement)).toBe('')
-		await waitFor(() => expect(dialog.matches(':popover-open')).toBe(false), {
-			timeout: 3000,
-		})
+		await waitFor(() => expect(dialog.matches(':popover-open')).toBe(false))
 	},
 } satisfies Story
 

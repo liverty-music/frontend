@@ -120,12 +120,7 @@ export const SlidesOut = {
 				'0.2s',
 			)
 		}
-		await waitFor(
-			() => expect(getComputedStyle(surface).display).toBe('none'),
-			{
-				timeout: 1000,
-			},
-		)
+		await waitFor(() => expect(getComputedStyle(surface).display).toBe('none'))
 	},
 } satisfies Story
 

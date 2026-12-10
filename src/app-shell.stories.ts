@@ -277,20 +277,17 @@ function px(root: HTMLElement, length: string): number {
 
 /** Every finite animation under `el` has ended (the banner's cue aside). */
 async function settled(el: Element): Promise<void> {
-	await waitFor(
-		() => {
-			const running = el
-				.getAnimations({ subtree: true })
-				.filter(
-					(a) =>
-						a.effect?.getTiming().iterations !== Infinity &&
-						(a as CSSAnimation).animationName !== 'banner-cue' &&
-						a.playState === 'running',
-				)
-			if (running.length) throw new Error('still moving')
-		},
-		{ timeout: 5000 },
-	)
+	await waitFor(() => {
+		const running = el
+			.getAnimations({ subtree: true })
+			.filter(
+				(a) =>
+					a.effect?.getTiming().iterations !== Infinity &&
+					(a as CSSAnimation).animationName !== 'banner-cue' &&
+					a.playState === 'running',
+			)
+		if (running.length) throw new Error('still moving')
+	})
 }
 
 /** The shell is on screen with its tabs and, when one shows, the FAB at rest. */
@@ -325,9 +322,8 @@ async function openSnack(
 /** Dismiss a snack and wait until it has left. */
 async function closeSnack(root: HTMLElement, snack: Snack): Promise<void> {
 	snack.handle?.dismiss()
-	await waitFor(
-		() => expect(root.querySelectorAll('.snack-item')).toHaveLength(0),
-		{ timeout: 5000 },
+	await waitFor(() =>
+		expect(root.querySelectorAll('.snack-item')).toHaveLength(0),
 	)
 	await settled(one(root, 'action-menu'))
 }
@@ -863,12 +859,10 @@ export const DoneBarStaysTappable = {
 			// The row leaves in a View Transition; until it ends, the page is
 			// its snapshot and a tap lands on the root (my-artists-route.ts
 			// clears this class when the transition finishes).
-			await waitFor(
-				() =>
-					expect(
-						document.documentElement.classList.contains('vt-suppress-root'),
-					).toBe(false),
-				{ timeout: 5000 },
+			await waitFor(() =>
+				expect(
+					document.documentElement.classList.contains('vt-suppress-root'),
+				).toBe(false),
 			)
 			const snack = await waitFor(() =>
 				one(canvasElement, '.snack-item:popover-open'),
