@@ -8,6 +8,7 @@ import {
 	resolve,
 } from 'aurelia'
 import type { CaptureOptions, PostHog, PostHogConfig } from 'posthog-js'
+import { isInstalledApp } from '../../util/is-installed-app'
 import { saveAuthAttempt } from '../../adapter/storage/auth-attempt-storage'
 import {
 	savePendingAuthStart,
@@ -185,18 +186,9 @@ const FIRST_CONTENT_TIMEOUT_MS = 10_000
 const onDiscovery = (): boolean =>
 	window.location.pathname === `/${pathOf('discovery')}`
 
-/**
- * `standalone` when the app runs installed (home-screen icon), `browser` in a
- * browser tab. iOS Safari reports an installed app through
- * `navigator.standalone` rather than the media query.
- */
+/** `standalone` when the app runs installed, `browser` in a browser tab. */
 function displayMode(): 'standalone' | 'browser' {
-	const iosStandalone =
-		(navigator as { standalone?: boolean }).standalone === true
-	return iosStandalone ||
-		window.matchMedia('(display-mode: standalone)').matches
-		? 'standalone'
-		: 'browser'
+	return isInstalledApp() ? 'standalone' : 'browser'
 }
 
 export class AnalyticsService implements IAnalyticsService {

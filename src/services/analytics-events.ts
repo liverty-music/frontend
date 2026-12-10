@@ -195,6 +195,20 @@ export type TimetableFirstShownProps = {
 	is_guest: boolean
 }
 
+/** What opened the browser handoff dialog. */
+export type BrowserHandoffTrigger = 'get_started' | 'follow'
+
+/** The dialog offering the usual browser opened. */
+export type BrowserHandoffShownProps = {
+	/** The app whose in-app browser this is, e.g. `twitter`, or `unknown`. */
+	app: string
+	trigger: BrowserHandoffTrigger
+}
+
+export type BrowserHandoffChosenProps = {
+	choice: 'open_in_browser' | 'continue'
+}
+
 /** The fan's account was deleted. */
 export type AccountDeletedProps = Record<string, never>
 
@@ -468,6 +482,8 @@ export const Events = {
 	AuthStarted: 'auth.started',
 	AuthFailed: 'auth.failed',
 	AccountDeleted: 'account.deleted',
+	BrowserHandoffShown: 'browser_handoff.shown',
+	BrowserHandoffChosen: 'browser_handoff.chosen',
 	TimetableFirstShown: 'timetable.first_shown',
 	FollowLimitShown: 'follow_limit.shown',
 	FollowPlanChosen: 'follow_plan.chosen',
@@ -516,6 +532,8 @@ export type EventPropsMap = {
 	'auth.started': AuthStartedProps
 	'auth.failed': AuthFailedProps
 	'account.deleted': AccountDeletedProps
+	'browser_handoff.shown': BrowserHandoffShownProps
+	'browser_handoff.chosen': BrowserHandoffChosenProps
 	'timetable.first_shown': TimetableFirstShownProps
 	'follow_limit.shown': FollowLimitShownProps
 	'follow_plan.chosen': FollowPlanChosenProps

@@ -7,7 +7,9 @@ import {
 	Events,
 	IAnalyticsService,
 } from '../../src/lib/analytics/analytics-service'
+import type { IBrowserHandoffService as BrowserHandoff } from '../../src/services/browser-handoff-service'
 import { createTestContainer } from '../helpers/create-container'
+import { USER_AGENTS } from '../helpers/user-agents'
 import { createMockAnalytics } from '../helpers/mock-analytics'
 import type { createMockI18n } from '../helpers/mock-i18n'
 import { createMockRouter } from '../helpers/mock-router'
@@ -59,6 +61,9 @@ vi.mock('../../src/util/change-locale', async (importOriginal) => {
 const { changeLocale } = await import('../../src/util/change-locale')
 
 const { WelcomeRoute } = await import('../../src/routes/welcome/welcome-route')
+const { IBrowserHandoffService } = await import(
+	'../../src/services/browser-handoff-service'
+)
 
 describe('WelcomeRoute', () => {
 	let sut: InstanceType<typeof WelcomeRoute>
@@ -83,6 +88,7 @@ describe('WelcomeRoute', () => {
 	let mockRouter: ReturnType<typeof createMockRouter>
 	let mockAnalytics: ReturnType<typeof createMockAnalytics>
 	let host: HTMLElement
+	let handoff: BrowserHandoff
 
 	beforeEach(() => {
 		mockAuth = {
@@ -126,6 +132,7 @@ describe('WelcomeRoute', () => {
 		)
 		container.register(WelcomeRoute)
 		sut = container.get(WelcomeRoute)
+		handoff = container.get(IBrowserHandoffService)
 		// createTestContainer pre-registers its own I18N mock and the first
 		// instance registration for a key wins in Aurelia DI, so read back the
 		// instance the route actually resolved rather than registering a second.
@@ -172,6 +179,53 @@ describe('WelcomeRoute', () => {
 			// proposition; viewing it must not bounce them back into the flow.
 			const result = await sut.canLoad()
 			expect(result).toBe(true)
+		})
+	})
+
+	describe('handleGetStarted in an in-app browser', () => {
+		const SPEC = 'components/infrastructure/fan/web'
+		beforeEach(() => {
+			vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(
+				USER_AGENTS.iphoneX,
+			)
+		})
+
+		it(`@spec ${SPEC}/global/browser-handoff "Get Started inside an in-app browser"`, async () => {
+			void sut.handleGetStarted()
+			await Promise.resolve()
+
+			expect(handoff.request?.step).toBe('offer')
+			expect(mockRouter.load).not.toHaveBeenCalled()
+		})
+
+		it(`@spec ${SPEC}/route/welcome "Get Started initiates onboarding without clearing guest data"`, async () => {
+			const tapped = sut.handleGetStarted()
+			await Promise.resolve()
+
+			handoff.continueHere()
+			await tapped
+
+			expect(mockRouter.load).toHaveBeenCalledWith('discovery')
+			expect(mockUserStore.clearGuest).not.toHaveBeenCalled()
+			expect(mockFollowStore.clearGuest).not.toHaveBeenCalled()
+		})
+
+		it(`@spec ${SPEC}/route/welcome "Get Started in an in-app browser"`, async () => {
+			const tapped = sut.handleGetStarted()
+			await Promise.resolve()
+			// Sent at the tap, before the guest answers the dialog.
+			expect(mockAnalytics.capture).toHaveBeenCalledWith(
+				Events.OnboardingStarted,
+				{},
+			)
+
+			handoff.continueHere()
+			await tapped
+
+			const started = mockAnalytics.capture.mock.calls.filter(
+				([name]) => name === Events.OnboardingStarted,
+			)
+			expect(started).toHaveLength(1)
 		})
 	})
 
