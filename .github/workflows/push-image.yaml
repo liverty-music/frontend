@@ -26,6 +26,13 @@ name: Deploy Frontend
 # "any main commit is releasable" a true invariant: a release cut on main
 # HEAD always resolves a dev image. The former glob set now drives the
 # in-workflow build-vs-inherit decision instead of gating the trigger.
+#
+# A main commit whose push event GitHub never delivered has no image, so the
+# next push cannot inherit from it (seen 2026-12-09: the merge of #1248 answered
+# 502, moved main and started no run). workflow_dispatch does not build. Recover
+# by merging a change to this file: it is in every job's build list, so all the
+# images are built afresh. A change under one app's sources rebuilds only that
+# app and leaves the others without a parent to inherit.
 on:
   push:
     branches:
