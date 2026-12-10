@@ -1,39 +1,20 @@
 import { SUPPORT_EMAIL_ADDRESS } from '../../constants/support'
 
 /**
- * The seller's details the 特商法 表記 (`/legal/commercial-transactions`)
- * shows. They are the owner's to give (OpenSpec change
- * `cap-follows-with-fan-plans`, task 9.5) and are not known yet; every field
- * below but the contact address is a placeholder until then.
+ * What the 特商法 表記 (`/legal/commercial-transactions`) prints about the
+ * seller.
  *
- * `null` for the address or the phone number shows 「請求があった場合、遅滞なく
- * 開示します」, which the Act allows for those two only (特定商取引法 第11条 and
- * its 施行規則, where the advertisement says they are disclosed on request).
+ * The seller is an individual. The name, address and phone number are not
+ * here: the page says they are disclosed without delay on request, which the
+ * Consumer Affairs Agency allows when they are really given on request
+ * (https://www.no-trouble.caa.go.jp/qa/advertising.html, Q15 and Q17). A
+ * trade name does not stand in for the seller's name (Q16), so it has a row of
+ * its own. Only a company has to name a person responsible for operations, so
+ * there is no such row.
  */
-export interface SellerDisclosure {
-	/** 販売業者: the legal name of the seller. */
-	readonly sellerName: string
-	/** 運営統括責任者: the person responsible for operations. */
-	readonly personResponsible: string
-	/** 所在地, or null to disclose on request. */
-	readonly address: string | null
-	/** 電話番号, or null to disclose on request. */
-	readonly phone: string | null
-	/** The contact email address. */
-	readonly email: string
-}
-
-export const SELLER_DISCLOSURE: SellerDisclosure = {
-	// TODO(9.5): the seller's legal name, from the owner. `pannpers.dev` is the
-	// operator name the Terms of Service and the Privacy Policy use today.
-	sellerName: 'pannpers.dev',
-	// TODO(9.5): the person responsible for operations, from the owner.
-	personResponsible: '',
-	// TODO(9.5): the owner decides whether to state the address or disclose it
-	// on request.
-	address: null,
-	// TODO(9.5): the owner decides whether to state the phone number or
-	// disclose it on request.
-	phone: null,
+export const SELLER_DISCLOSURE = {
+	/** 屋号. */
+	tradeName: 'pannpers.dev',
+	/** Where a fan writes, also to ask for the details above. */
 	email: SUPPORT_EMAIL_ADDRESS,
-}
+} as const
