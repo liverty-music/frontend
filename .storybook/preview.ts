@@ -16,6 +16,7 @@ import { RovingFocusCustomAttribute } from '../src/custom-attributes/roving-focu
 import en from '../src/locales/en/translation.json'
 import ja from '../src/locales/ja/translation.json'
 import { expectFitsScreen } from './fits-screen'
+import { loadStoryFonts } from './fonts'
 import { applyStoryLanguage } from './story-language'
 
 // How long `waitFor` and `findBy*` wait before they fail. Testing Library's
@@ -34,6 +35,8 @@ configure({ asyncUtilTimeout: 10_000 })
 export default definePreview({
 	addons: [addonA11y()],
 	tags: ['autodocs'],
+	// The pinned typefaces are there before the story renders (`./fonts.ts`).
+	loaders: [loadStoryFonts],
 	// A story may leave a modal dialog or an open popover behind. The next story
 	// then starts under an inert page, and a viewport change on top of it once
 	// closed the browser connection mid-run. The callback `beforeEach` returns

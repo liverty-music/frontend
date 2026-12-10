@@ -302,7 +302,9 @@ export const SignedInRows = {
 export const SignedInToggles = {
 	...signedIn,
 	play: async ({ canvasElement }) => {
-		await atWidth(360, async () => {
+		// 320 px, where the 左利きモード description takes two lines; at 360 px it
+		// fits on one.
+		await atWidth(320, async () => {
 			const rows = await rendered(canvasElement)
 
 			// @spec components/infrastructure/fan/web/route/settings "Toggle paired with a long multi-line description"

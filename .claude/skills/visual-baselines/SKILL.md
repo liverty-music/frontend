@@ -5,12 +5,19 @@ description: Component-level visual regression with Vitest browser toMatchScreen
 
 ### Visual regression
 
-Component-level only, via Vitest browser `expect.element(el).toMatchScreenshot()` (pixelmatch,
-`allowedMismatchedPixelRatio: 0.001`) on the static design-system subset (svg-icon, inline-error,
-state-placeholder, page-header). Baselines are **committed** under
-`src/components/*/__screenshots__/**/*-chromium-linux.png` and reviewed in the PR diff (no CI artifact).
+Component-level only. A story compares an element with its baseline through
+`expectScreenshot(element, name)` (`.storybook/screenshot.ts`; Vitest browser `toMatchScreenshot`,
+pixelmatch, `allowedMismatchedPixelRatio: 0.001`). Do not call `expect.element(element)` with a bare
+element: it retries a mismatch until the story times out. Baselines are **committed** under
+`__screenshots__/**/*-chromium-linux.png` beside their stories and reviewed in the PR diff (no CI
+artifact).
 
-- Generate/compare baselines INSIDE the pinned container so rendering is deterministic with CI:
+Stories are set in pinned copies of Noto Sans JP, Righteous and Noto Color Emoji
+(`.storybook/fonts.ts`), never in the
+fonts the machine has installed, so a local run (`bun run test-storybook`) compares with the same
+baselines as CI. A version bump of either font package changes the baselines.
+
+- Regenerate baselines INSIDE the pinned container, the environment CI compares in:
   ```bash
   # regenerate after an intentional visual change, then commit the PNGs
   docker run --rm --user "$(id -u):$(id -g)" -v "$PWD":/work -w /work -e HOME=/tmp \
