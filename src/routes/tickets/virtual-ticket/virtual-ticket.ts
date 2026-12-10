@@ -12,10 +12,14 @@ import {
 } from '../../concert/concert-page'
 import type { TicketView, WalletPersonalDetails } from '../ticket-view'
 import { STAMP_ANIMATION } from './admission-stamp'
-import { ticketSize } from './share-image'
-import { TICKET_LOOKS, type TicketPreset } from './ticket-presets'
+import { ticketPaper, ticketSize } from './share-image'
+import { ticketOutline } from './ticket-outline'
+import {
+	TICKET_LOOKS,
+	type TicketLook,
+	type TicketPreset,
+} from './ticket-presets'
 import type { TicketRenderer } from './ticket-renderer'
-import type { TicketSheetRenderer } from './ticket-sheet-renderer'
 
 /** Dispatched on the host when the stamp's pressing animation has played to its end. */
 export const STAMP_PRESSED = 'stamp-pressed'
@@ -97,8 +101,8 @@ export class VirtualTicket {
 	public face?: HTMLElement
 	/** Bound via `ref`: the cover image, drawn into the art and the share image. */
 	public coverImage?: HTMLImageElement
-	/** Bound via `ref`: the canvas the art is drawn on. */
-	public canvas?: HTMLCanvasElement
+	/** Bound via `ref`: the text over the art; the art's canvas goes under it. */
+	public artText?: HTMLElement
 	/** Bound via `ref`: the box the card is laid out in at its design size. */
 	public fit?: HTMLElement
 	/** Bound via `ref`: the element that tilts and flips. */
@@ -115,23 +119,18 @@ export class VirtualTicket {
 	/** The art is being drawn with WebGL; the plain cover image is hidden. */
 	public drawn = false
 
+	/** The ticket's one WebGL renderer, while the ticket is on screen. */
 	private renderer: TicketRenderer | null = null
-	private sheet: TicketSheetRenderer | null = null
 	private resizeObserver: ResizeObserver | null = null
 	private stampTimer: ReturnType<typeof setTimeout> | undefined
 	/**
-	 * Both renderers have started, or failed to. A stamp to be pressed waits
-	 * for this; one at rest does not.
+	 * The renderer has started, or failed to. A stamp to be pressed waits for
+	 * this; one at rest does not.
 	 */
 	public settled = false
-	private detached = false
-	/**
-	 * The template's canvas has had a WebGL context. Destroying the renderer
-	 * loses that context for good (PixiJS calls `loseContext()`), and
-	 * `getContext` on the same element then hands the lost one back, so a
-	 * renderer started on it never draws. A reopened ticket gets a new canvas.
-	 */
-	private canvasSpent = false
+	/** Aborted when the ticket leaves the screen, to stop a start under way. */
+	private attachment: AbortController | null = null
+	private starting: Promise<void> | null = null
 	private askedForTilt = false
 
 	public eventChanged(): void {
@@ -139,14 +138,14 @@ export class VirtualTicket {
 	}
 
 	public attached(): void {
-		this.detached = false
+		this.attachment = new AbortController()
 		// The presets' display faces; the ticket is set in the fallback face
 		// until they arrive, or for good when they cannot be loaded.
 		void import('./ticket-fonts').catch(() => undefined)
 		if (followsDeviceTilt()) {
 			addEventListener('deviceorientation', this.onDeviceTilt)
 		}
-		void this.start()
+		this.starting = this.start(this.attachment.signal)
 	}
 
 	/**
@@ -159,213 +158,155 @@ export class VirtualTicket {
 		const x = event.gamma / 30
 		const y = (event.beta - 45) / 30
 		this.renderer?.tiltTo(x, y)
-		this.sheet?.tiltTo(x, y)
 	}
 
 	/**
-	 * The art first, in every way of drawing: drawn as a sheet, the front
-	 * (art included) is taken into the sheet, which then only adds its bend
-	 * and a light foil.
+	 * Draw the ticket with WebGL: as a sheet where the browser can, otherwise
+	 * the art under the front's text. PixiJS is loaded only here; when it
+	 * cannot load or WebGL is unavailable, the front stays as plain DOM.
 	 */
-	private async start(): Promise<void> {
+	private async start(signal: AbortSignal): Promise<void> {
+		const { face, fit } = this
 		try {
-			await this.startRenderer()
-			if (this.drawing === 'canvas' && !reducedMotion() && !this.detached) {
-				await this.startSheet()
+			if (!face || !fit) return
+			const { TicketRenderer, sheetSupported } = await import(
+				'./ticket-renderer'
+			)
+			const renderer = await TicketRenderer.create({
+				hue: this.hue,
+				paper: rgbOf(ticketPaper(face)),
+				look: this.look,
+				split: ART_SPLIT,
+				still: reducedMotion(),
+				resolution: this.drawResolution(),
+				onTilt: (x, y) => this.onTilt(x, y),
+			})
+			if (signal.aborted) {
+				renderer.destroy()
+				return
 			}
+			this.renderer = renderer
+			const asSheet =
+				this.drawing === 'canvas' && !reducedMotion() && sheetSupported()
+			if (!asSheet || !this.drawSheet(renderer)) this.drawArt(renderer)
+			this.drawCover()
+			this.drawn = true
+		} catch (err) {
+			// Said aloud: a silent fall back to the plain cover hid a renderer
+			// that could not start in the app at all.
+			this.logger.warn('Drawing the ticket with WebGL failed', { error: err })
 		} finally {
 			// The stamp is pressed only now, so its impact lands in the drawing
-			// that is shown, however long the renderers took to start.
-			if (!this.detached) {
+			// that is shown, however long the renderer took to start.
+			if (!signal.aborted) {
 				this.settled = true
 				if (this.pressing) this.scheduleImpact()
 			}
 		}
 	}
 
+	/** Put the renderer's canvas over the cover and under the front's text. */
+	private drawArt(renderer: TicketRenderer): void {
+		const { face, fit, artText } = this
+		if (!face || !fit || !artText) return
+		const canvas = renderer.canvas
+		canvas.className = 'ticket-front-canvas'
+		canvas.setAttribute('aria-hidden', 'true')
+		artText.before(canvas)
+		// Measured on the box the card is laid out in.
+		const resize = () => {
+			const { width, height } = ticketSize(face)
+			renderer.resize(width, height)
+		}
+		this.resizeObserver = new ResizeObserver(resize)
+		this.resizeObserver.observe(fit)
+		resize()
+	}
+
 	/**
-	 * Draw the whole ticket as a sheet: move the card into a canvas, whose
-	 * descendants the browser lays out and paints into WebGL textures.
-	 * Resolves to false when the browser cannot, leaving the DOM untouched.
+	 * Draw the whole ticket as a sheet: move the card into the renderer's
+	 * canvas, whose descendants the browser lays out and paints into WebGL
+	 * textures. False when that fails, leaving the DOM as it was.
 	 */
-	private async startSheet(): Promise<boolean> {
+	private drawSheet(renderer: TicketRenderer): boolean {
 		const { card, face, back, fit } = this
 		if (!card || !face || !back || !fit) return false
+		// Measured before the move: inside a canvas nothing reports a size.
+		const layout = {
+			front: face,
+			back,
+			width: fit.clientWidth,
+			height: fit.clientHeight,
+			margin: SHEET_MARGIN,
+			outline: ticketOutline(face),
+		}
+		const canvas = renderer.canvas
+		canvas.className = 'virtual-ticket-sheet'
+		canvas.style.setProperty('--sheet-margin', `${SHEET_MARGIN}px`)
+		fit.append(canvas)
+		canvas.append(card)
+		this.sheeted = true
 		try {
-			const { TicketSheetRenderer, sheetSupported } = await import(
-				'./ticket-sheet-renderer'
-			)
-			if (!sheetSupported() || this.detached) return false
-			const width = fit.clientWidth
-			const height = fit.clientHeight
-			const canvas = document.createElement('canvas')
-			canvas.className = 'virtual-ticket-sheet'
-			canvas.style.setProperty('--sheet-margin', `${SHEET_MARGIN}px`)
-			fit.append(canvas)
-			canvas.append(card)
-			this.sheeted = true
-			this.sheet = await TicketSheetRenderer.create({
-				canvas,
-				front: face,
-				back,
-				width,
-				height,
-				margin: SHEET_MARGIN,
-				look: TICKET_LOOKS[this.preset] ?? TICKET_LOOKS.default,
-				resolution: this.drawResolution(),
-			})
-			if (this.detached) {
-				this.sheet.destroy()
-				this.sheet = null
-				return true
-			}
-			this.sheet.showBack(this.isBack)
+			renderer.drawSheet(layout)
+			renderer.showBack(this.isBack)
 			return true
 		} catch (err) {
 			this.logger.warn('Drawing the ticket as a sheet failed', { error: err })
-			this.sheet = null
 			this.leaveSheet()
+			canvas.removeAttribute('style')
 			return false
 		}
 	}
 
-	/**
-	 * Put the card back where the template has it and drop the sheet's
-	 * canvas. The view is kept and attached again when the ticket is
-	 * reopened, so the next start must find the DOM as the template made it.
-	 */
+	/** Put the card back where the template has it. */
 	private leaveSheet(): void {
 		const { card, fit } = this
 		if (!this.sheeted || !card || !fit) return
-		const canvas = card.parentElement
 		fit.append(card)
-		if (canvas !== fit) canvas?.remove()
 		this.sheeted = false
 	}
 
 	public detaching(): void {
-		this.detached = true
+		this.attachment?.abort()
 		this.settled = false
 		removeEventListener('deviceorientation', this.onDeviceTilt)
 		clearTimeout(this.stampTimer)
 		this.resizeObserver?.disconnect()
 		this.resizeObserver = null
+		// The card first: destroying the renderer removes its canvas, with
+		// everything inside it.
+		this.leaveSheet()
 		this.renderer?.destroy()
 		this.renderer = null
-		this.sheet?.destroy()
-		this.sheet = null
-		this.leaveSheet()
 		this.drawn = false
 	}
 
 	/**
-	 * The canvas the art is drawn on: the template's own the first time, and
-	 * an identical new element once a renderer has used it (see `canvasSpent`).
-	 */
-	private freshCanvas(): HTMLCanvasElement | undefined {
-		const canvas = this.canvas
-		if (!canvas) return undefined
-		if (this.canvasSpent) {
-			const next = canvas.cloneNode(false) as HTMLCanvasElement
-			canvas.replaceWith(next)
-			this.canvas = next
-		}
-		this.canvasSpent = true
-		return this.canvas
-	}
-
-	/**
-	 * Draw the art with WebGL. PixiJS is loaded only here; when it cannot
-	 * load or WebGL is unavailable, the front stays as plain DOM.
-	 */
-	private async startRenderer(): Promise<void> {
-		const canvas = this.freshCanvas()
-		const face = this.face
-		const fit = this.fit
-		if (!canvas || !face || !fit) return
-		try {
-			const { TicketRenderer } = await import('./ticket-renderer')
-			const renderer = await TicketRenderer.create({
-				canvas,
-				hue: this.hue,
-				paper: rgbOf(getComputedStyle(face).backgroundColor),
-				look: TICKET_LOOKS[this.preset] ?? TICKET_LOOKS.default,
-				split: ART_SPLIT,
-				still: reducedMotion(),
-				resolution: this.drawResolution(),
-				onTilt: (x, y) => this.onTilt(x, y),
-			})
-			if (this.detached) {
-				renderer.destroy()
-				return
-			}
-			this.renderer = renderer
-			// Measured on the box the card is laid out in: the front reports no
-			// size once it is inside the sheet's canvas.
-			const resize = () => {
-				const { width, height } = ticketSize(face)
-				renderer.resize(width, height)
-			}
-			this.resizeObserver = new ResizeObserver(resize)
-			this.resizeObserver.observe(fit)
-			resize()
-			this.drawCover()
-			this.drawn = true
-		} catch (err) {
-			// Said aloud: a silent fall back to the plain cover hid a renderer
-			// that could not start in the app at all.
-			this.logger.warn('Drawing the art with WebGL failed', { error: err })
-			this.drawn = false
-		}
-	}
-
-	/**
 	 * The front's art and paper as one still picture for the share image, at
-	 * `scale` device pixels per CSS pixel: drawn with WebGL like the art on
-	 * screen, without tilt. Null when WebGL cannot draw it.
+	 * `scale` device pixels per CSS pixel: drawn by the ticket's renderer like
+	 * the art on screen, in one fixed pose. Null when WebGL cannot draw it.
 	 */
 	public async shareArt(scale: number): Promise<HTMLCanvasElement | null> {
+		await this.starting
 		const face = this.face
-		if (!face) return null
+		if (!face || !this.renderer) return null
 		const { width, height } = ticketSize(face)
-		const picture = document.createElement('canvas')
-		picture.width = Math.round(width * scale)
-		picture.height = Math.round(height * scale)
-		const context = picture.getContext('2d')
-		if (!context || !width || !height) return null
-		let renderer: TicketRenderer | null = null
+		if (!width || !height) return null
+		const image = this.coverImage
+		const loaded = !!image && image.complete && image.naturalWidth > 0
 		try {
-			const { TicketRenderer } = await import('./ticket-renderer')
-			renderer = await TicketRenderer.create({
-				canvas: document.createElement('canvas'),
-				hue: this.hue,
-				paper: rgbOf(getComputedStyle(face).backgroundColor),
-				look: TICKET_LOOKS[this.preset] ?? TICKET_LOOKS.default,
-				split: ART_SPLIT,
-				still: true,
-				resolution: scale,
+			return this.renderer.snapshotArt({
+				width,
+				height,
+				scale,
+				// Turned a little from the light, so the foil's glare lies off the
+				// headline.
+				tilt: SHARE_TILT,
+				cover: loaded && this.showsCover ? image : null,
 			})
-			renderer.resize(width, height)
-			const image = this.coverImage
-			if (image?.complete && image.naturalWidth > 0 && this.showsCover) {
-				renderer.setCover(image)
-			}
-			// Turned a little from the light, so the foil's glare lies off the
-			// headline.
-			renderer.tiltTo(SHARE_TILT[0], SHARE_TILT[1])
-			context.drawImage(
-				renderer.snapshot(),
-				0,
-				0,
-				picture.width,
-				picture.height,
-			)
-			return picture
 		} catch (err) {
 			this.logger.warn('Drawing the share image art failed', { error: err })
 			return null
-		} finally {
-			renderer?.destroy()
 		}
 	}
 
@@ -411,12 +352,10 @@ export class VirtualTicket {
 		const x = ((event.clientX - rect.left) / rect.width) * 2 - 1
 		const y = ((event.clientY - rect.top) / rect.height) * 2 - 1
 		this.renderer?.tiltTo(x, y)
-		this.sheet?.tiltTo(x, y)
 	}
 
 	public onPointerLeave(): void {
 		this.renderer?.release()
-		this.sheet?.release()
 	}
 
 	public choosePreset(preset: TicketPreset): void {
@@ -439,21 +378,21 @@ export class VirtualTicket {
 
 	/** Redraw the art in the new preset once its CSS has applied. */
 	public presetChanged(): void {
-		this.sheet?.setLook(TICKET_LOOKS[this.preset] ?? TICKET_LOOKS.default)
 		const face = this.face
 		if (!face || !this.renderer) return
 		requestAnimationFrame(() => {
-			this.renderer?.setLook(
-				TICKET_LOOKS[this.preset] ?? TICKET_LOOKS.default,
-				rgbOf(getComputedStyle(face).backgroundColor),
-			)
+			this.renderer?.setLook(this.look, rgbOf(ticketPaper(face)))
 		})
 	}
 
 	/** Turn the ticket over. */
 	public flip(): void {
 		this.side = this.side === 'front' ? 'back' : 'front'
-		this.sheet?.showBack(this.isBack)
+		this.renderer?.showBack(this.isBack)
+	}
+
+	private get look(): TicketLook {
+		return TICKET_LOOKS[this.preset] ?? TICKET_LOOKS.default
 	}
 
 	public get isBack(): boolean {
@@ -474,7 +413,7 @@ export class VirtualTicket {
 		clearTimeout(this.stampTimer)
 		requestAnimationFrame(() => {
 			const stamp = this.face?.querySelector<HTMLElement>('.admission-stamp')
-			if (!stamp || this.detached) return
+			if (!stamp || this.attachment?.signal.aborted) return
 			const press = stamp
 				.getAnimations?.()
 				?.find((a) => (a as CSSAnimation).animationName === STAMP_ANIMATION)
@@ -487,10 +426,7 @@ export class VirtualTicket {
 			this.stampTimer = setTimeout(
 				() => {
 					const [x, y] = this.stampCentre(stamp)
-					// Drawn as a sheet, the shockwave runs through the whole ticket;
-					// otherwise through the art.
-					if (this.sheet) this.sheet.impact(x, y)
-					else this.renderer?.impact(x, y)
+					this.renderer?.impact(x, y)
 					this.card?.setAttribute('data-thump', '')
 				},
 				Math.max(0, landsAt - elapsed),

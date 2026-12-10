@@ -37,6 +37,7 @@
 			object-fit: cover;
 		}
 
+		/* The renderer's canvas, added once the art is drawn. */
 		.ticket-front-canvas {
 			position: absolute;
 			inset: 0;
@@ -44,16 +45,14 @@
 			inline-size: 100%;
 			block-size: 100%;
 
-			opacity: 0;
-
-			/* The art fades in over the flat cover once it is drawn (the reduced
-			   fade under reduced motion, since the duration tokens are 0 ms then). */
+			/* The art fades in over the flat cover (the reduced fade under
+			   reduced motion, since the duration tokens are 0 ms then). */
 			transition: opacity var(--md-sys-motion-duration-medium1)
 				var(--md-sys-motion-easing-standard-decelerate);
-		}
 
-		.ticket-front[data-drawn="true"] .ticket-front-canvas {
-			opacity: 1;
+			@starting-style {
+				opacity: 0;
+			}
 		}
 
 		/* The tear: a dotted line from notch to notch. */

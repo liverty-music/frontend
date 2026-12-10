@@ -20,12 +20,13 @@ import {
 // jsdom has no WebGL, so the real renderer always fails to start; it is
 // replaced by one that fails at once. Loading the real module (its first
 // import transforms the whole WebGL graph) took longer than a test's 5 s on a
-// loaded machine, and the stamp test, which waits for the renderers to have
+// loaded machine, and the stamp test, which waits for the renderer to have
 // failed, timed out in the pre-push gate on 2026-12-01.
 vi.mock('../../src/routes/tickets/virtual-ticket/ticket-renderer', () => ({
 	TicketRenderer: {
 		create: () => Promise.reject(new Error('no WebGL in jsdom')),
 	},
+	sheetSupported: () => false,
 }))
 
 const i18n = I18nConfiguration.customize((options) => {
@@ -290,11 +291,8 @@ describe('virtual-ticket', () => {
 			face.getAttribute('aria-labelledby') ?? '',
 		)
 		expect(title?.textContent?.trim()).toBe('Autumn Tour 2026')
-		// The drawn art is decoration: the canvas is hidden from assistive
-		// technology, and what it shows is also there as text.
-		expect(face.querySelector('canvas')?.getAttribute('aria-hidden')).toBe(
-			'true',
-		)
+		// Without WebGL there is no canvas at all: the front is plain DOM.
+		expect(face.querySelector('canvas')).toBeNull()
 		// Each fact is a term with its value, read in that order.
 		const terms = [...face.querySelectorAll('dt')].map((dt) => text(dt).trim())
 		expect(terms).toEqual([
@@ -334,7 +332,7 @@ describe('virtual-ticket', () => {
 	it('presses the stamp and tells the screen once the animation has played', async () => {
 		const { face, host } = await mount({ ticket: ENTERED, press: true })
 		// A stamp to be pressed appears once the drawing has settled (here,
-		// without WebGL, as soon as the renderers have failed to start).
+		// without WebGL, as soon as the renderer has failed to start).
 		await vi.waitFor(
 			() => expect(face.querySelector('[data-stamp]')).not.toBeNull(),
 			{ timeout: 10_000 },

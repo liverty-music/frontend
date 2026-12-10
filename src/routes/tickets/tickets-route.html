@@ -73,7 +73,7 @@
 		sheet-closed.trigger="closeTicket()"
 		aria-label.bind="i18n.tr('tickets.virtual.title')"
 	>
-		<div class="[ tickets-virtual ] [ flow ]" if.bind="openedTicket" ref="ticketSheet" data-testid="tickets-virtual">
+		<div class="[ tickets-virtual ] [ flow ]" if="value.bind: openedTicket; cache: false" ref="ticketSheet" data-testid="tickets-virtual">
 			<div class="flow" hidden.bind="isListingOpen">
 				<virtual-ticket
 					component.ref="virtualTicket"

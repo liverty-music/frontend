@@ -1,5 +1,6 @@
 <import from="./virtual-ticket.css"></import>
 <import from="./ticket-card.css"></import>
+<import from="./ticket-card-sheet.css"></import>
 <import from="./ticket-card-reduced.css"></import>
 <import from="./ticket-controls.css"></import>
 <import from="./ticket-front.css"></import>
@@ -52,9 +53,8 @@
 					error.trigger="onCoverError()"
 				>
 			</div>
-			<canvas ref="canvas" class="ticket-front-canvas" aria-hidden="true"></canvas>
 
-			<div class="ticket-front-art">
+			<div ref="artText" class="ticket-front-art">
 				<p class="ticket-front-marks" aria-hidden="true">
 					<span>LIVERTY MUSIC</span>
 					<span>ADMIT ONE</span>

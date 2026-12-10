@@ -64,7 +64,7 @@ import { FakeWalletStorage } from '../helpers/fake-wallet-storage'
 import { tokyoTimeOfDay } from '../helpers/tokyo-time'
 import { useViewerZone } from '../helpers/viewer-zone'
 
-// The virtual ticket's renderers fail at once, as they do without WebGL, so
+// The virtual ticket's renderer fails at once, as it does without WebGL, so
 // the ticket settles and a pressed stamp appears without loading PixiJS.
 vi.mock('../../src/routes/tickets/virtual-ticket/ticket-renderer', () => ({
 	TicketRenderer: {
@@ -72,14 +72,8 @@ vi.mock('../../src/routes/tickets/virtual-ticket/ticket-renderer', () => ({
 			throw new Error('no WebGL')
 		}),
 	},
+	sheetSupported: () => false,
 }))
-vi.mock(
-	'../../src/routes/tickets/virtual-ticket/ticket-sheet-renderer',
-	() => ({
-		sheetSupported: () => false,
-		TicketSheetRenderer: { create: vi.fn() },
-	}),
-)
 
 const USER = '019a0000-0000-7000-8000-000000000001'
 const EVENT = '019a0000-0000-7000-8000-0000000000e1'

@@ -82,7 +82,7 @@ test('the art is drawn under the page’s Content-Security-Policy and the ticket
 		)
 		.toBeGreaterThan(0.6)
 
-	// The share image takes its art from a second renderer, under the same
+	// The share image takes its art from the same renderer, under the same
 	// policy: the cover's hue is in the art, graded and foiled.
 	const layout = await faceLayout(face, ['.ticket-front-cover'])
 	await page.getByTestId('tickets-virtual-share').click()
@@ -112,9 +112,9 @@ test('a ticket opened again after it was closed is drawn again and the page stay
 	page,
 }) => {
 	// @spec components/infrastructure/fan/web/route/tickets "Opened again after it was closed"
-	// Closing a ticket destroys its renderer, which loses the WebGL context of
-	// the canvas it drew on for good; a ticket opened again must draw on a
-	// canvas of its own, or its art is never drawn and the page stalls.
+	// Closing a ticket destroys its renderer, which loses its canvas's WebGL
+	// context for good; a ticket opened again must draw with a new renderer on
+	// a new canvas, or its art is never drawn and the page stalls.
 	await mockBackend(page)
 	await page.goto('/tickets')
 	const rows = page.getByTestId('tickets-row')
