@@ -97,7 +97,7 @@ describe('ErrorBanner', () => {
 
 		// Assigned to the same tab's location, not a `_blank` window.
 		const { address, subject, body } = parseMailto(fakeWindow.location.href)
-		expect(address).toBe('pannpers@pannpers.dev')
+		expect(address).toBe('support@liverty-music.app')
 		expect(subject).toBe(
 			`アプリがうまく動きませんでした（お問い合わせ番号：${errorId}）`,
 		)
@@ -261,7 +261,7 @@ describe('ErrorBanner page', () => {
 		await tasksSettled()
 
 		expect(fallback()?.textContent).toBe(
-			'メールが開かない場合は、pannpers@pannpers.dev までご連絡ください。',
+			'メールが開かない場合は、support@liverty-music.app までご連絡ください。',
 		)
 		await fixture.stop(true)
 	})

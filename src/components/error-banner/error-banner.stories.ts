@@ -14,7 +14,7 @@ import { ErrorBanner } from './error-banner'
 // The banner's text comes from the real catalog (ja), which the shared story
 // annotations register, so the stories render what a fan sees.
 
-const MAILTO = 'mailto:pannpers@pannpers.dev?subject=test'
+const MAILTO = 'mailto:support@liverty-music.app?subject=test'
 
 // A stand-in error the banner renders. ErrorBanner reads `currentError`
 // (drives the bottom-sheet open) plus the report email link on the service.
@@ -81,7 +81,7 @@ export const Default = {
 			canvas.queryByText(/Cannot read properties/),
 		).not.toBeInTheDocument()
 		await expect(
-			canvas.queryByText(/pannpers@pannpers\.dev/),
+			canvas.queryByText(/support@liverty-music\.app/),
 		).not.toBeInTheDocument()
 	},
 } satisfies Story
@@ -109,7 +109,7 @@ export const AfterEmailTap = {
 		)
 		await expect(
 			canvas.getByText(
-				'メールが開かない場合は、pannpers@pannpers.dev までご連絡ください。',
+				'メールが開かない場合は、support@liverty-music.app までご連絡ください。',
 			),
 		).toBeInTheDocument()
 	},

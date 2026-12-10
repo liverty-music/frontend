@@ -393,7 +393,7 @@ describe('ErrorBoundaryService', () => {
 
 			const link = sut.buildReportMailto(appError)
 
-			expect(link.startsWith('mailto:pannpers@pannpers.dev?')).toBe(true)
+			expect(link.startsWith('mailto:support@liverty-music.app?')).toBe(true)
 			expect(link.length).toBeLessThanOrEqual(2_000)
 			const { subject, query } = parse(link)
 			expect(subject).toContain(appError.id)

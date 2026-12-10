@@ -8,6 +8,7 @@ import type { ConfirmDialog } from '../../components/confirm-dialog/confirm-dial
 import type { HomeAreaSelector } from '../../components/home-area-selector/home-area-selector'
 import { IAppConfig } from '../../config/app-config'
 import { codeToHome, translationKey } from '../../constants/iso3166'
+import { SUPPORT_EMAIL_ADDRESS } from '../../constants/support'
 import { tierSpec } from '../../entities/follow-plan'
 import {
 	dedupeStrengthLabelKey,
@@ -25,10 +26,7 @@ import { IAnimationPreference } from '../../services/animation-preference'
 import { IActionMenuService } from '../../services/action-menu-service'
 import { IAudioEngine } from '../../services/audio-engine'
 import { IAuthService } from '../../services/auth-service'
-import {
-	IErrorBoundaryService,
-	REPORT_EMAIL_ADDRESS,
-} from '../../services/error-boundary-service'
+import { IErrorBoundaryService } from '../../services/error-boundary-service'
 import { IFollowPlanStore } from '../../services/follow-plan-store'
 import {
 	DELETE_ACCOUNT_PATH,
@@ -257,7 +255,7 @@ export class SettingsRoute {
 		)
 	}
 
-	public readonly supportEmail = REPORT_EMAIL_ADDRESS
+	public readonly supportEmail = SUPPORT_EMAIL_ADDRESS
 
 	// ── Name and phone number on the tickets (UserService.Update) ─────────────
 

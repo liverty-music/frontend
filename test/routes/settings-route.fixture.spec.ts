@@ -481,7 +481,9 @@ describe('SettingsRoute rows (fixture)', () => {
 		const r = await render(makeUserStore({ id: 'user-1' }))
 		const contact = r.q<HTMLAnchorElement>('settings-contact')
 		expect(contact.textContent).toContain('お問い合わせ')
-		expect(contact.getAttribute('href')).toBe('mailto:pannpers@pannpers.dev')
+		expect(contact.getAttribute('href')).toBe(
+			'mailto:support@liverty-music.app',
+		)
 		await r.fixture.stop(true)
 	})
 
@@ -857,7 +859,7 @@ describe('SettingsRoute identity verification result (fixture)', () => {
 			ja.identityVerificationCallback.error.alreadyVerified,
 		)
 		expect(row(host)?.querySelector('a')?.getAttribute('href')).toBe(
-			'mailto:pannpers@pannpers.dev',
+			'mailto:support@liverty-music.app',
 		)
 		expect(verifyButton(host)).toBeUndefined()
 
