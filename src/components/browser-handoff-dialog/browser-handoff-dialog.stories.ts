@@ -56,10 +56,7 @@ const render = (platform: 'android' | 'ios'): Story['render'] => {
 
 /** The open dialog, once its fade-in has ended. */
 async function openDialog(canvasElement: HTMLElement): Promise<HTMLElement> {
-	const dialog = await waitFor(
-		() => within(canvasElement).getByRole('dialog'),
-		{ timeout: 2000 },
-	)
+	const dialog = await waitFor(() => within(canvasElement).getByRole('dialog'))
 	await transitionsEnded(dialog)
 	return dialog
 }

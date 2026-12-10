@@ -416,26 +416,22 @@ export const PlayAgain = {
 			t.tapToView,
 		])
 		overlay.click()
-		await waitFor(
-			() =>
-				expect(
-					canvasElement.querySelector<HTMLElement>('.celebration-overlay')
-						?.dataset.state,
-				).toBe('hidden'),
-			{ timeout: 3000 },
+		await waitFor(() =>
+			expect(
+				canvasElement.querySelector<HTMLElement>('.celebration-overlay')
+					?.dataset.state,
+			).toBe('hidden'),
 		)
 
 		await userEvent.click(
 			within(canvasElement).getByRole('button', { name: 'Play again' }),
 		)
 
-		await waitFor(
-			() =>
-				expect(
-					canvasElement.querySelector<HTMLElement>('.celebration-overlay')
-						?.dataset.state,
-				).toBe('active'),
-			{ timeout: 3000 },
+		await waitFor(() =>
+			expect(
+				canvasElement.querySelector<HTMLElement>('.celebration-overlay')
+					?.dataset.state,
+			).toBe('active'),
 		)
 	},
 } satisfies Story

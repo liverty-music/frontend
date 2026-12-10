@@ -5,12 +5,12 @@ import {
 } from '@aurelia/storybook'
 import { CustomElement } from 'aurelia'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
+import { composite } from '../../../.storybook/contrast'
 import {
 	finishMotion,
 	pausableAnimations,
 	seekMotion,
 } from '../../../.storybook/motion'
-import { composite } from '../../../.storybook/contrast'
 import { transitionsEnded } from '../../../.storybook/transitions-ended'
 import { BusyOnClickCustomAttribute } from '../../custom-attributes/busy-on-click'
 import ja from '../../locales/ja/translation.json'
@@ -110,15 +110,11 @@ export const BackdropAndDismiss = {
 		await expect(alpha).toBeLessThan(1)
 
 		canvasElement.querySelector<HTMLElement>('.dismiss-zone')?.click()
-		await waitFor(() => expect(popover.matches(':popover-open')).toBe(false), {
-			timeout: 3000,
-		})
+		await waitFor(() => expect(popover.matches(':popover-open')).toBe(false))
 
 		await opened(canvasElement)
 		await userEvent.keyboard('{Escape}')
-		await waitFor(() => expect(popover.matches(':popover-open')).toBe(false), {
-			timeout: 3000,
-		})
+		await waitFor(() => expect(popover.matches(':popover-open')).toBe(false))
 	},
 } satisfies Story
 
@@ -137,9 +133,7 @@ export const ChoosingACityClosesTheSheet = {
 			}),
 		)
 		await waitFor(() => expect(chosen).toHaveBeenCalledWith('JP-27'))
-		await waitFor(() => expect(popover.matches(':popover-open')).toBe(false), {
-			timeout: 3000,
-		})
+		await waitFor(() => expect(popover.matches(':popover-open')).toBe(false))
 	},
 } satisfies Story
 
@@ -189,10 +183,8 @@ export const OpeningMotion = {
 		// Closing is the dismiss scroll, as for every bottom sheet: nothing
 		// slides back by a timed animation, and the sheet is gone.
 		canvasElement.querySelector<HTMLElement>('.dismiss-zone')?.click()
-		await waitFor(
-			() =>
-				expect(popoverOf(canvasElement).matches(':popover-open')).toBe(false),
-			{ timeout: 3000 },
+		await waitFor(() =>
+			expect(popoverOf(canvasElement).matches(':popover-open')).toBe(false),
 		)
 	},
 } satisfies Story

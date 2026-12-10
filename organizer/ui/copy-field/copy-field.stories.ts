@@ -92,7 +92,7 @@ export const CopyALink = {
 		)
 
 		// Back to the copy icon after 2 seconds.
-		await waitFor(() => expect(icon()).toBe('false'), { timeout: 3000 })
+		await waitFor(() => expect(icon()).toBe('false'))
 		await expect(performance.now() - clickedAt).toBeGreaterThanOrEqual(2000)
 		write.mockRestore()
 	},

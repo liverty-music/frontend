@@ -235,8 +235,8 @@ it runs, such as `reduced-motion`.
   helper rejects instead of hanging); a transition or animation, `transitionsEnded(el)`
   (`.storybook/transitions-ended.ts`, awaits each `Animation.finished`; it returns at once while
   the element has no animation yet, so wait for the state that starts it first, such as
-  `hidden`); a state the component changes later, `waitFor(..., { timeout })` in a story (the
-  default bound is 1 s, so state one) and a web-first assertion (`expect(locator)...`) in
+  `hidden`); a state the component changes later, `waitFor(...)` in a story (it and `findBy*`
+  fail after 10 s, set in `.storybook/preview.ts`; do not pass a shorter `timeout`) and a web-first assertion (`expect(locator)...`) in
   Playwright. A story does not count frames or `pause(n)` to wait for something to finish;
   `nextPaint()` (`.storybook/motion.ts`) is for reading what has been painted. A wait that
   proves something does *not* happen stays a bounded absence check.

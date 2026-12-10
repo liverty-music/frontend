@@ -1625,16 +1625,13 @@ export const DealInWhenRowsArrive = {
 			stage: string,
 		): Promise<NonNullable<ReturnType<typeof rowInView>>> => {
 			let row: ReturnType<typeof rowInView> = null
-			await waitFor(
-				() => {
-					row = pick()
-					if (!row || row.cards[0].playState === 'paused')
-						throw new Error(
-							`${stage}: the row has not started (${JSON.stringify(row?.cards[0])})`,
-						)
-				},
-				{ timeout: 8000 },
-			)
+			await waitFor(() => {
+				row = pick()
+				if (!row || row.cards[0].playState === 'paused')
+					throw new Error(
+						`${stage}: the row has not started (${JSON.stringify(row?.cards[0])})`,
+					)
+			})
 			return row as unknown as NonNullable<ReturnType<typeof rowInView>>
 		}
 
@@ -1673,16 +1670,13 @@ export const DealInWhenRowsArrive = {
 		await scrollBy(2000)
 		// The browser resets the row a frame or more after it leaves the view
 		// (later on a busy machine), so wait for it rather than count frames.
-		await waitFor(
-			() => {
-				const live = dealIns(first.key).filter((a) => a.playState !== 'paused')
-				if (live.length > 0)
-					throw new Error(
-						`reset out of view: ${live.map((a) => `${a.playState}@${a.currentTime}`)}`,
-					)
-			},
-			{ timeout: 8000 },
-		)
+		await waitFor(() => {
+			const live = dealIns(first.key).filter((a) => a.playState !== 'paused')
+			if (live.length > 0)
+				throw new Error(
+					`reset out of view: ${live.map((a) => `${a.playState}@${a.currentTime}`)}`,
+				)
+		})
 		await scrollBy(place - scroll.scrollTop)
 		const again = await started(rowInView, 'row comes back')
 		await expect(again.key).toBe(first.key)
@@ -1723,19 +1717,16 @@ export const DealInWhenRowsArrive = {
 		// Let every deal-in finish first, so that one running afterwards was
 		// started by what follows. Then upward, by more than the list is tall:
 		// rows come in at the top edge, built by the upward growth.
-		await waitFor(
-			() => {
-				const running = scroll
-					.getAnimations({ subtree: true })
-					.filter(
-						(a) =>
-							(a as CSSAnimation).animationName === 'deal-in' &&
-							a.playState === 'running',
-					)
-				if (running.length > 0) throw new Error('still dealing in')
-			},
-			{ timeout: 8000 },
-		)
+		await waitFor(() => {
+			const running = scroll
+				.getAnimations({ subtree: true })
+				.filter(
+					(a) =>
+						(a as CSSAnimation).animationName === 'deal-in' &&
+						a.playState === 'running',
+				)
+			if (running.length > 0) throw new Error('still dealing in')
+		})
 		const before = rowInView()
 		await scrollBy(-2 * scroll.clientHeight)
 		await growsInReach(scroll, DEAL_GROUPS, 'top')

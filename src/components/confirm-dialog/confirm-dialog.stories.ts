@@ -5,6 +5,7 @@ import {
 } from '@aurelia/storybook'
 import { CustomElement } from 'aurelia'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { transitionsEnded } from '../../../.storybook/transitions-ended'
 import { ConfirmDialog } from './confirm-dialog'
 
 const meta = {
@@ -208,7 +209,7 @@ export const FadesOnClose = {
 		}
 		const answer = ask(canvasElement)
 		const dialog = within(canvasElement).getByRole('alertdialog')
-		await new Promise((r) => setTimeout(r, 300))
+		await transitionsEnded(dialog)
 		await expect(getComputedStyle(dialog).opacity).toBe('1')
 		const durations = getComputedStyle(dialog).transitionDuration
 

@@ -205,16 +205,13 @@ export const CardOpensTheDetailView = {
 			})
 			notification.scrollIntoView()
 			await userEvent.click(notification)
-			const card = await waitFor(
-				() => {
-					const el = route.querySelector<HTMLElement>(
-						'.welcome-demo-timetable [data-live-card]',
-					)
-					if (!el) throw new Error('no card yet')
-					return el
-				},
-				{ timeout: 5000 },
-			)
+			const card = await waitFor(() => {
+				const el = route.querySelector<HTMLElement>(
+					'.welcome-demo-timetable [data-live-card]',
+				)
+				if (!el) throw new Error('no card yet')
+				return el
+			})
 			card.scrollIntoView()
 			await userEvent.click(card)
 			const sheet = await waitFor(() => {

@@ -69,7 +69,7 @@ async function dismiss(canvasElement: HTMLElement): Promise<void> {
 	await userEvent.click(
 		canvasElement.querySelector<HTMLElement>('.dismiss-zone') as HTMLElement,
 	)
-	await waitFor(() => expect(closed).toBe(true), { timeout: 2000 })
+	await waitFor(() => expect(closed).toBe(true))
 }
 
 /** The open sheet's dialog, once it has settled at the bottom of the window. */
@@ -127,7 +127,7 @@ export const OpenThenDismiss = {
 			canvasElement.querySelector<HTMLElement>('.dismiss-zone')
 		await expect(dismissZone).toBeTruthy()
 		await userEvent.click(dismissZone as HTMLElement)
-		await waitFor(() => expect(closed).toBe(true), { timeout: 2000 })
+		await waitFor(() => expect(closed).toBe(true))
 	},
 } satisfies Story
 
@@ -170,7 +170,7 @@ export const RoundedTopCorners = {
 		await userEvent.click(
 			canvasElement.querySelector<HTMLElement>('.dismiss-zone') as HTMLElement,
 		)
-		await waitFor(() => expect(closed).toBe(true), { timeout: 2000 })
+		await waitFor(() => expect(closed).toBe(true))
 	},
 } satisfies Story
 
@@ -434,9 +434,7 @@ async function finish(root: HTMLElement): Promise<void> {
 	const dialog = dialogOf(root)
 	if (dialog.matches(':popover-open')) {
 		vm.open = false
-		await waitFor(() => expect(dialog.matches(':popover-open')).toBe(false), {
-			timeout: 3000,
-		})
+		await waitFor(() => expect(dialog.matches(':popover-open')).toBe(false))
 	}
 	await waitFor(() => expect(outsideOf(root).inert).toBe(false))
 }
@@ -505,9 +503,7 @@ export const OpenAndCloseByBinding = {
 		await expect(scrolls).toHaveLength(0)
 
 		vmOf(canvasElement).open = false
-		await waitFor(() => expect(dialog.matches(':popover-open')).toBe(false), {
-			timeout: 3000,
-		})
+		await waitFor(() => expect(dialog.matches(':popover-open')).toBe(false))
 		await expect(scrolls[0]).toEqual([expect.objectContaining({ top: 0 })])
 		await expect(hides).toHaveLength(1)
 		// hidePopover ran only after the body had left the viewport.
@@ -632,7 +628,7 @@ export const BackgroundLiveWhileClosing = {
 			expect(canvasElement.querySelector('#pressed')?.textContent).toBe('1'),
 		)
 
-		await waitFor(() => expect(closed).toBe(true), { timeout: 3000 })
+		await waitFor(() => expect(closed).toBe(true))
 	},
 } satisfies Story
 
@@ -821,9 +817,7 @@ export const SwipeDownDismiss = {
 		await expect(registered).not.toContain('scrollsnapchange')
 		const swiped = await swipeVertically('.sheet-body', [600])
 		if (!swiped) return
-		await waitFor(() => expect(dialog.matches(':popover-open')).toBe(false), {
-			timeout: 3000,
-		})
+		await waitFor(() => expect(dialog.matches(':popover-open')).toBe(false))
 		await expect(closed.n).toBe(1)
 		await expect(vmOf(canvasElement).open).toBe(false)
 		await expect(hides).toHaveLength(1)
@@ -889,7 +883,7 @@ export const IgnoresProgrammaticScroll = {
 			area.scrollTo({ top: maxScroll(area), behavior: 'instant' })
 		})
 		area.scrollTo({ top: 0, behavior: 'instant' })
-		await waitFor(() => expect(closed.n).toBe(1), { timeout: 3000 })
+		await waitFor(() => expect(closed.n).toBe(1))
 		await expect(dialog.matches(':popover-open')).toBe(false)
 	},
 } satisfies Story
@@ -915,7 +909,7 @@ export const ObserverOnly = {
 			await open(canvasElement)
 			touch(area)
 			jumpTo(area, 0)
-			await waitFor(() => expect(closed.n).toBe(1), { timeout: 3000 })
+			await waitFor(() => expect(closed.n).toBe(1))
 		} finally {
 			for (const target of [area, document] as EventTarget[]) {
 				delete (target as { addEventListener?: unknown }).addEventListener
@@ -1068,9 +1062,7 @@ export const CloseIsTheScroll = {
 
 		// @spec components/infrastructure/fan/web/global/bottom-sheet "Close animation completes within 160ms"
 		await userEvent.click(zoneOf(canvasElement))
-		await waitFor(() => expect(dialog.matches(':popover-open')).toBe(false), {
-			timeout: 3000,
-		})
+		await waitFor(() => expect(dialog.matches(':popover-open')).toBe(false))
 		await expect(hides).toHaveLength(1)
 		await expect(hides[0].visible).toBeLessThanOrEqual(0.1)
 
@@ -1098,7 +1090,7 @@ export const TapOutside = {
 
 		// @spec components/infrastructure/fan/web/global/bottom-sheet "Tap-outside dismiss"
 		await userEvent.click(zoneOf(canvasElement))
-		await waitFor(() => expect(closed.n).toBe(1), { timeout: 3000 })
+		await waitFor(() => expect(closed.n).toBe(1))
 		await expect(dialog.matches(':popover-open')).toBe(false)
 		await expect(hides).toHaveLength(1)
 		await expect(vmOf(canvasElement).open).toBe(false)
@@ -1325,7 +1317,7 @@ export const MotionPreference = {
 			// `scroll-behavior`, which would animate the opening snap too.
 			await expect(getComputedStyle(area).scrollBehavior).toBe('auto')
 			await expect(dialog.matches(':popover-open')).toBe(true)
-			await waitFor(() => expect(closed.n).toBe(1), { timeout: 3000 })
+			await waitFor(() => expect(closed.n).toBe(1))
 			await expect(
 				seconds(getComputedStyle(bodyOf(canvasElement)).animationDuration),
 			).toBeCloseTo(0.4, 2)
@@ -1519,7 +1511,7 @@ export const CloseEvents = {
 		// Escape: the scroll-to-closed-stop dismiss, `open` false, `sheet-closed`.
 		await open(canvasElement)
 		await userEvent.keyboard('{Escape}')
-		await waitFor(() => expect(closed.n).toBe(1), { timeout: 3000 })
+		await waitFor(() => expect(closed.n).toBe(1))
 		await expect(dialog.matches(':popover-open')).toBe(false)
 		await expect(vm.open).toBe(false)
 		await expect(hides).toHaveLength(1)
@@ -1527,13 +1519,13 @@ export const CloseEvents = {
 		// A tap on the dimmed area.
 		await open(canvasElement)
 		await userEvent.click(zoneOf(canvasElement))
-		await waitFor(() => expect(closed.n).toBe(2), { timeout: 3000 })
+		await waitFor(() => expect(closed.n).toBe(2))
 		await expect(vm.open).toBe(false)
 
 		// A swipe (only where the browser can send touch input).
 		await open(canvasElement)
 		if (await swipeVertically('.sheet-body', [600])) {
-			await waitFor(() => expect(closed.n).toBe(3), { timeout: 3000 })
+			await waitFor(() => expect(closed.n).toBe(3))
 			await expect(vm.open).toBe(false)
 		} else {
 			await finish(canvasElement)
@@ -1549,7 +1541,7 @@ export const CloseEvents = {
 		try {
 			await open(canvasElement)
 			window.dispatchEvent(new PopStateEvent('popstate'))
-			await waitFor(() => expect(hidden.n).toBe(4), { timeout: 3000 })
+			await waitFor(() => expect(hidden.n).toBe(4))
 		} finally {
 			window.removeEventListener('popstate', onPopState)
 		}

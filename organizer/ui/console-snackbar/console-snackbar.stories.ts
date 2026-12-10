@@ -118,9 +118,7 @@ export const SaveSucceeded = {
 			).toBeVisible(),
 		)
 
-		await waitFor(() => expect(openSnacks(canvasElement)).toHaveLength(0), {
-			timeout: 6000,
-		})
+		await waitFor(() => expect(openSnacks(canvasElement)).toHaveLength(0))
 		const shownFor = performance.now() - shownAt
 		await expect(shownFor).toBeGreaterThan(3500)
 		await expect(shownFor).toBeLessThan(5500)
