@@ -299,6 +299,30 @@ describe('page views and campaign values (real SDK)', () => {
 		})
 	})
 
+	// The SDK captures the ad click keys itself, as campaign values.
+	it.each(['gclid', 'gbraid', 'wbraid', 'twclid'])(
+		`@spec ${SPEC} "Ad click" (%s)`,
+		async (key) => {
+			const sut = await start(`/welcome?${key}=abc123`)
+
+			window.history.pushState(null, '', '/discovery')
+			await settle()
+			sut.capture('onboarding.started', {})
+			sut.identify('user-1')
+
+			expect(named('$pageview')[0].properties.$current_url).toBe(
+				`${window.location.origin}/welcome`,
+			)
+			for (const event of sent) {
+				expect(event.properties[key]).toBe('abc123')
+			}
+			// Kept as the fan's first value.
+			expect(named('$identify')[0].$set_once).toMatchObject({
+				[`$initial_${key}`]: 'abc123',
+			})
+		},
+	)
+
 	it(`@spec ${SPEC} "No campaign keys"`, async () => {
 		await start('/discovery')
 
