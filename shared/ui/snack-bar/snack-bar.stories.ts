@@ -351,19 +351,16 @@ export const Queue = {
 		await userEvent.click(
 			canvas.getByRole('button', { name: 'Show four snacks' }),
 		)
-		await waitFor(
-			() =>
-				expect(seen).toEqual([
-					'スナック1',
-					'スナック2',
-					'スナック3',
-					'スナック4',
-				]),
-			{ timeout: 8000 },
+		await waitFor(() =>
+			expect(seen).toEqual([
+				'スナック1',
+				'スナック2',
+				'スナック3',
+				'スナック4',
+			]),
 		)
-		await waitFor(
-			() => expect(canvasElement.querySelector('.snack-item')).toBeNull(),
-			{ timeout: 3000 },
+		await waitFor(() =>
+			expect(canvasElement.querySelector('.snack-item')).toBeNull(),
 		)
 		sampling = false
 
@@ -457,20 +454,20 @@ export const SwipePastHalf = {
 			}
 		}
 		scroller?.addEventListener('scroll', track)
-		// The exit's transitions, recorded as each one starts: read later, the
-		// snack may have finished fading or left the document.
+		// The exit's transitions, read on `snack-leaving`, which the item sends in
+		// the task that starts them. Not on `transitionrun`: that arrives with a
+		// later frame, and on a busy runner the 100 ms fade has ended by then and
+		// is no longer among the item's animations.
 		const exit: { property: string; duration: number }[] = []
-		const onRun = (e: TransitionEvent) => {
-			if (e.target !== item) return
-			const transition = item
-				.getAnimations()
-				.find((a) => (a as CSSTransition).transitionProperty === e.propertyName)
-			exit.push({
-				property: e.propertyName,
-				duration: Number(transition?.effect?.getTiming().duration),
-			})
+		const onLeaving = () => {
+			for (const a of item.getAnimations()) {
+				exit.push({
+					property: (a as CSSTransition).transitionProperty,
+					duration: Number(a.effect?.getTiming().duration),
+				})
+			}
 		}
-		item.addEventListener('transitionrun', onRun)
+		item.addEventListener('snack-leaving', onLeaving)
 		// Dismissals counted while the swipe still moved the snack, and when it
 		// came to rest: `scrollend` does not bubble, so a capturing listener on
 		// the window hears it before the item's own.
@@ -497,14 +494,12 @@ export const SwipePastHalf = {
 			// It leaves to the left, the way it was swiped.
 			await expect(leftmost).toBeLessThan(before.left - before.width / 2)
 		}
-		await waitFor(() => expect(item.isConnected).toBe(false), {
-			timeout: 3000,
-		})
+		await waitFor(() => expect(item.isConnected).toBe(false))
 		// A late event aimed at the removed snack would surface here.
 		await nextPaint()
 		scroller?.removeEventListener('scroll', track)
 		scroller?.removeEventListener('scroll', onMove)
-		item.removeEventListener('transitionrun', onRun)
+		item.removeEventListener('snack-leaving', onLeaving)
 		window.removeEventListener('scrollend', onRest, true)
 		window.removeEventListener('error', onError)
 		window.removeEventListener('unhandledrejection', onRejection)
@@ -539,14 +534,11 @@ export const ShortSwipe = {
 		if (!(await swipeSideways('.snack-surface', -0.3 * before.width))) return
 
 		// @spec components/infrastructure/fan/web/global/snack-bar "Short swipe"
-		// The snack scrolls back to its place; a busy runner takes longer than
-		// waitFor's default second.
-		await waitFor(
-			() =>
-				expect(
-					Math.abs(surface.getBoundingClientRect().left - before.left),
-				).toBeLessThan(1),
-			{ timeout: 8000 },
+		// The snack scrolls back to its place.
+		await waitFor(() =>
+			expect(
+				Math.abs(surface.getBoundingClientRect().left - before.left),
+			).toBeLessThan(1),
 		)
 		await sleep(300)
 		await expect(item.matches(':popover-open')).toBe(true)
@@ -588,9 +580,7 @@ export const HoldPausesTimer = {
 		// snack waits); move it away so the time that was left runs out.
 		await parkPointerAway()
 
-		await waitFor(() => expect(item.matches(':popover-open')).toBe(false), {
-			timeout: 5000,
-		})
+		await waitFor(() => expect(item.matches(':popover-open')).toBe(false))
 		await expect(performance.now() - released).toBeGreaterThanOrEqual(1000)
 	},
 } satisfies Story
@@ -610,11 +600,8 @@ export const SwipeUpdateSnack = {
 		if (!(await swipeSideways('.snack-surface', 0.7 * width))) return
 
 		// @spec components/infrastructure/fan/web/global/snack-bar "Swipe on a snack that stays until the fan acts"
-		// The swipe's snap and the exit motion run first; a busy runner takes
-		// longer, as in SwipePastHalf.
-		await waitFor(() => expect(item.isConnected).toBe(false), {
-			timeout: 3000,
-		})
+		// The swipe's snap and the exit motion run first.
+		await waitFor(() => expect(item.isConnected).toBe(false))
 		await expect(record.dismissals).toBe(1)
 		await expect(record.actions).toBe(0)
 	},
