@@ -344,6 +344,12 @@
 		"termsOfService": "Terms of Service",
 		"privacyPolicy": "Privacy Policy",
 		"licensesAndCredits": "Licenses & credits",
+		"tellFriend": {
+			"label": "Tell a friend",
+			"text": "Follow your favorite artists and never miss their live shows!",
+			"copied": "Link copied",
+			"failed": "Couldn't share. Wait a moment and try again."
+		},
 		"contact": "Contact",
 		"account": "Account",
 		"personalDetails": {

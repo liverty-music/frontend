@@ -16,6 +16,7 @@ import { SettingsConsentRow } from '../../components/settings-consent-row/settin
 import { SettingsStatusRow } from '../../components/settings-status-row/settings-status-row'
 import { SettingsSwitchRow } from '../../components/settings-switch-row/settings-switch-row'
 import { IAppConfig } from '../../config/app-config'
+import { IAnalyticsService } from '../../lib/analytics/analytics-service'
 import { IConsentService } from '../../lib/consent/consent-service'
 import { IActionMenuService } from '../../services/action-menu-service'
 import { IAudioEngine } from '../../services/audio-engine'
@@ -49,6 +50,7 @@ const items = [
 	}),
 	Registration.instance(IErrorBoundaryService, {}),
 	Registration.instance(IRouter, { load: async () => true }),
+	Registration.instance(IAnalyticsService, { capture: () => {} }),
 	Registration.instance(IFollowPlanStore, { plan: undefined }),
 	Registration.instance(IAudioEngine, { muted: false, volume: 1 }),
 	Registration.instance(IAppConfig, { vapidPublicKey: '' }),
@@ -141,6 +143,7 @@ const signedInItems = [
 	Registration.instance(ILocalStorage, {}),
 	Registration.instance(IErrorBoundaryService, {}),
 	Registration.instance(IRouter, { load: async () => true }),
+	Registration.instance(IAnalyticsService, { capture: () => {} }),
 	Registration.instance(IAudioEngine, { muted: false, volume: 1 }),
 	Registration.instance(IConsentService, {
 		analytics: true,

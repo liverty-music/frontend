@@ -344,6 +344,12 @@
 		"termsOfService": "利用規約",
 		"privacyPolicy": "プライバシーポリシー",
 		"licensesAndCredits": "ライセンスとクレジット",
+		"tellFriend": {
+			"label": "友達に教える",
+			"text": "好きなアーティストをフォローするだけで、ライブを見逃さないアプリだよ！",
+			"copied": "リンクをコピーしました",
+			"failed": "共有できませんでした。少し時間を置いてもう一度お試しください。"
+		},
 		"contact": "お問い合わせ",
 		"account": "アカウント",
 		"personalDetails": {

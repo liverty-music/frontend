@@ -344,6 +344,12 @@
         <list-item label.bind="'settings.commercialTransactions' | t" test-id="settings-commercial-transactions" caret.bind="true" click.trigger="openLegal('/legal/commercial-transactions')"></list-item>
       </li>
 
+      <!-- Tell a friend: the app's address to the share sheet, or copied
+           where there is none. For guests too. -->
+      <li class="settings-list-item">
+        <list-item label.bind="'settings.tellFriend.label' | t" test-id="settings-tell-friend" click.trigger="tellFriend()"></list-item>
+      </li>
+
       <!-- Contact: a mailto link, so the device's mail app opens a new message
            to the support address. -->
       <li class="settings-list-item">

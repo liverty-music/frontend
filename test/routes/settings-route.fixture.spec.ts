@@ -3,12 +3,13 @@ import { IRouter } from '@aurelia/router'
 import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import { Code, ConnectError } from '@connectrpc/connect'
-import { CustomElement, Registration } from 'aurelia'
-import { describe, expect, it, vi } from 'vitest'
+import { CustomElement, IEventAggregator, Registration } from 'aurelia'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { IAppConfig } from '../../src/config/app-config'
 import { BusyOnClickCustomAttribute } from '../../src/custom-attributes/busy-on-click'
 import type { IdentityVerification } from '../../src/entities/identity-verification'
 import type { User } from '../../src/entities/user'
+import { IAnalyticsService } from '../../src/lib/analytics/analytics-service'
 import { IConsentService } from '../../src/lib/consent/consent-service'
 import en from '../../src/locales/en/translation.json'
 import ja from '../../src/locales/ja/translation.json'
@@ -115,6 +116,8 @@ async function render(
 	auth: ReturnType<typeof makeAuth> = makeAuth(),
 	identityVerifications = makeIdentityVerifications(),
 	followPlan = createMockFollowPlanStore(),
+	analytics = { capture: vi.fn() },
+	events = { publish: vi.fn(), subscribe: vi.fn() },
 ) {
 	const fixture = await createFixture
 		.html('<settings-route></settings-route>')
@@ -137,6 +140,8 @@ async function render(
 			),
 			Registration.instance(IRouter, { load: vi.fn() }),
 			Registration.instance(IFollowPlanStore, followPlan),
+			Registration.instance(IAnalyticsService, analytics),
+			Registration.instance(IEventAggregator, events),
 			Registration.instance(IAudioEngine, { muted: false, volume: 0.5 }),
 			Registration.instance(IAppConfig, { vapidPublicKey: '' }),
 			Registration.instance(IConsentService, {
@@ -163,6 +168,8 @@ async function render(
 		host,
 		vm,
 		q,
+		analytics,
+		events,
 		row: () => q<HTMLButtonElement>('settings-personal-details-row'),
 		name: q<HTMLInputElement>('settings-full-name'),
 		phone: q<HTMLInputElement>('settings-phone-number'),
@@ -987,5 +994,94 @@ describe('SettingsRoute identity verification result (fixture)', () => {
 		expect(verifyButton(host)?.hasAttribute('aria-describedby')).toBe(false)
 
 		await fixture.stop(true)
+	})
+})
+
+describe('SettingsRoute tell a friend (fixture)', () => {
+	const ADDRESS = `${window.location.origin}/welcome?utm_source=share&utm_medium=fan&utm_campaign=app`
+
+	afterEach(() => {
+		Reflect.deleteProperty(navigator, 'share')
+		Reflect.deleteProperty(navigator, 'clipboard')
+	})
+
+	async function tap(isAuthenticated = true) {
+		const r = await render(
+			makeUserStore({ id: 'user-1' }),
+			makeAuth(true, isAuthenticated),
+		)
+		const row = r.q<HTMLButtonElement>('settings-tell-friend')
+		expect(row.textContent).toContain('友達に教える')
+		row.click()
+		await settle()
+		return r
+	}
+
+	it.each([
+		['signed-in fan', true],
+		['guest', false],
+	])(
+		'@spec components/infrastructure/fan/web/route/settings "Share the app from Settings" (%s)',
+		async (_, isAuthenticated) => {
+			const share = vi.fn().mockResolvedValue(undefined)
+			Object.assign(navigator, { share })
+
+			const r = await tap(isAuthenticated)
+
+			// @spec stories/recommend-liverty-music-to-a-friend "Each share names what was shared"
+			expect(share).toHaveBeenCalledWith({
+				title: 'Liverty Music',
+				text: ja.settings.tellFriend.text,
+				url: ADDRESS,
+			})
+			expect(r.analytics.capture.mock.calls).toEqual([
+				['app.shared', { outcome: 'completed' }],
+			])
+			await r.fixture.stop(true)
+		},
+	)
+
+	it('reports a share sheet the fan closed as cancelled, without an error', async () => {
+		const abort = new DOMException('closed', 'AbortError')
+		Object.assign(navigator, { share: vi.fn().mockRejectedValue(abort) })
+
+		const r = await tap()
+
+		expect(r.analytics.capture.mock.calls).toEqual([
+			['app.shared', { outcome: 'cancelled' }],
+		])
+		expect(r.events.publish).not.toHaveBeenCalled()
+		await r.fixture.stop(true)
+	})
+
+	it('@spec components/infrastructure/fan/web/route/settings "Browser without a share sheet"', async () => {
+		const writeText = vi.fn().mockResolvedValue(undefined)
+		Object.assign(navigator, { clipboard: { writeText } })
+
+		const r = await tap()
+
+		expect(writeText).toHaveBeenCalledWith(ADDRESS)
+		expect(r.events.publish).toHaveBeenCalledOnce()
+		expect(r.events.publish.mock.calls[0][0].message).toBe(
+			'リンクをコピーしました',
+		)
+		expect(r.analytics.capture.mock.calls).toEqual([
+			['app.shared', { outcome: 'copied' }],
+		])
+		await r.fixture.stop(true)
+	})
+
+	it('says so and reports nothing when the address cannot be copied', async () => {
+		Object.assign(navigator, {
+			clipboard: { writeText: vi.fn().mockRejectedValue(new Error('denied')) },
+		})
+
+		const r = await tap()
+
+		expect(r.events.publish.mock.calls[0][0].message).toBe(
+			ja.settings.tellFriend.failed,
+		)
+		expect(r.analytics.capture).not.toHaveBeenCalled()
+		await r.fixture.stop(true)
 	})
 })

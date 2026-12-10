@@ -18,12 +18,19 @@ import {
 } from '../../entities/identity-verification'
 import type { User } from '../../entities/user'
 import {
+	Events,
+	IAnalyticsService,
+} from '../../lib/analytics/analytics-service'
+import {
 	type ConsentPurpose,
 	IConsentService,
 } from '../../lib/consent/consent-service'
+import { shareAddress } from '../../lib/share/share-address'
 import { toDomesticDisplay, toE164 } from '../../lib/to-e164'
-import { IAnimationPreference } from '../../services/animation-preference'
+import { pathOf } from '../../route-specs'
 import { IActionMenuService } from '../../services/action-menu-service'
+import type { AppSharedProps } from '../../services/analytics-events'
+import { IAnimationPreference } from '../../services/animation-preference'
 import { IAudioEngine } from '../../services/audio-engine'
 import { IAuthService } from '../../services/auth-service'
 import { IErrorBoundaryService } from '../../services/error-boundary-service'
@@ -54,6 +61,7 @@ export class SettingsRoute {
 	private readonly audio = resolve(IAudioEngine)
 	private readonly appConfig = resolve(IAppConfig)
 	private readonly followPlan = resolve(IFollowPlanStore)
+	private readonly analytics = resolve(IAnalyticsService)
 	// 本人確認 (identity verification, identity-ekyc-jpki, Stamp flow). Public
 	// so the template can bind `identityVerifications.current` directly (mirrors
 	// the `auth` / `consent` exposure pattern). The service drives the
@@ -750,6 +758,51 @@ export class SettingsRoute {
 	/** Open the withdrawal screen. */
 	public async openDeleteAccount(): Promise<void> {
 		await this.router.load(DELETE_ACCOUNT_PATH)
+	}
+
+	/** The share sheet is open: a second one cannot be opened over it. */
+	private tellingFriend = false
+
+	/**
+	 * Share the app: its name, one sentence on what it does and the Welcome
+	 * address, named as an app share. Without a share sheet the address is
+	 * copied.
+	 */
+	public async tellFriend(): Promise<void> {
+		if (this.tellingFriend) return
+		this.tellingFriend = true
+		const url = shareAddress(window.location.origin, pathOf('welcome'), 'app')
+		const report = (outcome: AppSharedProps['outcome']): void => {
+			this.analytics.capture(Events.AppShared, { outcome })
+		}
+		try {
+			if (typeof navigator.share === 'function') {
+				await navigator.share({
+					title: 'Liverty Music',
+					text: this.i18n.tr('settings.tellFriend.text'),
+					url,
+				})
+				report('completed')
+			} else {
+				await navigator.clipboard.writeText(url)
+				report('copied')
+				this.ea.publish(
+					new Snack(this.i18n.tr('settings.tellFriend.copied'), 'info'),
+				)
+			}
+		} catch (err) {
+			// A dismissed share sheet is not an error.
+			if ((err as Error).name === 'AbortError') {
+				report('cancelled')
+			} else {
+				this.logger.warn('Sharing the app failed', { error: err })
+				this.ea.publish(
+					new Snack(this.i18n.tr('settings.tellFriend.failed'), 'error'),
+				)
+			}
+		} finally {
+			this.tellingFriend = false
+		}
 	}
 
 	public get releaseVersion(): string {
