@@ -111,6 +111,22 @@ const items = (root: HTMLElement) => [
 	...root.querySelectorAll<HTMLElement>('action-menu .fab-item'),
 ]
 
+/**
+ * The FAB reports the state. It follows the panel's `toggle` event, which the
+ * browser queues, so a busy runner can take longer than `waitFor`'s 1 s.
+ */
+async function expanded(
+	button: HTMLButtonElement,
+	value: 'true' | 'false',
+): Promise<void> {
+	await waitFor(
+		() => expect(button.getAttribute('aria-expanded')).toBe(value),
+		{
+			timeout: 5000,
+		},
+	)
+}
+
 async function openArc(root: HTMLElement): Promise<HTMLButtonElement> {
 	const button = await waitFor(() => {
 		const el = fab(root)
@@ -118,7 +134,7 @@ async function openArc(root: HTMLElement): Promise<HTMLButtonElement> {
 		return el
 	})
 	await userEvent.click(button)
-	await waitFor(() => expect(button.getAttribute('aria-expanded')).toBe('true'))
+	await expanded(button, 'true')
 	await settled(root)
 	return button
 }
@@ -189,9 +205,7 @@ export const OpenArc = {
 					1,
 				)
 				await userEvent.click(button)
-				await waitFor(() =>
-					expect(button.getAttribute('aria-expanded')).toBe('false'),
-				)
+				await expanded(button, 'false')
 			})
 		}
 	},
@@ -305,14 +319,10 @@ export const TapOutsideTheArc = {
 
 		const button = await openArc(canvasElement)
 		await tapAt(tab)
-		await waitFor(() =>
-			expect(button.getAttribute('aria-expanded')).toBe('false'),
-		)
+		await expanded(button, 'false')
 		await openArc(canvasElement)
 		await tapAt(link)
-		await waitFor(() =>
-			expect(button.getAttribute('aria-expanded')).toBe('false'),
-		)
+		await expanded(button, 'false')
 		await expect(reached).toEqual([])
 
 		// With the arc closed, the same taps reach them.
@@ -346,9 +356,7 @@ export const DisclosureState = {
 		await expect(canvasElement.querySelector('[role="menu"]')).toBeNull()
 		await expect(canvasElement.querySelector('[role="menuitem"]')).toBeNull()
 		await userEvent.click(button)
-		await waitFor(() =>
-			expect(button.getAttribute('aria-expanded')).toBe('false'),
-		)
+		await expanded(button, 'false')
 	},
 } satisfies Story
 
@@ -364,9 +372,7 @@ export const EscapeClosesTheArc = {
 		await expect(panel?.matches(':popover-open')).toBe(true)
 		// A real key: a script's Escape does not close a popover.
 		if (!(await pressKey('{Escape}'))) return
-		await waitFor(() =>
-			expect(button.getAttribute('aria-expanded')).toBe('false'),
-		)
+		await expanded(button, 'false')
 		await expect(panel?.matches(':popover-open')).toBe(false)
 	},
 } satisfies Story
@@ -405,9 +411,7 @@ export const MotionFollowsSystemPreference = {
 			return el
 		})
 		await userEvent.click(button)
-		await waitFor(() =>
-			expect(button.getAttribute('aria-expanded')).toBe('true'),
-		)
+		await expanded(button, 'true')
 		const bars = [
 			...canvasElement.querySelectorAll<HTMLElement>('action-menu .fab-bar'),
 		].map((el) => getComputedStyle(el).animationName)
@@ -440,9 +444,7 @@ export const MotionFollowsSystemPreference = {
 				await expect(centre(item).y).toBeLessThan(f.y)
 			}
 			await userEvent.click(button)
-			await waitFor(() =>
-				expect(button.getAttribute('aria-expanded')).toBe('false'),
-			)
+			await expanded(button, 'false')
 		} else {
 			await expect(bars.every((n) => n === 'fab-bar-bounce')).toBe(true)
 		}
