@@ -401,6 +401,29 @@ describe('page views and campaign values (real SDK)', () => {
 		expect(identify.properties.$anon_distinct_id).not.toBe('first-account')
 	})
 
+	it(`@spec ${SPEC} "First campaign survives sign-up" (another account still known to the SDK)`, async () => {
+		signedIn = true
+		const first = await start('/timetable')
+		first.identify('first-account')
+
+		const sut = await reload('/welcome?utm_source=x&utm_campaign=launch')
+		// The address no longer carries the campaign when the account is known.
+		window.history.pushState(null, '', '/timetable')
+		await settle()
+		sent.length = 0
+		sut.identify('second-account')
+		sut.capture('onboarding.started', {})
+
+		expect(named('$identify')[0].$set_once).toMatchObject({
+			$initial_utm_source: 'x',
+			$initial_utm_campaign: 'launch',
+		})
+		expect(named('onboarding.started')[0].properties).toMatchObject({
+			utm_source: 'x',
+			utm_campaign: 'launch',
+		})
+	})
+
 	it('keeps the identity of a signed-in fan who opens the app again', async () => {
 		signedIn = true
 		const first = await start('/timetable')

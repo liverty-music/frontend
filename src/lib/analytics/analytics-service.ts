@@ -11,6 +11,7 @@ import type { CaptureOptions, PostHog, PostHogConfig } from 'posthog-js'
 import { saveAuthAttempt } from '../../adapter/storage/auth-attempt-storage'
 import {
 	keepLandingVisit,
+	type LandingVisit,
 	takeLandingVisit,
 } from '../../adapter/storage/landing-visit-storage'
 import {
@@ -207,6 +208,9 @@ export class AnalyticsService implements IAnalyticsService {
 		url: window.location.href,
 		referrer: document.referrer,
 	}
+	// The visit's earliest unreported arrival, once the SDK has taken it. A
+	// `reset()` between two accounts clears what the SDK was given of it.
+	private arrival: LandingVisit | null = null
 	private readonly ea = resolve(IEventAggregator)
 	private readonly routerEvents = resolve(IRouterEvents)
 
@@ -663,6 +667,7 @@ export class AnalyticsService implements IAnalyticsService {
 			const arrival = takeLandingVisit() ?? this.landing
 
 			if (analyticsEnabled) {
+				this.arrival = arrival
 				registerLandingVisit(posthog, arrival, this.landing)
 				// Default state: ensure capture is opted in (the SDK persists
 				// the opt flag, so a returning user who opted out then back in
@@ -1008,6 +1013,10 @@ export class AnalyticsService implements IAnalyticsService {
 		if (known !== null && known !== userId) {
 			this.posthog.reset()
 			this.registerAppState()
+			// The visit is this account's too: give the SDK its arrival again.
+			if (this.arrival !== null) {
+				registerLandingVisit(this.posthog, this.arrival, this.landing)
+			}
 		}
 		this.lastDistinctId = userId
 		if (!internal) {
