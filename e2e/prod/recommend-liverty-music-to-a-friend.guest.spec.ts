@@ -147,6 +147,11 @@ test.describe('recommend Liverty Music to a friend', () => {
 		})
 		await context.credentials.install()
 		const config = await (await request.get('/config.json')).json()
+		// Without it the app would send to PostHog's own host, past the route.
+		expect(
+			config.posthogApiHost,
+			'/config.json names no PostHog host',
+		).toBeTruthy()
 		const sent = await collectEvents(context, config.posthogApiHost)
 		const named = (name: string) => sent.filter((e) => e.event === name)
 
