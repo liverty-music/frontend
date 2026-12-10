@@ -6,9 +6,6 @@
 				"controls"
 				"content";
 			grid-template-rows: auto minmax(0, 1fr);
-
-			block-size: 100%;
-			min-block-size: 0;
 		}
 
 		/* Route content shares the content grid area (the title header is owned by
@@ -26,8 +23,10 @@
 			position: relative;
 		}
 
+		/* `safe`: a message taller than its cell starts at the cell's top, so
+		   the page can scroll to all of it. */
 		state-placeholder {
-			place-self: center;
+			place-self: safe center;
 		}
 
 		timetable-grid {

@@ -8,8 +8,6 @@
 			grid-template:
 				"content" 1fr
 				/ minmax(0, 1fr);
-			block-size: 100%;
-			min-block-size: 0;
 		}
 
 		.discovery-layout {

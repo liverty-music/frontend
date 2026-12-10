@@ -4,17 +4,14 @@
 			display: grid;
 			grid-template-areas: "content";
 			grid-template-rows: 1fr;
-
-			block-size: 100%;
-			min-block-size: 0;
 		}
 
+		/* No overflow clip: on a short screen the empty state is taller than
+		   this box, and the page scrolls to it. The list scrolls itself. */
 		main {
-			overflow: hidden;
 			display: flex;
 			grid-area: content;
 			flex-direction: column;
-
 			min-block-size: 0;
 		}
 

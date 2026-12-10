@@ -3,12 +3,6 @@
 		:scope {
 			scroll-behavior: smooth;
 			scroll-snap-type: y mandatory;
-
-			overflow-y: auto;
-			display: block;
-
-			block-size: 100%;
-
 			background: linear-gradient(
 				to bottom,
 				var(--md-sys-color-surface),

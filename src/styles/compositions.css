@@ -1,4 +1,20 @@
 @layer composition {
+	/* Every routed page can be scrolled (app-shell "Every page's content can be
+	   reached by scrolling"). The shell is as tall as the screen and the
+	   document never scrolls, so each page's host is the scroll container; a
+	   page declares nothing, and one that lays itself out sets its own
+	   `display`, which the `block` layer wins. A page with a fixed part and an
+	   inner scroller fills the host exactly, so the host has nothing to
+	   scroll. */
+	au-viewport > * {
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		display: block;
+
+		block-size: 100%;
+		min-block-size: 0;
+	}
+
 	.grid-auto {
 		display: grid;
 		grid-template-columns: repeat(

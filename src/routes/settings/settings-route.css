@@ -4,9 +4,6 @@
 			display: grid;
 			grid-template-areas: "content";
 			grid-template-rows: 1fr;
-
-			block-size: 100%;
-			min-block-size: 0;
 		}
 
 		/* This `main` fills the single `content` (1fr) track (the title header is
