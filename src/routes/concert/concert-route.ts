@@ -25,6 +25,7 @@ import {
 	Events,
 	IAnalyticsService,
 } from '../../lib/analytics/analytics-service'
+import { shareAddress } from '../../lib/share/share-address'
 import type { ConcertSharedProps } from '../../services/analytics-events'
 import { IAuthService } from '../../services/auth-service'
 import { IErrorBoundaryService } from '../../services/error-boundary-service'
@@ -516,9 +517,20 @@ export class ConcertRoute implements IRouteViewModel {
 	}
 
 	/** The canonical URL of this concert page, without any query. */
-	public get shareUrl(): string {
+	private get canonicalUrl(): string {
 		return this.event
 			? canonicalEventUrl(window.location.origin, this.event.id)
+			: ''
+	}
+
+	/** The address the share control hands over: this page, named as a share. */
+	public get shareUrl(): string {
+		return this.event
+			? shareAddress(
+					window.location.origin,
+					`/concerts/${this.event.id}`,
+					'concert',
+				)
 			: ''
 	}
 
@@ -570,7 +582,9 @@ export class ConcertRoute implements IRouteViewModel {
 			event_id: this.event.id,
 			surface: 'concert_page',
 		})
-		const blob = new Blob([buildIcs(this.event, this.shareUrl)], {
+		// The calendar entry keeps the plain address: it is the fan's own note,
+		// not a share.
+		const blob = new Blob([buildIcs(this.event, this.canonicalUrl)], {
 			type: 'text/calendar;charset=utf-8',
 		})
 		const href = URL.createObjectURL(blob)

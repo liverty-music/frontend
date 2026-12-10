@@ -1,4 +1,3 @@
-/* stylelint-disable no-unknown-custom-properties -- each item's --i and --n are set inline by the template */
 @layer block {
 	@scope (action-menu) {
 		/* ── Action arc (top-layer popover) ──
@@ -48,56 +47,6 @@
 		.fab-list {
 			position: absolute;
 			inset: 0;
-		}
-
-		/* Each item travels from the FAB along the thumb arc to its place with
-		   the spatial spring, fading in, closest to the FAB first. Up to four
-		   items take fixed steps along the arc; more share it evenly. The arc
-		   rises more than it widens, up and to the right: four 48px items along
-		   it stay 56px or more apart vertically and 16px or more inside a
-		   320px screen. */
-		.fab-list-item {
-			--_place: calc((var(--i) + 1) / max(var(--n), 4) * 92%);
-
-			position: absolute;
-			inset-block-start: 0;
-			inset-inline-start: 0;
-			offset-path: path("M0 0 C 0 -100, 70 -140, 110 -260");
-			offset-distance: 0%;
-			offset-rotate: 0deg;
-
-			opacity: 0;
-
-			transition:
-				offset-distance var(--md-sys-motion-spring-spatial-duration)
-				var(--md-sys-motion-spring-spatial),
-				opacity var(--md-sys-motion-spring-effects-duration)
-				var(--md-sys-motion-spring-effects);
-			transition-delay: calc(var(--i) * 40ms);
-
-			offset-anchor: center;
-		}
-
-		.fab-panel:popover-open .fab-list-item {
-			offset-distance: var(--_place);
-			opacity: 1;
-
-			@starting-style {
-				offset-distance: 0%;
-				opacity: 0;
-			}
-		}
-
-		/* Left-handed: the arc mirrors up and to the left; the FAB stays put. */
-		.fab-panel[data-handed="left"] .fab-list-item {
-			offset-path: path("M0 0 C 0 -100, -70 -140, -110 -260");
-		}
-
-		/* Reduced motion: the duration tokens are 0 ms; drop the stagger too. */
-		@media (prefers-reduced-motion: reduce) {
-			.fab-list-item {
-				transition-delay: 0ms;
-			}
 		}
 	}
 }

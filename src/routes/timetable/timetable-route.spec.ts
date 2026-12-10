@@ -73,7 +73,17 @@ const mockUserStore = {
 	}),
 }
 const mockEa = { publish: vi.fn(), subscribe: vi.fn() }
-const mockI18n = { tr: vi.fn((key: string) => key) }
+const mockAnalytics = { capture: vi.fn() }
+/** The browser side of sharing the timetable image. */
+const shareEnv = {
+	render: vi.fn(async (_image: TimetableImage) => new Blob(['png'])),
+	navigator: {
+		share: vi.fn(async (_data?: ShareData) => {}),
+		canShare: vi.fn((_data?: ShareData) => true),
+	},
+	download: vi.fn(),
+}
+const mockI18n = { tr: vi.fn((key: string) => key), getLocale: () => 'ja' }
 const mockStorage = {
 	getItem: vi.fn((_key: string): string | null => null),
 	setItem: vi.fn(),
@@ -112,6 +122,8 @@ vi.mock('aurelia', async (importOriginal) => {
 				IEventAggregator: mockEa,
 				I18N: mockI18n,
 				ILocalStorage: mockStorage,
+				IAnalyticsService: mockAnalytics,
+				ITimetableShare: new TimetableShare(shareEnv),
 			}
 			const tokenAny = token as { friendlyName?: string }
 			return map[tokenAny.friendlyName ?? ''] ?? {}
@@ -144,6 +156,8 @@ vi.mock('@aurelia/runtime-html', async (importOriginal) => {
 import { queueTask, runTasks } from 'aurelia'
 import { todayCalendarDate } from '../../lib/plain-date'
 import { ResumeRevalidator } from '../../services/resume-revalidator'
+import type { TimetableImage } from './share/timetable-image'
+import { TimetableShare } from './share/timetable-share'
 import { TimetableRoute } from './timetable-route'
 import timetableTemplate from './timetable-route.html?raw'
 
@@ -155,7 +169,14 @@ function makeGroup(artistId: string, journeyStatus?: JourneyStatus): DateGroup {
 		dateKey: '2026-04-01',
 		isFirstOfMonth: false,
 		monthSeparatorLabel: '',
-		home: [{ artistId, id: `h-${artistId}`, journeyStatus } as never],
+		home: [
+			{
+				artistId,
+				id: `h-${artistId}`,
+				journeyStatus,
+				date: new Date(2026, 3, 1),
+			} as never,
+		],
 		nearby: [],
 		away: [],
 	}
@@ -2153,6 +2174,130 @@ describe('TimetableRoute', () => {
 				{ id: 'a1', name: 'One', count: 3 },
 				{ id: 'a2', name: 'Two', count: 1 },
 			])
+		})
+	})
+
+	describe('sharing the timetable', () => {
+		const ROUTE = 'components/infrastructure/fan/web/route/timetable'
+
+		/** `count` concerts on consecutive days from `first`, one per date group. */
+		function concertsFrom(first: Date, count: number): DateGroup[] {
+			return Array.from({ length: count }, (_, i) => {
+				const date = new Date(first)
+				date.setDate(first.getDate() + i)
+				const group = makeGroup(`artist-${i}`)
+				Object.assign(group.home[0], {
+					date,
+					timeZone: 'Asia/Tokyo',
+					performerNames: [`Artist ${i}`, 'Guest'],
+					venueName: `Venue ${i}`,
+					artistHue: 120,
+				})
+				return group
+			})
+		}
+
+		const nextWeek = () => new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+		const lastMonth = () => new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
+
+		/** The share action the timetable offers in the action menu, if any. */
+		function offeredShare(): { invoke: () => void } | undefined {
+			const calls = mockActionMenu.register.mock.calls as unknown as [
+				unknown,
+				{ id: string; invoke: () => void }[],
+			][]
+			return calls.at(-1)?.[1].find((a) => a.id === 'share')
+		}
+
+		beforeEach(() => {
+			shareEnv.navigator.canShare.mockReturnValue(true)
+		})
+
+		it(`@spec ${ROUTE} "Share the timetable"`, async () => {
+			sut.dateGroups = concertsFrom(nextWeek(), 9)
+			sut.attached()
+
+			offeredShare()?.invoke()
+			await flushMicrotasks()
+
+			// The image: the first six, each with its date, artists and venue.
+			const image = shareEnv.render.mock.calls[0][0]
+			expect(image.concerts.map((c) => c.venue)).toEqual(
+				[0, 1, 2, 3, 4, 5].map((i) => `Venue ${i}`),
+			)
+			expect(image.concerts[0].artists).toBe('Artist 0 / Guest')
+			expect(image.concerts[0].date).not.toBe('')
+			expect(image.address).toBe(`${window.location.host}/welcome`)
+
+			// The share sheet: the image and the address named as a timetable share.
+			const data = shareEnv.navigator.share.mock.calls[0][0]
+			expect(data?.files?.[0].type).toBe('image/png')
+			// @spec stories/recommend-liverty-music-to-a-friend "Each share names what was shared"
+			expect(data?.url).toBe(
+				`${window.location.origin}/welcome?utm_source=share&utm_medium=fan&utm_campaign=timetable`,
+			)
+			expect(mockAnalytics.capture.mock.calls).toEqual([
+				['timetable.shared', { outcome: 'completed', concert_count: 6 }],
+			])
+		})
+
+		it.each([
+			['no concert at all', () => []],
+			['only past concerts', () => concertsFrom(lastMonth(), 3)],
+		])(`@spec ${ROUTE} "Nothing to share" (%s)`, (_, groups) => {
+			sut.dateGroups = groups()
+			sut.attached()
+
+			expect(mockActionMenu.register).toHaveBeenCalled()
+			expect(offeredShare()).toBeUndefined()
+		})
+
+		it('leaves past concerts out of the image', async () => {
+			sut.dateGroups = [
+				...concertsFrom(lastMonth(), 2),
+				...concertsFrom(nextWeek(), 1),
+			]
+
+			await sut.shareTimetable()
+
+			expect(shareEnv.render.mock.calls[0][0].concerts).toHaveLength(1)
+		})
+
+		it(`@spec ${ROUTE} "Browser that cannot share files"`, async () => {
+			shareEnv.navigator.canShare.mockReturnValue(false)
+			sut.dateGroups = concertsFrom(nextWeek(), 2)
+
+			await sut.shareTimetable()
+
+			expect(shareEnv.download).toHaveBeenCalledOnce()
+			expect(shareEnv.navigator.share).not.toHaveBeenCalled()
+			expect(mockAnalytics.capture.mock.calls).toEqual([
+				['timetable.shared', { outcome: 'downloaded', concert_count: 2 }],
+			])
+		})
+
+		it('reports a share sheet the fan closed as cancelled', async () => {
+			shareEnv.navigator.share.mockRejectedValueOnce(
+				new DOMException('closed', 'AbortError'),
+			)
+			sut.dateGroups = concertsFrom(nextWeek(), 1)
+
+			await sut.shareTimetable()
+
+			expect(mockAnalytics.capture.mock.calls).toEqual([
+				['timetable.shared', { outcome: 'cancelled', concert_count: 1 }],
+			])
+			expect(mockEa.publish).not.toHaveBeenCalled()
+		})
+
+		it('says so and reports nothing when the image cannot be made', async () => {
+			shareEnv.render.mockRejectedValueOnce(new Error('toBlob failed'))
+			sut.dateGroups = concertsFrom(nextWeek(), 1)
+
+			await sut.shareTimetable()
+
+			expect(mockEa.publish).toHaveBeenCalledOnce()
+			expect(mockAnalytics.capture).not.toHaveBeenCalled()
 		})
 	})
 })

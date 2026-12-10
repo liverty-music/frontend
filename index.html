@@ -9,17 +9,28 @@
        its `block` layer would rank below `reset` and `global`. Must equal the
        statement at the top of src/styles/main.css (test/layer-order.node.spec.ts). -->
   <style>@layer reset, tokens, global, composition, utility, block, exception;</style>
-  <title>Liverty Music</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1a1333">
   <!-- The Content-Security-Policy is a response header set by Caddyfile. A <meta>
        policy stops Chrome from preload-scanning the rest of the page. -->
-  <!-- Link previews. On /events/* the fan web's Caddy replaces the comment
-       below with the event's own og:/twitter: tags, written first so that
-       crawlers (which take the first occurrence) use them; everywhere else the
-       comment is inert. The site-wide defaults follow it. -->
-  <!--{{httpInclude (printf "/__link-preview%s" .OriginalReq.URL.Path)}}-->
+  <!-- The canonical address and the page's title and description, written by
+       the fan web's Caddy (templates). The canonical address is the request
+       path without its query. On /concerts/* Caddy includes the concert's own
+       tags, its title and description among them, written first so that
+       crawlers (which take the first occurrence) use them; the site's title
+       and description below are written only when there are none. Without
+       Caddy (the Vite servers) the comments are inert and the site's own
+       title and description apply. -->
+  <!--{{printf `<link rel="canonical" href="https://liverty-music.app%s">` (html .OriginalReq.URL.EscapedPath)}}-->
+  <!--{{$preview := ""}}-->
+  <!--{{if hasPrefix "/concerts/" .OriginalReq.URL.Path}}-->
+  <!--{{$preview = httpInclude (printf "/__link-preview%s" .OriginalReq.URL.Path)}}-->
+  <!--{{end}}-->
+  <!--{{$preview}}-->
+  <!--{{if not $preview}}-->
+  <title>Liverty Music</title>
   <meta name="description" content="大好きなあのバンドのライブ、絶対に見逃さない。公式サイト、SNS、チケットサイトのパトロールはもう終わり。">
+  <!--{{end}}-->
   <meta property="og:title" content="Liverty Music">
   <meta property="og:description" content="大好きなあのバンドのライブ、絶対に見逃さない。公式サイト、SNS、チケットサイトのパトロールはもう終わり。">
   <meta property="og:image" content="https://liverty-music.app/og-default.png">

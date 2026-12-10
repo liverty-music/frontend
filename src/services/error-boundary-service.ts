@@ -1,11 +1,9 @@
 import { I18N } from '@aurelia/i18n'
 import { DI, ILogger, observable, resolve } from 'aurelia'
+import { SUPPORT_EMAIL_ADDRESS } from '../constants/support'
 import { IAnalyticsService } from '../lib/analytics/analytics-service'
 import { redactSecrets } from '../lib/analytics/redact-secrets'
 import { rpcSpanOf, setRpcFailureStepSink } from './rpc-failure-trace'
-
-/** The contact address the terms of service publish. */
-export const REPORT_EMAIL_ADDRESS = 'pannpers@pannpers.dev'
 
 /**
  * Structured error representation with unique ID and contextual metadata.
@@ -218,7 +216,7 @@ export class ErrorBoundaryService {
 							? [t('traceId', { value: appError.traceId })]
 							: []),
 					]
-			return `mailto:${REPORT_EMAIL_ADDRESS}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body.join('\r\n'))}`
+			return `mailto:${SUPPORT_EMAIL_ADDRESS}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body.join('\r\n'))}`
 		}
 
 		let message = redactSecrets(appError.message).slice(

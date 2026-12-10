@@ -1,0 +1,7 @@
+# Every page may be fetched. Pages that are kept out of the index say so in
+# their X-Robots-Tag header (Caddyfile), which a crawler reads only when it may
+# fetch them.
+User-agent: *
+Disallow:
+
+Sitemap: https://liverty-music.app/sitemap.xml

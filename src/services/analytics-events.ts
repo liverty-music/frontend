@@ -217,6 +217,27 @@ export type ConcertSharedProps = {
 	outcome: 'completed' | 'cancelled' | 'failed'
 }
 
+/** The fan used the Settings 友達に教える row. */
+export type AppSharedProps = {
+	/** `copied`: the browser has no share sheet, so the address was copied. */
+	outcome: 'completed' | 'cancelled' | 'copied'
+}
+
+/** The fan used the Timetable's share action. */
+export type TimetableSharedProps = {
+	/** `downloaded`: the browser cannot share files. */
+	outcome: 'completed' | 'cancelled' | 'downloaded'
+	/** Concerts the shared image shows. */
+	concert_count: number
+}
+
+/** The fan shared the image of a virtual ticket. */
+export type TicketImageSharedProps = {
+	event_id: string
+	/** `downloaded`: the browser cannot share files. */
+	outcome: 'completed' | 'cancelled' | 'downloaded'
+}
+
 /**
  * A push notification's interaction, as the pushed message's data states it.
  * An older message without a type is reported without one.
@@ -410,6 +431,9 @@ export const Events = {
 	ConcertSourceClicked: 'concert.source.clicked',
 	ConcertCalendarAdded: 'concert.calendar.added',
 	ConcertShared: 'concert.shared',
+	AppShared: 'app.shared',
+	TimetableShared: 'timetable.shared',
+	TicketImageShared: 'ticket.image.shared',
 	NotificationOpened: 'notification.opened',
 	NotificationDismissed: 'notification.dismissed',
 	WebVitals: 'web.vitals',
@@ -450,6 +474,9 @@ export type EventPropsMap = {
 	'concert.source.clicked': ConcertSourceClickedProps
 	'concert.calendar.added': ConcertCalendarAddedProps
 	'concert.shared': ConcertSharedProps
+	'app.shared': AppSharedProps
+	'timetable.shared': TimetableSharedProps
+	'ticket.image.shared': TicketImageSharedProps
 	'notification.opened': NotificationOpenedProps
 	'notification.dismissed': NotificationDismissedProps
 	'web.vitals': WebVitalsProps

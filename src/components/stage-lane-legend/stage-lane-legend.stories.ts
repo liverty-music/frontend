@@ -22,7 +22,7 @@ export const Default = {
 	render: () =>
 		defineAureliaStory({
 			template:
-				'<dl as-element="stage-lane-legend" class="page-help-lanes" style="inline-size: 343px; background: var(--md-sys-color-surface-container)"></dl>',
+				'<dl as-element="stage-lane-legend" class="page-help-lanes" style="inline-size: 343px"></dl>',
 			register: [StageLaneLegend],
 		}),
 	play: async ({ canvasElement }) => {

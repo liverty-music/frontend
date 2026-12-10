@@ -179,6 +179,10 @@
 		}
 	},
 	"timetable": {
+		"share": {
+			"heading": "このライブ、一緒に行かない？",
+			"failed": "画像を共有できませんでした。少し時間を置いてもう一度お試しください。"
+		},
 		"monthJump": {
 			"prev": "{{date, datetime(month: long)}}へ移動",
 			"next": "{{date, datetime(month: long)}}へ移動"
@@ -344,6 +348,12 @@
 		"termsOfService": "利用規約",
 		"privacyPolicy": "プライバシーポリシー",
 		"licensesAndCredits": "ライセンスとクレジット",
+		"tellFriend": {
+			"label": "友達に教える",
+			"text": "好きなアーティストをフォローするだけで、ライブを見逃さないアプリだよ！",
+			"copied": "リンクをコピーしました",
+			"failed": "共有できませんでした。少し時間を置いてもう一度お試しください。"
+		},
 		"contact": "お問い合わせ",
 		"account": "アカウント",
 		"personalDetails": {
@@ -668,16 +678,18 @@
 		"triggerAriaLabel": "ヘルプを表示",
 		"discovery": {
 			"findingSectionTitle": "アーティストの探し方",
-			"description": "バブルをタップしてフォローしましょう。",
-			"searchTip": "検索バーで名前からも探せます",
+			"description": "気になるアーティストのバブルをタップして、フォローしよう！",
+			"searchTip": "お目当てがいないときは、検索バーで名前から探せるよ",
 			"concertsSectionTitle": "ライブ",
-			"concertsDesc": "オーブの横のタイルで、選んだエリアと期間のライブをまとめて見られます。まだフォローしていないアーティストのライブも並び、ライブの詳細からそのアーティストをフォローできます。",
+			"concertsDesc": "オーブの横のタイルをタップすると、選んだエリアの近くのライブを、好きな期間でまとめて見られるよ。まだフォローしていないアーティストのライブも出てくるから、気になったら詳細からそのままフォロー！",
 			"unfollowSectionTitle": "フォロー解除",
-			"unfollowDesc": "フォロー解除は My Artists ページから行えます。"
+			"unfollowDesc": "フォロー解除は My Artists ページからできるよ。",
+			"limitSignedIn": "無料の LIVE HOUSE プランは30組までフォローできるよ。もっと大きいプランは、設定の「プラン」でチェックしてね。",
+			"limitGuest": "ゲストのままでも30組までフォローできるよ。Sign Up すると、もっと大きいプランも選べるようになるよ！"
 		},
 		"timetable": {
 			"lanesSectionTitle": "ステージレーンの読み方",
-			"description": "フォローしたアーティストのライブが距離ごとに表示されます。",
+			"description": "フォローしたアーティストのライブが、距離ごとに分かれて並ぶよ。",
 			"homeLabel": "HOME",
 			"homeDesc": "HOMEエリアのライブ",
 			"nearLabel": "NEAR",
@@ -685,7 +697,9 @@
 			"awayLabel": "AWAY",
 			"awayDesc": "遠征ライブ",
 			"detailsSectionTitle": "ライブ詳細を見る",
-			"cardTip": "カードをタップすると詳細が見られます"
+			"cardTip": "カードをタップすると、ライブの詳細が開くよ。",
+			"shareSectionTitle": "タイムテーブルを共有",
+			"shareDesc": "アクションメニューの「タイムテーブルを共有」で、次のライブをまとめた画像が作れるよ。友達に送って、一緒に行こう！"
 		},
 		"myArtists": {
 			"hypeSectionTitle": "Hype（熱量） について",
@@ -697,7 +711,14 @@
 			"flames": "炎 {{count}} つ",
 			"tip": "遠征してでも見たいアーティストは Away に設定してみましょう！",
 			"unfollowSectionTitle": "フォロー解除",
-			"editModeTip": "画面下中央のアクションメニューで「編集」を選ぶと、各行に削除ボタンが表示され、フォローを解除できます。"
+			"editModeTip": "画面下中央のアクションメニューで「編集」を選ぶと、各行に削除ボタンが表示され、フォローを解除できます。",
+			"limitSignedIn": "フォロー中のアーティストは、プランの上限にカウントされるよ。もっと大きいプランは、設定の「プラン」で見られるよ。",
+			"limitGuest": "フォロー中のアーティストは、ゲストの上限の30組にカウントされるよ。Sign Up すると、もっと大きいプランも選べるようになるよ！"
+		},
+		"support": {
+			"title": "困ったときは",
+			"description": "うまくいかないことや聞きたいことがあったら、{{email}} まで気軽にメールしてね。",
+			"action": "メールする"
 		}
 	},
 	"legal": {
@@ -793,7 +814,7 @@
 				{
 					"heading": "お問い合わせ",
 					"body": [
-						"本規約に関するお問い合わせは、pannpers@pannpers.devまでご連絡ください。"
+						"本規約に関するお問い合わせは、support@liverty-music.appまでご連絡ください。"
 					]
 				}
 			]
@@ -807,7 +828,7 @@
 					"heading": "1. 事業者情報",
 					"body": [
 						"個人情報取扱事業者：pannpers.dev",
-						"連絡先：pannpers@pannpers.dev",
+						"連絡先：support@liverty-music.app",
 						"個人の氏名および所在地については、お問い合わせいただいた場合に遅滞なく開示いたします。"
 					]
 				},
@@ -882,7 +903,7 @@
 					"heading": "8. 開示等の請求・お問い合わせ",
 					"body": [
 						"利用者は、当方に対し、自己の個人情報の開示、訂正、追加、削除、利用停止等を請求することができます。",
-						"これらの請求につきましては、ご本人確認を実施の上、法令の定めに従い遅滞なく対応いたします。ご請求およびお問い合わせは、pannpers@pannpers.devまでご連絡ください。"
+						"これらの請求につきましては、ご本人確認を実施の上、法令の定めに従い遅滞なく対応いたします。ご請求およびお問い合わせは、support@liverty-music.appまでご連絡ください。"
 					]
 				},
 				{
@@ -990,6 +1011,7 @@
 		"panelAriaLabel": "アクション",
 		"beam": "レーザー演出切り替え",
 		"filter": "コンサート一覧の絞り込み",
+		"share": "タイムテーブルを共有",
 		"help": "ヘルプ",
 		"leftHanded": "左利きモード",
 		"leftHandedDesc": "アクションメニューを左手側に開きます",

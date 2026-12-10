@@ -14,7 +14,9 @@
 			padding: var(--space-s);
 			border-radius: var(--md-sys-shape-corner-large);
 
-			background: var(--md-sys-color-surface-container-highest);
+			/* Below the sheet's tier, not above it: on surface-container-highest
+			   the AWAY label's contrast was 4.19:1. */
+			background: var(--md-sys-color-surface-container);
 		}
 
 		.stage-home {

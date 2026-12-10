@@ -18,6 +18,8 @@ export interface Concert {
 	id: string
 	artistName: string
 	artistId: string
+	/** Every performing artist's name, in billing order. */
+	performerNames: string[]
 	venueName: string
 	locationLabel: string
 	date: Date

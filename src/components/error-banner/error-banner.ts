@@ -1,10 +1,8 @@
 import { I18N } from '@aurelia/i18n'
 import { IEventAggregator, IWindow, resolve } from 'aurelia'
 import { Snack } from '../../../shared/ui/snack-bar/snack'
-import {
-	IErrorBoundaryService,
-	REPORT_EMAIL_ADDRESS,
-} from '../../services/error-boundary-service'
+import { SUPPORT_EMAIL_ADDRESS } from '../../constants/support'
+import { IErrorBoundaryService } from '../../services/error-boundary-service'
 
 export class ErrorBanner {
 	public readonly errorBoundary = resolve(IErrorBoundaryService)
@@ -13,7 +11,7 @@ export class ErrorBanner {
 	private readonly window = resolve(IWindow)
 
 	/** The contact address, shown once the fan has tried the email. */
-	public readonly emailAddress = REPORT_EMAIL_ADDRESS
+	public readonly emailAddress = SUPPORT_EMAIL_ADDRESS
 
 	/**
 	 * Whether the fan has tapped メールで状況を伝える on this banner. The page

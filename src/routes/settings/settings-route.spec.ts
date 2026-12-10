@@ -272,7 +272,7 @@ describe('SettingsRoute — identity verification', () => {
 				'identityVerificationCallback.error.alreadyVerified',
 			)
 			expect(sut.identityFailureNeedsSupport).toBe(true)
-			expect(sut.supportEmail).toBe('pannpers@pannpers.dev')
+			expect(sut.supportEmail).toBe('support@liverty-music.app')
 			expect(sut.canStartIdentityVerification).toBe(false)
 		})
 

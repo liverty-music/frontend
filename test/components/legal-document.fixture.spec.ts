@@ -155,7 +155,7 @@ const PRIVACY_DISCLOSURES = {
 			'いつでも同意を撤回できます',
 			'「使い心地の改善に協力する」をオフにすると、エラー情報の送信も停止します。',
 			'開示、訂正、追加、削除、利用停止等を請求することができます',
-			'pannpers@pannpers.dev',
+			'support@liverty-music.app',
 		],
 	},
 	en: {
@@ -184,7 +184,7 @@ const PRIVACY_DISCLOSURES = {
 			'withdraw your consent at any time',
 			'Turning off "Help improve the experience" also stops error reports.',
 			'disclose, correct, add to, delete, or suspend the use of your personal information',
-			'pannpers@pannpers.dev',
+			'support@liverty-music.app',
 		],
 	},
 } as const
@@ -585,5 +585,49 @@ describe('the 特商法 表記 discloses the seller and the plan terms', () => {
 			}
 			await fixture.stop(true)
 		})
+	}
+})
+
+describe('Legal pages give the support address', () => {
+	const PAGES = {
+		terms: {
+			html: '<legal-document doc-key="terms"></legal-document>',
+			element: LegalDocument,
+		},
+		privacy: {
+			html: '<legal-document doc-key="privacy"></legal-document>',
+			element: LegalDocument,
+		},
+		'commercial transactions': {
+			html: '<commercial-transactions-route></commercial-transactions-route>',
+			element: CommercialTransactionsRoute,
+		},
+	}
+	for (const [name, { html, element }] of Object.entries(PAGES)) {
+		for (const lng of ['ja', 'en'] as const) {
+			it(`@spec components/infrastructure/fan/web/global/legal-document "Contact address" (${name}, ${lng})`, async () => {
+				const fixture = await createFixture
+					.html(html)
+					.deps(i18nFor(lng), element)
+					.build().started
+
+				// Every address the page gives, so a personal one left beside the
+				// support address fails too.
+				// Element by element, so a line's address does not run into the
+				// next line's first word.
+				const addresses = [...fixture.appHost.querySelectorAll('*')]
+					.flatMap((el) => [...el.childNodes])
+					.filter((node) => node.nodeType === Node.TEXT_NODE)
+					.flatMap(
+						(node) =>
+							node.textContent?.match(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g) ?? [],
+					)
+				expect(addresses.length).toBeGreaterThan(0)
+				expect(new Set(addresses)).toEqual(
+					new Set(['support@liverty-music.app']),
+				)
+				await fixture.stop(true)
+			})
+		}
 	}
 })

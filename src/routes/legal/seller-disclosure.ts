@@ -1,8 +1,10 @@
+import { SUPPORT_EMAIL_ADDRESS } from '../../constants/support'
+
 /**
  * The seller's details the 特商法 表記 (`/legal/commercial-transactions`)
  * shows. They are the owner's to give (OpenSpec change
  * `cap-follows-with-fan-plans`, task 9.5) and are not known yet; every field
- * below is a placeholder until then.
+ * below but the contact address is a placeholder until then.
  *
  * `null` for the address or the phone number shows 「請求があった場合、遅滞なく
  * 開示します」, which the Act allows for those two only (特定商取引法 第11条 and
@@ -33,7 +35,5 @@ export const SELLER_DISCLOSURE: SellerDisclosure = {
 	// TODO(9.5): the owner decides whether to state the phone number or
 	// disclose it on request.
 	phone: null,
-	// TODO(9.5): confirm with the owner; the contact address the Terms of
-	// Service and the Privacy Policy give today.
-	email: 'pannpers@pannpers.dev',
+	email: SUPPORT_EMAIL_ADDRESS,
 }

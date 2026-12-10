@@ -1,4 +1,5 @@
 import { bindable, resolve } from 'aurelia'
+import { SUPPORT_EMAIL_ADDRESS } from '../../constants/support'
 import { IAuthService } from '../../services/auth-service'
 import { type GuideMoment, IGuideService } from '../../services/guide-service'
 
@@ -19,11 +20,15 @@ export class PageHelp {
 	@bindable public hasArtists = false
 
 	public isOpen = false
+	public readonly supportEmail = SUPPORT_EMAIL_ADDRESS
 
 	private readonly auth = resolve(IAuthService)
 	private readonly guide = resolve(IGuideService)
 
-	/** Discovery's 「ライブ」 section is a signed-in fan's: a guest has no Concerts view. */
+	/**
+	 * Discovery's 「ライブ」 section is a signed-in fan's (a guest has no Concerts
+	 * view), and the follow limit reads differently for a guest.
+	 */
 	public get isAuthenticated(): boolean {
 		return this.auth.isAuthenticated
 	}

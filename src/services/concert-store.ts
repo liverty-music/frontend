@@ -655,6 +655,9 @@ function concertFrom(
 		id: proto.id?.value ?? '',
 		artistName,
 		artistId: artist?.id || '',
+		performerNames: concert.artists.flatMap((p) =>
+			p.name?.value ? [p.name.value] : [],
+		),
 		venueName,
 		locationLabel,
 		date: jsDate,

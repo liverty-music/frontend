@@ -53,6 +53,7 @@ function concert(overrides: Partial<Concert> = {}): Concert {
 		id: 'ev-1',
 		artistName: 'ヨルシカ',
 		artistId: 'a1',
+		performerNames: ['ヨルシカ'],
 		venueName: 'Zepp Fukuoka',
 		locationLabel: '福岡県',
 		date: new Date(2026, 10, 20),

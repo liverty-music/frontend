@@ -49,7 +49,7 @@ export const ROUTE_MARKERS: readonly RouteMarker[] = [
  * every event preview, so the built `index.html` must still carry it verbatim.
  */
 export const LINK_PREVIEW_PLACEHOLDER =
-	'<!--{{httpInclude (printf "/__link-preview%s" .OriginalReq.URL.Path)}}-->'
+	'<!--{{$preview = httpInclude (printf "/__link-preview%s" .OriginalReq.URL.Path)}}-->'
 
 export type CheckResult =
 	| { kind: 'ok'; checked: number }
