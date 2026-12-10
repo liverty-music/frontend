@@ -440,7 +440,7 @@
 			},
 			"optOut": {
 				"label": "Always opt-out, never sold",
-				"description": "No names, contacts, or sensitive information are collected, and we never sell your data. Manage or turn off Analytics and Session replay any time in Settings."
+				"description": "No names, contacts, or sensitive information are collected, and we never sell your data. You can turn off \"Share usage\" and \"Share screen interaction logs\" in Settings any time."
 			},
 			"actions": {
 				"acknowledge": "Got it",
@@ -824,7 +824,7 @@
 		},
 		"privacy": {
 			"title": "Privacy Policy",
-			"lastUpdated": "December 4, 2026",
+			"lastUpdated": "December 10, 2026",
 			"intro": "pannpers.dev (\"we\" or \"us\") establishes this Privacy Policy (the \"Policy\") regarding the handling of users' personal information in the application \"Liverty Music\" (the \"Service\"), as set out below. We comply with Japan's Act on the Protection of Personal Information (the \"APPI\") and other applicable laws.",
 			"sections": [
 				{
@@ -891,7 +891,7 @@
 					"body": [
 						"The Service transfers usage analytics data and error reports to PostHog Cloud EU, operated by Klant Solutions B.V. in the Netherlands. PostHog handles this data as our processor — on our behalf and under our instructions (an entrustment of handling, not provision to an independent third party). Because the processor is located in a foreign country (the Netherlands), this cross-border transfer is subject to Article 28 of the APPI and relies on Japan's designation of the EU, which includes the Netherlands, as providing an equivalent standard of personal-data protection.",
 						"For this transfer, the categories of data transferred are interaction / usage events captured via cookies and localStorage, and error reports (what failed, on which screen, and the steps just before it); the purposes of the transfer are product analytics: improving the Service and measuring its effectiveness, and detecting and fixing defects.",
-						"While both Analytics and Session replay are on in Settings, recordings of your screens (session replay) are also transferred to PostHog together with the usage analytics data above. In a recording, all text on screen and every input value are masked, and the checkout, lottery entry, identity verification and Settings screens are never recorded. Recordings are used to improve the Service. Turning off Session replay in Settings stops recording.",
+						"While both \"Share usage\" and \"Share screen interaction logs\" are on in Settings, recordings of your screens (session replay) are also transferred to PostHog together with the usage analytics data above. In a recording, all text on screen and every input value are masked, and the checkout, lottery entry, identity verification and Settings screens are never recorded. Recordings are used to improve the Service. Turning off \"Share screen interaction logs\" in Settings stops recording.",
 						"In addition, some of the external services above handle personal information on servers located in the United States or the United Kingdom.",
 						"We ensure the appropriate handling of personal data by confirming, through contracts and other means, that these transfer recipients have established systems conforming to the standards required by Japan's APPI."
 					]
@@ -899,7 +899,7 @@
 				{
 					"heading": "7. Withdrawing Consent",
 					"body": [
-						"Cooperation with usage analysis and advertising-effectiveness measurement is optional. You may withdraw your consent at any time by turning off the \"Help improve the experience\" and \"Help measure advertising effectiveness\" toggles in the Settings screen. Turning off \"Help improve the experience\" also stops error reports."
+						"Cooperation with usage analysis and advertising-effectiveness measurement is optional. You may withdraw your consent at any time by turning off \"Share usage\" in the Settings screen. Turning off \"Share usage\" also stops error reports. To stop only the recordings of your screens, turn off \"Share screen interaction logs\"."
 					]
 				},
 				{

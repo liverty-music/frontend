@@ -79,7 +79,7 @@ const PRIVACY_COLLECTED = {
 			'購入に関する情報を用いたチケットの発行、入場時の購入者の本人確認および返金の対応',
 			'どの紹介リンクから購入されたかの計測、および紹介コードごとの購入数の公演の主催者への報告',
 		],
-		lastUpdated: '2026年12月4日',
+		lastUpdated: '2026年12月10日',
 	},
 	en: {
 		categories: [
@@ -98,7 +98,7 @@ const PRIVACY_COLLECTED = {
 			"Issuing tickets, checking the buyer's identity at entry, and handling refunds, using the purchase information",
 			'Measuring which referral links led to purchases, and reporting the number of purchases per referral code to the organizer of the event',
 		],
-		lastUpdated: 'December 4, 2026',
+		lastUpdated: 'December 10, 2026',
 	},
 } as const
 
@@ -151,9 +151,9 @@ const PRIVACY_DISCLOSURES = {
 			'ならびに不具合の検出と修正',
 		],
 		rights: [
-			'「使い心地の改善に協力する」',
+			'「利用状況を共有する」',
 			'いつでも同意を撤回できます',
-			'「使い心地の改善に協力する」をオフにすると、エラー情報の送信も停止します。',
+			'「利用状況を共有する」をオフにすると、エラー情報の送信も停止します。',
 			'開示、訂正、追加、削除、利用停止等を請求することができます',
 			'support@liverty-music.app',
 		],
@@ -180,9 +180,9 @@ const PRIVACY_DISCLOSURES = {
 			'and detecting and fixing defects',
 		],
 		rights: [
-			'"Help improve the experience"',
+			'"Share usage"',
 			'withdraw your consent at any time',
-			'Turning off "Help improve the experience" also stops error reports.',
+			'Turning off "Share usage" also stops error reports.',
 			'disclose, correct, add to, delete, or suspend the use of your personal information',
 			'support@liverty-music.app',
 		],
@@ -236,14 +236,14 @@ const RECORDING_DISCLOSURES = {
 		'画面上のすべての文字と入力内容を伏せ字にし',
 		'購入手続き、抽選申込、本人確認および設定の各画面は記録しません',
 		'記録の目的は本サービスの改善です',
-		'設定画面の「セッションリプレイ」をオフにすると、記録は停止します',
+		'設定画面の「画面操作ログを共有する」をオフにすると、記録は停止します',
 	],
 	en: [
 		'recordings of your screens (session replay) are also transferred to PostHog',
 		'all text on screen and every input value are masked',
 		'the checkout, lottery entry, identity verification and Settings screens are never recorded',
 		'Recordings are used to improve the Service',
-		'Turning off Session replay in Settings stops recording',
+		'Turning off "Share screen interaction logs" in Settings stops recording',
 	],
 } as const
 
@@ -254,6 +254,27 @@ describe('Privacy Policy discloses session recordings', () => {
 			const text = await privacyText(lng)
 			for (const part of RECORDING_DISCLOSURES[lng]) {
 				expect(text).toContain(part)
+			}
+		})
+	}
+})
+
+describe('text that points at the Settings switches', () => {
+	for (const [lng, bundle] of [
+		['ja', ja],
+		['en', en],
+	] as const) {
+		it(`names them by the labels Settings shows in ${lng}`, async () => {
+			// @spec components/infrastructure/fan/web/global/legal-document "Consent withdrawal and rights are explained"
+			const { toggleLabel, sessionReplayLabel } = bundle.settings.analytics
+			const quoted = (label: string) =>
+				lng === 'ja' ? `「${label}」` : `"${label}"`
+			for (const text of [
+				await privacyText(lng),
+				bundle.onboarding.consent.optOut.description,
+			]) {
+				expect(text).toContain(quoted(toggleLabel))
+				expect(text).toContain(quoted(sessionReplayLabel))
 			}
 		})
 	}
