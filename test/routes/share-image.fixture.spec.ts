@@ -110,6 +110,8 @@ describe('ShareImage', () => {
 		const face = await liveFace(ticket())
 		const { env, drawn } = fakeEnv()
 		const art = document.createElement('canvas')
+		// As on screen: the renderer's canvas lies in the front.
+		face.prepend(document.createElement('canvas'))
 
 		const outcome = await new ShareImage(env).share(face, art)
 

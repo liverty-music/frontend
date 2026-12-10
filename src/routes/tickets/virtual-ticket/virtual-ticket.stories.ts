@@ -253,7 +253,7 @@ export const StampPressed = {
 	play: async ({ canvasElement }) => {
 		const face = faceOf(canvasElement)
 		// A stamp to be pressed appears once the drawing has settled, after
-		// the renderers have started; one at rest appears at once.
+		// the renderer has started; one at rest appears at once.
 		const stamp = await waitFor(
 			() => {
 				const found = face.querySelector<HTMLElement>('[data-stamp]')

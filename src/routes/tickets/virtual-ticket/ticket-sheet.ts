@@ -1,36 +1,37 @@
-// The page's Content-Security-Policy has no 'unsafe-eval' (index.html), and
-// PixiJS builds its uniform and shader sync code with `new Function`. This
-// module, which must come before any other PixiJS import, swaps in versions
-// that need no eval; without it every renderer throws at start in the app.
-import 'pixi.js/unsafe-eval'
 import {
-	Application,
 	Container,
 	type Filter,
 	Graphics,
 	MeshPlane,
 	Rectangle,
+	type Renderer,
+	RenderTexture,
+	Sprite,
 	Texture,
 } from 'pixi.js'
 import { HTMLSource } from 'pixi.js/html-source'
 import { RGBSplitFilter } from 'pixi-filters/rgb-split'
 import { ShockwaveFilter } from 'pixi-filters/shockwave'
-import type { TicketLook } from './ticket-presets'
 import {
 	applyLook,
 	createHoloFilter,
 	type HoloUniforms,
 	holoUniformsOf,
-} from './ticket-renderer'
+	type TicketArt,
+} from './ticket-art'
+import type { TicketOutline } from './ticket-outline'
+import type { TicketLook } from './ticket-presets'
 
 /**
- * Draws a whole virtual ticket, text included, as a sheet of paper in WebGL
- * with HTML-in-Canvas: both sides stay live DOM (selectable, read aloud),
- * and the browser hands their pixels to PixiJS as textures. Because the
- * text is in the texture, the sheet can bend while it turns over, and the
- * foil and the stamp's shockwave run through the lettering too.
+ * A whole virtual ticket, text included, as a sheet of paper in WebGL with
+ * HTML-in-Canvas: both sides stay live DOM (selectable, read aloud), and the
+ * browser hands their pixels to PixiJS as textures. The front is the art with
+ * the front's DOM, whose paper is transparent, laid over it. Because the text
+ * is in the texture, the sheet can bend while it turns over, and the foil and
+ * the stamp's shockwave run through the lettering too.
  *
- * Needs Chrome 157 or later; see `sheetSupported`.
+ * It is a scene, not a renderer: `TicketRenderer` draws it with the ticket's
+ * one WebGL context. Needs Chrome 157 or later; see `sheetSupported`.
  */
 
 /** The canvas of a browser with HTML-in-Canvas. */
@@ -52,6 +53,8 @@ export interface TicketSheetOptions {
 	readonly height: number
 	/** The room around the ticket on the canvas, for the bend and the sparks. */
 	readonly margin: number
+	/** The shape the art under the front's DOM is cut to. */
+	readonly outline: TicketOutline
 	readonly look: TicketLook
 	/** Device pixels per CSS pixel of the drawing. */
 	readonly resolution: number
@@ -95,7 +98,6 @@ const IMPACT_SECONDS = 1.4
 const SHOCK_AMPLITUDE = 12
 const SPLIT_KICK = 4
 const PARTICLES = 44
-const IDLE_AFTER = 1.6
 /**
  * The foil over the whole sheet, text included: lighter than over the art
  * alone, and faint on the back, so the lettering stays easy to read.
@@ -105,11 +107,10 @@ const BACK_FOIL = 0.1
 
 /**
  * The look of the sheet's own pass over the whole ticket. The front's art is
- * drawn by its own renderer inside the front, graded, foiled and with its
- * glitter, grain and scan lines (ticket-renderer.ts), and the sheet takes it
- * in with the rest of the front. So the sheet only lays a light foil and the
- * glare over everything, text included; doing the art's grading again would
- * grade it twice.
+ * already graded and foiled, with its glitter, grain and scan lines
+ * (ticket-art.ts), so the sheet only lays a light foil and the glare over
+ * everything, text included; doing the art's grading again would grade it
+ * twice.
  */
 function sheetLook(look: TicketLook): TicketLook {
 	return { ...look, grade: 0, sparkle: 0, scan: 0, grain: 0 }
@@ -122,14 +123,42 @@ interface Particle {
 	life: number
 }
 
-export class TicketSheetRenderer {
-	private readonly world = new Container()
+/**
+ * The ticket's outline as a mask. Traced as one path: the notches sit on the
+ * edges, and `Graphics.cut()` cannot cut a hole that crosses its shape's edge.
+ */
+function shapeOf(
+	width: number,
+	height: number,
+	{ radius, tear, notch }: TicketOutline,
+): Graphics {
+	const y = height * tear
+	return new Graphics()
+		.moveTo(radius, 0)
+		.arcTo(width, 0, width, height, radius)
+		.lineTo(width, y - notch)
+		.arc(width, y, notch, -Math.PI / 2, Math.PI / 2, true)
+		.arcTo(width, height, 0, height, radius)
+		.arcTo(0, height, 0, 0, radius)
+		.lineTo(0, y + notch)
+		.arc(0, y, notch, Math.PI / 2, -Math.PI / 2, true)
+		.arcTo(0, 0, width, 0, radius)
+		.closePath()
+		.fill(0xffffff)
+}
+
+export class TicketSheet {
+	/** What is drawn on the canvas. */
+	public readonly view = new Container()
 	private readonly sparks = new Container()
 	private readonly mesh: MeshPlane
 	private readonly frontSource: HTMLSource
 	private readonly backSource: HTMLSource
-	private readonly frontTexture: Texture
 	private readonly backTexture: Texture
+	/** The front as it is shown: the art with the front's DOM over it. */
+	private readonly frontScene = new Container()
+	private readonly text: Sprite
+	private readonly frontTexture: RenderTexture
 	private readonly holo: Filter
 	private readonly uniforms: HoloUniforms
 	private shock: ShockwaveFilter | null = null
@@ -142,22 +171,18 @@ export class TicketSheetRenderer {
 	private turnTo = 0
 	private tiltX = 0
 	private tiltY = 0
-	private targetX = 0
-	private targetY = 0
-	private sinceInput = IDLE_AFTER
-	private seconds = 0
 	private thump = 0
 	/** The foil's strength on the side that faces the fan, and the stamp's boost. */
 	private faceFoil = FRONT_FOIL
 	private boost = 0
 	/** The browser has painted the sides at least once. */
 	private painted = false
-	private destroyed = false
 
-	private constructor(
-		private readonly app: Application,
+	constructor(
+		art: TicketArt,
 		private readonly options: TicketSheetOptions,
 	) {
+		const { width, height, margin, outline, resolution } = options
 		// The sources do not follow the browser's paints by themselves: their
 		// own listener uploads inside the `paint` event, and a side without a
 		// paint record yet (a frame or two after the card moves into the
@@ -168,21 +193,30 @@ export class TicketSheetRenderer {
 		this.frontSource = new SharpHTMLSource({
 			resource: options.front,
 			autoUpdate: false,
-			resolution: options.resolution,
+			resolution,
 		})
 		this.backSource = new SharpHTMLSource({
 			resource: options.back,
 			autoUpdate: false,
-			resolution: options.resolution,
+			resolution,
 		})
-		options.canvas.addEventListener('paint', this.onPaint)
-		;(options.canvas as SheetCanvas).requestPaint?.()
-		this.frontTexture = new Texture({
-			source: this.frontSource,
+		this.backTexture = new Texture({ source: this.backSource })
+
+		// `dynamic`: the source takes its size at the first paint, and the
+		// sprite has to hear of it.
+		this.text = new Sprite(
+			new Texture({ source: this.frontSource, dynamic: true }),
+		)
+		const cut = shapeOf(width, height, outline)
+		this.frontScene.addChild(art.view, this.text, cut)
+		this.frontScene.mask = cut
+		this.frontTexture = RenderTexture.create({
+			width,
+			height,
+			resolution,
+			antialias: true,
 		})
-		this.backTexture = new Texture({
-			source: this.backSource,
-		})
+
 		this.mesh = new MeshPlane({
 			texture: this.frontTexture,
 			verticesX: COLUMNS,
@@ -193,57 +227,26 @@ export class TicketSheetRenderer {
 		this.holo = createHoloFilter(sheetLook(options.look), 0)
 		this.uniforms = holoUniformsOf(this.holo)
 		this.sparks.blendMode = 'add'
-		this.world.addChild(this.mesh, this.sparks)
-		this.world.filters = [this.holo]
+		this.view.addChild(this.mesh, this.sparks)
+		this.view.filters = [this.holo]
 		// The filters cover the whole canvas, so the bent sheet and the
 		// sparks are never clipped.
-		this.world.filterArea = new Rectangle(
+		this.view.filterArea = new Rectangle(
 			0,
 			0,
-			options.width + options.margin * 2,
-			options.height + options.margin * 2,
+			width + margin * 2,
+			height + margin * 2,
 		)
-		app.stage.addChild(this.world)
-		// The sheet draws its own frames: a side the browser has not painted
-		// yet makes the upload throw, and the application's own render call
-		// would let that escape as an unhandled error.
-		app.ticker.remove(app.render, app)
-		app.ticker.add((ticker) => {
-			this.tick(ticker.deltaMS / 1000)
-			this.draw()
-		})
 		this.place()
-	}
-
-	public static async create(
-		options: TicketSheetOptions,
-	): Promise<TicketSheetRenderer> {
-		const app = new Application()
-		await app.init({
-			canvas: options.canvas,
-			width: options.width + options.margin * 2,
-			height: options.height + options.margin * 2,
-			backgroundAlpha: 0,
-			antialias: true,
-			autoDensity: true,
-			resolution: options.resolution,
-			preference: 'webgl',
-		})
-		return new TicketSheetRenderer(app, options)
+		// Last: a sheet that could not be made is never destroyed, and a
+		// listener it left would ask for paints for as long as the ticket is
+		// open.
+		options.canvas.addEventListener('paint', this.onPaint)
+		this.askForPaint()
 	}
 
 	public setLook(look: TicketLook): void {
-		if (!this.destroyed) applyLook(this.uniforms, sheetLook(look))
-	}
-
-	public tiltTo(x: number, y: number): void {
-		this.targetX = clamp(x)
-		this.targetY = clamp(y)
-		this.sinceInput = 0
-	}
-
-	public release(): void {
-		this.sinceInput = IDLE_AFTER
+		applyLook(this.uniforms, sheetLook(look))
 	}
 
 	/** Turn the sheet to show its back (true) or its front (false). */
@@ -253,7 +256,6 @@ export class TicketSheetRenderer {
 
 	/** The stamp has landed at this point of the front (0-1 on each axis). */
 	public impact(x: number, y: number): void {
-		if (this.destroyed) return
 		const { margin, width, height } = this.options
 		const cx = margin + x * width
 		const cy = margin + y * height
@@ -275,7 +277,7 @@ export class TicketSheetRenderer {
 		})
 		this.split.resolution = 'inherit'
 
-		this.world.filters = [this.holo, this.shock, this.split]
+		this.view.filters = [this.holo, this.shock, this.split]
 		this.impactAge = 0
 		this.thump = 1
 
@@ -298,19 +300,63 @@ export class TicketSheetRenderer {
 		}
 	}
 
-	public destroy(): void {
-		if (this.destroyed) return
-		this.destroyed = true
+	/** Advance by `dt` seconds with the ticket at this tilt. */
+	public step(dt: number, x: number, y: number, seconds: number): void {
+		this.tiltX = x
+		this.tiltY = y
+		const step = dt / TURN_SECONDS
+		if (this.turn < this.turnTo)
+			this.turn = Math.min(this.turnTo, this.turn + step)
+		if (this.turn > this.turnTo)
+			this.turn = Math.max(this.turnTo, this.turn - step)
+		this.thump *= Math.exp(-dt * 7)
+
+		this.uniforms.uTilt[0] = x
+		this.uniforms.uTilt[1] = y
+		this.uniforms.uTime = seconds
+		this.place()
+		this.stepImpact(dt)
+		this.uniforms.uStrength = this.faceFoil * (1 + this.boost)
+	}
+
+	/**
+	 * Draw a frame with `render`. The browser keeps a paint record per side,
+	 * and uploading a side that has none yet throws ("No cached paint record
+	 * for element"). Such a frame is skipped and a paint is asked for.
+	 */
+	public draw(renderer: Renderer, render: () => void): void {
+		if (!this.painted) {
+			this.askForPaint()
+			return
+		}
+		try {
+			renderer.render({
+				container: this.frontScene,
+				target: this.frontTexture,
+				clear: true,
+			})
+			render()
+		} catch {
+			this.askForPaint()
+		}
+	}
+
+	/** Release what the sheet holds. The art belongs to the caller. */
+	public destroy(art: TicketArt): void {
 		this.options.canvas.removeEventListener('paint', this.onPaint)
-		this.app.destroy({ removeView: false }, { children: true, texture: true })
+		this.frontScene.removeChild(art.view)
+		this.frontScene.destroy({ children: true })
+		this.frontTexture.destroy(true)
+		this.backTexture.destroy(true)
 	}
 
 	/** The browser painted the sides: take the new pixels. */
 	private readonly onPaint = (): void => {
-		if (this.destroyed) return
 		try {
 			this.frontSource.update()
 			this.backSource.update()
+			// Fitted to the ticket now that the texture has its size.
+			this.text.setSize(this.options.width, this.options.height)
 			this.painted = true
 		} catch {
 			this.askForPaint()
@@ -319,51 +365,6 @@ export class TicketSheetRenderer {
 
 	private askForPaint(): void {
 		;(this.options.canvas as SheetCanvas).requestPaint?.()
-	}
-
-	/**
-	 * Draw a frame. The browser keeps a paint record per side, and uploading
-	 * a side that has none yet throws ("No cached paint record for
-	 * element"). Such a frame is skipped and a paint is asked for.
-	 */
-	private draw(): void {
-		if (this.destroyed) return
-		if (!this.painted) {
-			this.askForPaint()
-			return
-		}
-		try {
-			this.app.render()
-		} catch {
-			this.askForPaint()
-		}
-	}
-
-	private tick(dt: number): void {
-		if (this.destroyed) return
-		this.seconds += dt
-		this.sinceInput += dt
-		if (this.sinceInput >= IDLE_AFTER) {
-			this.targetX = Math.sin(this.seconds * 0.7) * 0.55
-			this.targetY = Math.cos(this.seconds * 0.5) * 0.4
-		}
-		const ease = 1 - Math.exp(-dt * 7)
-		this.tiltX += (this.targetX - this.tiltX) * ease
-		this.tiltY += (this.targetY - this.tiltY) * ease
-
-		const step = dt / TURN_SECONDS
-		if (this.turn < this.turnTo)
-			this.turn = Math.min(this.turnTo, this.turn + step)
-		if (this.turn > this.turnTo)
-			this.turn = Math.max(this.turnTo, this.turn - step)
-		this.thump *= Math.exp(-dt * 7)
-
-		this.uniforms.uTilt[0] = this.tiltX
-		this.uniforms.uTilt[1] = this.tiltY
-		this.uniforms.uTime = this.seconds
-		this.place()
-		this.stepImpact(dt)
-		this.uniforms.uStrength = this.faceFoil * (1 + this.boost)
 	}
 
 	/**
@@ -381,9 +382,8 @@ export class TicketSheetRenderer {
 
 		this.mesh.texture = showsBack ? this.backTexture : this.frontTexture
 		this.faceFoil = showsBack ? BACK_FOIL : FRONT_FOIL
-		// The art is foiled by its own renderer inside the front, and the back
-		// has none, so this pass treats the whole sheet as paper: a faint foil
-		// and the glare only.
+		// The art is foiled by itself, and the back has none, so this pass
+		// treats the whole sheet as paper: a faint foil and the glare only.
 		this.uniforms.uSplit = 0
 
 		const tiltY = this.tiltX * 0.16
@@ -463,7 +463,7 @@ export class TicketSheetRenderer {
 
 		if (t >= 1) {
 			this.impactAge = -1
-			this.world.filters = [this.holo]
+			this.view.filters = [this.holo]
 			this.shock = null
 			this.split = null
 			this.boost = 0
@@ -471,8 +471,4 @@ export class TicketSheetRenderer {
 			this.particles = []
 		}
 	}
-}
-
-function clamp(v: number): number {
-	return Math.max(-1, Math.min(1, v))
 }

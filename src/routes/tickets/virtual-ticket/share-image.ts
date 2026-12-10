@@ -1,4 +1,5 @@
 import { DI } from 'aurelia'
+import { ticketOutline } from './ticket-outline'
 
 /** The file name the share image is handed over with. */
 export const SHARE_FILE_NAME = 'liverty-ticket.png'
@@ -41,6 +42,14 @@ export function ticketSize(face: HTMLElement): {
 		width: box?.clientWidth || face.offsetWidth,
 		height: box?.clientHeight || face.offsetHeight,
 	}
+}
+
+/**
+ * The front's paper colour, as CSS. Read from its custom property: drawn as a
+ * sheet, the front's own background is transparent so the art shows through.
+ */
+export function ticketPaper(face: HTMLElement): string {
+	return getComputedStyle(face).getPropertyValue('--_paper').trim()
 }
 
 /** Device pixels per CSS pixel of the image: sharp on phones, bounded in size. */
@@ -219,8 +228,7 @@ export async function renderShareImage(
 	const ctx = canvas.getContext('2d')
 	if (!ctx) throw new Error('2d canvas unavailable')
 	ctx.scale(scale, scale)
-	const style = getComputedStyle(face)
-	const radius = Number.parseFloat(style.borderTopLeftRadius)
+	const { radius, tear, notch } = ticketOutline(face)
 	if (radius > 0 && typeof ctx.roundRect === 'function') {
 		ctx.beginPath()
 		ctx.roundRect(0, 0, width, height, radius)
@@ -230,11 +238,6 @@ export async function renderShareImage(
 	else drawPlainArt(ctx, face, width, height, artHeight)
 	ctx.drawImage(image, 0, 0, width, height)
 
-	// The notches: `--_tear` is a share of the height, `--_notch` in rem.
-	const tear = Number.parseFloat(style.getPropertyValue('--_tear')) / 100
-	const notch =
-		Number.parseFloat(style.getPropertyValue('--_notch')) *
-		Number.parseFloat(getComputedStyle(doc.documentElement).fontSize)
 	if (tear > 0 && notch > 0) {
 		ctx.globalCompositeOperation = 'destination-out'
 		for (const x of [0, width]) {
@@ -264,7 +267,7 @@ function drawPlainArt(
 	height: number,
 	artHeight: number,
 ): void {
-	ctx.fillStyle = getComputedStyle(face).backgroundColor
+	ctx.fillStyle = ticketPaper(face)
 	ctx.fillRect(0, 0, width, height)
 	if (!artHeight) return
 	const cover = face.querySelector<HTMLImageElement>(

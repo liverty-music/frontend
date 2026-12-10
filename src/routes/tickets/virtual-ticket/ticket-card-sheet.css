@@ -1,0 +1,44 @@
+/* stylelint-disable no-unknown-custom-properties -- --sheet-margin is set on the canvas by the component (virtual-ticket.ts) */
+
+/* The ticket drawn as a sheet (ticket-sheet.ts). */
+@layer block {
+	@scope (virtual-ticket) {
+		/* Drawn as a sheet (HTML-in-Canvas): the canvas takes the ticket's
+		   place with room around it, the card lies flat inside it, and WebGL
+		   does the tilting and the turning. */
+		.virtual-ticket-sheet {
+			position: absolute;
+			inset: calc(var(--sheet-margin) * -1);
+
+			inline-size: calc(100% + var(--sheet-margin) * 2);
+			max-inline-size: none;
+			block-size: calc(100% + var(--sheet-margin) * 2);
+		}
+
+		.virtual-ticket-card[data-sheeted="true"] {
+			position: absolute;
+			inset: var(--sheet-margin);
+			transform: none;
+
+			inline-size: 20rem;
+			block-size: 34rem;
+
+			transition: none;
+			animation: none;
+		}
+
+		.virtual-ticket-card[data-sheeted="true"] .ticket-back {
+			transform: none;
+		}
+
+		/* The sheet lays the front's text over the art, which it draws itself:
+		   the front gives it no paper and no cover to hide the art with. */
+		.virtual-ticket-card[data-sheeted="true"] .ticket-front {
+			background: transparent;
+		}
+
+		.virtual-ticket-card[data-sheeted="true"] .ticket-front-cover {
+			visibility: hidden;
+		}
+	}
+}
