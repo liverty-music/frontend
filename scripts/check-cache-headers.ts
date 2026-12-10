@@ -5,8 +5,6 @@
  * The load balancer's CDN follows these headers: a page document cached for
  * any time would keep serving the previous release after a deploy.
  *
- * @spec components/infrastructure/fan/web/global/page-delivery "Load after a release"
- *
  * Needs Docker. Run: `bun scripts/check-cache-headers.ts`
  */
 import { execFileSync } from 'node:child_process'
