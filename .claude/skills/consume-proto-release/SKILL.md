@@ -1,6 +1,6 @@
 ---
 name: consume-proto-release
-description: Upgrade the BSR-generated protobuf-es schema package after a specification Release and swap placeholder types. Use when a new liverty-music/schema version has been published to BSR and frontend code must adopt the generated types.
+description: Upgrade the BSR-generated protobuf-es schema package after a specification Release and adopt the new types. Use when a new liverty-music/schema version has been published to BSR and frontend code must adopt the generated types.
 ---
 
 ## Consuming New Proto Types (after BSR gen)
@@ -22,7 +22,6 @@ bun install @buf/liverty-music_schema.bufbuild_es@latest
 make check
 ```
 
-Then swap the placeholder types for the generated ones at each
-`TODO: swap to generated type after BSR gen` marker and run `make check` again.
+Then write the code that uses the new types and run `make check` again.
 Open (or push) the PR only after this succeeds — do NOT open a draft PR before
 BSR gen completes, as CI will fail on the missing types.
