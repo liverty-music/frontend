@@ -21,6 +21,10 @@ import {
 	type ResaleListing,
 } from '../../entities/resale-listing'
 import {
+	Events,
+	IAnalyticsService,
+} from '../../lib/analytics/analytics-service'
+import {
 	displayLanguage,
 	formatPastMoment,
 } from '../../lib/time-format/time-format'
@@ -117,6 +121,7 @@ export class TicketsRoute {
 	private readonly saleClient = resolve(ITicketSaleRpcClient)
 	private readonly orderClient = resolve(IOrderRpcClient)
 	private readonly shareImage = resolve(IShareImage)
+	private readonly analytics = resolve(IAnalyticsService)
 	public readonly animation = resolve(IAnimationPreference)
 
 	/** The confetti of the day of the event, burst over the screen. */
@@ -694,14 +699,19 @@ export class TicketsRoute {
 	public async shareTicket(): Promise<void> {
 		const ticket = this.virtualTicket
 		const face = ticket?.face
-		if (!ticket || !face || this.sharing) return
+		const eventId = this.ticketGroup?.eventId
+		if (!ticket || !face || !eventId || this.sharing) return
 		this.sharing = true
 		this.shareFailed = false
 		try {
-			await this.shareImage.share(
+			const outcome = await this.shareImage.share(
 				face,
 				await ticket.shareArt(shareImageScale()),
 			)
+			this.analytics.capture(Events.TicketImageShared, {
+				event_id: eventId,
+				outcome: outcome === 'shared' ? 'completed' : outcome,
+			})
 		} catch (err) {
 			this.logger.warn('Sharing the ticket image failed', { error: err })
 			this.shareFailed = true

@@ -48,6 +48,7 @@ import {
 	NO_TICKET_SALES,
 	type TicketStock,
 } from '../../src/entities/ticket-sale'
+import { IAnalyticsService } from '../../src/lib/analytics/analytics-service'
 import ja from '../../src/locales/ja/translation.json'
 import {
 	ADMISSION_POLL_MS,
@@ -225,6 +226,7 @@ describe('TicketsRoute', () => {
 	/** OrderService: every ticket's Order is of the S席 stock. */
 	let orderClient: { get: ReturnType<typeof vi.fn> }
 	let shareImage: { share: ReturnType<typeof vi.fn> }
+	let analytics: { capture: ReturnType<typeof vi.fn> }
 
 	/** event-1's sales with its S席 stock, 5000 yen. */
 	function salesWith(o: Partial<TicketStock> = {}): EventTicketSales {
@@ -264,6 +266,7 @@ describe('TicketsRoute', () => {
 			Registration.instance(ITicketSaleRpcClient, saleClient),
 			Registration.instance(IOrderRpcClient, orderClient),
 			Registration.instance(IShareImage, shareImage),
+			Registration.instance(IAnalyticsService, analytics),
 		)
 		container.register(TicketsRoute)
 		return container.get(TicketsRoute)
@@ -337,6 +340,7 @@ describe('TicketsRoute', () => {
 			})),
 		}
 		shareImage = { share: vi.fn().mockResolvedValue('shared') }
+		analytics = { capture: vi.fn() }
 		vi.useFakeTimers({
 			toFake: [
 				'Date',
@@ -756,6 +760,7 @@ describe('TicketsRoute', () => {
 					Registration.instance(IResaleListingRpcClient, resaleClient),
 					Registration.instance(ITicketSaleRpcClient, saleClient),
 					Registration.instance(IOrderRpcClient, orderClient),
+					Registration.instance(IAnalyticsService, analytics),
 				],
 			).started
 			const sut = fixture.component.route
@@ -916,6 +921,7 @@ describe('TicketsRoute', () => {
 					Registration.instance(ITicketSaleRpcClient, saleClient),
 					Registration.instance(IOrderRpcClient, orderClient),
 					Registration.instance(IShareImage, shareImage),
+					Registration.instance(IAnalyticsService, analytics),
 				],
 			).started
 			const sut = fixture.component.route
@@ -1437,14 +1443,40 @@ describe('TicketsRoute', () => {
 			expect(sut.shareFailed).toBe(false)
 
 			shareImage.share.mockRejectedValueOnce(new Error('decode failed'))
+			analytics.capture.mockClear()
 			await sut.shareTicket()
 			await tasksSettled()
 			expect(sut.shareFailed).toBe(true)
+			// An image that could not be made was not shared.
+			expect(analytics.capture).not.toHaveBeenCalled()
 			expect($('tickets-virtual')?.textContent).toContain(
 				ja.tickets.virtual.shareFailed,
 			)
 			await fixture.stop(true)
 		})
+		it.each([
+			['shared', 'completed'],
+			['cancelled', 'cancelled'],
+			['downloaded', 'downloaded'],
+		])(
+			'@spec components/infrastructure/fan/web/route/tickets "Ticket image shared" (%s)',
+			async (result, outcome) => {
+				shareImage.share.mockResolvedValue(result)
+				ticketClient.list.mockResolvedValue([protoTicket(1)])
+				const { fixture, sut, $ } = await render()
+				$('tickets-open-virtual')?.click()
+				await vi.waitFor(() => expect(sut.isTicketOpen).toBe(true))
+				await tasksSettled()
+
+				await sut.shareTicket()
+
+				expect(analytics.capture.mock.calls).toEqual([
+					['ticket.image.shared', { event_id: sut.groups[0].eventId, outcome }],
+				])
+				await fixture.stop(true)
+			},
+		)
+
 		it('keeps the design the fan picks for a ticket on this device', async () => {
 			// @spec components/infrastructure/fan/web/route/tickets "Design kept on the device"
 			localStorage.removeItem(StorageKeys.ticketPresets)
@@ -1707,6 +1739,7 @@ describe('TicketsRoute', () => {
 					Registration.instance(ITicketSaleRpcClient, saleClient),
 					Registration.instance(IOrderRpcClient, orderClient),
 					Registration.instance(IShareImage, shareImage),
+					Registration.instance(IAnalyticsService, analytics),
 				],
 			).started
 			const sut = fixture.component.route
