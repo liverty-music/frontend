@@ -32,7 +32,8 @@ type Story = StoryObj<typeof meta>
 
 const render: Story['render'] = () =>
 	defineAureliaStory({
-		template: '<licenses-route></licenses-route>',
+		template:
+			'<au-viewport style="display: block"><licenses-route></licenses-route></au-viewport>',
 		register: [LicensesRoute],
 	})
 

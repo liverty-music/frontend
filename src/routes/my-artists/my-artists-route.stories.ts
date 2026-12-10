@@ -120,11 +120,15 @@ const register = [
 	SignupPromptBanner,
 ]
 
-/** The route in a frame of the given size, as a phone screen would hold it. */
+/**
+ * The route in a frame of the given size, as a phone screen would hold it. The
+ * frame is the shell's `<au-viewport>`, which gives a page its height and
+ * scroll.
+ */
 function frame(width: number, height: number): string {
-	return `<div data-frame style="display: grid; inline-size: ${width}px; block-size: ${height}px">
+	return `<au-viewport data-frame style="display: grid; inline-size: ${width}px; block-size: ${height}px">
 		<my-artists-route></my-artists-route>
-	</div>`
+	</au-viewport>`
 }
 
 const meta = {

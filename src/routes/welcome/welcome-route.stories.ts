@@ -82,7 +82,7 @@ export const RevealingThePreview = {
 		history.replaceState(null, '', `${location.pathname}?devPreview=1`)
 		return defineAureliaStory({
 			template:
-				'<div style="display: grid; block-size: 100svh"><welcome-route></welcome-route></div>',
+				'<au-viewport style="display: grid; block-size: 100svh"><welcome-route></welcome-route></au-viewport>',
 			register,
 			items,
 		})
@@ -150,7 +150,7 @@ export const CardOpensTheDetailView = {
 		history.replaceState(null, '', `${location.pathname}?devPreview=1`)
 		return defineAureliaStory({
 			template:
-				'<div style="display: grid; block-size: 100svh"><welcome-route></welcome-route></div>',
+				'<au-viewport style="display: grid; block-size: 100svh"><welcome-route></welcome-route></au-viewport>',
 			register: [
 				WelcomeRoute,
 				BusyOnClickCustomAttribute,

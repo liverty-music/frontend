@@ -227,7 +227,10 @@ test(`${APP_SHELL} "Every page on a short screen" welcome with its demo`, async 
 
 	await wheelToEnd(page, { atEdge: true })
 
-	await expect(button).toBeInViewport({ ratio: 1 })
+	// The demo's last control, below its two buttons.
+	await expect(
+		page.getByTestId('welcome-timetable').getByTestId('welcome-cant-sign-in'),
+	).toBeInViewport({ ratio: 1 })
 	// The timetable the demo is about keeps room to be read, instead of being
 	// squeezed out between the texts and buttons around it.
 	const preview = await box(page.getByTestId('welcome-preview'))
