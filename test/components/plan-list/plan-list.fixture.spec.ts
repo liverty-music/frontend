@@ -432,6 +432,7 @@ describe('PlanList', () => {
 		expect(sheet?.textContent).toContain('差額の月400円 (税込)')
 		expect(sheet?.textContent).toContain('登録済みのカード')
 		expect(r.store.subscribe).not.toHaveBeenCalled()
+		expect(r.byTestId('plan-upgrade-confirm')?.textContent).toBe('ARENA にする')
 
 		await r.tap(r.byTestId('plan-upgrade-confirm'))
 
@@ -482,6 +483,9 @@ describe('PlanList', () => {
 		expect(r.byTestId('plan-downgrade-sheet')?.textContent).toContain(
 			'1月7日から HALL になります',
 		)
+		expect(r.byTestId('plan-downgrade-confirm')?.textContent).toBe(
+			'HALL に戻す',
+		)
 		r.store.setTierResult = () =>
 			plan('arena', { nextTier: 'hall', periodEndTime: PERIOD_END })
 		await r.tap(r.byTestId('plan-downgrade-confirm'))
@@ -489,6 +493,23 @@ describe('PlanList', () => {
 		expect(r.store.setTier).toHaveBeenCalledWith('hall')
 		expect(r.byTestId('plan-downgrade-sheet')).toBeNull()
 		expect(r.byTestId('plan-date-hall')?.textContent).toBe('1月7日から')
+		// The fan is still at ARENA, so the message says from when HALL applies.
+		expect(r.snacks.map((s) => s.message)).toEqual([
+			'1月7日から HALL になります。それまでは今のプランのまま使えます。',
+		])
+		await r.fixture.stop(true)
+	})
+
+	it(`@spec ${SPEC} "Smaller tier already scheduled"`, async () => {
+		const r = await render(
+			plan('arena', { nextTier: 'hall', periodEndTime: PERIOD_END }),
+			'plan',
+		)
+
+		expect(r.action('hall')).toBeNull()
+		expect(r.byTestId('plan-date-hall')?.textContent).toBe('1月7日から')
+		expect(r.action('liveHouse')?.textContent).toBe('このプランに戻す')
+		expect(r.action('arena')?.textContent).toBe('このプランを続ける')
 		await r.fixture.stop(true)
 	})
 

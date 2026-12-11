@@ -215,7 +215,13 @@ export class PlanRoute {
 			return
 		}
 		this.closeKeepPicker()
-		this.ea.publish(new Snack(this.i18n.tr('plan.keep.saved'), 'info'))
+		const message = tier
+			? this.i18n.tr('planList.downgrade.body', {
+					tier: tierSpec(tier).label,
+					date: this.periodEndLabel,
+				})
+			: this.i18n.tr('plan.keep.saved')
+		this.ea.publish(new Snack(message, 'info'))
 	}
 
 	/** お支払い方法と領収書 / カードを更新する: the payment provider's page. */

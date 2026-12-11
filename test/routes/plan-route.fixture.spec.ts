@@ -259,6 +259,9 @@ describe('PlanRoute', () => {
 		expect(r.q('plan-scheduled-notice')?.textContent).toContain(
 			'1月7日から LIVE HOUSE になります',
 		)
+		expect(r.snacks.map((s) => s.message)).toEqual([
+			'1月7日から LIVE HOUSE になります。それまでは今のプランのまま使えます。',
+		])
 		await r.fixture.stop(true)
 	})
 
@@ -276,6 +279,70 @@ describe('PlanRoute', () => {
 		)
 		// 40 fit in HALL: no picks are asked for.
 		expect(r.q('plan-scheduled-pick')).toBeNull()
+		await r.fixture.stop(true)
+	})
+
+	// Every move to a tier that allows fewer artists than the fan follows.
+	it.each([
+		['HALL', 'hall', undefined, 45, 'liveHouse', 'LIVE HOUSE', 30],
+		['ARENA', 'arena', undefined, 80, 'hall', 'HALL', 50],
+		['ARENA', 'arena', undefined, 80, 'liveHouse', 'LIVE HOUSE', 30],
+		[
+			'ARENA moving to HALL',
+			'arena',
+			'hall',
+			80,
+			'liveHouse',
+			'LIVE HOUSE',
+			30,
+		],
+		['ARENA ending', 'arena', 'liveHouse', 80, 'hall', 'HALL', 50],
+	] as const)(
+		'%s with too many follows picks the ones to keep, then schedules %5$s',
+		async (_, tier, nextTier, count, to, label, limit) => {
+			const r = await render(
+				plan(tier, { nextTier, periodEndTime: PERIOD_END }),
+				count,
+			)
+			r.store.setTierResult = () =>
+				plan(tier, { nextTier: to, periodEndTime: PERIOD_END })
+
+			await r.tap(r.q(`plan-action-${to}`))
+
+			expect(r.q('plan-keep-counter')?.textContent).toBe(
+				`選択中 ${limit} / ${limit}組`,
+			)
+			expect(r.q('plan-keep-confirm')?.textContent).toBe(
+				`この${limit}組を残して ${label} に戻す`,
+			)
+			expect(r.store.setTier).not.toHaveBeenCalled()
+
+			await r.tap(r.q('plan-keep-confirm'))
+
+			expect(r.store.setKeptArtists).toHaveBeenCalledOnce()
+			expect(r.store.setKeptArtists.mock.calls[0][0]).toHaveLength(limit)
+			expect(r.store.setTier).toHaveBeenCalledExactlyOnceWith(to)
+			expect(r.store.subscribe).not.toHaveBeenCalled()
+			expect(r.snacks.map((s) => s.message)).toEqual([
+				`1月7日から ${label} になります。それまでは今のプランのまま使えます。`,
+			])
+			expect(r.q('plan-scheduled-notice')?.textContent).toContain(
+				`1月7日から ${label} になります`,
+			)
+			expect(r.host.textContent).not.toContain('{{')
+			await r.fixture.stop(true)
+		},
+	)
+
+	it('leaves the plan as it was when going back from the keep picker', async () => {
+		const r = await render(plan('arena', { periodEndTime: PERIOD_END }), 80)
+		await r.tap(r.q('plan-action-hall'))
+
+		await r.tap(r.q('plan-keep-back'))
+
+		expect(r.q('plan-keep-picker')).toBeNull()
+		expect(r.store.setKeptArtists).not.toHaveBeenCalled()
+		expect(r.store.setTier).not.toHaveBeenCalled()
 		await r.fixture.stop(true)
 	})
 

@@ -113,7 +113,7 @@
         t-params.bind="{ tier: targetSpec?.label, total: yearlyTotal }"
       ></p>
       <div class="[ plan-list-actions ] [ stack ]">
-        <button type="button" class="[ button ] [ state-layer ]" busy-on-click.bind="() => confirmChange()" t="planList.upgrade.confirm" data-testid="plan-upgrade-confirm"></button>
+        <button type="button" class="[ button ] [ state-layer ]" busy-on-click.bind="() => confirmChange()" t="planList.upgrade.confirm" t-params.bind="{ tier: targetSpec?.label }" data-testid="plan-upgrade-confirm"></button>
         <button type="button" class="[ button ] [ state-layer ]" data-variant="outlined" disabled.bind="busy" click.trigger="closeSheet()" t="planList.cancel"></button>
       </div>
       <p class="[ plan-list-links ] [ cluster ] [ md-typescale-body-small ]">
@@ -145,7 +145,7 @@
       t-params.bind="{ tier: targetSpec?.label, date: periodEndLabel }"
     ></p>
     <div class="[ plan-list-actions ] [ stack ]">
-      <button type="button" class="[ button ] [ state-layer ]" busy-on-click.bind="() => confirmChange()" t="planList.downgrade.confirm" data-testid="plan-downgrade-confirm"></button>
+      <button type="button" class="[ button ] [ state-layer ]" busy-on-click.bind="() => confirmChange()" t="planList.downgrade.confirm" t-params.bind="{ tier: targetSpec?.label }" data-testid="plan-downgrade-confirm"></button>
       <button type="button" class="[ button ] [ state-layer ]" data-variant="outlined" disabled.bind="busy" click.trigger="closeSheet()" t="planList.cancel"></button>
     </div>
   </section>

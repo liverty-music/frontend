@@ -129,8 +129,10 @@ export class PlanList {
 			if (rank > currentRank) {
 				action = rank === currentRank + 1 ? 'choose' : 'chooseOutlined'
 			} else if (this.context === 'plan') {
-				if (rank < currentRank) action = 'back'
-				else if (plan.nextTier) action = 'continue'
+				// The scheduled tier is already chosen: its card says from when.
+				if (rank < currentRank) {
+					if (spec.tier !== plan.nextTier) action = 'back'
+				} else if (plan.nextTier) action = 'continue'
 			}
 			let dateKey: PlanRow['dateKey'] = null
 			if (this.context === 'plan' && plan.nextTier && plan.periodEndTime) {
@@ -305,12 +307,25 @@ export class PlanList {
 		try {
 			const plan = await this.store.setTier(tier)
 			this.sheet = null
-			if (before && tierRank(tier) > tierRank(before)) {
+			if (!before) return
+			if (tierRank(tier) > tierRank(before)) {
 				if (plan.tier === tier) this.announceChanged(tier)
 				else
 					this.ea.publish(
 						new Snack(this.i18n.tr('planList.pay.pending'), 'info'),
 					)
+			} else if (tier !== before) {
+				// The fan stays on the current tier until the period ends, so the
+				// screen alone looks unchanged: say from when the new one applies.
+				this.ea.publish(
+					new Snack(
+						this.i18n.tr('planList.downgrade.body', {
+							tier: tierSpec(tier).label,
+							date: this.periodEndLabel,
+						}),
+						'info',
+					),
+				)
 			}
 		} catch (err) {
 			if (err instanceof TierChangeRefusedError) {
