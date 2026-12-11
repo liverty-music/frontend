@@ -5,7 +5,14 @@ const mockHost = {
 	dispatchEvent: vi.fn(() => true),
 }
 
-const mockTracker = { opened: vi.fn(), closed: vi.fn() }
+const mockTracker = {
+	opened: vi.fn(),
+	closed: vi.fn(),
+	takeScreen: vi.fn(),
+	releaseScreen: vi.fn(),
+	// One sheet at a time here, so it is the one on top.
+	isOnTop: vi.fn(() => true),
+}
 
 vi.mock('aurelia', async (importOriginal) => {
 	const actual = await importOriginal<typeof import('aurelia')>()

@@ -123,7 +123,7 @@ export class BottomSheet {
 		this.io?.disconnect()
 		this.io = null
 		this.removeKeydown()
-		this.removeInert()
+		this.tracker.releaseScreen(this)
 		this.hide()
 		this.showing = false
 		this.tracker.closed(this)
@@ -192,7 +192,7 @@ export class BottomSheet {
 			this.popoverEl.showPopover()
 			this.showing = true
 			this.tracker.opened(this)
-			this.applyInert()
+			this.tracker.takeScreen(this)
 			this.armObserver()
 			this.armInteractionWatch()
 			this.addKeydown()
@@ -213,7 +213,7 @@ export class BottomSheet {
 		this.programmaticClose = programmatic
 		// Lift inert as the close begins so the background is interactive during
 		// the dismiss scroll (removes the prior during-close operation lock).
-		this.removeInert()
+		this.tracker.releaseScreen(this)
 		this.scrollToClosed()
 	}
 
@@ -271,7 +271,7 @@ export class BottomSheet {
 		this.io?.disconnect()
 		this.io = null
 		this.removeKeydown()
-		this.removeInert()
+		this.tracker.releaseScreen(this)
 		const emit = !this.programmaticClose
 		this.programmaticClose = false
 		this.hide()
@@ -349,8 +349,10 @@ export class BottomSheet {
 	 * An element marked `data-over-sheets` stays interactive: the app shell's
 	 * snack bar, whose snacks show above an open sheet and whose action (an
 	 * undo of what the fan just did in the sheet) must stay pressable.
+	 *
+	 * Called by the tracker, which gives the screen to the sheet on top.
 	 */
-	private applyInert(): void {
+	public inertBackground(): void {
 		if (!this.popoverEl || typeof document === 'undefined') return
 		const body = document.body
 		let node: HTMLElement | null = this.popoverEl
@@ -371,7 +373,7 @@ export class BottomSheet {
 		}
 	}
 
-	private removeInert(): void {
+	public restoreBackground(): void {
 		for (const el of this.inerted) {
 			el.inert = false
 		}
@@ -388,7 +390,8 @@ export class BottomSheet {
 	}
 
 	private readonly onKeydown = (e: KeyboardEvent): void => {
-		if (!this.showing) return
+		// Escape and Tab belong to the sheet on top alone.
+		if (!this.showing || !this.tracker.isOnTop(this)) return
 		if (e.key === 'Escape') {
 			// A popover="manual" does not emit a native close request; handle ESC.
 			e.preventDefault()
