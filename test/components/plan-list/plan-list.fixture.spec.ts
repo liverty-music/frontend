@@ -518,6 +518,7 @@ describe('PlanList', () => {
 		r.store.quote = {
 			chargeAmountYen: 190,
 			nextChargeAmountYen: 700,
+			nextChargeTime: PERIOD_END,
 			quoteTime: later,
 		}
 
@@ -533,6 +534,32 @@ describe('PlanList', () => {
 
 		expect(r.store.setTier).toHaveBeenLastCalledWith('arena', later)
 		expect(r.byTestId('plan-upgrade-sheet')).toBeNull()
+		await r.fixture.stop(true)
+	})
+
+	it(`@spec ${SPEC} "Renewed while the sheet was open"`, async () => {
+		const r = await render(plan('hall', { periodEndTime: PERIOD_END }), 'plan')
+		await r.tap(r.action('arena'))
+		// The plan renewed: the server refuses the old quote and quotes the
+		// new period, while the plan the app holds still ends on January 7.
+		r.store.setTierError = new QuoteExpiredError(new Error('aborted'))
+		r.store.quote = {
+			chargeAmountYen: 390,
+			nextChargeAmountYen: 700,
+			nextChargeTime: new Date('2027-02-07T00:00:00Z'),
+			quoteTime: new Date('2027-01-07T01:00:00Z'),
+		}
+
+		await r.tap(r.byTestId('plan-upgrade-confirm'))
+
+		expect(r.byTestId('plan-upgrade-today')?.textContent).toBe('390円 (税込)')
+		expect(r.byTestId('plan-upgrade-next')?.textContent).toBe(
+			'2月7日に 700円 (税込)',
+		)
+		expect(r.byTestId('plan-upgrade-note')?.textContent).toBe(
+			'今日のお支払いは、2月7日までの差額です。',
+		)
+		expect(r.store.plan?.tier).toBe('hall')
 		await r.fixture.stop(true)
 	})
 

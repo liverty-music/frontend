@@ -117,13 +117,13 @@
           </div>
           <div>
             <dt t="planList.upgrade.nextLabel"></dt>
-            <dd t="planList.upgrade.next" t-params.bind="{ date: periodEndLabel, amount: nextChargeLabel }" data-testid="plan-upgrade-next"></dd>
+            <dd t="planList.upgrade.next" t-params.bind="{ date: nextChargeDateLabel, amount: nextChargeLabel }" data-testid="plan-upgrade-next"></dd>
           </div>
         </dl>
         <p
           class="[ plan-list-sheet-body ] [ md-typescale-body-small ]"
           t.bind="quote.chargeAmountYen > 0 ? 'planList.upgrade.prorated' : 'planList.upgrade.deferred'"
-          t-params.bind="{ date: periodEndLabel }"
+          t-params.bind="{ date: nextChargeDateLabel }"
           data-testid="plan-upgrade-note"
         ></p>
       </template>

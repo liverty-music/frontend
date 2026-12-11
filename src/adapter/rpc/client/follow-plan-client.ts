@@ -109,10 +109,13 @@ export class FollowPlanRpcClient {
 	/** What moving the caller to the bigger tier charges, now and next. */
 	public async previewTier(tier: FollowPlanTier): Promise<FollowPlanQuote> {
 		const { quote } = await this.client.previewTier({ tier: tierTo(tier) })
-		if (!quote?.quoteTime) throw new Error('PreviewTier returned no quote')
+		if (!quote?.quoteTime || !quote.nextChargeTime) {
+			throw new Error('PreviewTier returned no complete quote')
+		}
 		return {
 			chargeAmountYen: Number(quote.chargeAmount),
 			nextChargeAmountYen: Number(quote.nextChargeAmount),
+			nextChargeTime: timestampDate(quote.nextChargeTime),
 			quoteTime: timestampDate(quote.quoteTime),
 		}
 	}

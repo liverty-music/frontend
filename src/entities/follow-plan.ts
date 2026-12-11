@@ -111,6 +111,11 @@ export interface FollowPlanQuote {
 	readonly chargeAmountYen: number
 	/** What the renewal at the end of the current period charges. */
 	readonly nextChargeAmountYen: number
+	/**
+	 * When that renewal charges it. The plan's `periodEndTime` follows a
+	 * renewal late, so an amount of the quote is never shown next to it.
+	 */
+	readonly nextChargeTime: Date
 	/** The moment the amounts are for; passed back so they are what is charged. */
 	readonly quoteTime: Date
 }

@@ -155,8 +155,7 @@ export class PlanList {
 
 	/** The end of the paid period, as the fan reads it. */
 	public get periodEndLabel(): string {
-		const end = this.plan?.periodEndTime
-		return end ? formatPlanDate(end, currentLanguage(this.i18n)) : ''
+		return this.dateLabel(this.plan?.periodEndTime)
 	}
 
 	public get targetSpec(): FollowPlanTierSpec | null {
@@ -176,6 +175,11 @@ export class PlanList {
 
 	public get nextChargeLabel(): string {
 		return this.quote?.nextChargeAmountYen.toLocaleString('en-US') ?? ''
+	}
+
+	/** The next charge's date, from the quote that gave its amount. */
+	public get nextChargeDateLabel(): string {
+		return this.dateLabel(this.quote?.nextChargeTime)
 	}
 
 	/** A tier's button was tapped. */
@@ -291,6 +295,10 @@ export class PlanList {
 		// Leaving the screen mid-request would drop its result.
 		if (this.busy) return
 		await this.router.load(path)
+	}
+
+	private dateLabel(date: Date | undefined): string {
+		return date ? formatPlanDate(date, currentLanguage(this.i18n)) : ''
 	}
 
 	private async openUpgrade(tier: FollowPlanTier): Promise<void> {
