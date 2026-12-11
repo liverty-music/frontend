@@ -28,8 +28,6 @@
 
 		/* What the visitor presses, in the app or on this ticket. */
 		.handoff-key {
-			--_glow: 0 0 1.1rem color-mix(in oklab, var(--_lime) 55%, var(--_clear));
-
 			position: relative;
 
 			display: flex;
@@ -47,7 +45,9 @@
 			white-space: nowrap;
 
 			background: var(--_black);
-			box-shadow: var(--_glow);
+			filter: drop-shadow(
+				0 0 0.6rem color-mix(in oklab, var(--_lime) 70%, var(--_clear))
+			);
 
 			& svg-icon {
 				color: var(--_lime);
@@ -61,7 +61,6 @@
 		}
 
 		.handoff-open {
-			cursor: pointer;
 			inline-size: 100%;
 
 			&:active {

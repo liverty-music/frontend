@@ -24,8 +24,6 @@
 		}
 
 		.handoff-copy {
-			cursor: pointer;
-
 			display: flex;
 			gap: var(--space-2xs);
 			align-items: center;
