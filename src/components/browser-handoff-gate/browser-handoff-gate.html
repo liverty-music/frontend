@@ -2,6 +2,7 @@
 <import from="./handoff-lights.css"></import>
 <import from="./handoff-foil.css"></import>
 <import from="./handoff-pointer.css"></import>
+<import from="./handoff-menu-below.css"></import>
 <import from="./handoff-ticket.css"></import>
 <import from="./handoff-stub.css"></import>
 <import from="./handoff-print.css"></import>
@@ -18,12 +19,13 @@
   aria-labelledby="handoff-title"
   data-testid="browser-handoff"
 >
-  <div class="handoff-stage" if.bind="gate">
+  <div class="handoff-stage" if.bind="gate" data-menu.bind="gate.menuAt">
     <span class="handoff-light" aria-hidden="true"></span>
     <span class="handoff-light" aria-hidden="true"></span>
-    <!-- Points past the page's top right corner, at the app's menu button. -->
+    <!-- Points at the app's menu button: past the page's top right corner, or
+         down at the app's bottom bar (handoff-menu-below.css). -->
     <template if.bind="!gate.opensBrowser">
-      <span class="handoff-flare" aria-hidden="true"></span>
+      <span if.bind="gate.menuAt === 'top'" class="handoff-flare" aria-hidden="true"></span>
       <svg class="handoff-pointer" viewBox="0 0 200 124" aria-hidden="true" data-testid="browser-handoff-pointer">
         <defs>
           <linearGradient id="handoff-trail" gradientUnits="userSpaceOnUse" x1="20" y1="112" x2="176" y2="14">

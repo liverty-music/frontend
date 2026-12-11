@@ -14,10 +14,12 @@ export const USER_AGENTS = {
 	/** As YouTube's in-app browser sent it from a Pixel on 2026-12-11. */
 	androidYouTube:
 		'Mozilla/5.0 (Linux; Android 10; K; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/158.0.0.0 Mobile Safari/537.36 YouTube',
-	/** An Android web view that names no app. */
+	androidInstagram:
+		'Mozilla/5.0 (Linux; Android 14; Pixel 8; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/140.0.0.0 Mobile Safari/537.36 Instagram 300.0.0.0 Android',
 	/** iPadOS web views name a Mac; only the touch screen tells them apart. */
 	ipadInstagram:
 		'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 300.0.0.0',
+	/** An Android web view that names no app. */
 	androidWebView:
 		'Mozilla/5.0 (Linux; Android 10; K; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/158.0.0.0 Mobile Safari/537.36',
 }

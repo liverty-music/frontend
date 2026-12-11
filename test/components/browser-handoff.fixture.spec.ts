@@ -240,7 +240,11 @@ describe('Browser handoff', () => {
 	})
 
 	it(`@spec ${SPEC} "Other in-app browsers show the steps"`, async () => {
-		for (const userAgent of [USER_AGENTS.androidX, USER_AGENTS.iphoneX]) {
+		for (const [userAgent, menuAt] of [
+			[USER_AGENTS.androidInstagram, 'top'],
+			[USER_AGENTS.iphoneX, 'top'],
+			[USER_AGENTS.androidX, 'bottom'],
+		]) {
 			const app = await arrive(userAgent)
 
 			await app.navigate()
@@ -248,7 +252,10 @@ describe('Browser handoff', () => {
 			expect(app.q('browser-handoff-steps')?.textContent).toContain(
 				'ブラウザで開く',
 			)
-			expect(app.q('browser-handoff-pointer')).not.toBeNull()
+			expect(
+				app.q('browser-handoff-pointer')?.closest<HTMLElement>('[data-menu]')
+					?.dataset.menu,
+			).toBe(menuAt)
 			expect(app.q('browser-handoff-open')).toBeNull()
 			expect(app.location.assign).not.toHaveBeenCalled()
 		}
