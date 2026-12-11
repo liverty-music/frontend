@@ -5,16 +5,21 @@
 	const target = (way) => `https://${here}?opened=${way}`
 	const intent = (way, extra = '') =>
 		`intent://${here}?opened=${way}#Intent;scheme=https;action=android.intent.action.VIEW;${extra}end`
-	// A Map, so that a value from the query picks only one of these.
-	const addresses = new Map([
-		['1', (way) => intent(way)],
-		['2', (way) => intent(way, 'package=com.android.chrome;')],
-		[
-			'3',
-			(way) => `googlechrome://navigate?url=${encodeURIComponent(target(way))}`,
-		],
-		['4', (way) => target(way)],
-	])
+	// A switch, so that nothing read from the query is ever called.
+	const addressOf = (way, label) => {
+		switch (way) {
+			case '1':
+				return intent(label)
+			case '2':
+				return intent(label, 'package=com.android.chrome;')
+			case '3':
+				return `googlechrome://navigate?url=${encodeURIComponent(target(label))}`
+			case '4':
+				return target(label)
+			default:
+				return null
+		}
+	}
 	const log = document.getElementById('log')
 
 	// A page that was left for another app turns hidden.
@@ -35,7 +40,7 @@
 
 	for (const link of document.querySelectorAll('a[data-way]')) {
 		const way = `A${link.dataset.way}`
-		link.href = addresses.get(link.dataset.way)(way)
+		link.href = addressOf(link.dataset.way, way)
 		link.addEventListener('click', () => watch(way))
 	}
 
@@ -46,10 +51,10 @@
 			`${opened} でこの画面が開きました。`
 	}
 	const auto = params.get('auto')
-	const address = addresses.get(auto)
+	const address = addressOf(auto, `B${auto}`)
 	if (address) {
 		watch(`B${auto}`)
-		location.href = address(`B${auto}`)
+		location.href = address
 	}
 	document.getElementById('ua').textContent = navigator.userAgent
 })()
