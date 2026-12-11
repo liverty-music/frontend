@@ -5,7 +5,7 @@
 <import from="./components/notification-bell/notification-bell"></import>
 <import from="./components/guide-line/guide-line"></import>
 <import from="./components/follow-limit-sheet/follow-limit-sheet"></import>
-<import from="./components/browser-handoff-dialog/browser-handoff-dialog"></import>
+<import from="./components/browser-handoff-gate/browser-handoff-gate"></import>
 
 <!-- Single shell-hosted page header, positioned in the shell grid's `header`
      area (the CE sets its own `grid-area: header`). Whether it shows follows the
@@ -47,9 +47,9 @@
 <!-- Opens when a follow control is refused at the plan's follow limit
      (FollowLimitReached), wherever the control is. -->
 <follow-limit-sheet></follow-limit-sheet>
-<!-- Offers a guest in an app's in-app browser the usual browser before their
-     first follow (IBrowserHandoffService). -->
-<browser-handoff-dialog></browser-handoff-dialog>
+<!-- In an app's in-app browser, the entrance screen that leads to the usual
+     browser (IBrowserHandoffService). No screen loads under it. -->
+<browser-handoff-gate></browser-handoff-gate>
 
 <!-- Global FAB action launcher (top layer). Shown only with the bottom nav,
      only when the launcher has at least one item (a route's action, or the

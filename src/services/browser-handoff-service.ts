@@ -1,27 +1,26 @@
 import { DI, ILogger, observable, resolve } from 'aurelia'
+import { IDocumentLocation } from '../adapter/browser/document-location'
 import {
 	detectInAppBrowser,
 	type InAppBrowser,
 } from '../adapter/browser/in-app-browser'
-import { IDocumentLocation } from '../adapter/browser/document-location'
-import { loadFollows } from '../adapter/storage/guest-storage'
 import { Events, IAnalyticsService } from '../lib/analytics/analytics-service'
 import { isInstalledApp } from '../util/is-installed-app'
-import type { BrowserHandoffTrigger } from './analytics-events'
-import { IAuthService } from './auth-service'
 
 /**
- * Android in-app browsers that keep an `intent:` address to themselves instead
- * of passing it to the system: for them the dialog shows the steps, as on iOS.
- * Empty until a check on a real phone finds one.
+ * Android in-app browsers that pass an `intent:` address to the system, so the
+ * app can open the default browser itself. Add an app only after a check on a
+ * real phone: X, for one, answers it with an error.
  */
-export const APPS_THAT_KEEP_INTENT_ADDRESSES = new Set<string>()
+const ANDROID_APPS_THAT_OPEN_INTENTS: ReadonlySet<string> = new Set(['youtube'])
 
-/** What the handoff dialog shows. */
-export interface BrowserHandoffRequest {
+/** What the entrance screen shows. */
+export interface BrowserHandoffGate {
 	readonly browser: InAppBrowser
-	/** `offer`: the two choices. `steps`: how to open the page by hand. */
-	readonly step: 'offer' | 'steps'
+	/** The address the visitor arrived with, campaign values included. */
+	readonly address: string
+	/** True where the app can open the browser; elsewhere the visitor does. */
+	readonly opensBrowser: boolean
 }
 
 export const IBrowserHandoffService =
@@ -32,100 +31,64 @@ export const IBrowserHandoffService =
 export interface IBrowserHandoffService extends BrowserHandoffService {}
 
 /**
- * Offers a guest in an app's in-app browser the usual browser before their
- * first follow, because a guest's follows stay in the browser they were made in
- * (OpenSpec `global/browser-handoff`). The app shell's
- * `<browser-handoff-dialog>` shows {@link request}.
+ * Keeps the app out of in-app browsers, where follows are lost, passkeys do not
+ * work and the app cannot be installed (OpenSpec `global/browser-handoff`).
+ * `BrowserHandoffHook` asks before a screen loads; the shell's
+ * `<browser-handoff-gate>` shows {@link gate}.
  */
 export class BrowserHandoffService {
-	private readonly auth = resolve(IAuthService)
 	private readonly analytics = resolve(IAnalyticsService)
 	private readonly location = resolve(IDocumentLocation)
 	private readonly logger = resolve(ILogger).scopeTo('BrowserHandoffService')
 
-	/** The open dialog, or null. */
-	@observable public request: BrowserHandoffRequest | null = null
+	/** Read at construction, at boot, before the router rewrites it. */
+	private readonly arrival = window.location.href
 
-	/** Once per visit: a field, so a new page load may ask again. */
-	private offered = false
-	private pending: Promise<void> | null = null
-	private proceed: (() => void) | null = null
-	private choseBrowser = false
+	/** The entrance screen, or null. Once set it stays for the page's life. */
+	@observable public gate: BrowserHandoffGate | null = null
 
 	/**
-	 * Call before a guest's `[Get Started]` or follow takes effect. Resolves
-	 * when the tap should proceed: at once when no dialog is due, else when the
-	 * guest chooses to continue here. A guest who leaves for the usual browser
-	 * never resolves it.
+	 * Whether this browser must hand the visitor over instead of showing the
+	 * screen asked for. The first call that says so opens the entrance screen
+	 * and, where the app can, the default browser.
 	 */
-	public confirm(trigger: BrowserHandoffTrigger): Promise<void> {
-		if (this.pending) return this.pending
-		if (this.offered || this.auth.isAuthenticated || loadFollows().length) {
-			return Promise.resolve()
-		}
+	public blocks(): boolean {
+		if (this.gate) return true
 		const browser = detectInAppBrowser(navigator.userAgent, isInstalledApp())
-		if (!browser) return Promise.resolve()
+		if (!browser) return false
 
-		this.offered = true
-		this.logger.info('Offering the usual browser', { app: browser.app })
-		this.analytics.capture(Events.BrowserHandoffShown, {
-			app: browser.app,
-			trigger,
-		})
-		this.pending = new Promise<void>((resolve) => {
-			this.proceed = resolve
-		})
-		this.request = { browser, step: 'offer' }
-		return this.pending
+		const opensBrowser =
+			browser.platform === 'android' &&
+			ANDROID_APPS_THAT_OPEN_INTENTS.has(browser.app)
+		this.logger.info('Handing over to the usual browser', { app: browser.app })
+		this.analytics.capture(Events.BrowserHandoffShown, { app: browser.app })
+		this.gate = { browser, address: this.arrival, opensBrowser }
+		if (opensBrowser) this.location.assign(androidIntentUrl(this.arrival))
+		return true
 	}
 
-	/**
-	 * Open this address in the usual browser: on Android by handing it to the
-	 * system, elsewhere (a web page cannot open Safari) by showing the steps.
-	 */
+	/** The visitor's tap on the button that opens the default browser. */
 	public openInBrowser(): void {
-		const request = this.request
-		if (!request) return
-		if (!this.choseBrowser) {
-			this.choseBrowser = true
-			this.analytics.capture(Events.BrowserHandoffChosen, {
-				choice: 'open_in_browser',
-			})
-		}
-		const { platform, app } = request.browser
-		if (platform === 'android' && !APPS_THAT_KEEP_INTENT_ADDRESSES.has(app)) {
-			// The dialog stays: an app that swallows the navigation leaves the
-			// guest able to choose again.
-			this.location.assign(androidIntentUrl(window.location.href))
-			return
-		}
-		this.request = { ...request, step: 'steps' }
+		if (!this.gate?.opensBrowser) return
+		this.analytics.capture(Events.BrowserHandoffChosen, {
+			choice: 'open_in_browser',
+		})
+		this.location.assign(androidIntentUrl(this.gate.address))
 	}
 
-	/** Close the dialog and let the tap that opened it proceed. */
-	public continueHere(): void {
-		if (!this.request) return
-		this.analytics.capture(Events.BrowserHandoffChosen, { choice: 'continue' })
-		this.request = null
-		const proceed = this.proceed
-		this.proceed = null
-		this.pending = null
-		proceed?.()
+	public recordCopy(): void {
+		this.analytics.capture(Events.BrowserHandoffChosen, {
+			choice: 'copy_address',
+		})
 	}
 }
 
 /**
  * An Android `intent:` address that opens `href` in the default browser. No
- * `package`, so it does not force Chrome; the fallback reloads the page here
- * when nothing handles the intent.
+ * `package`, so it does not force Chrome; no `browser_fallback_url`, which
+ * would reload the page here and ask again, over and over.
  */
 export function androidIntentUrl(href: string): string {
 	const url = new URL(href)
-	return [
-		`intent://${url.host}${url.pathname}${url.search}#Intent`,
-		'scheme=https',
-		'action=android.intent.action.VIEW',
-		`S.browser_fallback_url=${encodeURIComponent(url.href)}`,
-		'end',
-	].join(';')
+	return `intent://${url.host}${url.pathname}${url.search}#Intent;scheme=https;action=android.intent.action.VIEW;end`
 }

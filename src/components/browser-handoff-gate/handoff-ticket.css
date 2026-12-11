@@ -1,0 +1,82 @@
+/* stylelint-disable no-unknown-custom-properties -- the --_ colours are set on .handoff (browser-handoff-gate.css) */
+
+/* The top of the ticket, which floats. */
+@layer block {
+	@scope (browser-handoff-gate) {
+		.handoff-hold {
+			position: relative;
+			inline-size: min(100%, 21rem);
+			perspective: 56rem;
+			filter: drop-shadow(0 1.5rem 1.4rem oklch(0% 0 0deg / 45%))
+				drop-shadow(
+					0 0 2rem color-mix(in oklab, var(--_magenta) 45%, var(--_clear))
+				);
+		}
+
+		.handoff-ticket {
+			transform-style: preserve-3d;
+			color: var(--_ink);
+			animation: handoff-float 6s ease-in-out infinite;
+		}
+
+		/* The two paper halves, each with half a punched notch on both sides of
+		   the tear line. */
+		.handoff-face,
+		.handoff-stub {
+			position: relative;
+			overflow: hidden;
+		}
+
+		.handoff-face {
+			container: handoff-face / inline-size;
+
+			padding: var(--space-m) var(--space-s);
+			border-radius: 1.25rem 1.25rem 0 0;
+
+			text-align: center;
+
+			background:
+				var(--_grain),
+				conic-gradient(
+					from 210deg at 70% 20%,
+					oklch(90% 0.09 350deg),
+					oklch(93% 0.08 90deg),
+					oklch(92% 0.11 160deg),
+					oklch(86% 0.09 240deg),
+					oklch(86% 0.11 305deg),
+					oklch(90% 0.09 350deg)
+				);
+
+			mask:
+				radial-gradient(
+					circle 0.8rem at 0 100%,
+					var(--_clear) 98%,
+					var(--_black)
+				)
+				left / 51% 100% no-repeat,
+				radial-gradient(
+					circle 0.8rem at 100% 100%,
+					var(--_clear) 98%,
+					var(--_black)
+				)
+				right / 51% 100% no-repeat;
+		}
+
+		@keyframes handoff-float {
+			0%,
+			100% {
+				transform: rotateX(5deg) rotateY(-6deg);
+			}
+
+			50% {
+				transform: rotateX(-2deg) rotateY(6deg) translateY(-6px);
+			}
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			.handoff-ticket {
+				animation: none;
+			}
+		}
+	}
+}

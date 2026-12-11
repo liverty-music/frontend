@@ -56,6 +56,22 @@ async function componentModule(
 // the list of spec names and addresses, so a renamed screen or a moved address
 // that one of them misses fails here.
 describe('route specs', () => {
+	// @spec components/infrastructure/fan/web/global/browser-handoff "Email verification link inside an in-app browser"
+	it('lets only the callbacks, the verifications and the legal documents load in an in-app browser', () => {
+		const exempt = screens.filter((r) => r.data?.inAppBrowser).map((r) => r.id)
+
+		expect(exempt).toEqual([
+			'sign-in-callback',
+			'passkeys-callback',
+			'verify-email',
+			'identity-verification-callback',
+			'legal/terms',
+			'legal/privacy',
+			'legal/licenses',
+			'legal/commercial-transactions',
+		])
+	})
+
 	it('has one route for every listed screen and no other', () => {
 		expect(screens.map((r) => r.id).sort()).toEqual(
 			Object.keys(ROUTE_SPECS).sort(),

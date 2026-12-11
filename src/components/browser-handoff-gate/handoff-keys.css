@@ -1,0 +1,72 @@
+/* stylelint-disable no-unknown-custom-properties -- the --_ colours are set on .handoff (browser-handoff-gate.css) */
+
+/* The things to press on the ticket. */
+@layer block {
+	@scope (browser-handoff-gate) {
+		.handoff-steps {
+			display: flex;
+			gap: var(--space-s);
+			align-items: center;
+			justify-content: center;
+
+			/* The arrow between the two steps. */
+			& li + li::before {
+				content: "›";
+
+				position: absolute;
+				inset-inline-start: calc(-1 * var(--space-s));
+
+				display: grid;
+				place-items: center;
+
+				inline-size: var(--space-s);
+
+				font-size: 1.5rem;
+				color: var(--_ink);
+			}
+		}
+
+		/* What the visitor presses, in the app or on this ticket. */
+		.handoff-key {
+			--_glow: 0 0 1.1rem color-mix(in oklab, var(--_lime) 55%, var(--_clear));
+
+			position: relative;
+
+			display: flex;
+			gap: var(--space-2xs);
+			align-items: center;
+			justify-content: center;
+
+			min-block-size: 3.25rem;
+			padding-inline: var(--space-s);
+			border: 2px solid var(--_lime);
+			border-radius: 1rem;
+
+			font-weight: 700;
+			color: var(--_light);
+			white-space: nowrap;
+
+			background: var(--_black);
+			box-shadow: var(--_glow);
+
+			& svg-icon {
+				color: var(--_lime);
+			}
+		}
+
+		.handoff-menu {
+			min-inline-size: 3.25rem;
+			font-size: 1.7rem;
+			font-weight: 900;
+		}
+
+		.handoff-open {
+			cursor: pointer;
+			inline-size: 100%;
+
+			&:active {
+				scale: 0.97;
+			}
+		}
+	}
+}

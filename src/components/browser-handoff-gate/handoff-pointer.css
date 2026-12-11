@@ -1,0 +1,97 @@
+/* stylelint-disable no-unknown-custom-properties -- the --_ colours are set on .handoff (browser-handoff-gate.css) */
+
+/* Points past the page's top right corner, at the menu button of the app. */
+@layer block {
+	@scope (browser-handoff-gate) {
+		.handoff-pointer {
+			pointer-events: none;
+
+			position: absolute;
+			inset-block-start: 0;
+			inset-inline-end: 0;
+
+			overflow: visible;
+
+			inline-size: 12.5rem;
+			block-size: 7.75rem;
+
+			& path {
+				fill: none;
+				stroke: url("#handoff-trail");
+				stroke-linecap: round;
+			}
+
+			& .handoff-halo {
+				opacity: 0.3;
+				filter: blur(7px);
+				stroke-width: 14;
+			}
+
+			& .handoff-trail {
+				stroke-width: 4.5;
+			}
+
+			/* A spark that runs along the trail to the arrowhead. */
+			& .handoff-spark {
+				filter: drop-shadow(0 0 6px var(--_light));
+
+				stroke: var(--_light);
+				stroke-dasharray: 14 200;
+				stroke-width: 4.5;
+
+				animation: handoff-spark 1.5s cubic-bezier(0.5, 0, 0.3, 1) infinite;
+			}
+
+			& .handoff-head {
+				transform-origin: center;
+				transform-box: fill-box;
+
+				filter: drop-shadow(0 0 10px var(--_lime));
+
+				fill: var(--_lime);
+				stroke: none;
+
+				animation: handoff-hit 1.5s ease-out infinite;
+			}
+		}
+
+		.handoff-stop-magenta {
+			stop-color: var(--_magenta);
+		}
+
+		.handoff-stop-blue {
+			stop-color: var(--_blue);
+		}
+
+		.handoff-stop-lime {
+			stop-color: var(--_lime);
+		}
+
+		@keyframes handoff-spark {
+			from {
+				stroke-dashoffset: 14;
+			}
+
+			to {
+				stroke-dashoffset: -186;
+			}
+		}
+
+		@keyframes handoff-hit {
+			65% {
+				transform: none;
+			}
+
+			80% {
+				transform: translate(2px, -5px) scale(1.18);
+			}
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			.handoff-pointer .handoff-spark,
+			.handoff-pointer .handoff-head {
+				animation: none;
+			}
+		}
+	}
+}

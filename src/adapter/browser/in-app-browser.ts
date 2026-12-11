@@ -8,10 +8,9 @@ import InAppSpy from 'inapp-spy'
 export interface InAppBrowser {
 	/**
 	 * Which app: `inapp-spy`'s key (`twitter`, `instagram`, `facebook`, `line`,
-	 * `tiktok`, ...), `youtube`, or `unknown` for a web view that names no app.
+	 * `tiktok`, ...) or `youtube`.
 	 */
 	readonly app: string
-	/** Every platform other than Android is handled as iOS. */
 	readonly platform: 'android' | 'ios'
 }
 
@@ -22,8 +21,13 @@ export interface InAppBrowser {
  */
 const YOUTUBE = /youtube/i
 
+/** Phones and tablets; a desktop has no in-app browser to leave. */
+const MOBILE = /android|iphone|ipad|ipod/i
+
 /**
- * The in-app browser the page runs in, or null in a usual browser.
+ * The in-app browser the page runs in, or null. A web view that names no app is
+ * null too: the app keeps in-app visitors out, so a guess would lock out a
+ * visitor whose browser is merely unusual.
  *
  * @param installed - Whether the app runs from the home screen. An installed
  * app on iOS sends the same user agent as a web view (no `Safari/` token), and
@@ -33,12 +37,10 @@ export function detectInAppBrowser(
 	userAgent: string,
 	installed: boolean,
 ): InAppBrowser | null {
-	if (installed || !userAgent) return null
-	const spied = InAppSpy({ ua: userAgent })
-	const youtube = YOUTUBE.test(userAgent)
-	if (!spied.isInApp && !youtube) return null
-	return {
-		app: youtube ? 'youtube' : (spied.appKey ?? 'unknown'),
-		platform: /android/i.test(userAgent) ? 'android' : 'ios',
-	}
+	if (installed || !MOBILE.test(userAgent)) return null
+	const app = YOUTUBE.test(userAgent)
+		? 'youtube'
+		: InAppSpy({ ua: userAgent }).appKey
+	if (!app) return null
+	return { app, platform: /android/i.test(userAgent) ? 'android' : 'ios' }
 }

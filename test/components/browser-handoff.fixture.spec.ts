@@ -1,6 +1,6 @@
 import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
-import { IEventAggregator, Registration } from 'aurelia'
+import { Registration } from 'aurelia'
 import {
 	afterAll,
 	afterEach,
@@ -11,77 +11,61 @@ import {
 	vi,
 } from 'vitest'
 import { IDocumentLocation } from '../../src/adapter/browser/document-location'
-import { IFollowRpcClient } from '../../src/adapter/rpc/client/follow-client'
-import { ILocalStorage } from '../../src/adapter/storage/local-storage'
-import { BrowserHandoffDialog } from '../../src/components/browser-handoff-dialog/browser-handoff-dialog'
-import type { Artist } from '../../src/entities/artist'
+import { BrowserHandoffGate } from '../../src/components/browser-handoff-gate/browser-handoff-gate'
+import { SvgIcon } from '../../src/components/svg-icon/svg-icon'
+import { BrowserHandoffHook } from '../../src/hooks/browser-handoff-hook'
 import { IAnalyticsService } from '../../src/lib/analytics/analytics-service'
-import { IAuthService } from '../../src/services/auth-service'
-import {
-	APPS_THAT_KEEP_INTENT_ADDRESSES,
-	IBrowserHandoffService,
-} from '../../src/services/browser-handoff-service'
-import { IConcertStore } from '../../src/services/concert-store'
-import { IErrorBoundaryService } from '../../src/services/error-boundary-service'
-import { IFollowPlanStore } from '../../src/services/follow-plan-store'
-import { IFollowStore } from '../../src/services/follow-store'
-import { IHapticService } from '../../src/services/haptic-service'
+import { IBrowserHandoffService } from '../../src/services/browser-handoff-service'
 import { createMockAnalytics } from '../helpers/mock-analytics'
-import { createMockErrorBoundary } from '../helpers/mock-error-boundary'
-import { createMockLocalStorage } from '../helpers/mock-local-storage'
-import { jaI18n, snacksOf } from '../helpers/plan-fixture'
+import { jaI18n } from '../helpers/plan-fixture'
 import { USER_AGENTS } from '../helpers/user-agents'
 
 const SPEC = 'components/infrastructure/fan/web/global/browser-handoff'
-const ARTIST: Artist = { id: 'a1', name: 'The Band', mbid: '' }
+const CONCERT = '/concerts/019c8655-7a05-71ef-82b4-a4ac2494e29f'
 
-// jsdom has no modal dialogs.
-const dialogProto = HTMLDialogElement.prototype
-const original = { showModal: dialogProto.showModal, close: dialogProto.close }
+// jsdom has no popovers.
+const proto = HTMLElement.prototype
+const original = {
+	showPopover: proto.showPopover,
+	matches: Element.prototype.matches,
+}
 beforeAll(() => {
-	dialogProto.showModal = function () {
-		this.setAttribute('open', '')
+	proto.showPopover = function () {
+		this.setAttribute('data-popover-open', '')
 	}
-	dialogProto.close = function () {
-		this.removeAttribute('open')
-		this.dispatchEvent(new Event('close'))
+	Element.prototype.matches = function (selector: string) {
+		if (selector === ':popover-open') {
+			return this.hasAttribute('data-popover-open')
+		}
+		return original.matches.call(this, selector)
 	}
 })
 afterAll(() => {
-	Object.assign(dialogProto, original)
+	proto.showPopover = original.showPopover
+	Element.prototype.matches = original.matches
 })
 
 const mounted: { stop: (dispose?: boolean) => unknown }[] = []
 afterEach(async () => {
 	for (const fixture of mounted.splice(0)) await fixture.stop(true)
-	APPS_THAT_KEEP_INTENT_ADDRESSES.clear()
-	localStorage.clear()
 	window.history.replaceState(null, '', '/')
 	vi.restoreAllMocks()
 })
 
-/** The shell's dialog over the real handoff service and follow store. */
-async function open(userAgent: string, path = '/') {
+/** The shell's entrance screen with the real service and router hook. */
+async function arrive(userAgent: string, path = '/') {
 	vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(userAgent)
 	window.history.replaceState(null, '', path)
 	const analytics = createMockAnalytics()
 	const location = { assign: vi.fn() }
 	const fixture = await createFixture
-		.html('<browser-handoff-dialog></browser-handoff-dialog>')
+		.html('<browser-handoff-gate></browser-handoff-gate>')
 		.deps(
 			jaI18n(),
-			Registration.instance(IAuthService, { isAuthenticated: false }),
 			Registration.instance(IAnalyticsService, analytics),
 			Registration.instance(IDocumentLocation, location),
-			Registration.instance(ILocalStorage, createMockLocalStorage()),
-			Registration.instance(IFollowRpcClient, {}),
-			Registration.instance(IConcertStore, {
-				invalidateFollowerCache: vi.fn(),
-			}),
-			Registration.instance(IFollowPlanStore, {}),
-			Registration.instance(IHapticService, { confirm: vi.fn() }),
-			Registration.instance(IErrorBoundaryService, createMockErrorBoundary()),
-			BrowserHandoffDialog,
+			BrowserHandoffGate,
+			SvgIcon,
 		)
 		.build().started
 	mounted.push(fixture)
@@ -89,63 +73,80 @@ async function open(userAgent: string, path = '/') {
 		for (let i = 0; i < 5; i++) await Promise.resolve()
 		await tasksSettled()
 	}
-	const q = <T extends HTMLElement>(testId: string) =>
-		fixture.appHost.querySelector<T>(`[data-testid="${testId}"]`)
-	const dialog = () => q<HTMLDialogElement>('browser-handoff')
-	const tap = async (testId: string) => {
-		q(testId)?.click()
-		await settle()
-	}
+	const hook = fixture.container.invoke(BrowserHandoffHook)
+	const q = (testId: string) =>
+		fixture.appHost.querySelector<HTMLElement>(`[data-testid="${testId}"]`)
 	return {
 		analytics,
 		location,
-		follows: fixture.container.get(IFollowStore),
 		handoff: fixture.container.get(IBrowserHandoffService),
-		snacks: snacksOf(fixture.container),
-		ea: fixture.container.get(IEventAggregator),
-		settle,
 		q,
-		isOpen: () => dialog()?.open === true,
-		tap,
+		/** Whether the screen of a route with this data may load. */
+		async navigate(data: Record<string, unknown> = {}): Promise<boolean> {
+			const allowed = hook.canLoad({}, {}, { data } as never)
+			await settle()
+			return allowed
+		},
+		isShown: () =>
+			q('browser-handoff')?.hasAttribute('data-popover-open') === true,
+		async tap(testId: string) {
+			q(testId)?.click()
+			await settle()
+		},
 	}
 }
 
+/** The data of a route that loads in an in-app browser (route-specs.spec.ts). */
+const EXEMPT = { inAppBrowser: true }
+
+function stubClipboard(writeText: (text: string) => Promise<void>) {
+	Object.defineProperty(navigator, 'clipboard', {
+		configurable: true,
+		value: { writeText },
+	})
+}
+
 describe('Browser handoff', () => {
-	it(`@spec ${SPEC} "First follow on a shared Concert page"`, async () => {
-		const app = await open(
-			USER_AGENTS.androidX,
-			'/concerts/019c8655-7a05-71ef-82b4-a4ac2494e29f',
-		)
+	it(`@spec ${SPEC} "Welcome inside an in-app browser"`, async () => {
+		const app = await arrive(USER_AGENTS.androidX)
 
-		void app.follows.follow(ARTIST)
-		await app.settle()
+		expect(await app.navigate()).toBe(false)
 
-		expect(app.isOpen()).toBe(true)
-		expect(app.follows.followedIds.has(ARTIST.id)).toBe(false)
-		expect(app.analytics.capture).toHaveBeenCalledExactlyOnceWith(
-			'browser_handoff.shown',
-			{ app: 'twitter', trigger: 'follow' },
-		)
+		expect(app.isShown()).toBe(true)
 	})
 
-	it(`@spec ${SPEC} "Continue here"`, async () => {
-		const app = await open(USER_AGENTS.iphoneX)
-		const followed = app.follows.follow(ARTIST)
-		await app.settle()
+	it(`@spec ${SPEC} "Any other address inside an in-app browser"`, async () => {
+		const app = await arrive(USER_AGENTS.iphoneX, CONCERT)
 
-		await app.tap('browser-handoff-continue')
-		await followed
+		expect(await app.navigate()).toBe(false)
 
-		expect(app.isOpen()).toBe(false)
-		expect(app.follows.followedIds.has(ARTIST.id)).toBe(true)
-		expect(app.analytics.capture).toHaveBeenCalledWith(
-			'browser_handoff.chosen',
-			{ choice: 'continue' },
-		)
-		// Not again in this visit, even with no follow left.
-		await app.follows.unfollow(ARTIST.id)
-		await app.handoff.confirm('get_started')
-		expect(app.isOpen()).toBe(false)
+		expect(app.isShown()).toBe(true)
+	})
+
+	it(`@spec ${SPEC} "Signed-in fan inside an in-app browser"`, async () => {
+		// The screen asks nothing about the account: it stops the Timetable,
+		// which a signed-in fan lands on, like any other screen.
+		const app = await arrive(USER_AGENTS.androidX, '/timetable')
+
+		expect(await app.navigate()).toBe(false)
+	})
+
+	it(`@spec ${SPEC} "Email verification link inside an in-app browser"`, async () => {
+		const app = await arrive(USER_AGENTS.androidX, '/verify-email?code=1')
+
+		expect(await app.navigate(EXEMPT)).toBe(true)
+
+		expect(app.isShown()).toBe(false)
+		expect(app.analytics.capture).not.toHaveBeenCalled()
+	})
+
+	it(`@spec ${SPEC} "Leaving a legal document"`, async () => {
+		const app = await arrive(USER_AGENTS.androidX, '/legal/privacy')
+		expect(await app.navigate(EXEMPT)).toBe(true)
+
+		expect(await app.navigate()).toBe(false)
+
+		expect(app.isShown()).toBe(true)
 	})
 
 	it(`@spec ${SPEC} "Usual browser"`, async () => {
@@ -153,12 +154,11 @@ describe('Browser handoff', () => {
 			USER_AGENTS.androidChrome,
 			USER_AGENTS.iphoneSafari,
 		]) {
-			const app = await open(userAgent)
+			const app = await arrive(userAgent)
 
-			await app.handoff.confirm('get_started')
+			expect(await app.navigate()).toBe(true)
 
-			expect(app.isOpen()).toBe(false)
-			expect(app.analytics.capture).not.toHaveBeenCalled()
+			expect(app.isShown()).toBe(false)
 		}
 	})
 
@@ -169,87 +169,115 @@ describe('Browser handoff', () => {
 			...original(query),
 			matches: query === '(display-mode: standalone)',
 		}))
-		const app = await open(USER_AGENTS.iphoneNoSafariToken)
+		const app = await arrive(`${USER_AGENTS.iphoneNoSafariToken} Instagram`)
 
-		await app.handoff.confirm('get_started')
-
-		expect(app.isOpen()).toBe(false)
+		expect(await app.navigate()).toBe(true)
 	})
 
-	it('is not shown to a guest who already follows an artist', async () => {
-		localStorage.setItem(
-			'guest.followedArtists',
-			JSON.stringify([{ artist: ARTIST, hype: 'watch' }]),
+	it(`@spec ${SPEC} "Web view that names no app"`, async () => {
+		for (const userAgent of [
+			USER_AGENTS.iphoneNoSafariToken,
+			USER_AGENTS.androidWebView,
+		]) {
+			const app = await arrive(userAgent)
+
+			expect(await app.navigate()).toBe(true)
+		}
+	})
+
+	it(`@spec ${SPEC} "First sight"`, async () => {
+		const app = await arrive(USER_AGENTS.androidX)
+
+		await app.navigate()
+
+		const text = app.q('browser-handoff')?.textContent?.replace(/\s+/g, ' ')
+		expect(text).toContain('Liverty Music')
+		expect(text).toContain('Welcome to Your GreatestLive Experience!!')
+		expect(app.q('browser-handoff-steps')).not.toBeNull()
+		expect(app.q('browser-handoff-copy')?.textContent?.trim()).toBe(
+			'URL をコピー',
 		)
-		const app = await open(USER_AGENTS.androidX)
-
-		await app.handoff.confirm('get_started')
-
-		expect(app.isOpen()).toBe(false)
+		// Nothing leads on into the app.
+		expect(
+			app.q('browser-handoff')?.querySelectorAll('button, a'),
+		).toHaveLength(1)
 	})
 
-	it(`@spec ${SPEC} "Android hands over the address"`, async () => {
-		const app = await open(
+	it(`@spec ${SPEC} "YouTube on Android opens the browser by itself"`, async () => {
+		const app = await arrive(
+			USER_AGENTS.androidYouTube,
+			'/welcome?utm_source=youtube&gclid=abc',
+		)
+
+		await app.navigate()
+
+		const intent = `intent://${window.location.host}/welcome?utm_source=youtube&gclid=abc#Intent;scheme=https;action=android.intent.action.VIEW;end`
+		expect(app.location.assign).toHaveBeenCalledExactlyOnceWith(intent)
+		expect(app.q('browser-handoff-open')?.textContent?.trim()).toBe(
+			'ブラウザで開く',
+		)
+		expect(app.q('browser-handoff-pointer')).toBeNull()
+	})
+
+	it(`@spec ${SPEC} "Other in-app browsers show the steps"`, async () => {
+		for (const userAgent of [USER_AGENTS.androidX, USER_AGENTS.iphoneX]) {
+			const app = await arrive(userAgent)
+
+			await app.navigate()
+
+			expect(app.q('browser-handoff-steps')?.textContent).toContain(
+				'ブラウザで開く',
+			)
+			expect(app.q('browser-handoff-pointer')).not.toBeNull()
+			expect(app.q('browser-handoff-open')).toBeNull()
+			expect(app.location.assign).not.toHaveBeenCalled()
+		}
+	})
+
+	it(`@spec ${SPEC} "Copy the address"`, async () => {
+		const writeText = vi.fn(async () => {})
+		stubClipboard(writeText)
+		const app = await arrive(
 			USER_AGENTS.androidX,
 			'/welcome?utm_source=x&twclid=abc',
 		)
-		void app.handoff.confirm('get_started')
-		await app.settle()
+		const arrival = window.location.href
+		await app.navigate()
 
-		await app.tap('browser-handoff-open')
-
-		const { host, href } = window.location
-		expect(app.location.assign).toHaveBeenCalledExactlyOnceWith(
-			`intent://${host}/welcome?utm_source=x&twclid=abc#Intent;scheme=https;action=android.intent.action.VIEW;S.browser_fallback_url=${encodeURIComponent(href)};end`,
-		)
-	})
-
-	it(`@spec ${SPEC} "Android in-app browser that keeps the address"`, async () => {
-		APPS_THAT_KEEP_INTENT_ADDRESSES.add('twitter')
-		const app = await open(USER_AGENTS.androidX, '/welcome?utm_source=x')
-		void app.handoff.confirm('get_started')
-		await app.settle()
-
-		await app.tap('browser-handoff-open')
-
-		expect(app.location.assign).not.toHaveBeenCalled()
-		expect(app.q('browser-handoff-steps')?.textContent).toContain(
-			'「ブラウザで開く」',
-		)
-		expect(app.q('browser-handoff-copy')?.textContent).toBe('アドレスをコピー')
-	})
-
-	it(`@spec ${SPEC} "iOS shows the way to Safari"`, async () => {
-		const writeText = vi.fn(async () => {})
-		Object.defineProperty(navigator, 'clipboard', {
-			configurable: true,
-			value: { writeText },
-		})
-		const app = await open(USER_AGENTS.iphoneX, '/welcome?utm_source=x')
-		void app.handoff.confirm('get_started')
-		await app.settle()
-
-		await app.tap('browser-handoff-open')
-
-		expect(app.location.assign).not.toHaveBeenCalled()
-		expect(app.q('browser-handoff-steps')?.textContent).toContain(
-			'「Safari で開く」',
-		)
 		await app.tap('browser-handoff-copy')
-		expect(writeText).toHaveBeenCalledWith(window.location.href)
-		expect(app.snacks.map((s) => s.message)).toEqual(['アドレスをコピーしたよ'])
+
+		expect(writeText).toHaveBeenCalledExactlyOnceWith(arrival)
+		expect(app.q('browser-handoff-copy')?.textContent?.trim()).toBe(
+			'コピーしたよ',
+		)
 	})
 
-	it(`@spec ${SPEC} "Guest chooses the usual browser"`, async () => {
-		const app = await open(USER_AGENTS.androidYouTube)
-		void app.handoff.confirm('get_started')
-		await app.settle()
+	it(`@spec ${SPEC} "Copying fails"`, async () => {
+		stubClipboard(async () => {
+			throw new Error('denied')
+		})
+		const app = await arrive(USER_AGENTS.androidX, '/welcome?utm_source=x')
+		await app.navigate()
+
+		await app.tap('browser-handoff-copy')
+
+		expect(app.q('browser-handoff-address')?.textContent).toBe(
+			window.location.href,
+		)
+	})
+
+	it(`@spec ${SPEC} "Visitor asks for the usual browser"`, async () => {
+		const app = await arrive(USER_AGENTS.androidYouTube)
+		await app.navigate()
+		// A second screen asked for sends nothing more.
+		await app.navigate()
 
 		await app.tap('browser-handoff-open')
 
 		expect(vi.mocked(app.analytics.capture).mock.calls).toEqual([
-			['browser_handoff.shown', { app: 'youtube', trigger: 'get_started' }],
+			['browser_handoff.shown', { app: 'youtube' }],
 			['browser_handoff.chosen', { choice: 'open_in_browser' }],
 		])
+		expect(app.location.assign).toHaveBeenCalledTimes(2)
 	})
 })

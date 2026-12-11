@@ -183,12 +183,16 @@ export default {
 				'cube/block-max-lines': [true, { max: 100 }],
 			},
 		},
-		// The virtual ticket is a printed object: it keeps its own inks, faces and
-		// measures in every theme, and each design preset sets them. So its
+		// The virtual ticket and the entrance screen of in-app browsers draw
+		// printed tickets: they keep their own inks, faces and measures in every
+		// theme (each virtual-ticket design preset sets them). So their
 		// stylesheets may set type and literal colours and sizes; margins, focus
 		// outlines, z-index and the block length stay bound as everywhere else.
 		{
-			files: ['src/routes/tickets/virtual-ticket/*.css'],
+			files: [
+				'src/routes/tickets/virtual-ticket/*.css',
+				'src/components/browser-handoff-gate/*.css',
+			],
 			rules: {
 				'property-disallowed-list': [
 					...PROPERTY_DISALLOWED,

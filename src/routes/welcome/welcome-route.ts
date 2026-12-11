@@ -30,7 +30,6 @@ import {
 	IAnalyticsService,
 } from '../../lib/analytics/analytics-service'
 import { IAuthService } from '../../services/auth-service'
-import { IBrowserHandoffService } from '../../services/browser-handoff-service'
 import { IConcertStore } from '../../services/concert-store'
 import { IErrorBoundaryService } from '../../services/error-boundary-service'
 import { IFollowStore } from '../../services/follow-store'
@@ -79,7 +78,6 @@ export class WelcomeRoute implements IRouteViewModel {
 	private readonly concertService = resolve(IConcertStore)
 	private readonly host = resolve(INode) as HTMLElement
 	private readonly analytics = resolve(IAnalyticsService)
-	private readonly handoff = resolve(IBrowserHandoffService)
 
 	public readonly supportedLanguages = SUPPORTED_LANGUAGES
 
@@ -486,8 +484,6 @@ export class WelcomeRoute implements IRouteViewModel {
 	async handleGetStarted(): Promise<void> {
 		this.logger.info('Get Started tapped, entering onboarding')
 		this.analytics.capture(Events.OnboardingStarted, {})
-		// In an app's in-app browser, the usual browser is offered first.
-		await this.handoff.confirm('get_started')
 		// Just navigate to discovery — onboarding is a single flag that already
 		// defaults to true for a not-yet-completed user, and guest data is
 		// preserved. There is no step cursor to set.
