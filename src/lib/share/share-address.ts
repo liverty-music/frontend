@@ -1,8 +1,9 @@
 /**
- * What a shared address names: the app itself (Settings 友達に教える), the
- * Timetable image, or a Concert page.
+ * What a shared address names: the app itself (Settings 友達に教える), the live
+ * lineup images of Timetable, the tier list image of My Artists, or a Concert
+ * page.
  */
-export type ShareCampaign = 'app' | 'timetable' | 'concert'
+export type ShareCampaign = 'app' | 'timetable' | 'tier' | 'concert'
 
 /**
  * Every address the app hands to a share sheet or copies for sharing: `path`

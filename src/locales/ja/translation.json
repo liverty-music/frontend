@@ -1515,6 +1515,13 @@
 		"copy": "URL をコピー",
 		"copied": "コピーしたよ"
 	},
+	"sharePreview": {
+		"share": "Share",
+		"shareMany": "Share {{count}} images",
+		"making": "画像を作っています…",
+		"failed": "画像を作れませんでした",
+		"shareFailed": "シェアできませんでした"
+	},
 	"confirmDialog": {
 		"cancel": "キャンセル"
 	},

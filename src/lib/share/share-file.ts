@@ -1,22 +1,24 @@
 /**
- * What became of a shared file: handed to the share sheet, downloaded (no file
+ * What became of shared files: handed to the share sheet, downloaded (no file
  * sharing in this browser), or the fan closed the share sheet.
  */
 export type ShareFileOutcome = 'shared' | 'downloaded' | 'cancelled'
 
-/** The browser features handing over a file depends on. */
+/** The browser features handing over files depends on. */
 export interface ShareFileEnv {
 	readonly navigator: Pick<Navigator, 'share' | 'canShare'>
 	download(file: File): void
 }
 
 /**
- * Hand `data.files` to the share sheet, with whatever else `data` carries,
- * where the browser can share files; download the first file otherwise.
+ * Hand `data.files` to the share sheet in one share, with whatever else `data`
+ * carries, where the browser can share files; download every file otherwise.
+ * It calls `share()` before it awaits anything, so a caller that calls it from
+ * a tap keeps the user activation `share()` needs.
  */
 export async function shareFile(
 	env: ShareFileEnv,
-	data: ShareData & { files: [File] },
+	data: ShareData & { files: File[] },
 ): Promise<ShareFileOutcome> {
 	const nav = env.navigator
 	if (typeof nav.canShare === 'function' && nav.canShare(data)) {
@@ -30,7 +32,7 @@ export async function shareFile(
 			throw err
 		}
 	}
-	env.download(data.files[0])
+	for (const file of data.files) env.download(file)
 	return 'downloaded'
 }
 

@@ -1518,6 +1518,13 @@
 		"copy": "Copy link",
 		"copied": "Copied!"
 	},
+	"sharePreview": {
+		"share": "Share",
+		"shareMany": "Share {{count}} images",
+		"making": "Making your image…",
+		"failed": "Couldn't make the image",
+		"shareFailed": "Couldn't share"
+	},
 	"confirmDialog": {
 		"cancel": "Cancel"
 	},
