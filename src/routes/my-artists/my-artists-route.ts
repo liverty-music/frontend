@@ -6,16 +6,23 @@ import {
 	loadHypeSnackSeen,
 	saveHypeSnackSeen,
 } from '../../adapter/storage/onboarding-storage'
-import { artistColor } from '../../adapter/view/artist-color'
+import { artistColor, artistHue } from '../../adapter/view/artist-color'
 import { HYPE_TIERS, hypeReachWords } from '../../adapter/view/hype-display'
 import type { HomeAreaSelector } from '../../components/home-area-selector/home-area-selector'
 import type { PageHelp } from '../../components/page-help/page-help'
+import type { SharePreview } from '../../components/share-preview/share-preview'
 import {
 	DEFAULT_HYPE,
 	type FollowedArtist,
 	type Hype,
 } from '../../entities/follow'
 import { type FollowPlanTier, tierSpec } from '../../entities/follow-plan'
+import {
+	Events,
+	IAnalyticsService,
+} from '../../lib/analytics/analytics-service'
+import { shareAddress } from '../../lib/share/share-address'
+import { pathOf } from '../../route-specs'
 import {
 	helpAction,
 	IActionMenuService,
@@ -28,6 +35,7 @@ import { IFollowStore } from '../../services/follow-store'
 import { IGuideService } from '../../services/guide-service'
 import { INotificationPromptService } from '../../services/notification-prompt-service'
 import { IOnboardingService } from '../../services/onboarding-service'
+import { IPageHeaderSlot } from '../../services/page-header-slot'
 import { IUserStore } from '../../services/user-store'
 import { currentLanguage } from '../../util/change-locale'
 import { inListTransition } from '../../util/list-transition'
@@ -76,6 +84,10 @@ export class MyArtistsRoute {
 	private readonly notificationPrompt = resolve(INotificationPromptService)
 	private readonly router = resolve(IRouter)
 	public readonly userStore = resolve(IUserStore)
+	/** Where the page header takes this route's Share button. */
+	public readonly headerSlot = resolve(IPageHeaderSlot)
+	private readonly analytics = resolve(IAnalyticsService)
+	public sharePreview: SharePreview | undefined
 	private abortController: AbortController | null = null
 
 	/** Help sheet ref; its trigger lives in the FAB launcher. */
@@ -124,6 +136,86 @@ export class MyArtistsRoute {
 		return this.isAuthenticated || this.isOnboarding
 	}
 
+	/**
+	 * The header offers the tier list while it would list someone: any followed
+	 * artist above Watch, outside edit mode.
+	 */
+	public get showShare(): boolean {
+		return (
+			!this.isLoading &&
+			!this.editing &&
+			this.artists.some((a) => a.hype !== 'watch')
+		)
+	}
+
+	/**
+	 * The Share button is outlined until the fan has made the list their own (a
+	 * level other than the default), then filled.
+	 */
+	public get shareVariant(): '' | 'outlined' {
+		return this.artists.some((a) => a.hype !== DEFAULT_HYPE) ? '' : 'outlined'
+	}
+
+	/** Open the share preview with the tier list of the levels as they are now. */
+	public openShare(): void {
+		const artists = this.artists.map((a) => ({
+			name: a.artist.name,
+			hue: artistHue(a.artist.name),
+			hype: a.hype,
+		}))
+		const tr = (key: string, options?: Record<string, unknown>): string =>
+			this.i18n.tr(key, options)
+		this.sharePreview?.open({
+			kind: 'tier',
+			heading: tr('tierShare.heading'),
+			hashtag: tr('tierShare.hashtag'),
+			address: shareAddress(
+				window.location.origin,
+				`/${pathOf('welcome')}`,
+				'tier',
+			),
+			imageCount: 1,
+			load: async () => {
+				// The drawing code is fetched when a fan first shares: it is not
+				// needed for the first screen.
+				const { renderTierImage, TIER_ARTIST_LIMIT, tierArtists } =
+					await import('./share/tier-image')
+				return {
+					itemCount: Math.min(tierArtists(artists).length, TIER_ARTIST_LIMIT),
+					images: [
+						{
+							id: 'tier',
+							name: tr('tierShare.name'),
+							alt: tr('tierShare.name'),
+							fileName: 'liverty-tier-list.png',
+							draw: () =>
+								renderTierImage({
+									artists,
+									text: {
+										hashtag: tr('tierShare.hashtag'),
+										title: [tr('tierShare.title1'), tr('tierShare.title2')],
+										captions: {
+											away: tr('tierShare.away'),
+											nearby: tr('tierShare.nearby'),
+											home: tr('tierShare.home'),
+										},
+										closing: tr('tierShare.closing'),
+										more: (count) => tr('tierShare.more', { count }),
+									},
+								}),
+						},
+					],
+				}
+			},
+			report: (outcome, _images, artistCount) => {
+				this.analytics.capture(Events.TierShared, {
+					outcome,
+					artist_count: artistCount,
+				})
+			},
+		})
+	}
+
 	/** Get the artist ID string for template bindings. */
 	public artistId(myArtist: MyArtist): string {
 		return myArtist.artist.id
@@ -142,6 +234,10 @@ export class MyArtistsRoute {
 		// here too would let loadArtists()'s abort-first abort the just-created
 		// controller, AbortError-ing the very first load.
 		this.isLoading = true
+		// Opening the screen is what Timetable's moment on this tab asks for.
+		// Told here, while Timetable is still attached: its leaving would
+		// otherwise end the moment as not used.
+		this.guide.acted('timetable.myArtists')
 		// Edit mode is not persisted across navigation — always start fresh.
 		this.editing = false
 		// A person without a home area is asked for it here and on the Timetable,

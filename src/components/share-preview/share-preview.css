@@ -1,0 +1,81 @@
+@layer block {
+	@scope (share-preview) {
+		.share-preview-body {
+			--stack-gap: var(--space-m);
+
+			padding-block-end: var(--space-l);
+			padding-inline: var(--space-m);
+		}
+
+		/* One image is as wide as leaves the button on a phone's screen: the
+		   4:5 image is then at most 55svb tall. Two stand side by side. */
+		.share-preview-images {
+			display: grid;
+			grid-template-columns: minmax(0, 44svb);
+			gap: var(--space-s);
+			justify-content: center;
+		}
+
+		.share-preview-images[data-count="2"] {
+			grid-template-columns: repeat(2, minmax(0, 13rem));
+		}
+
+		.share-preview-frame {
+			aspect-ratio: 4 / 5;
+			inline-size: 100%;
+			block-size: auto;
+			border-radius: var(--md-sys-shape-corner-small);
+		}
+
+		.share-preview-choice {
+			cursor: pointer;
+
+			display: grid;
+			grid-template-areas: "image" "name";
+			row-gap: var(--space-3xs);
+			justify-items: center;
+
+			/* The selected image is framed and fully lit; the other is dimmed. */
+			& .share-preview-frame {
+				grid-area: image;
+				border: 3px solid transparent;
+				opacity: 0.5;
+			}
+
+			& .share-preview-check {
+				/* Positioned, so it paints over the image in the same cell. */
+				position: relative;
+				inset-block-start: var(--space-2xs);
+				inset-inline-end: var(--space-2xs);
+
+				grid-area: image;
+				place-self: start end;
+
+				inline-size: 1.5rem;
+				block-size: 1.5rem;
+
+				accent-color: var(--md-sys-color-primary);
+			}
+
+			&:has(:checked) .share-preview-frame {
+				border-color: var(--md-sys-color-primary);
+				opacity: 1;
+			}
+		}
+
+		.share-preview-name {
+			grid-area: name;
+			color: var(--md-sys-color-on-surface);
+		}
+
+		.share-preview-empty {
+			color: var(--md-sys-color-on-surface);
+			text-align: center;
+			word-break: auto-phrase;
+		}
+
+		.share-preview-share {
+			inline-size: 100%;
+		}
+	}
+}

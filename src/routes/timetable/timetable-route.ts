@@ -15,6 +15,7 @@ import type { ArtistFilterBar } from '../../components/artist-filter-bar/artist-
 import type { ConcertSheet } from '../../components/concert-sheet/concert-sheet'
 import type { HomeAreaSelector } from '../../components/home-area-selector/home-area-selector'
 import type { PageHelp } from '../../components/page-help/page-help'
+import type { SharePreview } from '../../components/share-preview/share-preview'
 import type { TimetableGrid } from '../../components/timetable-grid/timetable-grid'
 import { StorageKeys } from '../../constants/storage-keys'
 import type { Artist, CountedArtist } from '../../entities/artist'
@@ -25,6 +26,7 @@ import type {
 	JourneyStatus,
 	TimetableAnchor,
 } from '../../entities/concert'
+import { DEFAULT_HYPE } from '../../entities/follow'
 import { isJourneyStatus } from '../../entities/ticket-journey'
 import {
 	Events,
@@ -37,10 +39,6 @@ import {
 	todayCalendarDate,
 } from '../../lib/plain-date'
 import { shareAddress } from '../../lib/share/share-address'
-import {
-	displayLanguage,
-	formatTabDay,
-} from '../../lib/time-format/time-format'
 import { pathOf } from '../../route-specs'
 import {
 	helpAction,
@@ -52,16 +50,21 @@ import { IBottomSheetTracker } from '../../services/bottom-sheet-tracker'
 import { IConcertStore } from '../../services/concert-store'
 import { IErrorBoundaryService } from '../../services/error-boundary-service'
 import { IFollowStore } from '../../services/follow-store'
+import { IGuideService } from '../../services/guide-service'
 import { IOnboardingService } from '../../services/onboarding-service'
-import { IPromptCoordinator } from '../../services/prompt-coordinator'
 import { IPurchasedTicketStore } from '../../services/purchased-ticket-store'
 import { IResumeRevalidator } from '../../services/resume-revalidator'
 import { ITicketJourneyStore } from '../../services/ticket-journey-store'
 import { IUserStore } from '../../services/user-store'
 import { currentLanguage } from '../../util/change-locale'
 import { CONCERT_QUERY_PARAM } from '../../util/concert-sheet-link'
-import { ITimetableShare } from './share/timetable-share'
-import { concertDay, upcomingConcerts } from './share/upcoming-concerts'
+import type { LineupImage } from './share/lineup-image'
+import {
+	hasUpcomingConcert,
+	type LiveLineup,
+	lineupYear,
+	liveLineup,
+} from './share/live-lineup'
 
 export class TimetableRoute {
 	public dateGroups: DateGroup[] = []
@@ -166,8 +169,10 @@ export class TimetableRoute {
 	private readonly journeyStore = resolve(ITicketJourneyStore)
 	private readonly purchasedTickets = resolve(IPurchasedTicketStore)
 	private readonly onboarding = resolve(IOnboardingService)
-	private readonly promptCoordinator = resolve(IPromptCoordinator)
 	private readonly sheets = resolve(IBottomSheetTracker)
+	private readonly guide = resolve(IGuideService)
+	/** The share preview sheet in the view. */
+	public sharePreview?: SharePreview
 	/** Stops waiting for the open sheets to close, while onTimetableReady waits. */
 	private stopWaitingForSheets: (() => void) | null = null
 	private readonly userStore = resolve(IUserStore)
@@ -176,10 +181,7 @@ export class TimetableRoute {
 	private readonly history = resolve(IHistory)
 	private readonly router = resolve(IRouter)
 	private readonly resumeRevalidator = resolve(IResumeRevalidator)
-	private readonly timetableShare = resolve(ITimetableShare)
 	private readonly analytics = resolve(IAnalyticsService)
-	/** The image is being made or the share sheet is open. */
-	private sharing = false
 	private abortController: AbortController | null = null
 
 	public get isOnboarding(): boolean {
@@ -242,45 +244,102 @@ export class TimetableRoute {
 
 	/** Whether the timetable shows a concert still to come, so it can be shared. */
 	public get isShareable(): boolean {
-		return upcomingConcerts(this.filteredDateGroups).length > 0
+		return hasUpcomingConcert(this.filteredDateGroups)
 	}
 
 	/**
-	 * Share an image of the next concerts the timetable shows, with the Welcome
-	 * address named as a timetable share.
+	 * Open the share preview with the two live lineup images: the concerts of
+	 * the year the fan's Ticket Journeys mark, whatever the filters show
+	 * (timetable "Share an image of upcoming concerts").
 	 */
-	public async shareTimetable(): Promise<void> {
-		const concerts = upcomingConcerts(this.filteredDateGroups)
-		if (concerts.length === 0 || this.sharing) return
-		this.sharing = true
-		const lang = displayLanguage(currentLanguage(this.i18n))
-		const welcome = `/${pathOf('welcome')}`
-		try {
-			const outcome = await this.timetableShare.share(
-				{
-					heading: this.i18n.tr('timetable.share.heading'),
-					concerts: concerts.map((c) => ({
-						date: formatTabDay(concertDay(c), lang),
-						artists: c.performerNames.join(' / '),
-						venue: c.venueName,
-						hue: c.artistHue,
-					})),
-					address: `${window.location.host}${welcome}`,
-				},
-				shareAddress(window.location.origin, welcome, 'timetable'),
-			)
-			this.analytics.capture(Events.TimetableShared, {
-				outcome: outcome === 'shared' ? 'completed' : outcome,
-				concert_count: concerts.length,
-			})
-		} catch (err) {
-			this.logger.warn('Sharing the timetable failed', { error: err })
-			this.ea.publish(
-				new Snack(this.i18n.tr('timetable.share.failed'), 'error'),
-			)
-		} finally {
-			this.sharing = false
-		}
+	public openShare(): void {
+		const year = lineupYear()
+		const tr = (key: string, options?: Record<string, unknown>): string =>
+			this.i18n.tr(key, options)
+		const hashtag = tr('lineupShare.hashtag', { year })
+		this.sharePreview?.open({
+			kind: 'timetable',
+			heading: tr('lineupShare.heading'),
+			hashtag,
+			address: shareAddress(
+				window.location.origin,
+				`/${pathOf('welcome')}`,
+				'timetable',
+			),
+			imageCount: 2,
+			load: async () => {
+				const lineup = await this.readLiveLineup()
+				if (lineup.concerts.length === 0) {
+					return {
+						images: [],
+						itemCount: 0,
+						emptyMessage: tr('lineupShare.empty', { year: lineup.year }),
+					}
+				}
+				const image: LineupImage = {
+					lineup,
+					text: {
+						hashtag,
+						title: [tr('lineupShare.title1'), tr('lineupShare.title2')],
+						chasing: tr('lineupShare.chasing'),
+						closing: tr('lineupShare.closing', { year }),
+						more: (count) => tr('lineupShare.more', { count }),
+					},
+				}
+				// The drawing code is fetched when a fan first shares: it is not
+				// needed for the first screen.
+				const { renderPoster, renderTimetableGrid } = await import(
+					'./share/lineup-image'
+				)
+				const artists = [...new Set(lineup.concerts.map((c) => c.artist))]
+				const alt = (name: string): string => `${name}: ${artists.join(', ')}`
+				return {
+					itemCount: lineup.concerts.length,
+					images: [
+						{
+							id: 'poster',
+							name: tr('lineupShare.poster'),
+							alt: alt(tr('lineupShare.poster')),
+							fileName: 'liverty-lineup-poster.png',
+							draw: () => renderPoster(image),
+						},
+						{
+							id: 'timetable',
+							name: tr('lineupShare.timetable'),
+							alt: alt(tr('lineupShare.timetable')),
+							fileName: 'liverty-lineup-timetable.png',
+							draw: () => renderTimetableGrid(image),
+						},
+					],
+				}
+			},
+			report: (outcome, images, concertCount) => {
+				this.analytics.capture(Events.TimetableShared, {
+					outcome,
+					concert_count: concertCount,
+					images:
+						images.length > 1 ? 'both' : (images[0] as 'poster' | 'timetable'),
+				})
+			},
+		})
+	}
+
+	/**
+	 * The concerts of the live lineup images. Read here rather than taken from
+	 * the screen: Timetable's filters do not apply to them, and a failure to
+	 * read the Ticket Journeys, which the screen shrugs off, has to be said.
+	 */
+	private async readLiveLineup(): Promise<LiveLineup> {
+		const [journeys, follows, groups] = await Promise.all([
+			this.journeyStore.load(),
+			this.followStore.getFollowedArtistMap(),
+			this.concertService.listFollowed(),
+		])
+		return liveLineup(
+			this.concertService.toDateGroups(groups, follows),
+			journeys,
+			new Map([...follows].map(([id, follow]) => [id, follow.hype])),
+		)
 	}
 
 	/**
@@ -429,7 +488,7 @@ export class TimetableRoute {
 				labelKey: 'actionMenu.share',
 				icon: 'share',
 				kind: 'command',
-				invoke: () => void this.shareTimetable(),
+				invoke: () => this.openShare(),
 			})
 		}
 		actions.push(helpAction(() => this.pageHelp?.open()))
@@ -977,6 +1036,9 @@ export class TimetableRoute {
 		}
 		this.maybeCelebrate()
 		this.maybeFinishOnboarding()
+		// Behind a celebration the moment is asked for once it is dismissed: the
+		// overlay may not have opened yet, and a moment shown now would flash.
+		if (!this.showCelebration) this.requestMyArtistsMoment()
 	}
 
 	/**
@@ -1021,11 +1083,6 @@ export class TimetableRoute {
 			this.celebrationHint = ''
 			this.celebrationLeadsToDialog = true
 			this.showCelebration = true
-			// Suppress the bottom-anchored pwa-install-banner for the whole
-			// post-signup sequence (this celebration → PostSignupDialog) so it does
-			// not overlap them (D7). Released by the dialog on dismissal, or by
-			// detaching() if the user leaves mid-celebration.
-			this.promptCoordinator.isPostSignupSurfaceOpen = true
 			return
 		}
 
@@ -1101,6 +1158,20 @@ export class TimetableRoute {
 			this.celebrationLeadsToDialog = false
 			this.openPostSignupDialog()
 		}
+		this.requestMyArtistsMoment()
+	}
+
+	/**
+	 * The guide moment on the My Artists tab, for a guest and a signed-in fan
+	 * alike: at least one followed artist, and none moved off the default Nearby
+	 * (timetable "The guide moment to My Artists"). GuideService holds it back
+	 * while the celebration, a sheet or a dialog is open.
+	 */
+	private requestMyArtistsMoment(): void {
+		const levels = [...this.followStore.hypeByArtist.values()]
+		if (levels.length === 0) return
+		if (levels.some((hype) => hype !== DEFAULT_HYPE)) return
+		this.guide.request('timetable.myArtists')
 	}
 
 	/**
@@ -1186,9 +1257,7 @@ export class TimetableRoute {
 		this.abortController = null
 		this.stopWaitingForSheets?.()
 		this.stopWaitingForSheets = null
-		// Release the post-signup banner suppression if the user navigates away
-		// mid-celebration (before the PostSignupDialog takes over the flag).
-		this.promptCoordinator.isPostSignupSurfaceOpen = false
+		this.guide.dismiss('timetable.myArtists', 'route_leave')
 	}
 }
 

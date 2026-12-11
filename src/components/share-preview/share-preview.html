@@ -1,0 +1,49 @@
+<import from="./share-preview.css"></import>
+<import from="../inline-error/inline-error"></import>
+
+<bottom-sheet
+  open.bind="isOpen"
+  heading.bind="heading"
+  sheet-closed.trigger="close() & self"
+  sheet-hidden.trigger="onHidden() & self"
+>
+  <section class="[ share-preview-body ] [ stack ]" data-testid="share-preview" data-state.bind="state">
+    <!-- Placeholders of the images' own shape while they are made. -->
+    <div if.bind="state === 'loading'" class="share-preview-images" data-count.bind="placeholders" aria-busy="true">
+      <span class="visually-hidden" t="sharePreview.making"></span>
+      <div repeat.for="i of placeholders" class="[ share-preview-frame ] [ skeleton ]"></div>
+    </div>
+
+    <!-- With two images each is a checkbox; one image has nothing to choose. -->
+    <div if.bind="state === 'ready'" class="share-preview-images" data-count.bind="images.length">
+      <template repeat.for="image of images">
+        <label if.bind="images.length > 1" class="share-preview-choice">
+          <img class="share-preview-frame" src.bind="image.url" alt.bind="image.alt" width="1080" height="1350">
+          <input type="checkbox" class="share-preview-check" checked.bind="image.selected">
+          <span class="[ share-preview-name ] [ md-typescale-label-large ]">${image.name}</span>
+        </label>
+        <img else class="share-preview-frame" src.bind="image.url" alt.bind="image.alt" width="1080" height="1350">
+      </template>
+    </div>
+
+    <p if.bind="state === 'empty'" class="[ share-preview-empty ] [ md-typescale-body-large ]">${emptyMessage}</p>
+
+    <inline-error
+      if.bind="state === 'failed'"
+      message.bind="i18n.tr('sharePreview.failed')"
+      retry-action.bind="() => make()"
+    ></inline-error>
+
+    <button
+      if.bind="state !== 'empty'"
+      type="button"
+      class="[ button share-preview-share ] [ state-layer ]"
+      disabled.bind="!canShare"
+      click.trigger="share()"
+      data-testid="share-preview-share"
+    >
+      <svg-icon name="share" size="sm" aria-hidden="true"></svg-icon>
+      <span t.bind="shareLabelKey" t-params.bind="{ count: selectedCount }"></span>
+    </button>
+  </section>
+</bottom-sheet>

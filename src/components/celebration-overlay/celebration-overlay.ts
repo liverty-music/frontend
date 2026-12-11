@@ -1,6 +1,7 @@
 import { bindable, ILogger, INode, resolve } from 'aurelia'
 import { IAudioEngine } from '../../services/audio-engine'
 import { IHapticService } from '../../services/haptic-service'
+import { IPromptCoordinator } from '../../services/prompt-coordinator'
 
 /** Pieces in the post-signup confetti burst. */
 const CONFETTI_PIECES = 40
@@ -82,6 +83,7 @@ export class CelebrationOverlay {
 	private readonly host = resolve(INode) as HTMLElement
 	private readonly audio = resolve(IAudioEngine)
 	private readonly haptic = resolve(IHapticService)
+	private readonly prompts = resolve(IPromptCoordinator)
 
 	public activeChanged(): void {
 		if (this.active && !this.shown) {
@@ -104,9 +106,14 @@ export class CelebrationOverlay {
 			this.fadingOut = false
 			this.onDismissed?.()
 		}
+		if (this.visible) this.prompts.isCelebrationOpen = false
 	}
 
-	/** Tap anywhere on the overlay to dismiss it. */
+	/**
+	 * Tap anywhere on the overlay to dismiss it. Heard on `click` alone: a fade
+	 * that started on `pointerdown` could end under a finger still down, and the
+	 * `click` that follows would then count as a tap on the page.
+	 */
 	public onTap(): void {
 		if (!this.visible || this.fadingOut) return
 		this.startFadeOut()
@@ -116,6 +123,7 @@ export class CelebrationOverlay {
 		this.shown = true
 		this.visible = true
 		this.fadingOut = false
+		this.prompts.isCelebrationOpen = true
 		if (this.confetti) this.celebrate()
 		this.logger.info('Celebration overlay shown')
 		// Notify caller on open (e.g. to advance onboarding step)
@@ -160,7 +168,10 @@ export class CelebrationOverlay {
 		if (!this.fadingOut) return
 		this.visible = false
 		this.fadingOut = false
+		// After the caller, so that a dialog it opens next is reported before
+		// this surface is reported gone.
 		this.onDismissed?.()
+		this.prompts.isCelebrationOpen = false
 	}
 
 	private clearFadeOutTimer(): void {

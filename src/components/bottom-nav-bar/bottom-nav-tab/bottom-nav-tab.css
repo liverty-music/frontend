@@ -1,9 +1,6 @@
 @layer block {
 	@scope (bottom-nav-tab) {
 		:scope {
-			/* Material 3: 4 dp between the icon and the label. */
-			--_tab-gap: var(--space-3xs);
-
 			/* No box of its own: the link is the bar's grid item. */
 			display: contents;
 		}
@@ -15,7 +12,7 @@
 
 			display: flex;
 			flex-direction: column;
-			gap: var(--_tab-gap);
+			gap: var(--space-3xs); /* Material 3: 4 dp, icon to label. */
 			align-items: center;
 			justify-content: center;
 
@@ -26,13 +23,16 @@
 
 			transition: color var(--md-sys-motion-duration-medium1)
 				var(--md-sys-motion-spring-effects);
+
+			&[data-guide-anchor] {
+				border-radius: var(--md-sys-shape-corner-large); /* the glow */
+			}
 		}
 
 		/* Material 3 active indicator (md.comp.nav-bar.item.vertical
 		   .active-indicator: 56 x 32, corner full) behind the icon only. Its
 		   fill (::before, so its scale leaves the icon alone) fades in and
-		   widens from the centre on the effects spring, round from its first
-		   frame; no tab radius, no top-edge line. Colour: bottom-nav-bar.css. */
+		   widens on the effects spring. Colour: bottom-nav-bar.css. */
 		.nav-indicator {
 			position: relative;
 

@@ -9,6 +9,12 @@ export type HypeLevel = 'watch' | 'home' | 'nearby' | 'away'
 /** Ticket journey status reflecting where the user is in the ticket acquisition flow. */
 export type JourneyStatus = 'tracking' | 'applied' | 'lost' | 'unpaid' | 'paid'
 
+/** An artist performing at a concert. */
+export interface Performer {
+	id: string
+	name: string
+}
+
 /**
  * A concert event displayed on the timetable.
  * @source proto/liverty_music/rpc/concert/v1/concert_service.proto — Concert
@@ -18,8 +24,8 @@ export interface Concert {
 	id: string
 	artistName: string
 	artistId: string
-	/** Every performing artist's name, in billing order. */
-	performerNames: string[]
+	/** Every performing artist, in billing order. */
+	performers: Performer[]
 	venueName: string
 	locationLabel: string
 	date: Date

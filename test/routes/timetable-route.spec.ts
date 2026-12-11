@@ -24,6 +24,7 @@ const mockIOnboardingService = DI.createInterface('IOnboardingService')
 const mockIUserStore = DI.createInterface('IUserStore')
 const mockILocalStorage = DI.createInterface('ILocalStorage')
 const mockIHistory = DI.createInterface('IHistory')
+const mockIGuideService = DI.createInterface('IGuideService')
 
 vi.mock('../../src/services/auth-service', () => ({
 	IAuthService: mockIAuthService,
@@ -45,6 +46,9 @@ vi.mock('../../src/services/resume-revalidator', () => ({
 }))
 vi.mock('../../src/services/onboarding-service', () => ({
 	IOnboardingService: mockIOnboardingService,
+}))
+vi.mock('../../src/services/guide-service', () => ({
+	IGuideService: mockIGuideService,
 }))
 vi.mock('../../src/services/user-store', () => ({
 	IUserStore: mockIUserStore,
@@ -107,6 +111,7 @@ function makeFollowService() {
 		listFollowed: vi.fn().mockResolvedValue([]),
 		followedIds: new Set<string>(),
 		followedCount: 0,
+		hypeByArtist: new Map<string, string>(),
 	}
 }
 
@@ -177,6 +182,11 @@ describe('TimetableRoute', () => {
 			Registration.instance(mockIUserStore, mockUserStore),
 			Registration.instance(mockILocalStorage, mockStorage),
 			Registration.instance(mockIHistory, mockHistory),
+			Registration.instance(mockIGuideService, {
+				request: vi.fn(),
+				acted: vi.fn(),
+				dismiss: vi.fn(),
+			}),
 		)
 		container.register(TimetableRoute)
 		return container.get(TimetableRoute)

@@ -422,11 +422,14 @@ export class AppShell {
 
 	private readonly subscriptions: IDisposable[] = []
 
-	// Suppresses the pwa-install-banner while a post-signup surface (celebration
-	// overlay or PostSignupDialog) occupies the bottom of the screen so they do
-	// not overlap (D7). Reactive because the coordinator flag is an `@observable`.
+	// Suppresses the pwa-install-banner while the celebration overlay or the
+	// PostSignupDialog is on screen so they do not overlap (D7). Reactive
+	// because the coordinator flags are `@observable`.
 	public get isPostSignupSurfaceOpen(): boolean {
-		return this.promptCoordinator.isPostSignupSurfaceOpen
+		return (
+			this.promptCoordinator.isCelebrationOpen ||
+			this.promptCoordinator.isPostSignupSurfaceOpen
+		)
 	}
 
 	// The route the chrome follows: set while the next route loads, after its

@@ -22,6 +22,8 @@ import { SignupPromptBanner } from '../../components/signup-prompt-banner/signup
 import { StatePlaceholder } from '../../components/state-placeholder/state-placeholder'
 import type { FollowedArtist, Hype } from '../../entities/follow'
 import type { FollowPlanTier } from '../../entities/follow-plan'
+import { IAnalyticsService } from '../../lib/analytics/analytics-service'
+import { IShareDevice } from '../../lib/share/share-device'
 import {
 	IActionMenuService,
 	type MenuAction,
@@ -32,6 +34,10 @@ import { IFollowPlanStore } from '../../services/follow-plan-store'
 import { IFollowStore } from '../../services/follow-store'
 import { INotificationPromptService } from '../../services/notification-prompt-service'
 import { IOnboardingService } from '../../services/onboarding-service'
+import {
+	IPageHeaderSlot,
+	PageHeaderSlot,
+} from '../../services/page-header-slot'
 import { IUserStore } from '../../services/user-store'
 import { MyArtistsRoute } from './my-artists-route'
 
@@ -55,6 +61,10 @@ function follows(count: number, hypes: Hype[] = STILL_HYPES): FollowedArtist[] {
 
 /** The saves the faked follow store received, as `artistId:hype`. */
 const saved: string[] = []
+
+/** The usage events and the shares the faked services received. */
+const captured: [string, unknown][] = []
+const shared: ShareData[] = []
 
 /** The launcher's actions the route registered last, so a story can invoke them. */
 const fab = { actions: [] as MenuAction[] }
@@ -107,6 +117,20 @@ function items(
 			pushState: async () => 'on',
 		}),
 		Registration.instance(IErrorBoundaryService, {}),
+		Registration.instance(IAnalyticsService, {
+			capture: (name: string, props: unknown) => {
+				captured.push([name, props])
+			},
+		}),
+		Registration.instance(IShareDevice, {
+			navigator: {
+				canShare: () => true,
+				share: async (data?: ShareData) => {
+					if (data) shared.push(data)
+				},
+			},
+			download: () => {},
+		}),
 		Registration.instance(IRouter, router),
 		noGuide,
 	]
@@ -1039,5 +1063,109 @@ export const NoFollowsRemaining = {
 			) as HTMLElement,
 		)
 		await waitFor(() => expect(openedPaths).toEqual(['/settings/plan']))
+	},
+} satisfies Story
+
+/**
+ * The route under a page header's trailing slot, where it puts its Share
+ * button, as the shell does.
+ */
+function withHeader(count: number, hypes: Hype[]) {
+	const slot = new PageHeaderSlot()
+	return defineAureliaStory({
+		template: `<div data-header ref="slot.element"></div>${frame(375, 600)}`,
+		props: { slot },
+		register,
+		items: [
+			...items(count, { hypes, auth: { isAuthenticated: false } }),
+			Registration.instance(IPageHeaderSlot, slot),
+		],
+	})
+}
+
+const shareButton = (root: HTMLElement) =>
+	root.querySelector<HTMLButtonElement>('[data-testid="tier-share"]')
+
+/** A guest with three artists sets one to Away and shares the tier list. */
+export const GuestsFirstTierList = {
+	render: () => withHeader(3, ['nearby']),
+	play: async ({ canvasElement }) => {
+		captured.length = 0
+		shared.length = 0
+		const { rows } = await rendered(canvasElement, 3)
+		const button = await waitFor(() => {
+			const found = shareButton(canvasElement)
+			if (!found) throw new Error('no Share button')
+			return found
+		})
+		await expect(button.textContent?.trim()).toBe('Share')
+		await expect(button.closest('[data-header]')).not.toBeNull()
+		await expect(button.dataset.variant).toBe('outlined')
+
+		// @spec components/infrastructure/fan/web/route/my-artists "A guest's first tier list"
+		const away = rows[0].querySelectorAll<HTMLElement>('.hype-label')[3]
+		await userEvent.click(away)
+		await waitFor(() => expect(button.dataset.variant).toBe(''))
+		await userEvent.click(button)
+		const preview = await waitFor(() => {
+			const img =
+				canvasElement.querySelector<HTMLImageElement>('share-preview img')
+			if (!img?.naturalWidth) throw new Error('not drawn yet')
+			return img
+		})
+		await expect(preview.alt).toBe('遠征 Tier 表')
+		await expect([preview.naturalWidth, preview.naturalHeight]).toEqual([
+			1080, 1350,
+		])
+		await expect(captured).toContainEqual([
+			'share.preview.opened',
+			{ kind: 'tier', item_count: 3 },
+		])
+
+		// @spec components/infrastructure/fan/web/global/share-preview "Opened and shared"
+		const share = canvasElement.querySelector<HTMLButtonElement>(
+			'[data-testid="share-preview-share"]',
+		)
+		if (!share) throw new Error('no share button in the preview')
+		await userEvent.click(share)
+		await waitFor(() =>
+			expect(captured).toContainEqual([
+				'tier.shared',
+				{ outcome: 'completed', artist_count: 3 },
+			]),
+		)
+		await expect(shared[0].url).toContain('utm_campaign=tier')
+		await expect(shared[0].text).toBe('#遠征Tier表')
+	},
+} satisfies Story
+
+/** Every artist at Watch: there is no list to share. */
+export const OnlyWatchArtists = {
+	render: () => withHeader(3, ['watch']),
+	play: async ({ canvasElement }) => {
+		// @spec components/infrastructure/fan/web/route/my-artists "Only Watch artists"
+		await rendered(canvasElement, 3)
+		await nextPaint()
+		await expect(shareButton(canvasElement)).toBeNull()
+	},
+} satisfies Story
+
+/** Edit mode hides the Share button until it ends. */
+export const ShareHiddenWhileEditing = {
+	render: () => withHeader(3, ['home']),
+	play: async ({ canvasElement }) => {
+		await rendered(canvasElement, 3)
+		await waitFor(() => expect(shareButton(canvasElement)).not.toBeNull())
+
+		// @spec components/infrastructure/fan/web/route/my-artists "Edit mode"
+		const edit = await editAction()
+		edit.invoke()
+		await waitFor(() => expect(shareButton(canvasElement)).toBeNull())
+		const done = canvasElement.querySelector<HTMLButtonElement>(
+			'.edit-action-bar button',
+		)
+		if (!done) throw new Error('no Done button')
+		await userEvent.click(done)
+		await waitFor(() => expect(shareButton(canvasElement)).not.toBeNull())
 	},
 } satisfies Story

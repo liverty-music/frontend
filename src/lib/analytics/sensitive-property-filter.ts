@@ -22,12 +22,12 @@ import type { ILogger } from 'aurelia'
 
 /**
  * Denylist of property keys that carry, or strongly correlate with, a
- * sensitive category or a precise birth date / age. Matched case-insensitively
- * as a substring so prefixed/suffixed variants (`user_race`, `medical_notes`)
- * are caught. Keys whose value should be bucketized rather than dropped (age)
- * are handled separately below.
+ * sensitive category or a precise birth date / age. Matched at the start of a
+ * word of the key, so `user_race`, `medicalNotes` and `ethnicity` are caught
+ * and `trace_source` or `reunion` are not. Keys whose value should be
+ * bucketized rather than dropped (age) are handled separately below.
  */
-const SENSITIVE_KEY_SUBSTRINGS: readonly string[] = [
+const SENSITIVE_TERMS: readonly string[] = [
 	// 要配慮 statutory categories
 	'race',
 	'ethnic',
@@ -58,18 +58,34 @@ const SENSITIVE_KEY_SUBSTRINGS: readonly string[] = [
 ]
 
 /**
- * Property keys that hold a precise age. These are bucketized into a coarse
- * range rather than dropped, so age-correlated funnels stay possible without
- * transmitting a precise value.
+ * Whole words of a key that hold a precise age. Such values are bucketized into
+ * a coarse range rather than dropped, so age-correlated funnels stay possible
+ * without transmitting a precise value. Whole words only: `images`, `page` and
+ * `message` are not ages.
  */
-const AGE_KEY_SUBSTRINGS: readonly string[] = ['age']
+const AGE_WORDS: readonly string[] = ['age', 'ages']
 
 /** Branded result so callers cannot accidentally bypass the filter. */
 export type SanitizedProps = Readonly<Record<string, unknown>>
 
-function matchesAny(key: string, substrings: readonly string[]): boolean {
-	const lower = key.toLowerCase()
-	return substrings.some((s) => lower.includes(s))
+/** The key's words (snake_case or camelCase), as `_first_second_`. */
+function wordsOf(key: string): string {
+	const words = key
+		.replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+		.toLowerCase()
+		.split(/[^a-z0-9]+/)
+		.filter(Boolean)
+	return `_${words.join('_')}_`
+}
+
+function namesAge(key: string): boolean {
+	const words = wordsOf(key)
+	return AGE_WORDS.some((word) => words.includes(`_${word}_`))
+}
+
+function namesSensitiveCategory(key: string): boolean {
+	const words = wordsOf(key)
+	return SENSITIVE_TERMS.some((term) => words.includes(`_${term}`))
 }
 
 /**
@@ -105,7 +121,7 @@ export function sanitizeEventProps(
 ): SanitizedProps {
 	const out: Record<string, unknown> = {}
 	for (const [key, value] of Object.entries(props)) {
-		if (matchesAny(key, AGE_KEY_SUBSTRINGS)) {
+		if (namesAge(key)) {
 			const bucket = bucketizeAge(value)
 			if (bucket === null) {
 				logger.warn('Dropped non-bucketizable age property from analytics', {
@@ -121,7 +137,7 @@ export function sanitizeEventProps(
 			})
 			continue
 		}
-		if (matchesAny(key, SENSITIVE_KEY_SUBSTRINGS)) {
+		if (namesSensitiveCategory(key)) {
 			logger.warn('Stripped sensitive property before analytics emission', {
 				event: eventName,
 				key,

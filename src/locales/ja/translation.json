@@ -34,6 +34,7 @@
 			"cantSignIn": "ログインできない場合"
 		},
 		"guestFriendly": "アカウント不要・30秒で体験",
+		"shareNote": "推しを選ぶと、タイムテーブルと Tier 表が作れます",
 		"preview": {
 			"label": "あなただけのタイムテーブルに！"
 		},
@@ -179,10 +180,6 @@
 		}
 	},
 	"timetable": {
-		"share": {
-			"heading": "このライブ、一緒に行かない？",
-			"failed": "画像を共有できませんでした。少し時間を置いてもう一度お試しください。"
-		},
 		"monthJump": {
 			"prev": "{{date, datetime(month: long)}}へ移動",
 			"next": "{{date, datetime(month: long)}}へ移動"
@@ -699,7 +696,9 @@
 			"detailsSectionTitle": "ライブ詳細を見る",
 			"cardTip": "カードをタップすると、ライブの詳細が開くよ。",
 			"shareSectionTitle": "タイムテーブルを共有",
-			"shareDesc": "アクションメニューの「タイムテーブルを共有」で、次のライブをまとめた画像が作れるよ。友達に送って、一緒に行こう！"
+			"shareDesc": "アクションメニューの「タイムテーブルを共有」で、チェックしたライブがフェス風の画像になるよ。友達に見せて、一緒に行こう！",
+			"shareHowSignedIn": "ライブの詳細でチケット状況を選ぶと、そのライブが画像に載るよ。",
+			"shareHowGuest": "ライブの詳細で「チケット販売の通知を受け取る」を押して Sign Up すると、そのライブが画像に載るよ。"
 		},
 		"myArtists": {
 			"hypeSectionTitle": "Hype（熱量） について",
@@ -710,6 +709,8 @@
 			"awayDesc": "全てのライブを通知",
 			"flames": "炎 {{count}} つ",
 			"tip": "遠征してでも見たいアーティストは Away に設定してみましょう！",
+			"shareSectionTitle": "Tier 表をシェア",
+			"shareDesc": "ページの上にある Share ボタンで、🔥 の段階ごとに並べた Tier 表の画像が作れるよ。",
 			"unfollowSectionTitle": "フォロー解除",
 			"editModeTip": "画面下中央のアクションメニューで「編集」を選ぶと、各行に削除ボタンが表示され、フォローを解除できます。",
 			"limitSignedIn": "フォロー中のアーティストは、プランの上限にカウントされるよ。もっと大きいプランは、設定の「プラン」で見られるよ。",
@@ -1516,6 +1517,37 @@
 		"copy": "URL をコピー",
 		"copied": "コピーしたよ"
 	},
+	"sharePreview": {
+		"share": "Share",
+		"shareMany": "Share {{count}} images",
+		"making": "画像を作っています…",
+		"failed": "画像を作れませんでした",
+		"shareFailed": "シェアできませんでした"
+	},
+	"tierShare": {
+		"heading": "Tier 表をシェア",
+		"name": "遠征 Tier 表",
+		"hashtag": "#遠征Tier表",
+		"title1": "推しのためなら",
+		"title2": "どこまで行く?",
+		"away": "全国どこでも",
+		"nearby": "周辺まで",
+		"home": "地元なら",
+		"closing": "君はどこまで行く?",
+		"more": "ほか {{count}} 組"
+	},
+	"lineupShare": {
+		"heading": "参戦予定をシェア",
+		"poster": "ポスター",
+		"timetable": "タイムテーブル",
+		"hashtag": "#{{year}}年参戦予定",
+		"title1": "参戦",
+		"title2": "予定",
+		"chasing": "チケット狙い中",
+		"closing": "君の{{year}}年は?",
+		"more": "ほか {{count}} 公演",
+		"empty": "{{year}}年に行きたいライブを開いて、チケット販売の通知を受け取ろう。ここに並びます"
+	},
 	"confirmDialog": {
 		"cancel": "キャンセル"
 	},
@@ -1524,7 +1556,8 @@
 		"discoverySwap": "すぐに行けるライブも見てみよう！",
 		"concertsFilter": "遠征するときはココを変更！",
 		"sheetNotify": "気になるライブは見逃しNG！",
-		"myArtistsHype": "Hype（熱量）に合わせて 🔥 を変えてみよう！",
+		"myArtistsHype": "あなたのライブ参戦 Tier 表を作ってシェアしてみよう！",
+		"timetableMyArtists": "次は、推しのためにどこまで行くか決めよう！",
 		"replay": "チュートリアル"
 	},
 	"planList": {

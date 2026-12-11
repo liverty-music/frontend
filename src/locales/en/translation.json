@@ -34,6 +34,7 @@
 			"cantSignIn": "Can't sign in?"
 		},
 		"guestFriendly": "No account needed · 30 seconds to try",
+		"shareNote": "Pick your faves to get your own timetable and tier list",
 		"preview": {
 			"label": "Your personal timetable."
 		},
@@ -179,10 +180,6 @@
 		}
 	},
 	"timetable": {
-		"share": {
-			"heading": "Wanna go to one of these with me?",
-			"failed": "Couldn't share the image. Wait a moment and try again."
-		},
 		"monthJump": {
 			"prev": "Go to {{date, datetime(month: long)}}",
 			"next": "Go to {{date, datetime(month: long)}}"
@@ -701,7 +698,9 @@
 			"detailsSectionTitle": "Viewing Concert Details",
 			"cardTip": "Tap a card to see the concert details.",
 			"shareSectionTitle": "Sharing Your Timetable",
-			"shareDesc": "“Share timetable” in the action menu turns your next concerts into an image. Send it to a friend and go together!"
+			"shareDesc": "“Share timetable” in the action menu turns the concerts you’ve marked into festival-style images. Show your friends and go together!",
+			"shareHowSignedIn": "To mark a concert, set its Ticket Status in the concert details.",
+			"shareHowGuest": "To mark a concert, choose “Get ticket sale notifications” in the concert details. You’ll be asked to Sign Up."
 		},
 		"myArtists": {
 			"hypeSectionTitle": "About Hype",
@@ -713,6 +712,8 @@
 			"flames_one": "{{count}} flame",
 			"flames_other": "{{count}} flames",
 			"tip": "Set artists you'd travel for to Away to never miss them!",
+			"shareSectionTitle": "Sharing Your Tier List",
+			"shareDesc": "The Share button at the top of the page makes a tier list image from your hype levels.",
 			"unfollowSectionTitle": "Unfollowing",
 			"editModeTip": "Choose Edit in the action menu at the bottom centre to show a remove button on each row and unfollow artists.",
 			"limitSignedIn": "Everyone you follow counts toward your plan’s follow limit. The bigger plans are under Plan in Settings.",
@@ -1519,6 +1520,37 @@
 		"copy": "Copy link",
 		"copied": "Copied!"
 	},
+	"sharePreview": {
+		"share": "Share",
+		"shareMany": "Share {{count}} images",
+		"making": "Making your image…",
+		"failed": "Couldn't make the image",
+		"shareFailed": "Couldn't share"
+	},
+	"tierShare": {
+		"heading": "Share your tier list",
+		"name": "Your tour tier list",
+		"hashtag": "#GigTierList",
+		"title1": "For my faves,",
+		"title2": "how far would I go?",
+		"away": "Anywhere",
+		"nearby": "Around me",
+		"home": "Hometown",
+		"closing": "How far would you go?",
+		"more": "+{{count}} more"
+	},
+	"lineupShare": {
+		"heading": "Share your gig plans",
+		"poster": "Poster",
+		"timetable": "Timetable",
+		"hashtag": "#MyGigs{{year}}",
+		"title1": "GIG",
+		"title2": "PLANS",
+		"chasing": "CHASING TICKETS",
+		"closing": "What's your {{year}}?",
+		"more": "+{{count}} more",
+		"empty": "Open a {{year}} concert you want to see and get its ticket alerts. It will show up here."
+	},
 	"confirmDialog": {
 		"cancel": "Cancel"
 	},
@@ -1527,7 +1559,8 @@
 		"discoverySwap": "There are concerts you can go to soon!",
 		"concertsFilter": "Going somewhere? Change it here!",
 		"sheetNotify": "Don't miss the concerts you care about!",
-		"myArtistsHype": "Change the 🔥 to match your Hype!",
+		"myArtistsHype": "Make your live tier list and share it!",
+		"timetableMyArtists": "Next: how far would you go for your faves?",
 		"replay": "Show me"
 	},
 	"planList": {

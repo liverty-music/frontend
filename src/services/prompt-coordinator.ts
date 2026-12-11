@@ -8,17 +8,22 @@ export const IPromptCoordinator = DI.createInterface<IPromptCoordinator>(
 export interface IPromptCoordinator extends PromptCoordinator {}
 
 export class PromptCoordinator {
-	// Reactive signal so bottom-anchored passive UI (the pwa-install-banner)
-	// suppresses itself while a post-signup surface occupies the same space (D7).
-	// Spans the whole post-signup sequence — the celebration overlay AND the
-	// PostSignupDialog that follows it — set by the timetable route and the
-	// dialog; read by app-shell.
+	// Reactive signals so bottom-anchored passive UI (the pwa-install-banner)
+	// suppresses itself while one of these surfaces is on screen (D7); read by
+	// app-shell and GuideService. The post-signup sequence is the celebration
+	// overlay followed by the PostSignupDialog.
+	/** Set by the PostSignupDialog while it is open. */
 	@observable public isPostSignupSurfaceOpen = false
+	/**
+	 * Set by the celebration overlay, whichever celebration it shows, from
+	 * opening until its exit has finished.
+	 */
+	@observable public isCelebrationOpen = false
 
 	private readonly listeners = new Set<() => void>()
 
 	/**
-	 * Call `listener` whenever the post-signup surface opens or closes (the
+	 * Call `listener` whenever one of these surfaces opens or closes (the
 	 * guide moments wait while it is open). Returns the unsubscribe function.
 	 */
 	public onChange(listener: () => void): () => void {
@@ -27,6 +32,14 @@ export class PromptCoordinator {
 	}
 
 	public isPostSignupSurfaceOpenChanged(): void {
+		this.notify()
+	}
+
+	public isCelebrationOpenChanged(): void {
+		this.notify()
+	}
+
+	private notify(): void {
 		for (const listener of this.listeners) listener()
 	}
 }

@@ -3,7 +3,8 @@ import {
 	type Meta,
 	type StoryObj,
 } from '@aurelia/storybook'
-import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { DI, Registration } from 'aurelia'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import {
 	composite,
 	contrast,
@@ -17,7 +18,12 @@ import {
 	pausableAnimations,
 	seekMotion,
 } from '../../../.storybook/motion'
+import { IAnalyticsService } from '../../lib/analytics/analytics-service'
 import ja from '../../locales/ja/translation.json'
+import { IAuthService } from '../../services/auth-service'
+import { IGuideService } from '../../services/guide-service'
+import { IOnboardingService } from '../../services/onboarding-service'
+import { IPromptCoordinator } from '../../services/prompt-coordinator'
 import { CelebrationOverlay } from './celebration-overlay'
 
 type Tier = 'light' | 'postSignup'
@@ -433,5 +439,73 @@ export const PlayAgain = {
 					?.dataset.state,
 			).toBe('active'),
 		)
+	},
+} satisfies Story
+
+/**
+ * A guide moment that a screen asks for while the guest's celebration is open:
+ * it waits until the celebration has gone, and a long tap that dismisses the
+ * celebration does not also dismiss the moment (guide-moment "One guide moment
+ * at a time, never over another interruption").
+ */
+const guideServices = DI.createContainer().register(
+	Registration.instance(IAnalyticsService, { capture: fn() }),
+	Registration.instance(IAuthService, { isAuthenticated: false }),
+	Registration.instance(IOnboardingService, { isOnboarding: true }),
+)
+
+export const HoldsTheGuideMoment = {
+	tags: ['reduced-motion'],
+	args: { tier: 'light', backdrop: 'empty' },
+	beforeEach: () => {
+		localStorage.removeItem('guide.seen:concerts.filter')
+		return () => {
+			guideServices.get(IGuideService).dismiss('concerts.filter', 'route_leave')
+		}
+	},
+	render: () =>
+		defineAureliaStory({
+			template: `
+				<celebration-overlay
+					active.bind="true"
+					confetti.bind="false"
+					message.bind="tier.message"
+					sub-message.bind="tier.subMessage"
+					hint.bind="tier.hint"
+				></celebration-overlay>
+			`,
+			props: { tier: TIERS.light },
+			register: [CelebrationOverlay],
+			items: [
+				Registration.instance(
+					IPromptCoordinator,
+					guideServices.get(IPromptCoordinator),
+				),
+			],
+		}),
+	play: async ({ canvasElement }) => {
+		const guide = guideServices.get(IGuideService)
+		const overlay = await waitFor(() => {
+			const el = canvasElement.querySelector<HTMLElement>(
+				'.celebration-overlay[data-state="active"]',
+			)
+			if (!el) throw new Error('the celebration is not open')
+			return el
+		})
+
+		guide.request('concerts.filter')
+		await expect(guide.current).toBe(null)
+
+		const user = userEvent.setup()
+		await user.pointer({ keys: '[MouseLeft>]', target: overlay })
+		// A finger held longer than the exit takes (600 ms at most): a bounded
+		// check that pressing alone starts nothing.
+		await new Promise((done) => setTimeout(done, 700))
+		await expect(overlay.dataset.state).toBe('active')
+		await expect(guide.current).toBe(null)
+		await user.pointer({ keys: '[/MouseLeft]', target: overlay })
+
+		await waitFor(() => expect(overlay.dataset.state).toBe('hidden'))
+		await expect(guide.current).toBe('concerts.filter')
 	},
 } satisfies Story

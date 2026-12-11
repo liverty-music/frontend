@@ -31,7 +31,7 @@ function ev(
 		id: `ev-${seq}`,
 		artistName,
 		artistId: `artist-${seq}`,
-		performerNames: [artistName],
+		performers: [{ id: '', name: artistName }],
 		venueName: 'Zepp DiverCity',
 		locationLabel: '東京',
 		date: new Date(date),

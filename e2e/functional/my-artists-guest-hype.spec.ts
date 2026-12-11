@@ -122,7 +122,9 @@ test(`@spec ${CAPABILITY} "A guest opens My Artists"`, {
 }, async ({ page }) => {
 	await open(page, 'true')
 	const line = page.locator('guide-line .guide-line')
-	await expect(line).toContainText('に合わせて 🔥 を変えてみよう！')
+	await expect(line).toContainText(
+		'あなたのライブ参戦 Tier 表を作ってシェアしてみよう！',
+	)
 	await expect(
 		page.locator('[data-artist-rows] .artist-row').first(),
 	).toHaveAttribute('data-guide-active', 'dots')

@@ -278,12 +278,35 @@ export type AppSharedProps = {
 	outcome: 'completed' | 'cancelled' | 'copied'
 }
 
-/** The fan used the Timetable's share action. */
+/** What a share preview shows. */
+export type SharePreviewKind = 'tier' | 'timetable'
+
+/** A share preview opened and read what it shows. */
+export type SharePreviewOpenedProps = {
+	kind: SharePreviewKind
+	/** Artists or concerts the images show; 0: the fan is told how to add one. */
+	item_count: number
+}
+
+/** How a share of images from a share preview ended. */
+export type ShareImagesOutcome = 'completed' | 'cancelled' | 'downloaded'
+
+/** The fan's share of the live lineup images ended. */
 export type TimetableSharedProps = {
 	/** `downloaded`: the browser cannot share files. */
-	outcome: 'completed' | 'cancelled' | 'downloaded'
-	/** Concerts the shared image shows. */
+	outcome: ShareImagesOutcome
+	/** Concerts the shared images show. */
 	concert_count: number
+	/** Which of the two images the fan chose. */
+	images: 'poster' | 'timetable' | 'both'
+}
+
+/** The fan's share of the tier list image ended. */
+export type TierSharedProps = {
+	/** `downloaded`: the browser cannot share files. */
+	outcome: ShareImagesOutcome
+	/** Artists the image shows. */
+	artist_count: number
 }
 
 /** The fan shared the image of a virtual ticket. */
@@ -431,6 +454,7 @@ export type GuideMoment =
 	| 'concerts.filter'
 	| 'sheet.notify'
 	| 'myArtists.hype'
+	| 'timetable.myArtists'
 
 type GuideMomentProps = {
 	moment: GuideMoment
@@ -495,6 +519,8 @@ export const Events = {
 	ConcertShared: 'concert.shared',
 	AppShared: 'app.shared',
 	TimetableShared: 'timetable.shared',
+	TierShared: 'tier.shared',
+	SharePreviewOpened: 'share.preview.opened',
 	TicketImageShared: 'ticket.image.shared',
 	NotificationOpened: 'notification.opened',
 	NotificationDismissed: 'notification.dismissed',
@@ -545,6 +571,8 @@ export type EventPropsMap = {
 	'concert.shared': ConcertSharedProps
 	'app.shared': AppSharedProps
 	'timetable.shared': TimetableSharedProps
+	'tier.shared': TierSharedProps
+	'share.preview.opened': SharePreviewOpenedProps
 	'ticket.image.shared': TicketImageSharedProps
 	'notification.opened': NotificationOpenedProps
 	'notification.dismissed': NotificationDismissedProps

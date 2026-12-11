@@ -1187,7 +1187,7 @@ describe('AnalyticsService', () => {
 	})
 
 	describe('要配慮 sensitive-property exclusion', () => {
-		it('strips a sensitive-category property before emission', async () => {
+		it(`@spec components/infrastructure/fan/web/global/analytics "A property of a sensitive category"`, async () => {
 			const sut = new AnalyticsService()
 			await sut._waitForInitForTests()
 
@@ -1206,7 +1206,41 @@ describe('AnalyticsService', () => {
 			expect(props).toMatchObject({ query_length: 5, result_count: 3 })
 		})
 
-		it('bucketizes a precise age into a coarse range', async () => {
+		it(`@spec components/infrastructure/fan/web/global/analytics "A name that only contains the letters of a filtered word"`, async () => {
+			const sut = new AnalyticsService()
+			await sut._waitForInitForTests()
+			const props = {
+				images: 'poster',
+				page_name: 'timetable',
+				message_count: 2,
+				trace_source: 'link',
+				reunion_tour: true,
+			}
+
+			sut.capture(
+				Events.ArtistSearch,
+				props as unknown as { query_length: number; result_count: number },
+			)
+
+			expect(posthogStub.capture.mock.calls[0][1]).toMatchObject(props)
+		})
+
+		it(`@spec components/infrastructure/fan/web/global/analytics "A precise age in a longer name"`, async () => {
+			const sut = new AnalyticsService()
+			await sut._waitForInitForTests()
+
+			sut.capture(Events.ArtistSearch, {
+				userAge: 29,
+				user_ethnicity: 'x',
+			} as unknown as { query_length: number; result_count: number })
+
+			const [, props] = posthogStub.capture.mock.calls[0]
+			expect(props).toMatchObject({ userAge_bucket: '25_34' })
+			expect(props).not.toHaveProperty('userAge')
+			expect(props).not.toHaveProperty('user_ethnicity')
+		})
+
+		it(`@spec components/infrastructure/fan/web/global/analytics "A precise age"`, async () => {
 			const sut = new AnalyticsService()
 			await sut._waitForInitForTests()
 

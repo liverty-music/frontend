@@ -1,8 +1,9 @@
 /**
- * What a shared address names: the app itself (Settings 友達に教える), the
- * Timetable image, or a Concert page.
+ * What a shared address names: the app itself (Settings 友達に教える), the live
+ * lineup images of Timetable, the tier list image of My Artists, or a Concert
+ * page.
  */
-export type ShareCampaign = 'app' | 'timetable' | 'concert'
+export type ShareCampaign = 'app' | 'timetable' | 'tier' | 'concert'
 
 /**
  * Every address the app hands to a share sheet or copies for sharing: `path`
@@ -22,4 +23,17 @@ export function shareAddress(
 		utm_campaign: campaign,
 	}).toString()
 	return url.href
+}
+
+/**
+ * Whether `search` (an address's query string) names a share of an image a fan
+ * made: the tier list or a Timetable image.
+ */
+export function isFromSharedImage(search: string): boolean {
+	const query = new URLSearchParams(search)
+	const campaign = query.get('utm_campaign')
+	return (
+		query.get('utm_source') === 'share' &&
+		(campaign === 'tier' || campaign === 'timetable')
+	)
 }
