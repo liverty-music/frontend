@@ -11,6 +11,6 @@
 # builds this file and names the image after its hash, so a change here reaches
 # the jobs in the same run.
 FROM oven/bun:1.4.5@sha256:3aa040e5445efa09d75bb428a64ba50db13e2b3ac9b6b0c7f145615f62b2ee18 AS bun
-FROM mcr.microsoft.com/playwright:v1.64.1-noble
+FROM mcr.microsoft.com/playwright:v1.65.2-noble
 LABEL org.opencontainers.image.source="https://github.com/liverty-music/frontend"
 COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
