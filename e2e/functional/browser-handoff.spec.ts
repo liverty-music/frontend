@@ -53,6 +53,29 @@ test(`@spec ${SPEC} "Welcome inside an in-app browser"`, {
 	await flowShot(page, 'the entrance ticket')
 })
 
+// X puts its menu in a bar over the bottom of the page, and the post below it
+// covers what is lower still (seen on a Pixel, 2026-12-11).
+test(`@spec ${SPEC} "X on Android points to the menu at the bottom"`, async ({
+	page,
+}) => {
+	await open(page, '/')
+	await expect(page.getByTestId('browser-handoff')).toBeVisible({
+		timeout: 60_000,
+	})
+
+	const box = async (testid: string) => {
+		const found = await page.getByTestId(testid).boundingBox()
+		if (!found) throw new Error(`${testid} is not drawn`)
+		return found
+	}
+	const steps = await box('browser-handoff-steps')
+	const pointer = await box('browser-handoff-pointer')
+	const copy = await box('browser-handoff-copy')
+
+	expect(pointer.y).toBeGreaterThan(steps.y + steps.height)
+	expect(copy.y + copy.height).toBeLessThan(steps.y)
+})
+
 test(`@spec ${SPEC} "Any other address inside an in-app browser"`, async ({
 	page,
 }) => {

@@ -14,6 +14,14 @@ import { isInstalledApp } from '../util/is-installed-app'
  */
 const ANDROID_APPS_THAT_OPEN_INTENTS: ReadonlySet<string> = new Set(['youtube'])
 
+/**
+ * Android in-app browsers whose menu button sits in a bar at the bottom; the
+ * others have it at the top right. Seen on a real phone (X, 2026-12-11).
+ */
+const ANDROID_APPS_WITH_THE_MENU_AT_THE_BOTTOM: ReadonlySet<string> = new Set([
+	'twitter',
+])
+
 /** What the entrance screen shows. */
 export interface BrowserHandoffGate {
 	readonly browser: InAppBrowser
@@ -21,6 +29,8 @@ export interface BrowserHandoffGate {
 	readonly address: string
 	/** True where the app can open the browser; elsewhere the visitor does. */
 	readonly opensBrowser: boolean
+	/** Where the in-app browser's menu button is. */
+	readonly menuAt: 'top' | 'bottom'
 }
 
 export const IBrowserHandoffService =
@@ -82,7 +92,12 @@ export class BrowserHandoffService {
 			ANDROID_APPS_THAT_OPEN_INTENTS.has(browser.app)
 		this.logger.info('Handing over to the usual browser', { app: browser.app })
 		this.analytics.capture(Events.BrowserHandoffShown, { app: browser.app })
-		this.gate = { browser, address: this.arrival, opensBrowser }
+		const menuAt =
+			browser.platform === 'android' &&
+			ANDROID_APPS_WITH_THE_MENU_AT_THE_BOTTOM.has(browser.app)
+				? 'bottom'
+				: 'top'
+		this.gate = { browser, address: this.arrival, opensBrowser, menuAt }
 		if (opensBrowser) this.location.assign(androidIntentUrl(this.arrival))
 		return true
 	}

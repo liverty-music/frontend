@@ -11,13 +11,11 @@ import {
 } from '../../services/browser-handoff-service'
 import { BrowserHandoffGate } from './browser-handoff-gate'
 
-const gate = (opensBrowser: boolean): Gate => ({
-	browser: {
-		app: opensBrowser ? 'youtube' : 'twitter',
-		platform: 'android',
-	},
+const gate = (app: string, menuAt: Gate['menuAt'] = 'top'): Gate => ({
+	browser: { app, platform: 'android' },
 	address: 'https://liverty-music.app/welcome?utm_source=x',
-	opensBrowser,
+	opensBrowser: app === 'youtube',
+	menuAt,
 })
 
 const meta = {
@@ -35,14 +33,14 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-const render = (opensBrowser: boolean): Story['render'] => {
+const render = (shown: Gate): Story['render'] => {
 	return () =>
 		defineAureliaStory({
 			template: '<browser-handoff-gate></browser-handoff-gate>',
 			register: [BrowserHandoffGate],
 			items: [
 				Registration.instance(IBrowserHandoffService, {
-					gate: gate(opensBrowser),
+					gate: shown,
 					openInBrowser: () => {},
 					recordCopy: () => {},
 				}),
@@ -54,9 +52,9 @@ async function openScreen(canvasElement: HTMLElement) {
 	return within(await waitFor(() => within(canvasElement).getByRole('dialog')))
 }
 
-/** X and most apps: the visitor uses the app's own menu, which the pointer shows. */
+/** Most apps: the visitor uses the app's own menu, which the pointer shows. */
 export const ByHand: Story = {
-	render: render(false),
+	render: render(gate('instagram')),
 	play: async ({ canvasElement }) => {
 		const screen = await openScreen(canvasElement)
 
@@ -66,9 +64,22 @@ export const ByHand: Story = {
 	},
 }
 
+/** X on Android: its menu is in a bar at the bottom, so the pointer goes down. */
+export const MenuBelow: Story = {
+	render: render(gate('twitter', 'bottom')),
+	play: async ({ canvasElement }) => {
+		const screen = await openScreen(canvasElement)
+		const steps = screen.getByTestId('browser-handoff-steps')
+
+		await expect(
+			screen.getByTestId('browser-handoff-pointer').getBoundingClientRect().top,
+		).toBeGreaterThan(steps.getBoundingClientRect().bottom)
+	},
+}
+
 /** YouTube on Android: one button, which opens the default browser. */
 export const OneTap: Story = {
-	render: render(true),
+	render: render(gate('youtube')),
 	play: async ({ canvasElement }) => {
 		const screen = await openScreen(canvasElement)
 

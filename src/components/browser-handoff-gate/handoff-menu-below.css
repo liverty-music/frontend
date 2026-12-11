@@ -1,0 +1,29 @@
+/* An app with its menu in a bar at the bottom covers the foot of the page, so
+   the screen reads from the top: the copy control, the ticket, then the
+   pointer, turned downward. */
+@layer block {
+	@scope (browser-handoff-gate) {
+		.handoff-stage[data-menu="bottom"] {
+			padding-block-start: var(--space-s);
+
+			& .handoff-footer {
+				flex: 0 0 auto;
+				order: -1;
+				padding-block: 0 var(--space-s);
+			}
+
+			/* The arrowhead, 11rem into the drawing, lands on the menu button,
+			   seven tenths across the screen. */
+			& .handoff-pointer {
+				position: relative;
+				inset: auto;
+				inset-inline-start: calc(70vi - 11rem - var(--space-m));
+				scale: 1 -1;
+
+				flex-shrink: 0;
+				align-self: flex-start;
+				order: 1;
+			}
+		}
+	}
+}
