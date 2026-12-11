@@ -525,7 +525,7 @@ export class AnalyticsService implements IAnalyticsService {
 	private scheduleInit(): void {
 		if (this.initStarted) return
 		this.initStarted = true
-		// The ad tags load in the same gate, with or without a PostHog key.
+		// The ad tag loads in the same gate, with or without a PostHog key.
 		if (!this.isEnabled() && !this.ads.configured) {
 			return
 		}

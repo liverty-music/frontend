@@ -170,8 +170,8 @@ export interface LoadAppConfigOptions {
 	 */
 	readonly requireReceptionBaseUrl?: boolean
 	/**
-	 * Whether the four ad tag ids are required when `environment` is `prod`.
-	 * Defaults to `false`; only the fan app runs ad tags.
+	 * Whether the two Google tag ids are required when `environment` is `prod`.
+	 * Defaults to `false`; only the fan app runs the Google tag.
 	 */
 	readonly requireAdIds?: boolean
 }

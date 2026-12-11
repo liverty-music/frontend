@@ -280,7 +280,7 @@ describe('text that points at the Settings switches', () => {
 	}
 })
 
-// The 外部送信 entries of the two ad tags, per language: who receives, what,
+// The 外部送信 entry of the ad tag, per language: who receives, what,
 // why and how to stop it.
 const AD_TAG_DISCLOSURES = {
 	ja: {

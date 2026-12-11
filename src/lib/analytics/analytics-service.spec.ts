@@ -317,7 +317,7 @@ describe('AnalyticsService', () => {
 		})
 	})
 
-	describe('ad tags', () => {
+	describe('ad tag', () => {
 		const idle = () =>
 			globalThis.requestIdleCallback as ReturnType<typeof vi.fn>
 

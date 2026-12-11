@@ -235,7 +235,7 @@ describe('app-config', () => {
 			},
 		)
 
-		it('reads the four ids', async () => {
+		it('reads both ids', async () => {
 			mockFetchJson({ ...prod, ...ids })
 
 			expect(await loadAppConfig({ requireAdIds: true })).toMatchObject(ids)
@@ -247,7 +247,7 @@ describe('app-config', () => {
 			await expect(loadAppConfig({ requireAdIds: true })).resolves.toBeDefined()
 		})
 
-		it('does not require them of the consoles, which run no ad tags', async () => {
+		it('does not require them of the consoles, which run no ad tag', async () => {
 			mockFetchJson(prod)
 
 			await expect(loadAppConfig()).resolves.toBeDefined()

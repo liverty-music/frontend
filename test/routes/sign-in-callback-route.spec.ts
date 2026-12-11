@@ -166,7 +166,7 @@ describe('SignInCallbackRoute', () => {
 	describe('ad conversion', () => {
 		const SPEC = 'components/infrastructure/fan/web/global/ad-measurement'
 
-		it(`@spec ${SPEC} "New account from an X ad"`, async () => {
+		it(`@spec ${SPEC} "New account from a Google ad"`, async () => {
 			mockAuth.handleCallback = vi
 				.fn()
 				.mockResolvedValue(authUser('new@example.com', 'signup'))
