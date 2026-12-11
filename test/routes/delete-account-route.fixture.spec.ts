@@ -190,7 +190,10 @@ describe('Withdrawal screen (fixture)', () => {
 		const { q } = await app.open()
 
 		expect(q('delete-account-delete')).not.toBeNull()
-		expect(q('delete-account-plan-statement')).toBeNull()
+		// @spec components/infrastructure/fan/web/route/delete-account "Plan cannot be read"
+		expect(q('delete-account-plan-statement')?.textContent).toBe(
+			ja.deleteAccount.statements.planUnknown,
+		)
 	})
 
 	it('states nothing about a plan at LIVE HOUSE', async () => {

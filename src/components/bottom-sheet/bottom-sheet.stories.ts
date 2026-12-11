@@ -1553,3 +1553,74 @@ export const CloseEvents = {
 		await expect(dialog.matches(':popover-open')).toBe(false)
 	},
 } satisfies Story
+
+// A sheet opened while another is open (the follow limit sheet over a concert
+// sheet): the one on top takes the screen. The two sit in different subtrees,
+// as the shell's sheet and a page's sheet do.
+const stackedTemplate = `
+	<div id="page">
+		<bottom-sheet id="under" aria-label="公演">
+			<div style="padding: 16px;"><button type="button" id="under-button">Follow</button></div>
+		</bottom-sheet>
+	</div>
+	<bottom-sheet id="over" aria-label="フォローの上限">
+		<div style="padding: 16px;"><button type="button" id="over-button">HALL にする</button></div>
+	</bottom-sheet>
+`
+
+export const OpenedOverAnotherSheet = {
+	render: () =>
+		defineAureliaStory({ template: stackedTemplate, register: [BottomSheet] }),
+	play: async ({ canvasElement }) => {
+		const part = (id: string) =>
+			canvasElement.querySelector(`#${id}`) as HTMLElement
+		const sheet = (id: string) =>
+			CustomElement.for<BottomSheet>(part(id)).viewModel
+		const dialog = (id: string) =>
+			part(id).querySelector('dialog') as HTMLDialogElement
+		const canFocus = (id: string) => {
+			part(id).focus()
+			return document.activeElement === part(id)
+		}
+		const open = async (id: string) => {
+			sheet(id).open = true
+			await waitFor(() =>
+				expect(dialog(id).matches(':popover-open')).toBe(true),
+			)
+			await transitionsEnded(dialog(id))
+		}
+		const closed = (id: string) =>
+			waitFor(() => expect(dialog(id).matches(':popover-open')).toBe(false))
+
+		try {
+			await open('under')
+			await open('over')
+
+			// @spec components/infrastructure/fan/web/global/bottom-sheet "Sheet opened over another sheet"
+			await expect(canFocus('over-button')).toBe(true)
+			await expect(canFocus('under-button')).toBe(false)
+
+			// Escape closes only the sheet on top, and the one below works again.
+			await userEvent.keyboard('{Escape}')
+			await closed('over')
+			await expect(dialog('under').matches(':popover-open')).toBe(true)
+			await expect(canFocus('under-button')).toBe(true)
+
+			// The sheet below closes first: the one on top keeps the screen.
+			await open('over')
+			sheet('under').open = false
+			await closed('under')
+			await expect(canFocus('over-button')).toBe(true)
+
+			sheet('over').open = false
+			await closed('over')
+			await expect(canvasElement.querySelector('[inert]')).toBeNull()
+		} finally {
+			// A sheet left open keeps the page inert, which takes the test
+			// runner's page down with it.
+			for (const id of ['under', 'over']) sheet(id).open = false
+			await closed('under')
+			await closed('over')
+		}
+	},
+} satisfies Story

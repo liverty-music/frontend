@@ -139,6 +139,11 @@ export class DeleteAccountRoute {
 		return plan && plan.tier !== 'liveHouse' ? tierSpec(plan.tier).label : ''
 	}
 
+	/** The plan could not be read, so the fan may be paying for one. */
+	public get planUnknown(): boolean {
+		return this.followPlan.plan === undefined
+	}
+
 	/**
 	 * Read the blockers and the plan (a paid plan adds a statement); also the
 	 * retry of a failed read.
@@ -146,8 +151,9 @@ export class DeleteAccountRoute {
 	public async loadBlockers(): Promise<void> {
 		this.blockersState = 'loading'
 		try {
-			// The plan only adds the paid-plan statement: a failed read leaves it
-			// out (or shows the plan read before) and never blocks deletion.
+			// The plan only picks the paid-plan statement: a failed read shows the
+			// one read before, or says it for any paid plan, and never blocks
+			// deletion.
 			const [blockers] = await Promise.all([
 				this.users.listDeletionBlockers(),
 				this.followPlan.refresh().catch((err: unknown) => {
