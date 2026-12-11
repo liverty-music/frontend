@@ -16,12 +16,14 @@ import ja from '../../src/locales/ja/translation.json'
 
 const SPEC = 'components/infrastructure/fan/web/global/share-preview'
 
-/** Pass-through sheet (jsdom has no Popover API); renders only while open. */
+/**
+ * Pass-through sheet (jsdom has no Popover API). Like the real one, it renders
+ * its content whether or not it is open.
+ */
 const BottomSheetStub = CustomElement.define(
 	{
 		name: 'bottom-sheet',
-		template:
-			'<div if.bind="open"><h2>${heading}</h2><au-slot></au-slot></div>',
+		template: '<div><h2>${heading}</h2><au-slot></au-slot></div>',
 		bindables: ['open', 'heading'],
 	},
 	class {},
@@ -107,6 +109,7 @@ async function render() {
 		analytics,
 		settle,
 		images: () => [...host.querySelectorAll('img')],
+		busy: () => host.querySelector('[aria-busy="true"]'),
 		checks: () => [
 			...host.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'),
 		],
@@ -167,6 +170,16 @@ describe('share preview', () => {
 		expect(data?.url).toBe(
 			'https://liverty-music.app/welcome?utm_campaign=tier',
 		)
+	})
+
+	it('shows nothing as loading before it is opened', async () => {
+		const view = await render()
+		stop = view.stop
+
+		// The sheet's content is in the page while closed: a busy placeholder
+		// there would tell the page it is still loading.
+		await tasksSettled()
+		expect(view.busy()).toBe(null)
 	})
 
 	it('shows placeholders with the share button disabled while drawing', async () => {

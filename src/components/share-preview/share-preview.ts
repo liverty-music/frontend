@@ -78,7 +78,11 @@ interface DrawnImage {
  */
 export class SharePreview {
 	public isOpen = false
-	public state: 'loading' | 'ready' | 'empty' | 'failed' = 'loading'
+	/**
+	 * `idle` while there is nothing to show: the closed sheet's content stays in
+	 * the page, where a loading placeholder would read as the page still loading.
+	 */
+	public state: 'idle' | 'loading' | 'ready' | 'empty' | 'failed' = 'idle'
 	public heading = ''
 	public images: DrawnImage[] = []
 	public emptyMessage = ''
@@ -219,5 +223,6 @@ export class SharePreview {
 		for (const image of this.images) URL.revokeObjectURL(image.url)
 		this.images = []
 		this.emptyMessage = ''
+		this.state = 'idle'
 	}
 }
