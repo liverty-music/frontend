@@ -11,6 +11,7 @@ import Aurelia, {
 	Registration,
 } from 'aurelia'
 import { onCLS, onINP, onLCP } from 'web-vitals/attribution'
+import { IEarlySnacks } from '../shared/ui/snack-bar/early-snacks'
 import type { SnackHandle } from '../shared/ui/snack-bar/snack'
 import { Snack } from '../shared/ui/snack-bar/snack'
 import { showStartupError } from '../shared/ui/startup-error/startup-error'
@@ -209,6 +210,9 @@ async function bootstrap(): Promise<void> {
 			storage.removeItem(StorageKeys.nearbyFilter)
 		}),
 	)
+	// Constructed before the tasks that run while the app boots, so a snack they
+	// publish is shown once the snack bar attaches.
+	au.register(AppTask.creating(IEarlySnacks, () => undefined))
 	au.register(UserHydrationTask)
 	au.register(IArtistStore)
 	au.register(IArtistBubbleStore)
