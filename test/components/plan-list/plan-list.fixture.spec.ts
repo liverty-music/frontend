@@ -549,6 +549,35 @@ describe('PlanList', () => {
 		await r.fixture.stop(true)
 	})
 
+	it('drops an upgrade quote that arrives after its sheet was closed', async () => {
+		const r = await render(plan('hall', { periodEndTime: PERIOD_END }), 'plan')
+		let answer = () => {}
+		r.store.previewTier.mockImplementationOnce(
+			() =>
+				new Promise((resolve) => {
+					answer = () => resolve(r.store.quote)
+				}),
+		)
+		await r.tap(r.action('arena'))
+		await r.tap(
+			[...(r.byTestId('plan-upgrade-sheet')?.querySelectorAll('button') ?? [])]
+				.filter((b) => b.textContent === 'やめる')
+				.at(0) ?? null,
+		)
+		await r.tap(r.action('liveHouse'))
+
+		answer()
+		await r.tap(null) // let the late answer arrive
+		await r.tap(r.byTestId('plan-downgrade-confirm'))
+
+		// A downgrade carries no quote.
+		expect(r.store.setTier).toHaveBeenCalledExactlyOnceWith(
+			'liveHouse',
+			undefined,
+		)
+		await r.fixture.stop(true)
+	})
+
 	it(`@spec ${SPEC} "Upgrade refused by the card"`, async () => {
 		const r = await render(plan('hall', { periodEndTime: PERIOD_END }), 'plan')
 		await r.tap(r.action('arena'))

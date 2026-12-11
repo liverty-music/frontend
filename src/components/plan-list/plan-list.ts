@@ -188,7 +188,7 @@ export class PlanList {
 			previous_tier: tierProperty(plan.tier),
 		})
 		this.target = tier
-		this.quote = null
+		this.discardQuote()
 		this.errorKey = null
 		this.upgradeRefused = false
 		if (row.action === 'continue') {
@@ -263,7 +263,11 @@ export class PlanList {
 		if (!this.target) return
 		// An upgrade is confirmed only with its amounts on screen.
 		if (this.sheet === 'upgrade' && !this.quote) return
-		await this.changeTier(this.target, this.quote?.quoteTime)
+		// Only an upgrade is charged, so only it carries the quote.
+		await this.changeTier(
+			this.target,
+			this.sheet === 'upgrade' ? this.quote?.quoteTime : undefined,
+		)
 	}
 
 	/** Read the upgrade's amounts again after they could not be read. */
@@ -295,10 +299,16 @@ export class PlanList {
 		await this.loadQuote(tier)
 	}
 
-	private async loadQuote(tier: FollowPlanTier): Promise<void> {
-		const request = ++this.quoteRequest
+	/** Forget the amounts, and any answer still on its way. */
+	private discardQuote(): void {
+		this.quoteRequest++
 		this.quote = null
 		this.quoteFailed = false
+	}
+
+	private async loadQuote(tier: FollowPlanTier): Promise<void> {
+		this.discardQuote()
+		const request = this.quoteRequest
 		try {
 			const quote = await this.store.previewTier(tier)
 			if (request === this.quoteRequest) this.quote = quote
