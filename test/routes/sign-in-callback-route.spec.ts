@@ -17,6 +17,7 @@ import {
 import { ILocalStorage } from '../../src/adapter/storage/local-storage'
 import { IAppConfig } from '../../src/config/app-config'
 import { StorageKeys } from '../../src/constants/storage-keys'
+import { IAdMeasurementService } from '../../src/lib/ads/ad-measurement-service'
 import { IAnalyticsService } from '../../src/lib/analytics/analytics-service'
 import en from '../../src/locales/en/translation.json'
 import ja from '../../src/locales/ja/translation.json'
@@ -117,7 +118,10 @@ describe('SignInCallbackRoute', () => {
 		setStatus: ReturnType<typeof vi.fn>
 	}
 
+	let ads: { signUpCompleted: ReturnType<typeof vi.fn> }
+
 	function setup(guestHome: string | null = null) {
+		ads = { signUpCompleted: vi.fn() }
 		mockUserStore = createMockUserStore(guestHome)
 		mockUserService = mockUserStore
 		storage = createMemoryStorage()
@@ -128,6 +132,7 @@ describe('SignInCallbackRoute', () => {
 		}
 		container = createTestContainer(
 			Registration.instance(ITicketJourneyStore, journeyStore),
+			Registration.instance(IAdMeasurementService, ads),
 			Registration.instance(ILocalStorage, storage),
 			Registration.instance(IAuthService, mockAuth as IAuthService),
 			Registration.instance(
@@ -156,6 +161,48 @@ describe('SignInCallbackRoute', () => {
 		mockOnboarding = createMockOnboarding()
 		mockEa = { publish: vi.fn(), subscribe: vi.fn() }
 		setup()
+	})
+
+	describe('ad conversion', () => {
+		const SPEC = 'components/infrastructure/fan/web/global/ad-measurement'
+
+		it(`@spec ${SPEC} "New account from a Google ad"`, async () => {
+			mockAuth.handleCallback = vi
+				.fn()
+				.mockResolvedValue(authUser('new@example.com', 'signup'))
+			mockUserStore.ensureLoaded = vi
+				.fn()
+				.mockResolvedValue({ user: mockUserStore.current, created: true })
+
+			await sut.canLoad({}, {} as RouteNode)
+
+			expect(ads.signUpCompleted).toHaveBeenCalledExactlyOnceWith(
+				mockUserStore.current?.id,
+			)
+		})
+
+		it(`@spec ${SPEC} "Sign-in"`, async () => {
+			mockAuth.handleCallback = vi
+				.fn()
+				.mockResolvedValue(authUser('existing@example.com'))
+
+			await sut.canLoad({}, {} as RouteNode)
+
+			expect(ads.signUpCompleted).not.toHaveBeenCalled()
+		})
+
+		it('reports nothing for a sign-up that found an existing account', async () => {
+			mockAuth.handleCallback = vi
+				.fn()
+				.mockResolvedValue(authUser('existing@example.com', 'signup'))
+			mockUserStore.ensureLoaded = vi
+				.fn()
+				.mockResolvedValue({ user: mockUserStore.current, created: false })
+
+			await sut.canLoad({}, {} as RouteNode)
+
+			expect(ads.signUpCompleted).not.toHaveBeenCalled()
+		})
 	})
 
 	describe('failure report', () => {

@@ -89,6 +89,15 @@ export interface AppConfig {
 	 */
 	readonly posthogProjectKey?: string
 	/**
+	 * The fan app's Google tag (OpenSpec `global/ad-measurement`): the Google Ads
+	 * tag id (`AW-…`) and its sign-up conversion label. Both are required in prod
+	 * (the fan app loads config with `requireAdIds: true`), so a deploy without
+	 * them fails to start instead of going unmeasured. Elsewhere the tag is not
+	 * loaded when either is missing.
+	 */
+	readonly googleAdsTagId?: string
+	readonly googleAdsSignUpConversionLabel?: string
+	/**
 	 * Allowlist of internal platform `UserId`s whose analytics should be
 	 * tagged with `internal_traffic: true` so production funnels / retention
 	 * can filter out staff / E2E sessions WITHOUT discarding the data. This is
@@ -126,6 +135,10 @@ export const IAppConfig = DI.createInterface<AppConfig>('IAppConfig')
 
 const VALID_ENVIRONMENTS = ['dev', 'staging', 'prod'] as const
 const VALID_LOG_LEVELS = ['trace', 'debug', 'info', 'warn', 'error'] as const
+const AD_ID_FIELDS = [
+	'googleAdsTagId',
+	'googleAdsSignUpConversionLabel',
+] as const
 
 let _config: AppConfig | null = null
 let _inflight: Promise<AppConfig> | null = null
@@ -156,6 +169,11 @@ export interface LoadAppConfigOptions {
 	 * that origin. See OpenSpec change `isolate-venue-reception`.
 	 */
 	readonly requireReceptionBaseUrl?: boolean
+	/**
+	 * Whether the two Google tag ids are required when `environment` is `prod`.
+	 * Defaults to `false`; only the fan app runs the Google tag.
+	 */
+	readonly requireAdIds?: boolean
 }
 
 /**
@@ -405,8 +423,18 @@ function validateAppConfig(
 		: readOptionalString(o, 'receptionBaseUrl')
 	if (receptionBaseUrl !== undefined) validateBaseUrl(receptionBaseUrl)
 
+	const requireAdIds = options?.requireAdIds === true && env === 'prod'
+	const adIds: Partial<Record<(typeof AD_ID_FIELDS)[number], string>> = {}
+	for (const field of AD_ID_FIELDS) {
+		const value = requireAdIds
+			? requireString(o, field)
+			: readOptionalString(o, field)
+		if (value !== undefined) adIds[field] = value
+	}
+
 	return {
 		environment: env as AppConfig['environment'],
+		...adIds,
 		apiBaseUrl: requireString(o, 'apiBaseUrl'),
 		...(adminApiBaseUrl !== undefined ? { adminApiBaseUrl } : {}),
 		...(receptionBaseUrl !== undefined
