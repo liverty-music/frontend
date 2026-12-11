@@ -123,8 +123,6 @@ vi.mock('aurelia', async (importOriginal) => {
 				IHapticService: mockHaptic,
 				IFollowPlanStore: mockFollowPlan,
 				I18N: mockI18n,
-				// No in-app browser: a guest's follow proceeds at once.
-				IBrowserHandoffService: { confirm: async () => {} },
 			}
 			const tokenAny = token as { friendlyName?: string }
 			return map[tokenAny.friendlyName ?? ''] ?? {}

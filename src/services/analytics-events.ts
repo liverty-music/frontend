@@ -195,18 +195,14 @@ export type TimetableFirstShownProps = {
 	is_guest: boolean
 }
 
-/** What opened the browser handoff dialog. */
-export type BrowserHandoffTrigger = 'get_started' | 'follow'
-
-/** The dialog offering the usual browser opened. */
+/** The entrance screen of an in-app browser was shown. */
 export type BrowserHandoffShownProps = {
-	/** The app whose in-app browser this is, e.g. `twitter`, or `unknown`. */
+	/** The app whose in-app browser this is, e.g. `twitter`. */
 	app: string
-	trigger: BrowserHandoffTrigger
 }
 
 export type BrowserHandoffChosenProps = {
-	choice: 'open_in_browser' | 'continue'
+	choice: 'open_in_browser' | 'copy_address'
 }
 
 /** The fan's account was deleted. */

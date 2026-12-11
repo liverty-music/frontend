@@ -62,6 +62,7 @@ import { GuideTargetCustomAttribute } from './custom-attributes/guide-target'
 import { RovingFocusCustomAttribute } from './custom-attributes/roving-focus'
 import { TileColorCustomAttribute } from './custom-attributes/tile-color'
 import { AuthHook } from './hooks/auth-hook'
+import { BrowserHandoffHook } from './hooks/browser-handoff-hook'
 import { ShellRouteHook } from './hooks/shell-route-hook'
 import {
 	IAnalyticsService,
@@ -84,6 +85,7 @@ import { IArtistBubbleStore } from './services/artist-bubble-store'
 import { IArtistStore } from './services/artist-store'
 import { IAudioEngine } from './services/audio-engine'
 import { IAuthService } from './services/auth-service'
+import { IBrowserHandoffService } from './services/browser-handoff-service'
 import { IConcertStore } from './services/concert-store'
 import { DiscoveryPrefetchTask } from './services/discovery-prefetch-task'
 import { IErrorBoundaryService } from './services/error-boundary-service'
@@ -281,6 +283,9 @@ async function bootstrap(): Promise<void> {
 	au.register(SvgIcon)
 	au.register(HomeAreaSelector)
 	au.register(AuthHook)
+	au.register(BrowserHandoffHook)
+	// Constructed at boot: it keeps the address the visitor arrived with.
+	au.register(AppTask.creating(IBrowserHandoffService, () => undefined))
 	au.register(ShellRouteHook)
 	au.register(AmbientGlowCustomAttribute)
 	au.register(BusyOnClickCustomAttribute)

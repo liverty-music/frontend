@@ -1,0 +1,43 @@
+/* stylelint-disable no-unknown-custom-properties -- the --_ colours are set on .handoff (browser-handoff-gate.css) */
+
+/* A band of light that crosses the foil of the ticket. */
+@layer block {
+	@scope (browser-handoff-gate) {
+		/* A band of light that crosses the foil. */
+		.handoff-shine {
+			pointer-events: none;
+
+			position: absolute;
+			inset: -40% -60%;
+
+			background: linear-gradient(
+				115deg,
+				var(--_clear) 42%,
+				var(--_light) 49%,
+				color-mix(in oklab, var(--_light) 25%, var(--_clear)) 52%,
+				var(--_clear) 58%
+			);
+			mix-blend-mode: soft-light;
+
+			animation: handoff-shine 6s ease-in-out infinite;
+		}
+
+		@keyframes handoff-shine {
+			0%,
+			25% {
+				translate: -45% 0;
+			}
+
+			70%,
+			100% {
+				translate: 45% 0;
+			}
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			.handoff-shine {
+				animation: none;
+			}
+		}
+	}
+}

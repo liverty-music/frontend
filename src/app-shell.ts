@@ -9,6 +9,7 @@ import {
 } from './services/action-menu-service'
 import { IAuthService } from './services/auth-service'
 import { IBottomSheetTracker } from './services/bottom-sheet-tracker'
+import { IBrowserHandoffService } from './services/browser-handoff-service'
 import { IErrorBoundaryService } from './services/error-boundary-service'
 import { INotificationStore } from './services/notification-store'
 import { IOnboardingService } from './services/onboarding-service'
@@ -32,7 +33,9 @@ import {
  * the header, nav bar and other shell chrome (welcome, sign-in callback).
  * `section` names the tab route (by `id`) a non-tab route belongs to, so the
  * bottom nav highlights that tab while it is displayed (the concert page
- * belongs to Timetable).
+ * belongs to Timetable). `inAppBrowser: true` lets a route load in an app's
+ * in-app browser, which every other route refuses (BrowserHandoffHook): it
+ * completes something begun outside the app, or is a legal document.
  */
 export interface ShellRouteData {
 	auth?: boolean
@@ -42,6 +45,7 @@ export interface ShellRouteData {
 	icon?: string
 	labelKey?: string
 	section?: string
+	inAppBrowser?: boolean
 }
 
 // Routes off the bottom navigation import their module when first navigated
@@ -88,6 +92,7 @@ const routeTable = [
 		data: {
 			auth: false,
 			chrome: false,
+			inAppBrowser: true,
 			titleKey: titleKeyOf('sign-in-callback'),
 		},
 	},
@@ -103,6 +108,7 @@ const routeTable = [
 		data: {
 			auth: false,
 			chrome: false,
+			inAppBrowser: true,
 			titleKey: titleKeyOf('passkeys-callback'),
 		},
 	},
@@ -123,7 +129,11 @@ const routeTable = [
 		component: lazyRoute(
 			() => import('./routes/verify-email/verify-email-route'),
 		),
-		data: { auth: false, titleKey: titleKeyOf('verify-email') },
+		data: {
+			auth: false,
+			inAppBrowser: true,
+			titleKey: titleKeyOf('verify-email'),
+		},
 	},
 	{
 		// The open concert sheet is the `concert` query parameter of this
@@ -200,6 +210,7 @@ const routeTable = [
 		),
 		data: {
 			header: false,
+			inAppBrowser: true,
 			titleKey: titleKeyOf('identity-verification-callback'),
 		},
 	},
@@ -312,7 +323,12 @@ const routeTable = [
 	{
 		...screen('legal/terms'),
 		component: lazyRoute(() => import('./routes/legal/terms-route')),
-		data: { auth: false, header: false, titleKey: titleKeyOf('legal/terms') },
+		data: {
+			auth: false,
+			header: false,
+			inAppBrowser: true,
+			titleKey: titleKeyOf('legal/terms'),
+		},
 	},
 	{
 		...screen('legal/privacy'),
@@ -320,6 +336,7 @@ const routeTable = [
 		data: {
 			auth: false,
 			header: false,
+			inAppBrowser: true,
 			titleKey: titleKeyOf('legal/privacy'),
 		},
 	},
@@ -329,6 +346,7 @@ const routeTable = [
 		data: {
 			auth: false,
 			header: false,
+			inAppBrowser: true,
 			titleKey: titleKeyOf('legal/licenses'),
 		},
 	},
@@ -342,6 +360,7 @@ const routeTable = [
 		data: {
 			auth: false,
 			header: false,
+			inAppBrowser: true,
 			titleKey: titleKeyOf('legal/commercial-transactions'),
 		},
 	},
@@ -413,6 +432,7 @@ export class AppShell {
 	// The route the chrome follows: set while the next route loads, after its
 	// guards pass and before its page attaches (ShellRouteHook).
 	private readonly shellRoute = resolve(IShellRoute)
+	private readonly handoff = resolve(IBrowserHandoffService)
 
 	/** The displayed route's data, updated at navigation-end. */
 	private get displayedData(): ShellRouteData | undefined {
@@ -451,10 +471,11 @@ export class AppShell {
 	 * Whether the header and the navigation bar show (`data.chrome`). Changes
 	 * while the next route loads, before the page attaches: a page that
 	 * measures itself when it attaches (Discovery's bubble field) is laid out
-	 * once, at its final size. True until the first route loads.
+	 * once, at its final size. True until the first route loads. False under
+	 * the entrance screen of an in-app browser.
 	 */
 	public get showNav(): boolean {
-		return this.shellRoute.data?.chrome !== false
+		return !this.handoff.gate && this.shellRoute.data?.chrome !== false
 	}
 
 	/**

@@ -26,7 +26,6 @@ import { GUEST_FOLLOW_LIMIT } from '../entities/follow-plan'
 import { Events, IAnalyticsService } from '../lib/analytics/analytics-service'
 import { followScreen } from '../lib/analytics/follow-properties'
 import { IAuthService } from './auth-service'
-import { IBrowserHandoffService } from './browser-handoff-service'
 import { IConcertStore } from './concert-store'
 import { IErrorBoundaryService } from './error-boundary-service'
 import { GuestMigrationRequested } from './events/guest-migration-requested'
@@ -86,7 +85,6 @@ export class FollowStore {
 	private readonly analytics = resolve(IAnalyticsService)
 	private readonly followPlan = resolve(IFollowPlanStore)
 	private readonly i18n = resolve(I18N)
-	private readonly handoff = resolve(IBrowserHandoffService)
 
 	@observable public followedArtists: Artist[] = []
 
@@ -178,11 +176,6 @@ export class FollowStore {
 				artist: artist.name,
 			})
 			throw new FollowLimitReachedError()
-		}
-		// A guest in an app's in-app browser is offered the usual browser
-		// before their first follow; nothing is followed until they continue.
-		if (!this.authService.isAuthenticated) {
-			await this.handoff.confirm('follow')
 		}
 		// A second tap may have followed it while the plan was being read.
 		if (this.followedIds.has(artist.id)) return

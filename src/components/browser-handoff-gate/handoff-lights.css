@@ -1,0 +1,97 @@
+/* stylelint-disable no-unknown-custom-properties -- the --_ colours are set on .handoff (browser-handoff-gate.css) */
+
+/* Two spotlights crossing behind the ticket, and the glow at the corner
+   the pointer leads to. */
+@layer block {
+	@scope (browser-handoff-gate) {
+		/* Two spotlights crossing behind the ticket. */
+
+		/* Elements before the ticket, so that it is painted over them: an
+		   ::after would be painted over the ticket. */
+		.handoff-light {
+			pointer-events: none;
+
+			position: absolute;
+			inset-block-start: -12%;
+			transform-origin: top center;
+
+			inline-size: 20rem;
+			block-size: 115%;
+
+			mask: linear-gradient(var(--_black) 45%, var(--_clear) 88%);
+
+			animation: handoff-sweep 7s ease-in-out infinite alternate;
+		}
+
+		.handoff-light:nth-of-type(1) {
+			inset-inline-start: -6rem;
+			rotate: -20deg;
+			background: conic-gradient(
+				from 157deg at 50% 0,
+				var(--_clear),
+				color-mix(in oklab, var(--_blue) 60%, var(--_clear)) 23deg,
+				var(--_clear) 46deg
+			);
+		}
+
+		.handoff-light:nth-of-type(2) {
+			inset-inline-end: -6rem;
+			rotate: 20deg;
+			background: conic-gradient(
+				from 157deg at 50% 0,
+				var(--_clear),
+				color-mix(in oklab, var(--_magenta) 60%, var(--_clear)) 23deg,
+				var(--_clear) 46deg
+			);
+			animation-delay: -3.5s;
+		}
+
+		/* The light bleeding from the corner where the menu button sits. */
+		.handoff-flare {
+			position: absolute;
+			inset-block-start: -2.25rem;
+			inset-inline-end: -1rem;
+
+			inline-size: 6rem;
+			block-size: 4.5rem;
+			border-radius: 50%;
+
+			background: radial-gradient(
+				closest-side,
+				color-mix(in oklab, var(--_lime) 85%, var(--_clear)),
+				var(--_clear)
+			);
+
+			animation: handoff-flare 1.5s ease-out infinite;
+		}
+
+		@keyframes handoff-sweep {
+			from {
+				transform: rotate(-5deg);
+			}
+
+			to {
+				transform: rotate(7deg);
+			}
+		}
+
+		@keyframes handoff-flare {
+			70% {
+				scale: 0.8;
+				opacity: 0.35;
+			}
+
+			85% {
+				scale: 1.25;
+				opacity: 1;
+			}
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			.handoff-light,
+			.handoff-flare {
+				animation: none;
+			}
+		}
+	}
+}

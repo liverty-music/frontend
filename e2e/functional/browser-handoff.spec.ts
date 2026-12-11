@@ -2,24 +2,24 @@ import { flowShot } from '../support/flow-shot'
 import { expect, type Page, test } from '../support/test'
 
 /**
- * A guest arriving from an X ad in X's in-app browser (a real build and a real
- * modal dialog: the unit tests stand in for both).
+ * A visitor arriving from an ad in an app's in-app browser (a real build, a
+ * real router and a real popover: the unit tests stand in for them).
  */
 
 // The first page load compiles the app on the dev server; allow for it.
 test.describe.configure({ timeout: 90_000 })
 
 const SPEC = 'components/infrastructure/fan/web/global/browser-handoff'
-const X_ON_IPHONE =
-	'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Twitter for iPhone/11.9'
+const X_ON_ANDROID =
+	'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/158.0.0.0 Mobile Safari/537.36 TwitterAndroid/12.50.0'
 
 test.use({
-	userAgent: X_ON_IPHONE,
-	viewport: { width: 375, height: 812 },
+	userAgent: X_ON_ANDROID,
+	viewport: { width: 360, height: 700 },
 	hasTouch: true,
 })
 
-async function openWelcome(page: Page): Promise<void> {
+async function open(page: Page, address: string): Promise<void> {
 	await page.addInitScript(() => localStorage.setItem('language', 'ja'))
 	await page.route('**/liverty_music.rpc.**', (route) =>
 		route.fulfill({
@@ -28,40 +28,56 @@ async function openWelcome(page: Page): Promise<void> {
 			body: '{}',
 		}),
 	)
-	await page.goto('/?utm_source=x&twclid=abc')
-	await page.getByTestId('welcome-get-started').waitFor({ timeout: 60_000 })
+	await page.goto(address)
 }
 
-test(`@spec ${SPEC} "iOS shows the way to Safari"`, {
+test(`@spec ${SPEC} "Welcome inside an in-app browser"`, {
 	tag: '@flow',
 }, async ({ page }) => {
-	await openWelcome(page)
+	await open(page, '/?utm_source=x&twclid=abc')
 
-	await page.getByTestId('welcome-get-started').tap()
-
-	const dialog = page.getByRole('dialog', { name: 'いつものブラウザで開こう' })
-	await expect(dialog).toBeVisible()
-	await expect(page).not.toHaveURL(/discovery/)
-	await flowShot(page, 'the offer')
-
-	await page.getByTestId('browser-handoff-open').tap()
-
+	const ticket = page.getByRole('dialog', {
+		name: 'Welcome to Your Greatest Live Experience!!',
+	})
+	await expect(ticket).toBeVisible({ timeout: 60_000 })
 	await expect(page.getByTestId('browser-handoff-steps')).toContainText(
-		'Safari で開く',
+		'ブラウザで開く',
 	)
-	// The address the guest is on, campaign and click values included.
-	await expect(page.getByTestId('browser-handoff-address')).toContainText(
-		'?utm_source=x&twclid=abc',
-	)
-	await flowShot(page, 'the way to Safari')
+	await expect(page.getByTestId('welcome-get-started')).toHaveCount(0)
+	// The address bar keeps what the visitor arrived with, which the app's own
+	// "Open in browser" opens.
+	await expect(page).toHaveURL(/\/\?utm_source=x&twclid=abc$/)
+
+	await page.keyboard.press('Escape')
+	await expect(ticket).toBeVisible()
+	await flowShot(page, 'the entrance ticket')
 })
 
-test(`@spec ${SPEC} "Continue here"`, async ({ page }) => {
-	await openWelcome(page)
-	await page.getByTestId('welcome-get-started').tap()
+test(`@spec ${SPEC} "Any other address inside an in-app browser"`, async ({
+	page,
+}) => {
+	await open(page, '/concerts/019c8655-7a05-71ef-82b4-a4ac2494e29f')
 
-	await page.getByTestId('browser-handoff-continue').tap()
+	await expect(page.getByTestId('browser-handoff')).toBeVisible({
+		timeout: 60_000,
+	})
+	await expect(page.getByRole('navigation')).toHaveCount(0)
+})
 
-	await expect(page).toHaveURL(/\/discovery/)
+test(`@spec ${SPEC} "Leaving an exempt screen"`, async ({ page }) => {
+	await open(page, '/legal/privacy')
+	await expect(page.getByRole('heading', { level: 1 })).toBeVisible({
+		timeout: 60_000,
+	})
 	await expect(page.getByTestId('browser-handoff')).toBeHidden()
+
+	await page.evaluate(() => {
+		history.pushState(null, '', '/discovery')
+		dispatchEvent(new PopStateEvent('popstate'))
+	})
+
+	await expect(page.getByTestId('browser-handoff')).toBeVisible({
+		timeout: 60_000,
+	})
+	await expect(page).toHaveURL((url) => url.pathname === '/')
 })

@@ -1,0 +1,90 @@
+<import from="./browser-handoff-gate.css"></import>
+<import from="./handoff-lights.css"></import>
+<import from="./handoff-foil.css"></import>
+<import from="./handoff-pointer.css"></import>
+<import from="./handoff-ticket.css"></import>
+<import from="./handoff-stub.css"></import>
+<import from="./handoff-print.css"></import>
+<import from="./handoff-keys.css"></import>
+<import from="./handoff-footer.css"></import>
+
+<!-- A manual popover: top layer, and nothing dismisses it (Escape and the back
+     gesture close a modal dialog, so this one is never shown as modal). -->
+<dialog
+  ref="screen"
+  popover="manual"
+  class="handoff"
+  aria-modal="true"
+  aria-labelledby="handoff-title"
+  data-testid="browser-handoff"
+>
+  <div class="handoff-stage" if.bind="gate">
+    <span class="handoff-light" aria-hidden="true"></span>
+    <span class="handoff-light" aria-hidden="true"></span>
+    <!-- Points past the page's top right corner, at the app's menu button. -->
+    <template if.bind="!gate.opensBrowser">
+      <span class="handoff-flare" aria-hidden="true"></span>
+      <svg class="handoff-pointer" viewBox="0 0 200 124" aria-hidden="true" data-testid="browser-handoff-pointer">
+        <defs>
+          <linearGradient id="handoff-trail" gradientUnits="userSpaceOnUse" x1="20" y1="112" x2="176" y2="14">
+            <stop offset="0" class="handoff-stop-magenta" stop-opacity="0"></stop>
+            <stop offset="0.35" class="handoff-stop-magenta"></stop>
+            <stop offset="0.7" class="handoff-stop-blue"></stop>
+            <stop offset="1" class="handoff-stop-lime"></stop>
+          </linearGradient>
+        </defs>
+        <path class="handoff-halo" d="M20 112C100 112 166 88 175 22"></path>
+        <path class="handoff-trail" d="M20 112C100 112 166 88 175 22"></path>
+        <path class="handoff-spark" pathLength="186" d="M20 112C100 112 166 88 175 22"></path>
+        <path class="handoff-head" d="M178 2l13 28-14-6-16 4z"></path>
+      </svg>
+    </template>
+
+    <div class="handoff-hold">
+      <div class="handoff-ticket">
+        <div class="handoff-face">
+          <span class="handoff-shine" aria-hidden="true"></span>
+          <p class="handoff-brand" lang="en">Liverty Music</p>
+          <h1 id="handoff-title" class="handoff-title" lang="en">
+            <span class="handoff-lead">Welcome to</span>
+            Your Greatest<br>Live Experience!!
+          </h1>
+          <div class="handoff-equalizer" aria-hidden="true">
+            <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          </div>
+        </div>
+        <div class="handoff-stub">
+          <button
+            if.bind="gate.opensBrowser"
+            type="button"
+            class="[ handoff-key ] [ handoff-open ]"
+            click.trigger="openInBrowser()"
+            data-testid="browser-handoff-open"
+          >
+            <svg-icon name="globe" aria-hidden="true"></svg-icon>
+            <span t="browserHandoff.open"></span>
+          </button>
+          <ol else class="handoff-steps" data-testid="browser-handoff-steps">
+            <li class="[ handoff-key ] [ handoff-menu ]">
+              <span aria-hidden="true">${menuGlyph}</span>
+              <span class="visually-hidden" t="browserHandoff.menu"></span>
+            </li>
+            <li class="handoff-key">
+              <svg-icon name="globe" aria-hidden="true"></svg-icon>
+              <span t="browserHandoff.open"></span>
+            </li>
+          </ol>
+          <span class="handoff-barcode" aria-hidden="true"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="handoff-footer">
+      <p if.bind="copy === 'failed'" class="[ handoff-address ] [ md-typescale-body-small ]" data-testid="browser-handoff-address">${gate.address}</p>
+      <button type="button" class="handoff-copy" click.trigger="copyAddress()" data-testid="browser-handoff-copy">
+        <svg-icon name.bind="copy === 'copied' ? 'check' : 'copy'" aria-hidden="true"></svg-icon>
+        <span aria-live="polite" t.bind="copy === 'copied' ? 'browserHandoff.copied' : 'browserHandoff.copy'"></span>
+      </button>
+    </div>
+  </div>
+</dialog>

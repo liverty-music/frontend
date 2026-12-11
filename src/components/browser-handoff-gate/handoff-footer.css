@@ -1,0 +1,46 @@
+/* stylelint-disable no-unknown-custom-properties -- the --_ colours are set on .handoff (browser-handoff-gate.css) */
+
+/* The copy control below the ticket. */
+@layer block {
+	@scope (browser-handoff-gate) {
+		.handoff-footer {
+			position: relative;
+
+			display: flex;
+			flex: 1;
+			flex-direction: column;
+			gap: var(--space-2xs);
+			align-items: center;
+			justify-content: flex-end;
+
+			padding-block-start: var(--space-m);
+		}
+
+		/* One tap selects the whole address, where the app blocks the copy. */
+		.handoff-address {
+			user-select: all;
+			text-align: center;
+			overflow-wrap: anywhere;
+		}
+
+		.handoff-copy {
+			display: flex;
+			gap: var(--space-2xs);
+			align-items: center;
+
+			min-block-size: 3rem;
+			padding-inline: var(--space-m);
+			border: 1px solid color-mix(in oklab, var(--_light) 35%, var(--_clear));
+			border-radius: var(--md-sys-shape-corner-full);
+
+			font-weight: 700;
+			color: var(--_light);
+
+			background: color-mix(in oklab, var(--_light) 9%, var(--_clear));
+
+			&:active {
+				scale: 0.97;
+			}
+		}
+	}
+}

@@ -1513,15 +1513,10 @@
 		"settings": "Settings"
 	},
 	"browserHandoff": {
-		"heading": "Open this in your browser",
-		"body": "Follows you make here stay inside this app's browser.",
-		"open": "Open in my browser",
-		"continue": "Continue here",
-		"stepsIos": "Open this app's menu (\"…\" or the share button) and choose \"Open in Safari\". Can't find it? Copy the address and paste it into Safari.",
-		"stepsAndroid": "Open this app's menu (\"…\" or the share button) and choose \"Open in browser\". Can't find it? Copy the address and paste it into your browser.",
-		"copy": "Copy address",
-		"copied": "Address copied",
-		"copyFailed": "Couldn't copy it. Press and hold the address to copy it."
+		"open": "Open in browser",
+		"menu": "The menu button at the top right",
+		"copy": "Copy link",
+		"copied": "Copied!"
 	},
 	"confirmDialog": {
 		"cancel": "Cancel"
