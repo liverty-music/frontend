@@ -549,6 +549,19 @@ describe('PlanList', () => {
 		await r.fixture.stop(true)
 	})
 
+	it('does not call the amounts updated when they cannot be read again', async () => {
+		const r = await render(plan('hall', { periodEndTime: PERIOD_END }), 'plan')
+		await r.tap(r.action('arena'))
+		r.store.setTierError = new QuoteExpiredError(new Error('aborted'))
+		r.store.previewError = new Error('unavailable')
+
+		await r.tap(r.byTestId('plan-upgrade-confirm'))
+
+		expect(r.byTestId('plan-quote-failed')).not.toBeNull()
+		expect(r.byTestId('plan-quote-updated')).toBeNull()
+		await r.fixture.stop(true)
+	})
+
 	it('drops an upgrade quote that arrives after its sheet was closed', async () => {
 		const r = await render(plan('hall', { periodEndTime: PERIOD_END }), 'plan')
 		let answer = () => {}

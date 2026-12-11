@@ -107,7 +107,7 @@
         t="planList.upgrade.body"
         t-params.bind="{ tier: targetSpec?.label, limit: targetSpec?.followLimit, price: targetSpec?.monthlyPriceYen }"
       ></p>
-      <p if.bind="quoteUpdated" class="[ plan-list-sheet-body ] [ md-typescale-body-medium ]" role="status" t="planList.upgrade.quoteUpdated" data-testid="plan-quote-updated"></p>
+      <p if.bind="quoteUpdated && quote" class="[ plan-list-sheet-body ] [ md-typescale-body-medium ]" role="status" t="planList.upgrade.quoteUpdated" data-testid="plan-quote-updated"></p>
       <!-- What the fan pays, as the server quotes it. -->
       <template if.bind="quote">
         <dl class="[ summary-list ]" data-testid="plan-upgrade-quote">
