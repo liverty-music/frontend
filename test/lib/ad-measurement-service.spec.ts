@@ -12,16 +12,12 @@ const SPEC = 'components/infrastructure/fan/web/global/ad-measurement'
 const IDS = {
 	googleAdsTagId: 'AW-123',
 	googleAdsSignUpConversionLabel: 'signUpLabel',
-	xPixelId: 'pix01',
-	xSignUpEventId: 'tw-pix01-sign1',
 }
 const GOOGLE = 'www.googletagmanager.com'
-const X = 'static.ads-twitter.com'
 
 interface AdWindow {
 	dataLayer?: IArguments[]
 	gtag?: unknown
-	twq?: { queue: IArguments[] }
 	'ga-disable-AW-123'?: boolean
 }
 const adWindow = () => window as unknown as AdWindow
@@ -42,14 +38,11 @@ const googleConversions = () =>
 	calls(adWindow().dataLayer).filter(
 		([command, name]) => command === 'event' && name === 'conversion',
 	)
-const xConversions = () =>
-	calls(adWindow().twq?.queue).filter(([command]) => command === 'event')
 
 function closePage(): void {
 	for (const script of scripts()) script.remove()
 	delete adWindow().dataLayer
 	delete adWindow().gtag
-	delete adWindow().twq
 	delete adWindow()['ga-disable-AW-123']
 }
 
@@ -108,7 +101,6 @@ describe('AdMeasurementService', () => {
 
 		expect(scripts()).toEqual([])
 		expect(adWindow().dataLayer).toBeUndefined()
-		expect(adWindow().twq).toBeUndefined()
 	})
 
 	it(`@spec ${SPEC} "Analytics on"`, () => {
@@ -120,23 +112,10 @@ describe('AdMeasurementService', () => {
 
 		expect(scripts().map((s) => s.src)).toEqual([
 			'https://www.googletagmanager.com/gtag/js?id=AW-123',
-			'https://static.ads-twitter.com/uwt.js',
 		])
 	})
 
-	it('turns off everything the X Pixel would collect by itself, before it starts', () => {
-		pageLoad('/welcome').ads.open()
-
-		expect(calls(adWindow().twq?.queue)).toEqual([
-			['set', 'autoAdvancedMatching', 'false', 'pix01'],
-			['set', 'autoConfig', 'false', 'pix01'],
-			['set', 'dataLayerTracking', 'false', 'pix01'],
-			['set', 'autoDwellTracking', 'false', 'pix01'],
-			['config', 'pix01'],
-		])
-	})
-
-	it(`@spec ${SPEC} "New account from an X ad"`, () => {
+	it(`@spec ${SPEC} "New account from a Google ad"`, () => {
 		// The sign-up returns through the callback, whose address holds a code.
 		const app = pageLoad('/auth/callback?code=secret&state=s')
 		app.ads.open()
@@ -144,36 +123,20 @@ describe('AdMeasurementService', () => {
 		expect(scripts()).toEqual([])
 
 		app.navigate('/timetable')
-		arrive(X)
 		arrive(GOOGLE)
 		app.navigate('/discovery')
 
-		expect(xConversions()).toEqual([['event', 'tw-pix01-sign1', {}]])
 		expect(googleConversions()).toEqual([
 			['event', 'conversion', { send_to: 'AW-123/signUpLabel' }],
 		])
-	})
-
-	it('reports through one tag when the other is blocked', () => {
-		const app = pageLoad('/timetable')
-		app.ads.signUpCompleted('user-1')
-		app.ads.open()
-
-		scriptOf(GOOGLE)?.dispatchEvent(new Event('error'))
-		arrive(X)
-
-		expect(xConversions()).toHaveLength(1)
-		expect(googleConversions()).toEqual([])
 	})
 
 	it(`@spec ${SPEC} "Sign-in"`, () => {
 		const app = pageLoad('/timetable')
 
 		app.ads.open()
-		arrive(X)
 		arrive(GOOGLE)
 
-		expect(xConversions()).toEqual([])
 		expect(googleConversions()).toEqual([])
 	})
 
@@ -181,27 +144,21 @@ describe('AdMeasurementService', () => {
 		const first = pageLoad('/timetable')
 		first.ads.signUpCompleted('user-1')
 		first.ads.open()
-		arrive(X)
 		arrive(GOOGLE)
-		expect(xConversions()).toHaveLength(1)
 		expect(googleConversions()).toHaveLength(1)
 
 		pageLoad('/timetable').ads.open()
-		arrive(X)
 		arrive(GOOGLE)
 
-		expect(xConversions()).toEqual([])
 		expect(googleConversions()).toEqual([])
 	})
 
-	it('stops both tags when Analytics is turned off, and reports nothing waiting', () => {
+	it('stops the tag when Analytics is turned off, and reports nothing waiting', () => {
 		const app = pageLoad('/timetable')
 		app.ads.open()
 		arrive(GOOGLE)
 
 		app.setAnalytics(false)
-		// X's script was still on its way.
-		arrive(X)
 		app.ads.signUpCompleted('user-1')
 
 		expect(adWindow()['ga-disable-AW-123']).toBe(true)
@@ -215,11 +172,20 @@ describe('AdMeasurementService', () => {
 				analytics_storage: 'denied',
 			},
 		])
-		expect(xConversions()).toEqual([])
 		expect(googleConversions()).toEqual([])
 	})
 
-	it('loads the tags from the next screen after Analytics is turned on', () => {
+	it('stops a tag that arrives after Analytics was turned off', () => {
+		const app = pageLoad('/timetable')
+		app.ads.open()
+
+		app.setAnalytics(false)
+		arrive(GOOGLE)
+
+		expect(adWindow()['ga-disable-AW-123']).toBe(true)
+	})
+
+	it('loads the tag from the next screen after Analytics is turned on', () => {
 		const app = pageLoad('/settings', { analytics: false })
 		app.ads.open()
 
@@ -227,6 +193,6 @@ describe('AdMeasurementService', () => {
 		expect(scripts()).toEqual([])
 		app.navigate('/timetable')
 
-		expect(scripts()).toHaveLength(2)
+		expect(scripts()).toHaveLength(1)
 	})
 })

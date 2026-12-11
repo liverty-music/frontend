@@ -222,8 +222,6 @@ describe('app-config', () => {
 		const ids = {
 			googleAdsTagId: 'AW-1',
 			googleAdsSignUpConversionLabel: 'label',
-			xPixelId: 'pix',
-			xSignUpEventId: 'tw-pix-1',
 		}
 
 		it.each(Object.keys(ids))(

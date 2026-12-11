@@ -89,17 +89,14 @@ export interface AppConfig {
 	 */
 	readonly posthogProjectKey?: string
 	/**
-	 * The fan app's ad tags (OpenSpec `global/ad-measurement`): the Google Ads
-	 * tag id (`AW-…`) and its sign-up conversion label, and the X Pixel id and
-	 * its sign-up event id (`tw-…`). All four are required in prod (the fan app
-	 * loads config with `requireAdIds: true`), so a deploy without them fails
-	 * to start instead of going unmeasured. Elsewhere a tag with an id missing
-	 * is not loaded.
+	 * The fan app's Google tag (OpenSpec `global/ad-measurement`): the Google Ads
+	 * tag id (`AW-…`) and its sign-up conversion label. Both are required in prod
+	 * (the fan app loads config with `requireAdIds: true`), so a deploy without
+	 * them fails to start instead of going unmeasured. Elsewhere the tag is not
+	 * loaded when either is missing.
 	 */
 	readonly googleAdsTagId?: string
 	readonly googleAdsSignUpConversionLabel?: string
-	readonly xPixelId?: string
-	readonly xSignUpEventId?: string
 	/**
 	 * Allowlist of internal platform `UserId`s whose analytics should be
 	 * tagged with `internal_traffic: true` so production funnels / retention
@@ -141,8 +138,6 @@ const VALID_LOG_LEVELS = ['trace', 'debug', 'info', 'warn', 'error'] as const
 const AD_ID_FIELDS = [
 	'googleAdsTagId',
 	'googleAdsSignUpConversionLabel',
-	'xPixelId',
-	'xSignUpEventId',
 ] as const
 
 let _config: AppConfig | null = null

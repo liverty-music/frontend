@@ -1,16 +1,16 @@
 /**
- * Persistence adapter for the sign-up conversion the ad tags report.
+ * Persistence adapter for the sign-up conversion the Google tag reports.
  *
  * The pending account lives in sessionStorage: it is dropped with the visit, so
- * a tag that never loads (an ad blocker) leaves nothing behind. What each tag
- * has reported lives in localStorage, so a reload or a later visit never
+ * a tag that never loads (an ad blocker) leaves nothing behind. Which accounts
+ * were reported lives in localStorage, so a reload or a later visit never
  * reports the same account twice.
  */
 
 const PENDING_KEY = 'adConversion.pending'
 
-const reportedKey = (tag: string, userId: string): string =>
-	`adConversion.reported:${tag}:${userId}`
+const reportedKey = (userId: string): string =>
+	`adConversion.reported:${userId}`
 
 export function savePendingConversion(userId: string): void {
 	try {
@@ -37,17 +37,17 @@ export function clearPendingConversion(): void {
 	}
 }
 
-export function wasConversionReported(tag: string, userId: string): boolean {
+export function wasConversionReported(userId: string): boolean {
 	try {
-		return localStorage.getItem(reportedKey(tag, userId)) !== null
+		return localStorage.getItem(reportedKey(userId)) !== null
 	} catch {
 		return true
 	}
 }
 
-export function markConversionReported(tag: string, userId: string): void {
+export function markConversionReported(userId: string): void {
 	try {
-		localStorage.setItem(reportedKey(tag, userId), 'true')
+		localStorage.setItem(reportedKey(userId), 'true')
 	} catch {
 		// Private mode: the pending entry ends with the visit.
 	}

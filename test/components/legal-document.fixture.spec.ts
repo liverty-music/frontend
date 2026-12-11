@@ -293,13 +293,6 @@ const AD_TAG_DISCLOSURES = {
 				'利用目的：Google に出稿した広告の効果測定',
 				'「利用状況を共有する」をオフにすると送信を停止します',
 			],
-			[
-				'送信先：X Corp. (X ピクセル)',
-				'広告のクリック識別子 (twclid)',
-				'アカウントを登録した事実',
-				'利用目的：X に出稿した広告の効果測定',
-				'「利用状況を共有する」をオフにすると送信を停止します',
-			],
 		],
 	},
 	en: {
@@ -312,20 +305,13 @@ const AD_TAG_DISCLOSURES = {
 				'Purpose: measuring and optimizing the ads we run on Google',
 				'Turning off "Share usage" in Settings stops it',
 			],
-			[
-				'Recipient: X Corp. (X Pixel)',
-				'the ad click identifier (twclid)',
-				'the fact that you signed up',
-				'Purpose: measuring and optimizing the ads we run on X',
-				'Turning off "Share usage" in Settings stops it',
-			],
 		],
 	},
 } as const
 
 describe('Privacy Policy discloses ad measurement as 外部送信', () => {
 	for (const lng of ['ja', 'en'] as const) {
-		it(`names Google and X, what each receives, why and how to stop in ${lng}`, async () => {
+		it(`names Google, what it receives, why and how to stop in ${lng}`, async () => {
 			// @spec components/infrastructure/fan/web/global/legal-document "Ad tags disclosed"
 			const fixture = await createFixture
 				.html('<legal-document doc-key="privacy"></legal-document>')

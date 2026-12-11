@@ -13,16 +13,15 @@
 	# read it from this line (scripts/vite-plugin-csp.ts). Documents only: on a
 	# worker script the header would restrict the worker itself.
 	#
-	# Ad tags (src/lib/ads): the Google tag's hosts follow Google's "Use a
+	# The Google tag (src/lib/ads): its hosts follow Google's "Use a
 	# Content Security Policy" guide for Google Ads
 	# (https://developers.google.com/tag-platform/security/guides/csp), with
-	# google.co.jp for the guide's google.<TLD>; the X Pixel's follow X's pixel
-	# FAQ and the addresses uwt.js sends to (t.co, analytics.twitter.com).
+	# google.co.jp for the guide's google.<TLD>.
 	# script-src also needs googleads.g.doubleclick.net, which the guide leaves
 	# out: the Ads tag loads its view-through script from there.
 	header {
 		match header Content-Type text/html*
-		Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://beat.liverty-music.app https://eu-assets.i.posthog.com https://js.stripe.com https://www.googletagmanager.com https://www.googleadservices.com https://www.google.com https://googleads.g.doubleclick.net https://static.ads-twitter.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://*.zitadel.cloud https://*.liverty-music.app https://eu.i.posthog.com https://eu-assets.i.posthog.com https://api.stripe.com https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://ad.doubleclick.net https://pagead2.googlesyndication.com https://www.google.com https://www.google.co.jp https://static.ads-twitter.com https://ads-api.twitter.com https://analytics.twitter.com https://t.co; img-src 'self' data: blob: https://beat.liverty-music.app https://eu.i.posthog.com https://cdn.liverty-music.app https://cdn.dev.liverty-music.app https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://pagead2.googlesyndication.com https://www.google.com https://www.google.co.jp https://static.ads-twitter.com https://ads-api.twitter.com https://analytics.twitter.com https://t.co; frame-src https://*.zitadel.cloud https://js.stripe.com https://hooks.stripe.com https://www.googletagmanager.com; worker-src 'self' blob:"
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://beat.liverty-music.app https://eu-assets.i.posthog.com https://js.stripe.com https://www.googletagmanager.com https://www.googleadservices.com https://www.google.com https://googleads.g.doubleclick.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://*.zitadel.cloud https://*.liverty-music.app https://eu.i.posthog.com https://eu-assets.i.posthog.com https://api.stripe.com https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://ad.doubleclick.net https://pagead2.googlesyndication.com https://www.google.com https://www.google.co.jp; img-src 'self' data: blob: https://beat.liverty-music.app https://eu.i.posthog.com https://cdn.liverty-music.app https://cdn.dev.liverty-music.app https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://pagead2.googlesyndication.com https://www.google.com https://www.google.co.jp; frame-src https://*.zitadel.cloud https://js.stripe.com https://hooks.stripe.com https://www.googletagmanager.com; worker-src 'self' blob:"
 	}
 
 	@config path /config.json

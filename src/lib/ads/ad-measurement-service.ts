@@ -10,11 +10,11 @@ import {
 import { IAppConfig } from '../../config/app-config'
 import { ConsentChanged } from '../consent/consent-changed'
 import { IConsentService } from '../consent/consent-service'
-import { type AdTag, configuredAdTags } from './ad-tags'
+import { configuredGoogleTag } from './google-tag'
 
 /**
- * Screens whose address carries a one-time code. A tag sends the address of the
- * page it runs on, so none is loaded or called there.
+ * Screens whose address carries a one-time code. The tag sends the address of
+ * the page it runs on, so it is neither loaded nor called there.
  */
 const SCREENS_WITH_CODES = new Set([
 	'/auth/callback',
@@ -31,18 +31,18 @@ export const IAdMeasurementService = DI.createInterface<IAdMeasurementService>(
 export interface IAdMeasurementService extends AdMeasurementService {}
 
 /**
- * Tells Google and X that a visitor from their ads signed up, through their own
- * tags (OpenSpec `global/ad-measurement`). The tags follow the Analytics
- * setting and load when usage analytics may ({@link open}).
+ * Tells Google Ads that a visitor from its ads signed up, through the Google
+ * tag (OpenSpec `global/ad-measurement`). The tag follows the Analytics setting
+ * and loads when usage analytics may ({@link open}).
  */
 export class AdMeasurementService {
 	private readonly consent = resolve(IConsentService)
 	private readonly logger = resolve(ILogger).scopeTo('AdMeasurementService')
-	private readonly tags: AdTag[] = configuredAdTags(resolve(IAppConfig))
+	private readonly tag = configuredGoogleTag(resolve(IAppConfig))
 
 	private opened = false
-	private readonly requested = new Set<AdTag>()
-	private readonly loaded = new Set<AdTag>()
+	private requested = false
+	private loaded = false
 
 	public constructor() {
 		resolve(IEventAggregator).subscribe(ConsentChanged, (event) =>
@@ -53,9 +53,9 @@ export class AdMeasurementService {
 		)
 	}
 
-	/** Whether the configuration names any tag. */
+	/** Whether the configuration names the tag. */
 	public get configured(): boolean {
-		return this.tags.length > 0
+		return this.tag !== null
 	}
 
 	/**
@@ -68,8 +68,8 @@ export class AdMeasurementService {
 	}
 
 	/**
-	 * Report that this visit's sign-up created the account `userId`: through
-	 * each tag as it loads, once per account. The id stays on this device.
+	 * Report that this visit's sign-up created the account `userId`: once the
+	 * tag has loaded, once per account. The id stays on this device.
 	 */
 	public signUpCompleted(userId: string): void {
 		if (!this.consent.analytics) return
@@ -77,45 +77,45 @@ export class AdMeasurementService {
 		this.sync()
 	}
 
-	/** Load the tags that may load now, and report what is waiting. */
+	/** Load the tag if it may load now, and report what is waiting. */
 	private sync(): void {
-		if (!this.opened || !this.consent.analytics) return
+		if (!this.tag || !this.opened || !this.consent.analytics) return
 		if (SCREENS_WITH_CODES.has(window.location.pathname)) return
-		for (const tag of this.tags) {
-			if (this.loaded.has(tag)) this.reportPending(tag)
-			else if (!this.requested.has(tag)) this.load(tag)
-		}
+		if (this.loaded) this.reportPending()
+		else if (!this.requested) this.load()
 	}
 
-	private load(tag: AdTag): void {
-		this.requested.add(tag)
+	private load(): void {
+		const tag = this.tag
+		if (!tag) return
+		this.requested = true
 		tag.setup()
 		const script = document.createElement('script')
 		script.async = true
 		script.src = tag.src
 		script.addEventListener('load', () => {
-			this.loaded.add(tag)
+			this.loaded = true
 			// Turned off while the script was on its way.
 			if (!this.consent.analytics) tag.setAllowed(false)
 			this.sync()
 		})
 		script.addEventListener('error', () => {
-			// An ad blocker, usually. The other tag is not held back.
-			this.logger.debug('Ad tag did not load', { tag: tag.name })
+			// An ad blocker, usually.
+			this.logger.debug('The Google tag did not load')
 		})
 		document.head.append(script)
 	}
 
-	private reportPending(tag: AdTag): void {
+	private reportPending(): void {
 		const userId = loadPendingConversion()
-		if (userId === null || wasConversionReported(tag.name, userId)) return
-		markConversionReported(tag.name, userId)
-		tag.reportSignUp()
+		if (userId === null || wasConversionReported(userId)) return
+		markConversionReported(userId)
+		this.tag?.reportSignUp()
 	}
 
 	private handleConsentChanged(analytics: boolean): void {
-		for (const tag of this.loaded) tag.setAllowed(analytics)
-		// Turned on again: the tags load, or resume, from the next screen on.
+		if (this.loaded) this.tag?.setAllowed(analytics)
+		// Turned on again: the tag loads, or resumes, from the next screen on.
 		if (!analytics) clearPendingConversion()
 	}
 }
