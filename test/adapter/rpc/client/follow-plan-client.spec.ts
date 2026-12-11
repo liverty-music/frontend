@@ -61,12 +61,15 @@ describe('FollowPlanRpcClient quotes', () => {
 	}
 	const quoteTime = new Date('2026-12-22T03:04:05Z')
 
-	it('maps the quoted amounts and their time', async () => {
+	const nextChargeTime = new Date('2027-01-07T00:00:00Z')
+
+	it('maps the quoted amounts, the next charge time and the quote time', async () => {
 		const sut = client({
 			previewTier: vi.fn(async () => ({
 				quote: {
 					chargeAmount: 200n,
 					nextChargeAmount: 700n,
+					nextChargeTime: timestampFromDate(nextChargeTime),
 					quoteTime: timestampFromDate(quoteTime),
 				},
 			})),
@@ -75,6 +78,7 @@ describe('FollowPlanRpcClient quotes', () => {
 		await expect(sut.previewTier('arena')).resolves.toEqual({
 			chargeAmountYen: 200,
 			nextChargeAmountYen: 700,
+			nextChargeTime,
 			quoteTime,
 		})
 	})

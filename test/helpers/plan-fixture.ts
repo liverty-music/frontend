@@ -78,6 +78,7 @@ export function fakePlanStore(initial: FollowPlan) {
 		quote: {
 			chargeAmountYen: 200,
 			nextChargeAmountYen: 700,
+			nextChargeTime: PERIOD_END,
 			quoteTime: QUOTE_TIME,
 		} as FollowPlanQuote,
 		previewError: null as Error | null,

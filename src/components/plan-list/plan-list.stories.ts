@@ -47,6 +47,7 @@ const quoted = (chargeAmountYen: number, nextChargeAmountYen: number) => () =>
 	Promise.resolve({
 		chargeAmountYen,
 		nextChargeAmountYen,
+		nextChargeTime: PERIOD_END,
 		quoteTime: new Date('2026-12-22T03:00:00Z'),
 	})
 
