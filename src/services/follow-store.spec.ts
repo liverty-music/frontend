@@ -722,6 +722,24 @@ describe('FollowStore', () => {
 			expect(mockAnalytics.capture).not.toHaveBeenCalled()
 		})
 
+		// @spec stories/choose-a-follow-plan "Guest taps a 31st artist and signs up"
+		it('carries the 30 follows of a guest refused a 31st to the new account', async () => {
+			guestSeed = Array.from({ length: 30 }, (_, i) => makeFollow(`a${i}`))
+			mockAuth.isAuthenticated = false
+			sut = new FollowStore()
+			await expect(
+				sut.follow(makeArtist('a30', 'Artist a30')),
+			).rejects.toBeInstanceOf(FollowLimitReachedError)
+
+			mockAuth.isAuthenticated = true
+			await sut.migrateGuestFollows('user-1')
+
+			expect(mockRpcClient.follow.mock.calls.map(([id]) => id)).toEqual(
+				Array.from({ length: 30 }, (_, i) => `a${i}`),
+			)
+			expect(sut.guestFollows).toHaveLength(0)
+		})
+
 		// @spec stories/merge-guest-data-on-signup "Guest data cleared after merge"
 		it('follows each guest artist, drains the batch, and writes the receipt', async () => {
 			guestSeed = [makeFollow('a1'), makeFollow('a2')]

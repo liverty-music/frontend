@@ -166,6 +166,24 @@ describe('PlanRoute', () => {
 		await r.fixture.stop(true)
 	})
 
+	it(`@spec ${SPEC} "Picker after a failed renewal"`, async () => {
+		const r = await render(
+			plan('hall', { status: 'paymentFailed', periodEndTime: PERIOD_END }),
+			40,
+		)
+
+		await r.tap(r.q('plan-failed-pick'))
+
+		// No date: nobody knows when the retries of the payment give up.
+		expect(r.q('plan-keep-intro')?.textContent).toBe(
+			'LIVE HOUSE に戻ると30組までになります。フォローを続けるアーティストを選んでください。',
+		)
+		expect(r.q('plan-keep-picker')?.textContent).toContain(
+			'選ばずに LIVE HOUSE に戻った場合は、Hype の高い順に30組を残し、残りのフォローを外します。',
+		)
+		await r.fixture.stop(true)
+	})
+
 	it(`@spec ${SPEC} "Picker opens preselected"`, async () => {
 		const r = await render(plan('hall', { periodEndTime: PERIOD_END }), 45)
 

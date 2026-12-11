@@ -1,4 +1,5 @@
 import { bindable, type IDisposable, IEventAggregator, resolve } from 'aurelia'
+import { IEarlySnacks } from './early-snacks'
 import { Snack } from './snack'
 import type { SnackLeavingDetail } from './snack-item'
 
@@ -32,6 +33,7 @@ import type { SnackLeavingDetail } from './snack-item'
  */
 export class SnackBar {
 	private readonly ea = resolve(IEventAggregator)
+	private readonly earlySnacks = resolve(IEarlySnacks)
 
 	/**
 	 * When true, a new snack dismisses the shown one and every waiting one, so
@@ -68,6 +70,7 @@ export class SnackBar {
 
 	public attaching(): void {
 		this.subscription = this.ea.subscribe(Snack, (event) => this.publish(event))
+		for (const snack of this.earlySnacks.take()) this.publish(snack)
 	}
 
 	public detaching(): void {

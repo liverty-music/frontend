@@ -1482,7 +1482,8 @@
 			"signUpAgain": "Signing up again with the same email address starts a new, empty account.",
 			"records": "Records of orders and tickets are kept as described in the Privacy Policy.",
 			"privacyPolicy": "Read the Privacy Policy",
-			"plan": "Your {{tier}} plan ends at once, and the rest of the paid period is not refunded."
+			"plan": "Your {{tier}} plan ends at once, and the rest of the paid period is not refunded.",
+			"planUnknown": "If you have a paid plan, it ends at once, and the rest of the paid period is not refunded."
 		},
 		"delete": "Delete my account",
 		"confirm": {
