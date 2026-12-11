@@ -1525,6 +1525,18 @@
 		"failed": "Couldn't make the image",
 		"shareFailed": "Couldn't share"
 	},
+	"tierShare": {
+		"heading": "Share your tier list",
+		"name": "Your tour tier list",
+		"hashtag": "#GigTierList",
+		"title1": "For my faves,",
+		"title2": "how far would I go?",
+		"away": "Anywhere",
+		"nearby": "Around me",
+		"home": "Hometown",
+		"closing": "How far would you go?",
+		"more": "+{{count}} more"
+	},
 	"confirmDialog": {
 		"cancel": "Cancel"
 	},

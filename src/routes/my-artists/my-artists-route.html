@@ -1,6 +1,7 @@
 <import from="./my-artists-route.css"></import>
 <import from="./artist-hype-table"></import>
 <import from="../../components/follow-quota-card/follow-quota-card"></import>
+<import from="../../components/share-preview/share-preview"></import>
 
 <!-- The page title ("My Artists") is owned by the shell-hosted <page-header>,
      driven from the route's data.titleKey; it stays mounted across this route's
@@ -10,6 +11,23 @@
      opened via its ref. Its 「チュートリアル」 replays the hype dots' moment
      while a followed artist is listed. -->
 <page-help component.ref="pageHelp" page="my-artists" has-artists.bind="artists.length > 0"></page-help>
+
+<!-- The tier list's Share button, at the trailing end of the page header. -->
+<button
+  if.bind="showShare && headerSlot.element"
+  portal="target.bind: headerSlot.element"
+  type="button"
+  class="[ button ] [ state-layer ]"
+  data-size="compact"
+  data-variant.bind="shareVariant"
+  data-testid="tier-share"
+  click.trigger="openShare()"
+>
+  <svg-icon name="share" size="sm" aria-hidden="true"></svg-icon>
+  <span t="sharePreview.share"></span>
+</button>
+
+<share-preview component.ref="sharePreview"></share-preview>
 
 <main>
   <!-- Loading state: content-shaped skeleton rows (replaces the centered

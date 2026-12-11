@@ -1,15 +1,12 @@
 import { I18N } from '@aurelia/i18n'
-import { DI, IEventAggregator, ILogger, resolve } from 'aurelia'
+import { IEventAggregator, ILogger, resolve } from 'aurelia'
 import { Snack } from '../../../shared/ui/snack-bar/snack'
 import {
 	Events,
 	IAnalyticsService,
 } from '../../lib/analytics/analytics-service'
-import {
-	downloadFile,
-	type ShareFileEnv,
-	shareFile,
-} from '../../lib/share/share-file'
+import { IShareDevice } from '../../lib/share/share-device'
+import { shareFile } from '../../lib/share/share-file'
 import type {
 	ShareImagesOutcome,
 	SharePreviewKind,
@@ -59,12 +56,6 @@ export interface SharePreviewRequest {
 		itemCount: number,
 	): void
 }
-
-/** The browser features handing over the images depends on. */
-export const IShareDevice = DI.createInterface<ShareFileEnv>(
-	'IShareDevice',
-	(x) => x.instance({ navigator, download: downloadFile }),
-)
 
 /** An image as drawn: the very file that is shared, and its address on screen. */
 interface DrawnImage {

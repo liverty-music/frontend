@@ -1522,6 +1522,18 @@
 		"failed": "画像を作れませんでした",
 		"shareFailed": "シェアできませんでした"
 	},
+	"tierShare": {
+		"heading": "Tier 表をシェア",
+		"name": "遠征 Tier 表",
+		"hashtag": "#遠征Tier表",
+		"title1": "推しのためなら",
+		"title2": "どこまで行く?",
+		"away": "全国どこでも",
+		"nearby": "周辺まで",
+		"home": "地元なら",
+		"closing": "君はどこまで行く?",
+		"more": "ほか {{count}} 組"
+	},
 	"confirmDialog": {
 		"cancel": "キャンセル"
 	},

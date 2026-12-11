@@ -4,13 +4,13 @@ import { createFixture } from '@aurelia/testing'
 import { CustomElement, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-	IShareDevice,
 	SharePreview,
 	type SharePreviewContent,
 	type SharePreviewImage,
 	type SharePreviewRequest,
 } from '../../src/components/share-preview/share-preview'
 import { IAnalyticsService } from '../../src/lib/analytics/analytics-service'
+import { IShareDevice } from '../../src/lib/share/share-device'
 import en from '../../src/locales/en/translation.json'
 import ja from '../../src/locales/ja/translation.json'
 
