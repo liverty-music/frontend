@@ -156,6 +156,21 @@ describe('page help content', () => {
 			['AWAY', 'stage-away'],
 		])
 		expect(text).toContain(t.cardTip)
+		// What puts a concert into the images, for a signed-in fan.
+		expect(
+			host.querySelector('[data-testid="help-share-how"]')?.textContent,
+		).toBe('ライブの詳細でチケット状況を選ぶと、そのライブが画像に載るよ。')
+		expect(t.shareDesc).toContain('フェス風の画像')
+	})
+
+	it('@spec components/infrastructure/fan/web/global/page-help "Timetable help content" (guest)', async () => {
+		const { host } = await render('timetable', 'ja', { signedIn: false })
+
+		const how = host.querySelector('[data-testid="help-share-how"]')
+		expect(how?.textContent).toContain(
+			ja.concertSheet.notify.start.replace('🔔 ', ''),
+		)
+		expect(how?.textContent).toContain('Sign Up')
 	})
 
 	// @spec components/infrastructure/fan/web/route/my-artists "Help text visible to touch device users"
@@ -164,6 +179,7 @@ describe('page help content', () => {
 
 		expect(titles).toEqual([
 			'Hype（熱量） について',
+			'Tier 表をシェア',
 			'フォロー解除',
 			'困ったときは',
 		])
@@ -171,6 +187,8 @@ describe('page help content', () => {
 			host.querySelector('[data-testid="help-follow-limit"]')?.textContent,
 		).toBe(ja.pageHelp.myArtists.limitSignedIn)
 		expect(text).toContain('Hype（熱量）で通知の範囲が変わります。')
+		expect(text).toContain(ja.pageHelp.myArtists.shareDesc)
+		expect(ja.pageHelp.myArtists.shareDesc).toContain('Share ボタン')
 		expect(text).toContain(
 			'遠征してでも見たいアーティストは Away に設定してみましょう！',
 		)
@@ -216,7 +234,12 @@ describe('page help content', () => {
 	it('My Artists in English', async () => {
 		const { titles, text } = await render('my-artists', 'en')
 
-		expect(titles).toEqual(['About Hype', 'Unfollowing', "If you're stuck"])
+		expect(titles).toEqual([
+			'About Hype',
+			'Sharing Your Tier List',
+			'Unfollowing',
+			"If you're stuck",
+		])
 		expect(text).toContain('Hype controls how far away you get notified.')
 		expect(text).toContain(
 			'Choose Edit in the action menu at the bottom centre to show a remove button on each row and unfollow artists.',

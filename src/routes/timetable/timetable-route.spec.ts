@@ -30,6 +30,7 @@ const mockFollowStore = {
 	followedArtists: [] as unknown[],
 	followedIds: new Set<string>(),
 	followedCount: 0,
+	hypeByArtist: new Map<string, string>(),
 	getFollowedArtistMap: vi.fn(async () => new Map()),
 }
 const mockJourneyStore = {
@@ -84,6 +85,7 @@ const shareEnv = {
 	download: vi.fn(),
 }
 const mockI18n = { tr: vi.fn((key: string) => key), getLocale: () => 'ja' }
+const mockGuide = { request: vi.fn(), acted: vi.fn(), dismiss: vi.fn() }
 const mockStorage = {
 	getItem: vi.fn((_key: string): string | null => null),
 	setItem: vi.fn(),
@@ -123,6 +125,7 @@ vi.mock('aurelia', async (importOriginal) => {
 				I18N: mockI18n,
 				ILocalStorage: mockStorage,
 				IAnalyticsService: mockAnalytics,
+				IGuideService: mockGuide,
 				ITimetableShare: new TimetableShare(shareEnv),
 			}
 			const tokenAny = token as { friendlyName?: string }
@@ -285,6 +288,7 @@ describe('TimetableRoute', () => {
 		mockAuth.isAuthenticated = false
 		mockFollowStore.followedArtists = []
 		mockFollowStore.followedCount = 0
+		mockFollowStore.hypeByArtist = new Map()
 		mockSheets.openCount = 0
 		sheetListeners.clear()
 		mockStorage.getItem.mockReturnValue(null)
@@ -2174,6 +2178,62 @@ describe('TimetableRoute', () => {
 				{ id: 'a1', name: 'One', count: 3 },
 				{ id: 'a2', name: 'Two', count: 1 },
 			])
+		})
+	})
+
+	describe('the guide moment to My Artists', () => {
+		const ROUTE = 'components/infrastructure/fan/web/route/timetable'
+
+		async function arrive(levels: string[]) {
+			mockFollowStore.followedCount = levels.length
+			mockFollowStore.hypeByArtist = new Map(
+				levels.map((level, i) => [`a${i}`, level]),
+			)
+			primeTimetable(3)
+			sut = new TimetableRoute()
+			sut.needsRegion = false
+			await sut.loadData()
+		}
+
+		it(`@spec ${ROUTE} "After the celebration"`, async () => {
+			mockOnboarding.isOnboarding = true
+			await arrive(['nearby', 'nearby'])
+			expect(sut.showCelebration).toBe(true)
+			expect(mockGuide.request).not.toHaveBeenCalled()
+
+			sut.onCelebrationDismissed()
+
+			expect(mockGuide.request).toHaveBeenCalledExactlyOnceWith(
+				'timetable.myArtists',
+			)
+		})
+
+		it('asks at once when there is no celebration to show', async () => {
+			mockAuth.isAuthenticated = true
+			await arrive(['nearby'])
+			expect(mockGuide.request).toHaveBeenCalledExactlyOnceWith(
+				'timetable.myArtists',
+			)
+		})
+
+		it(`@spec ${ROUTE} "A fan who set a level before"`, async () => {
+			mockAuth.isAuthenticated = true
+			await arrive(['nearby', 'away'])
+			expect(mockGuide.request).not.toHaveBeenCalled()
+		})
+
+		it('asks nothing with no followed artist', async () => {
+			mockAuth.isAuthenticated = true
+			await arrive([])
+			expect(mockGuide.request).not.toHaveBeenCalled()
+		})
+
+		it('withdraws the moment on leaving', () => {
+			sut.detaching()
+			expect(mockGuide.dismiss).toHaveBeenCalledWith(
+				'timetable.myArtists',
+				'route_leave',
+			)
 		})
 	})
 

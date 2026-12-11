@@ -233,6 +233,10 @@ export class MyArtistsRoute {
 		// here too would let loadArtists()'s abort-first abort the just-created
 		// controller, AbortError-ing the very first load.
 		this.isLoading = true
+		// Opening the screen is what Timetable's moment on this tab asks for.
+		// Told here, while Timetable is still attached: its leaving would
+		// otherwise end the moment as not used.
+		this.guide.acted('timetable.myArtists')
 		// Edit mode is not persisted across navigation — always start fresh.
 		this.editing = false
 		// A person without a home area is asked for it here and on the Timetable,

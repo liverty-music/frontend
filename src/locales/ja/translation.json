@@ -699,7 +699,9 @@
 			"detailsSectionTitle": "ライブ詳細を見る",
 			"cardTip": "カードをタップすると、ライブの詳細が開くよ。",
 			"shareSectionTitle": "タイムテーブルを共有",
-			"shareDesc": "アクションメニューの「タイムテーブルを共有」で、次のライブをまとめた画像が作れるよ。友達に送って、一緒に行こう！"
+			"shareDesc": "アクションメニューの「タイムテーブルを共有」で、チェックしたライブがフェス風の画像になるよ。友達に見せて、一緒に行こう！",
+			"shareHowSignedIn": "ライブの詳細でチケット状況を選ぶと、そのライブが画像に載るよ。",
+			"shareHowGuest": "ライブの詳細で「チケット販売の通知を受け取る」を押して Sign Up すると、そのライブが画像に載るよ。"
 		},
 		"myArtists": {
 			"hypeSectionTitle": "Hype（熱量） について",
@@ -710,6 +712,8 @@
 			"awayDesc": "全てのライブを通知",
 			"flames": "炎 {{count}} つ",
 			"tip": "遠征してでも見たいアーティストは Away に設定してみましょう！",
+			"shareSectionTitle": "Tier 表をシェア",
+			"shareDesc": "ページの上にある Share ボタンで、🔥 の段階ごとに並べた Tier 表の画像が作れるよ。",
 			"unfollowSectionTitle": "フォロー解除",
 			"editModeTip": "画面下中央のアクションメニューで「編集」を選ぶと、各行に削除ボタンが表示され、フォローを解除できます。",
 			"limitSignedIn": "フォロー中のアーティストは、プランの上限にカウントされるよ。もっと大きいプランは、設定の「プラン」で見られるよ。",
@@ -1542,7 +1546,8 @@
 		"discoverySwap": "すぐに行けるライブも見てみよう！",
 		"concertsFilter": "遠征するときはココを変更！",
 		"sheetNotify": "気になるライブは見逃しNG！",
-		"myArtistsHype": "Hype（熱量）に合わせて 🔥 を変えてみよう！",
+		"myArtistsHype": "あなたのライブ参戦 Tier 表を作ってシェアしてみよう！",
+		"timetableMyArtists": "次は、推しのためにどこまで行くか決めよう！",
 		"replay": "チュートリアル"
 	},
 	"planList": {

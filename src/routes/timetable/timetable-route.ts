@@ -25,6 +25,7 @@ import type {
 	JourneyStatus,
 	TimetableAnchor,
 } from '../../entities/concert'
+import { DEFAULT_HYPE } from '../../entities/follow'
 import { isJourneyStatus } from '../../entities/ticket-journey'
 import {
 	Events,
@@ -52,8 +53,8 @@ import { IBottomSheetTracker } from '../../services/bottom-sheet-tracker'
 import { IConcertStore } from '../../services/concert-store'
 import { IErrorBoundaryService } from '../../services/error-boundary-service'
 import { IFollowStore } from '../../services/follow-store'
+import { IGuideService } from '../../services/guide-service'
 import { IOnboardingService } from '../../services/onboarding-service'
-import { IPromptCoordinator } from '../../services/prompt-coordinator'
 import { IPurchasedTicketStore } from '../../services/purchased-ticket-store'
 import { IResumeRevalidator } from '../../services/resume-revalidator'
 import { ITicketJourneyStore } from '../../services/ticket-journey-store'
@@ -166,8 +167,8 @@ export class TimetableRoute {
 	private readonly journeyStore = resolve(ITicketJourneyStore)
 	private readonly purchasedTickets = resolve(IPurchasedTicketStore)
 	private readonly onboarding = resolve(IOnboardingService)
-	private readonly promptCoordinator = resolve(IPromptCoordinator)
 	private readonly sheets = resolve(IBottomSheetTracker)
+	private readonly guide = resolve(IGuideService)
 	/** Stops waiting for the open sheets to close, while onTimetableReady waits. */
 	private stopWaitingForSheets: (() => void) | null = null
 	private readonly userStore = resolve(IUserStore)
@@ -977,6 +978,9 @@ export class TimetableRoute {
 		}
 		this.maybeCelebrate()
 		this.maybeFinishOnboarding()
+		// Behind a celebration the moment is asked for once it is dismissed: the
+		// overlay may not have opened yet, and a moment shown now would flash.
+		if (!this.showCelebration) this.requestMyArtistsMoment()
 	}
 
 	/**
@@ -1021,11 +1025,6 @@ export class TimetableRoute {
 			this.celebrationHint = ''
 			this.celebrationLeadsToDialog = true
 			this.showCelebration = true
-			// Suppress the bottom-anchored pwa-install-banner for the whole
-			// post-signup sequence (this celebration → PostSignupDialog) so it does
-			// not overlap them (D7). Released by the dialog on dismissal, or by
-			// detaching() if the user leaves mid-celebration.
-			this.promptCoordinator.isPostSignupSurfaceOpen = true
 			return
 		}
 
@@ -1101,6 +1100,20 @@ export class TimetableRoute {
 			this.celebrationLeadsToDialog = false
 			this.openPostSignupDialog()
 		}
+		this.requestMyArtistsMoment()
+	}
+
+	/**
+	 * The guide moment on the My Artists tab, for a guest and a signed-in fan
+	 * alike: at least one followed artist, and none moved off the default Nearby
+	 * (timetable "The guide moment to My Artists"). GuideService holds it back
+	 * while the celebration, a sheet or a dialog is open.
+	 */
+	private requestMyArtistsMoment(): void {
+		const levels = [...this.followStore.hypeByArtist.values()]
+		if (levels.length === 0) return
+		if (levels.some((hype) => hype !== DEFAULT_HYPE)) return
+		this.guide.request('timetable.myArtists')
 	}
 
 	/**
@@ -1186,9 +1199,7 @@ export class TimetableRoute {
 		this.abortController = null
 		this.stopWaitingForSheets?.()
 		this.stopWaitingForSheets = null
-		// Release the post-signup banner suppression if the user navigates away
-		// mid-celebration (before the PostSignupDialog takes over the flag).
-		this.promptCoordinator.isPostSignupSurfaceOpen = false
+		this.guide.dismiss('timetable.myArtists', 'route_leave')
 	}
 }
 

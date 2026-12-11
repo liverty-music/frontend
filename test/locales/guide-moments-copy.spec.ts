@@ -23,9 +23,10 @@ describe('guide moments copy', () => {
 			discoverySwap: 'すぐに行けるライブも見てみよう！',
 			concertsFilter: '遠征するときはココを変更！',
 			sheetNotify: '気になるライブは見逃しNG！',
-			// The gloss takes the app's one form, Hype（熱量） (i18n "Japanese
-			// gloss is prose").
-			myArtistsHype: 'Hype（熱量）に合わせて 🔥 を変えてみよう！',
+			// @spec components/infrastructure/fan/web/route/my-artists "A guest opens My Artists"
+			myArtistsHype: 'あなたのライブ参戦 Tier 表を作ってシェアしてみよう！',
+			// @spec components/infrastructure/fan/web/route/timetable "After the celebration"
+			timetableMyArtists: '次は、推しのためにどこまで行くか決めよう！',
 			replay: 'チュートリアル',
 		})
 		expect(Object.keys(en.guide)).toEqual(Object.keys(ja.guide))

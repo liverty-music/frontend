@@ -701,7 +701,9 @@
 			"detailsSectionTitle": "Viewing Concert Details",
 			"cardTip": "Tap a card to see the concert details.",
 			"shareSectionTitle": "Sharing Your Timetable",
-			"shareDesc": "“Share timetable” in the action menu turns your next concerts into an image. Send it to a friend and go together!"
+			"shareDesc": "“Share timetable” in the action menu turns the concerts you’ve marked into festival-style images. Show your friends and go together!",
+			"shareHowSignedIn": "To mark a concert, set its Ticket Status in the concert details.",
+			"shareHowGuest": "To mark a concert, choose “Get ticket sale notifications” in the concert details. You’ll be asked to Sign Up."
 		},
 		"myArtists": {
 			"hypeSectionTitle": "About Hype",
@@ -713,6 +715,8 @@
 			"flames_one": "{{count}} flame",
 			"flames_other": "{{count}} flames",
 			"tip": "Set artists you'd travel for to Away to never miss them!",
+			"shareSectionTitle": "Sharing Your Tier List",
+			"shareDesc": "The Share button at the top of the page makes a tier list image from your hype levels.",
 			"unfollowSectionTitle": "Unfollowing",
 			"editModeTip": "Choose Edit in the action menu at the bottom centre to show a remove button on each row and unfollow artists.",
 			"limitSignedIn": "Everyone you follow counts toward your plan’s follow limit. The bigger plans are under Plan in Settings.",
@@ -1545,7 +1549,8 @@
 		"discoverySwap": "There are concerts you can go to soon!",
 		"concertsFilter": "Going somewhere? Change it here!",
 		"sheetNotify": "Don't miss the concerts you care about!",
-		"myArtistsHype": "Change the 🔥 to match your Hype!",
+		"myArtistsHype": "Make your live tier list and share it!",
+		"timetableMyArtists": "Next: how far would you go for your faves?",
 		"replay": "Show me"
 	},
 	"planList": {

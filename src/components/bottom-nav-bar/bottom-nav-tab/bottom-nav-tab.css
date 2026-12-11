@@ -1,9 +1,6 @@
 @layer block {
 	@scope (bottom-nav-tab) {
 		:scope {
-			/* Material 3: 4 dp between the icon and the label. */
-			--_tab-gap: var(--space-3xs);
-
 			/* No box of its own: the link is the bar's grid item. */
 			display: contents;
 		}
@@ -15,11 +12,12 @@
 
 			display: flex;
 			flex-direction: column;
-			gap: var(--_tab-gap);
+			gap: var(--space-3xs); /* Material 3: 4 dp, icon to label. */
 			align-items: center;
 			justify-content: center;
 
 			block-size: 100%;
+			border-radius: var(--md-sys-shape-corner-large); /* the guide glow */
 
 			/* A label that wraps at larger text stays under its icon. */
 			text-align: center;

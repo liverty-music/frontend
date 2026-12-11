@@ -372,6 +372,12 @@ describe('MyArtistsRoute', () => {
 			expect(mockGuide.request).not.toHaveBeenCalled()
 		})
 
+		// @spec components/infrastructure/fan/web/route/timetable "After the celebration"
+		it("counts opening the screen as using Timetable's moment on its tab", async () => {
+			await sut.loading()
+			expect(mockGuide.acted).toHaveBeenCalledWith('timetable.myArtists')
+		})
+
 		it('asks nothing with no followed artist, and ends on leaving', async () => {
 			mockFollowService.listFollowed.mockResolvedValue([])
 			await sut.loading()

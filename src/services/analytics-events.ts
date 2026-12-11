@@ -452,6 +452,7 @@ export type GuideMoment =
 	| 'concerts.filter'
 	| 'sheet.notify'
 	| 'myArtists.hype'
+	| 'timetable.myArtists'
 
 type GuideMomentProps = {
 	moment: GuideMoment
