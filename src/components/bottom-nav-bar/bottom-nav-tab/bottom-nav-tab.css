@@ -17,20 +17,22 @@
 			justify-content: center;
 
 			block-size: 100%;
-			border-radius: var(--md-sys-shape-corner-large); /* the guide glow */
 
 			/* A label that wraps at larger text stays under its icon. */
 			text-align: center;
 
 			transition: color var(--md-sys-motion-duration-medium1)
 				var(--md-sys-motion-spring-effects);
+
+			&[data-guide-anchor] {
+				border-radius: var(--md-sys-shape-corner-large); /* the glow */
+			}
 		}
 
 		/* Material 3 active indicator (md.comp.nav-bar.item.vertical
 		   .active-indicator: 56 x 32, corner full) behind the icon only. Its
 		   fill (::before, so its scale leaves the icon alone) fades in and
-		   widens from the centre on the effects spring, round from its first
-		   frame; no tab radius, no top-edge line. Colour: bottom-nav-bar.css. */
+		   widens on the effects spring. Colour: bottom-nav-bar.css. */
 		.nav-indicator {
 			position: relative;
 

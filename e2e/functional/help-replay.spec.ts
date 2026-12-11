@@ -52,5 +52,5 @@ test(`@spec ${GUIDE} "Replay the hype moment"`, async ({ page }) => {
 	// The sheet closes and the hype dots light up with the guide line.
 	await expect(page.locator('page-help .sheet-body')).toBeHidden()
 	await expect(page.locator('[data-guide-active="dots"]')).toBeVisible()
-	await expect(page.locator('guide-line')).toContainText('Hype（熱量）')
+	await expect(page.locator('guide-line')).toContainText('Tier 表')
 })
