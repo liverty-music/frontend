@@ -1,14 +1,16 @@
 :80 {
 	root * /srv
 
+	# Every answer that says nothing else is asked for again before it is
+	# reused; only the files under /assets/ keep a name per release (see
+	# Caddyfile).
+	header ?Cache-Control "no-cache"
+
 	# The Content-Security-Policy of every page. Vite's dev and preview servers
 	# read it from this line (scripts/vite-plugin-csp.ts). Documents only: on a
 	# worker script the header would restrict the worker itself.
-	# A page names the hashed files of its release, so it is revalidated on
-	# every load (see Caddyfile).
 	header {
 		match header Content-Type text/html*
-		Cache-Control "no-cache"
 		Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.zitadel.cloud https://*.liverty-music.app; img-src 'self' data: blob:; frame-src https://*.zitadel.cloud; worker-src 'self' blob:"
 	}
 	# The build writes a brotli copy of each text file under /assets/

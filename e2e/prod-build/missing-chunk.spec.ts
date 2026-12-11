@@ -1,0 +1,99 @@
+import { expect, type Page, test } from '@playwright/test'
+
+/**
+ * A release removes the previous release's hashed files, so a page opened
+ * before it asks for files the server no longer has. Only the production build
+ * splits the screens into such files, so this runs here.
+ */
+
+const SCREEN_FILE = '**/assets/about-route-*.js'
+
+/** How many times the page document has been asked for. */
+function countDocuments(page: Page): () => number {
+	let documents = 0
+	page.on('request', (request) => {
+		if (request.isNavigationRequest()) documents++
+	})
+	return () => documents
+}
+
+/** Opens the first screen and waits until the background import was refused. */
+async function startOnWelcome(page: Page): Promise<void> {
+	const refused = page.waitForResponse(
+		(response) =>
+			response.url().includes('/assets/about-route-') && !response.ok(),
+	)
+	await page.goto('/welcome')
+	await refused
+	await expect(page.getByTestId('welcome-get-started')).toBeVisible()
+}
+
+/** Opens a screen inside the running app, as a tap on a link does. */
+async function openInApp(page: Page, path: string): Promise<void> {
+	await page.evaluate((to) => {
+		history.pushState(null, '', to)
+		dispatchEvent(new PopStateEvent('popstate'))
+	}, path)
+}
+
+/** Passes when the page is not loaded again within three seconds. */
+async function expectNoReload(page: Page): Promise<void> {
+	await expect(
+		page.waitForRequest((request) => request.isNavigationRequest(), {
+			timeout: 3000,
+		}),
+	).rejects.toThrow()
+}
+
+test.beforeEach(() => {
+	test.skip(
+		test.info().project.name !== 'prod-build-phone-light',
+		'behaves the same at every size and theme',
+	)
+})
+
+// @spec components/infrastructure/fan/web/global/page-delivery "A screen's file was replaced by a release"
+test('reloads the app when the screen being opened is gone', async ({
+	page,
+}) => {
+	const documents = countDocuments(page)
+	// Gone for the page opened before the release, there for the reloaded one.
+	await page.route(SCREEN_FILE, (route) =>
+		documents() === 1 ? route.fulfill({ status: 404 }) : route.continue(),
+	)
+	await startOnWelcome(page)
+
+	await openInApp(page, '/about')
+
+	await expect(page.locator('.about-card').first()).toBeVisible()
+	expect(documents()).toBe(2)
+})
+
+// @spec components/infrastructure/fan/web/global/page-delivery "The file still cannot be loaded after the reload"
+test('does not reload again within a minute and keeps the screen', async ({
+	page,
+}) => {
+	await page.route(SCREEN_FILE, (route) => route.fulfill({ status: 404 }))
+	await startOnWelcome(page)
+	// The app has just reloaded itself for a missing file.
+	await page.evaluate(() =>
+		sessionStorage.setItem('preload-reload-time', String(Date.now())),
+	)
+	const reload = expectNoReload(page)
+
+	await openInApp(page, '/about')
+
+	await reload
+	await expect(page.getByTestId('welcome-get-started')).toBeVisible()
+})
+
+// @spec components/infrastructure/fan/web/global/page-delivery "A file fetched ahead is missing"
+test('does not reload for a screen the fan has not opened', async ({
+	page,
+}) => {
+	await page.route(SCREEN_FILE, (route) => route.fulfill({ status: 404 }))
+
+	await startOnWelcome(page)
+
+	await expectNoReload(page)
+})

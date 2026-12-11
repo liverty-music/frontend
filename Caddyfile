@@ -1,17 +1,19 @@
 :80 {
 	root * /srv
 
+	# Every answer that says nothing else is asked for again before it is
+	# reused: pages, the service worker, the manifest and the icons keep their
+	# names across releases, so a cache (the browser's or the load balancer's
+	# CDN) that reused one unasked would keep showing the previous release.
+	# Only the content-hashed files under /assets/ are cached for long.
+	# scripts/check-cache-headers.ts checks it on the image's server.
+	header ?Cache-Control "no-cache"
+
 	# The Content-Security-Policy of every page. Vite's dev and preview servers
 	# read it from this line (scripts/vite-plugin-csp.ts). Documents only: on a
 	# worker script the header would restrict the worker itself.
-	#
-	# A page names the hashed files of its release, so a cache (the browser's or
-	# the load balancer's CDN) asks again before it reuses one: without this a
-	# browser may keep showing the previous release.
-	# scripts/check-cache-headers.ts checks it on the image's server.
 	header {
 		match header Content-Type text/html*
-		Cache-Control "no-cache"
 		Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://beat.liverty-music.app https://eu-assets.i.posthog.com https://js.stripe.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://*.zitadel.cloud https://*.liverty-music.app https://eu.i.posthog.com https://eu-assets.i.posthog.com https://api.stripe.com; img-src 'self' data: blob: https://beat.liverty-music.app https://eu.i.posthog.com https://cdn.liverty-music.app https://cdn.dev.liverty-music.app; frame-src https://*.zitadel.cloud https://js.stripe.com https://hooks.stripe.com; worker-src 'self' blob:"
 	}
 
@@ -20,7 +22,6 @@
 	header @config Content-Type "application/json; charset=utf-8"
 
 	@sw path /sw.js
-	header @sw Cache-Control "no-cache"
 	header @sw Service-Worker-Allowed "/"
 
 	# Pages that need an account or show a guest's own data are not indexed

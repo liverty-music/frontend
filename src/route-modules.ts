@@ -1,4 +1,5 @@
 import { NavigationStrategy } from '@aurelia/router'
+import { reloadForMissingFiles } from './lib/pwa/reload-for-missing-files'
 
 /** A route component's module, as the router takes it from a navigation strategy. */
 export type RouteModule = Awaited<
@@ -33,8 +34,15 @@ const whenIdle: IdleScheduler = (callback) => {
  * screen, so a later switch finds its module loaded. The router keeps a
  * navigation-strategy route out of its navigation model, so bottom-navigation
  * tabs keep their `import()`.
+ *
+ * A screen the fan opens and whose module cannot be imported calls
+ * `onOpenFailure`, which reloads the app; a failed prefetch does not, because
+ * nothing on screen needs that file and a reload would lose what the fan typed.
  */
-export function createRouteModules(idle: IdleScheduler = whenIdle): {
+export function createRouteModules(
+	idle: IdleScheduler = whenIdle,
+	onOpenFailure: () => void = reloadForMissingFiles,
+): {
 	lazyRoute: (load: () => Promise<RouteModule>) => NavigationStrategy
 	prefetch: () => void
 } {
@@ -51,7 +59,12 @@ export function createRouteModules(idle: IdleScheduler = whenIdle): {
 				return module
 			}
 			loaders.push(get)
-			return new NavigationStrategy(get)
+			return new NavigationStrategy(() =>
+				get().catch((err: unknown) => {
+					onOpenFailure()
+					throw err
+				}),
+			)
 		},
 		prefetch() {
 			const pending = [...loaders]

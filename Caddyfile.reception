@@ -1,5 +1,11 @@
 :80 {
 	root * /srv
+
+	# Every answer that says nothing else is asked for again before it is
+	# reused; only the files under /assets/ keep a name per release (see
+	# Caddyfile).
+	header ?Cache-Control "no-cache"
+
 	# The build writes a brotli copy of each text file under /assets/
 	# (scripts/precompress.ts); everything else is compressed on the fly.
 	encode zstd gzip
@@ -25,13 +31,6 @@
 	@config path /config.json
 	header @config Cache-Control "no-store"
 	header @config Content-Type "application/json; charset=utf-8"
-
-	# A page names the hashed files of its release, so it is revalidated on
-	# every load (see Caddyfile).
-	header {
-		match header Content-Type text/html*
-		Cache-Control "no-cache"
-	}
 
 	# Same sources as the organizer entry's CSP (organizer.html), narrowed to
 	# what the reception screen loads: no identity provider, and connect-src
