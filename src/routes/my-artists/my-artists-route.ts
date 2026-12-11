@@ -39,11 +39,6 @@ import { IPageHeaderSlot } from '../../services/page-header-slot'
 import { IUserStore } from '../../services/user-store'
 import { currentLanguage } from '../../util/change-locale'
 import { inListTransition } from '../../util/list-transition'
-import {
-	renderTierImage,
-	TIER_ARTIST_LIMIT,
-	tierArtists,
-} from './share/tier-image'
 
 export interface MyArtist extends FollowedArtist {
 	color: string
@@ -180,32 +175,38 @@ export class MyArtistsRoute {
 				'tier',
 			),
 			imageCount: 1,
-			load: async () => ({
-				itemCount: Math.min(tierArtists(artists).length, TIER_ARTIST_LIMIT),
-				images: [
-					{
-						id: 'tier',
-						name: tr('tierShare.name'),
-						alt: tr('tierShare.name'),
-						fileName: 'liverty-tier-list.png',
-						draw: () =>
-							renderTierImage({
-								artists,
-								text: {
-									hashtag: tr('tierShare.hashtag'),
-									title: [tr('tierShare.title1'), tr('tierShare.title2')],
-									captions: {
-										away: tr('tierShare.away'),
-										nearby: tr('tierShare.nearby'),
-										home: tr('tierShare.home'),
+			load: async () => {
+				// The drawing code is fetched when a fan first shares: it is not
+				// needed for the first screen.
+				const { renderTierImage, TIER_ARTIST_LIMIT, tierArtists } =
+					await import('./share/tier-image')
+				return {
+					itemCount: Math.min(tierArtists(artists).length, TIER_ARTIST_LIMIT),
+					images: [
+						{
+							id: 'tier',
+							name: tr('tierShare.name'),
+							alt: tr('tierShare.name'),
+							fileName: 'liverty-tier-list.png',
+							draw: () =>
+								renderTierImage({
+									artists,
+									text: {
+										hashtag: tr('tierShare.hashtag'),
+										title: [tr('tierShare.title1'), tr('tierShare.title2')],
+										captions: {
+											away: tr('tierShare.away'),
+											nearby: tr('tierShare.nearby'),
+											home: tr('tierShare.home'),
+										},
+										closing: tr('tierShare.closing'),
+										more: (count) => tr('tierShare.more', { count }),
 									},
-									closing: tr('tierShare.closing'),
-									more: (count) => tr('tierShare.more', { count }),
-								},
-							}),
-					},
-				],
-			}),
+								}),
+						},
+					],
+				}
+			},
 			report: (outcome, _images, artistCount) => {
 				this.analytics.capture(Events.TierShared, {
 					outcome,

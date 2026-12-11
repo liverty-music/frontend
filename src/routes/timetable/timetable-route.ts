@@ -58,11 +58,7 @@ import { ITicketJourneyStore } from '../../services/ticket-journey-store'
 import { IUserStore } from '../../services/user-store'
 import { currentLanguage } from '../../util/change-locale'
 import { CONCERT_QUERY_PARAM } from '../../util/concert-sheet-link'
-import {
-	type LineupImage,
-	renderPoster,
-	renderTimetableGrid,
-} from './share/lineup-image'
+import type { LineupImage } from './share/lineup-image'
 import {
 	hasUpcomingConcert,
 	type LiveLineup,
@@ -290,6 +286,11 @@ export class TimetableRoute {
 						more: (count) => tr('lineupShare.more', { count }),
 					},
 				}
+				// The drawing code is fetched when a fan first shares: it is not
+				// needed for the first screen.
+				const { renderPoster, renderTimetableGrid } = await import(
+					'./share/lineup-image'
+				)
 				const artists = [...new Set(lineup.concerts.map((c) => c.artist))]
 				const alt = (name: string): string => `${name}: ${artists.join(', ')}`
 				return {
