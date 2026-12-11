@@ -44,18 +44,38 @@ export class BrowserHandoffService {
 	/** Read at construction, at boot, before the router rewrites it. */
 	private readonly arrival = window.location.href
 
+	/** True once a screen that loads in an in-app browser has been let through. */
+	private exemptShown = false
+
 	/** The entrance screen, or null. Once set it stays for the page's life. */
 	@observable public gate: BrowserHandoffGate | null = null
+
+	/** Notes that a screen exempt from the entrance screen is loading. */
+	public letThrough(): void {
+		this.exemptShown = true
+	}
 
 	/**
 	 * Whether this browser must hand the visitor over instead of showing the
 	 * screen asked for. The first call that says so opens the entrance screen
 	 * and, where the app can, the default browser.
+	 *
+	 * After an exempt screen it loads the app's top address first: the page's
+	 * address is then that screen's (a sign-in callback's works only once), and
+	 * it is what the visitor would take to the other browser.
 	 */
 	public blocks(): boolean {
 		if (this.gate) return true
-		const browser = detectInAppBrowser(navigator.userAgent, isInstalledApp())
+		const browser = detectInAppBrowser(
+			navigator.userAgent,
+			isInstalledApp(),
+			navigator.maxTouchPoints,
+		)
 		if (!browser) return false
+		if (this.exemptShown) {
+			this.location.assign('/')
+			return true
+		}
 
 		const opensBrowser =
 			browser.platform === 'android' &&

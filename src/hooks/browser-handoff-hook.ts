@@ -16,6 +16,10 @@ export class BrowserHandoffHook
 	private readonly handoff = resolve(IBrowserHandoffService)
 
 	canLoad(_vm: IRouteViewModel, _params: Params, next: RouteNode): boolean {
-		return next.data?.inAppBrowser === true || !this.handoff.blocks()
+		if (next.data?.inAppBrowser === true) {
+			this.handoff.letThrough()
+			return true
+		}
+		return !this.handoff.blocks()
 	}
 }

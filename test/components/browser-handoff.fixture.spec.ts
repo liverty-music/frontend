@@ -48,6 +48,7 @@ afterAll(() => {
 const mounted: { stop: (dispose?: boolean) => unknown }[] = []
 afterEach(async () => {
 	for (const fixture of mounted.splice(0)) await fixture.stop(true)
+	Reflect.deleteProperty(navigator, 'maxTouchPoints')
 	window.history.replaceState(null, '', '/')
 	vi.restoreAllMocks()
 })
@@ -140,9 +141,28 @@ describe('Browser handoff', () => {
 		expect(app.analytics.capture).not.toHaveBeenCalled()
 	})
 
-	it(`@spec ${SPEC} "Leaving a legal document"`, async () => {
-		const app = await arrive(USER_AGENTS.androidX, '/legal/privacy')
+	// The address of an exempt screen is not one to hand over: a sign-in
+	// callback's works only once. Loading the top address makes it the arrival.
+	it(`@spec ${SPEC} "Leaving an exempt screen"`, async () => {
+		const app = await arrive(
+			USER_AGENTS.androidYouTube,
+			'/auth/callback?code=1',
+		)
 		expect(await app.navigate(EXEMPT)).toBe(true)
+
+		expect(await app.navigate()).toBe(false)
+
+		expect(app.location.assign).toHaveBeenCalledExactlyOnceWith('/')
+		expect(app.isShown()).toBe(false)
+		expect(app.analytics.capture).not.toHaveBeenCalled()
+	})
+
+	it(`@spec ${SPEC} "iPad inside an in-app browser"`, async () => {
+		Object.defineProperty(navigator, 'maxTouchPoints', {
+			configurable: true,
+			value: 5,
+		})
+		const app = await arrive(USER_AGENTS.ipadInstagram)
 
 		expect(await app.navigate()).toBe(false)
 

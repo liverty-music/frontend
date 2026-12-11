@@ -64,7 +64,7 @@ test(`@spec ${SPEC} "Any other address inside an in-app browser"`, async ({
 	await expect(page.getByRole('navigation')).toHaveCount(0)
 })
 
-test(`@spec ${SPEC} "Leaving a legal document"`, async ({ page }) => {
+test(`@spec ${SPEC} "Leaving an exempt screen"`, async ({ page }) => {
 	await open(page, '/legal/privacy')
 	await expect(page.getByRole('heading', { level: 1 })).toBeVisible({
 		timeout: 60_000,
@@ -76,5 +76,8 @@ test(`@spec ${SPEC} "Leaving a legal document"`, async ({ page }) => {
 		dispatchEvent(new PopStateEvent('popstate'))
 	})
 
-	await expect(page.getByTestId('browser-handoff')).toBeVisible()
+	await expect(page.getByTestId('browser-handoff')).toBeVisible({
+		timeout: 60_000,
+	})
+	await expect(page).toHaveURL((url) => url.pathname === '/')
 })

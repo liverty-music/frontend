@@ -24,6 +24,9 @@ const YOUTUBE = /youtube/i
 /** Phones and tablets; a desktop has no in-app browser to leave. */
 const MOBILE = /android|iphone|ipad|ipod/i
 
+/** iPadOS names a Mac in its user agent; only a Mac has no touch screen. */
+const MACINTOSH = /macintosh/i
+
 /**
  * The in-app browser the page runs in, or null. A web view that names no app is
  * null too: the app keeps in-app visitors out, so a guess would lock out a
@@ -32,12 +35,15 @@ const MOBILE = /android|iphone|ipad|ipod/i
  * @param installed - Whether the app runs from the home screen. An installed
  * app on iOS sends the same user agent as a web view (no `Safari/` token), and
  * it is not an in-app browser.
+ * @param touchPoints - `navigator.maxTouchPoints`.
  */
 export function detectInAppBrowser(
 	userAgent: string,
 	installed: boolean,
+	touchPoints: number,
 ): InAppBrowser | null {
-	if (installed || !MOBILE.test(userAgent)) return null
+	const ipad = MACINTOSH.test(userAgent) && touchPoints > 1
+	if (installed || !(MOBILE.test(userAgent) || ipad)) return null
 	const app = YOUTUBE.test(userAgent)
 		? 'youtube'
 		: InAppSpy({ ua: userAgent }).appKey
