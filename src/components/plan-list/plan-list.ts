@@ -17,11 +17,13 @@ import { Snack } from '../../../shared/ui/snack-bar/snack'
 import { IDocumentLocation } from '../../adapter/browser/document-location'
 import {
 	AlreadyPayingError,
+	QuoteExpiredError,
 	TierChangeRefusedError,
 } from '../../adapter/rpc/client/follow-plan-client'
 import {
 	FOLLOW_PLAN_TIERS,
 	type FollowPlan,
+	type FollowPlanQuote,
 	type FollowPlanTier,
 	type FollowPlanTierSpec,
 	tierRank,
@@ -101,6 +103,13 @@ export class PlanList {
 	@bindable({ mode: BindingMode.fromView }) public busy = false
 	public errorKey: PaymentErrorKey | null = null
 	public upgradeRefused = false
+	/** The upgrade's amounts; null until they are read. */
+	public quote: FollowPlanQuote | null = null
+	public quoteFailed = false
+	/** The amounts were read again because the confirmed ones had expired. */
+	public quoteUpdated = false
+	/** Counts the reads, so a late answer for a closed sheet is dropped. */
+	private quoteRequest = 0
 	public paymentReady = false
 	/** Bound via `ref`: where the Payment Element mounts. */
 	public paymentElementHost?: HTMLElement
@@ -160,13 +169,13 @@ export class PlanList {
 		return (monthly * 12).toLocaleString('en-US')
 	}
 
-	/** The monthly difference an upgrade charges for the rest of the period. */
-	public get priceDifference(): number {
-		if (!this.plan || !this.target) return 0
-		return (
-			tierSpec(this.target).monthlyPriceYen -
-			tierSpec(this.plan.tier).monthlyPriceYen
-		)
+	/** Today's charge and the next one, as the upgrade confirmation reads. */
+	public get chargeLabel(): string {
+		return this.quote?.chargeAmountYen.toLocaleString('en-US') ?? ''
+	}
+
+	public get nextChargeLabel(): string {
+		return this.quote?.nextChargeAmountYen.toLocaleString('en-US') ?? ''
 	}
 
 	/** A tier's button was tapped. */
@@ -179,6 +188,7 @@ export class PlanList {
 			previous_tier: tierProperty(plan.tier),
 		})
 		this.target = tier
+		this.discardQuote()
 		this.errorKey = null
 		this.upgradeRefused = false
 		if (row.action === 'continue') {
@@ -193,7 +203,7 @@ export class PlanList {
 				return
 			}
 			if (plan.tier === 'liveHouse') await this.openPayment(tier)
-			else this.sheet = 'upgrade'
+			else await this.openUpgrade(tier)
 			return
 		}
 		if (this.followCount > row.spec.followLimit) {
@@ -251,7 +261,18 @@ export class PlanList {
 	/** Confirm an upgrade or a downgrade in its sheet. */
 	public async confirmChange(): Promise<void> {
 		if (!this.target) return
-		await this.changeTier(this.target)
+		// An upgrade is confirmed only with its amounts on screen.
+		if (this.sheet === 'upgrade' && !this.quote) return
+		// Only an upgrade is charged, so only it carries the quote.
+		await this.changeTier(
+			this.target,
+			this.sheet === 'upgrade' ? this.quote?.quoteTime : undefined,
+		)
+	}
+
+	/** Read the upgrade's amounts again after they could not be read. */
+	public async retryQuote(): Promise<void> {
+		if (this.target) await this.loadQuote(this.target)
 	}
 
 	/** Open the billing page to update the card. */
@@ -270,6 +291,35 @@ export class PlanList {
 		// Leaving the screen mid-request would drop its result.
 		if (this.busy) return
 		await this.router.load(path)
+	}
+
+	private async openUpgrade(tier: FollowPlanTier): Promise<void> {
+		this.sheet = 'upgrade'
+		this.quoteUpdated = false
+		await this.loadQuote(tier)
+	}
+
+	/** Forget the amounts, and any answer still on its way. */
+	private discardQuote(): void {
+		this.quoteRequest++
+		this.quote = null
+		this.quoteFailed = false
+	}
+
+	private async loadQuote(tier: FollowPlanTier): Promise<void> {
+		this.discardQuote()
+		const request = this.quoteRequest
+		try {
+			const quote = await this.store.previewTier(tier)
+			if (request === this.quoteRequest) this.quote = quote
+		} catch (err) {
+			if (request !== this.quoteRequest) return
+			this.logger.warn('Reading the upgrade amounts failed', {
+				tier,
+				error: err,
+			})
+			this.quoteFailed = true
+		}
 	}
 
 	private async openPayment(tier: FollowPlanTier): Promise<void> {
@@ -301,11 +351,14 @@ export class PlanList {
 		}
 	}
 
-	private async changeTier(tier: FollowPlanTier): Promise<void> {
+	private async changeTier(
+		tier: FollowPlanTier,
+		quoteTime?: Date,
+	): Promise<void> {
 		const before = this.plan?.tier
 		this.busy = true
 		try {
-			const plan = await this.store.setTier(tier)
+			const plan = await this.store.setTier(tier, quoteTime)
 			this.sheet = null
 			if (!before) return
 			if (tierRank(tier) > tierRank(before)) {
@@ -330,6 +383,11 @@ export class PlanList {
 		} catch (err) {
 			if (err instanceof TierChangeRefusedError) {
 				this.upgradeRefused = true
+				return
+			}
+			if (err instanceof QuoteExpiredError) {
+				this.quoteUpdated = true
+				void this.loadQuote(tier)
 				return
 			}
 			this.logger.warn('Changing the tier failed', { tier, error: err })

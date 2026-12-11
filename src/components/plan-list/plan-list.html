@@ -105,15 +105,42 @@
       <p
         class="[ plan-list-sheet-body ] [ md-typescale-body-medium ]"
         t="planList.upgrade.body"
-        t-params.bind="{ tier: targetSpec?.label, limit: targetSpec?.followLimit, price: targetSpec?.monthlyPriceYen, diff: priceDifference }"
+        t-params.bind="{ tier: targetSpec?.label, limit: targetSpec?.followLimit, price: targetSpec?.monthlyPriceYen }"
       ></p>
+      <p if.bind="quoteUpdated && quote" class="[ plan-list-sheet-body ] [ md-typescale-body-medium ]" role="status" t="planList.upgrade.quoteUpdated" data-testid="plan-quote-updated"></p>
+      <!-- What the fan pays, as the server quotes it. -->
+      <template if.bind="quote">
+        <dl class="[ summary-list ]" data-testid="plan-upgrade-quote">
+          <div>
+            <dt t="planList.upgrade.todayLabel"></dt>
+            <dd t="planList.upgrade.amount" t-params.bind="{ amount: chargeLabel }" data-testid="plan-upgrade-today"></dd>
+          </div>
+          <div>
+            <dt t="planList.upgrade.nextLabel"></dt>
+            <dd t="planList.upgrade.next" t-params.bind="{ date: periodEndLabel, amount: nextChargeLabel }" data-testid="plan-upgrade-next"></dd>
+          </div>
+        </dl>
+        <p
+          class="[ plan-list-sheet-body ] [ md-typescale-body-small ]"
+          t.bind="quote.chargeAmountYen > 0 ? 'planList.upgrade.prorated' : 'planList.upgrade.deferred'"
+          t-params.bind="{ date: periodEndLabel }"
+          data-testid="plan-upgrade-note"
+        ></p>
+      </template>
+      <template else>
+        <p if.bind="!quoteFailed" class="[ plan-list-sheet-body ] [ md-typescale-body-medium ]" role="status" t="planList.upgrade.loading" data-testid="plan-quote-loading"></p>
+        <template else>
+          <p class="[ plan-list-error ] [ md-typescale-body-medium ]" role="alert" t="planList.upgrade.quoteFailed" data-testid="plan-quote-failed"></p>
+          <button type="button" class="[ button ] [ state-layer ]" data-variant="outlined" click.trigger="retryQuote()" t="planList.upgrade.retry" data-testid="plan-quote-retry"></button>
+        </template>
+      </template>
       <p
         class="[ plan-list-sheet-body ] [ md-typescale-body-medium ]"
         t="planList.upgrade.terms"
         t-params.bind="{ tier: targetSpec?.label, total: yearlyTotal }"
       ></p>
       <div class="[ plan-list-actions ] [ stack ]">
-        <button type="button" class="[ button ] [ state-layer ]" busy-on-click.bind="() => confirmChange()" t="planList.upgrade.confirm" t-params.bind="{ tier: targetSpec?.label }" data-testid="plan-upgrade-confirm"></button>
+        <button type="button" class="[ button ] [ state-layer ]" disabled.bind="!quote" busy-on-click.bind="() => confirmChange()" t="planList.upgrade.confirm" t-params.bind="{ tier: targetSpec?.label }" data-testid="plan-upgrade-confirm"></button>
         <button type="button" class="[ button ] [ state-layer ]" data-variant="outlined" disabled.bind="busy" click.trigger="closeSheet()" t="planList.cancel"></button>
       </div>
       <p class="[ plan-list-links ] [ cluster ] [ md-typescale-body-small ]">

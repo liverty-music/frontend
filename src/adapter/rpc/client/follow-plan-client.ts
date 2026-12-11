@@ -1,4 +1,5 @@
 import { FollowPlanService } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/rpc/follow_plan/v1/follow_plan_service_pb.js'
+import { timestampDate, timestampFromDate } from '@bufbuild/protobuf/wkt'
 import {
 	type Client,
 	Code,
@@ -7,7 +8,11 @@ import {
 } from '@connectrpc/connect'
 import { DI, ILogger, resolve } from 'aurelia'
 import { IAppConfig } from '../../../config/app-config'
-import type { FollowPlan, FollowPlanTier } from '../../../entities/follow-plan'
+import type {
+	FollowPlan,
+	FollowPlanQuote,
+	FollowPlanTier,
+} from '../../../entities/follow-plan'
 import { IAuthService } from '../../../services/auth-service'
 import { createTransport } from '../../../services/grpc-transport'
 import { followPlanFrom, tierTo } from '../mapper/follow-plan-mapper'
@@ -42,6 +47,18 @@ export class TierChangeRefusedError extends Error {
 	public constructor(cause: unknown) {
 		super('the charge for the bigger tier was refused', { cause })
 		this.name = 'TierChangeRefusedError'
+	}
+}
+
+/**
+ * The quote an upgrade was confirmed with can no longer be used (`SetTier`
+ * Aborted): it is over an hour old or the plan has renewed since. Nothing was
+ * charged; the amounts are read again.
+ */
+export class QuoteExpiredError extends Error {
+	public constructor(cause: unknown) {
+		super('the quote can no longer be used', { cause })
+		this.name = 'QuoteExpiredError'
 	}
 }
 
@@ -89,18 +106,42 @@ export class FollowPlanRpcClient {
 		return secret
 	}
 
+	/** What moving the caller to the bigger tier charges, now and next. */
+	public async previewTier(tier: FollowPlanTier): Promise<FollowPlanQuote> {
+		const { quote } = await this.client.previewTier({ tier: tierTo(tier) })
+		if (!quote?.quoteTime) throw new Error('PreviewTier returned no quote')
+		return {
+			chargeAmountYen: Number(quote.chargeAmount),
+			nextChargeAmountYen: Number(quote.nextChargeAmount),
+			quoteTime: timestampDate(quote.quoteTime),
+		}
+	}
+
 	/**
 	 * Move a paying fan to another tier; returns the stored plan afterwards.
-	 * A refused charge for a bigger tier is a {@link TierChangeRefusedError}.
+	 * `quoteTime`, from the quote the fan confirmed, makes an upgrade charge
+	 * what was shown. A refused charge for a bigger tier is a
+	 * {@link TierChangeRefusedError}, a quote too old to use a
+	 * {@link QuoteExpiredError}.
 	 */
-	public async setTier(tier: FollowPlanTier): Promise<FollowPlan> {
+	public async setTier(
+		tier: FollowPlanTier,
+		quoteTime?: Date,
+	): Promise<FollowPlan> {
 		try {
-			const response = await this.client.setTier({ tier: tierTo(tier) })
+			const response = await this.client.setTier({
+				tier: tierTo(tier),
+				quoteTime: quoteTime && timestampFromDate(quoteTime),
+			})
 			return followPlanFrom(response.followPlan)
 		} catch (err) {
 			if (err instanceof ConnectError && err.code === Code.FailedPrecondition) {
 				this.logger.warn('SetTier refused', { tier, error: err })
 				throw new TierChangeRefusedError(err)
+			}
+			if (err instanceof ConnectError && err.code === Code.Aborted) {
+				this.logger.info('SetTier refused: the quote expired', { tier })
+				throw new QuoteExpiredError(err)
 			}
 			throw err
 		}

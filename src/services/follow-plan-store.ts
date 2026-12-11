@@ -2,6 +2,7 @@ import { DI, IEventAggregator, ILogger, observable, resolve } from 'aurelia'
 import { IFollowPlanRpcClient } from '../adapter/rpc/client/follow-plan-client'
 import {
 	type FollowPlan,
+	type FollowPlanQuote,
 	type FollowPlanTier,
 	GUEST_FOLLOW_LIMIT,
 	tierSpec,
@@ -84,8 +85,15 @@ export class FollowPlanStore {
 	}
 
 	/** Change a paid tier and keep the plan the server returns. */
-	public async setTier(tier: FollowPlanTier): Promise<FollowPlan> {
-		const plan = await this.rpc.setTier(tier)
+	public previewTier(tier: FollowPlanTier): Promise<FollowPlanQuote> {
+		return this.rpc.previewTier(tier)
+	}
+
+	public async setTier(
+		tier: FollowPlanTier,
+		quoteTime?: Date,
+	): Promise<FollowPlan> {
+		const plan = await this.rpc.setTier(tier, quoteTime)
 		this.plan = plan
 		return plan
 	}
