@@ -259,6 +259,9 @@ describe('PlanRoute', () => {
 		expect(r.q('plan-scheduled-notice')?.textContent).toContain(
 			'1月7日から LIVE HOUSE になります',
 		)
+		expect(r.snacks.map((s) => s.message)).toEqual([
+			'1月7日から LIVE HOUSE になります。それまでは今のプランのまま使えます。',
+		])
 		await r.fixture.stop(true)
 	})
 
