@@ -8,12 +8,12 @@
 <import from="./handoff-keys.css"></import>
 <import from="./handoff-footer.css"></import>
 
-<!-- A manual popover: top layer, and nothing dismisses it. -->
-<div
+<!-- A manual popover: top layer, and nothing dismisses it (Escape and the back
+     gesture close a modal dialog, so this one is never shown as modal). -->
+<dialog
   ref="screen"
   popover="manual"
   class="handoff"
-  role="dialog"
   aria-modal="true"
   aria-labelledby="handoff-title"
   data-testid="browser-handoff"
@@ -87,4 +87,4 @@
       </button>
     </div>
   </div>
-</div>
+</dialog>
