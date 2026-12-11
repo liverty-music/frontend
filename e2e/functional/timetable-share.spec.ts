@@ -11,6 +11,7 @@ import {
 	settle,
 } from '../support/fan-shell'
 import { flowShot } from '../support/flow-shot'
+import { enableAnalytics, named, recordPostHog } from '../support/posthog'
 import { expect, type Page, test } from '../support/test'
 
 // The first page load compiles the app on the dev server; allow for it.
@@ -88,12 +89,12 @@ function nineConcerts() {
 
 const concertId = (i: number) => `00000000-0000-4000-8000-c1000000000${i}`
 
-/** The fan has paid for the first four concerts and tracks two more. */
-const JOURNEYS = Array.from({ length: 6 }, (_, i) => ({
+/** The fan has paid for the first three concerts and tracks two more. */
+const JOURNEYS = Array.from({ length: 5 }, (_, i) => ({
 	userId: { value: FAN_SUB },
 	eventId: { value: concertId(i) },
 	status:
-		i < 4 ? 'TICKET_JOURNEY_STATUS_PAID' : 'TICKET_JOURNEY_STATUS_TRACKING',
+		i < 3 ? 'TICKET_JOURNEY_STATUS_PAID' : 'TICKET_JOURNEY_STATUS_TRACKING',
 }))
 
 async function openTimetable(page: Page): Promise<void> {
@@ -148,6 +149,8 @@ test(`@spec ${ROUTE} "Share the live lineup"`, { tag: '@flow' }, async ({
 			Object.assign(window, { shared: { url: data?.url, files: shared } })
 		}
 	})
+	await enableAnalytics(page)
+	const events = await recordPostHog(page)
 	await openTimetable(page)
 	await openArc(page)
 	await flowShot(page, 'Timetable: the share action in the menu')
@@ -173,6 +176,15 @@ test(`@spec ${ROUTE} "Share the live lineup"`, { tag: '@flow' }, async ({
 	// The PNG's own width, from its header.
 	expect(png.readUInt32BE(16)).toBe(1080)
 	await writeFile(test.info().outputPath('lineup-poster.png'), png)
+	// One share event, with what was shared.
+	await expect
+		.poll(() => named(events, 'timetable.shared').length, { timeout: 30_000 })
+		.toBe(1)
+	expect(named(events, 'timetable.shared')[0].properties).toMatchObject({
+		outcome: 'completed',
+		images: 'poster',
+		concert_count: 5,
+	})
 })
 
 test.describe('on a desktop browser without file sharing', () => {
@@ -190,14 +202,18 @@ test.describe('on a desktop browser without file sharing', () => {
 		await expect(sheet(page)).toHaveAttribute('data-state', 'ready', {
 			timeout: 15_000,
 		})
+		// Both images: the timetable is chosen beside the poster.
+		await sheet(page).getByRole('checkbox').nth(1).check()
 		await flowShot(page, 'Share preview on a desktop browser')
 
-		const download = page.waitForEvent('download')
+		const downloads: string[] = []
+		page.on('download', (file) => downloads.push(file.suggestedFilename()))
 		await shareButton(page).click()
 
-		const file = await download
-		expect(file.suggestedFilename()).toBe('liverty-lineup-poster.png')
-		await file.saveAs(test.info().outputPath('lineup-download.png'))
+		await expect
+			.poll(() => downloads.toSorted(), { timeout: 15_000 })
+			.toEqual(['liverty-lineup-poster.png', 'liverty-lineup-timetable.png'])
+		await expect(sheet(page)).toBeHidden()
 	})
 })
 
