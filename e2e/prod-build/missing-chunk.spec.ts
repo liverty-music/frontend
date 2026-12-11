@@ -17,6 +17,25 @@ function countDocuments(page: Page): () => number {
 	return () => documents
 }
 
+/** Opens the first screen and waits until the background import was refused. */
+async function startOnWelcome(page: Page): Promise<void> {
+	const refused = page.waitForResponse(
+		(response) =>
+			response.url().includes('/assets/about-route-') && !response.ok(),
+	)
+	await page.goto('/welcome')
+	await refused
+	await expect(page.getByTestId('welcome-get-started')).toBeVisible()
+}
+
+/** Opens a screen inside the running app, as a tap on a link does. */
+async function openInApp(page: Page, path: string): Promise<void> {
+	await page.evaluate((to) => {
+		history.pushState(null, '', to)
+		dispatchEvent(new PopStateEvent('popstate'))
+	}, path)
+}
+
 /** Passes when the page is not loaded again within three seconds. */
 async function expectNoReload(page: Page): Promise<void> {
 	await expect(
@@ -42,41 +61,39 @@ test('reloads the app when the screen being opened is gone', async ({
 	await page.route(SCREEN_FILE, (route) =>
 		documents() === 1 ? route.fulfill({ status: 404 }) : route.continue(),
 	)
+	await startOnWelcome(page)
 
-	await page.goto('/about')
+	await openInApp(page, '/about')
 
 	await expect(page.locator('.about-card').first()).toBeVisible()
 	expect(documents()).toBe(2)
 })
 
 // @spec components/infrastructure/fan/web/global/page-delivery "The file still cannot be loaded after the reload"
-test('reloads only once when the file stays missing', async ({ page }) => {
-	const documents = countDocuments(page)
-	let refusedAfterReload = 0
-	await page.route(SCREEN_FILE, (route) => {
-		if (documents() === 2) refusedAfterReload++
-		return route.fulfill({ status: 404 })
-	})
+test('does not reload again within a minute and keeps the screen', async ({
+	page,
+}) => {
+	await page.route(SCREEN_FILE, (route) => route.fulfill({ status: 404 }))
+	await startOnWelcome(page)
+	// The app has just reloaded itself for a missing file.
+	await page.evaluate(() =>
+		sessionStorage.setItem('preload-reload-time', String(Date.now())),
+	)
+	const reload = expectNoReload(page)
 
-	await page.goto('/about')
-	await expect.poll(() => refusedAfterReload).toBeGreaterThan(0)
+	await openInApp(page, '/about')
 
-	await expectNoReload(page)
+	await reload
+	await expect(page.getByTestId('welcome-get-started')).toBeVisible()
 })
 
 // @spec components/infrastructure/fan/web/global/page-delivery "A file fetched ahead is missing"
 test('does not reload for a screen the fan has not opened', async ({
 	page,
 }) => {
-	// The screen is imported in the background once the first route is shown.
 	await page.route(SCREEN_FILE, (route) => route.fulfill({ status: 404 }))
-	const refused = page.waitForResponse((response) =>
-		response.url().includes('/assets/about-route-'),
-	)
 
-	await page.goto('/welcome')
-	await refused
+	await startOnWelcome(page)
 
 	await expectNoReload(page)
-	await expect(page.getByTestId('welcome-get-started')).toBeVisible()
 })
