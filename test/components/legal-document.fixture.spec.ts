@@ -602,7 +602,7 @@ describe('the 特商法 表記 discloses the seller and the plan terms', () => {
 			await fixture.stop(true)
 		})
 
-		it(`@spec components/infrastructure/fan/web/global/legal-document "Seller's details on request" (${lng})`, async () => {
+		it(`@spec components/infrastructure/fan/web/global/legal-document "Details disclosed on request" (${lng})`, async () => {
 			const fixture = await createFixture
 				.html('<commercial-transactions-route></commercial-transactions-route>')
 				.deps(i18nFor(lng), CommercialTransactionsRoute)
