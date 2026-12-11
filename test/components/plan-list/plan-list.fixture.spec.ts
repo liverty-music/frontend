@@ -647,7 +647,7 @@ describe('PlanList', () => {
 		await r.fixture.stop(true)
 	})
 
-	it('says a refused downgrade failed', async () => {
+	it(`@spec ${SPEC} "Downgrade refused"`, async () => {
 		const r = await render(
 			plan('arena', { periodEndTime: PERIOD_END }),
 			'plan',

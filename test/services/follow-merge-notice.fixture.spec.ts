@@ -13,7 +13,7 @@ describe('a snack published while the app boots', () => {
 		HTMLElement.prototype.hidePopover ??= () => {}
 	})
 
-	// @spec stories/merge-guest-data-on-signup "Guest follows beyond the account's limit are not carried over"
+	// @spec stories/merge-guest-data-on-signup "Merge finished while the app starts"
 	it('is shown once the snack bar attaches', async () => {
 		const { appHost, stop } = await createFixture(
 			'<snack-bar></snack-bar>',
