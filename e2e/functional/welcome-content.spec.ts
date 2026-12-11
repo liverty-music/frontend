@@ -1,0 +1,52 @@
+import { expect, type Page, test } from '../support/test'
+
+/**
+ * What Welcome says, read off the rendered page: its hero and its actions, with
+ * one line more for a friend who came from a shared image. The backend answers
+ * nothing, so the page shows its buttons without the demo.
+ */
+
+test.describe.configure({ timeout: 60_000 })
+test.use({ viewport: { width: 390, height: 844 }, locale: 'ja-JP' })
+
+const SHARE_NOTE = '推しを選ぶと、タイムテーブルと Tier 表が作れます'
+
+/** Everything Welcome shows, in reading order, without whitespace. */
+async function textAt(page: Page, address: string): Promise<string> {
+	await page.goto(address)
+	await expect(page.getByTestId('welcome-get-started')).toBeVisible({
+		timeout: 30_000,
+	})
+	return (await page.locator('welcome-route').innerText()).replace(/\s/g, '')
+}
+
+const joined = (...parts: string[]) => parts.join('').replace(/\s/g, '')
+
+test('@spec components/infrastructure/fan/web/route/welcome "Only existing capabilities are advertised"', async ({
+	page,
+}) => {
+	await page.addInitScript(() => localStorage.setItem('language', 'ja'))
+	await page.route('**/liverty_music.rpc.**', (route) =>
+		route.fulfill({ contentType: 'application/json', body: '{}' }),
+	)
+	const hero = [
+		'LIVERTY MUSIC',
+		'大好きなあのバンドのライブ、絶対に見逃さない。',
+		'公式サイト、SNS、チケットサイトのパトロールはもう終わり。',
+		'Liverty Music が追う。あなたは行くだけ。',
+		// The language choice, with its name for a screen reader.
+		'Language日本語EN',
+		'アカウント不要・30秒で体験',
+	]
+	const actions = [
+		'アーティストをフォローする',
+		'ログイン',
+		'ログインできない場合',
+	]
+
+	// Nothing else: no statistics, social proof or marquee of names.
+	expect(await textAt(page, '/welcome')).toBe(joined(...hero, ...actions))
+	expect(
+		await textAt(page, '/welcome?utm_source=share&utm_campaign=timetable'),
+	).toBe(joined(...hero, SHARE_NOTE, ...actions))
+})
