@@ -100,3 +100,17 @@ export function keptFollows(
 		})
 	return ranked.slice(0, limit).map((r) => r.follow)
 }
+
+/**
+ * What moving to a bigger tier costs, as the server quotes it. The app never
+ * computes these: the payment provider prorates to the second and moves a
+ * difference below its minimum charge to the next renewal.
+ */
+export interface FollowPlanQuote {
+	/** Charged to the saved card at once, in yen, tax included. */
+	readonly chargeAmountYen: number
+	/** What the renewal at the end of the current period charges. */
+	readonly nextChargeAmountYen: number
+	/** The moment the amounts are for; passed back so they are what is charged. */
+	readonly quoteTime: Date
+}

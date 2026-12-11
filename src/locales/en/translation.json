@@ -1565,10 +1565,20 @@
 		},
 		"upgrade": {
 			"title": "Switch to {{tier}}?",
-			"body": "{{tier}} lets you follow up to {{limit}} artists for ¥{{price}}/month (tax incl.). For the rest of the current period, the difference of ¥{{diff}}/month (tax incl.) is charged today to the card on file.",
+			"body": "{{tier}} lets you follow up to {{limit}} artists. It costs ¥{{price}} a month (tax included), charged to your saved card.",
 			"terms": "{{tier}} renews automatically every month until you cancel (¥{{total}} a year, tax incl.). You can change or cancel it at any time on the Plan screen; the rest of a period is not refunded.",
 			"confirm": "Switch to {{tier}}",
-			"refused": "We couldn't charge your card. Please update your card and try again."
+			"refused": "We couldn't charge your card. Please update your card and try again.",
+			"todayLabel": "Due today",
+			"nextLabel": "Next payment",
+			"amount": "¥{{amount}} (tax included)",
+			"next": "¥{{amount}} (tax included) on {{date}}",
+			"prorated": "Today you pay the price difference up to {{date}}.",
+			"deferred": "The difference up to {{date}} is too small to charge today, so it is added to your next payment.",
+			"loading": "Checking the amount…",
+			"quoteFailed": "We could not check the amount.",
+			"retry": "Check again",
+			"quoteUpdated": "The amount has been updated. Check it and confirm again."
 		},
 		"downgrade": {
 			"title": "Switch back to {{tier}}?",

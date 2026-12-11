@@ -1,5 +1,3 @@
-import { IAnalyticsService } from '../../src/lib/analytics/analytics-service'
-import { createMockAnalytics } from './mock-analytics'
 import { I18nConfiguration } from '@aurelia/i18n'
 import { IRouter } from '@aurelia/router'
 import { CustomElement, IEventAggregator, Registration } from 'aurelia'
@@ -7,10 +5,16 @@ import { vi } from 'vitest'
 import { Snack } from '../../shared/ui/snack-bar/snack'
 import { IDocumentLocation } from '../../src/adapter/browser/document-location'
 import { BusyOnClickCustomAttribute } from '../../src/custom-attributes/busy-on-click'
-import type { FollowPlan, FollowPlanTier } from '../../src/entities/follow-plan'
+import type {
+	FollowPlan,
+	FollowPlanQuote,
+	FollowPlanTier,
+} from '../../src/entities/follow-plan'
+import { IAnalyticsService } from '../../src/lib/analytics/analytics-service'
 import ja from '../../src/locales/ja/translation.json'
 import { IFollowPlanStore } from '../../src/services/follow-plan-store'
 import { IStripeService } from '../../src/services/stripe-service'
+import { createMockAnalytics } from './mock-analytics'
 
 /**
  * Shared pieces for the specs that render the plan list (the plan list, the
@@ -51,6 +55,9 @@ export function plan(
 /** 2027-01-07 00:00 JST, the end of the paid period in the specs. */
 export const PERIOD_END = new Date('2027-01-06T15:00:00Z')
 
+/** The time of the quote the fake store gives. */
+export const QUOTE_TIME = new Date('2026-12-22T03:04:05Z')
+
 /**
  * A plan store that keeps `plan` like the real one: SetTier returns the plan
  * the server would (`setTierResult`), the poll after a payment shows the
@@ -67,7 +74,18 @@ export function fakePlanStore(initial: FollowPlan) {
 		ensureLoaded: vi.fn(async () => store.plan),
 		refresh: vi.fn(async () => store.plan),
 		subscribe: vi.fn(async (_tier: FollowPlanTier) => 'pi_secret'),
-		setTier: vi.fn(async (tier: FollowPlanTier) => {
+		/** What the next preview returns: halfway through a HALL period. */
+		quote: {
+			chargeAmountYen: 200,
+			nextChargeAmountYen: 700,
+			quoteTime: QUOTE_TIME,
+		} as FollowPlanQuote,
+		previewError: null as Error | null,
+		previewTier: vi.fn(async (_tier: FollowPlanTier) => {
+			if (store.previewError) throw store.previewError
+			return store.quote
+		}),
+		setTier: vi.fn(async (tier: FollowPlanTier, _quoteTime?: Date) => {
 			if (store.setTierError) throw store.setTierError
 			const next = store.setTierResult
 				? store.setTierResult(tier)

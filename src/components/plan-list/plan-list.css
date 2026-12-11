@@ -9,8 +9,10 @@
 		}
 
 		/* Each tier wears the colour of its venue size, as the stage lanes do:
-		   LIVE HOUSE the home stage, HALL the secondary role, ARENA the away
-		   stage. Only the name and a top rule take it; text stays on-surface. */
+		   LIVE HOUSE the home stage, HALL the near stage, ARENA the away
+		   stage. All three read as text on the card (4.5:1; the secondary
+		   role does not). Only the name and a top rule take it; text stays
+		   on-surface. */
 		.plan-list-tier {
 			--stack-gap: var(--space-2xs);
 			--_accent: var(--color-stage-home);
@@ -19,7 +21,7 @@
 		}
 
 		.plan-list-tier[data-tier="hall"] {
-			--_accent: var(--md-sys-color-secondary);
+			--_accent: var(--color-stage-near);
 		}
 
 		.plan-list-tier[data-tier="arena"] {

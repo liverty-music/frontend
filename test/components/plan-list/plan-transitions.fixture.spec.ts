@@ -18,6 +18,7 @@ import {
 	PERIOD_END,
 	plan,
 	planListDeps,
+	QUOTE_TIME,
 	snacksOf,
 } from '../../helpers/plan-fixture'
 
@@ -221,11 +222,10 @@ describe('plan changes: upgrades', () => {
 
 			await r.tap(`plan-action-${tier}`)
 
-			const difference =
-				tierSpec(tier).monthlyPriceYen -
-				tierSpec(state.plan.tier).monthlyPriceYen
-			expect(r.q('plan-upgrade-sheet')?.textContent).toContain(
-				`差額の月${difference}円 (税込)`,
+			expect(r.store.previewTier).toHaveBeenCalledExactlyOnceWith(tier)
+			expect(r.q('plan-upgrade-today')?.textContent).toBe('200円 (税込)')
+			expect(r.q('plan-upgrade-next')?.textContent).toBe(
+				'1月7日に 700円 (税込)',
 			)
 			expect(r.q('plan-upgrade-confirm')?.textContent).toBe(`${label} にする`)
 			expect(r.store.setTier).not.toHaveBeenCalled()
@@ -233,7 +233,7 @@ describe('plan changes: upgrades', () => {
 
 			await r.tap('plan-upgrade-confirm')
 
-			expect(r.store.setTier).toHaveBeenCalledExactlyOnceWith(tier)
+			expect(r.store.setTier).toHaveBeenCalledExactlyOnceWith(tier, QUOTE_TIME)
 			expect(r.store.subscribe).not.toHaveBeenCalled()
 			expect(r.q('plan-upgrade-sheet')).toBeNull()
 			expect(r.snacks.map((s) => s.message)).toEqual([`${label} になりました`])
@@ -296,7 +296,7 @@ describe('plan changes: smaller tiers', () => {
 
 			await r.tap('plan-downgrade-confirm')
 
-			expect(r.store.setTier).toHaveBeenCalledExactlyOnceWith(tier)
+			expect(r.store.setTier).toHaveBeenCalledExactlyOnceWith(tier, undefined)
 			expect(r.store.subscribe).not.toHaveBeenCalled()
 			expect(r.snacks.map((s) => s.message)).toEqual([
 				`1月7日から ${label} になります。それまでは今のプランのまま使えます。`,
@@ -349,7 +349,7 @@ describe('plan changes: keeping the current tier', () => {
 
 			await r.tap(`plan-action-${tier}`)
 
-			expect(r.store.setTier).toHaveBeenCalledExactlyOnceWith(tier)
+			expect(r.store.setTier).toHaveBeenCalledExactlyOnceWith(tier, undefined)
 			expect(r.store.subscribe).not.toHaveBeenCalled()
 			expect(r.q(`plan-action-${tier}`)).toBeNull()
 			expect(r.snacks).toEqual([])

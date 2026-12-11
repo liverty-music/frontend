@@ -4,6 +4,7 @@ import { createFixture } from '@aurelia/testing'
 import { describe, expect, it, vi } from 'vitest'
 import {
 	AlreadyPayingError,
+	QuoteExpiredError,
 	TierChangeRefusedError,
 } from '../../../src/adapter/rpc/client/follow-plan-client'
 import {
@@ -12,15 +13,16 @@ import {
 	type PlanListContext,
 } from '../../../src/components/plan-list/plan-list'
 import type { FollowPlan } from '../../../src/entities/follow-plan'
+import { createMockAnalytics } from '../../helpers/mock-analytics'
 import {
 	fakePlanStore,
 	fakeStripe,
 	PERIOD_END,
 	plan,
 	planListDeps,
+	QUOTE_TIME,
 	snacksOf,
 } from '../../helpers/plan-fixture'
-import { createMockAnalytics } from '../../helpers/mock-analytics'
 
 const SPEC = 'components/infrastructure/fan/web/global/plan-list'
 
@@ -196,7 +198,7 @@ describe('PlanList', () => {
 		store.setTierResult = () => plan('hall', { periodEndTime: PERIOD_END })
 		await tap(action('hall'))
 
-		expect(store.setTier).toHaveBeenCalledWith('hall')
+		expect(store.setTier).toHaveBeenCalledWith('hall', undefined)
 		expect(byTestId('plan-date-hall')).toBeNull()
 		expect(byTestId('plan-date-liveHouse')).toBeNull()
 		expect(action('hall')).toBeNull()
@@ -223,7 +225,10 @@ describe('PlanList', () => {
 		await r.tap(r.action('arena'))
 
 		const sheet = r.byTestId('plan-upgrade-sheet')
-		expect(sheet?.textContent).toContain('差額の月400円 (税込)')
+		expect(r.byTestId('plan-upgrade-today')?.textContent).toBe('200円 (税込)')
+		expect(r.byTestId('plan-upgrade-next')?.textContent).toBe(
+			'1月7日に 700円 (税込)',
+		)
 		expect(sheet?.textContent).toContain(
 			'ARENA は解約するまで毎月自動で更新されます (1年間で8,400円、税込)',
 		)
@@ -429,17 +434,118 @@ describe('PlanList', () => {
 		const sheet = r.byTestId('plan-upgrade-sheet')
 		expect(sheet?.textContent).toContain('100組までフォローできます')
 		expect(sheet?.textContent).toContain('月700円 (税込)')
-		expect(sheet?.textContent).toContain('差額の月400円 (税込)')
 		expect(sheet?.textContent).toContain('登録済みのカード')
 		expect(r.store.subscribe).not.toHaveBeenCalled()
 		expect(r.byTestId('plan-upgrade-confirm')?.textContent).toBe('ARENA にする')
 
 		await r.tap(r.byTestId('plan-upgrade-confirm'))
 
-		expect(r.store.setTier).toHaveBeenCalledWith('arena')
+		// Charged as of the quote on screen.
+		expect(r.store.setTier).toHaveBeenCalledWith('arena', QUOTE_TIME)
 		expect(r.store.plan?.tier).toBe('arena')
 		expect(r.byTestId('plan-upgrade-sheet')).toBeNull()
 		expect(r.snacks.map((s) => s.message)).toContain('ARENA になりました')
+		await r.fixture.stop(true)
+	})
+
+	it(`@spec ${SPEC} "Halfway through the period"`, async () => {
+		const r = await render(plan('hall', { periodEndTime: PERIOD_END }), 'plan')
+
+		await r.tap(r.action('arena'))
+
+		expect(r.store.previewTier).toHaveBeenCalledExactlyOnceWith('arena')
+		expect(r.byTestId('plan-upgrade-quote')?.textContent).toContain(
+			'今日のお支払い',
+		)
+		expect(r.byTestId('plan-upgrade-today')?.textContent).toBe('200円 (税込)')
+		expect(r.byTestId('plan-upgrade-next')?.textContent).toBe(
+			'1月7日に 700円 (税込)',
+		)
+		expect(r.byTestId('plan-upgrade-note')?.textContent).toBe(
+			'今日のお支払いは、1月7日までの差額です。',
+		)
+		expect(r.store.setTier).not.toHaveBeenCalled()
+		await r.fixture.stop(true)
+	})
+
+	it(`@spec ${SPEC} "Difference too small to charge today"`, async () => {
+		const r = await render(plan('hall', { periodEndTime: PERIOD_END }), 'plan')
+		r.store.quote = {
+			...r.store.quote,
+			chargeAmountYen: 0,
+			nextChargeAmountYen: 713,
+		}
+
+		await r.tap(r.action('arena'))
+
+		expect(r.byTestId('plan-upgrade-today')?.textContent).toBe('0円 (税込)')
+		expect(r.byTestId('plan-upgrade-next')?.textContent).toBe(
+			'1月7日に 713円 (税込)',
+		)
+		expect(r.byTestId('plan-upgrade-note')?.textContent).toContain(
+			'次回のお支払いに加えます',
+		)
+		await r.fixture.stop(true)
+	})
+
+	it(`@spec ${SPEC} "Amounts cannot be read"`, async () => {
+		const r = await render(plan('hall', { periodEndTime: PERIOD_END }), 'plan')
+		r.store.previewError = new Error('unavailable')
+		await r.tap(r.action('arena'))
+
+		const confirm = () =>
+			r.byTestId('plan-upgrade-confirm') as HTMLButtonElement
+		expect(r.byTestId('plan-quote-failed')?.textContent).toBe(
+			'金額を確認できませんでした。',
+		)
+		expect(confirm().disabled).toBe(true)
+		await r.tap(confirm())
+		expect(r.store.setTier).not.toHaveBeenCalled()
+
+		r.store.previewError = null
+		await r.tap(r.byTestId('plan-quote-retry'))
+
+		expect(r.byTestId('plan-upgrade-today')?.textContent).toBe('200円 (税込)')
+		expect(confirm().disabled).toBe(false)
+		await r.fixture.stop(true)
+	})
+
+	it(`@spec ${SPEC} "Quote expired"`, async () => {
+		const r = await render(plan('hall', { periodEndTime: PERIOD_END }), 'plan')
+		await r.tap(r.action('arena'))
+		r.store.setTierError = new QuoteExpiredError(new Error('aborted'))
+		const later = new Date('2026-12-22T05:00:00Z')
+		r.store.quote = {
+			chargeAmountYen: 190,
+			nextChargeAmountYen: 700,
+			quoteTime: later,
+		}
+
+		await r.tap(r.byTestId('plan-upgrade-confirm'))
+
+		expect(r.byTestId('plan-quote-updated')).not.toBeNull()
+		expect(r.byTestId('plan-upgrade-today')?.textContent).toBe('190円 (税込)')
+		expect(r.store.plan?.tier).toBe('hall')
+		expect(r.snacks).toEqual([])
+
+		r.store.setTierError = null
+		await r.tap(r.byTestId('plan-upgrade-confirm'))
+
+		expect(r.store.setTier).toHaveBeenLastCalledWith('arena', later)
+		expect(r.byTestId('plan-upgrade-sheet')).toBeNull()
+		await r.fixture.stop(true)
+	})
+
+	it('does not allow a confirmation while the amounts are being read', async () => {
+		const r = await render(plan('hall', { periodEndTime: PERIOD_END }), 'plan')
+		r.store.previewTier.mockImplementationOnce(() => new Promise(() => {}))
+
+		await r.tap(r.action('arena'))
+
+		expect(r.byTestId('plan-quote-loading')).not.toBeNull()
+		expect(
+			(r.byTestId('plan-upgrade-confirm') as HTMLButtonElement).disabled,
+		).toBe(true)
 		await r.fixture.stop(true)
 	})
 
@@ -490,7 +596,7 @@ describe('PlanList', () => {
 			plan('arena', { nextTier: 'hall', periodEndTime: PERIOD_END })
 		await r.tap(r.byTestId('plan-downgrade-confirm'))
 
-		expect(r.store.setTier).toHaveBeenCalledWith('hall')
+		expect(r.store.setTier).toHaveBeenCalledWith('hall', undefined)
 		expect(r.byTestId('plan-downgrade-sheet')).toBeNull()
 		expect(r.byTestId('plan-date-hall')?.textContent).toBe('1月7日から')
 		// The fan is still at ARENA, so the message says from when HALL applies.

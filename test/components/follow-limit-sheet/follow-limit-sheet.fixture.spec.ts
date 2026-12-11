@@ -18,6 +18,7 @@ import {
 	FollowLimitReachedError,
 } from '../../../src/services/follow-refusal'
 import { IFollowStore } from '../../../src/services/follow-store'
+import { createMockAnalytics } from '../../helpers/mock-analytics'
 import {
 	fakePlanStore,
 	fakeStripe,
@@ -26,7 +27,6 @@ import {
 	planListDeps,
 	snacksOf,
 } from '../../helpers/plan-fixture'
-import { createMockAnalytics } from '../../helpers/mock-analytics'
 
 const SPEC = 'components/infrastructure/fan/web/global/follow-limit-sheet'
 const ARTIST: Artist = { id: 'tapped', name: 'The Tapped Band', mbid: '' }

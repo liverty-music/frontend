@@ -273,7 +273,7 @@ describe('PlanRoute', () => {
 
 		await r.tap(r.q('plan-downgrade-confirm'))
 
-		expect(r.store.setTier).toHaveBeenCalledWith('hall')
+		expect(r.store.setTier).toHaveBeenCalledWith('hall', undefined)
 		expect(r.q('plan-scheduled-notice')?.textContent).toContain(
 			'1月7日から HALL になります',
 		)
