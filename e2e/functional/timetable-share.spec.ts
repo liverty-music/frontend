@@ -1,5 +1,6 @@
 import { writeFile } from 'node:fs/promises'
 import { concertWire } from '../support/concert-wire'
+import { FAN_SUB } from '../support/fan-auth'
 import {
 	box,
 	fab,
@@ -17,9 +18,9 @@ test.describe.configure({ timeout: 60_000 })
 test.use({ viewport: { width: 390, height: 844 }, locale: 'ja-JP' })
 
 /**
- * A fan shares the timetable: the action menu's item, and the image the
- * browser draws, handed to the share sheet on a phone and downloaded on a
- * desktop browser without file sharing. The backend is mocked.
+ * A fan shares the live lineup: the action menu's item, the preview, and the
+ * images the browser draws, handed to the share sheet on a phone and
+ * downloaded on a desktop browser without file sharing. The backend is mocked.
  */
 
 const ROUTE = 'components/infrastructure/fan/web/route/timetable'
@@ -43,16 +44,22 @@ const VENUES = [
 	'横浜アリーナ',
 ]
 
-/** Nine upcoming concerts, one a week, the first with two performers. */
+/**
+ * Nine upcoming concerts of the year the live lineup shows, the first with two
+ * performers. In December that is next year, so the dates start in January.
+ */
 function nineConcerts() {
 	const performer = (i: number) => {
 		const [id, name] = ARTISTS[i % ARTISTS.length]
 		return { id: { value: id }, name: { value: name } }
 	}
+	const today = new Date()
+	const first =
+		today.getMonth() === 11 ? new Date(today.getFullYear() + 1, 0, 10) : today
 	return {
 		groups: Array.from({ length: 9 }, (_, i) => {
-			const day = new Date()
-			day.setDate(day.getDate() + 7 * (i + 1))
+			const day = new Date(first)
+			day.setDate(day.getDate() + i + 1)
 			const date = {
 				year: day.getFullYear(),
 				month: day.getMonth() + 1,
@@ -62,7 +69,7 @@ function nineConcerts() {
 				date: { value: date },
 				home: [
 					{
-						id: { value: `00000000-0000-4000-8000-c1000000000${i}` },
+						id: { value: concertId(i) },
 						performers: i === 0 ? [performer(0), performer(1)] : [performer(i)],
 						series: { title: { value: 'Tour' } },
 						localDate: { value: date },
@@ -79,6 +86,16 @@ function nineConcerts() {
 	}
 }
 
+const concertId = (i: number) => `00000000-0000-4000-8000-c1000000000${i}`
+
+/** The fan has paid for the first four concerts and tracks two more. */
+const JOURNEYS = Array.from({ length: 6 }, (_, i) => ({
+	userId: { value: FAN_SUB },
+	eventId: { value: concertId(i) },
+	status:
+		i < 4 ? 'TICKET_JOURNEY_STATUS_PAID' : 'TICKET_JOURNEY_STATUS_TRACKING',
+}))
+
 async function openTimetable(page: Page): Promise<void> {
 	await seedSignedInFan(
 		page,
@@ -91,6 +108,7 @@ async function openTimetable(page: Page): Promise<void> {
 				})),
 			},
 			'ConcertService/ListFollowed': concertWire(nineConcerts()),
+			'TicketJourneyService/List': { journeys: JOURNEYS },
 		},
 	)
 	await openShell(page, '/timetable')
@@ -106,22 +124,28 @@ async function openArc(page: Page): Promise<void> {
 const shareItem = (page: Page) =>
 	page.locator('action-menu .fab-item[data-action-id="share"]')
 
-test(`@spec ${ROUTE} "Share the timetable"`, { tag: '@flow' }, async ({
+const sheet = (page: Page) => page.getByTestId('share-preview')
+const shareButton = (page: Page) => page.getByTestId('share-preview-share')
+
+test(`@spec ${ROUTE} "Share the live lineup"`, { tag: '@flow' }, async ({
 	page,
 }) => {
 	// The share sheet is the system's, outside the page: keep what it gets.
 	await page.addInitScript(() => {
 		navigator.canShare = () => true
 		navigator.share = async (data) => {
-			const file = data?.files?.[0]
-			if (!file) return
-			const reader = new FileReader()
-			reader.onload = () => {
-				Object.assign(window, {
-					shared: { url: data.url, image: reader.result },
-				})
-			}
-			reader.readAsDataURL(file)
+			const shared = await Promise.all(
+				(data?.files ?? []).map(
+					(file) =>
+						new Promise((done) => {
+							const reader = new FileReader()
+							reader.onload = () =>
+								done({ name: file.name, image: reader.result })
+							reader.readAsDataURL(file)
+						}),
+				),
+			)
+			Object.assign(window, { shared: { url: data?.url, files: shared } })
 		}
 	})
 	await openTimetable(page)
@@ -129,37 +153,51 @@ test(`@spec ${ROUTE} "Share the timetable"`, { tag: '@flow' }, async ({
 	await flowShot(page, 'Timetable: the share action in the menu')
 
 	await shareItem(page).click()
+	await expect(sheet(page)).toHaveAttribute('data-state', 'ready', {
+		timeout: 15_000,
+	})
+	await expect(sheet(page).locator('img')).toHaveCount(2)
+	await flowShot(page, 'Share preview: the poster and the timetable')
+	await shareButton(page).click()
 
+	type Shared = { url: string; files: { name: string; image: string }[] }
 	const shared = () =>
-		page.evaluate(
-			() => (window as { shared?: { url: string; image: string } }).shared,
-		)
+		page.evaluate(() => (window as { shared?: Shared }).shared)
 	await expect.poll(shared, { timeout: 15_000 }).toBeTruthy()
-	const { url, image } = (await shared()) as { url: string; image: string }
+	const { url, files } = (await shared()) as Shared
 	expect(url).toContain('/welcome?utm_source=share')
 	expect(url).toContain('utm_campaign=timetable')
-	const png = Buffer.from(image.split(',')[1], 'base64')
+	// The poster alone is chosen at first.
+	expect(files.map((f) => f.name)).toEqual(['liverty-lineup-poster.png'])
+	const png = Buffer.from(files[0].image.split(',')[1], 'base64')
 	// The PNG's own width, from its header.
 	expect(png.readUInt32BE(16)).toBe(1080)
-	await writeFile(test.info().outputPath('timetable-share.png'), png)
+	await writeFile(test.info().outputPath('lineup-poster.png'), png)
 })
 
 test.describe('on a desktop browser without file sharing', () => {
 	test.use({ viewport: { width: 1280, height: 800 } })
 
-	test(`@spec ${ROUTE} "Browser that cannot share files"`, async ({ page }) => {
+	test(`@spec components/infrastructure/fan/web/global/share-preview "Browser that cannot share files"`, async ({
+		page,
+	}) => {
 		await page.addInitScript(() => {
 			navigator.canShare = () => false
 		})
 		await openTimetable(page)
 		await openArc(page)
+		await shareItem(page).click()
+		await expect(sheet(page)).toHaveAttribute('data-state', 'ready', {
+			timeout: 15_000,
+		})
+		await flowShot(page, 'Share preview on a desktop browser')
 
 		const download = page.waitForEvent('download')
-		await shareItem(page).click()
+		await shareButton(page).click()
 
 		const file = await download
-		expect(file.suggestedFilename()).toBe('liverty-timetable.png')
-		await file.saveAs(test.info().outputPath('timetable-download.png'))
+		expect(file.suggestedFilename()).toBe('liverty-lineup-poster.png')
+		await file.saveAs(test.info().outputPath('lineup-download.png'))
 	})
 })
 

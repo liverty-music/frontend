@@ -179,10 +179,6 @@
 		}
 	},
 	"timetable": {
-		"share": {
-			"heading": "Wanna go to one of these with me?",
-			"failed": "Couldn't share the image. Wait a moment and try again."
-		},
 		"monthJump": {
 			"prev": "Go to {{date, datetime(month: long)}}",
 			"next": "Go to {{date, datetime(month: long)}}"
@@ -1540,6 +1536,18 @@
 		"home": "Hometown",
 		"closing": "How far would you go?",
 		"more": "+{{count}} more"
+	},
+	"lineupShare": {
+		"heading": "Share your gig plans",
+		"poster": "Poster",
+		"timetable": "Timetable",
+		"hashtag": "#MyGigs{{year}}",
+		"title1": "GIG",
+		"title2": "PLANS",
+		"chasing": "CHASING TICKETS",
+		"closing": "What's your {{year}}?",
+		"more": "+{{count}} more",
+		"empty": "Open a {{year}} concert you want to see and get its ticket alerts. It will show up here."
 	},
 	"confirmDialog": {
 		"cancel": "Cancel"

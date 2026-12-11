@@ -179,10 +179,6 @@
 		}
 	},
 	"timetable": {
-		"share": {
-			"heading": "このライブ、一緒に行かない？",
-			"failed": "画像を共有できませんでした。少し時間を置いてもう一度お試しください。"
-		},
 		"monthJump": {
 			"prev": "{{date, datetime(month: long)}}へ移動",
 			"next": "{{date, datetime(month: long)}}へ移動"
@@ -1537,6 +1533,18 @@
 		"home": "地元なら",
 		"closing": "君はどこまで行く?",
 		"more": "ほか {{count}} 組"
+	},
+	"lineupShare": {
+		"heading": "参戦予定をシェア",
+		"poster": "ポスター",
+		"timetable": "タイムテーブル",
+		"hashtag": "#{{year}}年参戦予定",
+		"title1": "参戦",
+		"title2": "予定",
+		"chasing": "チケット狙い中",
+		"closing": "君の{{year}}年は?",
+		"more": "ほか {{count}} 公演",
+		"empty": "{{year}}年に行きたいライブを開いて、チケット販売の通知を受け取ろう。ここに並びます"
 	},
 	"confirmDialog": {
 		"cancel": "キャンセル"

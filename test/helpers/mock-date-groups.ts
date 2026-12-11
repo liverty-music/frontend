@@ -9,7 +9,7 @@ export function makeConcert(
 	return {
 		artistName: 'Test Artist',
 		artistId: 'artist-1',
-		performerNames: ['Test Artist'],
+		performers: [{ id: '', name: 'Test Artist' }],
 		venueName: 'Test Venue',
 		locationLabel: 'Tokyo',
 		date: new Date('2026-04-01T19:00:00'),

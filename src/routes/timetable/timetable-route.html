@@ -1,4 +1,5 @@
 <import from="./timetable-route.css"></import>
+<import from="../../components/share-preview/share-preview"></import>
 
 <!-- The page title is owned by the shell-hosted <page-header>, driven from
      the route's data.titleKey. -->
@@ -103,6 +104,9 @@
   on-open.bind="() => onCelebrationOpened()"
   on-dismissed.bind="() => onCelebrationDismissed()"
 ></celebration-overlay>
+
+<!-- The live lineup images, opened by the share action -->
+<share-preview component.ref="sharePreview"></share-preview>
 
 <!-- PostSignupDialog — shown once after first-time signup -->
 <post-signup-dialog active.bind="showPostSignupDialog" variant.bind="postSignupVariant"></post-signup-dialog>

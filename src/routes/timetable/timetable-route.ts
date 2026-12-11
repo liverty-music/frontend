@@ -15,6 +15,7 @@ import type { ArtistFilterBar } from '../../components/artist-filter-bar/artist-
 import type { ConcertSheet } from '../../components/concert-sheet/concert-sheet'
 import type { HomeAreaSelector } from '../../components/home-area-selector/home-area-selector'
 import type { PageHelp } from '../../components/page-help/page-help'
+import type { SharePreview } from '../../components/share-preview/share-preview'
 import type { TimetableGrid } from '../../components/timetable-grid/timetable-grid'
 import { StorageKeys } from '../../constants/storage-keys'
 import type { Artist, CountedArtist } from '../../entities/artist'
@@ -38,10 +39,6 @@ import {
 	todayCalendarDate,
 } from '../../lib/plain-date'
 import { shareAddress } from '../../lib/share/share-address'
-import {
-	displayLanguage,
-	formatTabDay,
-} from '../../lib/time-format/time-format'
 import { pathOf } from '../../route-specs'
 import {
 	helpAction,
@@ -61,8 +58,17 @@ import { ITicketJourneyStore } from '../../services/ticket-journey-store'
 import { IUserStore } from '../../services/user-store'
 import { currentLanguage } from '../../util/change-locale'
 import { CONCERT_QUERY_PARAM } from '../../util/concert-sheet-link'
-import { ITimetableShare } from './share/timetable-share'
-import { concertDay, upcomingConcerts } from './share/upcoming-concerts'
+import {
+	type LineupImage,
+	renderPoster,
+	renderTimetableGrid,
+} from './share/lineup-image'
+import {
+	hasUpcomingConcert,
+	type LiveLineup,
+	lineupYear,
+	liveLineup,
+} from './share/live-lineup'
 
 export class TimetableRoute {
 	public dateGroups: DateGroup[] = []
@@ -169,6 +175,8 @@ export class TimetableRoute {
 	private readonly onboarding = resolve(IOnboardingService)
 	private readonly sheets = resolve(IBottomSheetTracker)
 	private readonly guide = resolve(IGuideService)
+	/** The share preview sheet in the view. */
+	public sharePreview?: SharePreview
 	/** Stops waiting for the open sheets to close, while onTimetableReady waits. */
 	private stopWaitingForSheets: (() => void) | null = null
 	private readonly userStore = resolve(IUserStore)
@@ -177,10 +185,7 @@ export class TimetableRoute {
 	private readonly history = resolve(IHistory)
 	private readonly router = resolve(IRouter)
 	private readonly resumeRevalidator = resolve(IResumeRevalidator)
-	private readonly timetableShare = resolve(ITimetableShare)
 	private readonly analytics = resolve(IAnalyticsService)
-	/** The image is being made or the share sheet is open. */
-	private sharing = false
 	private abortController: AbortController | null = null
 
 	public get isOnboarding(): boolean {
@@ -243,45 +248,97 @@ export class TimetableRoute {
 
 	/** Whether the timetable shows a concert still to come, so it can be shared. */
 	public get isShareable(): boolean {
-		return upcomingConcerts(this.filteredDateGroups).length > 0
+		return hasUpcomingConcert(this.filteredDateGroups)
 	}
 
 	/**
-	 * Share an image of the next concerts the timetable shows, with the Welcome
-	 * address named as a timetable share.
+	 * Open the share preview with the two live lineup images: the concerts of
+	 * the year the fan's Ticket Journeys mark, whatever the filters show
+	 * (timetable "Share an image of upcoming concerts").
 	 */
-	public async shareTimetable(): Promise<void> {
-		const concerts = upcomingConcerts(this.filteredDateGroups)
-		if (concerts.length === 0 || this.sharing) return
-		this.sharing = true
-		const lang = displayLanguage(currentLanguage(this.i18n))
-		const welcome = `/${pathOf('welcome')}`
-		try {
-			const outcome = await this.timetableShare.share(
-				{
-					heading: this.i18n.tr('timetable.share.heading'),
-					concerts: concerts.map((c) => ({
-						date: formatTabDay(concertDay(c), lang),
-						artists: c.performerNames.join(' / '),
-						venue: c.venueName,
-						hue: c.artistHue,
-					})),
-					address: `${window.location.host}${welcome}`,
-				},
-				shareAddress(window.location.origin, welcome, 'timetable'),
-			)
-			this.analytics.capture(Events.TimetableShared, {
-				outcome: outcome === 'shared' ? 'completed' : outcome,
-				concert_count: concerts.length,
-			})
-		} catch (err) {
-			this.logger.warn('Sharing the timetable failed', { error: err })
-			this.ea.publish(
-				new Snack(this.i18n.tr('timetable.share.failed'), 'error'),
-			)
-		} finally {
-			this.sharing = false
-		}
+	public openShare(): void {
+		const year = lineupYear()
+		const tr = (key: string, options?: Record<string, unknown>): string =>
+			this.i18n.tr(key, options)
+		const hashtag = tr('lineupShare.hashtag', { year })
+		this.sharePreview?.open({
+			kind: 'timetable',
+			heading: tr('lineupShare.heading'),
+			hashtag,
+			address: shareAddress(
+				window.location.origin,
+				`/${pathOf('welcome')}`,
+				'timetable',
+			),
+			imageCount: 2,
+			load: async () => {
+				const lineup = await this.readLiveLineup()
+				if (lineup.concerts.length === 0) {
+					return {
+						images: [],
+						itemCount: 0,
+						emptyMessage: tr('lineupShare.empty', { year: lineup.year }),
+					}
+				}
+				const image: LineupImage = {
+					lineup,
+					text: {
+						hashtag,
+						title: [tr('lineupShare.title1'), tr('lineupShare.title2')],
+						chasing: tr('lineupShare.chasing'),
+						closing: tr('lineupShare.closing', { year }),
+						more: (count) => tr('lineupShare.more', { count }),
+					},
+				}
+				const artists = [...new Set(lineup.concerts.map((c) => c.artist))]
+				const alt = (name: string): string => `${name}: ${artists.join(', ')}`
+				return {
+					itemCount: lineup.concerts.length,
+					images: [
+						{
+							id: 'poster',
+							name: tr('lineupShare.poster'),
+							alt: alt(tr('lineupShare.poster')),
+							fileName: 'liverty-lineup-poster.png',
+							draw: () => renderPoster(image),
+						},
+						{
+							id: 'timetable',
+							name: tr('lineupShare.timetable'),
+							alt: alt(tr('lineupShare.timetable')),
+							fileName: 'liverty-lineup-timetable.png',
+							draw: () => renderTimetableGrid(image),
+						},
+					],
+				}
+			},
+			report: (outcome, images, concertCount) => {
+				this.analytics.capture(Events.TimetableShared, {
+					outcome,
+					concert_count: concertCount,
+					images:
+						images.length > 1 ? 'both' : (images[0] as 'poster' | 'timetable'),
+				})
+			},
+		})
+	}
+
+	/**
+	 * The concerts of the live lineup images. Read here rather than taken from
+	 * the screen: Timetable's filters do not apply to them, and a failure to
+	 * read the Ticket Journeys, which the screen shrugs off, has to be said.
+	 */
+	private async readLiveLineup(): Promise<LiveLineup> {
+		const [journeys, follows, groups] = await Promise.all([
+			this.journeyStore.load(),
+			this.followStore.getFollowedArtistMap(),
+			this.concertService.listFollowed(),
+		])
+		return liveLineup(
+			this.concertService.toDateGroups(groups, follows),
+			journeys,
+			new Map([...follows].map(([id, follow]) => [id, follow.hype])),
+		)
 	}
 
 	/**
@@ -430,7 +487,7 @@ export class TimetableRoute {
 				labelKey: 'actionMenu.share',
 				icon: 'share',
 				kind: 'command',
-				invoke: () => void this.shareTimetable(),
+				invoke: () => this.openShare(),
 			})
 		}
 		actions.push(helpAction(() => this.pageHelp?.open()))

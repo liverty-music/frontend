@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Artist } from '../../entities/artist'
 import type { DateGroup, JourneyStatus } from '../../entities/concert'
 
@@ -76,14 +76,6 @@ const mockUserStore = {
 const mockEa = { publish: vi.fn(), subscribe: vi.fn() }
 const mockAnalytics = { capture: vi.fn() }
 /** The browser side of sharing the timetable image. */
-const shareEnv = {
-	render: vi.fn(async (_image: TimetableImage) => new Blob(['png'])),
-	navigator: {
-		share: vi.fn(async (_data?: ShareData) => {}),
-		canShare: vi.fn((_data?: ShareData) => true),
-	},
-	download: vi.fn(),
-}
 const mockI18n = { tr: vi.fn((key: string) => key), getLocale: () => 'ja' }
 const mockGuide = { request: vi.fn(), acted: vi.fn(), dismiss: vi.fn() }
 const mockStorage = {
@@ -126,7 +118,6 @@ vi.mock('aurelia', async (importOriginal) => {
 				ILocalStorage: mockStorage,
 				IAnalyticsService: mockAnalytics,
 				IGuideService: mockGuide,
-				ITimetableShare: new TimetableShare(shareEnv),
 			}
 			const tokenAny = token as { friendlyName?: string }
 			return map[tokenAny.friendlyName ?? ''] ?? {}
@@ -157,10 +148,12 @@ vi.mock('@aurelia/runtime-html', async (importOriginal) => {
 })
 
 import { queueTask, runTasks } from 'aurelia'
+import type {
+	SharePreview,
+	SharePreviewRequest,
+} from '../../components/share-preview/share-preview'
 import { todayCalendarDate } from '../../lib/plain-date'
 import { ResumeRevalidator } from '../../services/resume-revalidator'
-import type { TimetableImage } from './share/timetable-image'
-import { TimetableShare } from './share/timetable-share'
 import { TimetableRoute } from './timetable-route'
 import timetableTemplate from './timetable-route.html?raw'
 
@@ -2247,11 +2240,11 @@ describe('TimetableRoute', () => {
 				date.setDate(first.getDate() + i)
 				const group = makeGroup(`artist-${i}`)
 				Object.assign(group.home[0], {
+					id: `concert-${i}`,
 					date,
 					timeZone: 'Asia/Tokyo',
-					performerNames: [`Artist ${i}`, 'Guest'],
+					performers: [{ id: `artist-${i}`, name: `Artist ${i}` }],
 					venueName: `Venue ${i}`,
-					artistHue: 120,
 				})
 				return group
 			})
@@ -2269,36 +2262,108 @@ describe('TimetableRoute', () => {
 			return calls.at(-1)?.[1].find((a) => a.id === 'share')
 		}
 
+		/** What the share action asks the preview to show. */
+		function useShare(): SharePreviewRequest {
+			const open = vi.fn<(request: SharePreviewRequest) => void>()
+			sut.sharePreview = { open } as unknown as SharePreview
+			sut.dateGroups = concertsFrom(nextWeek(), 1)
+			sut.attached()
+			offeredShare()?.invoke()
+			expect(open).toHaveBeenCalledOnce()
+			return open.mock.calls[0][0]
+		}
+
+		/** The fan's concerts, each of a followed artist, `paid` of them marked. */
+		function fanHas(concerts: DateGroup[], paid: number) {
+			mockConcertService.toDateGroups.mockReturnValue(concerts)
+			mockFollowStore.getFollowedArtistMap.mockResolvedValue(
+				new Map(
+					concerts.map((_, i) => [
+						`artist-${i}`,
+						{ artist: makeArtist(`artist-${i}`, `Artist ${i}`), hype: 'away' },
+					]),
+				),
+			)
+			mockJourneyStore.load.mockResolvedValue(
+				new Map(
+					Array.from({ length: paid }, (_, i) => [`concert-${i}`, 'paid']),
+				),
+			)
+		}
+
 		beforeEach(() => {
-			shareEnv.navigator.canShare.mockReturnValue(true)
+			vi.useFakeTimers({ toFake: ['Date'] })
+			vi.setSystemTime(new Date('2026-12-20T12:00:00+09:00'))
 		})
 
-		it(`@spec ${ROUTE} "Share the timetable"`, async () => {
-			sut.dateGroups = concertsFrom(nextWeek(), 9)
-			sut.attached()
+		afterEach(() => {
+			vi.useRealTimers()
+			mockFollowStore.getFollowedArtistMap.mockResolvedValue(new Map())
+			mockJourneyStore.load.mockResolvedValue(new Map())
+		})
 
-			offeredShare()?.invoke()
-			await flushMicrotasks()
+		it(`@spec ${ROUTE} "Share the live lineup"`, async () => {
+			fanHas(concertsFrom(new Date(2027, 0, 10), 5), 5)
+			const request = useShare()
 
-			// The image: the first six, each with its date, artists and venue.
-			const image = shareEnv.render.mock.calls[0][0]
-			expect(image.concerts.map((c) => c.venue)).toEqual(
-				[0, 1, 2, 3, 4, 5].map((i) => `Venue ${i}`),
-			)
-			expect(image.concerts[0].artists).toBe('Artist 0 / Guest')
-			expect(image.concerts[0].date).not.toBe('')
-			expect(image.address).toBe(`${window.location.host}/welcome`)
-
-			// The share sheet: the image and the address named as a timetable share.
-			const data = shareEnv.navigator.share.mock.calls[0][0]
-			expect(data?.files?.[0].type).toBe('image/png')
 			// @spec stories/recommend-liverty-music-to-a-friend "Each share names what was shared"
-			expect(data?.url).toBe(
+			expect(request.address).toBe(
 				`${window.location.origin}/welcome?utm_source=share&utm_medium=fan&utm_campaign=timetable`,
 			)
+			const content = await request.load()
+			// The festival poster first.
+			expect(content.images.map((i) => i.id)).toEqual(['poster', 'timetable'])
+			expect(content.itemCount).toBe(5)
+
+			request.report('completed', ['poster'], content.itemCount)
+			request.report('downloaded', ['poster', 'timetable'], content.itemCount)
 			expect(mockAnalytics.capture.mock.calls).toEqual([
-				['timetable.shared', { outcome: 'completed', concert_count: 6 }],
+				[
+					'timetable.shared',
+					{ outcome: 'completed', concert_count: 5, images: 'poster' },
+				],
+				[
+					'timetable.shared',
+					{ outcome: 'downloaded', concert_count: 5, images: 'both' },
+				],
 			])
+		})
+
+		it('reads every concert of the fan, whatever the filters show', async () => {
+			fanHas(concertsFrom(new Date(2027, 0, 10), 3), 3)
+			const request = useShare()
+			sut.filteredArtistIds = ['artist-0']
+
+			expect((await request.load()).itemCount).toBe(3)
+			expect(mockConcertService.listFollowed).toHaveBeenLastCalledWith()
+		})
+
+		it(`@spec ${ROUTE} "A guest has marked no concert"`, async () => {
+			fanHas(concertsFrom(new Date(2027, 0, 10), 3), 0)
+			const content = await useShare().load()
+
+			expect(content.images).toEqual([])
+			expect(content.itemCount).toBe(0)
+			expect(content.emptyMessage).toBe('lineupShare.empty')
+		})
+
+		it(`@spec ${ROUTE} "Only another year is marked"`, async () => {
+			fanHas(concertsFrom(new Date(2026, 11, 28), 2), 2)
+			const content = await useShare().load()
+
+			expect(content.images).toEqual([])
+			expect(mockI18n.tr).toHaveBeenCalledWith('lineupShare.empty', {
+				year: 2027,
+			})
+		})
+
+		it(`@spec ${ROUTE} "Ticket Journeys cannot be read"`, async () => {
+			fanHas(concertsFrom(new Date(2027, 0, 10), 2), 2)
+			mockJourneyStore.load.mockRejectedValue(new Error('unavailable'))
+			const request = useShare()
+
+			// The preview says it failed and offers to try again.
+			await expect(request.load()).rejects.toThrow('unavailable')
 		})
 
 		it.each([
@@ -2310,54 +2375,6 @@ describe('TimetableRoute', () => {
 
 			expect(mockActionMenu.register).toHaveBeenCalled()
 			expect(offeredShare()).toBeUndefined()
-		})
-
-		it('leaves past concerts out of the image', async () => {
-			sut.dateGroups = [
-				...concertsFrom(lastMonth(), 2),
-				...concertsFrom(nextWeek(), 1),
-			]
-
-			await sut.shareTimetable()
-
-			expect(shareEnv.render.mock.calls[0][0].concerts).toHaveLength(1)
-		})
-
-		it(`@spec ${ROUTE} "Browser that cannot share files"`, async () => {
-			shareEnv.navigator.canShare.mockReturnValue(false)
-			sut.dateGroups = concertsFrom(nextWeek(), 2)
-
-			await sut.shareTimetable()
-
-			expect(shareEnv.download).toHaveBeenCalledOnce()
-			expect(shareEnv.navigator.share).not.toHaveBeenCalled()
-			expect(mockAnalytics.capture.mock.calls).toEqual([
-				['timetable.shared', { outcome: 'downloaded', concert_count: 2 }],
-			])
-		})
-
-		it('reports a share sheet the fan closed as cancelled', async () => {
-			shareEnv.navigator.share.mockRejectedValueOnce(
-				new DOMException('closed', 'AbortError'),
-			)
-			sut.dateGroups = concertsFrom(nextWeek(), 1)
-
-			await sut.shareTimetable()
-
-			expect(mockAnalytics.capture.mock.calls).toEqual([
-				['timetable.shared', { outcome: 'cancelled', concert_count: 1 }],
-			])
-			expect(mockEa.publish).not.toHaveBeenCalled()
-		})
-
-		it('says so and reports nothing when the image cannot be made', async () => {
-			shareEnv.render.mockRejectedValueOnce(new Error('toBlob failed'))
-			sut.dateGroups = concertsFrom(nextWeek(), 1)
-
-			await sut.shareTimetable()
-
-			expect(mockEa.publish).toHaveBeenCalledOnce()
-			expect(mockAnalytics.capture).not.toHaveBeenCalled()
 		})
 	})
 })

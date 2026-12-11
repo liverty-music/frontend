@@ -297,6 +297,8 @@ export type TimetableSharedProps = {
 	outcome: ShareImagesOutcome
 	/** Concerts the shared images show. */
 	concert_count: number
+	/** Which of the two images the fan chose. */
+	images: 'poster' | 'timetable' | 'both'
 }
 
 /** The fan's share of the tier list image ended. */

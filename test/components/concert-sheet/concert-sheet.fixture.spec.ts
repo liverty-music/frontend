@@ -44,7 +44,7 @@ function event(overrides: Partial<Concert> = {}): Concert {
 		id: 'ev-1',
 		artistName: 'The Band',
 		artistId: 'a1',
-		performerNames: ['The Band'],
+		performers: [{ id: '', name: 'The Band' }],
 		venueName: 'Zepp Haneda',
 		locationLabel: '東京都',
 		date: new Date(2026, 10, 20),

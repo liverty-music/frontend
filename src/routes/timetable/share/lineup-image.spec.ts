@@ -1,0 +1,249 @@
+import { describe, expect, it } from 'vitest'
+import { recordingCanvas } from '../../../../test/helpers/recording-canvas'
+import type {
+	Concert,
+	DateGroup,
+	JourneyStatus,
+} from '../../../entities/concert'
+import type { Hype } from '../../../entities/follow'
+import {
+	drawPoster,
+	drawTimetableGrid,
+	gridLayout,
+	type LineupImageText,
+	posterLayout,
+} from './lineup-image'
+import { type LineupConcert, type LiveLineup, liveLineup } from './live-lineup'
+
+const SPEC = 'components/infrastructure/fan/web/route/timetable'
+
+const TEXT: LineupImageText = {
+	hashtag: '#2027年参戦予定',
+	title: ['参戦', '予定'],
+	chasing: 'チケット狙い中',
+	closing: '君の2027年は?',
+	more: (count) => `ほか ${count} 公演`,
+}
+
+function concert(
+	artist: string,
+	month: number,
+	over: Partial<LineupConcert> = {},
+): LineupConcert {
+	return {
+		artist,
+		hue: 100,
+		level: 'away',
+		paid: true,
+		month,
+		day: 1,
+		venue: `Venue ${artist}`,
+		...over,
+	}
+}
+
+function draw(painter: typeof drawPoster, concerts: LineupConcert[], more = 0) {
+	const { ctx, written } = recordingCanvas()
+	const lineup: LiveLineup = { year: 2027, concerts, more }
+	painter(ctx, { lineup, text: TEXT })
+	return written
+}
+
+describe('festival timetable', () => {
+	it(`@spec ${SPEC} "The column does not tell where the fan lives"`, () => {
+		// The fan lives in Tokyo: Timetable lists the Tokyo concert in HOME.
+		const tokyo = {
+			id: 'c1',
+			date: new Date(2027, 4, 8),
+			timeZone: 'Asia/Tokyo',
+			venueName: '東京ドーム',
+			locationLabel: '東京',
+			performers: [{ id: 'a1', name: 'Vaundy' }],
+			lane: 'home',
+		} as Concert
+		const lineup = liveLineup(
+			[{ home: [tokyo], nearby: [], away: [] } as unknown as DateGroup],
+			new Map<string, JourneyStatus>([['c1', 'paid']]),
+			new Map<string, Hype>([['a1', 'away']]),
+			new Date('2027-01-10T12:00:00+09:00'),
+		)
+
+		const [row] = gridLayout(lineup.concerts).months
+		expect(row.cards.map((c) => c.column)).toEqual([0])
+		const written = draw(drawTimetableGrid, lineup.concerts)
+		const stage = written.find((w) => w.text === 'AWAY STAGE')
+		const name = written.find((w) => w.text === 'VAUNDY')
+		// Under the AWAY STAGE heading, which spans 148 px each side of its middle.
+		expect(name?.x).toBeGreaterThan((stage?.x ?? 0) - 148)
+		expect(name?.x).toBeLessThan((stage?.x ?? 0) + 148)
+	})
+
+	it(`@spec ${SPEC} "A full year"`, () => {
+		const concerts = Array.from({ length: 12 }, (_, i) =>
+			concert(`A${i}`, i + 1, {
+				level: (['away', 'nearby', 'home'] as const)[i % 3],
+			}),
+		)
+
+		const { months, factor } = gridLayout(concerts)
+		expect(months.map((m) => m.month)).toEqual([
+			1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12,
+		])
+		const written = draw(drawTimetableGrid, concerts)
+		expect(written.map((w) => w.text)).toEqual(
+			expect.arrayContaining(
+				'JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC'.split(' '),
+			),
+		)
+		// Rows follow each other without overlapping, inside the area.
+		for (const [i, row] of months.slice(1).entries()) {
+			expect(row.y - months[i].y).toBeCloseTo(114 * factor)
+		}
+		expect((months.at(-1)?.y ?? 0) + 104 * factor).toBeLessThanOrEqual(1250)
+		// Within a card the name stands above the date line without touching it.
+		for (const { concert: c, y } of months.flatMap((m) => m.cards)) {
+			const name = written.find((w) => w.text === c.artist)
+			const date = written.find((w) => w.text.endsWith(c.venue))
+			expect((date?.y ?? 0) - (date?.px ?? 0)).toBeGreaterThanOrEqual(
+				name?.y ?? 0,
+			)
+			expect(date?.y).toBeLessThan(y + 104 * factor)
+		}
+	})
+
+	it(`@spec ${SPEC} "One month in one column"`, () => {
+		const concerts = [3, 1, 2].map((day) => concert(`Day${day}`, 5, { day }))
+
+		const { months } = gridLayout(concerts)
+		expect(months).toHaveLength(1)
+		expect(months[0].month).toBe(5)
+		expect(months[0].cards.map((c) => [c.column, c.concert.day])).toEqual([
+			[0, 1],
+			[0, 2],
+			[0, 3],
+		])
+		const tops = months[0].cards.map((c) => c.y)
+		expect(tops).toEqual([446, 560, 674])
+	})
+
+	it('says how many concerts it leaves out', () => {
+		const written = draw(drawTimetableGrid, [concert('A', 1)], 8)
+		expect(written.map((w) => w.text)).toContain('ほか 8 公演')
+	})
+})
+
+describe('festival poster', () => {
+	const lines = (concerts: LineupConcert[]) =>
+		posterLayout(concerts).lines.map((l) => l.acts.map((a) => a.artist))
+
+	it('gives each AWAY artist a line and pairs NEARBY with HOME', () => {
+		expect(
+			lines([
+				concert('Home', 1, { level: 'home' }),
+				concert('Near', 2, { level: 'nearby' }),
+				concert('Away', 3),
+				concert('Away2', 4),
+			]),
+		).toEqual([['Away'], ['Away2'], ['Near', 'Home']])
+	})
+
+	it('draws a name larger the higher the hype level', () => {
+		const written = draw(drawPoster, [
+			concert('AWAY', 1),
+			concert('NEAR', 2, { level: 'nearby' }),
+			concert('HOME', 3, { level: 'home' }),
+		])
+		const px = (name: string) => written.find((w) => w.text === name)?.px ?? 0
+		expect(px('AWAY')).toBeGreaterThan(px('NEAR'))
+		expect(px('NEAR')).toBeGreaterThan(px('HOME'))
+	})
+
+	it('names an artist once with a line for each concert', () => {
+		const written = draw(drawPoster, [
+			concert('Vaundy', 1, { venue: 'First' }),
+			concert('Vaundy', 3, { venue: 'Second' }),
+		]).map((w) => w.text)
+
+		expect(written.filter((t) => t === 'VAUNDY')).toHaveLength(1)
+		expect(written.filter((t) => /First|Second/.test(t))).toHaveLength(2)
+	})
+
+	it('puts the concerts still chased in the band, three to a line', () => {
+		const concerts = Array.from({ length: 4 }, (_, i) =>
+			concert(`C${i}`, i + 1, { paid: false }),
+		)
+		const { band, lines } = posterLayout(concerts)
+
+		expect(lines).toEqual([])
+		expect(band?.lines.map((l) => l.length)).toEqual([3, 1])
+		expect(draw(drawPoster, concerts).map((w) => w.text)).toContain(
+			'チケット狙い中',
+		)
+	})
+
+	it('draws no band when every ticket is paid', () => {
+		expect(posterLayout([concert('A', 1)]).band).toBeUndefined()
+		expect(
+			draw(drawPoster, [concert('A', 1)]).map((w) => w.text),
+		).not.toContain('チケット狙い中')
+	})
+
+	it.each([
+		['all AWAY', () => ({})],
+		['each with a long list', (i: number) => ({ paid: i % 2 === 0 })],
+		['all chased', () => ({ paid: false })],
+	])('keeps 12 concerts, %s, in its area without overlap', (_, over) => {
+		const concerts = Array.from({ length: 12 }, (_, i) =>
+			concert(`A${i}`, i + 1, over(i)),
+		)
+		const written = draw(drawPoster, concerts)
+		// Every name and date line, top to bottom in each column.
+		const body = written.filter((w) => /^A\d+$|Venue A/.test(w.text))
+		const columns = Map.groupBy(body, (w) => w.x)
+		for (const column of columns.values()) {
+			const sorted = column.sort((a, b) => a.y - b.y)
+			for (const [i, below] of sorted.slice(1).entries()) {
+				// A line's glyphs reach about 0.8 of its size above its baseline.
+				expect(below.y - below.px * 0.8).toBeGreaterThanOrEqual(sorted[i].y)
+			}
+		}
+		for (const w of body) {
+			expect(w.y - w.px * 0.8).toBeGreaterThanOrEqual(320)
+			expect(w.y).toBeLessThanOrEqual(1188)
+		}
+	})
+})
+
+// @spec components/infrastructure/fan/web/global/share-preview "Private details"
+describe('what the images say of the fan', () => {
+	it.each([
+		['poster', drawPoster],
+		['timetable', drawTimetableGrid],
+	])('the %s writes nothing but artists, dates and venues', (_, painter) => {
+		// A signed-in fan's concert, with everything the app knows around it.
+		const paid = {
+			id: 'c1',
+			date: new Date(2027, 0, 30),
+			timeZone: 'Asia/Tokyo',
+			venueName: 'さいたまスーパーアリーナ',
+			locationLabel: '埼玉',
+			title: 'Tour Title',
+			startTime: '18:00',
+			purchasedTicketCount: 2,
+			performers: [{ id: 'a1', name: 'Vaundy' }],
+			lane: 'home',
+		} as Concert
+		const lineup = liveLineup(
+			[{ home: [paid], nearby: [], away: [] } as unknown as DateGroup],
+			new Map<string, JourneyStatus>([['c1', 'paid']]),
+			new Map<string, Hype>([['a1', 'away']]),
+			new Date('2027-01-10T12:00:00+09:00'),
+		)
+
+		const written = draw(painter, lineup.concerts).map((w) => w.text)
+
+		const allowed =
+			/^(LIVERTY MUSIC|liverty-music\.app|#2027年参戦予定|2027|参戦|予定|君の2027年は\?|(AWAY|NEARBY|HOME) STAGE|JAN|VAUNDY|1\/30 SAT {1,2}さいたまスーパーアリーナ)$/
+		expect(written.filter((text) => !allowed.test(text))).toEqual([])
+	})
+})
