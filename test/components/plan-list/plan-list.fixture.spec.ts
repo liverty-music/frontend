@@ -647,6 +647,24 @@ describe('PlanList', () => {
 		await r.fixture.stop(true)
 	})
 
+	it('says a refused downgrade failed', async () => {
+		const r = await render(
+			plan('arena', { periodEndTime: PERIOD_END }),
+			'plan',
+			40,
+		)
+		await r.tap(r.action('hall'))
+		r.store.setTierError = new TierChangeRefusedError(new Error('refused'))
+
+		await r.tap(r.byTestId('plan-downgrade-confirm'))
+
+		expect(r.byTestId('plan-downgrade-sheet')).toBeNull()
+		expect(r.snacks.map((s) => s.message)).toEqual([
+			'プランを変更できませんでした。もう一度お試しください。',
+		])
+		await r.fixture.stop(true)
+	})
+
 	it('confirms a downgrade within the new limit with its date', async () => {
 		const r = await render(
 			plan('arena', { periodEndTime: PERIOD_END }),

@@ -389,7 +389,9 @@ export class PlanList {
 				)
 			}
 		} catch (err) {
-			if (err instanceof TierChangeRefusedError) {
+			// Only the upgrade sheet says the card was refused. Any other change
+			// charges nothing, so a refusal there is a failed change.
+			if (err instanceof TierChangeRefusedError && this.sheet === 'upgrade') {
 				this.upgradeRefused = true
 				return
 			}
