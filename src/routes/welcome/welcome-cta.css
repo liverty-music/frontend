@@ -9,6 +9,14 @@
 			color: var(--md-sys-color-on-surface-variant);
 		}
 
+		/* What the friend who followed a shared image can make, right above the
+		   button that starts it. */
+		.welcome-share-note {
+			color: var(--md-sys-color-on-surface);
+			text-align: center;
+			text-wrap: balance;
+		}
+
 		.welcome-action-group {
 			--stack-gap: var(--space-2xs);
 

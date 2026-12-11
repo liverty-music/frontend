@@ -24,3 +24,16 @@ export function shareAddress(
 	}).toString()
 	return url.href
 }
+
+/**
+ * Whether `search` (an address's query string) names a share of an image a fan
+ * made: the tier list or a Timetable image.
+ */
+export function isFromSharedImage(search: string): boolean {
+	const query = new URLSearchParams(search)
+	const campaign = query.get('utm_campaign')
+	return (
+		query.get('utm_source') === 'share' &&
+		(campaign === 'tier' || campaign === 'timetable')
+	)
+}

@@ -1,15 +1,21 @@
 import { INode, resolve } from 'aurelia'
+import { isFromSharedImage } from '../../lib/share/share-address'
 import { dispatchSettling } from '../../util/settling-event'
 
 /**
  * Welcome's commit actions: the note that no account is needed, then
- * [Get Started], [Log In] and the "can't sign in" link below it. Shown under
- * the demo timetable, or in the hero when there is no demo. The buttons ask for the
+ * [Get Started], [Log In] and the "can't sign in" link below it. A friend who
+ * came from a shared image also reads, above [Get Started], what they can make
+ * themselves. Shown under the demo timetable, or in the hero when there is no
+ * demo. The buttons ask for the
  * action with bubbling `get-started` and `login` events; each stays busy until
  * the promise the handler passes to `waitUntil` settles.
  */
 export class WelcomeCta {
 	private readonly host = resolve(INode) as HTMLElement
+
+	/** The visitor opened an address a shared image came with. */
+	public readonly fromSharedImage = isFromSharedImage(window.location.search)
 
 	/** Asks to start onboarding. */
 	public getStarted(): Promise<unknown> | undefined {
