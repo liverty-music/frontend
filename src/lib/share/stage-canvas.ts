@@ -210,13 +210,14 @@ export function drawClosing(
 /**
  * Draw one image as a PNG. A canvas does not wait for web fonts, so the faces
  * are loaded first, for the characters the image draws (Japanese faces come in
- * ranges).
+ * ranges). A face that cannot be loaded (offline) is drawn with the device's
+ * own.
  */
 export async function renderImage(
 	text: string,
 	draw: (ctx: CanvasRenderingContext2D) => void,
 ): Promise<Blob> {
-	await Promise.all(
+	await Promise.allSettled(
 		[latin(40), jp(700, 40), jp(900, 40)].map((font) =>
 			document.fonts.load(font, text),
 		),
