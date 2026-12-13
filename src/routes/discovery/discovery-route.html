@@ -4,7 +4,7 @@
   <import from="../../components/artist-bubbles/artist-bubbles"></import>
   <import from="../../components/onboarding-progress/onboarding-progress"></import>
   <import from="../../components/discovery-concerts/discovery-concerts"></import>
-  <import from="../../components/discovery-swap-tile/discovery-swap-tile"></import>
+  <import from="../../components/swap-tile/swap-tile"></import>
   <import from="./discovery-starfield"></import>
   <import from="./discovery-search-bar"></import>
   <import from="./discovery-search-results"></import>
@@ -79,14 +79,16 @@
     <!-- Swap tile beside the orb, in the band under the bubbles' floor that no
          bubble enters; mirrored in left-handed mode, hidden in search mode.
          A signed-in fan's only: a guest gets no Concerts view. -->
-    <discovery-swap-tile
+    <swap-tile
       if.bind="showsSwapTile"
       guide-target="discovery.swap"
       class="swap-tile-slot"
       data-handed.bind="actionMenu.handed"
       view.bind="view"
+      label-key.bind="view === 'concerts' ? 'discovery.swap.toArtists' : 'discovery.swap.toConcerts'"
+      test-id="discovery-swap"
       on-swap.bind="() => switchView()"
-    ></discovery-swap-tile>
+    ></swap-tile>
 
     <!-- Screen reader status -->
     <output

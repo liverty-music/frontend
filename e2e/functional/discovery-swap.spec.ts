@@ -311,7 +311,7 @@ test.describe('Discovery swap tile', () => {
 		// The bubble field is as tall as it is without the tile.
 		const area = page.locator('.bubble-area')
 		const withTile = (await box(area)).height
-		await page.locator('discovery-swap-tile').evaluate((el) => {
+		await page.locator('swap-tile').evaluate((el) => {
 			;(el as HTMLElement).style.display = 'none'
 		})
 		const without = (await box(area)).height

@@ -270,7 +270,11 @@
 		"unfollow": "Unfollow",
 		"unfollowArtist": "Unfollow {{name}}",
 		"failedUnfollow": "Failed to unfollow {{name}}",
-		"failedHype": "Failed to update Hype"
+		"failedHype": "Failed to update Hype",
+		"swap": {
+			"toTier": "Tier list",
+			"toList": "List"
+		}
 	},
 	"discovery": {
 		"progress": {

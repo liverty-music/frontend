@@ -270,7 +270,11 @@
 		"unfollow": "フォロー解除",
 		"unfollowArtist": "{{name}}のフォローを解除",
 		"failedUnfollow": "{{name}}のフォロー解除に失敗しました",
-		"failedHype": "Hypeの更新に失敗しました"
+		"failedHype": "Hypeの更新に失敗しました",
+		"swap": {
+			"toTier": "Tier 表",
+			"toList": "リスト"
+		}
 	},
 	"discovery": {
 		"progress": {

@@ -1,0 +1,18 @@
+<import from="./swap-tile.css"></import>
+<import from="./swap-icon"></import>
+<import from="./swap-sparkles"></import>
+
+<!-- The icon is decoration (aria-hidden); the visually hidden label names
+     the view a tap leads to and is the button's accessible name. -->
+<button
+  type="button"
+  class="[ swap-tile ] [ state-layer ]"
+  data-testid.bind="testId"
+  click.trigger="swap()"
+>
+  <span class="swap-stack">
+    <swap-icon view.bind="view" turn.bind="ringTurn"></swap-icon>
+    <swap-sparkles class="swap-sparkles" data-view.bind="view" aria-hidden="true"></swap-sparkles>
+  </span>
+  <span class="visually-hidden" t.bind="labelKey"></span>
+</button>

@@ -1,7 +1,7 @@
 @layer block {
-	@scope (discovery-swap-tile) {
+	@scope (swap-tile) {
 		/* The tile's motion and the icon's measures, which its drawing
-		   (discovery-swap-icon) and sparkles (discovery-swap-sparkles) read. */
+		   (swap-icon) and sparkles (swap-sparkles) read. */
 		:scope {
 			--_swap-duration: 620ms;
 			--_swap-easing: cubic-bezier(0.34, 1.5, 0.64, 1);
@@ -14,7 +14,7 @@
 			display: block;
 		}
 
-		.swap-tile {
+		.swap-stack {
 			display: grid;
 			grid-template-areas: "stack";
 			place-items: center;
@@ -24,7 +24,7 @@
 		   The tile's surface is on the button so the shared state layer
 		   (`state-layer`, ::before) lies over it: hover, focus and press, with
 		   no scale (Material 3). */
-		.discovery-swap-tile {
+		.swap-tile {
 			display: grid;
 
 			inline-size: var(--swap-tile-size);

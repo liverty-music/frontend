@@ -1,8 +1,7 @@
-/* stylelint-disable no-unknown-custom-properties -- the motion, the icon's side and its unit come from discovery-swap-tile.css, which sets them on the tile */
+/* stylelint-disable no-unknown-custom-properties -- the motion, the icon's side and its unit come from swap-tile.css, which sets them on the tile */
 @layer block {
-	@scope (discovery-swap-sparkles) {
-		/* A cell of the tile's grid, over the icon. The layer moves and scales
-		   with the artist glyph's slot; its origin is the glyph's (0, 0). */
+	@scope (swap-sparkles) {
+		/* Over the icon; moves with the artist glyph, origin at its (0, 0). */
 		:scope {
 			pointer-events: none;
 
@@ -13,6 +12,9 @@
 
 			inline-size: var(--_icon-size);
 			block-size: var(--_icon-size);
+
+			/* Drawn only in the artist glyph's slots. */
+			opacity: 0;
 
 			transition:
 				transform var(--_swap-duration) var(--_swap-easing),
