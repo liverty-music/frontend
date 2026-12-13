@@ -4,6 +4,7 @@ import { Code, ConnectError } from '@connectrpc/connect'
 import { DI, IEventAggregator, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { StorageKeys } from '../../src/constants/storage-keys'
+import { IAnalyticsService } from '../../src/lib/analytics/analytics-service'
 import { ConsentChanged } from '../../src/lib/consent/consent-changed'
 import { createTestContainer } from '../helpers/create-container'
 import { createMockFollowPlanStore } from '../helpers/mock-rpc-clients'
@@ -43,6 +44,7 @@ const { SettingsRoute } = await import(
 describe('SettingsRoute', () => {
 	let sut: InstanceType<typeof SettingsRoute>
 	let mockRouter: { load: ReturnType<typeof vi.fn> }
+	let capture: ReturnType<typeof vi.fn>
 	let mockAuth: {
 		isAuthenticated: boolean
 		user: { profile: Record<string, unknown> } | null
@@ -168,6 +170,9 @@ describe('SettingsRoute', () => {
 		)
 		container.register(SettingsRoute)
 		sut = container.get(SettingsRoute)
+		capture = container.get(IAnalyticsService).capture as ReturnType<
+			typeof vi.fn
+		>
 	})
 
 	afterEach(() => {
@@ -367,6 +372,10 @@ describe('SettingsRoute', () => {
 			)
 			expect(mockUserStore.setGuestHome).not.toHaveBeenCalled()
 			expect(localStorage.getItem('guest.home')).toBeNull()
+			expect(capture).toHaveBeenCalledWith(
+				'home_area.chosen',
+				expect.objectContaining({ surface: 'settings' }),
+			)
 		})
 
 		it('says so and rejects when SetHome fails, so the selector stays open', async () => {

@@ -34,12 +34,6 @@
 			transition: filter var(--md-sys-motion-duration-long2);
 		}
 
-		timetable-grid[data-blurred="true"] {
-			pointer-events: none;
-			overflow: hidden;
-			filter: blur(4px);
-		}
-
 		/* ── Empty state ──
 		   Title, subtitle and actions: the placeholder's own gap, plus a step
 		   more before the subtitle and the actions, each centred at its own

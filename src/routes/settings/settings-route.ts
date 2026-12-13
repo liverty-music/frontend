@@ -5,7 +5,7 @@ import { IEventAggregator, ILogger, resolve, watch } from 'aurelia'
 import { Snack } from '../../../shared/ui/snack-bar/snack'
 import { ILocalStorage } from '../../adapter/storage/local-storage'
 import type { ConfirmDialog } from '../../components/confirm-dialog/confirm-dialog'
-import type { HomeAreaSelector } from '../../components/home-area-selector/home-area-selector'
+import type { HomeAreaSheet } from '../../components/home-area-sheet/home-area-sheet'
 import { IAppConfig } from '../../config/app-config'
 import { codeToHome, translationKey } from '../../constants/iso3166'
 import { SUPPORT_EMAIL_ADDRESS } from '../../constants/support'
@@ -40,6 +40,7 @@ import {
 	PASSKEY_MANAGEMENT_PATH,
 } from '../../services/fresh-sign-in-service'
 import { IIdentityVerificationService } from '../../services/identity-verification-service'
+import { IOnboardingService } from '../../services/onboarding-service'
 import { IPushService } from '../../services/push-service'
 import { IUserStore } from '../../services/user-store'
 import {
@@ -62,6 +63,7 @@ export class SettingsRoute {
 	private readonly appConfig = resolve(IAppConfig)
 	private readonly followPlan = resolve(IFollowPlanStore)
 	private readonly analytics = resolve(IAnalyticsService)
+	private readonly onboarding = resolve(IOnboardingService)
 	// 本人確認 (identity verification, identity-ekyc-jpki, Stamp flow). Public
 	// so the template can bind `identityVerifications.current` directly (mirrors
 	// the `auth` / `consent` exposure pattern). The service drives the
@@ -83,7 +85,7 @@ export class SettingsRoute {
 	public soundVolume = Math.round(this.audio.volume * 100)
 	public notificationsEnabled = false
 	public vapidAvailable = !!resolve(IAppConfig).vapidPublicKey
-	public homeSelector!: HomeAreaSelector
+	public homeSheet!: HomeAreaSheet
 	public languageSelectorOpen = false
 	public readonly supportedLanguages = SUPPORTED_LANGUAGES
 	private isToggling = false
@@ -573,7 +575,7 @@ export class SettingsRoute {
 	}
 
 	public openHomeSelector(): void {
-		this.homeSelector.open()
+		this.homeSheet.open()
 	}
 
 	public async onHomeSelected(code: string): Promise<void> {
@@ -596,6 +598,10 @@ export class SettingsRoute {
 		} else {
 			this.userStore.setGuestHome(code)
 		}
+		this.analytics.capture(Events.HomeAreaChosen, {
+			surface: 'settings',
+			is_onboarding: this.onboarding.isOnboarding,
+		})
 	}
 
 	public openLanguageSelector(): void {

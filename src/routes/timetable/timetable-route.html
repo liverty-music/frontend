@@ -36,7 +36,6 @@
   date-groups.bind="filteredDateGroups"
   initial-anchor.bind="timetableAnchor"
   show-beams.bind="showBeams"
-  data-blurred.bind="needsRegion"
   event-selected.trigger="onEventSelected($event)"
 ></timetable-grid>
 
@@ -50,7 +49,7 @@
 <!-- Guest empty-state CTA: unauthenticated visitor with zero follows. Soft gate
      guidance toward discovery instead of a guard redirect, and toward the
      concerts nearby on Discovery's Concerts view. -->
-<state-placeholder if.bind="hasSettled && !loadError && showGuestEmptyState && !needsRegion" icon="clock">
+<state-placeholder if.bind="hasSettled && !loadError && showGuestEmptyState && !prompts.isHomeAreaPromptOpen" icon="clock">
   <div class="[ timetable-empty ] [ stack flow ]">
     <p t="timetable.guestEmpty.title" class="[ state-placeholder-title ] [ md-typescale-title-large ]"></p>
     <p t="timetable.guestEmpty.subtitle" class="[ timetable-empty-subtitle ] [ md-typescale-body-medium ]"></p>
@@ -63,7 +62,7 @@
 <!-- Empty state. `hasSettled` is required: `filteredDateGroups.length === 0`
      alone is also true before the cached groups have been reflected, which is
      exactly when this must NOT render. -->
-<state-placeholder if.bind="hasSettled && !loadError && !showGuestEmptyState && filteredDateGroups.length === 0" icon="clock">
+<state-placeholder if.bind="hasSettled && !loadError && !showGuestEmptyState && filteredDateGroups.length === 0 && !prompts.isHomeAreaPromptOpen" icon="clock">
   <div class="[ timetable-empty ] [ stack flow ]">
     <p t="timetable.empty.title" class="[ state-placeholder-title ] [ md-typescale-title-large ]"></p>
     <p t="timetable.empty.subtitle" class="[ timetable-empty-subtitle ] [ md-typescale-body-medium ]"></p>
@@ -84,14 +83,6 @@
   message.bind="i18n.tr('myArtists.signupBanner.message')"
   signup-requested.trigger="onSignupRequested()">
 </signup-prompt-banner>
-
-<!-- Home area sheet for a person without a home -->
-<home-area-selector
-  component.ref="homeSelector"
-  current-code.bind="userStore.currentHome"
-  on-home-selected.bind="(code) => onHomeSelected(code)"
-  required.bind="homeRequired"
-></home-area-selector>
 
 <!-- Celebration overlay — two tiers (guest light / post-signup confetti),
      gated on timetable readiness via maybeCelebrate() -->

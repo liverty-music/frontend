@@ -32,7 +32,7 @@ import { SETTINGS_ROWS } from '../helpers/settings-rows'
 
 const HomeAreaSelectorStub = CustomElement.define(
 	{
-		name: 'home-area-selector',
+		name: 'home-area-sheet',
 		template: '',
 		bindables: ['currentCode', 'onHomeSelected'],
 	},

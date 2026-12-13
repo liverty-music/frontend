@@ -1,6 +1,7 @@
 @layer block {
 	@scope (home-area-selector) {
 		.selector-content {
+			container: home-area / inline-size;
 			padding-block-end: var(--space-l);
 			padding-inline: var(--space-m);
 
@@ -39,6 +40,13 @@
 
 		.selector-desc + .selector-grid {
 			--flow-space: var(--space-l);
+		}
+
+		/* Beside a timetable column there is room for two chips a row. */
+		@container home-area (inline-size < 17rem) {
+			.selector-grid {
+				grid-template-columns: repeat(2, 1fr);
+			}
 		}
 	}
 }

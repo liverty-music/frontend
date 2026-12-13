@@ -26,22 +26,6 @@ describe('HomeAreaSelector', () => {
 		localStorage.clear()
 	})
 
-	describe('open / close', () => {
-		it('sets isOpen to true on open', () => {
-			sut.open()
-			expect(sut.isOpen).toBe(true)
-		})
-
-		it('resets state on close', () => {
-			sut.open()
-			sut.selectRegion(sut.regions[0])
-			sut.onSheetClosed()
-
-			expect(sut.isOpen).toBe(false)
-			expect(sut.selectedRegion).toBeNull()
-		})
-	})
-
 	describe('region selection', () => {
 		it('sets selectedRegion', () => {
 			const region = sut.regions[0]
@@ -57,29 +41,11 @@ describe('HomeAreaSelector', () => {
 	})
 
 	describe('confirmSelection', () => {
-		it('emits onHomeSelected with the prefecture code and closes', async () => {
-			sut.open()
-			await sut.selectPrefecture('JP-13')
+		it('emits onHomeSelected with the prefecture or city code', async () => {
+			await sut.selectPrefecture('JP-27')
+			await sut.selectQuickCity('JP-13')
 
-			expect(onHomeSelected).toHaveBeenCalledWith('JP-13')
-			expect(sut.isOpen).toBe(false)
-			expect(sut.selectedRegion).toBeNull()
-		})
-
-		it('closes only after the caller handled the choice', async () => {
-			let finish!: () => void
-			onHomeSelected.mockReturnValueOnce(
-				new Promise<void>((resolve) => {
-					finish = resolve
-				}),
-			)
-			sut.open()
-			const done = sut.selectPrefecture('JP-13')
-
-			expect(sut.isOpen).toBe(true)
-			finish()
-			await done
-			expect(sut.isOpen).toBe(false)
+			expect(onHomeSelected.mock.calls).toEqual([['JP-27'], ['JP-13']])
 		})
 
 		it('ignores another choice while the first is still being saved', async () => {
@@ -89,37 +55,26 @@ describe('HomeAreaSelector', () => {
 					finish = resolve
 				}),
 			)
-			sut.open()
 			const first = sut.selectPrefecture('JP-13')
 			await sut.selectPrefecture('JP-27')
 
 			expect(onHomeSelected).toHaveBeenCalledExactlyOnceWith('JP-13')
 			finish()
 			await first
-			expect(sut.isOpen).toBe(false)
 		})
 
-		it('stays open when the caller rejects (saving failed)', async () => {
+		it('takes another choice after the caller rejected one', async () => {
 			onHomeSelected.mockRejectedValueOnce(new Error('unavailable'))
-			sut.open()
 
 			await sut.selectPrefecture('JP-13')
+			await sut.selectPrefecture('JP-13')
 
-			expect(sut.isOpen).toBe(true)
+			expect(onHomeSelected).toHaveBeenCalledTimes(2)
 		})
 
-		it('does not write to localStorage (caller owns persistence)', () => {
-			sut.selectPrefecture('JP-13')
+		it('does not write to localStorage (caller owns persistence)', async () => {
+			await sut.selectPrefecture('JP-13')
 			expect(localStorage.getItem('guest.home')).toBeNull()
-		})
-	})
-
-	describe('quickCity selection', () => {
-		it('confirms selection via quick city', () => {
-			sut.selectQuickCity('JP-13')
-
-			expect(onHomeSelected).toHaveBeenCalledWith('JP-13')
-			expect(sut.isOpen).toBe(false)
 		})
 	})
 

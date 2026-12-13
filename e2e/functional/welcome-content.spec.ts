@@ -9,7 +9,8 @@ import { expect, type Page, test } from '../support/test'
 test.describe.configure({ timeout: 60_000 })
 test.use({ viewport: { width: 390, height: 844 }, locale: 'ja-JP' })
 
-const SHARE_NOTE = '推しを選ぶと、タイムテーブルと Tier 表が作れます'
+const TIMETABLE_NOTE = '推しを選ぶと、あなたのタイムテーブルが作れます'
+const TIER_NOTE = 'あなたも推しの遠征 Tier 表を作ろう'
 
 /** Everything Welcome shows, in reading order, without whitespace. */
 async function textAt(page: Page, address: string): Promise<string> {
@@ -48,5 +49,8 @@ test('@spec components/infrastructure/fan/web/route/welcome "Only existing capab
 	expect(await textAt(page, '/welcome')).toBe(joined(...hero, ...actions))
 	expect(
 		await textAt(page, '/welcome?utm_source=share&utm_campaign=timetable'),
-	).toBe(joined(...hero, SHARE_NOTE, ...actions))
+	).toBe(joined(...hero, TIMETABLE_NOTE, ...actions))
+	expect(
+		await textAt(page, '/welcome?utm_source=share&utm_campaign=tier'),
+	).toBe(joined(...hero, TIER_NOTE, ...actions))
 })

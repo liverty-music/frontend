@@ -1,0 +1,20 @@
+<import from="./home-area-sheet.css"></import>
+<import from="../home-area-selector/home-area-selector"></import>
+
+<bottom-sheet
+  open.bind="isOpen"
+  sheet-closed.trigger="onSheetClosed()"
+  heading.bind="(selector.selectedRegion ? 'homeAreaSelector.regions.' + selector.selectedRegion.key : 'homeAreaSelector.title') | t"
+>
+  <!-- What the choice does; a prefecture step says its own. -->
+  <p
+    if.bind="!selector.selectedRegion"
+    t="homeAreaSelector.description"
+    class="[ home-area-sheet-desc ] [ md-typescale-body-medium ]"
+  ></p>
+  <home-area-selector
+    component.ref="selector"
+    current-code.bind="currentCode"
+    on-home-selected.bind="(code) => select(code)"
+  ></home-area-selector>
+</bottom-sheet>

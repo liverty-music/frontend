@@ -207,9 +207,9 @@ test.describe('a new account without a home', () => {
 			callsOf(calls, 'UserService/Create').at(-1)?.body.home,
 		).toBeUndefined()
 		const sheet = page.locator('home-area-selector .selector-content')
-		await expect(sheet).toHaveCount(0)
+		await expect(sheet).toBeHidden()
 
-		// The Timetable asks for the home in a sheet that cannot be closed.
+		// The Timetable asks for the home in a prompt that cannot be closed.
 		await page.goto('/timetable')
 		await expect(sheet).toBeVisible({ timeout: 20_000 })
 		await page.keyboard.press('Escape')

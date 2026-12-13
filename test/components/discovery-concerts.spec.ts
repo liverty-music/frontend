@@ -129,7 +129,7 @@ describe('DiscoveryConcerts', () => {
 		container.register(DiscoveryConcerts)
 		const sut = container.get(DiscoveryConcerts)
 		sut.visit = visit
-		sut.areaSelector = { open: vi.fn() } as never
+		sut.areaSheet = { open: vi.fn() } as never
 		sut.dateSheet = { open: vi.fn() } as never
 		sut.detailSheet = { open: vi.fn() } as never
 		sut.filterSheet = { open: vi.fn() } as never
@@ -275,7 +275,7 @@ describe('DiscoveryConcerts', () => {
 			sut.onFilterRowChosen(
 				new CustomEvent('filter-row-chosen', { detail: 'area' }) as never,
 			)
-			expect(sut.areaSelector?.open).toHaveBeenCalledOnce()
+			expect(sut.areaSheet?.open).toHaveBeenCalledOnce()
 
 			sut.onRangeChanged(rangeEvent(WEEK, '7日以内'))
 			sut.onAreaSelected('JP-27')
@@ -343,7 +343,7 @@ describe('DiscoveryConcerts', () => {
 			await Promise.resolve()
 
 			// No area is asked of a fan who has one.
-			expect(sut.areaSelector?.open).not.toHaveBeenCalled()
+			expect(sut.areaSheet?.open).not.toHaveBeenCalled()
 			expect(mockConcert.listByLocation).not.toHaveBeenCalled()
 
 			mockUserStore.currentHome = 'JP-13'
@@ -356,7 +356,7 @@ describe('DiscoveryConcerts', () => {
 					expect.any(AbortSignal),
 				),
 			)
-			expect(sut.areaSelector?.open).not.toHaveBeenCalled()
+			expect(sut.areaSheet?.open).not.toHaveBeenCalled()
 		})
 
 		it('loads the account again when it did not load, instead of asking for an area', async () => {
@@ -374,7 +374,7 @@ describe('DiscoveryConcerts', () => {
 					expect.any(AbortSignal),
 				),
 			)
-			expect(sut.areaSelector?.open).not.toHaveBeenCalled()
+			expect(sut.areaSheet?.open).not.toHaveBeenCalled()
 		})
 
 		it('shows a retryable error when the account cannot be loaded', async () => {
@@ -384,7 +384,7 @@ describe('DiscoveryConcerts', () => {
 			sut.onRangeChanged(rangeEvent(WEEK, '7日以内'))
 			await vi.waitFor(() => expect(sut.loadError).not.toBeNull())
 			expect(sut.isLoading).toBe(false)
-			expect(sut.areaSelector?.open).not.toHaveBeenCalled()
+			expect(sut.areaSheet?.open).not.toHaveBeenCalled()
 
 			// Retry once the account loads.
 			mockUserStore.ensureLoaded.mockImplementation(async () => {
@@ -415,7 +415,7 @@ describe('DiscoveryConcerts', () => {
 			sut.detaching()
 			settle()
 			await new Promise((r) => setTimeout(r, 0))
-			expect(sut.areaSelector?.open).not.toHaveBeenCalled()
+			expect(sut.areaSheet?.open).not.toHaveBeenCalled()
 			expect(mockConcert.listByLocation).not.toHaveBeenCalled()
 		})
 
@@ -444,9 +444,7 @@ describe('DiscoveryConcerts', () => {
 			const sut = build()
 			sut.onRangeChanged(rangeEvent(WEEK, '7日以内'))
 			settle()
-			await vi.waitFor(() =>
-				expect(sut.areaSelector?.open).toHaveBeenCalledOnce(),
-			)
+			await vi.waitFor(() => expect(sut.areaSheet?.open).toHaveBeenCalledOnce())
 			expect(mockConcert.listByLocation).not.toHaveBeenCalled()
 
 			sut.onAreaSelected('JP-40')
@@ -515,7 +513,7 @@ describe('DiscoveryConcerts', () => {
 			expect(laidOut[0].tagName).toBe('TIMETABLE-GRID')
 			// The filter surfaces are bottom sheets, outside the layout flow.
 			expect(doc.querySelector('area-filter-sheet')).not.toBeNull()
-			expect(doc.querySelector('home-area-selector')).not.toBeNull()
+			expect(doc.querySelector('home-area-sheet')).not.toBeNull()
 			expect(doc.querySelector('date-range-sheet')).not.toBeNull()
 		})
 
@@ -539,7 +537,7 @@ describe('DiscoveryConcerts', () => {
 				new CustomEvent('filter-row-chosen', { detail: 'period' }) as never,
 			)
 			expect(sut.dateSheet?.open).toHaveBeenCalledOnce()
-			expect(sut.areaSelector?.open).not.toHaveBeenCalled()
+			expect(sut.areaSheet?.open).not.toHaveBeenCalled()
 		})
 
 		// @spec components/infrastructure/fan/web/route/discovery "Preset shows its name"
@@ -722,9 +720,7 @@ describe('DiscoveryConcerts', () => {
 			mockUserStore.needsHome = true
 			const sut = build()
 			sut.onRangeChanged(rangeEvent(WEEK, '7日以内'))
-			await vi.waitFor(() =>
-				expect(sut.areaSelector?.open).toHaveBeenCalledOnce(),
-			)
+			await vi.waitFor(() => expect(sut.areaSheet?.open).toHaveBeenCalledOnce())
 			expect(mockGuide.request).not.toHaveBeenCalled()
 		})
 

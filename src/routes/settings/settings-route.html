@@ -1,3 +1,4 @@
+<import from="../../components/home-area-sheet/home-area-sheet"></import>
 <import from="./settings-route-rows.css"></import>
 <import from="./language-selector.css"></import>
 <import from="./identity-verification.css"></import>
@@ -481,11 +482,11 @@
 </bottom-sheet>
 
 <!-- Home Area Selector Bottom Sheet -->
-<home-area-selector
-  component.ref="homeSelector"
+<home-area-sheet
+  component.ref="homeSheet"
   current-code.bind="userStore.currentHome"
   on-home-selected.bind="(code) => onHomeSelected(code)"
-></home-area-selector>
+></home-area-sheet>
 
 <!-- Language Selector Bottom Sheet. Single-select: a radiogroup whose options
      expose `aria-checked` so SR users perceive the active language and that

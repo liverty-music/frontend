@@ -1,0 +1,32 @@
+<import from="./home-area-prompt.css"></import>
+<import from="../home-area-selector/home-area-selector"></import>
+
+<dialog
+  ref="dialog"
+  class="[ home-area-prompt-dialog ]"
+  closedby="none"
+  aria-labelledby="home-area-prompt-line"
+  data-spot.bind="spot"
+  cancel.trigger="onCancel($event)"
+  close.trigger="onClose()"
+>
+  <!-- The dim layer: its shadow darkens everything around the spot it covers. -->
+  <div class="[ home-area-prompt-hole ]" aria-hidden="true"></div>
+  <div class="[ home-area-prompt-panel ]">
+    <p id="home-area-prompt-line" class="[ home-area-prompt-line ] [ md-typescale-title-medium ]" t.bind="lineKey"></p>
+    <home-area-selector
+      component.ref="selector"
+      current-code.bind="currentCode"
+      on-home-selected.bind="(code) => choose(code)"
+    ></home-area-selector>
+    <div if.bind="canDefer" class="home-area-prompt-actions">
+      <button
+        type="button"
+        class="[ button ] [ state-layer ]"
+        data-variant="outlined"
+        click.trigger="later()"
+        t="homeAreaPrompt.later"
+      ></button>
+    </div>
+  </div>
+</dialog>

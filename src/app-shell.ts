@@ -1,4 +1,3 @@
-import { IAnimationPreference } from './services/animation-preference'
 import { ICurrentRoute, IRouter, IRouterEvents, route } from '@aurelia/router'
 import { type IDisposable, ILogger, resolve, watch } from 'aurelia'
 import { createRouteModules } from './route-modules'
@@ -7,6 +6,7 @@ import {
 	IActionMenuService,
 	settingsAction,
 } from './services/action-menu-service'
+import { IAnimationPreference } from './services/animation-preference'
 import { IAuthService } from './services/auth-service'
 import { IBottomSheetTracker } from './services/bottom-sheet-tracker'
 import { IBrowserHandoffService } from './services/browser-handoff-service'
@@ -142,6 +142,7 @@ const routeTable = [
 		component: import('./routes/timetable/timetable-route'),
 		nav: true,
 		data: {
+			needsHomeArea: 'timetable',
 			titleKey: titleKeyOf('timetable'),
 			icon: 'home',
 			labelKey: titleKeyOf('timetable'),
@@ -184,6 +185,7 @@ const routeTable = [
 		component: import('./routes/my-artists/my-artists-route'),
 		nav: true,
 		data: {
+			needsHomeArea: 'my-artists',
 			titleKey: titleKeyOf('my-artists'),
 			icon: 'my-artists',
 			labelKey: titleKeyOf('my-artists'),

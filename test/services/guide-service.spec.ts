@@ -46,6 +46,19 @@ describe(CAPABILITY, () => {
 	})
 
 	describe('One guide moment at a time, never over another interruption', () => {
+		it('waits behind the home-area prompt and appears once it closes', () => {
+			// @spec components/infrastructure/fan/web/global/guide-moment "Home-area sheet open"
+			const { sut, prompts } = setup()
+			prompts.isHomeAreaPromptOpen = true
+
+			sut.request('myArtists.hype')
+			expect(sut.current).toBeNull()
+
+			prompts.isHomeAreaPromptOpen = false
+			vi.advanceTimersByTime(0)
+			expect(sut.current).toBe('myArtists.hype')
+		})
+
 		it('waits behind the home-area sheet and appears once it closes', () => {
 			// @spec components/infrastructure/fan/web/global/guide-moment "Home-area sheet open"
 			const { sut, sheets } = setup()

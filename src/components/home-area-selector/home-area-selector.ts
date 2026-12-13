@@ -6,7 +6,8 @@ import {
 } from '../../constants/iso3166'
 
 /**
- * A pure home-area selection UI. It emits the chosen ISO 3166-2 code via
+ * A pure home-area selection UI, put in a container by its caller: the home-area
+ * sheet or the home-area prompt. It emits the chosen ISO 3166-2 code via
  * {@link onHomeSelected} and owns no persistence: it does NOT call
  * `UserService.updateHome()`, write to localStorage, or resolve `IUserStore` /
  * `IAuthService`. Every save/no-save decision belongs to the caller (Settings,
@@ -14,7 +15,6 @@ import {
  */
 export class HomeAreaSelector {
 	@bindable public onHomeSelected?: (code: string) => void | Promise<void>
-	@bindable public required = false
 	/**
 	 * The currently active ISO 3166-2 code (e.g. `JP-13`), or null when none is
 	 * active. Drives the selected-state highlight on the city / prefecture
@@ -23,7 +23,6 @@ export class HomeAreaSelector {
 	 */
 	@bindable public currentCode: string | null = null
 
-	public isOpen = false
 	public regions = REGION_GROUPS
 	public quickCities = QUICK_SELECT_CITIES
 	public selectedRegion: RegionGroup | null = null
@@ -38,13 +37,8 @@ export class HomeAreaSelector {
 	/** A choice is being handed to the caller (saving the home). */
 	private saving = false
 
-	public open(): void {
-		this.selectedRegion = null
-		this.isOpen = true
-	}
-
-	public onSheetClosed(): void {
-		this.isOpen = false
+	/** Start again from the first step, when the container opens. */
+	public reset(): void {
 		this.selectedRegion = null
 	}
 
@@ -96,10 +90,10 @@ export class HomeAreaSelector {
 	}
 
 	/**
-	 * Hand the choice to the caller and close once the caller has handled it.
-	 * When the caller rejects (saving the home failed and it has said so), the
-	 * sheet stays open on the same choice so the person can try again; the
-	 * button shows its busy state meanwhile (`busy-on-click`).
+	 * Hand the choice to the caller, which closes its container once it has
+	 * handled it. When the caller rejects (saving the home failed and it has said
+	 * so), the choice stays so the person can try again; the button shows its
+	 * busy state meanwhile (`busy-on-click`).
 	 */
 	private async confirmSelection(code: string): Promise<void> {
 		// One choice at a time: a tap on another area while the caller is still
@@ -110,11 +104,9 @@ export class HomeAreaSelector {
 		try {
 			await this.onHomeSelected?.(code)
 		} catch {
-			return
+			// The caller has said what failed.
 		} finally {
 			this.saving = false
 		}
-		this.isOpen = false
-		this.selectedRegion = null
 	}
 }

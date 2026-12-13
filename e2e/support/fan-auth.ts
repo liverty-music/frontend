@@ -160,9 +160,9 @@ export function callsOf(calls: RpcCall[], method: string): RpcCall[] {
  * Finish a sign-up that returns to the app's callback, and choose a home area
  * when the app asks for one. The callback never asks: it creates the account
  * and opens the screen the sign-up started from. When that is the Timetable or
- * My Artists and the account has no home, the home sheet opens there and this
+ * My Artists and the account has no home, the home-area prompt opens there and this
  * picks `area` (the quick-select label in the app's language). Resolves once
- * the app has left the callback and no home sheet is open.
+ * the app has left the callback and no prompt is open.
  */
 export async function chooseHomeAtSignUp(
 	page: Page,
@@ -176,7 +176,7 @@ export async function chooseHomeAtSignUp(
 		if (url.pathname.startsWith('/auth/'))
 			throw new Error('still on the sign-in callback')
 	}).toPass({ timeout })
-	// The sheet opens when the route attaches; give it a moment to appear.
+	// The prompt opens when the route attaches; give it a moment to appear.
 	const asked = await sheet
 		.waitFor({ state: 'visible', timeout: 3_000 })
 		.then(() => true)

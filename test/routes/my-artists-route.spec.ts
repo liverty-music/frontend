@@ -234,99 +234,6 @@ describe('MyArtistsRoute', () => {
 		})
 	})
 
-	describe('home sheet for a person without a home', () => {
-		function withOnboarding(isOnboarding: boolean) {
-			const container = createTestContainer(
-				Registration.instance(mockIFollowStore, mockFollowService),
-				Registration.instance(
-					mockIFollowPlanStore,
-					createMockFollowPlanStore(),
-				),
-				Registration.instance(mockIRouter, mockRouter),
-				Registration.instance(mockIOnboardingService, {
-					isOnboarding,
-					isCompleted: !isOnboarding,
-					finish: vi.fn(),
-				}),
-				Registration.instance(mockIAuthService, mockAuth),
-				Registration.instance(mockIGuideService, mockGuide),
-				Registration.instance(INotificationPromptService, notificationPrompt),
-			)
-			container.register(MyArtistsRoute)
-			const route = container.get(MyArtistsRoute)
-			const open = vi.fn()
-			route.homeSelector = { open } as never
-			return { route, open, ea: container.get(IEventAggregator) }
-		}
-
-		// @spec components/infrastructure/fan/web/global/home-area-selector "Signed-in fan without a home opens My Artists"
-		it('opens a sheet that closes only on a choice for a signed-in fan, and saves the choice', async () => {
-			mockAuth.isAuthenticated = true
-			mockUserStore.needsHome = true
-			const { route, open } = withOnboarding(false)
-
-			await route.loading()
-			route.attached()
-
-			expect(route.needsHome).toBe(true)
-			expect(open).toHaveBeenCalledOnce()
-			expect(route.homeRequired).toBe(true)
-
-			await route.onHomeSelected('JP-13')
-
-			expect(mockUserStore.saveHome).toHaveBeenCalledWith('JP-13')
-			expect(route.needsHome).toBe(false)
-		})
-
-		// @spec components/infrastructure/fan/web/global/home-area-selector "Guest after onboarding closes the sheet"
-		it('lets a guest after onboarding close the sheet, and asks again on the next visit', async () => {
-			mockAuth.isAuthenticated = false
-			mockUserStore.needsHome = true
-			const first = withOnboarding(false)
-			await first.route.loading()
-			first.route.attached()
-			expect(first.open).toHaveBeenCalledOnce()
-			expect(first.route.homeRequired).toBe(false)
-
-			const next = withOnboarding(false)
-			await next.route.loading()
-			next.route.attached()
-			expect(next.open).toHaveBeenCalledOnce()
-		})
-
-		it('keeps the sheet closable only on a choice for a guest in onboarding', () => {
-			mockAuth.isAuthenticated = false
-			expect(withOnboarding(true).route.homeRequired).toBe(true)
-		})
-
-		it('does not open the sheet for a person with a home', async () => {
-			const { route, open } = withOnboarding(false)
-			await route.loading()
-			route.attached()
-			expect(route.needsHome).toBe(false)
-			expect(open).not.toHaveBeenCalled()
-		})
-
-		it('keeps the sheet open with an error snack when saving the home fails', async () => {
-			mockAuth.isAuthenticated = true
-			mockUserStore.needsHome = true
-			mockUserStore.saveHome.mockRejectedValueOnce(new Error('unavailable'))
-			const { route, open, ea } = withOnboarding(false)
-			const snacks: Snack[] = []
-			ea.subscribe(Snack, (snack: Snack) => {
-				snacks.push(snack)
-			})
-			await route.loading()
-
-			// Rejecting keeps the selector open on the choice.
-			await expect(route.onHomeSelected('JP-13')).rejects.toThrow('unavailable')
-
-			expect(route.needsHome).toBe(true)
-			expect(open).not.toHaveBeenCalled()
-			expect(snacks.map((x) => x.severity)).toEqual(['error'])
-		})
-	})
-
 	describe("the hype dots' guide moment", () => {
 		const SPEC = 'components/infrastructure/fan/web/route/my-artists'
 
@@ -345,19 +252,6 @@ describe('MyArtistsRoute', () => {
 
 			sut.onHypeInput(sut.artists[0], 'away')
 			expect(mockGuide.acted).toHaveBeenCalledWith('myArtists.hype')
-		})
-
-		it(`@spec ${SPEC} "After the home-area sheet"`, async () => {
-			mockAuth.isAuthenticated = false
-			mockUserStore.needsHome = true
-			await sut.loading()
-			await vi.waitFor(() => expect(sut.isLoading).toBe(false))
-			expect(mockGuide.request).not.toHaveBeenCalled()
-
-			await sut.onHomeSelected('JP-13')
-			expect(mockGuide.request).not.toHaveBeenCalled()
-			sut.onHomeSheetHidden()
-			expect(mockGuide.request).toHaveBeenCalledWith('myArtists.hype')
 		})
 
 		it(`@spec ${SPEC} "A fan who set a level before"`, async () => {

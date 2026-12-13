@@ -51,6 +51,14 @@ const mockSheets = {
 		return () => sheetListeners.delete(listener)
 	}),
 }
+const promptListeners = new Set<() => void>()
+const mockPrompts = {
+	isHomeAreaPromptOpen: false,
+	onChange: vi.fn((listener: () => void) => {
+		promptListeners.add(listener)
+		return () => promptListeners.delete(listener)
+	}),
+}
 const mockResumeRevalidator = { register: vi.fn(), unregister: vi.fn() }
 const mockActionMenu = { register: vi.fn(() => vi.fn()) }
 const mockOnboarding = {
@@ -73,7 +81,6 @@ const mockUserStore = {
 		mockUserStore.currentHome = code
 	}),
 }
-const mockEa = { publish: vi.fn(), subscribe: vi.fn() }
 const mockAnalytics = { capture: vi.fn() }
 /** The browser side of sharing the timetable image. */
 const mockI18n = { tr: vi.fn((key: string) => key), getLocale: () => 'ja' }
@@ -109,11 +116,11 @@ vi.mock('aurelia', async (importOriginal) => {
 				IPurchasedTicketStore: mockPurchasedTickets,
 				IRouter: mockRouter,
 				IBottomSheetTracker: mockSheets,
+				IPromptCoordinator: mockPrompts,
 				IResumeRevalidator: mockResumeRevalidator,
 				IActionMenuService: mockActionMenu,
 				IOnboardingService: mockOnboarding,
 				IUserStore: mockUserStore,
-				IEventAggregator: mockEa,
 				I18N: mockI18n,
 				ILocalStorage: mockStorage,
 				IAnalyticsService: mockAnalytics,
@@ -271,6 +278,14 @@ function flushMicrotasks(): Promise<void> {
 describe('TimetableRoute', () => {
 	let sut: TimetableRoute
 
+	/** The home is chosen in the prompt: the store holds it, the route hears. */
+	function chooseHome(): void {
+		mockUserStore.currentHome = 'JP-13'
+		;(
+			sut as unknown as { onNeedsHomeChanged(needsHome: boolean): void }
+		).onNeedsHomeChanged(false)
+	}
+
 	beforeEach(() => {
 		vi.clearAllMocks()
 		mockHighway.scrollAnchor = null
@@ -284,6 +299,8 @@ describe('TimetableRoute', () => {
 		mockFollowStore.hypeByArtist = new Map()
 		mockSheets.openCount = 0
 		sheetListeners.clear()
+		mockPrompts.isHomeAreaPromptOpen = false
+		promptListeners.clear()
 		mockStorage.getItem.mockReturnValue(null)
 		mockConcertService.listFollowed.mockResolvedValue([])
 		mockConcertService.toDateGroups.mockReturnValue([])
@@ -1158,8 +1175,7 @@ describe('TimetableRoute', () => {
 		})
 	})
 
-	describe('maybeCelebrate (via observed data arrival / onHomeSelected)', () => {
-		// @spec components/infrastructure/fan/web/global/celebration-overlay "Celebration plays after the home-area sheet closes"
+	describe('maybeCelebrate (via observed data arrival / a chosen home)', () => {
 		it('waits for the open sheet to close before it celebrates and latches', async () => {
 			mockAuth.isAuthenticated = false
 			mockOnboarding.isOnboarding = true
@@ -1167,7 +1183,7 @@ describe('TimetableRoute', () => {
 			primeTimetable(12)
 			sut = new TimetableRoute()
 			sut.needsRegion = false
-			mockSheets.openCount = 1 // the home-area sheet, closing after its choice
+			mockSheets.openCount = 1
 
 			await sut.loadData()
 			expect(sut.showCelebration).toBe(false)
@@ -1183,6 +1199,28 @@ describe('TimetableRoute', () => {
 			expect(sut.showCelebration).toBe(true)
 			expect(mockOnboarding.finish).toHaveBeenCalledTimes(1)
 			expect(sheetListeners.size).toBe(0)
+		})
+
+		// @spec components/infrastructure/fan/web/global/celebration-overlay "Celebration plays after the home-area sheet closes"
+		it('waits for the home-area prompt to close before it celebrates', async () => {
+			mockAuth.isAuthenticated = false
+			mockOnboarding.isOnboarding = true
+			mockFollowStore.followedCount = 3
+			primeTimetable(12)
+			sut = new TimetableRoute()
+			sut.needsRegion = false
+			mockPrompts.isHomeAreaPromptOpen = true
+
+			await sut.loadData()
+			expect(sut.showCelebration).toBe(false)
+			expect(mockOnboarding.finish).not.toHaveBeenCalled()
+
+			mockPrompts.isHomeAreaPromptOpen = false
+			for (const listener of [...promptListeners]) listener()
+
+			expect(sut.showCelebration).toBe(true)
+			expect(mockOnboarding.finish).toHaveBeenCalledTimes(1)
+			expect(promptListeners.size).toBe(0)
 		})
 
 		it('stops waiting for the sheet when the route is left', async () => {
@@ -1319,7 +1357,7 @@ describe('TimetableRoute', () => {
 			sut.needsRegion = true
 
 			// Even though data arrives, the gated handler must not celebrate over a
-			// region-less (blurred) timetable.
+			// region-less timetable.
 			await sut.loadData()
 
 			expect(sut.showCelebration).toBe(false)
@@ -1336,11 +1374,9 @@ describe('TimetableRoute', () => {
 			sut.attached()
 			expect(sut.showCelebration).toBe(false)
 
-			await sut.onHomeSelected('JP-13')
-			// The sheet closes once the home is saved; the timetable loads after.
+			chooseHome()
 			await vi.waitFor(() => expect(sut.timetableLoaded).toBe(true))
 
-			expect(mockUserStore.saveHome).toHaveBeenCalledWith('JP-13')
 			expect(sut.showCelebration).toBe(true)
 			expect(sut.celebrationConfetti).toBe(false)
 		})
@@ -1366,44 +1402,15 @@ describe('TimetableRoute', () => {
 				'postSignup.shown',
 			)
 
-			await sut.onHomeSelected('JP-13')
-			// The sheet closes once the home is saved; the timetable loads after.
+			chooseHome()
 			await vi.waitFor(() => expect(sut.timetableLoaded).toBe(true))
 
-			expect(mockUserStore.saveHome).toHaveBeenCalledWith('JP-13')
 			expect(sut.showCelebration).toBe(true)
 			expect(sut.celebrationConfetti).toBe(true)
 			expect(sut.showPostSignupDialog).toBe(false)
 
 			sut.onCelebrationDismissed()
 			expect(sut.showPostSignupDialog).toBe(true)
-		})
-
-		it('keeps the sheet open and does not celebrate when saving the home fails', async () => {
-			mockAuth.isAuthenticated = true
-			mockStorage.getItem.mockImplementation((k: string) =>
-				k === 'postSignup.shown' ? 'pending' : null,
-			)
-			mockUserStore.currentHome = null
-			mockUserStore.saveHome.mockRejectedValueOnce(new Error('unavailable'))
-			primeTimetable(3)
-			sut = new TimetableRoute()
-			const open = vi.fn()
-			sut.homeSelector = { open } as never
-			sut.needsRegion = true
-
-			// Rejecting keeps the selector open on the choice.
-			await expect(sut.onHomeSelected('JP-13')).rejects.toThrow('unavailable')
-
-			expect(sut.needsRegion).toBe(true)
-			expect(open).not.toHaveBeenCalled()
-			expect(mockEa.publish).toHaveBeenCalledWith(
-				expect.objectContaining({
-					message: 'homeAreaSelector.saveFailed',
-					severity: 'error',
-				}),
-			)
-			expect(sut.showCelebration).toBe(false)
 		})
 
 		// @spec components/infrastructure/fan/web/global/celebration-overlay "Post-signup full celebration then dialog"
@@ -1633,8 +1640,7 @@ describe('TimetableRoute', () => {
 			// not painted; the timetable for Tokyo is, and it has 12 concerts. Its
 			// concert list was already fetched in the session (the RPC cache).
 			primeTimetable(12)
-			await sut.onHomeSelected('JP-13')
-			// The sheet closes once the home is saved; the timetable loads after.
+			chooseHome()
 			await vi.waitFor(() => expect(sut.timetableLoaded).toBe(true))
 
 			expect(celebrate).toHaveBeenCalledTimes(1)
@@ -1783,8 +1789,7 @@ describe('TimetableRoute', () => {
 			// region-less guest: no latch yet, but the light celebration is deferred
 			expect(mockOnboarding.finish).not.toHaveBeenCalled()
 
-			await sut.onHomeSelected('JP-13')
-			// The sheet closes once the home is saved; the timetable loads after.
+			chooseHome()
 			await vi.waitFor(() => expect(sut.timetableLoaded).toBe(true))
 
 			// celebration still shows (region-less guest sees it before latch)

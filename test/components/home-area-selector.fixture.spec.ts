@@ -1,26 +1,16 @@
 import { I18nConfiguration } from '@aurelia/i18n'
 import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
-import { CustomElement } from 'aurelia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { HomeAreaSelector } from '../../src/components/home-area-selector/home-area-selector'
 import { BusyOnClickCustomAttribute } from '../../src/custom-attributes/busy-on-click'
 import en from '../../src/locales/en/translation.json'
 
 /**
- * The home area selector rendered from its real template with the real
- * English bundle. The bottom sheet is a pass-through stub (jsdom has no
- * Popover API); its own behaviour is covered by the bottom-sheet specs.
+ * The home area selector rendered from its real template with the real English
+ * bundle. It has no container of its own; the sheet and the prompt are its
+ * containers.
  */
-const BottomSheetStub = CustomElement.define(
-	{
-		name: 'bottom-sheet',
-		template: '<h2>${heading}</h2><au-slot></au-slot>',
-		bindables: ['open', 'dismissable', 'ariaLabel', 'heading'],
-	},
-	class {},
-)
-
 async function render(currentCode: string | null = null) {
 	const onHomeSelected = vi.fn()
 	const fixture = await createFixture(
@@ -35,11 +25,9 @@ async function render(currentCode: string | null = null) {
 				o.initOptions = { lng: 'en', resources: { en: { translation: en } } }
 			}),
 			HomeAreaSelector,
-			BottomSheetStub,
 			BusyOnClickCustomAttribute,
 		],
 	).started
-	fixture.component.selector.open()
 	await tasksSettled()
 	const host = fixture.appHost
 	const buttons = () =>
@@ -89,8 +77,6 @@ describe('HomeAreaSelector (fixture)', () => {
 		const text = () => host.textContent ?? ''
 
 		for (const shown of [
-			t.title,
-			t.description,
 			t.quickSelect,
 			t.selectByRegion,
 			t.cities.tokyo,

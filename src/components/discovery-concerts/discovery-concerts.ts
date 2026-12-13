@@ -20,7 +20,7 @@ import { IUserHydration } from '../../services/user-hydration-task'
 import { IUserStore } from '../../services/user-store'
 import { currentLanguage } from '../../util/change-locale'
 import type { ConcertSheet } from '../concert-sheet/concert-sheet'
-import type { HomeAreaSelector } from '../home-area-selector/home-area-selector'
+import type { HomeAreaSheet } from '../home-area-sheet/home-area-sheet'
 import type { AreaFilterRow, AreaFilterSheet } from './area-filter-sheet'
 import {
 	type DatePresetId,
@@ -97,7 +97,7 @@ export class DiscoveryConcerts {
 	public isLoading = false
 	public loadError: unknown = null
 
-	public areaSelector: HomeAreaSelector | undefined
+	public areaSheet: HomeAreaSheet | undefined
 	public dateSheet: DateRangeSheet | undefined
 	public filterSheet: AreaFilterSheet | undefined
 	public detailSheet: ConcertSheet | undefined
@@ -169,7 +169,7 @@ export class DiscoveryConcerts {
 	}
 
 	public openAreaSelector(): void {
-		this.areaSelector?.open()
+		this.areaSheet?.open()
 	}
 
 	/**

@@ -304,9 +304,7 @@ test(`@spec ${STORY} "No home area yet"`, async ({ page }) => {
 	// The area selector asks first; nothing is listed before an area is chosen.
 	await expect(
 		view(page)
-			.locator(
-				'home-area-selector dialog[open], home-area-selector :popover-open',
-			)
+			.locator('home-area-sheet dialog[open], home-area-sheet :popover-open')
 			.first(),
 	).toBeVisible()
 	expect(callsOf(calls, 'ConcertService/ListByLocation')).toEqual([])

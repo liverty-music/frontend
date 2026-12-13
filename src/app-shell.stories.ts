@@ -32,6 +32,7 @@ import { SettingsSwitchRow } from './components/settings-switch-row/settings-swi
 import { SignupPromptBanner } from './components/signup-prompt-banner/signup-prompt-banner'
 import { StatePlaceholder } from './components/state-placeholder/state-placeholder'
 import { IAppConfig } from './config/app-config'
+import { HomeSpotCustomAttribute } from './custom-attributes/home-spot'
 import type { FollowedArtist } from './entities/follow'
 import { IAnalyticsService } from './lib/analytics/analytics-service'
 import { IConsentService } from './lib/consent/consent-service'
@@ -43,6 +44,7 @@ import { IAuthService } from './services/auth-service'
 import { IErrorBoundaryService } from './services/error-boundary-service'
 import { IFollowPlanStore } from './services/follow-plan-store'
 import { IFollowStore } from './services/follow-store'
+import { IHomeAreaPromptService } from './services/home-area-prompt-service'
 import { IIdentityVerificationService } from './services/identity-verification-service'
 import { INotificationPromptService } from './services/notification-prompt-service'
 import { INotificationStore } from './services/notification-store'
@@ -181,6 +183,8 @@ function shell({
 		],
 		pwaInstall: [IPwaInstallService, installService(installBanner)],
 		analytics: [IAnalyticsService, { capture: noop }],
+		// The shell hosts the home-area prompt, closed for a fan with a home.
+		userStore: [IUserStore, { needsHome: false, currentHome: 'JP-13' }],
 		// The shell hosts the follow-limit sheet, closed in these stories.
 		followPlan: [IFollowPlanStore, { plan: undefined }],
 		follow: [IFollowStore, { followedCount: 0 }],
@@ -649,34 +653,36 @@ export const HiddenBannersAddNoHeight = {
 } satisfies Story
 
 /**
- * The first-visit area dialog on the timetable: it opens in the top layer,
- * the bar keeps its place at the bottom of the grid, and the backdrop dims
- * the page, bar included.
+ * The first-visit area dialog on the timetable (the home-area prompt): it opens
+ * in the top layer, the bar keeps its place at the bottom of the grid, and the
+ * dim layer covers the page, bar included, around the spot it leaves clear.
  */
 export const AreaDialogOverTheBar = {
 	render: () =>
 		shell({
 			signedIn: false,
-			page: `${PLAIN_PAGE}<home-area-selector required.bind="true"></home-area-selector>`,
-			pageRegister: [HomeAreaSelector],
+			page: `${PLAIN_PAGE}<div home-spot="column" style="position: absolute; inset: 4rem auto 6rem 0; inline-size: 30%"></div>`,
+			pageRegister: [HomeSpotCustomAttribute],
+			pageItems: {
+				userStore: [IUserStore, { needsHome: true, currentHome: undefined }],
+			},
 		}),
 	play: async ({ canvasElement }) => {
 		await atSize(390, 844, async () => {
 			await shown(canvasElement)
-			CustomElement.for<HomeAreaSelector>(
-				one(canvasElement, 'home-area-selector'),
-			).viewModel.open()
+			shellParts(canvasElement)
+				.container.get(IHomeAreaPromptService)
+				.navigated('timetable')
 			const dialog = await waitFor(() => {
-				const el = one(canvasElement, 'home-area-selector dialog')
-				if (!el.matches(':popover-open')) throw new Error('not open yet')
+				const el = one(canvasElement, '.home-area-prompt-dialog')
+				if (!el.matches(':modal')) throw new Error('not open yet')
 				return el
 			})
 			// @spec components/infrastructure/fan/web/global/bottom-nav-bar "Navigation remains visible beneath area setup dialog"
-			await expect(dialog.matches(':popover-open')).toBe(true)
 			await expect(box(nav(canvasElement)).bottom).toBe(innerHeight)
 			await expect(
-				getComputedStyle(dialog, '::backdrop').backgroundColor,
-			).not.toBe('rgba(0, 0, 0, 0)')
+				getComputedStyle(one(dialog, '.home-area-prompt-hole')).boxShadow,
+			).not.toBe('none')
 		})
 	},
 } satisfies Story

@@ -60,10 +60,12 @@ import { BeamVarsCustomAttribute } from './custom-attributes/beam-vars'
 import { BusyOnClickCustomAttribute } from './custom-attributes/busy-on-click'
 import { DotColorCustomAttribute } from './custom-attributes/dot-color'
 import { GuideTargetCustomAttribute } from './custom-attributes/guide-target'
+import { HomeSpotCustomAttribute } from './custom-attributes/home-spot'
 import { RovingFocusCustomAttribute } from './custom-attributes/roving-focus'
 import { TileColorCustomAttribute } from './custom-attributes/tile-color'
 import { AuthHook } from './hooks/auth-hook'
 import { BrowserHandoffHook } from './hooks/browser-handoff-hook'
+import { HomeAreaHook } from './hooks/home-area-hook'
 import { ShellRouteHook } from './hooks/shell-route-hook'
 import {
 	IAnalyticsService,
@@ -95,6 +97,7 @@ import { FollowReconcileTask } from './services/follow-reconcile-task'
 import { IFollowStore } from './services/follow-store'
 import { GlobalErrorHandlingTask } from './services/global-error-handler'
 import { IHapticService } from './services/haptic-service'
+import { IHomeAreaPromptService } from './services/home-area-prompt-service'
 import { IIdentityVerificationService } from './services/identity-verification-service'
 import { INotificationManager } from './services/notification-manager'
 import { IOnboardingService } from './services/onboarding-service'
@@ -250,6 +253,7 @@ async function bootstrap(): Promise<void> {
 	au.register(INotificationManager)
 	au.register(IPushService)
 	au.register(IPromptCoordinator)
+	au.register(IHomeAreaPromptService)
 	au.register(IPwaInstallService)
 	au.register(ITicketJourneyService)
 	au.register(ITicketJourneyStore)
@@ -291,6 +295,8 @@ async function bootstrap(): Promise<void> {
 	// Constructed at boot: it keeps the address the visitor arrived with.
 	au.register(AppTask.creating(IBrowserHandoffService, () => undefined))
 	au.register(ShellRouteHook)
+	au.register(HomeAreaHook)
+	au.register(HomeSpotCustomAttribute)
 	au.register(AmbientGlowCustomAttribute)
 	au.register(BusyOnClickCustomAttribute)
 	au.register(RovingFocusCustomAttribute)
