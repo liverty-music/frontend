@@ -233,9 +233,13 @@ export class TimetableRoute {
 			.filter((g) => g.home.length + g.nearby.length + g.away.length > 0)
 	}
 
-	/** Whether the timetable shows a concert still to come, so it can be shared. */
+	/**
+	 * Whether the share action is offered: to a signed-in fan whose timetable
+	 * shows a concert still to come. A guest marks no concert, so their images
+	 * would always be empty.
+	 */
 	public get isShareable(): boolean {
-		return hasUpcomingConcert(this.filteredDateGroups)
+		return this.isAuthenticated && hasUpcomingConcert(this.filteredDateGroups)
 	}
 
 	/** Fetched ahead of the tap; a failure is left to the tap to show. */

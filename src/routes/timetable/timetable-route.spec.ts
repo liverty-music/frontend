@@ -2243,6 +2243,7 @@ describe('TimetableRoute', () => {
 		beforeEach(() => {
 			vi.useFakeTimers({ toFake: ['Date'] })
 			vi.setSystemTime(new Date('2026-12-20T12:00:00+09:00'))
+			mockAuth.isAuthenticated = true
 		})
 
 		afterEach(() => {
@@ -2287,7 +2288,7 @@ describe('TimetableRoute', () => {
 			expect(mockConcertService.listFollowed).toHaveBeenLastCalledWith()
 		})
 
-		it(`@spec ${ROUTE} "A guest has marked no concert"`, async () => {
+		it(`@spec ${ROUTE} "A fan has marked no concert"`, async () => {
 			fanHas(concertsFrom(new Date(2027, 0, 10), 3), 0)
 			const content = await useShare().load()
 
@@ -2313,6 +2314,15 @@ describe('TimetableRoute', () => {
 
 			// The preview says it failed and offers to try again.
 			await expect(request.load()).rejects.toThrow('unavailable')
+		})
+
+		it(`@spec ${ROUTE} "A guest sees no share action"`, () => {
+			mockAuth.isAuthenticated = false
+			sut.dateGroups = concertsFrom(nextWeek(), 12)
+			sut.attached()
+
+			expect(mockActionMenu.register).toHaveBeenCalled()
+			expect(offeredShare()).toBeUndefined()
 		})
 
 		it.each([
