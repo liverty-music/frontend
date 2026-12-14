@@ -370,6 +370,7 @@ describe('SettingsRoute', () => {
 	})
 
 	describe('home area persistence (the caller owns it)', () => {
+		// @spec components/infrastructure/fan/web/global/i18n "Display home area in region setup"
 		// @spec components/infrastructure/fan/web/global/home-area-selector "Changing home area"
 		// @spec components/infrastructure/fan/web/global/home-area-selector "Caller owns persistence — authenticated home save"
 		it("saves a signed-in fan's home with UserService.SetHome", async () => {

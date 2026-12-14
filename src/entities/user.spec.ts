@@ -18,6 +18,7 @@ describe('codeToHome', () => {
 })
 
 describe('displayName', () => {
+	// @spec components/infrastructure/fan/web/global/i18n "Display admin_area in venue detail"
 	it('returns Japanese name by default', () => {
 		expect(displayName('JP-13')).toBe('東京都')
 	})
