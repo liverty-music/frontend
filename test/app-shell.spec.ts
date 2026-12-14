@@ -9,9 +9,9 @@ import { BottomNavBar } from '../src/components/bottom-nav-bar/bottom-nav-bar'
 import { NotificationBell } from '../src/components/notification-bell/notification-bell'
 import { PageHeader } from '../src/components/page-header/page-header'
 import { SvgIcon } from '../src/components/svg-icon/svg-icon'
+import { ShellRouteHook } from '../src/hooks/shell-route-hook'
 import { IAnalyticsService } from '../src/lib/analytics/analytics-service'
 import ja from '../src/locales/ja/translation.json'
-import { ShellRouteHook } from '../src/hooks/shell-route-hook'
 import { documentTitle } from '../src/route-title'
 import { IActionMenuService } from '../src/services/action-menu-service'
 import { IAuthService } from '../src/services/auth-service'
@@ -26,6 +26,7 @@ import { IPromptCoordinator } from '../src/services/prompt-coordinator'
 import { IPushService } from '../src/services/push-service'
 import { IPwaInstallService } from '../src/services/pwa-install-service'
 import { IShellRoute } from '../src/services/shell-route'
+import { IUserStore } from '../src/services/user-store'
 import {
 	createMockFollowPlanStore,
 	createMockFollowStore,
@@ -200,6 +201,11 @@ describe('app-shell', () => {
 				// its push dependencies are stubbed (permission granted, so it
 				// stays hidden).
 				Registration.instance(IPushService, {}),
+				// The shell hosts the home-area prompt, closed for a fan with a home.
+				Registration.instance(IUserStore, {
+					needsHome: false,
+					currentHome: 'JP-13',
+				}),
 				// The shell hosts the follow-limit sheet.
 				Registration.instance(IFollowStore, createMockFollowStore()),
 				Registration.instance(IFollowPlanStore, createMockFollowPlanStore()),

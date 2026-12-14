@@ -34,7 +34,10 @@
 			"cantSignIn": "Can't sign in?"
 		},
 		"guestFriendly": "No account needed · 30 seconds to try",
-		"shareNote": "Pick your faves to get your own timetable and tier list",
+		"shareNote": {
+			"tier": "Make your own tier list of how far you'd go",
+			"timetable": "Pick your faves to get your own timetable"
+		},
 		"preview": {
 			"label": "Your personal timetable."
 		},
@@ -58,6 +61,12 @@
 		"description": "Create an account to:<br>🔔 Get notified the moment new lives are announced<br>📱 Open your timetable from any device<br>🎟 Save tickets you'll add along the way",
 		"button": "Create Account with Passkey (30s)",
 		"error": "Could not finish creating your account — your connection may be unstable. Wait a moment and try again."
+	},
+	"homeAreaPrompt": {
+		"timetable": "Shows near home line up here. Where's home?",
+		"tierRow": "Put the faves you want local show alerts for in HOME. Where's home?",
+		"homeDot": "Pick Home to get alerts for local shows. Where's home?",
+		"later": "Later"
 	},
 	"homeAreaSelector": {
 		"saveFailed": "Couldn't save your area. Please try again in a moment.",

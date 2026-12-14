@@ -447,6 +447,18 @@ export type DiscoveryFramesProps = {
 	names_off_main_thread: boolean
 }
 
+/** The home-area prompt opened on a screen. */
+export type HomeAreaPromptShownProps = {
+	surface: 'timetable' | 'my_artists'
+	is_onboarding: boolean
+}
+
+/** The fan chose a home area, in the prompt or on the Settings page. */
+export type HomeAreaChosenProps = {
+	surface: 'timetable' | 'my_artists' | 'settings'
+	is_onboarding: boolean
+}
+
 /** The guide moments (guide-moment surface). */
 export type GuideMoment =
 	| 'discovery.follow'
@@ -522,6 +534,8 @@ export const Events = {
 	TierShared: 'tier.shared',
 	SharePreviewOpened: 'share.preview.opened',
 	TicketImageShared: 'ticket.image.shared',
+	HomeAreaPromptShown: 'home_area.prompt.shown',
+	HomeAreaChosen: 'home_area.chosen',
 	NotificationOpened: 'notification.opened',
 	NotificationDismissed: 'notification.dismissed',
 	WebVitals: 'web.vitals',
@@ -574,6 +588,8 @@ export type EventPropsMap = {
 	'tier.shared': TierSharedProps
 	'share.preview.opened': SharePreviewOpenedProps
 	'ticket.image.shared': TicketImageSharedProps
+	'home_area.prompt.shown': HomeAreaPromptShownProps
+	'home_area.chosen': HomeAreaChosenProps
 	'notification.opened': NotificationOpenedProps
 	'notification.dismissed': NotificationDismissedProps
 	'web.vitals': WebVitalsProps

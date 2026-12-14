@@ -15,6 +15,7 @@
       class="hype-label"
       group.bind="'hype-' + artist.artist.id"
       level.bind="level"
+      home-spot="value.bind: marksHome && level === 'home' ? 'dot' : ''"
       text.bind="hypeTiers[level].label"
       artist-name.bind="artist.artist.name"
       active.bind="level === artist.hype"

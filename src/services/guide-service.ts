@@ -172,7 +172,8 @@ export class GuideService {
 	}
 
 	/**
-	 * A sheet, the celebration, the post-signup dialog or a modal dialog is
+	 * A sheet, the home-area prompt, the celebration, the post-signup dialog or
+	 * a modal dialog is
 	 * open. The concert sheet's own moment ignores the one sheet it
 	 * lives in.
 	 */
@@ -180,6 +181,7 @@ export class GuideService {
 		const allowedSheets = id === IN_SHEET_MOMENT ? 1 : 0
 		if (this.sheets.openCount > allowedSheets) return true
 		if (this.prompts.isCelebrationOpen) return true
+		if (this.prompts.isHomeAreaPromptOpen) return true
 		if (this.prompts.isPostSignupSurfaceOpen) return true
 		return hasOpenModalDialog()
 	}

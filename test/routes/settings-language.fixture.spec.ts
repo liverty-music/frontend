@@ -38,7 +38,7 @@ const { changeLocale } = await import('../../src/util/change-locale')
 /** The home selector is not under test here; the bottom sheet passes through. */
 const HomeAreaSelectorStub = CustomElement.define(
 	{
-		name: 'home-area-selector',
+		name: 'home-area-sheet',
 		template: '',
 		bindables: ['currentCode', 'onHomeSelected'],
 	},

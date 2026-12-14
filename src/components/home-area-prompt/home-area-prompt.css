@@ -1,0 +1,102 @@
+@layer block {
+	@scope (home-area-prompt) {
+		/* Covers the screen and paints nothing: the hole's shadow is the dim
+		   layer, so the spot stays clear. */
+		.home-area-prompt-dialog {
+			position: fixed;
+			inset: 0;
+
+			overflow: hidden;
+
+			inline-size: 100%;
+			max-inline-size: none;
+			block-size: 100%;
+			max-block-size: none;
+			border: none;
+
+			color: inherit;
+
+			background: transparent;
+
+			/* M3 effects spring; `display` flips after the exit. */
+			transition:
+				opacity var(--md-sys-motion-spring-effects-duration)
+				var(--md-sys-motion-spring-effects),
+				display var(--md-sys-motion-spring-effects-duration) allow-discrete,
+				overlay var(--md-sys-motion-spring-effects-duration) allow-discrete;
+
+			&::backdrop {
+				background: transparent;
+			}
+
+			&:not([open]) {
+				opacity: 0;
+			}
+
+			@starting-style {
+				&[open] {
+					opacity: 0;
+				}
+			}
+		}
+
+		.home-area-prompt-hole {
+			pointer-events: none;
+
+			position: fixed;
+			inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+			position-anchor: --home-spot;
+
+			border: 2px solid var(--color-brand-accent);
+			border-radius: var(--md-sys-shape-corner-medium);
+
+			/* stylelint-disable-next-line declaration-property-value-allowed-list, declaration-property-custom-property-allowed-list -- not elevation: the dim layer around the spot is this box's shadow, as the coach mark draws its spotlight */
+			box-shadow: 0 0 0 100vmax var(--md-sys-color-scrim);
+		}
+
+		/* The line and the selector, beside the spot and never over it. */
+		.home-area-prompt-panel {
+			position: fixed;
+			inset-inline: var(--space-2xs);
+			position-anchor: --home-spot;
+
+			overflow-block: auto;
+			display: flex;
+			flex-direction: column;
+			gap: var(--space-s);
+
+			block-size: fit-content;
+			max-block-size: 100%;
+			padding-block: var(--space-m);
+			border-radius: var(--md-sys-shape-corner-extra-large);
+
+			color: var(--md-sys-color-on-surface);
+
+			background: var(--md-sys-color-surface-container-high);
+		}
+
+		/* A column: to its end side, from its top. */
+		[data-spot="column"] > .home-area-prompt-panel {
+			inset-block: calc(anchor(start) + var(--space-l)) var(--space-2xs);
+			inset-inline-start: calc(anchor(end) + var(--space-2xs));
+			align-self: start;
+		}
+
+		/* A row near the bottom: above it. */
+		[data-spot="row"] > .home-area-prompt-panel {
+			inset-block: var(--space-2xs) calc(anchor(start) + var(--space-2xs));
+			align-self: end;
+		}
+
+		/* A dot near the top: under it. */
+		[data-spot="dot"] > .home-area-prompt-panel {
+			inset-block: calc(anchor(end) + var(--space-2xs)) var(--space-2xs);
+			align-self: start;
+		}
+
+		.home-area-prompt-line,
+		.home-area-prompt-actions {
+			padding-inline: var(--space-m);
+		}
+	}
+}

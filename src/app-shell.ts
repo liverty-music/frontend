@@ -1,16 +1,17 @@
-import { IAnimationPreference } from './services/animation-preference'
 import { ICurrentRoute, IRouter, IRouterEvents, route } from '@aurelia/router'
-import { type IDisposable, ILogger, resolve, watch } from 'aurelia'
+import { type IDisposable, ILogger, observable, resolve, watch } from 'aurelia'
 import { createRouteModules } from './route-modules'
 import { pathOf, type RouteName, titleKeyOf } from './route-specs'
 import {
 	IActionMenuService,
 	settingsAction,
 } from './services/action-menu-service'
+import { IAnimationPreference } from './services/animation-preference'
 import { IAuthService } from './services/auth-service'
 import { IBottomSheetTracker } from './services/bottom-sheet-tracker'
 import { IBrowserHandoffService } from './services/browser-handoff-service'
 import { IErrorBoundaryService } from './services/error-boundary-service'
+import { IHomeAreaPromptService } from './services/home-area-prompt-service'
 import { INotificationStore } from './services/notification-store'
 import { IOnboardingService } from './services/onboarding-service'
 import { IPageHeaderSlot } from './services/page-header-slot'
@@ -142,6 +143,7 @@ const routeTable = [
 		component: import('./routes/timetable/timetable-route'),
 		nav: true,
 		data: {
+			needsHomeArea: 'timetable',
 			titleKey: titleKeyOf('timetable'),
 			icon: 'home',
 			labelKey: titleKeyOf('timetable'),
@@ -184,6 +186,7 @@ const routeTable = [
 		component: import('./routes/my-artists/my-artists-route'),
 		nav: true,
 		data: {
+			needsHomeArea: 'my-artists',
 			titleKey: titleKeyOf('my-artists'),
 			icon: 'my-artists',
 			labelKey: titleKeyOf('my-artists'),
@@ -421,6 +424,47 @@ export class AppShell {
 	private readonly promptCoordinator = resolve(IPromptCoordinator)
 
 	private readonly subscriptions: IDisposable[] = []
+
+	private readonly homeAreaPrompt = resolve(IHomeAreaPromptService)
+
+	/**
+	 * The home-area prompt's component, fetched when a screen first asks for
+	 * the home: most visits never see it, so it is not part of the start-up
+	 * download. Set only once loaded: `au-compose` cannot recover from a
+	 * component that rejects.
+	 */
+	@observable public homeAreaPromptView: unknown = null
+	private isPromptLoading = false
+
+	@watch((vm: AppShell) => vm.homeAreaPrompt.isWanted)
+	protected onHomeAreaWanted(wanted: boolean): void {
+		if (!wanted || this.homeAreaPromptView || this.isPromptLoading) return
+		const askedFor = this.homeAreaPrompt.surface
+		this.isPromptLoading = true
+		void import('./components/home-area-prompt/home-area-prompt').then(
+			(m) => {
+				this.isPromptLoading = false
+				this.homeAreaPromptView = m.HomeAreaPrompt
+			},
+			// A chunk that cannot be fetched (offline, or replaced by a deploy)
+			// would leave the screen waiting for a prompt that never opens: say
+			// so, and let the screen go on without asking.
+			(err: unknown) => {
+				this.isPromptLoading = false
+				this.logger.error('The home-area prompt could not be loaded', {
+					error: err,
+				})
+				// Another screen has been shown meanwhile: it gets its own
+				// attempt, and only the screen that asked goes on without.
+				if (this.homeAreaPrompt.surface !== askedFor) {
+					this.onHomeAreaWanted(this.homeAreaPrompt.isWanted)
+					return
+				}
+				this.homeAreaPrompt.later()
+				this.homeAreaPrompt.closed()
+			},
+		)
+	}
 
 	// Suppresses the pwa-install-banner while the celebration overlay or the
 	// PostSignupDialog is on screen so they do not overlap (D7). Reactive

@@ -237,7 +237,7 @@ test(`@spec ${STORY} "The friend starts"`, { tag: '@flow' }, async ({
 
 	await page.goto('/welcome?utm_source=share&utm_medium=fan&utm_campaign=tier')
 	await expect(page.getByTestId('welcome-share-note')).toHaveText(
-		'推しを選ぶと、タイムテーブルと Tier 表が作れます',
+		'あなたも推しの遠征 Tier 表を作ろう',
 		{ timeout: 30_000 },
 	)
 	await flowShot(page, 'Welcome: a friend from a shared tier list')

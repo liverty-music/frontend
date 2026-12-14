@@ -19,6 +19,11 @@ export class PromptCoordinator {
 	 * opening until its exit has finished.
 	 */
 	@observable public isCelebrationOpen = false
+	/**
+	 * The screen shown asks for the home area: set from the navigation to it
+	 * until the home-area prompt has left the screen.
+	 */
+	@observable public isHomeAreaPromptOpen = false
 
 	private readonly listeners = new Set<() => void>()
 
@@ -36,6 +41,10 @@ export class PromptCoordinator {
 	}
 
 	public isCelebrationOpenChanged(): void {
+		this.notify()
+	}
+
+	public isHomeAreaPromptOpenChanged(): void {
 		this.notify()
 	}
 

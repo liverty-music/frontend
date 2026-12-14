@@ -1,3 +1,4 @@
+<import from="../home-area-sheet/home-area-sheet"></import>
 <import from="./discovery-concerts.css"></import>
 <import from="./date-range-sheet"></import>
 <import from="./area-filter-sheet"></import>
@@ -48,11 +49,11 @@
 
 <!-- The area override, kept on the device; never saved to the account or as
      the guest home. -->
-<home-area-selector
-  component.ref="areaSelector"
+<home-area-sheet
+  component.ref="areaSheet"
   current-code.bind="effectiveAreaCode"
   on-home-selected.bind="(code) => onAreaSelected(code)"
-></home-area-selector>
+></home-area-sheet>
 
 <!-- Emits its range on bind (seeding the period and the first load), starting
      from the visit's range: the kept preset, or the range of this visit. -->

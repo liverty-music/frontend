@@ -1,19 +1,10 @@
 import { I18N } from '@aurelia/i18n'
 import { IRouter, type Params, type RouteNode } from '@aurelia/router'
-import {
-	IEventAggregator,
-	ILogger,
-	observable,
-	queueTask,
-	resolve,
-	watch,
-} from 'aurelia'
-import { Snack } from '../../../shared/ui/snack-bar/snack'
+import { ILogger, observable, queueTask, resolve, watch } from 'aurelia'
 import { IHistory } from '../../adapter/browser/history'
 import { ILocalStorage } from '../../adapter/storage/local-storage'
 import type { ArtistFilterBar } from '../../components/artist-filter-bar/artist-filter-bar'
 import type { ConcertSheet } from '../../components/concert-sheet/concert-sheet'
-import type { HomeAreaSelector } from '../../components/home-area-selector/home-area-selector'
 import type { PageHelp } from '../../components/page-help/page-help'
 import type { SharePreview } from '../../components/share-preview/share-preview'
 import type { TimetableGrid } from '../../components/timetable-grid/timetable-grid'
@@ -52,6 +43,7 @@ import { IErrorBoundaryService } from '../../services/error-boundary-service'
 import { IFollowStore } from '../../services/follow-store'
 import { IGuideService } from '../../services/guide-service'
 import { IOnboardingService } from '../../services/onboarding-service'
+import { IPromptCoordinator } from '../../services/prompt-coordinator'
 import { IPurchasedTicketStore } from '../../services/purchased-ticket-store'
 import { IResumeRevalidator } from '../../services/resume-revalidator'
 import { ITicketJourneyStore } from '../../services/ticket-journey-store'
@@ -135,7 +127,6 @@ export class TimetableRoute {
 	public celebrationHint = ''
 	private celebrationLeadsToDialog = false
 
-	public homeSelector: HomeAreaSelector | undefined
 	public detailSheet: ConcertSheet | undefined
 	// The filter + help surfaces stay owned by the timetable (their sheets and
 	// bindings are unchanged); only their triggers moved into the FAB launcher.
@@ -171,12 +162,13 @@ export class TimetableRoute {
 	private readonly onboarding = resolve(IOnboardingService)
 	private readonly sheets = resolve(IBottomSheetTracker)
 	private readonly guide = resolve(IGuideService)
+	/** Its home-area prompt flag keeps the empty states off the prompt's spot. */
+	public readonly prompts = resolve(IPromptCoordinator)
 	/** The share preview sheet in the view. */
 	public sharePreview?: SharePreview
-	/** Stops waiting for the open sheets to close, while onTimetableReady waits. */
-	private stopWaitingForSheets: (() => void) | null = null
+	/** Stops waiting for the screen to be clear, while onTimetableReady waits. */
+	private stopWaitingForScreen: (() => void) | null = null
 	private readonly userStore = resolve(IUserStore)
-	private readonly ea = resolve(IEventAggregator)
 	private readonly storage = resolve(ILocalStorage)
 	private readonly history = resolve(IHistory)
 	private readonly router = resolve(IRouter)
@@ -190,14 +182,6 @@ export class TimetableRoute {
 
 	public get isAuthenticated(): boolean {
 		return this.authService.isAuthenticated
-	}
-
-	/**
-	 * The home sheet closes only on a choice for a signed-in fan and for a guest
-	 * in onboarding; a guest after onboarding may close it.
-	 */
-	public get homeRequired(): boolean {
-		return this.isAuthenticated || this.isOnboarding
 	}
 
 	/**
@@ -564,9 +548,8 @@ export class TimetableRoute {
 			this.fromDate = parsedFrom ?? this.defaultFrom
 		}
 
-		// A person without a home area (a guest who has not chosen one, or a
-		// signed-in fan whose account has none) is asked for it here and on My
-		// Artists, every time either screen opens until they choose one.
+		// Without a home area the concerts have no lanes yet; the home-area prompt
+		// asks for one (router hook, `needsHomeArea`).
 		this.needsRegion = this.userStore.needsHome
 
 		// Fire-and-forget. loadData() self-selects the fast path (cache paint +
@@ -611,7 +594,7 @@ export class TimetableRoute {
 		this.hasSettled = false
 		this.isLoading = true
 		// Reset so every load produces a fresh false→true transition; the
-		// needsRegion→onHomeSelected path loads twice and the second arrival must
+		// home-chosen path loads twice and the second arrival must
 		// still re-fire the gated handler.
 		this.timetableLoaded = false
 		const signal = this.abortController.signal
@@ -660,7 +643,7 @@ export class TimetableRoute {
 	 * concerts is recorded"). Called wherever concerts arrive.
 	 */
 	private reportFirstShown(): void {
-		// Without a home area the timetable stays blurred behind its sheet.
+		// Without a home area the timetable is behind the home-area prompt.
 		if (this.needsRegion) return
 		if (this.storage.getItem(StorageKeys.timetableFirstShown) !== null) return
 		const count = this.filteredDateGroups.reduce(
@@ -961,11 +944,6 @@ export class TimetableRoute {
 		// Contribute this route's contextual FAB launcher actions.
 		this.registerMenuActions()
 
-		// Open the home selector when the user has no region set.
-		// Done in attached() so the BottomSheet is in the DOM and showPopover() works.
-		if (this.needsRegion) {
-			this.homeSelector?.open()
-		}
 		// The celebration + completion-latch decisions are NO LONGER run here.
 		// loading() now fires the fetch non-blocking, so attached() can run while
 		// the timetable is still a spinner. The decisions are re-anchored to
@@ -975,7 +953,7 @@ export class TimetableRoute {
 	/**
 	 * Re-anchor the data-ready side effects to observed data arrival. loadData()
 	 * flips timetableLoaded true once a successful fetch settles AND isLoading has
-	 * cleared, from BOTH arrival paths (loading()-driven and onHomeSelected-driven),
+	 * cleared, from BOTH arrival paths (loading()-driven and home-chosen),
 	 * so the celebration never renders over a spinner and the completion latch
 	 * never reads not-yet-loaded engagement data. Guarded so it only acts on the
 	 * true edge and only when the timetable is genuinely real.
@@ -986,28 +964,18 @@ export class TimetableRoute {
 		this.onTimetableReady()
 	}
 
-	public async onHomeSelected(code: string): Promise<void> {
-		this.logger.info('Home area configured', { code })
-		// HomeAreaSelector does not persist: the store saves the choice, through
-		// SetHome for a signed-in fan and on the device for a guest; a saved home
-		// drops the cached follower lists (HomeChanged), so the load below reads
-		// the lanes for the new home.
-		try {
-			await this.userStore.saveHome(code)
-		} catch (err) {
-			this.logger.error('Failed to save the home area', { error: err })
-			this.ea.publish(
-				new Snack(this.i18n.tr('homeAreaSelector.saveFailed'), 'error'),
-			)
-			// Still without a home: the sheet stays open on the choice.
-			throw err
-		}
+	/**
+	 * The person chose a home area in the prompt: a saved home drops the cached
+	 * follower lists (HomeChanged), so this load reads the lanes for it. The
+	 * cards are built anew, so they enter their columns, and loadData() flips
+	 * `timetableLoaded`, which runs the deferred celebration and completion
+	 * decisions.
+	 */
+	@watch((vm: TimetableRoute) => vm.userStore.needsHome)
+	protected onNeedsHomeChanged(needsHome: boolean): void {
+		if (needsHome || !this.needsRegion) return
 		this.needsRegion = false
-		// Resolving lets the sheet close now; the timetable then loads behind it.
-		// Timetable becomes real once the region is chosen; loadData() flips
-		// timetableLoaded → timetableLoadedChanged() runs the deferred celebration
-		// + completion-latch decisions, so the celebration shows after the sheet
-		// has closed. No explicit call needed here.
+		this.dateGroups = []
 		void this.loadData()
 	}
 
@@ -1019,19 +987,13 @@ export class TimetableRoute {
 	 * overlay actually rendered (see maybeCelebrate / onCelebrationDismissed).
 	 */
 	private onTimetableReady(): void {
-		// A sheet is still open: the home-area sheet closes only after its choice
-		// resolves, and the timetable loads behind it. A celebration that opened
-		// now would play under the sheet and be over when the fan sees the screen,
-		// so both decisions wait for the last sheet to close (they stay together:
-		// the latch must still come after the celebration decision).
-		if (this.sheets.openCount > 0) {
-			this.stopWaitingForSheets ??= this.sheets.onChange(() => {
-				if (this.sheets.openCount > 0) return
-				this.stopWaitingForSheets?.()
-				this.stopWaitingForSheets = null
-				if (!this.timetableLoaded || this.needsRegion || this.isLoading) return
-				this.onTimetableReady()
-			})
+		// A sheet or the home-area prompt is still on screen: the prompt closes
+		// only after its choice is saved, and the timetable loads behind it. A
+		// celebration that opened now would be over when the fan sees the screen,
+		// so both decisions wait for the screen to clear (they stay together: the
+		// latch must still come after the celebration decision).
+		if (this.isScreenCovered) {
+			this.waitForScreen()
 			return
 		}
 		this.maybeCelebrate()
@@ -1039,6 +1001,31 @@ export class TimetableRoute {
 		// Behind a celebration the moment is asked for once it is dismissed: the
 		// overlay may not have opened yet, and a moment shown now would flash.
 		if (!this.showCelebration) this.requestMyArtistsMoment()
+	}
+
+	private get isScreenCovered(): boolean {
+		return this.sheets.openCount > 0 || this.prompts.isHomeAreaPromptOpen
+	}
+
+	private waitForScreen(): void {
+		if (this.stopWaitingForScreen) return
+		const retry = (): void => {
+			if (this.isScreenCovered) return
+			this.stopWaiting()
+			if (!this.timetableLoaded || this.needsRegion || this.isLoading) return
+			this.onTimetableReady()
+		}
+		const stopSheets = this.sheets.onChange(retry)
+		const stopPrompts = this.prompts.onChange(retry)
+		this.stopWaitingForScreen = () => {
+			stopSheets()
+			stopPrompts()
+		}
+	}
+
+	private stopWaiting(): void {
+		this.stopWaitingForScreen?.()
+		this.stopWaitingForScreen = null
 	}
 
 	/**
@@ -1255,8 +1242,7 @@ export class TimetableRoute {
 		this.fabDisposer = null
 		this.abortController?.abort()
 		this.abortController = null
-		this.stopWaitingForSheets?.()
-		this.stopWaitingForSheets = null
+		this.stopWaiting()
 		this.guide.dismiss('timetable.myArtists', 'route_leave')
 	}
 }

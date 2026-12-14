@@ -26,14 +26,14 @@ export function shareAddress(
 }
 
 /**
- * Whether `search` (an address's query string) names a share of an image a fan
- * made: the tier list or a Timetable image.
+ * What a share that `search` (an address's query string) names was made of, when
+ * it is an image a fan made: the tier list or a Timetable image.
  */
-export function isFromSharedImage(search: string): boolean {
+export function sharedImageOf(search: string): 'tier' | 'timetable' | null {
 	const query = new URLSearchParams(search)
 	const campaign = query.get('utm_campaign')
-	return (
-		query.get('utm_source') === 'share' &&
+	return query.get('utm_source') === 'share' &&
 		(campaign === 'tier' || campaign === 'timetable')
-	)
+		? campaign
+		: null
 }

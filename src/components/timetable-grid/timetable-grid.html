@@ -18,6 +18,14 @@
   beams.bind="laserBeams"
 ></div>
 
+<!-- Draws nothing: the box of the HOME column, which the home-area prompt
+     leaves clear on the Timetable. -->
+<div
+  class="[ home-column ]"
+  home-spot="value.bind: isReadonly ? '' : 'column'"
+  aria-hidden="true"
+></div>
+
 <!-- Concert grid (stage header + scrollable lanes) -->
 <!-- `data-beams` is the only thing the beam effect changes on the timetable:
      the stylesheet declares each matched card's view timeline under it, from the

@@ -14,6 +14,7 @@ import {
 import { transitionsEnded } from '../../../.storybook/transitions-ended'
 import { BusyOnClickCustomAttribute } from '../../custom-attributes/busy-on-click'
 import ja from '../../locales/ja/translation.json'
+import { HomeAreaSheet } from '../home-area-sheet/home-area-sheet'
 import { HomeAreaSelector } from './home-area-selector'
 
 const meta = {
@@ -30,21 +31,21 @@ const chosen = fn(async (_code: string) => {})
 /** The selector in its bottom sheet, closed until a story opens it. */
 const render: Story['render'] = () =>
 	defineAureliaStory({
-		template: `<home-area-selector current-code.bind="'JP-13'" on-home-selected.bind="chosen"></home-area-selector>`,
+		template: `<home-area-sheet current-code.bind="'JP-13'" on-home-selected.bind="chosen"></home-area-sheet>`,
 		props: { chosen },
-		register: [HomeAreaSelector, BusyOnClickCustomAttribute],
+		register: [HomeAreaSheet, HomeAreaSelector, BusyOnClickCustomAttribute],
 	})
 
-const selectorOf = (root: HTMLElement) =>
-	CustomElement.for<HomeAreaSelector>(
-		root.querySelector('home-area-selector') as Element,
+const sheetOf = (root: HTMLElement) =>
+	CustomElement.for<HomeAreaSheet>(
+		root.querySelector('home-area-sheet') as Element,
 	).viewModel
 
 const popoverOf = (root: HTMLElement) =>
 	root.querySelector<HTMLElement>('.sheet-popover') as HTMLElement
 
 async function opened(root: HTMLElement): Promise<HTMLElement> {
-	selectorOf(root).open()
+	sheetOf(root).open()
 	const popover = popoverOf(root)
 	await waitFor(() => expect(popover.matches(':popover-open')).toBe(true))
 	await transitionsEnded(root)

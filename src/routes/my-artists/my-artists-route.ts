@@ -8,7 +8,6 @@ import {
 } from '../../adapter/storage/onboarding-storage'
 import { artistColor, artistHue } from '../../adapter/view/artist-color'
 import { HYPE_TIERS, hypeReachWords } from '../../adapter/view/hype-display'
-import type { HomeAreaSelector } from '../../components/home-area-selector/home-area-selector'
 import type { PageHelp } from '../../components/page-help/page-help'
 import type { SharePreview } from '../../components/share-preview/share-preview'
 import {
@@ -33,6 +32,7 @@ import { IErrorBoundaryService } from '../../services/error-boundary-service'
 import { IFollowPlanStore } from '../../services/follow-plan-store'
 import { IFollowStore } from '../../services/follow-store'
 import { IGuideService } from '../../services/guide-service'
+import { IHomeAreaPromptService } from '../../services/home-area-prompt-service'
 import { INotificationPromptService } from '../../services/notification-prompt-service'
 import { IOnboardingService } from '../../services/onboarding-service'
 import { IPageHeaderSlot } from '../../services/page-header-slot'
@@ -49,13 +49,6 @@ export class MyArtistsRoute {
 	public isLoading = true
 
 	public showSignupBanner = false
-
-	/**
-	 * The person has no home area, so the home sheet is open (or was closed by a
-	 * guest after onboarding). Decided when the route opens, as on the Timetable.
-	 */
-	public needsHome = false
-	public homeSelector: HomeAreaSelector | undefined
 
 	// Edit-mode state: toggles per-row remove controls. @observable so
 	// `editingChanged` hides the launcher while editing (exit is via the in-list
@@ -78,6 +71,7 @@ export class MyArtistsRoute {
 	private readonly followStore = resolve(IFollowStore)
 	private readonly followPlan = resolve(IFollowPlanStore)
 	private readonly guide = resolve(IGuideService)
+	private readonly homeArea = resolve(IHomeAreaPromptService)
 	private readonly onboarding = resolve(IOnboardingService)
 	private readonly ea = resolve(IEventAggregator)
 	private readonly actionMenu = resolve(IActionMenuService)
@@ -126,14 +120,6 @@ export class MyArtistsRoute {
 
 	public async openPlan(): Promise<void> {
 		await this.router.load('/settings/plan')
-	}
-
-	/**
-	 * The home sheet closes only on a choice for a signed-in fan and for a guest
-	 * in onboarding; a guest after onboarding may close it.
-	 */
-	public get homeRequired(): boolean {
-		return this.isAuthenticated || this.isOnboarding
 	}
 
 	/**
@@ -240,9 +226,6 @@ export class MyArtistsRoute {
 		this.guide.acted('timetable.myArtists')
 		// Edit mode is not persisted across navigation — always start fresh.
 		this.editing = false
-		// A person without a home area is asked for it here and on the Timetable,
-		// every time either screen opens until they choose one.
-		this.needsHome = this.userStore.needsHome
 		void this.loadArtists()
 		if (this.isAuthenticated) {
 			this.followPlan.ensureLoaded().catch((err: unknown) => {
@@ -281,8 +264,11 @@ export class MyArtistsRoute {
 			this.logger.info('Followed artists loaded', {
 				count: this.artists.length,
 			})
-			// With the home-area sheet up, the moment waits until it has closed.
-			if (!this.needsHome) this.requestHypeMoment()
+			// Behind the home-area prompt the moment waits until it has closed.
+			this.requestHypeMoment()
+			// A load that came back empty: no Home dot to explain, so no prompt.
+			// A failed or aborted load says nothing about the follows.
+			if (this.artists.length === 0) this.homeArea.nothingToAsk('my-artists')
 		} catch (err) {
 			if ((err as Error).name !== 'AbortError') {
 				this.logger.error('Failed to load followed artists', { error: err })
@@ -295,35 +281,6 @@ export class MyArtistsRoute {
 	public attached(): void {
 		// @watch does not fire on initial bind, so seed the registration here.
 		this.refreshMenuActions()
-		// The sheet is in the DOM only now, so showPopover() works.
-		if (this.needsHome) this.homeSelector?.open()
-	}
-
-	/**
-	 * The person chose a home area in the sheet. The store saves it, through
-	 * SetHome for a signed-in fan and on the device for a guest. When the save
-	 * fails it says so and rejects, so the sheet stays open on the choice.
-	 */
-	public async onHomeSelected(code: string): Promise<void> {
-		try {
-			await this.userStore.saveHome(code)
-		} catch (err) {
-			this.logger.error('Failed to save the home area', { error: err })
-			this.ea.publish(
-				new Snack(this.i18n.tr('homeAreaSelector.saveFailed'), 'error'),
-			)
-			// Still without a home: the sheet stays open on the choice.
-			throw err
-		}
-		this.needsHome = false
-	}
-
-	/**
-	 * The home sheet has finished closing: the hype dots' guide moment, held
-	 * back while it was open, may show now.
-	 */
-	public onHomeSheetHidden(): void {
-		if (!this.isLoading) this.requestHypeMoment()
 	}
 
 	/**

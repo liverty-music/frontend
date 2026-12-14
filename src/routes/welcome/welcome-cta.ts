@@ -1,5 +1,5 @@
 import { INode, resolve } from 'aurelia'
-import { isFromSharedImage } from '../../lib/share/share-address'
+import { sharedImageOf } from '../../lib/share/share-address'
 import { dispatchSettling } from '../../util/settling-event'
 
 /**
@@ -15,7 +15,7 @@ export class WelcomeCta {
 	private readonly host = resolve(INode) as HTMLElement
 
 	/** The visitor opened an address a shared image came with. */
-	public readonly fromSharedImage = isFromSharedImage(window.location.search)
+	public readonly sharedImage = sharedImageOf(window.location.search)
 
 	/** Asks to start onboarding. */
 	public getStarted(): Promise<unknown> | undefined {

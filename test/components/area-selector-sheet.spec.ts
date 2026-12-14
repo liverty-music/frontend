@@ -43,22 +43,6 @@ describe('HomeAreaSelector', () => {
 		localStorage.clear()
 	})
 
-	describe('open/close', () => {
-		it('should open the sheet and reset selectedRegion', () => {
-			sut.open()
-			expect(sut.isOpen).toBe(true)
-			expect(sut.selectedRegion).toBeNull()
-		})
-
-		it('should close the sheet and reset selectedRegion when bottom-sheet closes', () => {
-			sut.open()
-			sut.selectRegion(sut.regions[0])
-			sut.onSheetClosed()
-			expect(sut.isOpen).toBe(false)
-			expect(sut.selectedRegion).toBeNull()
-		})
-	})
-
 	describe('region selection', () => {
 		it('should set selectedRegion when a region is selected', () => {
 			const kanto = sut.regions[2]
@@ -75,13 +59,11 @@ describe('HomeAreaSelector', () => {
 	})
 
 	describe('prefecture selection', () => {
-		it('should not persist and should close (caller owns persistence)', async () => {
-			sut.open()
+		it('should not persist (caller owns persistence)', async () => {
 			await sut.selectPrefecture('JP-13')
 
 			expect(mockUserStore.setGuestHome).not.toHaveBeenCalled()
 			expect(mockUserStore.updateHome).not.toHaveBeenCalled()
-			expect(sut.isOpen).toBe(false)
 		})
 
 		it('should invoke onHomeSelected callback with ISO code', async () => {
@@ -94,13 +76,11 @@ describe('HomeAreaSelector', () => {
 	})
 
 	describe('quick city selection', () => {
-		it('should not persist and should close (caller owns persistence)', async () => {
-			sut.open()
+		it('should not persist (caller owns persistence)', async () => {
 			await sut.selectQuickCity('JP-13')
 
 			expect(mockUserStore.setGuestHome).not.toHaveBeenCalled()
 			expect(mockUserStore.updateHome).not.toHaveBeenCalled()
-			expect(sut.isOpen).toBe(false)
 		})
 
 		it('should invoke onHomeSelected callback with ISO code', async () => {

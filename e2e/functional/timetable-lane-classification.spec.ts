@@ -127,7 +127,7 @@ test.describe('Timetable lane classification after home selection', () => {
 		await mockOnboardingRpcRoutes(page)
 	})
 
-	test('3.2: onboarding home selection removes blur and reloads data', async ({
+	test('3.2: onboarding home selection closes the prompt and reloads data', async ({
 		page,
 	}) => {
 		test.setTimeout(30_000)
@@ -170,26 +170,19 @@ test.describe('Timetable lane classification after home selection', () => {
 
 		await page.goto('/timetable')
 
-		// Wait for timetable to render with blur applied (needsRegion = true)
-		const blurElement = page.locator('[data-blurred="true"]')
-		await expect(blurElement).toBeVisible({ timeout: 10_000 })
-
-		// Home selector opens via attached() when needsRegion is true
-		const regionDialog = page.locator('home-area-selector bottom-sheet')
-		await expect(regionDialog).toBeVisible({ timeout: 10_000 })
+		// Without a home area the home-area prompt asks first.
+		const prompt = page.locator('.home-area-prompt-dialog')
+		await expect(prompt).toBeVisible({ timeout: 10_000 })
 
 		// Select a home region — expect loadData() to fire (ListByArtists RPC)
 		const reloadPromise = page.waitForResponse(
 			(resp) => resp.url().includes('ListByArtists'),
 			{ timeout: 10_000 },
 		)
-		const regionOption = regionDialog.locator('button').first()
+		const regionOption = prompt.locator('.selector-option').first()
 		await regionOption.click()
 
-		// After selection: blur should be removed (needsRegion = false)
-		await expect(page.locator('[data-blurred="true"]')).toHaveCount(0, {
-			timeout: 5000,
-		})
+		await expect(prompt).toBeHidden()
 
 		// loadData() should have fired (ConcertService/List response received)
 		await reloadPromise

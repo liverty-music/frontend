@@ -43,6 +43,8 @@
 <!-- The line of the current guide moment (guide-moment surface), anchored next
      to its target. It takes no taps. -->
 <guide-line></guide-line>
+<!-- Loaded when a screen first asks for the home area. -->
+<au-compose if.bind="homeAreaPromptView" component.bind="homeAreaPromptView"></au-compose>
 <error-banner></error-banner>
 <!-- Opens when a follow control is refused at the plan's follow limit
      (FollowLimitReached), wherever the control is. -->

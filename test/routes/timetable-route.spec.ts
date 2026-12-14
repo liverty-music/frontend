@@ -239,18 +239,6 @@ describe('TimetableRoute', () => {
 			expect(sut.needsRegion).toBe(false)
 		})
 
-		it('keeps the sheet open until a choice for a signed-in fan and a guest in onboarding only', () => {
-			mockAuth.isAuthenticated = true
-			expect(buildSut().homeRequired).toBe(true)
-
-			mockAuth.isAuthenticated = false
-			mockOnboarding = makeOnboarding(true)
-			expect(buildSut().homeRequired).toBe(true)
-
-			mockOnboarding = makeOnboarding(false)
-			expect(buildSut().homeRequired).toBe(false)
-		})
-
 		it('sets showSignupBanner for unauthenticated completed-onboarding user', async () => {
 			mockOnboarding = makeOnboarding('completed')
 			;(mockOnboarding as { isCompleted: boolean }).isCompleted = true
@@ -288,26 +276,6 @@ describe('TimetableRoute', () => {
 	// ---- attached() ----
 
 	describe('attached', () => {
-		it('opens home selector when needsRegion is true', () => {
-			sut.needsRegion = true
-			const mockHomeSelector = { open: vi.fn() }
-			sut.homeSelector = mockHomeSelector as never
-
-			sut.attached()
-
-			expect(mockHomeSelector.open).toHaveBeenCalledOnce()
-		})
-
-		it('does not open home selector when needsRegion is false', () => {
-			sut.needsRegion = false
-			const mockHomeSelector = { open: vi.fn() }
-			sut.homeSelector = mockHomeSelector as never
-
-			sut.attached()
-
-			expect(mockHomeSelector.open).not.toHaveBeenCalled()
-		})
-
 		it('does not fire the celebration at attached() while the load is still in flight', () => {
 			mockAuth.isAuthenticated = true
 			mockStorage = createMockLocalStorage({
@@ -324,6 +292,36 @@ describe('TimetableRoute', () => {
 			// attached() ran over a still-loading timetable: no celebration over a spinner.
 			expect(sut.isLoading).toBe(true)
 			expect(sut.showCelebration).toBe(false)
+		})
+	})
+
+	// ---- a home chosen in the prompt ----
+
+	describe('a chosen home', () => {
+		const chosen = (): void =>
+			(
+				sut as unknown as { onNeedsHomeChanged(needsHome: boolean): void }
+			).onNeedsHomeChanged(false)
+
+		it('reads the timetable for the new home, with its cards built anew', () => {
+			sut.needsRegion = true
+			sut.dateGroups = [{} as never]
+			const loadSpy = vi.spyOn(sut, 'loadData').mockResolvedValue()
+
+			chosen()
+
+			expect(sut.needsRegion).toBe(false)
+			expect(sut.dateGroups).toEqual([])
+			expect(loadSpy).toHaveBeenCalledOnce()
+		})
+
+		it('does nothing on a screen that was not waiting for a home', () => {
+			sut.needsRegion = false
+			const loadSpy = vi.spyOn(sut, 'loadData').mockResolvedValue()
+
+			chosen()
+
+			expect(loadSpy).not.toHaveBeenCalled()
 		})
 	})
 
@@ -406,38 +404,6 @@ describe('TimetableRoute', () => {
 
 			expect(sut.isLoading).toBe(true)
 			expect(mockOnboarding.finish).not.toHaveBeenCalled()
-		})
-	})
-
-	// ---- onHomeSelected() ----
-
-	describe('onHomeSelected', () => {
-		it('sets needsRegion=false and triggers loadData once the home is saved', async () => {
-			sut.needsRegion = true
-			const loadSpy = vi.spyOn(sut, 'loadData').mockResolvedValue()
-
-			await sut.onHomeSelected('JP-13')
-
-			expect(sut.needsRegion).toBe(false)
-			expect(loadSpy).toHaveBeenCalledOnce()
-		})
-
-		it('resolves once the home is saved, before the timetable has loaded', async () => {
-			// The selector closes when this resolves, so the sheet never stays
-			// open over the timetable load or the celebration that follows it.
-			vi.spyOn(sut, 'loadData').mockReturnValue(new Promise<void>(() => {}))
-
-			await sut.onHomeSelected('JP-13')
-
-			expect(sut.needsRegion).toBe(false)
-		})
-
-		it('saves the choice through the user store', async () => {
-			vi.spyOn(sut, 'loadData').mockResolvedValue()
-
-			await sut.onHomeSelected('JP-13')
-
-			expect(mockUserStore.saveHome).toHaveBeenCalledWith('JP-13')
 		})
 	})
 
