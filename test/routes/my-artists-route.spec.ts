@@ -420,6 +420,32 @@ describe('MyArtistsRoute', () => {
 			expect(localStorage.getItem('my-artists.view')).not.toBe('tier')
 		})
 
+		it('does not turn over while the fan is editing', async () => {
+			// The Tier view is still on its way when the fan starts editing.
+			const arrival = Promise.withResolvers<void>()
+			vi.doMock('../../src/routes/my-artists/tier-view/tier-view', async () => {
+				await arrival.promise
+				return { TierView: class {} }
+			})
+			onTestFinished(() => {
+				vi.doUnmock('../../src/routes/my-artists/tier-view/tier-view')
+			})
+			await sut.loading(undefined, {
+				queryParams: new URLSearchParams(),
+			} as never)
+			await vi.waitFor(() => expect(sut.isLoading).toBe(false))
+			expect(sut.tierViewComponent).toBeFalsy()
+
+			sut.switchView()
+			;(sut as unknown as { startEditing(): void }).startEditing()
+			arrival.resolve()
+			await vi.waitFor(() => expect(sut.tierViewComponent).toBeTruthy())
+			await new Promise((done) => setTimeout(done))
+
+			expect(sut.editing).toBe(true)
+			expect(sut.view).toBe('list')
+		})
+
 		it(`@spec ${SPEC} "Share from the list view"`, async () => {
 			await open({ queryParams: new URLSearchParams() } as never)
 			const preview = { open: vi.fn() }
