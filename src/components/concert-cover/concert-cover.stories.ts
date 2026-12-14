@@ -132,8 +132,10 @@ export const MotionFollowsSystemPreference = {
 		const seconds = Number.parseFloat(getComputedStyle(img).transitionDuration)
 		if (reduce) await expect(seconds).toBeLessThanOrEqual(0.1)
 		else await expect(seconds).toBeGreaterThan(0.1)
+		// The skeleton as it is while the image loads: a loaded one stops it too.
+		img.dataset.state = 'loading'
 		await expect(getComputedStyle(cover(canvasElement)).animationName).toBe(
-			'none',
+			reduce ? 'none' : 'skeleton-shimmer',
 		)
 	},
 } satisfies Story
