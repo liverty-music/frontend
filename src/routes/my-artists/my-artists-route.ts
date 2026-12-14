@@ -267,14 +267,12 @@ export class MyArtistsRoute {
 								renderTierImage({
 									artists,
 									text: {
-										hashtag: tr('tierShare.hashtag'),
 										title: [tr('tierShare.title1'), tr('tierShare.title2')],
 										captions: {
 											away: tr('tierShare.away'),
 											nearby: tr('tierShare.nearby'),
 											home: tr('tierShare.home'),
 										},
-										closing: tr('tierShare.closing'),
 										more: (count) => tr('tierShare.more', { count }),
 									},
 								}),

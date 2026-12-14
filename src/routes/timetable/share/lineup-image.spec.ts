@@ -18,10 +18,8 @@ import { type LineupConcert, type LiveLineup, liveLineup } from './live-lineup'
 const SPEC = 'components/infrastructure/fan/web/route/timetable'
 
 const TEXT: LineupImageText = {
-	hashtag: '#2027年参戦予定',
 	title: ['参戦', '予定'],
 	chasing: 'チケット狙い中',
-	closing: '君の2027年は?',
 	more: (count) => `ほか ${count} 公演`,
 }
 
@@ -99,7 +97,7 @@ describe('festival timetable', () => {
 		for (const [i, row] of months.slice(1).entries()) {
 			expect(row.y - months[i].y).toBeCloseTo(114 * factor)
 		}
-		expect((months.at(-1)?.y ?? 0) + 104 * factor).toBeLessThanOrEqual(1250)
+		expect((months.at(-1)?.y ?? 0) + 104 * factor).toBeLessThanOrEqual(1310)
 		// Within a card the name stands above the date line without touching it.
 		for (const { concert: c, y } of months.flatMap((m) => m.cards)) {
 			const name = written.find((w) => w.text === c.artist)
@@ -209,7 +207,7 @@ describe('festival poster', () => {
 		}
 		for (const w of body) {
 			expect(w.y - w.px * 0.8).toBeGreaterThanOrEqual(320)
-			expect(w.y).toBeLessThanOrEqual(1188)
+			expect(w.y).toBeLessThanOrEqual(1288)
 		}
 	})
 })
@@ -243,7 +241,7 @@ describe('what the images say of the fan', () => {
 		const written = draw(painter, lineup.concerts).map((w) => w.text)
 
 		const allowed =
-			/^(LIVERTY MUSIC|liverty-music\.app|#2027年参戦予定|2027|参戦|予定|君の2027年は\?|(AWAY|NEARBY|HOME) STAGE|JAN|VAUNDY|1\/30 SAT {1,2}さいたまスーパーアリーナ)$/
+			/^(LIVERTY MUSIC|2027|参戦|予定|(AWAY|NEARBY|HOME) STAGE|JAN|VAUNDY|1\/30 SAT {1,2}さいたまスーパーアリーナ)$/
 		expect(written.filter((text) => !allowed.test(text))).toEqual([])
 	})
 })

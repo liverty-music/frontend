@@ -12,10 +12,8 @@ import {
 const SPEC = 'components/infrastructure/fan/web/route/my-artists'
 
 const TEXT: TierImageText = {
-	hashtag: '#遠征Tier表',
 	title: ['推しのためなら', 'どこまで行く?'],
 	captions: { away: '全国どこでも', nearby: '周辺まで', home: '地元なら' },
-	closing: '君はどこまで行く?',
 	more: (count) => `ほか ${count} 組`,
 }
 
@@ -80,7 +78,7 @@ describe('tier list image', () => {
 			...many(10, 'home'),
 		])
 
-		expect(rows.map((r) => r.height)).toEqual([254, 254, 254])
+		expect(rows.map((r) => r.height)).toEqual([288, 288, 288])
 	})
 
 	it('lets a crowded row take height from the others', () => {
@@ -91,9 +89,9 @@ describe('tier list image', () => {
 		])
 		const [away, nearby, home] = rows.map((r) => r.height)
 
-		expect(away).toBeGreaterThan(254)
+		expect(away).toBeGreaterThan(288)
 		expect(nearby).toBe(home)
-		expect(away + nearby + home).toBeCloseTo(762)
+		expect(away + nearby + home).toBeCloseTo(864)
 	})
 
 	it.each([
@@ -126,17 +124,19 @@ describe('tier list image', () => {
 		expect(cut?.px).toBe(24)
 	})
 
-	it('carries the title, the hashtag, the question and the address', () => {
-		const written = draw([artist('Vaundy', 'away')]).map((w) => w.text)
+	it(`@spec ${SPEC} "Nothing below the rows"`, () => {
+		const artists = [
+			...many(3, 'away', 'W'),
+			...many(3, 'nearby', 'N'),
+			...many(2, 'home', 'H'),
+		]
+		const written = draw(artists).map((w) => w.text)
 
 		expect(written).toEqual(
-			expect.arrayContaining([
-				'推しのためなら',
-				'どこまで行く?',
-				'#遠征Tier表',
-				'君はどこまで行く?',
-				'liverty-music.app',
-			]),
+			expect.arrayContaining(['推しのためなら', 'どこまで行く?']),
 		)
+		expect(written.filter((t) => /#|liverty-music|君は/.test(t))).toEqual([])
+		const home = tierLayout(artists).rows[2]
+		expect(home.y + home.height).toBe(1256)
 	})
 })

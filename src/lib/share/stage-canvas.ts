@@ -11,9 +11,6 @@ import '@fontsource/anton/400.css'
 export const IMAGE_WIDTH = 1080
 export const IMAGE_HEIGHT = 1350
 
-/** The app's address as every image carries it. */
-export const IMAGE_ADDRESS = 'liverty-music.app'
-
 export const JP_FAMILY =
 	'"Noto Sans JP","Hiragino Sans","Yu Gothic UI",sans-serif'
 
@@ -175,36 +172,9 @@ export function drawCrowd(
 	}
 }
 
-/** The line at the top: the app's name and the image's hashtag. */
-export function drawBrand(
-	ctx: CanvasRenderingContext2D,
-	hashtag: string,
-): void {
+/** The line at the top: the app's name. */
+export function drawBrand(ctx: CanvasRenderingContext2D): void {
 	say(ctx, 'LIVERTY MUSIC', 60, 84, latin(34), '#fff')
-	say(ctx, hashtag, IMAGE_WIDTH - 60, 84, jp(700, 32), '#fff', 'right')
-}
-
-/** The line at the bottom: a question to whoever sees it, and the address. */
-export function drawClosing(
-	ctx: CanvasRenderingContext2D,
-	question: string,
-): void {
-	const address = jp(700, 32)
-	ctx.font = address
-	const room = IMAGE_WIDTH - 144 - ctx.measureText(IMAGE_ADDRESS).width
-	const fitted = fitText(ctx, question, room, 46, (px) => jp(900, px), 24)
-	ctx.fillStyle = '#fff'
-	ctx.textAlign = 'left'
-	ctx.fillText(fitted, 60, IMAGE_HEIGHT - 48)
-	say(
-		ctx,
-		IMAGE_ADDRESS,
-		IMAGE_WIDTH - 60,
-		IMAGE_HEIGHT - 50,
-		address,
-		'#fff',
-		'right',
-	)
 }
 
 /**

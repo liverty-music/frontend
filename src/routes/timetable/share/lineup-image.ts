@@ -8,11 +8,9 @@
  */
 import {
 	drawBrand,
-	drawClosing,
 	drawCrowd,
 	drawStage,
 	fitText,
-	IMAGE_ADDRESS,
 	IMAGE_WIDTH,
 	jp,
 	latin,
@@ -24,12 +22,10 @@ import type { LineupConcert, LineupLevel, LiveLineup } from './live-lineup'
 
 /** The images' words, in the fan's language. */
 export interface LineupImageText {
-	hashtag: string
 	/** The two words beside the year. */
 	title: readonly [string, string]
 	/** Names the concerts whose ticket the fan does not have yet. */
 	chasing: string
-	closing: string
 	/** How many concerts were left out. */
 	more(count: number): string
 }
@@ -76,7 +72,7 @@ function dateLabel(year: number, c: LineupConcert): [string, string] {
 // ---- Festival poster ----
 
 const POSTER_TOP = 372
-const POSTER_BOTTOM = 1188
+const POSTER_BOTTOM = 1288
 /** A name's size: the higher the hype level, the larger. */
 const POSTER_NAME_PX: Record<LineupLevel, number> = {
 	away: 168,
@@ -323,7 +319,7 @@ export function drawPoster(
 
 	drawStage(ctx, 77, ['#14052b', '#4a0f72', '#c31a77', '#ff7a3d'])
 	drawCrowd(ctx, 31, 1212)
-	drawBrand(ctx, text.hashtag)
+	drawBrand(ctx)
 	drawTitle(ctx, image)
 
 	for (const { acts, baseline } of lines) {
@@ -370,7 +366,6 @@ export function drawPoster(
 			}
 		}
 	}
-	drawClosing(ctx, text.closing)
 }
 
 /** The yellow label that sits on the band's top edge. */
@@ -408,7 +403,7 @@ const STAGES: readonly [LineupLevel, string, string][] = [
 	['home', 'HOME STAGE', '#ffb04d'],
 ]
 const GRID_TOP = 446
-const GRID_BOTTOM = 1250
+const GRID_BOTTOM = 1310
 const GRID_LINE = 114
 const CARD_HEIGHT = 104
 const FIRST_COLUMN = 132
@@ -477,7 +472,7 @@ export function drawTimetableGrid(
 	const { factor, months } = gridLayout(lineup.concerts)
 
 	drawStage(ctx, 41, ['#0b0724', '#1c0f52', '#5a1280', '#a3136f'])
-	drawBrand(ctx, text.hashtag)
+	drawBrand(ctx)
 	drawTitle(ctx, image)
 	for (const [i, [, name, color]] of STAGES.entries()) {
 		const x = columnX(i)
@@ -499,7 +494,6 @@ export function drawTimetableGrid(
 		ctx.fillRect(42, row.y - 6 * factor, IMAGE_WIDTH - 84, 2)
 		for (const card of row.cards) drawCard(ctx, lineup.year, card, factor)
 	}
-	drawClosing(ctx, text.closing)
 }
 
 function drawCard(
@@ -578,11 +572,8 @@ function shrinkText(
 function glyphs({ lineup, text }: LineupImage): string {
 	return [
 		'LIVERTY MUSIC',
-		IMAGE_ADDRESS,
-		text.hashtag,
 		...text.title,
 		text.chasing,
-		text.closing,
 		text.more(lineup.more),
 		...lineup.concerts.flatMap((c) => [
 			c.artist,

@@ -1562,7 +1562,6 @@
 		"away": "Anywhere",
 		"nearby": "Around me",
 		"home": "Hometown",
-		"closing": "How far would you go?",
 		"more": "+{{count}} more"
 	},
 	"lineupShare": {
@@ -1573,7 +1572,6 @@
 		"title1": "GIG",
 		"title2": "PLANS",
 		"chasing": "CHASING TICKETS",
-		"closing": "What's your {{year}}?",
 		"more": "+{{count}} more",
 		"empty": "Open a {{year}} concert you want to see and get its ticket alerts. It will show up here."
 	},

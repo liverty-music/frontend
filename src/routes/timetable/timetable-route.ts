@@ -295,10 +295,8 @@ export class TimetableRoute {
 				const image: LineupImage = {
 					lineup,
 					text: {
-						hashtag,
 						title: [tr('lineupShare.title1'), tr('lineupShare.title2')],
 						chasing: tr('lineupShare.chasing'),
-						closing: tr('lineupShare.closing', { year }),
 						more: (count) => tr('lineupShare.more', { count }),
 					},
 				}
