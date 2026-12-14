@@ -249,7 +249,8 @@ test(`@spec ${SELECTOR} "Guest after onboarding closes the sheet"`, async ({
 
 	await page.locator('.nav-tab[data-nav="timetable"]').click()
 	await expect(prompt(page)).toBeVisible()
-	// The quick-select city of the first step, not 東京都 among 関東's prefectures.
+	// The first step again: 関東's prefectures, whose 東京 reads the same, are gone.
+	await expect(prompt(page).getByRole('button', { name: '関東' })).toBeVisible()
 	await expect(
 		prompt(page).getByRole('button', { name: '東京', exact: true }),
 	).toBeFocused()
