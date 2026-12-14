@@ -428,29 +428,42 @@ export class AppShell {
 	private readonly homeAreaPrompt = resolve(IHomeAreaPromptService)
 
 	/**
-	 * The home-area prompt, fetched when a screen first asks for the home: most
-	 * visits never see it, so it is not part of the start-up download.
+	 * The home-area prompt's component, fetched when a screen first asks for
+	 * the home: most visits never see it, so it is not part of the start-up
+	 * download. Set only once loaded: `au-compose` cannot recover from a
+	 * component that rejects.
 	 */
-	@observable public homeAreaPromptView: Promise<unknown> | null = null
+	@observable public homeAreaPromptView: unknown = null
+	private isPromptLoading = false
 
 	@watch((vm: AppShell) => vm.homeAreaPrompt.isWanted)
 	protected onHomeAreaWanted(wanted: boolean): void {
-		if (!wanted || this.homeAreaPromptView) return
-		const view = import('./components/home-area-prompt/home-area-prompt').then(
-			(m) => m.HomeAreaPrompt,
+		if (!wanted || this.homeAreaPromptView || this.isPromptLoading) return
+		const askedFor = this.homeAreaPrompt.surface
+		this.isPromptLoading = true
+		void import('./components/home-area-prompt/home-area-prompt').then(
+			(m) => {
+				this.isPromptLoading = false
+				this.homeAreaPromptView = m.HomeAreaPrompt
+			},
+			// A chunk that cannot be fetched (offline, or replaced by a deploy)
+			// would leave the screen waiting for a prompt that never opens: say
+			// so, and let the screen go on without asking.
+			(err: unknown) => {
+				this.isPromptLoading = false
+				this.logger.error('The home-area prompt could not be loaded', {
+					error: err,
+				})
+				// Another screen has been shown meanwhile: it gets its own
+				// attempt, and only the screen that asked goes on without.
+				if (this.homeAreaPrompt.surface !== askedFor) {
+					this.onHomeAreaWanted(this.homeAreaPrompt.isWanted)
+					return
+				}
+				this.homeAreaPrompt.later()
+				this.homeAreaPrompt.closed()
+			},
 		)
-		this.homeAreaPromptView = view
-		// A chunk that cannot be fetched (offline, or replaced by a deploy)
-		// would leave the screen waiting for a prompt that never opens: say so,
-		// and let the screen go on without asking.
-		view.catch((err: unknown) => {
-			this.logger.error('The home-area prompt could not be loaded', {
-				error: err,
-			})
-			this.homeAreaPromptView = null
-			this.homeAreaPrompt.later()
-			this.homeAreaPrompt.closed()
-		})
 	}
 
 	// Suppresses the pwa-install-banner while the celebration overlay or the

@@ -364,3 +364,30 @@ test('A prompt that cannot be loaded does not hold the screen', async ({
 		page.locator('timetable-route [data-testid="discover-link"]').first(),
 	).toBeVisible({ timeout: 30_000 })
 })
+
+test('A screen opened while the prompt failed to load is still asked', async ({
+	page,
+}) => {
+	await seed(page)
+	// The first fetch of the prompt's chunk fails, after the fan has moved on.
+	let fail = (): void => {}
+	const movedOn = new Promise<void>((resolve) => {
+		fail = resolve
+	})
+	let asked = false
+	for (const chunk of ['**/home-area-prompt.ts*', '**/home-area-prompt-*.js']) {
+		await page.route(chunk, async (route) => {
+			if (asked) return route.continue()
+			asked = true
+			await movedOn
+			return route.abort()
+		})
+	}
+	await page.goto('/timetable')
+	await expect.poll(() => asked, { timeout: 30_000 }).toBe(true)
+	await page.locator('.nav-tab[data-nav="my-artists"]').click()
+	await expect(page.locator('.artist-row').first()).toBeVisible()
+	fail()
+
+	await expect(prompt(page)).toBeVisible({ timeout: 15_000 })
+})
