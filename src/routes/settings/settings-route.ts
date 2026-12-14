@@ -150,9 +150,8 @@ export class SettingsRoute {
 		if (this.currentHome) {
 			return `homeAreaSelector.prefectures.${this.currentHome}`
 		}
-		return this.userStore.currentHome
-			? 'settings.homeCountry'
-			: 'settings.notSet'
+		// A code with no known country has no name to show.
+		return this.homeCountry ? 'settings.homeCountry' : 'settings.notSet'
 	}
 
 	/** The name a home outside Japan is shown by (`settings.homeCountry`). */
