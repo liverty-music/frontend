@@ -328,6 +328,24 @@ describe('TimetableRoute', () => {
 	// ---- data-ready side effects (gated on observed data arrival) ----
 
 	describe('data-ready side effects', () => {
+		it('does not celebrate again while the dismissed celebration is still fading out', async () => {
+			mockAuth.isAuthenticated = true
+			mockStorage = createMockLocalStorage({
+				[StorageKeys.postSignupShown]: 'pending',
+			})
+			sut = buildSut()
+			sut.needsRegion = false
+			await sut.loadData()
+			// The overlay reports itself open until it has faded out.
+			sut.prompts.isCelebrationOpen = true
+
+			sut.onCelebrationTapped()
+			// The screen behind it becomes ready again, as after a reload.
+			;(sut as unknown as { onTimetableReady(): void }).onTimetableReady()
+
+			expect(sut.showCelebration).toBe(false)
+		})
+
 		it('shows the post-signup celebration on observed data arrival, then opens the dialog on dismissal', async () => {
 			mockAuth.isAuthenticated = true
 			mockStorage = createMockLocalStorage({

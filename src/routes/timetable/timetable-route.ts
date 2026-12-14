@@ -1060,7 +1060,9 @@ export class TimetableRoute {
 	 *  - Guest first timetable arrival: light (no confetti) acknowledgement.
 	 */
 	private maybeCelebrate(): void {
-		if (this.showCelebration || this.needsRegion) return
+		// Open until its fade has ended, after the screen has let it go.
+		if (this.showCelebration || this.prompts.isCelebrationOpen) return
+		if (this.needsRegion) return
 
 		if (this.authService.isAuthenticated) {
 			const scheduled = this.storage.getItem(StorageKeys.postSignupShown)
