@@ -199,6 +199,33 @@ for (const width of [320, 375]) {
 	})
 }
 
+for (const [width, height] of [
+	[390, 844],
+	[360, 700],
+] as const) {
+	test(`@spec ${SELECTOR} "The prompt does not hide what it explains" (Tier view ${width}x${height})`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width, height })
+		await seed(page)
+		await page.goto('/my-artists?view=tier')
+		await expect(prompt(page)).toBeVisible({ timeout: 30_000 })
+
+		await expect.poll(() => clearOfSpot(page)).toBe(true)
+		// The question stays on the screen; what does not fit scrolls inside it.
+		const panel = await page.locator('.home-area-prompt-panel').boundingBox()
+		expect(panel?.y).toBeGreaterThanOrEqual(0)
+		// The first area has the focus, not the panel that scrolls around it.
+		await expect(
+			prompt(page).getByRole('button', { name: /^東京/ }),
+		).toBeFocused()
+		await flowShot(
+			page,
+			`Tier view: the home-area prompt at ${width}x${height}`,
+		)
+	})
+}
+
 test(`@spec ${SELECTOR} "Guest after onboarding closes the sheet"`, async ({
 	page,
 }) => {
@@ -211,6 +238,8 @@ test(`@spec ${SELECTOR} "Guest after onboarding closes the sheet"`, async ({
 	await expect.poll(() => clearOfSpot(page)).toBe(true)
 	await flowShot(page, 'My Artists: the home-area prompt under the Home dot')
 
+	// Left on a region's prefectures: the next prompt starts over.
+	await prompt(page).getByRole('button', { name: '関東' }).click()
 	await prompt(page).getByRole('button', { name: 'あとで' }).click()
 	await expect(prompt(page)).toBeHidden()
 	await expect(page).toHaveURL(/\/my-artists/)
@@ -220,6 +249,11 @@ test(`@spec ${SELECTOR} "Guest after onboarding closes the sheet"`, async ({
 
 	await page.locator('.nav-tab[data-nav="timetable"]').click()
 	await expect(prompt(page)).toBeVisible()
+	// The first step again: 関東's prefectures, whose 東京 reads the same, are gone.
+	await expect(prompt(page).getByRole('button', { name: '関東' })).toBeVisible()
+	await expect(
+		prompt(page).getByRole('button', { name: '東京', exact: true }),
+	).toBeFocused()
 })
 
 test(`@spec ${SELECTOR} "My Artists with no follows"`, async ({ page }) => {

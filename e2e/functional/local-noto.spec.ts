@@ -59,7 +59,8 @@ test(`@spec ${CAPABILITY} "Windows with Noto Sans JP installed"`, async ({
 	browserName,
 }) => {
 	test.skip(browserName !== 'chromium', 'Safari does not use local() fonts')
-	await page.goto('/welcome')
+	// `local()` answers on the blank page: the app is opened once, below, since a
+	// second `goto` can be interrupted by the app's own navigation on WebKit.
 	test.skip(
 		!(await hasLocal(page, 'Noto Sans JP')),
 		'no variable Noto Sans JP installed on this machine',
@@ -90,7 +91,6 @@ test(`@spec ${CAPABILITY} "iPhone"`, { tag: '@webkit' }, async ({
 }) => {
 	// Safari draws no local() font it does not ship, and Apple devices have no
 	// Noto; Chromium on a machine without the variable Noto behaves the same.
-	await page.goto('/welcome')
 	test.skip(
 		browserName === 'chromium' && (await hasLocal(page, 'Noto Sans JP')),
 		'this machine has a variable Noto Sans JP installed',
