@@ -45,6 +45,10 @@ export const CoverArrives = {
 			return found
 		})
 		await expect(stage(canvasElement)).toHaveClass('skeleton')
+		// The stage keeps its square corners, not the skeleton's.
+		await expect(
+			getComputedStyle(stage(canvasElement)).borderTopLeftRadius,
+		).toBe('0px')
 		await expect(getComputedStyle(img).transitionDuration).toBe('0.3s')
 		await waitFor(() => expect(getComputedStyle(img).opacity).toBe('1'))
 		await expect(stage(canvasElement).getBoundingClientRect().height).toBe(

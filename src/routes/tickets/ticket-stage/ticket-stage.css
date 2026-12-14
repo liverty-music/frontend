@@ -17,6 +17,9 @@
 
 			min-block-size: 13.125rem;
 
+			/* Square under a skeleton too, which rounds its corners otherwise. */
+			border-radius: 0;
+
 			/* A longhand, so the skeleton's shimmer shows while the cover loads. */
 			background-color: var(--md-sys-color-primary-container);
 		}

@@ -14,6 +14,10 @@
 			/* stylelint-disable-next-line property-disallowed-list -- the hero bleeds through the content's inline padding to the sheet's edges; the padding stays for every other section, so only a negative margin widens this one */
 			margin-inline: calc(-1 * var(--space-m));
 
+			/* Square: the hero is full-bleed, and the skeleton it holds while the
+			   image loads rounds its corners otherwise. */
+			border-radius: 0;
+
 			background-color: var(--md-sys-color-surface-container-high);
 		}
 

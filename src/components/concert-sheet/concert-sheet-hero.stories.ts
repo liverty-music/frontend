@@ -95,6 +95,8 @@ export const Loaded = {
 		const box = hero(canvasElement)
 		const img = await loaded(canvasElement)
 		await waitFor(() => expect(getComputedStyle(img).opacity).toBe('1'))
+		// The hero is full-bleed: it keeps its square corners, not the skeleton's.
+		await expect(getComputedStyle(box).borderTopLeftRadius).toBe('0px')
 		// The skeleton under the opaque image no longer moves.
 		await expect(getComputedStyle(box).animationName).toBe('none')
 	},
