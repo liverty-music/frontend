@@ -51,8 +51,7 @@ describe('CoachMark', () => {
 
 	describe('highlight', () => {
 		it('sets anchor-name on target and becomes visible when activated', () => {
-			sut.active = true
-			sut.activeChanged()
+			sut.attached()
 
 			expect(targetEl.style.getPropertyValue('anchor-name')).toBe(
 				'--coach-target',
@@ -61,17 +60,25 @@ describe('CoachMark', () => {
 		})
 	})
 
-	describe('deactivate', () => {
-		it('hides at once and clears anchor-name once the overlay has faded out', () => {
-			sut.active = true
-			sut.activeChanged()
+	describe('leaving', () => {
+		it('hides at once and keeps the anchor until the overlay has faded out', async () => {
+			const overlay = document.createElement('div')
+			let finish!: () => void
+			const finished = new Promise<void>((resolve) => {
+				finish = resolve
+			})
+			overlay.getAnimations = () => [{ finished }] as unknown as Animation[]
+			sut.overlayEl = overlay
+			sut.attached()
 
-			sut.deactivate()
+			const leaving = sut.detaching()
 
-			expect(sut.visible).toBe(false)
+			expect(overlay.hidden).toBe(true)
+			expect(overlay.inert).toBe(true)
 			// The spotlight keeps its cut-out while it fades out.
 			expect(targetEl.style.getPropertyValue('anchor-name')).not.toBe('')
-			vi.advanceTimersByTime(200)
+			finish()
+			await leaving
 			expect(targetEl.style.getPropertyValue('anchor-name')).toBe('')
 		})
 	})
@@ -81,15 +88,16 @@ describe('CoachMark', () => {
 			const onDismiss = vi.fn()
 			sut.onDismiss = onDismiss
 			sut.overlayEl = document.createElement('div') // contains nothing → outside
-			sut.active = true
-			sut.activeChanged() // highlight() arms the document pointerdown listener
+			sut.attached() // highlight() arms the document pointerdown listener
 			expect(sut.visible).toBe(true)
 
 			const clickSpy = vi.spyOn(targetEl, 'click')
 			document.dispatchEvent(new Event('pointerdown', { bubbles: true }))
 
 			expect(onDismiss).toHaveBeenCalledTimes(1)
-			expect(sut.visible).toBe(false)
+			// Heard once, however many taps come before the screen removes it.
+			document.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+			expect(onDismiss).toHaveBeenCalledTimes(1)
 			// Dismissing must not trigger the target's navigation.
 			expect(clickSpy).not.toHaveBeenCalled()
 		})
@@ -102,22 +110,20 @@ describe('CoachMark', () => {
 			overlay.appendChild(inside)
 			document.body.appendChild(overlay)
 			sut.overlayEl = overlay
-			sut.active = true
-			sut.activeChanged()
+			sut.attached()
 
 			inside.dispatchEvent(new Event('pointerdown', { bubbles: true }))
 
 			expect(onDismiss).not.toHaveBeenCalled()
 			expect(sut.visible).toBe(true)
 			overlay.remove()
-			sut.deactivate()
+			void sut.detaching()
 		})
 
 		it('does not throw when onDismiss is undefined', () => {
 			sut.onDismiss = undefined
 			sut.overlayEl = document.createElement('div')
-			sut.active = true
-			sut.activeChanged()
+			sut.attached()
 			expect(() =>
 				document.dispatchEvent(new Event('pointerdown', { bubbles: true })),
 			).not.toThrow()
@@ -128,8 +134,7 @@ describe('CoachMark', () => {
 		it('delegates to the target native click and invokes onTap', () => {
 			const onTap = vi.fn()
 			sut.onTap = onTap
-			sut.active = true
-			sut.activeChanged()
+			sut.attached()
 
 			const clickSpy = vi.spyOn(targetEl, 'click')
 			const event = new Event('click', { bubbles: true })
@@ -183,8 +188,7 @@ describe('CoachMark', () => {
 		// @spec components/infrastructure/fan/web/global/coach-mark "Target never becomes visible"
 		it('shows nothing and stops looking when no visible target appears within 5 seconds', async () => {
 			sut.targetSelector = '[data-nonexistent]'
-			sut.active = true
-			sut.activeChanged()
+			sut.attached()
 
 			await vi.advanceTimersByTimeAsync(4999)
 			expect(sut.visible).toBe(false)
@@ -209,8 +213,7 @@ describe('CoachMark', () => {
 					y: 100,
 					toJSON: () => ({}),
 				}) as DOMRect
-			sut.active = true
-			sut.activeChanged()
+			sut.attached()
 			expect(sut.visible).toBe(false)
 			expect(targetEl.style.getPropertyValue('anchor-name')).toBe('')
 
@@ -237,8 +240,7 @@ describe('CoachMark', () => {
 			try {
 				// jsdom gives every element a zero rect, as a closed popover's content has.
 				sut.targetSelector = '[data-hidden-target]'
-				sut.active = true
-				sut.activeChanged()
+				sut.attached()
 
 				await vi.advanceTimersByTimeAsync(4900)
 				expect(sut.visible).toBe(false)
@@ -257,8 +259,7 @@ describe('CoachMark', () => {
 
 		it('does nothing for an empty selector (empty-selector guard)', () => {
 			sut.targetSelector = ''
-			sut.active = true
-			sut.activeChanged()
+			sut.attached()
 
 			expect(sut.visible).toBe(false)
 		})
@@ -293,10 +294,9 @@ describe('CoachMark rendered by a screen', () => {
 		<button data-cm-target click.trigger="onTargetTap()">Target</button>
 		<button data-cm-page>Page</button>
 		<coach-mark
-			if.bind="onScreen"
+			if.bind="onScreen && active"
 			target-selector="${TARGET}"
 			message="Tip"
-			active.bind="active"
 			on-tap.bind="() => tapped()"
 			on-dismiss.bind="() => dismissed()"
 		></coach-mark>`
@@ -538,14 +538,13 @@ describe('Where a coach mark is rendered', () => {
 				toJSON: () => ({}),
 			} as DOMRect)
 			sut.targetSelector = selector as string
-			sut.active = true
-			sut.activeChanged()
+			sut.attached()
 
 			const anchored = [...document.querySelectorAll<HTMLElement>('[id]')]
 				.filter((el) => el.style.getPropertyValue('anchor-name'))
 				.map((el) => el.id)
 			expect(anchored).toEqual(['first-card'])
-			sut.deactivate()
+			void sut.detaching()
 		} finally {
 			document.body.innerHTML = ''
 			vi.restoreAllMocks()

@@ -68,7 +68,7 @@
      and invites the tap. Tapping it forwards the click to the card (opening the
      sheet); an outside tap light-dismisses. No hover dependency. -->
 <coach-mark
-  active.bind="coachActive"
+  if.bind="coachActive"
   target-selector=".welcome-demo-timetable [data-live-card]"
   message.bind="'welcome.demo.coachMark' | t"
   on-tap.bind="() => onCoachTap()"
