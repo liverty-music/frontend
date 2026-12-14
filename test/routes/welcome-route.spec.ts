@@ -367,13 +367,13 @@ describe('WelcomeRoute', () => {
 			vi.useRealTimers()
 		})
 
-		it('moves from the notification to the timetable after the exit, then shows the coach-mark', () => {
+		it('moves from the notification to the timetable after the exit, then shows the coach-mark', async () => {
 			reducedMotion(false)
 			sut.onNotificationTap()
 			expect(sut.demoExiting).toBe(true)
 			// A second tap while the notification leaves does nothing.
 			sut.onNotificationTap()
-			vi.advanceTimersByTime(760)
+			await vi.advanceTimersByTimeAsync(0)
 			expect(sut.demoExiting).toBe(false)
 			expect(sut.demoPhase).toBe('timetable')
 			vi.advanceTimersByTime(5000)
