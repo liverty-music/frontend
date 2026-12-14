@@ -113,6 +113,11 @@ test(`@spec ${TICKETS} "Swipe on the ticket"`, async ({ page }) => {
 	if (!handle) throw new Error('no handle')
 	await page.touchscreen.tap(x, handle.y + handle.height - 4)
 	await expect(page.getByTestId('tickets-virtual')).toHaveCount(0)
+
+	// At the top of the dialog, a swipe down on the ticket closes it.
+	await open(page)
+	await touchDrag(page, x, y, 500)
+	await expect(page.getByTestId('tickets-virtual')).toHaveCount(0)
 })
 
 test(`@spec ${TICKETS} "Opened again after it was closed"`, async ({
