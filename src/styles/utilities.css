@@ -120,17 +120,32 @@
 		);
 	}
 
-	/* An image fades in when it has loaded, in place of the box that held its
-	   room (ui-primitives "Content that loads shows a skeleton and fades in").
-	   The template sets `data-loaded="true"` from the image's `load` event. */
-	.image-arrive {
+	/* An image from the network fades in over the skeleton of the box that holds
+	   its room, once decoded (the `image-arrive` attribute sets the state;
+	   ui-primitives "An image loaded from the network arrives once decoded").
+	   The slow effects spring: opacity, no overshoot, 100 ms under reduced
+	   motion (m3-sys.css). */
+	:where(img[data-state]) {
 		opacity: 0;
-		transition: opacity var(--md-sys-motion-duration-medium1)
-			var(--md-sys-motion-easing-standard-decelerate);
+		transition: opacity var(--md-sys-motion-spring-effects-slow-duration)
+			var(--md-sys-motion-spring-effects-slow);
 	}
 
-	.image-arrive[data-loaded="true"] {
+	:where(img[data-state="loaded"]) {
 		opacity: 1;
+	}
+
+	/* The image covers the box's skeleton, which then rests. */
+	.skeleton:has(> img[data-state="loaded"]) {
+		animation: none;
+	}
+
+	/* From the cache the state can be `loaded` at the first style: the fade
+	   still starts from nothing. */
+	@starting-style {
+		:where(img[data-state="loaded"]) {
+			opacity: 0;
+		}
 	}
 
 	/* ── Persistent selected state layer (M3) ──
@@ -167,11 +182,6 @@
 		/* Arriving content and images still fade, in 100 ms at most and all rows
 		   at once (the duration is written out because the duration tokens are
 		   0 ms under reduced motion). */
-		.image-arrive {
-			/* stylelint-disable-next-line cube/require-token-variables -- the duration tokens are 0 ms under reduced motion, so the 100 ms limit is written out */
-			transition-duration: 100ms;
-		}
-
 		/* stylelint-disable-next-line cube/utility-single-property -- the shortened fade takes its duration, easing and step together */
 		.content-arrive,
 		.content-arrive-rows > * {

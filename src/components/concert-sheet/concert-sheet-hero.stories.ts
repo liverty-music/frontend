@@ -50,6 +50,14 @@ const render: Story['render'] = (args) =>
 const hero = (canvasElement: HTMLElement) =>
 	within(canvasElement).getByTestId('hero')
 
+/** The hero's image, once it has been decoded. */
+const loaded = (canvasElement: HTMLElement) =>
+	waitFor(() => {
+		const img = canvasElement.querySelector('img')
+		if (img?.dataset.state !== 'loaded') throw new Error('not decoded yet')
+		return img
+	})
+
 /** Until the image has loaded, the box has its final size and shows the skeleton. */
 export const Loading = {
 	render,
@@ -58,7 +66,6 @@ export const Loading = {
 		// @spec components/infrastructure/fan/web/global/concert-sheet "Skeleton while the image loads"
 		const box = hero(canvasElement)
 		const below = within(canvasElement).getByTestId('below')
-		await expect(box).toHaveAttribute('data-state', 'loading')
 		await expect(box).toHaveClass('skeleton')
 		// The skeleton's shimmer image must not be reset by the hero's own styles.
 		await expect(getComputedStyle(box).backgroundImage).toContain(
@@ -74,7 +81,7 @@ export const Loading = {
 
 		// Loading the image changes neither the box nor what sits below it.
 		await userEvent.click(within(canvasElement).getByTestId('load'))
-		await waitFor(() => expect(box).toHaveAttribute('data-state', 'loaded'))
+		await loaded(canvasElement)
 		await expect(box.getBoundingClientRect().height).toBe(height)
 		await expect(below.getBoundingClientRect().top).toBe(belowTop)
 	},
@@ -86,11 +93,10 @@ export const Loaded = {
 	args: { src: IMAGE },
 	play: async ({ canvasElement }) => {
 		const box = hero(canvasElement)
-		await waitFor(() => expect(box).toHaveAttribute('data-state', 'loaded'))
-		await expect(box).not.toHaveClass('skeleton')
-		const img = canvasElement.querySelector('img') as HTMLImageElement
-		await expect(img).toHaveAttribute('data-loaded', 'true')
+		const img = await loaded(canvasElement)
 		await waitFor(() => expect(getComputedStyle(img).opacity).toBe('1'))
+		// The skeleton under the opaque image no longer moves.
+		await expect(getComputedStyle(box).animationName).toBe('none')
 	},
 } satisfies Story
 
@@ -118,12 +124,11 @@ export const FadesIn = {
 		}
 		requestAnimationFrame(tick)
 		await userEvent.click(within(canvasElement).getByTestId('load'))
-		await waitFor(() => expect(box).toHaveAttribute('data-state', 'loaded'))
+		await loaded(canvasElement)
 		await waitFor(() => expect(seen.at(-1)).toBe(1))
 		sampling = false
 		observer.disconnect()
 		await expect(seen[0]).toBe(0)
-		await expect(box).not.toHaveClass('skeleton')
 		await expect(seen.some((o) => o > 0.05 && o < 0.95)).toBe(true)
 	},
 } satisfies Story
@@ -205,8 +210,7 @@ export const SrcsetHero = {
 	play: async ({ canvasElement }) => {
 		// @spec components/infrastructure/fan/web/global/concert-sheet "Artist has a hero"
 		const box = hero(canvasElement)
-		await waitFor(() => expect(box).toHaveAttribute('data-state', 'loaded'))
-		const img = canvasElement.querySelector('img') as HTMLImageElement
+		const img = await loaded(canvasElement)
 		await expect(img).toHaveAttribute('sizes', '100vw')
 		await expect(img.getAttribute('srcset')?.split(', ')).toHaveLength(4)
 		// The box is 16:9 and the image covers it.

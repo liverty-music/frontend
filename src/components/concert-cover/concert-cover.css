@@ -9,7 +9,9 @@
 			overflow: hidden;
 			aspect-ratio: 16 / 9;
 			border-radius: var(--md-sys-shape-corner-large);
-			background: var(--md-sys-color-surface-container);
+
+			/* A longhand, so the skeleton's shimmer shows while the image loads. */
+			background-color: var(--md-sys-color-surface-container);
 		}
 
 		.concert-cover-img {
