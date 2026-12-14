@@ -45,32 +45,5 @@
 		.empty-action {
 			--flow-space: var(--space-m);
 		}
-
-		/* ── Edit-mode Done bar (fixed above the bottom nav) ── */
-		.edit-action-bar {
-			position: fixed;
-			inset-block-end: calc(
-				var(--bottom-nav-height) +
-				env(safe-area-inset-bottom, 0px)
-			);
-			inset-inline: 0;
-
-			display: flex;
-			align-items: center;
-			justify-content: center;
-
-			/* Exactly this tall, so the snack bar's clearance (global.css) is
-			   known in the frame the bar appears. */
-			block-size: var(--edit-action-bar-block-size);
-			padding-block: var(--space-2xs);
-			padding-inline: var(--space-s);
-			border-block-start: 1px solid var(--md-sys-color-outline-variant);
-
-			background: var(--md-sys-color-surface-container);
-
-			/* Named so the bar fades in and out with edit mode (a View
-			   Transition run by the route), not at once. */
-			view-transition-name: edit-action-bar;
-		}
 	}
 }

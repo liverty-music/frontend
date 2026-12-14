@@ -47,6 +47,7 @@ import {
 } from '../../services/action-menu-service'
 import type { MyArtistsViewChangedProps } from '../../services/analytics-events'
 import { IAuthService } from '../../services/auth-service'
+import { IDockSlot } from '../../services/dock-slot'
 import { IErrorBoundaryService } from '../../services/error-boundary-service'
 import { IFollowPlanStore } from '../../services/follow-plan-store'
 import { IFollowStore } from '../../services/follow-store'
@@ -117,6 +118,7 @@ export class MyArtistsRoute {
 	public readonly userStore = resolve(IUserStore)
 	/** Where the page header takes this route's Share button. */
 	public readonly headerSlot = resolve(IPageHeaderSlot)
+	public readonly dockSlot = resolve(IDockSlot)
 	private readonly analytics = resolve(IAnalyticsService)
 	/** The share preview sheet, composed by the view. */
 	public readonly sharePreview = new LazySharePreview()

@@ -27,6 +27,7 @@ import { IAnimationPreference } from './services/animation-preference'
 import { IAuthService } from './services/auth-service'
 import { IBottomSheetTracker } from './services/bottom-sheet-tracker'
 import { IBrowserHandoffService } from './services/browser-handoff-service'
+import { IDockSlot } from './services/dock-slot'
 import { IErrorBoundaryService } from './services/error-boundary-service'
 import { FollowLimitReached } from './services/follow-refusal'
 import { IHomeAreaPromptService } from './services/home-area-prompt-service'
@@ -447,6 +448,7 @@ export class AppShell {
 	public readonly notifications = resolve(INotificationStore)
 	/** The header's trailing place a route may fill (see the template). */
 	public readonly headerSlot = resolve(IPageHeaderSlot)
+	public readonly dockSlot = resolve(IDockSlot)
 	// Global FAB action launcher registry. The shell owns the single launcher
 	// instance and gates its visibility on `showNav && actions.length`.
 	public readonly actionMenu = resolve(IActionMenuService)

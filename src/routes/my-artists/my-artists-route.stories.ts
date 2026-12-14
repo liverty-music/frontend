@@ -4,7 +4,13 @@ import {
 	type Meta,
 	type StoryObj,
 } from '@aurelia/storybook'
-import { CustomElement, Registration } from 'aurelia'
+import {
+	CustomElement,
+	customElement,
+	INode,
+	Registration,
+	resolve,
+} from 'aurelia'
 import { expect, userEvent, waitFor } from 'storybook/test'
 import { expectAriaTree } from '../../../.storybook/aria'
 import { resolveColor } from '../../../.storybook/contrast'
@@ -31,6 +37,7 @@ import {
 	type MenuAction,
 } from '../../services/action-menu-service'
 import { IAuthService } from '../../services/auth-service'
+import { IDockSlot } from '../../services/dock-slot'
 import { IErrorBoundaryService } from '../../services/error-boundary-service'
 import { IFollowPlanStore } from '../../services/follow-plan-store'
 import { IFollowStore } from '../../services/follow-store'
@@ -141,12 +148,28 @@ function items(
 	]
 }
 
+/** Stands in for the shell's dock, where the route docks its Done bar. */
+@customElement({ name: 'story-dock', template: '<template></template>' })
+class StoryDock {
+	private readonly slot = resolve(IDockSlot)
+	private readonly element = resolve(INode) as HTMLElement
+
+	public attached(): void {
+		this.slot.element = this.element
+	}
+
+	public detaching(): void {
+		this.slot.element = null
+	}
+}
+
 const register = [
 	MyArtistsRoute,
 	PageHelp,
 	StatePlaceholder,
 	HomeAreaSelector,
 	SignupPromptBanner,
+	StoryDock,
 ]
 
 /**
@@ -157,7 +180,8 @@ const register = [
 function frame(width: number, height: number): string {
 	return `<au-viewport data-frame style="display: grid; inline-size: ${width}px; block-size: ${height}px">
 		<my-artists-route></my-artists-route>
-	</au-viewport>`
+	</au-viewport>
+	<story-dock style="display: block; inline-size: ${width}px"></story-dock>`
 }
 
 const meta = {
