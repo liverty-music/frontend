@@ -1,5 +1,5 @@
 import { ICurrentRoute, IRouter, IRouterEvents, route } from '@aurelia/router'
-import { type IDisposable, ILogger, resolve, watch } from 'aurelia'
+import { type IDisposable, ILogger, observable, resolve, watch } from 'aurelia'
 import { createRouteModules } from './route-modules'
 import { pathOf, type RouteName, titleKeyOf } from './route-specs'
 import {
@@ -11,6 +11,7 @@ import { IAuthService } from './services/auth-service'
 import { IBottomSheetTracker } from './services/bottom-sheet-tracker'
 import { IBrowserHandoffService } from './services/browser-handoff-service'
 import { IErrorBoundaryService } from './services/error-boundary-service'
+import { IHomeAreaPromptService } from './services/home-area-prompt-service'
 import { INotificationStore } from './services/notification-store'
 import { IOnboardingService } from './services/onboarding-service'
 import { IPageHeaderSlot } from './services/page-header-slot'
@@ -423,6 +424,22 @@ export class AppShell {
 	private readonly promptCoordinator = resolve(IPromptCoordinator)
 
 	private readonly subscriptions: IDisposable[] = []
+
+	private readonly homeAreaPrompt = resolve(IHomeAreaPromptService)
+
+	/**
+	 * The home-area prompt, fetched when a screen first asks for the home: most
+	 * visits never see it, so it is not part of the start-up download.
+	 */
+	@observable public homeAreaPromptView: Promise<unknown> | null = null
+
+	@watch((vm: AppShell) => vm.homeAreaPrompt.isWanted)
+	protected onHomeAreaWanted(wanted: boolean): void {
+		if (!wanted) return
+		this.homeAreaPromptView ??= import(
+			'./components/home-area-prompt/home-area-prompt'
+		).then((m) => m.HomeAreaPrompt)
+	}
 
 	// Suppresses the pwa-install-banner while the celebration overlay or the
 	// PostSignupDialog is on screen so they do not overlap (D7). Reactive

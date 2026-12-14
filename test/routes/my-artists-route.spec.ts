@@ -1,6 +1,8 @@
 import { DI, IEventAggregator, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Snack } from '../../shared/ui/snack-bar/snack'
+import { IHomeAreaPromptService } from '../../src/services/home-area-prompt-service'
+import { IPromptCoordinator } from '../../src/services/prompt-coordinator'
 import { createTestContainer } from '../helpers/create-container'
 import { createMockFollowPlanStore } from '../helpers/mock-rpc-clients'
 
@@ -86,6 +88,8 @@ describe('MyArtistsRoute', () => {
 	let mockRouter: { load: ReturnType<typeof vi.fn> }
 	let mockAuth: { isAuthenticated: boolean; signUp: ReturnType<typeof vi.fn> }
 	let publishedSnacks: Snack[]
+	let homeArea: IHomeAreaPromptService
+	let prompts: IPromptCoordinator
 	let notificationPrompt: {
 		pushState: ReturnType<typeof vi.fn>
 		accept: ReturnType<typeof vi.fn>
@@ -133,6 +137,8 @@ describe('MyArtistsRoute', () => {
 		container.register(MyArtistsRoute)
 		sut = container.get(MyArtistsRoute)
 		ea = container.get(IEventAggregator)
+		homeArea = container.get(IHomeAreaPromptService)
+		prompts = container.get(IPromptCoordinator)
 
 		// Capture published Snack events
 		publishedSnacks = []
@@ -170,6 +176,35 @@ describe('MyArtistsRoute', () => {
 
 			expect(sut.artists).toHaveLength(0)
 			expect(sut.isLoading).toBe(false)
+		})
+
+		it('@spec components/infrastructure/fan/web/global/home-area-selector "My Artists with no follows": releases the screen', async () => {
+			mockUserStore.needsHome = true
+			prompts.isHomeAreaPromptOpen = false
+			homeArea.navigated('my-artists')
+			expect(prompts.isHomeAreaPromptOpen).toBe(true)
+			mockFollowService.listFollowed.mockResolvedValue([])
+
+			await sut.loadArtists()
+
+			// No prompt, and nothing held back behind one.
+			expect(homeArea.isWanted).toBe(false)
+			expect(prompts.isHomeAreaPromptOpen).toBe(false)
+		})
+
+		it('keeps the prompt when the load fails or another screen has taken over', async () => {
+			mockUserStore.needsHome = true
+			homeArea.navigated('my-artists')
+			mockFollowService.listFollowed.mockRejectedValue(new Error('offline'))
+
+			await sut.loadArtists()
+			expect(homeArea.isWanted).toBe(true)
+
+			homeArea.navigated('timetable')
+			mockFollowService.listFollowed.mockResolvedValue([])
+			await sut.loadArtists()
+			expect(homeArea.isWanted).toBe(true)
+			expect(prompts.isHomeAreaPromptOpen).toBe(true)
 		})
 
 		it('should handle RPC errors gracefully', async () => {

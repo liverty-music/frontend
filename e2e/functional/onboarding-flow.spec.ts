@@ -621,7 +621,7 @@ test.describe('Onboarding flow (single-flag model)', () => {
 	})
 
 	// @spec components/infrastructure/fan/web/global/celebration-overlay "Celebration plays after the home-area sheet closes"
-	test('The celebration opens only once the home-area sheet has closed', async ({
+	test('The celebration opens only once the home-area prompt has closed', async ({
 		page,
 	}) => {
 		await page.addInitScript(() => {
@@ -645,14 +645,15 @@ test.describe('Onboarding flow (single-flag model)', () => {
 		await expect(tokyo).toBeVisible({ timeout: 30_000 })
 
 		// Look at every frame from the choice on: the celebration must never be
-		// active while the sheet is still on screen (it would play under it and
-		// be over when the sheet is gone).
+		// active while the prompt is still on screen (it would play under it and
+		// be over when the prompt is gone).
 		await page.evaluate(() => {
 			const seen = { sheetOpen: 0, overlayActive: 0, both: 0, frames: 0 }
 			;(window as unknown as { __seen: typeof seen }).__seen = seen
 			const tick = () => {
-				const sheet = document.querySelector('home-area-selector [popover]')
-				const open = sheet?.matches(':popover-open') ?? false
+				const open =
+					document.querySelector<HTMLDialogElement>('.home-area-prompt-dialog')
+						?.open ?? false
 				const active =
 					document
 						.querySelector('.celebration-overlay')
@@ -678,7 +679,7 @@ test.describe('Onboarding flow (single-flag model)', () => {
 					}
 				).__seen,
 		)
-		// The check can fail: the sheet was on screen for frames, and the
+		// The check can fail: the prompt was on screen for frames, and the
 		// overlay for frames after, and no frame had both.
 		expect(seen.sheetOpen).toBeGreaterThan(0)
 		expect(seen.overlayActive).toBeGreaterThan(0)
