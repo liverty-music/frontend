@@ -1,5 +1,11 @@
 import { I18N } from '@aurelia/i18n'
-import { ICurrentRoute, IRouter, IRouterEvents, route } from '@aurelia/router'
+import {
+	ICurrentRoute,
+	IRouter,
+	IRouterEvents,
+	type Params,
+	route,
+} from '@aurelia/router'
 import {
 	type IDisposable,
 	IEventAggregator,
@@ -49,6 +55,8 @@ import {
  * belongs to Timetable). `inAppBrowser: true` lets a route load in an app's
  * in-app browser, which every other route refuses (BrowserHandoffHook): it
  * completes something begun outside the app, or is a legal document.
+ * `guestAddress` marks a screen that is a signed-in fan's only: its reads need
+ * an account, so `AuthHook` sends a guest to the address it returns instead.
  */
 export interface ShellRouteData {
 	auth?: boolean
@@ -59,6 +67,7 @@ export interface ShellRouteData {
 	labelKey?: string
 	section?: string
 	inAppBrowser?: boolean
+	guestAddress?: (params: Params) => string
 }
 
 // Routes off the bottom navigation import their module when first navigated
@@ -77,6 +86,9 @@ function screen(name: RouteName): {
 } {
 	return { id: name, path: pathOf(name) }
 }
+
+/** The public page of the concert in the address, which invites a sign-up. */
+const concertPage = (params: Params): string => `concerts/${params.id}`
 
 // Route table. The router's `nav` defaults to true, so `withNavDefault` below
 // flips it: only the four tab routes opt in with `nav: true`, and the bottom
@@ -180,7 +192,11 @@ const routeTable = [
 		// sign-up from the concert page.
 		...screen('checkout'),
 		component: lazyRoute(() => import('./routes/checkout/checkout-route')),
-		data: { titleKey: titleKeyOf('checkout'), section: 'timetable' },
+		data: {
+			guestAddress: concertPage,
+			titleKey: titleKeyOf('checkout'),
+			section: 'timetable',
+		},
 	},
 	{
 		...screen('discovery'),
@@ -224,6 +240,7 @@ const routeTable = [
 				),
 		),
 		data: {
+			guestAddress: () => 'timetable',
 			header: false,
 			inAppBrowser: true,
 			titleKey: titleKeyOf('identity-verification-callback'),
@@ -238,7 +255,11 @@ const routeTable = [
 		component: lazyRoute(
 			() => import('./routes/new-lottery-entry/new-lottery-entry-route'),
 		),
-		data: { titleKey: titleKeyOf('new-lottery-entry'), section: 'timetable' },
+		data: {
+			guestAddress: concertPage,
+			titleKey: titleKeyOf('new-lottery-entry'),
+			section: 'timetable',
+		},
 	},
 	// The fan's entries in that sale (`?sale=`) and their states. Reached
 	// from the entry screen once the entry is made.
@@ -247,7 +268,11 @@ const routeTable = [
 		component: lazyRoute(
 			() => import('./routes/lottery-entries/lottery-entries-route'),
 		),
-		data: { titleKey: titleKeyOf('lottery-entries'), section: 'timetable' },
+		data: {
+			guestAddress: concertPage,
+			titleKey: titleKeyOf('lottery-entries'),
+			section: 'timetable',
+		},
 	},
 	// The application for official resale tickets of one sold-out TicketStock
 	// (seat type, `?stock=`) of a Concert, opened from the concert page's
@@ -258,7 +283,11 @@ const routeTable = [
 		component: lazyRoute(
 			() => import('./routes/new-resale-entry/new-resale-entry-route'),
 		),
-		data: { titleKey: titleKeyOf('new-resale-entry'), section: 'timetable' },
+		data: {
+			guestAddress: concertPage,
+			titleKey: titleKeyOf('new-resale-entry'),
+			section: 'timetable',
+		},
 	},
 	// The fan's resale entries and their states; the resale emails link here.
 	{
@@ -266,7 +295,11 @@ const routeTable = [
 		component: lazyRoute(
 			() => import('./routes/resale-entries/resale-entries-route'),
 		),
-		data: { titleKey: titleKeyOf('resale-entries'), section: 'timetable' },
+		data: {
+			guestAddress: () => 'tickets',
+			titleKey: titleKeyOf('resale-entries'),
+			section: 'timetable',
+		},
 	},
 	// Tickets: account-bound tickets issued from captured lottery wins and
 	// purchases. A bottom-nav tab.
@@ -327,7 +360,10 @@ const routeTable = [
 	{
 		...screen('order'),
 		component: lazyRoute(() => import('./routes/order/order-route')),
-		data: { titleKey: titleKeyOf('order') },
+		data: {
+			guestAddress: () => 'tickets',
+			titleKey: titleKeyOf('order'),
+		},
 	},
 	// Legal documents. Public (`auth: false`) so guests can open them
 	// without an account, and so each has a stable, directly-linkable URL

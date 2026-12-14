@@ -99,6 +99,26 @@ describe('AuthHook', () => {
 			expect(result).toBe(true)
 		})
 
+		const signedInOnly = makeRouteNode({
+			guestAddress: (params: { id: string }) => `concerts/${params.id}`,
+		})
+
+		it('sends a guest away from a screen that needs an account', async () => {
+			const sut = makeHook(createMockAuth({ isAuthenticated: false }))
+
+			await expect(
+				sut.canLoad({}, { id: 'c1' }, signedInOnly, null),
+			).resolves.toBe('concerts/c1')
+		})
+
+		it('keeps a fan whose token expired offline on such a screen', async () => {
+			const sut = makeHook(createMockAuth({ hasStoredSession: true }))
+
+			await expect(
+				sut.canLoad({}, { id: 'c1' }, signedInOnly, null),
+			).resolves.toBe(true)
+		})
+
 		it('allows route with no data property', async () => {
 			const sut = makeHook(mockAuth)
 			const result = await sut.canLoad({}, {}, makeRouteNode(undefined), null)
