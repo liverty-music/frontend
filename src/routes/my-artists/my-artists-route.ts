@@ -418,8 +418,9 @@ export class MyArtistsRoute {
 		// The view turns over only to a Tier view that is there to show.
 		if (next === 'tier' && !this.tierViewComponent) {
 			void this.loadTierView().then((loaded) => {
-				// Left the screen, or a second tap already turned the view.
-				if (this.left || this.view === 'tier') return
+				// Left the screen, started editing the list, or a second tap already
+				// turned the view.
+				if (this.left || this.editing || this.view === 'tier') return
 				if (loaded) this.switchView(source)
 				else this.sayTierViewFailed()
 			})
