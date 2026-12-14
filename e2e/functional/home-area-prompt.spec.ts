@@ -343,3 +343,24 @@ test(`@spec ${SELECTOR} "Concert page does not ask"`, async ({ page }) => {
 	await page.goto('/timetable')
 	await expect(prompt(page)).toBeVisible()
 })
+
+test('A prompt that cannot be loaded does not hold the screen', async ({
+	page,
+}) => {
+	await seed(page)
+	// The chunk of the prompt cannot be fetched (offline, or replaced by a deploy).
+	await page.route('**/home-area-prompt/**', (route) => route.abort())
+	await page.route('**/home-area-prompt-*.js', (route) => route.abort())
+	await page.goto('/timetable')
+
+	// The Timetable goes on without asking: its lanes show, and no dialog or
+	// blocked state is left behind.
+	await expect(page.locator('[data-stage="home"]')).toBeVisible({
+		timeout: 30_000,
+	})
+	await expect(prompt(page)).toHaveCount(0)
+	// The empty-state text is withheld only while the prompt is asking.
+	await expect(
+		page.locator('timetable-route [data-testid="discover-link"]').first(),
+	).toBeVisible({ timeout: 30_000 })
+})

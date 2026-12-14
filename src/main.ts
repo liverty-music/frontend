@@ -32,6 +32,7 @@ import { BottomSheet } from './components/bottom-sheet/bottom-sheet'
 import { CelebrationOverlay } from './components/celebration-overlay/celebration-overlay'
 import { ConcertSheet } from './components/concert-sheet/concert-sheet'
 import { HomeAreaSelector } from './components/home-area-selector/home-area-selector'
+import { HomeAreaSheet } from './components/home-area-sheet/home-area-sheet'
 import { InlineError } from './components/inline-error/inline-error'
 import { LegalDocument } from './components/legal-document/legal-document'
 import { ListItem } from './components/list-item/list-item'
@@ -290,6 +291,7 @@ async function bootstrap(): Promise<void> {
 	au.register(ListItem)
 	au.register(SvgIcon)
 	au.register(HomeAreaSelector)
+	au.register(HomeAreaSheet)
 	au.register(AuthHook)
 	au.register(BrowserHandoffHook)
 	// Constructed at boot: it keeps the address the visitor arrived with.
