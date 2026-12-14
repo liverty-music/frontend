@@ -7,8 +7,7 @@ export const GUIDE_LINE_KEYS: Record<GuideMoment, string> = {
 	'discovery.swap': 'guide.discoverySwap',
 	'concerts.filter': 'guide.concertsFilter',
 	'sheet.notify': 'guide.sheetNotify',
-	'myArtists.hype': 'guide.myArtistsHype',
-	'timetable.myArtists': 'guide.timetableMyArtists',
+	'myArtists.tier': 'guide.myArtistsTier',
 }
 
 /**

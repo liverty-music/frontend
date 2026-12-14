@@ -34,7 +34,7 @@ const GUIDE_MOMENTS = [
 	'discovery.swap',
 	'concerts.filter',
 	'sheet.notify',
-	'myArtists.hype',
+	'myArtists.tier',
 ]
 
 /** A screenshot over this size is quantised to a palette. */

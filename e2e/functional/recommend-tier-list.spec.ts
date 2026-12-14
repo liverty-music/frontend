@@ -176,20 +176,27 @@ test(`@spec ${STORY} "From Welcome to a shared tier list"`, {
 	await flowShot(page, 'Timetable: the celebration')
 	await celebration.click()
 
+	await page.locator('.nav-tab[data-nav="my-artists"]').click()
+	await expect(page.locator('.artist-row')).toHaveCount(3, { timeout: 15_000 })
+	await flowShot(page, 'My Artists: the list view')
+
+	// Share on the list view shows the Tier view, where the image is made.
+	await page.getByTestId('tier-share').click()
+	await expect(page.locator('tier-view .tier-artist')).toHaveCount(3)
 	await expect(page.locator('guide-line .guide-line')).toContainText(
-		'次は、推しのためにどこまで行くか決めよう！',
+		'いちばんの推しを AWAY へ！',
 		{ timeout: 15_000 },
 	)
-	await flowShot(page, 'Timetable: the lit My Artists tab')
-	await page.locator('.nav-tab[data-nav="my-artists"]').click()
-
-	const rows = page.locator('.artist-row')
-	await expect(rows).toHaveCount(3, { timeout: 15_000 })
-	await flowShot(page, 'My Artists: the Share button and the hype dots')
-	const away = rows.first().locator('.hype-label').last()
-	await away.click()
-	await expect(away.locator('input')).toBeChecked()
-	await flowShot(page, 'My Artists: one artist set to Away')
+	await flowShot(page, 'My Artists: the Tier view')
+	await page
+		.locator('tier-view [data-tier-row="nearby"] .tier-artist')
+		.first()
+		.click()
+	await page.getByTestId('tier-move-away').click()
+	await expect(
+		page.locator('tier-view [data-tier-row="away"] .tier-artist'),
+	).toHaveCount(1)
+	await flowShot(page, 'My Artists: one artist moved to AWAY')
 
 	await page.getByTestId('tier-share').click()
 	await expect(page.getByTestId('share-preview')).toHaveAttribute(

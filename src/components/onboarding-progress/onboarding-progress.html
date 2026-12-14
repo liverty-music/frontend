@@ -2,7 +2,7 @@
 <import from="../onboarding-progress-meter/onboarding-progress-meter"></import>
 <import from="../onboarding-ready-link/onboarding-ready-link"></import>
 
-<onboarding-ready-link if.bind="ready"></onboarding-ready-link>
+<onboarding-ready-link if.bind="ready" tier-story.bind="tierStory"></onboarding-ready-link>
 
 <div else class="onboarding-progress-track">
   <onboarding-progress-meter

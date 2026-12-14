@@ -1,7 +1,8 @@
 <import from="./my-artists-route.css"></import>
+<import from="./my-artists-swap.css"></import>
 <import from="./artist-hype-table"></import>
+<import from="../../components/swap-tile/swap-tile"></import>
 <import from="../../components/follow-quota-card/follow-quota-card"></import>
-<import from="../../components/share-preview/share-preview"></import>
 
 <!-- The page title ("My Artists") is owned by the shell-hosted <page-header>,
      driven from the route's data.titleKey; it stays mounted across this route's
@@ -10,9 +11,11 @@
 <!-- Help sheet + edit toggle both live in the FAB launcher; page-help is
      opened via its ref. Its 「チュートリアル」 replays the hype dots' moment
      while a followed artist is listed. -->
-<page-help component.ref="pageHelp" page="my-artists" has-artists.bind="artists.length > 0"></page-help>
+<page-help component.ref="pageHelp" page="my-artists" tier-replayable.bind="view === 'tier' && tierGuideId !== ''"></page-help>
 
-<!-- The tier list's Share button, at the trailing end of the page header. -->
+<!-- The tier list's Share button, at the trailing end of the page header: on
+     the list view it shows the Tier view, on the Tier view it opens the
+     preview. -->
 <button
   if.bind="showShare && headerSlot.element"
   portal="target.bind: headerSlot.element"
@@ -21,15 +24,23 @@
   data-size="compact"
   data-variant.bind="shareVariant"
   data-testid="tier-share"
-  click.trigger="openShare()"
+  disabled.bind="shareDisabled"
+  click.trigger="onShare()"
 >
   <svg-icon name="share" size="sm" aria-hidden="true"></svg-icon>
   <span t="sharePreview.share"></span>
 </button>
 
-<share-preview component.ref="sharePreview"></share-preview>
+<au-compose
+  component.bind="sharePreviewComponent"
+  composition.from-view="sharePreviewComposition"
+></au-compose>
 
-<main>
+<main
+  data-view.bind="view"
+  data-revealing.bind="revealing"
+  tier-move.trigger="onTierMove($event.detail.artist, $event.detail.row)"
+>
   <!-- Loading state: content-shaped skeleton rows (replaces the centered
        spinner) so the swap to the hype table is layout-shift-free. -->
   <state-placeholder if.bind="isLoading" loading.bind="true" rows.bind="6"></state-placeholder>
@@ -60,14 +71,36 @@
     ></follow-quota-card>
   </div>
 
+  <!-- The Tier view: the same artists in the rows AWAY, NEARBY and HOME. -->
+  <au-compose
+    if.bind="!isLoading && artists.length > 0 && view === 'tier' && tierViewComponent"
+    component.bind="tierViewComponent"
+    artists.bind="artists"
+    excluded.bind="excludedIds"
+    guide-id.bind="tierGuideId"
+    announcement.bind="tierAnnouncement"
+  ></au-compose>
+
   <!-- Artist hype table -->
   <artist-hype-table
-    if.bind="!isLoading && artists.length > 0"
+    if.bind="!isLoading && artists.length > 0 && view === 'list'"
     artists.bind="artists"
     editing.bind="editing"
     hype-changed.trigger="onHypeInput($event.detail.artist, $event.detail.level)"
     unfollow-requested.trigger="unfollowArtist($event.detail.artist)"
   ></artist-hype-table>
+
+  <!-- The swap tile between the list and the Tier view, at the bottom on the
+       dominant-hand side. Hidden in edit mode, whose Done bar takes the place. -->
+  <swap-tile
+    if.bind="!isLoading && artists.length > 0 && !editing"
+    class="swap-tile-slot"
+    data-handed.bind="actionMenu.handed"
+    view.bind="view"
+    label-key.bind="view === 'tier' ? 'myArtists.swap.toList' : 'myArtists.swap.toTier'"
+    test-id="my-artists-swap"
+    on-swap.bind="() => switchView()"
+  ></swap-tile>
 </main>
 
 <!-- Edit-mode action bar: fixed just above the bottom nav, thumb-reachable. The

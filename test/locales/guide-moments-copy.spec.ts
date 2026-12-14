@@ -23,10 +23,8 @@ describe('guide moments copy', () => {
 			discoverySwap: 'すぐに行けるライブも見てみよう！',
 			concertsFilter: '遠征するときはココを変更！',
 			sheetNotify: '気になるライブは見逃しNG！',
-			// @spec components/infrastructure/fan/web/route/my-artists "A guest opens My Artists"
-			myArtistsHype: 'あなたのライブ参戦 Tier 表を作ってシェアしてみよう！',
-			// @spec components/infrastructure/fan/web/route/timetable "After the celebration"
-			timetableMyArtists: '次は、推しのためにどこまで行くか決めよう！',
+			// @spec components/infrastructure/fan/web/route/my-artists "First visit to the Tier view"
+			myArtistsTier: 'いちばんの推しを AWAY へ！',
 			replay: 'チュートリアル',
 		})
 		expect(Object.keys(en.guide)).toEqual(Object.keys(ja.guide))

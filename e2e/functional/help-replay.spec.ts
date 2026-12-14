@@ -26,13 +26,13 @@ async function openMyArtists(page: Page): Promise<void> {
 			JSON.stringify([{ artist, hype: 'nearby' }]),
 		)
 		// This device has seen the moment: only the replay can show it.
-		localStorage.setItem('guide.seen:myArtists.hype', '1')
+		localStorage.setItem('guide.seen:myArtists.tier', '1')
 	}, A)
 	await page.route('**/liverty_music.rpc.**', (route) =>
 		route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }),
 	)
-	await openShell(page, '/my-artists')
-	await expect(page.locator('[data-artist-rows] .artist-row')).toHaveCount(1, {
+	await openShell(page, '/my-artists?view=tier')
+	await expect(page.locator('tier-view .tier-artist')).toHaveCount(1, {
 		timeout: 20_000,
 	})
 }
@@ -45,12 +45,12 @@ test(`@spec ${GUIDE} "Replay the hype moment"`, async ({ page }) => {
 	await fab(page).click()
 	await expect(fab(page)).toHaveAttribute('aria-expanded', 'true')
 	await page.locator('action-menu .fab-item[data-action-id="help"]').click()
-	const replay = page.getByTestId('help-replay-hype')
+	const replay = page.getByTestId('help-replay-tier')
 	await expect(replay).toBeVisible()
 	await replay.click()
 
-	// The sheet closes and the hype dots light up with the guide line.
+	// The sheet closes and the artist lights up with the guide line.
 	await expect(page.locator('page-help .sheet-body')).toBeHidden()
-	await expect(page.locator('[data-guide-active="dots"]')).toBeVisible()
-	await expect(page.locator('guide-line')).toContainText('Tier 表')
+	await expect(page.locator('.tier-artist[data-guide-active]')).toBeVisible()
+	await expect(page.locator('guide-line')).toContainText('AWAY')
 })

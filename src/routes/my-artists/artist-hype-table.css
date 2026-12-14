@@ -50,7 +50,8 @@
 			row-gap: var(--space-3xs);
 			align-content: start;
 
-			padding-block: var(--space-3xs) var(--space-2xs);
+			/* The last row can be brought above the swap tile. */
+			padding-block: var(--space-3xs) var(--space-3xl);
 
 			view-transition-name: artist-rows;
 		}

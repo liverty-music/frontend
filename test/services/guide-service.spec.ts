@@ -51,12 +51,12 @@ describe(CAPABILITY, () => {
 			const { sut, prompts } = setup()
 			prompts.isHomeAreaPromptOpen = true
 
-			sut.request('myArtists.hype')
+			sut.request('myArtists.tier')
 			expect(sut.current).toBeNull()
 
 			prompts.isHomeAreaPromptOpen = false
 			vi.advanceTimersByTime(0)
-			expect(sut.current).toBe('myArtists.hype')
+			expect(sut.current).toBe('myArtists.tier')
 		})
 
 		it('waits behind the home-area sheet and appears once it closes', () => {
@@ -65,14 +65,14 @@ describe(CAPABILITY, () => {
 			const sheet = {}
 			sheets.opened(sheet)
 
-			sut.request('myArtists.hype')
+			sut.request('myArtists.tier')
 			expect(sut.current).toBeNull()
 
 			sheets.closed(sheet)
-			expect(sut.current).toBe('myArtists.hype')
+			expect(sut.current).toBe('myArtists.tier')
 
 			// Once: another close does not bring it back after it ended.
-			sut.dismiss('myArtists.hype', 'other_tap')
+			sut.dismiss('myArtists.tier', 'other_tap')
 			sheets.opened(sheet)
 			sheets.closed(sheet)
 			expect(sut.current).toBeNull()
@@ -150,7 +150,7 @@ describe(CAPABILITY, () => {
 		it('keeps the shown moment when another screen requests one', () => {
 			const { sut } = setup()
 			sut.request('discovery.swap')
-			sut.request('myArtists.hype')
+			sut.request('myArtists.tier')
 			expect(sut.current).toBe('discovery.swap')
 		})
 
@@ -198,8 +198,8 @@ describe(CAPABILITY, () => {
 			const { sut, sheets } = setup()
 			const sheet = {}
 			sheets.opened(sheet)
-			sut.request('myArtists.hype')
-			sut.dismiss('myArtists.hype', 'route_leave')
+			sut.request('myArtists.tier')
+			sut.dismiss('myArtists.tier', 'route_leave')
 			sheets.closed(sheet)
 			expect(sut.current).toBeNull()
 		})
@@ -252,11 +252,11 @@ describe(CAPABILITY, () => {
 
 		it('replays a seen moment', () => {
 			const { sut } = setup()
-			sut.request('myArtists.hype')
-			sut.acted('myArtists.hype')
+			sut.request('myArtists.tier')
+			sut.acted('myArtists.tier')
 
-			sut.replay('myArtists.hype')
-			expect(sut.current).toBe('myArtists.hype')
+			sut.replay('myArtists.tier')
+			expect(sut.current).toBe('myArtists.tier')
 		})
 	})
 
@@ -281,7 +281,7 @@ describe(CAPABILITY, () => {
 		it('sends nothing for a moment waiting behind a blocker', () => {
 			const { sut, sheets, analytics } = setup()
 			sheets.opened({})
-			sut.request('myArtists.hype')
+			sut.request('myArtists.tier')
 			expect(analytics.capture).not.toHaveBeenCalled()
 		})
 	})

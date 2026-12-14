@@ -29,7 +29,7 @@ export const MyArtists = {
 	render: () =>
 		defineAureliaStory({
 			template:
-				'<page-help page="my-artists" has-artists.bind="true"></page-help>',
+				'<page-help page="my-artists" tier-replayable.bind="true"></page-help>',
 			register: [PageHelp],
 			items: [
 				Registration.instance(IAuthService, { isAuthenticated: false }),
@@ -102,7 +102,7 @@ export const MyArtists = {
 		).toEqual([null, '炎 1 つ', '炎 2 つ', '炎 3 つ'])
 
 		const replay = doc.querySelector<HTMLElement>(
-			'[data-testid="help-replay-hype"]',
+			'[data-testid="help-replay-tier"]',
 		)
 		await expect(replay?.textContent).toBe('チュートリアル')
 	},

@@ -10,6 +10,8 @@ import { bindable } from 'aurelia'
 export class OnboardingProgress {
 	/** Readiness from 0 to 1 (see `timetableReadiness`). */
 	@bindable public value = 0
+	/** Ready leads to the Tier view instead (the tier list story). */
+	@bindable public tierStory = false
 
 	/**
 	 * Counts the rises of the value, so the leading spark flares once per

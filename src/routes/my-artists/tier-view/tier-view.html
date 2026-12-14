@@ -1,0 +1,74 @@
+<import from="./tier-view.css"></import>
+<import from="./tier-artist.css"></import>
+
+<!-- The rows of the Tier view. An artist is a button: tapping it selects it
+     (aria-pressed), and then each row offers a move button covering the row;
+     dragging is the same move for a pointer. -->
+<div class="tier-rows">
+  <section
+    repeat.for="row of rows"
+    class="tier-row"
+    data-tier-row.bind="row.key"
+    data-over.bind="overRow === row.key"
+    home-spot="value.bind: row.key === 'home' ? 'row' : ''"
+    aria-labelledby="tier-row-${row.key}"
+  >
+    <!-- Under the row's contents: a tap on its empty space moves the
+         selected artist here. -->
+    <button
+      if.bind="selected && rowOf(selected) !== row.key"
+      type="button"
+      class="[ tier-row-move ] [ state-layer ]"
+      data-testid.bind="'tier-move-' + row.key"
+      t="${row.key === 'excluded' ? '[aria-label]myArtists.tier.moveToExcluded' : '[aria-label]myArtists.tier.moveTo'}"
+      t-params.bind="{ row: row.name }"
+      click.trigger="moveSelectedTo(row.key)"
+    ></button>
+
+    <div class="tier-row-body">
+      <header class="tier-row-header">
+        <h2 id="tier-row-${row.key}" class="[ tier-row-name ] [ md-typescale-title-medium ]">
+          <span if.bind="row.key === 'excluded'" t="myArtists.tier.excluded"></span>
+          <span else>${row.name}</span>
+        </h2>
+        <p
+          class="[ tier-row-desc ] [ md-typescale-body-small ]"
+          t="${row.key === 'excluded' ? 'myArtists.tier.excludedDesc' : 'pageHelp.myArtists.' + row.key + 'Desc'}"
+        ></p>
+      </header>
+
+      <ul class="tier-artists" role="list">
+        <li repeat.for="art of row.artists; key.bind: art.artist.id" class="tier-artist-item">
+          <button
+            type="button"
+            class="[ tier-artist ] [ state-layer ]"
+            data-tier-artist.bind="art.artist.id"
+            data-dragging.bind="draggingId === art.artist.id"
+            aria-pressed.bind="selectedId === art.artist.id"
+            css="--_artist-color: ${art.color}; --_vt-name: tier-${art.artist.id}"
+            guide-target="value.bind: art.artist.id === guideId ? 'myArtists.tier' : ''"
+            pointerdown.trigger="pressed($event, art)"
+            click.trigger="clicked(art)"
+          >
+            <span class="tier-artist-name">${art.artist.name}</span>
+            <span
+              if.bind="row.key === 'excluded'"
+              class="[ tier-artist-level ] [ md-typescale-label-small ]"
+            >${tiers[art.hype].icon} ${tiers[art.hype].label}</span>
+          </button>
+        </li>
+      </ul>
+
+      <p
+        if.bind="row.artists.length === 0"
+        class="[ tier-empty ] [ md-typescale-label-medium ]"
+        t="myArtists.tier.emptyRow"
+      ></p>
+    </div>
+  </section>
+</div>
+
+<output role="status" aria-live="polite">
+  <span if.bind="selected" class="visually-hidden" t="myArtists.tier.select" t-params.bind="{ name: selected.artist.name }"></span>
+  <span else class="visually-hidden">${announcement}</span>
+</output>

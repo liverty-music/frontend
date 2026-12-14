@@ -336,14 +336,14 @@ describe('UserStore', () => {
 		// @spec components/infrastructure/fan/web/global/page-help "Seen guide moments are kept at sign-up"
 		it('clearGuest() clears the hype snack flags and keeps the seen guide moments', () => {
 			localStorage.setItem('onboarding.hypeSnackSeen:away', '1')
-			localStorage.setItem('guide.seen:myArtists.hype', '1')
+			localStorage.setItem('guide.seen:myArtists.tier', '1')
 			localStorage.setItem('guide.discoveryViewSwapped', '1')
 			const { store } = build({ auth: makeAuth(false) })
 
 			store.clearGuest()
 
 			expect(localStorage.getItem('onboarding.hypeSnackSeen:away')).toBeNull()
-			expect(localStorage.getItem('guide.seen:myArtists.hype')).toBe('1')
+			expect(localStorage.getItem('guide.seen:myArtists.tier')).toBe('1')
 			expect(localStorage.getItem('guide.discoveryViewSwapped')).toBe('1')
 		})
 

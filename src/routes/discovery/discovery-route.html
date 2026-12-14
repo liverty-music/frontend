@@ -28,6 +28,8 @@
     if.bind="showProgress && headerSlot.element"
     portal="target.bind: headerSlot.element"
     value.bind="readiness"
+    tier-story.bind="tierStory"
+    tier-next.trigger="onTierNext()"
   ></onboarding-progress>
 
   <main class="[ discovery-layout ]" data-search-mode.bind="search.isSearchMode" data-view.bind="view" data-revealing.bind="revealing" style="--orb-max-r: ${orbMaxLength}">

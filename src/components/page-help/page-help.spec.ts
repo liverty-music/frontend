@@ -74,18 +74,18 @@ describe('PageHelp', () => {
 
 		it(`@spec components/infrastructure/fan/web/global/guide-moment "Replay the hype moment"`, () => {
 			sut.page = 'my-artists'
-			sut.hasArtists = true
+			sut.tierReplayable = true
 			sut.open()
 
-			sut.replay(sut.hypeReplay ?? 'myArtists.hype')
+			sut.replay(sut.tierReplay ?? 'myArtists.tier')
 
 			expect(sut.isOpen).toBe(false)
-			expect(fakeGuide.replay).toHaveBeenCalledWith('myArtists.hype')
+			expect(fakeGuide.replay).toHaveBeenCalledWith('myArtists.tier')
 		})
 
-		it('offers no hype replay without a followed artist', () => {
-			sut.hasArtists = false
-			expect(sut.hypeReplay).toBeNull()
+		it('offers no replay while the Tier view shows no artist under NEARBY or HOME', () => {
+			sut.tierReplayable = false
+			expect(sut.tierReplay).toBeNull()
 		})
 	})
 

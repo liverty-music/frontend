@@ -30,7 +30,7 @@ const SvgIconStub = CustomElement.define(
 interface Options {
 	signedIn?: boolean
 	view?: 'artists' | 'concerts'
-	hasArtists?: boolean
+	tierReplayable?: boolean
 }
 
 async function render(
@@ -41,7 +41,7 @@ async function render(
 	const guide = { replay: vi.fn() }
 	const fixture = await createFixture
 		.html(
-			`<page-help page="${page}" view="${opts.view ?? 'artists'}" has-artists.bind="${opts.hasArtists ?? true}"></page-help>`,
+			`<page-help page="${page}" view="${opts.view ?? 'artists'}" tier-replayable.bind="${opts.tierReplayable ?? true}"></page-help>`,
 		)
 		.deps(
 			Registration.instance(IAuthService, {
@@ -223,10 +223,10 @@ describe('page help content', () => {
 		},
 	)
 
-	it('My Artists: 「チュートリアル」 in the Hype section only with a followed artist', async () => {
+	it('My Artists: 「チュートリアル」 in the Tier list section only with an artist under NEARBY or HOME', async () => {
 		const withArtists = await render('my-artists')
-		expect(withArtists.replays).toEqual(['help-replay-hype'])
-		const without = await render('my-artists', 'ja', { hasArtists: false })
+		expect(withArtists.replays).toEqual(['help-replay-tier'])
+		const without = await render('my-artists', 'ja', { tierReplayable: false })
 		expect(without.replays).toEqual([])
 	})
 

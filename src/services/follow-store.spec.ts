@@ -339,6 +339,38 @@ describe('FollowStore', () => {
 		})
 	})
 
+	describe('unfollow and the artists kept off the tier list image', () => {
+		const KEY = 'my-artists.tierExcluded'
+		const kept = () => JSON.parse(localStorage.getItem(KEY) ?? '[]')
+
+		beforeEach(() => localStorage.setItem(KEY, JSON.stringify(['a1', 'a2'])))
+
+		it('forgets a signed-in fan’s unfollowed artist', async () => {
+			sut.followedArtists = [makeArtist('a1', 'One')]
+
+			await sut.unfollow('a1')
+
+			expect(kept()).toEqual(['a2'])
+		})
+
+		it('keeps it when the server refuses the unfollow', async () => {
+			mockRpcClient.unfollow.mockRejectedValueOnce(new Error('network error'))
+			sut.followedArtists = [makeArtist('a1', 'One')]
+
+			await expect(sut.unfollow('a1')).rejects.toThrow('network error')
+
+			expect(kept()).toEqual(['a1', 'a2'])
+		})
+
+		it('forgets a guest’s unfollowed artist', async () => {
+			mockAuth.isAuthenticated = false
+
+			await sut.unfollow('a2')
+
+			expect(kept()).toEqual(['a1'])
+		})
+	})
+
 	describe('unfollow — cache invalidation', () => {
 		it('calls invalidateFollowerCache on successful unfollow', async () => {
 			mockRpcClient.unfollow.mockResolvedValueOnce(undefined)

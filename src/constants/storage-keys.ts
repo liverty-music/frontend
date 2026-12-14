@@ -14,6 +14,8 @@ export const StorageKeys = {
 	// Collapsed onboarding-complete flag (single-flag onboarding state). Absent
 	// key means the user is still onboarding.
 	onboardingComplete: 'onboardingComplete',
+	// The onboarding story chosen at the first arrival.
+	onboardingStory: 'onboarding.story',
 	// Discovery bubble sound-effect preferences. '1'/'0' for mute, '0'..'1' for volume.
 	soundMuted: 'sound.muted',
 	soundVolume: 'sound.volume',
@@ -29,6 +31,13 @@ export const StorageKeys = {
 	// 'concerts' (the Concerts view). Absent, or the retired 'nearby', means
 	// the bubbles.
 	discoveryView: 'discovery.view',
+	// The My Artists view used last on this device: 'list' or 'tier'. Absent
+	// means the list.
+	myArtistsView: 'my-artists.view',
+	// The artists the fan keeps off the tier list image: a JSON array of
+	// artist ids. Kept for a guest and a signed-in fan alike, survives sign-up,
+	// and an artist's id is dropped when the artist is unfollowed.
+	tierExcluded: 'my-artists.tierExcluded',
 	// The Concerts view's filter kept for the next visit: JSON
 	// { areaCode, datePreset } (see concerts-filter-storage.ts). Cleared on
 	// sign-in, sign-up and sign-out.

@@ -307,6 +307,8 @@ export type TierSharedProps = {
 	outcome: ShareImagesOutcome
 	/** Artists the image shows. */
 	artist_count: number
+	/** Artists the fan keeps off the image. */
+	excluded_count: number
 }
 
 /** The fan shared the image of a virtual ticket. */
@@ -459,14 +461,23 @@ export type HomeAreaChosenProps = {
 	is_onboarding: boolean
 }
 
+/** The fan switched My Artists between its list view and its Tier view. */
+export type MyArtistsViewChangedProps = {
+	view: 'list' | 'tier'
+	/**
+	 * `swap_tile`: the tile at the bottom; `share_button`: Share on the list
+	 * view; `onboarding`: the Discovery progress link of the tier-list story.
+	 */
+	source: 'swap_tile' | 'share_button' | 'onboarding'
+}
+
 /** The guide moments (guide-moment surface). */
 export type GuideMoment =
 	| 'discovery.follow'
 	| 'discovery.swap'
 	| 'concerts.filter'
 	| 'sheet.notify'
-	| 'myArtists.hype'
-	| 'timetable.myArtists'
+	| 'myArtists.tier'
 
 type GuideMomentProps = {
 	moment: GuideMoment
@@ -536,6 +547,7 @@ export const Events = {
 	TicketImageShared: 'ticket.image.shared',
 	HomeAreaPromptShown: 'home_area.prompt.shown',
 	HomeAreaChosen: 'home_area.chosen',
+	MyArtistsViewChanged: 'my_artists.view.changed',
 	NotificationOpened: 'notification.opened',
 	NotificationDismissed: 'notification.dismissed',
 	WebVitals: 'web.vitals',
@@ -590,6 +602,7 @@ export type EventPropsMap = {
 	'ticket.image.shared': TicketImageSharedProps
 	'home_area.prompt.shown': HomeAreaPromptShownProps
 	'home_area.chosen': HomeAreaChosenProps
+	'my_artists.view.changed': MyArtistsViewChangedProps
 	'notification.opened': NotificationOpenedProps
 	'notification.dismissed': NotificationDismissedProps
 	'web.vitals': WebVitalsProps
