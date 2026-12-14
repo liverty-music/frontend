@@ -6,7 +6,7 @@ import { fakeId } from './fake-id'
  * `LocalDate`. The guest timetable hides dates before today, so a mocked
  * concert needs a date that stays ahead of the day the test runs.
  */
-function upcomingDate(offset: number): {
+export function upcomingDate(offset: number): {
 	year: number
 	month: number
 	day: number

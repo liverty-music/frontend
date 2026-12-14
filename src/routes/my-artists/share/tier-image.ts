@@ -7,11 +7,9 @@
 import type { Hype } from '../../../entities/follow'
 import {
 	drawBrand,
-	drawClosing,
 	drawCrowd,
 	drawStage,
 	fitText,
-	IMAGE_ADDRESS,
 	IMAGE_WIDTH,
 	jp,
 	latin,
@@ -32,12 +30,10 @@ export interface TierImageArtist {
 
 /** The image's words, in the fan's language. */
 export interface TierImageText {
-	hashtag: string
 	/** The title's two lines. */
 	title: readonly [string, string]
 	/** What each level means, under its name. */
 	captions: Readonly<Record<TierLevel, string>>
-	closing: string
 	/** How many artists were left out. */
 	more(count: number): string
 }
@@ -57,7 +53,10 @@ const LEVELS: readonly [TierLevel, string, string][] = [
 ]
 
 const ROWS_TOP = 360
-const ROW_HEIGHT = 254
+/** The sample's row height: a lower row draws its level's name smaller. */
+const SAMPLE_ROW_HEIGHT = 254
+/** Three equal rows end at y 1256, where the sample's closing line began. */
+const ROW_HEIGHT = 288
 const ROW_GAP = 16
 const ROW_PADDING = 14
 const TILE_GAP = 12
@@ -147,7 +146,7 @@ export function drawTierImage(
 
 	drawStage(ctx, 93, ['#14052b', '#33106b', '#7d1487', '#e0386f'])
 	drawCrowd(ctx, 12, 1215)
-	drawBrand(ctx, text.hashtag)
+	drawBrand(ctx)
 
 	ctx.save()
 	ctx.shadowColor = '#ff3d9a'
@@ -186,13 +185,12 @@ export function drawTierImage(
 			ctx,
 			text.more(more),
 			IMAGE_WIDTH - 60,
-			1192,
+			1304,
 			jp(900, 30),
 			'#fff',
 			'right',
 		)
 	}
-	drawClosing(ctx, text.closing)
 }
 
 function drawRow(
@@ -217,7 +215,7 @@ function drawRow(
 	ctx.restore()
 
 	// A row that gave up height draws its level's name smaller to match.
-	const scale = Math.min(1, height / ROW_HEIGHT)
+	const scale = Math.min(1, height / SAMPLE_ROW_HEIGHT)
 	const middle = y + height / 2
 	say(
 		ctx,
@@ -279,11 +277,8 @@ export async function renderTierImage(image: TierImage): Promise<Blob> {
 	const { text } = image
 	const written = [
 		'LIVERTY MUSIC AWAY NEARBY HOME …',
-		IMAGE_ADDRESS,
-		text.hashtag,
 		...text.title,
 		...Object.values(text.captions),
-		text.closing,
 		text.more(0),
 		...image.artists.flatMap((a) => [a.name, a.name.toUpperCase()]),
 	].join('')

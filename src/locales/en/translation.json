@@ -360,6 +360,7 @@
 			"displayControls": "Display & controls"
 		},
 		"myHomeArea": "My Home Area",
+		"homeCountry": "{{country}}",
 		"notSet": "Not set",
 		"pushNotifications": "Push Notifications",
 		"notAvailable": "Not available in this environment",
@@ -725,8 +726,7 @@
 			"cardTip": "Tap a card to see the concert details.",
 			"shareSectionTitle": "Sharing Your Timetable",
 			"shareDesc": "“Share timetable” in the action menu turns the concerts you’ve marked into festival-style images. Show your friends and go together!",
-			"shareHowSignedIn": "To mark a concert, set its Ticket Status in the concert details.",
-			"shareHowGuest": "To mark a concert, choose “Get ticket sale notifications” in the concert details. You’ll be asked to Sign Up."
+			"shareHowSignedIn": "To mark a concert, set its Ticket Status in the concert details."
 		},
 		"myArtists": {
 			"hypeSectionTitle": "About Hype",
@@ -739,7 +739,7 @@
 			"flames_other": "{{count}} flames",
 			"tip": "Set artists you'd travel for to Away to never miss them!",
 			"shareSectionTitle": "Sharing Your Tier List",
-			"shareDesc": "The Share button at the top of the page makes a tier list image from your hype levels.",
+			"shareDesc": "The tile at the bottom switches between the list and the Tier view. Moving an artist between AWAY, NEARBY and HOME there changes their Hype. Artists in “Off the image” are left out of the image and keep their Hype. The Share button at the top of the page makes your tier list image!",
 			"unfollowSectionTitle": "Unfollowing",
 			"editModeTip": "Choose Edit in the action menu at the bottom centre to show a remove button on each row and unfollow artists.",
 			"limitSignedIn": "Everyone you follow counts toward your plan’s follow limit. The bigger plans are under Plan in Settings.",
@@ -1562,7 +1562,6 @@
 		"away": "Anywhere",
 		"nearby": "Around me",
 		"home": "Hometown",
-		"closing": "How far would you go?",
 		"more": "+{{count}} more"
 	},
 	"lineupShare": {
@@ -1573,7 +1572,6 @@
 		"title1": "GIG",
 		"title2": "PLANS",
 		"chasing": "CHASING TICKETS",
-		"closing": "What's your {{year}}?",
 		"more": "+{{count}} more",
 		"empty": "Open a {{year}} concert you want to see and get its ticket alerts. It will show up here."
 	},

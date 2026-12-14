@@ -6,6 +6,8 @@ export interface MockAuthConfig {
 	isAuthenticated?: boolean
 	user?: User | null
 	ready?: Promise<void>
+	/** Defaults to `isAuthenticated`; true alone is an expired, offline session. */
+	hasStoredSession?: boolean
 }
 
 /**
@@ -23,6 +25,11 @@ export function createMockAuth(
 		user: config.user ?? null,
 		isAuthenticated: config.isAuthenticated ?? false,
 		ready: config.ready ?? defaultReady,
+		hasStoredSession: vi
+			.fn()
+			.mockResolvedValue(
+				config.hasStoredSession ?? config.isAuthenticated ?? false,
+			),
 		signIn: vi.fn().mockResolvedValue(undefined),
 		signUp: vi.fn().mockResolvedValue(undefined),
 		signOut: vi.fn().mockResolvedValue(undefined),

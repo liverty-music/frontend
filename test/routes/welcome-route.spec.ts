@@ -136,6 +136,28 @@ describe('WelcomeRoute', () => {
 		vi.restoreAllMocks()
 	})
 
+	describe('the timetable preview', () => {
+		// @spec components/infrastructure/fan/web/route/welcome "No past concert in the preview"
+		it('leaves out concerts before today in Japan', async () => {
+			vi.useFakeTimers({ toFake: ['Date'] })
+			vi.setSystemTime(new Date('2026-12-14T12:00:00+09:00'))
+			const on = (year: number, month: number, day: number) => ({
+				date: { value: { year, month, day } },
+			})
+			const past = on(2026, 7, 14)
+			const today = on(2026, 12, 14)
+			const next = on(2027, 2, 17)
+			mockConcert.listByArtists.mockResolvedValue([past, today, next])
+
+			await (
+				sut as unknown as { loadPreviewData(): Promise<void> }
+			).loadPreviewData()
+			vi.useRealTimers()
+
+			expect(mockConcert.toDateGroups.mock.calls[0][0]).toEqual([today, next])
+		})
+	})
+
 	describe('canLoad', () => {
 		it('redirects authenticated user to timetable', async () => {
 			mockAuth.isAuthenticated = true

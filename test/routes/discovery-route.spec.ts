@@ -5,16 +5,16 @@ import { CustomElement, DI, IEventAggregator, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Snack } from '../../shared/ui/snack-bar/snack'
 import { IHistory } from '../../src/adapter/browser/history'
-import { IAppConfig } from '../../src/config/app-config'
-import type { Artist } from '../../src/entities/artist'
 import { OnboardingProgress } from '../../src/components/onboarding-progress/onboarding-progress'
 import { SvgIcon } from '../../src/components/svg-icon/svg-icon'
+import { IAppConfig } from '../../src/config/app-config'
+import type { Artist } from '../../src/entities/artist'
 import type { CatalogArtist } from '../../src/entities/catalog-artist'
-import ja from '../../src/locales/ja/translation.json'
 import {
 	Events,
 	IAnalyticsService,
 } from '../../src/lib/analytics/analytics-service'
+import ja from '../../src/locales/ja/translation.json'
 import { resetRevealEntryForTests } from '../../src/routes/discovery/reveal-timing'
 import {
 	IActionMenuService,
@@ -954,6 +954,43 @@ describe('DiscoveryRoute', () => {
 			expect(mockEa.published[0].message).toBe(
 				'discovery.hasUpcomingEvents name=Vaundy',
 			)
+		})
+
+		// @spec components/infrastructure/fan/web/route/discovery "Only past concerts"
+		// @spec components/infrastructure/fan/web/route/discovery "No notification for an artist with only past events"
+		it('counts no concert when the lookup returns only past ones', async () => {
+			const past = (month: number) => ({
+				event: { localDate: { value: { year: 2020, month, day: 1 } } },
+			})
+			;(mockConcert.listByArtist as ReturnType<typeof vi.fn>).mockResolvedValue(
+				[past(1), past(2), past(3), past(4)],
+			)
+
+			// The one follow, and a found concert that moves the progress as the
+			// store's does.
+			;(mockFollowClient as { followedCount: number }).followedCount = 1
+			;(
+				mockConcert.addArtistWithConcerts as ReturnType<typeof vi.fn>
+			).mockImplementation(() => {
+				;(
+					mockConcert as { artistsWithConcertsCount: number }
+				).artistsWithConcertsCount += 1
+			})
+
+			await sut.onArtistSelected(
+				new CustomEvent('artist-selected', {
+					detail: {
+						artist: makeArtist('a1', 'back number'),
+						position: { x: 0, y: 0 },
+					},
+				}),
+			)
+			await vi.runAllTimersAsync()
+
+			expect(mockConcert.addArtistWithConcerts).not.toHaveBeenCalled()
+			expect(mockEa.published).toHaveLength(0)
+			// One follow without a concert: 1 of 5, not 1 of 3.
+			expect(sut.readiness).toBeCloseTo(0.2)
 		})
 
 		// @spec components/infrastructure/fan/web/route/discovery "No notification for artists without events"

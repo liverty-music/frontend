@@ -164,13 +164,16 @@ describe('page help content', () => {
 	})
 
 	it('@spec components/infrastructure/fan/web/global/page-help "Timetable help content" (guest)', async () => {
-		const { host } = await render('timetable', 'ja', { signedIn: false })
+		const { host, titles } = await render('timetable', 'ja', {
+			signedIn: false,
+		})
 
-		const how = host.querySelector('[data-testid="help-share-how"]')
-		expect(how?.textContent).toContain(
-			ja.concertSheet.notify.start.replace('🔔 ', ''),
-		)
-		expect(how?.textContent).toContain('Sign Up')
+		expect(titles).toEqual([
+			ja.pageHelp.timetable.lanesSectionTitle,
+			ja.pageHelp.timetable.detailsSectionTitle,
+			ja.pageHelp.support.title,
+		])
+		expect(host.querySelector('[data-testid="help-share-how"]')).toBeNull()
 	})
 
 	// @spec components/infrastructure/fan/web/route/my-artists "Help text visible to touch device users"
@@ -188,7 +191,14 @@ describe('page help content', () => {
 		).toBe(ja.pageHelp.myArtists.limitSignedIn)
 		expect(text).toContain('Hype（熱量）で通知の範囲が変わります。')
 		expect(text).toContain(ja.pageHelp.myArtists.shareDesc)
-		expect(ja.pageHelp.myArtists.shareDesc).toContain('Share ボタン')
+		for (const part of [
+			'切り替え',
+			'AWAY・NEARBY・HOME',
+			ja.myArtists.tier.excluded,
+			'Share ボタン',
+		]) {
+			expect(ja.pageHelp.myArtists.shareDesc).toContain(part)
+		}
 		expect(text).toContain(
 			'遠征してでも見たいアーティストは Away に設定してみましょう！',
 		)

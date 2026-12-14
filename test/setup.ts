@@ -1,3 +1,4 @@
+import { configureTaskQueue } from '@aurelia/runtime'
 import { afterEach, beforeAll } from 'vitest'
 
 // Vitest's `environment: 'jsdom'` (vitest.config.ts) provides window, document,
@@ -5,6 +6,12 @@ import { afterEach, beforeAll } from 'vitest'
 //
 // Files annotated with `// @vitest-environment node` skip jsdom entirely —
 // guard BrowserPlatform setup so it only runs when window exists.
+// Aurelia's task queue hands what is left to a `setTimeout` once a run takes
+// longer than its flush budget (8 ms). On a loaded machine that happens inside
+// a test with a faked `setTimeout`: the timer never fires, the queue never
+// runs again, and every later test of the file times out. Tests never yield.
+configureTaskQueue({ flushBudget: Number.MAX_SAFE_INTEGER })
+
 const hasDOM = typeof window !== 'undefined'
 
 if (hasDOM) {

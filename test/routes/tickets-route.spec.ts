@@ -57,11 +57,13 @@ import {
 import { AdmissionStamp } from '../../src/routes/tickets/virtual-ticket/admission-stamp'
 import { IShareImage } from '../../src/routes/tickets/virtual-ticket/share-image'
 import { VirtualTicket } from '../../src/routes/tickets/virtual-ticket/virtual-ticket'
+import { IAuthService } from '../../src/services/auth-service'
 import { SignedOut } from '../../src/services/events/signed-out'
 import { ITicketWallet, TicketWallet } from '../../src/services/ticket-wallet'
 import { IUserStore } from '../../src/services/user-store'
 import { createTestContainer } from '../helpers/create-container'
 import { FakeWalletStorage } from '../helpers/fake-wallet-storage'
+import { createMockAuth } from '../helpers/mock-auth'
 import { tokyoTimeOfDay } from '../helpers/tokyo-time'
 import { useViewerZone } from '../helpers/viewer-zone'
 
@@ -249,12 +251,16 @@ describe('TicketsRoute', () => {
 		}
 	}
 
+	/** Signed in unless a test says otherwise. */
+	let auth: ReturnType<typeof createMockAuth>
+
 	/** A fresh screen on the same device (same storage). */
 	/** The container of the screen built last (its app-wide services). */
 	let container: IContainer
 
 	function build(): TicketsRoute {
 		container = createTestContainer(
+			Registration.instance(IAuthService, auth),
 			Registration.instance(ITicketRpcClient, ticketClient),
 			Registration.instance(IWalletPublicKeyRpcClient, keyClient),
 			Registration.instance(IConcertRpcClient, concertClient),
@@ -298,6 +304,7 @@ describe('TicketsRoute', () => {
 	}
 
 	beforeEach(() => {
+		auth = createMockAuth({ isAuthenticated: true })
 		storage = new FakeWalletStorage()
 		ticketClient = { list: vi.fn().mockResolvedValue([]) }
 		userStore = {
@@ -750,6 +757,7 @@ describe('TicketsRoute', () => {
 					}),
 					TicketsRoute,
 					BottomSheetStub,
+					Registration.instance(IAuthService, auth),
 					Registration.instance(ITicketRpcClient, ticketClient),
 					Registration.instance(IWalletPublicKeyRpcClient, keyClient),
 					Registration.instance(IConcertRpcClient, concertClient),
@@ -910,6 +918,7 @@ describe('TicketsRoute', () => {
 					VirtualTicket,
 					AdmissionStamp,
 					BottomSheetStub,
+					Registration.instance(IAuthService, auth),
 					Registration.instance(ITicketRpcClient, ticketClient),
 					Registration.instance(IWalletPublicKeyRpcClient, keyClient),
 					Registration.instance(IConcertRpcClient, concertClient),
@@ -1728,6 +1737,7 @@ describe('TicketsRoute', () => {
 					VirtualTicket,
 					AdmissionStamp,
 					BottomSheetStub,
+					Registration.instance(IAuthService, auth),
 					Registration.instance(ITicketRpcClient, ticketClient),
 					Registration.instance(IWalletPublicKeyRpcClient, keyClient),
 					Registration.instance(IConcertRpcClient, concertClient),
@@ -1900,6 +1910,33 @@ describe('TicketsRoute', () => {
 			expect(sut.offline).toBe(true)
 			expect(sut.shownState(sut.groups[0].tickets[0])).toBe('listed')
 			expect(sut.offersListing(sut.groups[0].tickets[0])).toBe(false)
+		})
+	})
+
+	describe('without a signed-in fan', () => {
+		it('@spec stories/roam-app-as-guest "Guest navigates to Tickets after timetable" reads nothing for a guest', async () => {
+			auth = createMockAuth({ isAuthenticated: false })
+			const sut = build()
+
+			await sut.load()
+
+			expect(sut.step).toBe('empty')
+			expect(ticketClient.list).not.toHaveBeenCalled()
+			expect(resaleClient.list).not.toHaveBeenCalled()
+			expect(keyClient.get).not.toHaveBeenCalled()
+		})
+
+		it('@spec components/infrastructure/fan/web/global/app-shell "An offline fan with an expired token"', async () => {
+			await prepareOnline([protoTicket(1)])
+			auth = createMockAuth({ hasStoredSession: true })
+			ticketClient.list.mockRejectedValue(
+				new ConnectError('offline', Code.Unavailable),
+			)
+
+			const sut = await open()
+
+			expect(sut.step).toBe('loaded')
+			expect(sut.offline).toBe(true)
 		})
 	})
 

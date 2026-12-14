@@ -646,7 +646,9 @@ function concertFrom(
 		lang,
 	)
 	const adminArea = proto.venue?.adminArea?.value
-	const locationLabel = adminArea ? displayName(adminArea) : ''
+	const locationLabel = adminArea
+		? displayName(adminArea, lang === 'ja' ? 'ja' : 'en')
+		: ''
 
 	// The response carries the Series of every Concert it returns; the `?.`
 	// chain only guards against a response that omits it.

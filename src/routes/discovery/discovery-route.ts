@@ -37,6 +37,7 @@ import {
 	Events,
 	IAnalyticsService,
 } from '../../lib/analytics/analytics-service'
+import { isFromTodayInJapan } from '../../lib/time-format/time-format'
 import {
 	helpAction,
 	IActionMenuService,
@@ -790,7 +791,10 @@ export class DiscoveryRoute {
 		artistName: string,
 	): Promise<void> {
 		try {
-			const concerts = await this.concertService.listByArtist(artistId)
+			// The lookup returns past concerts too: only one still to come counts.
+			const concerts = (
+				await this.concertService.listByArtist(artistId)
+			).filter((c) => isFromTodayInJapan(c.event?.localDate?.value))
 
 			if (concerts.length > 0) {
 				this.concertService.addArtistWithConcerts(artistId)

@@ -102,23 +102,28 @@ export const JP_PREFECTURES: Record<string, PrefectureEntry> = {
 }
 
 /**
- * Returns the display name for an ISO 3166-2 code in the given locale.
- * Falls back to the code itself if not found.
+ * The display name of an ISO 3166-2 code: a Japanese prefecture's own name,
+ * or, for another country, whose subdivisions the app has no names for, the
+ * country's. Empty for a code with no known country; never the code itself.
  */
 export function displayName(code: string, lang: 'ja' | 'en' = 'ja'): string {
 	const entry = JP_PREFECTURES[code]
-	if (!entry) return code
-	return entry[lang]
+	if (entry) return entry[lang]
+	const country = /^([A-Z]{2})(-|$)/.exec(code)?.[1]
+	if (!country) return ''
+	const names = new Intl.DisplayNames([lang], {
+		type: 'region',
+		fallback: 'none',
+	})
+	return names.of(country) ?? ''
 }
 
 /**
- * Returns the i18n translation key for an ISO 3166-2 code.
- * e.g., "JP-13" -> "tokyo", "JP-40" -> "fukuoka"
+ * The i18n key of a Japanese prefecture code, e.g. "JP-13" -> "tokyo", or
+ * null for any other code, which {@link displayName} names.
  */
-export function translationKey(code: string): string {
-	const entry = JP_PREFECTURES[code]
-	if (!entry) return code
-	return entry.key
+export function translationKey(code: string): string | null {
+	return JP_PREFECTURES[code]?.key ?? null
 }
 
 /**

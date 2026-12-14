@@ -286,6 +286,40 @@ describe('ConcertStore', () => {
 			return { home: dg.home[0], nearby: dg.nearby[0] }
 		}
 
+		it.each([
+			['ja', ['韓国', '台湾']],
+			['en', ['South Korea', 'Taiwan']],
+		])(
+			'@spec components/infrastructure/fan/web/global/i18n "A venue outside Japan" (card, %s)',
+			(lang, names) => {
+				const userStore = (sut as unknown as { userStore: object }).userStore
+				Object.defineProperty(userStore, 'currentLanguage', {
+					configurable: true,
+					get: () => lang,
+				})
+				const abroad = (id: string, adminArea: string) => {
+					const c = concert(id, 'a1')
+					Object.assign(c.event.venue, { adminArea: { value: adminArea } })
+					return c
+				}
+
+				const [dg] = sut.toDateGroupsForLocation(
+					[
+						{
+							date: { value: dateLD },
+							home: [abroad('c-kr', 'KR-41'), abroad('c-tw', 'TW-TPE')],
+							nearby: [],
+							away: [],
+						} as never,
+					],
+					new Map(),
+					new Map(),
+				)
+
+				expect(dg.home.map((c) => c.locationLabel)).toEqual(names)
+			},
+		)
+
 		it(`@spec ${SPEC} "Followed artist matched by hype and lane"`, () => {
 			const { home, nearby } = lanes('a1', new Map([['a1', 'home']]))
 			expect(home.matched).toBe(true)

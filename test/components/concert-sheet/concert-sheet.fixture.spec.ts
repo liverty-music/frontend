@@ -526,6 +526,7 @@ describe('ConcertSheet ticket section (fixture)', () => {
 	})
 
 	// @spec components/infrastructure/fan/web/global/concert-sheet "Guest chooses Sign Up"
+	// @spec components/infrastructure/fan/web/global/signup-prompt-banner "The concert sheet's notification button"
 	it('starts sign-up that tracks the event on 「Sign Up」', async () => {
 		const fixture = await render(event(), { signedIn: false, japanese: true })
 		const root = fixture.appHost

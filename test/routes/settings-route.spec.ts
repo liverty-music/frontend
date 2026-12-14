@@ -227,6 +227,18 @@ describe('SettingsRoute', () => {
 			expect(sut.currentHome).toBeNull()
 		})
 
+		// @spec components/infrastructure/fan/web/global/i18n "A venue outside Japan"
+		it('names the country of a home outside Japan, never its code', () => {
+			mockUser.current = { id: 'user-uuid-1', home: { level1: 'US-CA' } }
+			expect(sut.currentHomeKey).toBe('settings.homeCountry')
+			expect(sut.homeCountry).toBe('アメリカ合衆国')
+		})
+
+		it('shows no home for a code whose country has no name', () => {
+			mockUser.current = { id: 'user-uuid-1', home: { level1: 'XX-99' } }
+			expect(sut.currentHomeKey).toBe('settings.notSet')
+		})
+
 		// The push toggle state is now resolved by the push-service recovery pass
 		// (resolvePushState), which owns the browser⇄backend reconciliation matrix
 		// (covered in push-service.spec.ts). These tests assert the route maps that
@@ -358,6 +370,7 @@ describe('SettingsRoute', () => {
 	})
 
 	describe('home area persistence (the caller owns it)', () => {
+		// @spec components/infrastructure/fan/web/global/i18n "Display home area in region setup"
 		// @spec components/infrastructure/fan/web/global/home-area-selector "Changing home area"
 		// @spec components/infrastructure/fan/web/global/home-area-selector "Caller owns persistence — authenticated home save"
 		it("saves a signed-in fan's home with UserService.SetHome", async () => {

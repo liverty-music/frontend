@@ -360,6 +360,7 @@
 			"displayControls": "表示と操作"
 		},
 		"myHomeArea": "HOMEエリア",
+		"homeCountry": "{{country}}",
 		"notSet": "未設定",
 		"pushNotifications": "プッシュ通知",
 		"notAvailable": "この環境では利用できません",
@@ -723,8 +724,7 @@
 			"cardTip": "カードをタップすると、ライブの詳細が開くよ。",
 			"shareSectionTitle": "タイムテーブルを共有",
 			"shareDesc": "アクションメニューの「タイムテーブルを共有」で、チェックしたライブがフェス風の画像になるよ。友達に見せて、一緒に行こう！",
-			"shareHowSignedIn": "ライブの詳細でチケット状況を選ぶと、そのライブが画像に載るよ。",
-			"shareHowGuest": "ライブの詳細で「チケット販売の通知を受け取る」を押して Sign Up すると、そのライブが画像に載るよ。"
+			"shareHowSignedIn": "ライブの詳細でチケット状況を選ぶと、そのライブが画像に載るよ。"
 		},
 		"myArtists": {
 			"hypeSectionTitle": "Hype（熱量） について",
@@ -736,7 +736,7 @@
 			"flames": "炎 {{count}} つ",
 			"tip": "遠征してでも見たいアーティストは Away に設定してみましょう！",
 			"shareSectionTitle": "Tier 表をシェア",
-			"shareDesc": "ページの上にある Share ボタンで、🔥 の段階ごとに並べた Tier 表の画像が作れるよ。",
+			"shareDesc": "下のタイルで一覧と Tier 表を切り替えられるよ。Tier 表で AWAY・NEARBY・HOME の間を動かすと Hype も変わるよ。「載せない」に入れた組は、Hype はそのままで画像から外れるよ。ページの上の Share ボタンで Tier 表の画像が作れるよ！",
 			"unfollowSectionTitle": "フォロー解除",
 			"editModeTip": "画面下中央のアクションメニューで「編集」を選ぶと、各行に削除ボタンが表示され、フォローを解除できます。",
 			"limitSignedIn": "フォロー中のアーティストは、プランの上限にカウントされるよ。もっと大きいプランは、設定の「プラン」で見られるよ。",
@@ -1559,7 +1559,6 @@
 		"away": "全国どこでも",
 		"nearby": "周辺まで",
 		"home": "地元なら",
-		"closing": "君はどこまで行く?",
 		"more": "ほか {{count}} 組"
 	},
 	"lineupShare": {
@@ -1570,7 +1569,6 @@
 		"title1": "参戦",
 		"title2": "予定",
 		"chasing": "チケット狙い中",
-		"closing": "君の{{year}}年は?",
 		"more": "ほか {{count}} 公演",
 		"empty": "{{year}}年に行きたいライブを開いて、チケット販売の通知を受け取ろう。ここに並びます"
 	},

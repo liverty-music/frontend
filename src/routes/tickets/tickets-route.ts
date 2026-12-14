@@ -29,6 +29,7 @@ import {
 	formatPastMoment,
 } from '../../lib/time-format/time-format'
 import { IAnimationPreference } from '../../services/animation-preference'
+import { IAuthService } from '../../services/auth-service'
 import {
 	type DeviceReadiness,
 	ITicketWallet,
@@ -111,6 +112,7 @@ export const ADMISSION_POLL_MS = 5000
  */
 export class TicketsRoute {
 	private readonly logger = resolve(ILogger).scopeTo('TicketsRoute')
+	private readonly auth = resolve(IAuthService)
 	public readonly i18n = resolve(I18N)
 	private readonly ticketClient = resolve(ITicketRpcClient)
 	private readonly concertClient = resolve(IConcertRpcClient)
@@ -215,6 +217,14 @@ export class TicketsRoute {
 		const controller = new AbortController()
 		this.abortController = controller
 		const { signal } = controller
+
+		// A guest has no tickets to read: show the invitation. A stored session
+		// counts, so that an offline start keeps the saved list.
+		if (!(await this.auth.hasStoredSession())) {
+			if (!signal.aborted) this.step = 'empty'
+			return
+		}
+		if (signal.aborted) return
 
 		const stored = await this.wallet.loadSnapshot<WalletSnapshot>()
 		const saved = stored ? restoreSnapshot(stored) : undefined
