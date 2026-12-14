@@ -1,4 +1,4 @@
-import { bindable, INode, resolve } from 'aurelia'
+import { bindable, computed, INode, resolve } from 'aurelia'
 import { HYPE_TIERS } from '../../../adapter/view/hype-display'
 import type { MyArtist } from '../my-artists-route'
 import { groupByTierRow, TIER_ROW_KEYS, type TierRowKey } from './tier-rows'
@@ -76,6 +76,7 @@ export class TierView {
 	}
 
 	/** The row an artist stands in, to say where a selected artist is moved from. */
+	@computed
 	public rowOf(artist: MyArtist): TierRowKey {
 		return this.rows.find((r) => r.artists.includes(artist))?.key ?? 'excluded'
 	}

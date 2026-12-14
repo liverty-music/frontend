@@ -14,6 +14,7 @@ import { ILocalStorage } from '../../adapter/storage/local-storage'
 import type { ArtistFilterBar } from '../../components/artist-filter-bar/artist-filter-bar'
 import type { ConcertSheet } from '../../components/concert-sheet/concert-sheet'
 import type { PageHelp } from '../../components/page-help/page-help'
+import { LazySharePreview } from '../../components/share-preview/lazy-share-preview'
 import type { SharePreview } from '../../components/share-preview/share-preview'
 import type { TimetableGrid } from '../../components/timetable-grid/timetable-grid'
 import { StorageKeys } from '../../constants/storage-keys'
@@ -170,18 +171,8 @@ export class TimetableRoute {
 	private readonly sheets = resolve(IBottomSheetTracker)
 	/** Its home-area prompt flag keeps the empty states off the prompt's spot. */
 	public readonly prompts = resolve(IPromptCoordinator)
-	/** The share preview sheet in the view, once its component has loaded. */
-	public sharePreview?: SharePreview
-	/** Its component, fetched ahead of the tap but not with the start-up code. */
-	public sharePreviewComponent: unknown = null
-
-	public set sharePreviewComposition(composition:
-		| { controller: { viewModel: unknown } }
-		| undefined,) {
-		this.sharePreview = composition?.controller.viewModel as
-			| SharePreview
-			| undefined
-	}
+	/** The share preview sheet, composed by the view. */
+	public readonly sharePreview = new LazySharePreview()
 	/** Stops waiting for the screen to be clear, while onTimetableReady waits. */
 	private stopWaitingForScreen: (() => void) | null = null
 	private readonly userStore = resolve(IUserStore)
@@ -247,13 +238,14 @@ export class TimetableRoute {
 		return hasUpcomingConcert(this.filteredDateGroups)
 	}
 
-	private async loadSharePreview(): Promise<void> {
+	/** Fetched ahead of the tap; a failure is left to the tap to show. */
+	private async loadSharePreview(): Promise<SharePreview | null> {
 		try {
-			const m = await import('../../components/share-preview/share-preview')
-			this.sharePreviewComponent = m.SharePreview
+			return await this.sharePreview.load()
 		} catch (err) {
 			// Offline, or the chunk replaced by a deploy: the next tap tries again.
 			this.logger.error('The share preview could not be loaded', { error: err })
+			return null
 		}
 	}
 
@@ -263,9 +255,9 @@ export class TimetableRoute {
 	 * (timetable "Share an image of upcoming concerts").
 	 */
 	public async openShare(): Promise<void> {
-		// Set without waiting when the preload got there first.
-		if (!this.sharePreview) await this.loadSharePreview()
-		if (!this.sharePreview) {
+		// Without waiting when the preload got there first.
+		const preview = this.sharePreview.view ?? (await this.loadSharePreview())
+		if (!preview) {
 			this.ea.publish(new Snack(this.i18n.tr('sharePreview.failed')))
 			return
 		}
@@ -273,7 +265,7 @@ export class TimetableRoute {
 		const tr = (key: string, options?: Record<string, unknown>): string =>
 			this.i18n.tr(key, options)
 		const hashtag = tr('lineupShare.hashtag', { year })
-		this.sharePreview.open({
+		preview.open({
 			kind: 'timetable',
 			heading: tr('lineupShare.heading'),
 			hashtag,

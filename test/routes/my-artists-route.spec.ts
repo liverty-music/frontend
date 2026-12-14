@@ -292,6 +292,8 @@ describe('MyArtistsRoute', () => {
 	async function open(address = tierAddress): Promise<void> {
 		await sut.loading(undefined, address)
 		await vi.waitFor(() => expect(sut.isLoading).toBe(false))
+		// The preload of the Tier view, which the swap tile waits for.
+		await vi.waitFor(() => expect(sut.tierViewComponent).toBeTruthy())
 	}
 
 	const names = () => sut.tierListed.map((a) => a.artist.name)
@@ -399,10 +401,29 @@ describe('MyArtistsRoute', () => {
 			sut.detaching()
 		})
 
+		it('stays on the list when the Tier view cannot be loaded', async () => {
+			vi.doMock('../../src/routes/my-artists/tier-view/tier-view', () => {
+				throw new Error('offline')
+			})
+			onTestFinished(() => {
+				vi.doUnmock('../../src/routes/my-artists/tier-view/tier-view')
+			})
+			await sut.loading(undefined, {
+				queryParams: new URLSearchParams(),
+			} as never)
+			await vi.waitFor(() => expect(sut.isLoading).toBe(false))
+
+			sut.switchView()
+
+			await vi.waitFor(() => expect(publishedSnacks).toHaveLength(1))
+			expect(sut.view).toBe('list')
+			expect(localStorage.getItem('my-artists.view')).not.toBe('tier')
+		})
+
 		it(`@spec ${SPEC} "Share from the list view"`, async () => {
 			await open({ queryParams: new URLSearchParams() } as never)
 			const preview = { open: vi.fn() }
-			sut.sharePreview = preview as never
+			sut.sharePreview.view = preview as never
 
 			sut.onShare()
 
@@ -410,10 +431,23 @@ describe('MyArtistsRoute', () => {
 			expect(preview.open).not.toHaveBeenCalled()
 		})
 
+		it('waits for the share preview still being composed', async () => {
+			await open()
+			const preview = { open: vi.fn() }
+
+			sut.onShare()
+			// au-compose composes it a moment after its component has arrived.
+			await new Promise((resolve) => setTimeout(resolve, 50))
+			sut.sharePreview.composition = { controller: { viewModel: preview } }
+
+			await vi.waitFor(() => expect(preview.open).toHaveBeenCalled())
+			expect(publishedSnacks).toHaveLength(0)
+		})
+
 		it(`@spec ${SPEC} "Share from the Tier view"`, async () => {
 			await open()
 			const preview = { open: vi.fn() }
-			sut.sharePreview = preview as never
+			sut.sharePreview.view = preview as never
 
 			sut.onShare()
 
@@ -430,7 +464,7 @@ describe('MyArtistsRoute', () => {
 		const share = async (outcome: string) => {
 			await open()
 			const preview = { open: vi.fn() }
-			sut.sharePreview = preview as never
+			sut.sharePreview.view = preview as never
 			sut.onShare()
 			preview.open.mock.calls[0][0].report(outcome, ['tier'], 1)
 		}
@@ -479,7 +513,7 @@ describe('MyArtistsRoute', () => {
 
 		it(`@spec ${SPEC} "Sharing without moving"`, () => {
 			const preview = { open: vi.fn() }
-			sut.sharePreview = preview as never
+			sut.sharePreview.view = preview as never
 
 			sut.onShare()
 
@@ -515,7 +549,7 @@ describe('MyArtistsRoute', () => {
 			mockAuth.isAuthenticated = false
 			sut.onTierMove(artist('sumika'), 'excluded')
 			const preview = { open: vi.fn() }
-			sut.sharePreview = preview as never
+			sut.sharePreview.view = preview as never
 
 			sut.view = 'tier'
 			sut.onShare()
