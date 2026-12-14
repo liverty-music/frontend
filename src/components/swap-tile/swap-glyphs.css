@@ -1,0 +1,58 @@
+/* What each of the swap tile's glyphs is painted with; where a glyph stands is
+   swap-icon.css. */
+@layer block {
+	@scope (swap-icon) {
+		.swap-glint-dot {
+			fill: var(--color-white);
+			fill-opacity: 0.8;
+		}
+
+		.swap-rim {
+			fill: none;
+			stroke: var(--color-white);
+			stroke-opacity: 0.55;
+			stroke-width: 0.6;
+		}
+
+		.swap-line {
+			fill: var(--color-white);
+		}
+
+		.swap-bar-away {
+			fill: var(--color-stage-away);
+		}
+
+		.swap-bar-near {
+			fill: var(--color-stage-near);
+		}
+
+		.swap-bar-home {
+			fill: var(--color-stage-home);
+		}
+
+		/* ── the Concerts view glyph details (the LIVE text is sized in SVG units by
+		   its attributes and fitted to the ticket with textLength) ── */
+		.swap-ticket-perforation {
+			stroke: oklch(30% 0.06 45deg / 55%);
+			stroke-dasharray: 1.4 1.4;
+			stroke-width: 1;
+		}
+
+		/* About 7px on screen; no outline to fill the counters in. */
+		.swap-ticket-text {
+			/* stylelint-disable-next-line property-disallowed-list -- lettering inside the ticket drawing, sized by the SVG, not a line of text */
+			font-family: var(--md-ref-typeface-brand);
+			fill: oklch(25% 0.06 45deg);
+		}
+
+		.swap-pin {
+			fill: var(--color-white);
+			stroke: var(--md-sys-color-surface);
+			stroke-width: 1;
+		}
+
+		.swap-pin-hole {
+			fill: var(--md-sys-color-surface);
+		}
+	}
+}

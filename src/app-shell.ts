@@ -1,5 +1,16 @@
+import { I18N } from '@aurelia/i18n'
 import { ICurrentRoute, IRouter, IRouterEvents, route } from '@aurelia/router'
-import { type IDisposable, ILogger, observable, resolve, watch } from 'aurelia'
+import {
+	type IDisposable,
+	IEventAggregator,
+	ILogger,
+	observable,
+	resolve,
+	watch,
+} from 'aurelia'
+import { Snack } from '../shared/ui/snack-bar/snack'
+import type { FollowLimitSheet } from './components/follow-limit-sheet/follow-limit-sheet'
+import type { Artist } from './entities/artist'
 import { createRouteModules } from './route-modules'
 import { pathOf, type RouteName, titleKeyOf } from './route-specs'
 import {
@@ -11,6 +22,7 @@ import { IAuthService } from './services/auth-service'
 import { IBottomSheetTracker } from './services/bottom-sheet-tracker'
 import { IBrowserHandoffService } from './services/browser-handoff-service'
 import { IErrorBoundaryService } from './services/error-boundary-service'
+import { FollowLimitReached } from './services/follow-refusal'
 import { IHomeAreaPromptService } from './services/home-area-prompt-service'
 import { INotificationStore } from './services/notification-store'
 import { IOnboardingService } from './services/onboarding-service'
@@ -414,6 +426,8 @@ export class AppShell {
 	// The router's record of the displayed route, updated on navigation-end.
 	private readonly currentRoute = resolve(ICurrentRoute)
 	private readonly logger = resolve(ILogger).scopeTo('AppShell')
+	private readonly ea = resolve(IEventAggregator)
+	private readonly i18n = resolve(I18N)
 
 	// Eagerly construct PwaInstallService so its `beforeinstallprompt` listener
 	// is registered before any routing begins. AppShell activates ahead of the
@@ -464,6 +478,50 @@ export class AppShell {
 				this.homeAreaPrompt.closed()
 			},
 		)
+	}
+
+	/**
+	 * The follow-limit sheet's component: not part of the start-up download,
+	 * fetched once the first screen is up so it is in the view before a follow
+	 * is refused. Once there the sheet hears the refusals itself.
+	 */
+	@observable public followLimitSheetView: unknown = null
+	/** The artist of a refusal that came before the sheet did. */
+	private refusedArtist: Artist | null = null
+
+	public set followLimitSheetComposition(composition:
+		| { controller: { viewModel: unknown } }
+		| undefined,) {
+		const artist = this.refusedArtist
+		if (!composition || !artist) return
+		this.refusedArtist = null
+		void (composition.controller.viewModel as FollowLimitSheet).show(artist)
+	}
+
+	private onFollowLimitReached(artist: Artist): void {
+		if (this.followLimitSheetView) return
+		this.refusedArtist = artist
+		void this.loadFollowLimitSheet()
+	}
+
+	private async loadFollowLimitSheet(): Promise<void> {
+		try {
+			const m = await import(
+				'./components/follow-limit-sheet/follow-limit-sheet'
+			)
+			this.followLimitSheetView = m.FollowLimitSheet
+		} catch (err) {
+			// Offline, or the chunk replaced by a deploy: the next refusal tries
+			// again, and says so when the fan is waiting for the sheet.
+			this.logger.error('The follow-limit sheet could not be loaded', {
+				error: err,
+			})
+			if (!this.refusedArtist) return
+			this.refusedArtist = null
+			this.ea.publish(
+				new Snack(this.i18n.tr('followLimit.loadFailed'), 'error'),
+			)
+		}
 	}
 
 	// Suppresses the pwa-install-banner while the celebration overlay or the
@@ -608,6 +666,11 @@ export class AppShell {
 		)
 		this.subscriptions.push(this.screenTransition.watch())
 		this.subscriptions.push(
+			this.ea.subscribe(FollowLimitReached, (message) => {
+				this.onFollowLimitReached(message.artist)
+			}),
+		)
+		this.subscriptions.push(
 			this.routerEvents.subscribe('au:router:navigation-error', (event) => {
 				this.logger.error('Navigation error', { event })
 				this.restoreShellRoute()
@@ -630,6 +693,7 @@ export class AppShell {
 					// The first route is on screen: import the others when idle.
 					this.routeModulesPrefetched = true
 					prefetchRouteModules()
+					void this.loadFollowLimitSheet()
 				}
 				const node = this.router.routeTree.root.children[0]
 				const name = node?.path ?? 'unknown'

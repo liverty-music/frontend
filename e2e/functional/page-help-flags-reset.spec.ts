@@ -22,7 +22,7 @@ const SNACK_FLAGS = [
 	'onboarding.hypeSnackSeen:away',
 	'onboarding.hypeSnackSeen:home',
 ]
-const GUIDE_MARKS = ['guide.seen:discovery.follow', 'guide.seen:myArtists.hype']
+const GUIDE_MARKS = ['guide.seen:discovery.follow', 'guide.seen:myArtists.tier']
 
 const USER = {
 	user: {

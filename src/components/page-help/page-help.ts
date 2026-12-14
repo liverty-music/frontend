@@ -16,8 +16,8 @@ export class PageHelp {
 	@bindable public page: PageHelpPage = 'discovery'
 	/** Discovery's view on screen: the artist bubbles or the Concerts view. */
 	@bindable public view: 'artists' | 'concerts' = 'artists'
-	/** My Artists lists at least one followed artist (the 🔥 dots are shown). */
-	@bindable public hasArtists = false
+	/** My Artists shows the Tier view with an artist under NEARBY or HOME. */
+	@bindable public tierReplayable = false
 
 	public isOpen = false
 	public readonly supportEmail = SUPPORT_EMAIL_ADDRESS
@@ -43,9 +43,9 @@ export class PageHelp {
 		return this.view === 'artists' ? 'discovery.swap' : 'concerts.filter'
 	}
 
-	/** The hype dots' moment, while a followed artist is listed. */
-	public get hypeReplay(): GuideMoment | null {
-		return this.hasArtists ? 'myArtists.hype' : null
+	/** The Tier view's moment, while its target (an artist under NEARBY or HOME) shows. */
+	public get tierReplay(): GuideMoment | null {
+		return this.tierReplayable ? 'myArtists.tier' : null
 	}
 
 	public open(): void {

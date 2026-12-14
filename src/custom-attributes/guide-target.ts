@@ -21,10 +21,9 @@ export class GuideTargetCustomAttribute {
 	@bindable public value: GuideMoment | '' = ''
 	/**
 	 * `ring` (a button), `inset` (a target that fills the screen: a glow along
-	 * its inner edge), `bell` (a ring that also swings like a bell) or `dots`
-	 * (no ring: the target's block lights its own parts, the hype dots).
+	 * its inner edge) or `bell` (a ring that also swings like a bell).
 	 */
-	@bindable public shape: 'ring' | 'inset' | 'bell' | 'dots' = 'ring'
+	@bindable public shape: 'ring' | 'inset' | 'bell' = 'ring'
 
 	private readonly element = resolve(INode) as HTMLElement
 	private readonly guide = resolve(IGuideService)

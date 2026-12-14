@@ -1,4 +1,5 @@
-<import from="./discovery-swap-icon.css"></import>
+<import from="./swap-icon.css"></import>
+<import from="./swap-glyphs.css"></import>
 
 <svg
   class="swap-icon"
@@ -68,6 +69,20 @@
     <ellipse cx="2.95" cy="4.23" rx="2.27" ry="1.4" fill="url(#swap-glint)" transform="rotate(-35 2.95 4.23)"></ellipse>
     <circle cx="7.27" cy="8.66" r="0.49" class="swap-glint-dot"></circle>
     <circle cx="5" cy="6.5" r="5.1" class="swap-rim"></circle>
+  </g>
+
+  <!-- My Artists' list view: three stacked lines, drawn around (0, 0). -->
+  <g class="swap-glyph swap-glyph-list" data-testid="swap-glyph-list">
+    <rect class="swap-line" x="-10" y="-8.5" width="20" height="3.6" rx="1.8"></rect>
+    <rect class="swap-line" x="-10" y="-1.8" width="20" height="3.6" rx="1.8"></rect>
+    <rect class="swap-line" x="-10" y="4.9" width="20" height="3.6" rx="1.8"></rect>
+  </g>
+
+  <!-- My Artists' Tier view: three stacked bars of falling length. -->
+  <g class="swap-glyph swap-glyph-tier" data-testid="swap-glyph-tier">
+    <rect class="swap-bar-away" x="-11" y="-9.5" width="22" height="5.4" rx="1.6"></rect>
+    <rect class="swap-bar-near" x="-11" y="-2.7" width="16" height="5.4" rx="1.6"></rect>
+    <rect class="swap-bar-home" x="-11" y="4.1" width="10" height="5.4" rx="1.6"></rect>
   </g>
 
   <!-- the Concerts view: a ticket marked LIVE with a white location pin, drawn around (0, 0). -->

@@ -3,6 +3,7 @@ import {
 	loadOnboardingComplete,
 	saveOnboardingComplete,
 } from '../adapter/storage/onboarding-storage'
+import { loadOnboardingStory } from '../adapter/storage/onboarding-story-storage'
 
 export const IOnboardingService = DI.createInterface<IOnboardingService>(
 	'IOnboardingService',
@@ -24,6 +25,14 @@ export class OnboardingService {
 	private readonly logger = resolve(ILogger).scopeTo('OnboardingService')
 
 	@observable public onboardingComplete: boolean = loadOnboardingComplete()
+
+	/** Chosen at start-up, before this service exists. */
+	private readonly story = loadOnboardingStory()
+
+	/** Onboarding by way of the tier list: Discovery leads to the Tier view. */
+	public get followsTierStory(): boolean {
+		return this.isOnboarding && this.story === 'tier'
+	}
 
 	/** Persist the flag to localStorage on change. */
 	public onboardingCompleteChanged(newValue: boolean): void {

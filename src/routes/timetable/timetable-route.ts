@@ -1,11 +1,20 @@
 import { I18N } from '@aurelia/i18n'
 import { IRouter, type Params, type RouteNode } from '@aurelia/router'
-import { ILogger, observable, queueTask, resolve, watch } from 'aurelia'
+import {
+	IEventAggregator,
+	ILogger,
+	observable,
+	queueTask,
+	resolve,
+	watch,
+} from 'aurelia'
+import { Snack } from '../../../shared/ui/snack-bar/snack'
 import { IHistory } from '../../adapter/browser/history'
 import { ILocalStorage } from '../../adapter/storage/local-storage'
 import type { ArtistFilterBar } from '../../components/artist-filter-bar/artist-filter-bar'
 import type { ConcertSheet } from '../../components/concert-sheet/concert-sheet'
 import type { PageHelp } from '../../components/page-help/page-help'
+import { LazySharePreview } from '../../components/share-preview/lazy-share-preview'
 import type { SharePreview } from '../../components/share-preview/share-preview'
 import type { TimetableGrid } from '../../components/timetable-grid/timetable-grid'
 import { StorageKeys } from '../../constants/storage-keys'
@@ -17,7 +26,6 @@ import type {
 	JourneyStatus,
 	TimetableAnchor,
 } from '../../entities/concert'
-import { DEFAULT_HYPE } from '../../entities/follow'
 import { isJourneyStatus } from '../../entities/ticket-journey'
 import {
 	Events,
@@ -41,7 +49,6 @@ import { IBottomSheetTracker } from '../../services/bottom-sheet-tracker'
 import { IConcertStore } from '../../services/concert-store'
 import { IErrorBoundaryService } from '../../services/error-boundary-service'
 import { IFollowStore } from '../../services/follow-store'
-import { IGuideService } from '../../services/guide-service'
 import { IOnboardingService } from '../../services/onboarding-service'
 import { IPromptCoordinator } from '../../services/prompt-coordinator'
 import { IPurchasedTicketStore } from '../../services/purchased-ticket-store'
@@ -152,6 +159,7 @@ export class TimetableRoute {
 
 	private readonly logger = resolve(ILogger).scopeTo('TimetableRoute')
 	private readonly errorBoundary = resolve(IErrorBoundaryService)
+	private readonly ea = resolve(IEventAggregator)
 	public readonly i18n = resolve(I18N)
 	private readonly authService = resolve(IAuthService)
 	private readonly concertService = resolve(IConcertStore)
@@ -161,11 +169,10 @@ export class TimetableRoute {
 	private readonly purchasedTickets = resolve(IPurchasedTicketStore)
 	private readonly onboarding = resolve(IOnboardingService)
 	private readonly sheets = resolve(IBottomSheetTracker)
-	private readonly guide = resolve(IGuideService)
 	/** Its home-area prompt flag keeps the empty states off the prompt's spot. */
 	public readonly prompts = resolve(IPromptCoordinator)
-	/** The share preview sheet in the view. */
-	public sharePreview?: SharePreview
+	/** The share preview sheet, composed by the view. */
+	public readonly sharePreview = new LazySharePreview()
 	/** Stops waiting for the screen to be clear, while onTimetableReady waits. */
 	private stopWaitingForScreen: (() => void) | null = null
 	private readonly userStore = resolve(IUserStore)
@@ -231,17 +238,34 @@ export class TimetableRoute {
 		return hasUpcomingConcert(this.filteredDateGroups)
 	}
 
+	/** Fetched ahead of the tap; a failure is left to the tap to show. */
+	private async loadSharePreview(): Promise<SharePreview | null> {
+		try {
+			return await this.sharePreview.load()
+		} catch (err) {
+			// Offline, or the chunk replaced by a deploy: the next tap tries again.
+			this.logger.error('The share preview could not be loaded', { error: err })
+			return null
+		}
+	}
+
 	/**
 	 * Open the share preview with the two live lineup images: the concerts of
 	 * the year the fan's Ticket Journeys mark, whatever the filters show
 	 * (timetable "Share an image of upcoming concerts").
 	 */
-	public openShare(): void {
+	public async openShare(): Promise<void> {
+		// Without waiting when the preload got there first.
+		const preview = this.sharePreview.view ?? (await this.loadSharePreview())
+		if (!preview) {
+			this.ea.publish(new Snack(this.i18n.tr('sharePreview.failed')))
+			return
+		}
 		const year = lineupYear()
 		const tr = (key: string, options?: Record<string, unknown>): string =>
 			this.i18n.tr(key, options)
 		const hashtag = tr('lineupShare.hashtag', { year })
-		this.sharePreview?.open({
+		preview.open({
 			kind: 'timetable',
 			heading: tr('lineupShare.heading'),
 			hashtag,
@@ -510,6 +534,7 @@ export class TimetableRoute {
 
 	public async loading(_params?: Params, next?: RouteNode): Promise<void> {
 		this.showBeams = this.storage.getItem(StorageKeys.beamsEnabled) === 'true'
+		void this.loadSharePreview()
 
 		// Deep-link target from `/timetable?concert=:id` (e.g. a tapped push
 		// notification). Recorded here but resolved only after the authoritative
@@ -998,9 +1023,6 @@ export class TimetableRoute {
 		}
 		this.maybeCelebrate()
 		this.maybeFinishOnboarding()
-		// Behind a celebration the moment is asked for once it is dismissed: the
-		// overlay may not have opened yet, and a moment shown now would flash.
-		if (!this.showCelebration) this.requestMyArtistsMoment()
 	}
 
 	private get isScreenCovered(): boolean {
@@ -1145,20 +1167,6 @@ export class TimetableRoute {
 			this.celebrationLeadsToDialog = false
 			this.openPostSignupDialog()
 		}
-		this.requestMyArtistsMoment()
-	}
-
-	/**
-	 * The guide moment on the My Artists tab, for a guest and a signed-in fan
-	 * alike: at least one followed artist, and none moved off the default Nearby
-	 * (timetable "The guide moment to My Artists"). GuideService holds it back
-	 * while the celebration, a sheet or a dialog is open.
-	 */
-	private requestMyArtistsMoment(): void {
-		const levels = [...this.followStore.hypeByArtist.values()]
-		if (levels.length === 0) return
-		if (levels.some((hype) => hype !== DEFAULT_HYPE)) return
-		this.guide.request('timetable.myArtists')
 	}
 
 	/**
@@ -1243,7 +1251,6 @@ export class TimetableRoute {
 		this.abortController?.abort()
 		this.abortController = null
 		this.stopWaiting()
-		this.guide.dismiss('timetable.myArtists', 'route_leave')
 	}
 }
 

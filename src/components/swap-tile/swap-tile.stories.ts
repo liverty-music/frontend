@@ -5,37 +5,53 @@ import {
 } from '@aurelia/storybook'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { transitionsEnded } from '../../../.storybook/transitions-ended'
-import { DiscoverySwapTile, type DiscoveryView } from './discovery-swap-tile'
+import { SwapTile, type SwapView } from './swap-tile'
 
 const meta = {
-	title: 'Components/DiscoverySwapTile',
-	component: DiscoverySwapTile,
+	title: 'Components/SwapTile',
+	component: SwapTile,
 	argTypes: {
 		view: {
 			control: { type: 'inline-radio' },
-			options: ['artists', 'concerts'],
+			options: ['artists', 'concerts', 'list', 'tier'],
 			description:
-				'The Discovery view on screen; its glyph is drawn large, the other one as the corner badge.',
+				'The view on screen; its glyph is drawn large, the other one as the corner badge.',
 		},
 	},
 	args: { view: 'artists' },
-} satisfies Meta<typeof DiscoverySwapTile>
+} satisfies Meta<typeof SwapTile>
 
 export default meta
 type Story = StoryObj<typeof meta>
+
+const NEXT: Record<SwapView, SwapView> = {
+	artists: 'concerts',
+	concerts: 'artists',
+	list: 'tier',
+	tier: 'list',
+}
+
+/** Each view's accessible name: the view a tap leads to. */
+const LABELS: Record<SwapView, string> = {
+	artists: 'discovery.swap.toConcerts',
+	concerts: 'discovery.swap.toArtists',
+	list: 'myArtists.swap.toTier',
+	tier: 'myArtists.swap.toList',
+}
 
 /** A host that owns the view, as Discovery does, so a tap switches it. */
 const render: Story['render'] = (args) =>
 	defineAureliaStory({
 		template:
-			'<discovery-swap-tile view.bind="view" on-swap.bind="() => toggle()"></discovery-swap-tile>',
+			'<swap-tile view.bind="view" label-key.bind="LABELS[view]" on-swap.bind="() => toggle()"></swap-tile>',
 		props: {
 			view: args.view,
-			toggle(this: { view: DiscoveryView }) {
-				this.view = this.view === 'artists' ? 'concerts' : 'artists'
+			LABELS,
+			toggle(this: { view: SwapView }) {
+				this.view = NEXT[this.view]
 			},
 		},
-		register: [DiscoverySwapTile],
+		register: [SwapTile],
 	})
 
 function parts(canvasElement: HTMLElement) {
@@ -75,7 +91,7 @@ function slots(canvasElement: HTMLElement) {
 }
 
 /** Lets the swap motion finish (instant under reduced motion). */
-async function settled(canvasElement: HTMLElement, large: DiscoveryView) {
+async function settled(canvasElement: HTMLElement, large: SwapView) {
 	await waitFor(() => expect(slots(canvasElement).large).toBe(large), {
 		timeout: 10_000,
 	})
@@ -170,5 +186,35 @@ export const Swapping = {
 		)
 		// The sparkles are HTML over the icon, so the compositor animates them.
 		await expect(sparkle.closest('svg')).toBeNull()
+	},
+} satisfies Story
+
+/**
+ * My Artists' two views: the list's three lines and the Tier view's three bars
+ * of falling length trade the large slot and the badge; Discovery's glyphs and
+ * sparkles are not drawn.
+ */
+export const ListAndTier = {
+	render,
+	args: { view: 'list' },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement)
+		const glyph = (name: string) =>
+			canvasElement.querySelector(
+				`[data-testid="swap-glyph-${name}"]`,
+			) as SVGGElement
+		const width = (name: string) => glyph(name).getBoundingClientRect().width
+		const opacity = (el: Element) => getComputedStyle(el).opacity
+
+		await transitionsEnded(canvasElement)
+		await expect(width('list')).toBeGreaterThan(width('tier'))
+		await expect(opacity(glyph('artists'))).toBe('0')
+		await expect(
+			opacity(canvasElement.querySelector('swap-sparkles') as Element),
+		).toBe('0')
+
+		await userEvent.click(canvas.getByRole('button', { name: 'Tier 表' }))
+		await waitFor(() => expect(width('tier')).toBeGreaterThan(width('list')))
+		await expect(canvas.getByRole('button', { name: 'リスト' })).toBeVisible()
 	},
 } satisfies Story

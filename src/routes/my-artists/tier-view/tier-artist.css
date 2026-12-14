@@ -1,0 +1,61 @@
+/* An artist's chip in the Tier view: its name in its own colour. */
+@layer block {
+	@scope (.tier-artist) {
+		:scope {
+			pointer-events: auto;
+			position: relative;
+
+			/* A swipe on a name still scrolls the page; a drag starts after a
+			   long press (tier-view.ts). */
+			touch-action: pan-y;
+			user-select: none;
+
+			display: inline-flex;
+			gap: var(--space-2xs);
+			align-items: center;
+
+			/* M3 assist chip: 32 px high with 8 px corners, a 48 px target. */
+			min-block-size: 2rem;
+			padding-inline: var(--space-xs);
+			border: 2px solid var(--md-sys-color-outline-variant);
+			border-radius: var(--md-sys-shape-corner-small);
+
+			/* stylelint-disable-next-line no-unknown-custom-properties -- set inline by the template, per artist */
+			color: var(--_artist-color);
+
+			background: var(--md-sys-color-surface);
+
+			-webkit-touch-callout: none;
+
+			/* stylelint-disable-next-line no-unknown-custom-properties -- set inline by the template, per artist */
+			view-transition-name: var(--_vt-name);
+		}
+
+		&::after {
+			content: "";
+			position: absolute;
+			inset-block: calc((2rem - var(--md-sys-target-size)) / 2 - 2px);
+			inset-inline: -2px;
+		}
+
+		&[aria-pressed="true"] {
+			border-color: var(--md-sys-color-primary);
+		}
+
+		/* The dragged name follows the pointer; it is positioned so it paints
+		   over the rows without a z-index, and ignores the pointer so the row
+		   under it can be found. */
+		&[data-dragging="true"] {
+			pointer-events: none;
+			translate: var(--drag-x, 0) var(--drag-y, 0);
+			box-shadow: var(--md-sys-elevation-level4);
+		}
+
+		.tier-artist-name {
+			overflow: hidden;
+			max-inline-size: 16rem;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+	}
+}

@@ -1,0 +1,72 @@
+/* stylelint-disable no-unknown-custom-properties -- the motion and the icon's side come from swap-tile.css, which sets them on the tile; --ring-turn is set inline by the template */
+@layer block {
+	@scope (swap-icon) {
+		:scope {
+			display: contents;
+		}
+
+		.swap-icon {
+			overflow: visible;
+			grid-area: stack;
+			inline-size: var(--_icon-size);
+			block-size: var(--_icon-size);
+		}
+
+		/* ── Arrows: a half turn per tap, always the same way ── */
+		.swap-ring {
+			transform-origin: 32px 32px;
+			transform-box: view-box;
+			transform: rotate(calc(var(--ring-turn, 0) * 180deg));
+			transition: transform var(--_swap-duration) var(--_swap-easing);
+		}
+
+		.swap-arrow-brand {
+			fill: var(--color-brand-primary);
+		}
+
+		.swap-arrow-near {
+			fill: var(--color-stage-near);
+		}
+
+		.swap-badge {
+			fill: var(--md-sys-color-surface);
+			stroke: oklch(from var(--color-white) l c h / 22%);
+			stroke-width: 1;
+		}
+
+		/* ── Glyph slots: the view on screen large, the other on the badge;
+		   the other screen's glyphs are not drawn ── */
+		.swap-glyph {
+			transform-origin: 0 0;
+			transform-box: view-box;
+			opacity: 0;
+			transition:
+				transform var(--_swap-duration) var(--_swap-easing),
+				opacity var(--_swap-duration) ease;
+		}
+
+		.swap-icon[data-view="artists"] .swap-glyph-artists,
+		.swap-icon[data-view="concerts"] .swap-glyph-concerts,
+		.swap-icon[data-view="list"] .swap-glyph-list,
+		.swap-icon[data-view="tier"] .swap-glyph-tier {
+			transform: translate(31px, 31px) scale(1.5);
+			opacity: 1;
+			filter: drop-shadow(0 1.5px 2px oklch(0% 0 0deg / 55%));
+		}
+
+		.swap-icon[data-view="artists"] .swap-glyph-concerts,
+		.swap-icon[data-view="concerts"] .swap-glyph-artists,
+		.swap-icon[data-view="list"] .swap-glyph-tier,
+		.swap-icon[data-view="tier"] .swap-glyph-list {
+			transform: translate(53px, 53px) scale(0.42);
+			opacity: 0.95;
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			.swap-ring,
+			.swap-glyph {
+				transition: none;
+			}
+		}
+	}
+}

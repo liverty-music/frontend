@@ -270,14 +270,31 @@
 		"unfollow": "フォロー解除",
 		"unfollowArtist": "{{name}}のフォローを解除",
 		"failedUnfollow": "{{name}}のフォロー解除に失敗しました",
-		"failedHype": "Hypeの更新に失敗しました"
+		"failedHype": "Hypeの更新に失敗しました",
+		"swap": {
+			"toTier": "Tier 表",
+			"toList": "リスト"
+		},
+		"tier": {
+			"excluded": "載せない",
+			"excludedDesc": "画像に載せない (Hype はそのまま)",
+			"emptyRow": "ここにドロップ",
+			"select": "{{name}} を選ぶ。移動先の段をタップしてね",
+			"moveTo": "{{row}} へ移動",
+			"moved": "{{name}} を {{row}} に移したよ",
+			"kept": "{{name}} を画像に載せないようにしたよ",
+			"moveToExcluded": "「載せない」へ移動",
+			"loadFailed": "Tier 表を読み込めなかったよ。もう一度試してね"
+		}
 	},
 	"discovery": {
 		"progress": {
 			"label": "タイムテーブル完成まで",
 			"ready": "完成しました！",
 			"readyAction": "タイムテーブルを見る",
-			"short": "完成まで"
+			"short": "完成まで",
+			"next": "次へ",
+			"tierAction": "Tier 表を作る"
 		},
 		"popoverGuide": "気になるアーティストをタップ — フォローしたアーティストのライブが、次のステップでタイムテーブルになります",
 		"generateTimetable": "👉 タイムテーブルを生成する",
@@ -1565,9 +1582,8 @@
 		"discoverySwap": "すぐに行けるライブも見てみよう！",
 		"concertsFilter": "遠征するときはココを変更！",
 		"sheetNotify": "気になるライブは見逃しNG！",
-		"myArtistsHype": "あなたのライブ参戦 Tier 表を作ってシェアしてみよう！",
-		"timetableMyArtists": "次は、推しのためにどこまで行くか決めよう！",
-		"replay": "チュートリアル"
+		"replay": "チュートリアル",
+		"myArtistsTier": "いちばんの推しを AWAY へ！"
 	},
 	"planList": {
 		"current": "今のプラン",
@@ -1637,7 +1653,8 @@
 		"signUp": "Sign Up",
 		"followed": "{{artist}} をフォローしました",
 		"dailyCap": "今日フォローできるのは50組までです。明日またお試しください。",
-		"mergeDropped": "フォローの上限に達したため、{{count}}組は引き継げませんでした"
+		"mergeDropped": "フォローの上限に達したため、{{count}}組は引き継げませんでした",
+		"loadFailed": "プランを表示できなかったよ。もう一度試してね"
 	},
 	"plan": {
 		"usage": "フォロー中 {{count}} / {{limit}}組",

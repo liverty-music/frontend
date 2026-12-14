@@ -65,7 +65,7 @@ describe('Discovery layout', () => {
 
 	// @spec components/infrastructure/fan/web/route/discovery "Search mode"
 	it('hides the swap tile with the bubbles while searching', () => {
-		const tile = html.indexOf('<discovery-swap-tile')
+		const tile = html.indexOf('<swap-tile')
 		expect(html.lastIndexOf('<main', tile)).toBeGreaterThan(-1)
 		expect(html).toMatch(
 			/<main [^>]*data-search-mode\.bind="search\.isSearchMode"/,
@@ -81,7 +81,7 @@ describe('Discovery layout', () => {
 	// @spec components/infrastructure/fan/web/route/discovery "Left-handed mode"
 	it('mirrors the swap tile to the left of the orb in left-handed mode', () => {
 		expect(html).toMatch(
-			/<discovery-swap-tile[^>]*data-handed\.bind="actionMenu\.handed"/,
+			/<swap-tile[^>]*data-handed\.bind="actionMenu\.handed"/,
 		)
 		expect(swapCss).toMatch(
 			/\.swap-tile-slot \{[\s\S]*?place-self: end start;[\s\S]*?margin-inline-start: calc\(50% \+ var\(--orb-max-r\) \+ var\(--space-s\)\);/,

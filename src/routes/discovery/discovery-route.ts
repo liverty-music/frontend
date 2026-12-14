@@ -187,6 +187,18 @@ export class DiscoveryRoute {
 		return this.concertService.artistsWithConcertsCount
 	}
 
+	/** Ready leads to the Tier view: a friend from a shared tier list. */
+	public get tierStory(): boolean {
+		return this.onboarding.followsTierStory
+	}
+
+	public onTierNext(): void {
+		this.analytics.capture(Events.MyArtistsViewChanged, {
+			view: 'tier',
+			source: 'onboarding',
+		})
+	}
+
 	/** How close the onboarding timetable is to ready, from 0 to 1. */
 	public get readiness(): number {
 		return timetableReadiness(this.followedCount, this.artistsWithConcertsCount)

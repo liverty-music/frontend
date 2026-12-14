@@ -1,4 +1,5 @@
 import './styles/main.css'
+import { chooseOnboardingStory } from './adapter/storage/onboarding-story-storage'
 import { registerSW } from 'virtual:pwa-register'
 import { I18N } from '@aurelia/i18n'
 import { RouterConfiguration } from '@aurelia/router'
@@ -145,6 +146,8 @@ function showStaticErrorPage(err: unknown): void {
 }
 
 async function bootstrap(): Promise<void> {
+	// Before the router moves off the address the visitor arrived by.
+	chooseOnboardingStory(window.location.search)
 	// The sign-in callback renders nothing until canLoad finishes the sign-in;
 	// show the static indicator from index.html for that wait.
 	const callbackLoading = document.getElementById('callback-loading')

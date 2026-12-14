@@ -2179,62 +2179,6 @@ describe('TimetableRoute', () => {
 		})
 	})
 
-	describe('the guide moment to My Artists', () => {
-		const ROUTE = 'components/infrastructure/fan/web/route/timetable'
-
-		async function arrive(levels: string[]) {
-			mockFollowStore.followedCount = levels.length
-			mockFollowStore.hypeByArtist = new Map(
-				levels.map((level, i) => [`a${i}`, level]),
-			)
-			primeTimetable(3)
-			sut = new TimetableRoute()
-			sut.needsRegion = false
-			await sut.loadData()
-		}
-
-		it(`@spec ${ROUTE} "After the celebration"`, async () => {
-			mockOnboarding.isOnboarding = true
-			await arrive(['nearby', 'nearby'])
-			expect(sut.showCelebration).toBe(true)
-			expect(mockGuide.request).not.toHaveBeenCalled()
-
-			sut.onCelebrationDismissed()
-
-			expect(mockGuide.request).toHaveBeenCalledExactlyOnceWith(
-				'timetable.myArtists',
-			)
-		})
-
-		it('asks at once when there is no celebration to show', async () => {
-			mockAuth.isAuthenticated = true
-			await arrive(['nearby'])
-			expect(mockGuide.request).toHaveBeenCalledExactlyOnceWith(
-				'timetable.myArtists',
-			)
-		})
-
-		it(`@spec ${ROUTE} "A fan who set a level before"`, async () => {
-			mockAuth.isAuthenticated = true
-			await arrive(['nearby', 'away'])
-			expect(mockGuide.request).not.toHaveBeenCalled()
-		})
-
-		it('asks nothing with no followed artist', async () => {
-			mockAuth.isAuthenticated = true
-			await arrive([])
-			expect(mockGuide.request).not.toHaveBeenCalled()
-		})
-
-		it('withdraws the moment on leaving', () => {
-			sut.detaching()
-			expect(mockGuide.dismiss).toHaveBeenCalledWith(
-				'timetable.myArtists',
-				'route_leave',
-			)
-		})
-	})
-
 	describe('sharing the timetable', () => {
 		const ROUTE = 'components/infrastructure/fan/web/route/timetable'
 
@@ -2270,7 +2214,7 @@ describe('TimetableRoute', () => {
 		/** What the share action asks the preview to show. */
 		function useShare(): SharePreviewRequest {
 			const open = vi.fn<(request: SharePreviewRequest) => void>()
-			sut.sharePreview = { open } as unknown as SharePreview
+			sut.sharePreview.view = { open } as unknown as SharePreview
 			sut.dateGroups = concertsFrom(nextWeek(), 1)
 			sut.attached()
 			offeredShare()?.invoke()

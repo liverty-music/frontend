@@ -270,14 +270,31 @@
 		"unfollow": "Unfollow",
 		"unfollowArtist": "Unfollow {{name}}",
 		"failedUnfollow": "Failed to unfollow {{name}}",
-		"failedHype": "Failed to update Hype"
+		"failedHype": "Failed to update Hype",
+		"swap": {
+			"toTier": "Tier list",
+			"toList": "List"
+		},
+		"tier": {
+			"excluded": "Off the image",
+			"excludedDesc": "Kept off the image (Hype stays)",
+			"emptyRow": "Drop here",
+			"select": "{{name}} selected. Tap a row to move it",
+			"moveTo": "Move to {{row}}",
+			"moved": "Moved {{name}} to {{row}}",
+			"kept": "{{name}} is kept off the image",
+			"moveToExcluded": "Move off the image",
+			"loadFailed": "Couldn't load the Tier view. Try again"
+		}
 	},
 	"discovery": {
 		"progress": {
 			"label": "Until your timetable is ready",
 			"ready": "Complete!",
 			"readyAction": "Open my timetable",
-			"short": "Timetable"
+			"short": "Timetable",
+			"next": "Next",
+			"tierAction": "Make your tier list"
 		},
 		"popoverGuide": "Tap the artists you care about — your picks become a timetable in the next step",
 		"generateTimetable": "👉 Generate Timetable",
@@ -1568,9 +1585,8 @@
 		"discoverySwap": "There are concerts you can go to soon!",
 		"concertsFilter": "Going somewhere? Change it here!",
 		"sheetNotify": "Don't miss the concerts you care about!",
-		"myArtistsHype": "Make your live tier list and share it!",
-		"timetableMyArtists": "Next: how far would you go for your faves?",
-		"replay": "Show me"
+		"replay": "Show me",
+		"myArtistsTier": "Move your top fave to AWAY!"
 	},
 	"planList": {
 		"current": "Your plan",
@@ -1640,7 +1656,8 @@
 		"signUp": "Sign Up",
 		"followed": "You followed {{artist}}",
 		"dailyCap": "You can follow up to 50 new artists a day. Please try again tomorrow.",
-		"mergeDropped": "{{count}} artists couldn't be carried over because you reached your follow limit"
+		"mergeDropped": "{{count}} artists couldn't be carried over because you reached your follow limit",
+		"loadFailed": "Couldn't show the plans. Try again"
 	},
 	"plan": {
 		"usage": "Following {{count}} / {{limit}}",

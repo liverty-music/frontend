@@ -1,5 +1,13 @@
 import { DI, IEventAggregator, Registration } from 'aurelia'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	onTestFinished,
+	vi,
+} from 'vitest'
 import { Snack } from '../../shared/ui/snack-bar/snack'
 import { IHomeAreaPromptService } from '../../src/services/home-area-prompt-service'
 import { IPromptCoordinator } from '../../src/services/prompt-coordinator'
@@ -63,6 +71,9 @@ vi.mock('../../src/services/user-store', () => ({
 	),
 }))
 
+const { forgetTierExcluded } = await import(
+	'../../src/adapter/storage/tier-excluded-storage'
+)
 const { MyArtistsRoute } = await import(
 	'../../src/routes/my-artists/my-artists-route'
 )
@@ -84,8 +95,10 @@ describe('MyArtistsRoute', () => {
 		listFollowed: ReturnType<typeof vi.fn>
 		unfollow: ReturnType<typeof vi.fn>
 		setHype: ReturnType<typeof vi.fn>
+		guestFollows: { hypeSetBy: 'default' | 'fan' }[]
 	}
 	let mockRouter: { load: ReturnType<typeof vi.fn> }
+	let onboarding: { followsTierStory: boolean }
 	let mockAuth: { isAuthenticated: boolean; signUp: ReturnType<typeof vi.fn> }
 	let publishedSnacks: Snack[]
 	let homeArea: IHomeAreaPromptService
@@ -109,6 +122,7 @@ describe('MyArtistsRoute', () => {
 				]),
 			unfollow: vi.fn().mockResolvedValue(undefined),
 			setHype: vi.fn().mockResolvedValue(undefined),
+			guestFollows: [],
 		}
 		mockRouter = { load: vi.fn().mockResolvedValue(undefined) }
 		mockAuth = { isAuthenticated: true, signUp: vi.fn() }
@@ -116,8 +130,10 @@ describe('MyArtistsRoute', () => {
 		const mockOnboarding = {
 			isOnboarding: false,
 			isCompleted: true,
+			followsTierStory: false,
 			finish: vi.fn(),
 		}
+		onboarding = mockOnboarding
 
 		notificationPrompt = {
 			pushState: vi.fn(async () => 'offerable'),
@@ -269,55 +285,368 @@ describe('MyArtistsRoute', () => {
 		})
 	})
 
-	describe("the hype dots' guide moment", () => {
-		const SPEC = 'components/infrastructure/fan/web/route/my-artists'
+	const SPEC = 'components/infrastructure/fan/web/route/my-artists'
+	const tierAddress = { queryParams: new URLSearchParams('view=tier') } as never
 
+	/** Open the screen and wait for its follows. */
+	async function open(address = tierAddress): Promise<void> {
+		await sut.loading(undefined, address)
+		await vi.waitFor(() => expect(sut.isLoading).toBe(false))
+		// The preload of the Tier view, which the swap tile waits for.
+		await vi.waitFor(() => expect(sut.tierViewComponent).toBeTruthy())
+	}
+
+	const names = () => sut.tierListed.map((a) => a.artist.name)
+
+	describe("the Tier view's guide moment", () => {
 		beforeEach(() => {
 			mockGuide.request.mockClear()
 			mockGuide.acted.mockClear()
 			mockGuide.dismiss.mockClear()
 		})
 
-		it(`@spec ${SPEC} "A guest opens My Artists"`, async () => {
+		it(`@spec ${SPEC} "First visit to the Tier view"`, async () => {
 			mockAuth.isAuthenticated = false
-			await sut.loading()
-			await vi.waitFor(() => expect(sut.isLoading).toBe(false))
+			await open()
 
-			expect(mockGuide.request).toHaveBeenCalledWith('myArtists.hype')
+			expect(mockGuide.request).toHaveBeenCalledWith('myArtists.tier')
+			expect(sut.tierGuideId).toBe('id-1')
 
-			sut.onHypeInput(sut.artists[0], 'away')
-			expect(mockGuide.acted).toHaveBeenCalledWith('myArtists.hype')
+			sut.onTierMove(sut.artists[0], 'away')
+			expect(mockGuide.acted).toHaveBeenCalledWith('myArtists.tier')
 		})
 
 		it(`@spec ${SPEC} "A fan who set a level before"`, async () => {
-			mockAuth.isAuthenticated = true
 			mockFollowService.listFollowed.mockResolvedValue([
 				makeFollowedArtist('id-1', 'RADWIMPS'),
 				makeFollowedArtist('id-2', 'ヨルシカ', 'away'),
 			])
-			await sut.loading()
-			await vi.waitFor(() => expect(sut.isLoading).toBe(false))
+			await open()
 
 			expect(mockGuide.request).not.toHaveBeenCalled()
 		})
 
-		// @spec components/infrastructure/fan/web/route/timetable "After the celebration"
-		it("counts opening the screen as using Timetable's moment on its tab", async () => {
-			await sut.loading()
-			expect(mockGuide.acted).toHaveBeenCalledWith('timetable.myArtists')
+		it('asks nothing for a guest who chose a level, even the default', async () => {
+			mockAuth.isAuthenticated = false
+			mockFollowService.guestFollows = [{ hypeSetBy: 'fan' }]
+			await open()
+
+			expect(mockGuide.request).not.toHaveBeenCalled()
 		})
 
-		it('asks nothing with no followed artist, and ends on leaving', async () => {
+		it('asks nothing on the list view or with no followed artist, and ends on leaving', async () => {
+			await open({ queryParams: new URLSearchParams() } as never)
 			mockFollowService.listFollowed.mockResolvedValue([])
-			await sut.loading()
-			await vi.waitFor(() => expect(sut.isLoading).toBe(false))
+			await open()
 			expect(mockGuide.request).not.toHaveBeenCalled()
 
 			sut.detaching()
 			expect(mockGuide.dismiss).toHaveBeenCalledWith(
-				'myArtists.hype',
+				'myArtists.tier',
 				'route_leave',
 			)
+		})
+	})
+
+	describe('the list and Tier views', () => {
+		it(`@spec ${SPEC} "Switching views"`, async () => {
+			await open({ queryParams: new URLSearchParams() } as never)
+			const length = history.length
+
+			sut.switchView()
+
+			expect(sut.view).toBe('tier')
+			expect(location.pathname + location.search).toBe('/my-artists?view=tier')
+			expect(history.length).toBe(length)
+		})
+
+		it(`@spec ${SPEC} "The last view is remembered"`, async () => {
+			await open({ queryParams: new URLSearchParams() } as never)
+			sut.switchView()
+
+			await open({ queryParams: new URLSearchParams() } as never)
+
+			expect(sut.view).toBe('tier')
+		})
+
+		// @spec components/infrastructure/fan/web/route/my-artists "The device keeps nothing"
+		it('opens on the list view when the storage cannot be read', async () => {
+			const read = vi
+				.spyOn(Storage.prototype, 'getItem')
+				.mockImplementation(() => {
+					throw new Error('blocked')
+				})
+			await open({ queryParams: new URLSearchParams() } as never)
+
+			expect(sut.view).toBe('list')
+			read.mockRestore()
+		})
+
+		it(`@spec ${SPEC} "Link to the Tier view"`, async () => {
+			await open()
+
+			expect(sut.view).toBe('tier')
+		})
+
+		it(`@spec ${SPEC} "Edit from the Tier view"`, async () => {
+			await open()
+			sut.attached()
+			const edit = () =>
+				(sut as any).buildMenuActions().find((a: any) => a.id === 'edit')
+
+			edit().invoke()
+
+			expect(sut.view).toBe('list')
+			expect(sut.editing).toBe(true)
+			sut.detaching()
+		})
+
+		it('stays on the list when the Tier view cannot be loaded', async () => {
+			vi.doMock('../../src/routes/my-artists/tier-view/tier-view', () => {
+				throw new Error('offline')
+			})
+			onTestFinished(() => {
+				vi.doUnmock('../../src/routes/my-artists/tier-view/tier-view')
+			})
+			await sut.loading(undefined, {
+				queryParams: new URLSearchParams(),
+			} as never)
+			await vi.waitFor(() => expect(sut.isLoading).toBe(false))
+
+			sut.switchView()
+
+			await vi.waitFor(() => expect(publishedSnacks).toHaveLength(1))
+			expect(sut.view).toBe('list')
+			expect(localStorage.getItem('my-artists.view')).not.toBe('tier')
+		})
+
+		it('does not turn over while the fan is editing', async () => {
+			// The Tier view is still on its way when the fan starts editing.
+			const arrival = Promise.withResolvers<void>()
+			vi.doMock('../../src/routes/my-artists/tier-view/tier-view', async () => {
+				await arrival.promise
+				return { TierView: class {} }
+			})
+			onTestFinished(() => {
+				vi.doUnmock('../../src/routes/my-artists/tier-view/tier-view')
+			})
+			await sut.loading(undefined, {
+				queryParams: new URLSearchParams(),
+			} as never)
+			await vi.waitFor(() => expect(sut.isLoading).toBe(false))
+			expect(sut.tierViewComponent).toBeFalsy()
+
+			sut.switchView()
+			;(sut as unknown as { startEditing(): void }).startEditing()
+			arrival.resolve()
+			await vi.waitFor(() => expect(sut.tierViewComponent).toBeTruthy())
+			await new Promise((done) => setTimeout(done))
+
+			expect(sut.editing).toBe(true)
+			expect(sut.view).toBe('list')
+		})
+
+		it(`@spec ${SPEC} "Share from the list view"`, async () => {
+			await open({ queryParams: new URLSearchParams() } as never)
+			const preview = { open: vi.fn() }
+			sut.sharePreview.view = preview as never
+
+			sut.onShare()
+
+			expect(sut.view).toBe('tier')
+			expect(preview.open).not.toHaveBeenCalled()
+		})
+
+		it('waits for the share preview still being composed', async () => {
+			await open()
+			const preview = { open: vi.fn() }
+
+			sut.onShare()
+			// au-compose composes it a moment after its component has arrived.
+			await new Promise((resolve) => setTimeout(resolve, 50))
+			sut.sharePreview.composition = { controller: { viewModel: preview } }
+
+			await vi.waitFor(() => expect(preview.open).toHaveBeenCalled())
+			expect(publishedSnacks).toHaveLength(0)
+		})
+
+		it(`@spec ${SPEC} "Share from the Tier view"`, async () => {
+			await open()
+			const preview = { open: vi.fn() }
+			sut.sharePreview.view = preview as never
+
+			sut.onShare()
+
+			expect(preview.open).toHaveBeenCalledWith(
+				expect.objectContaining({ kind: 'tier' }),
+			)
+		})
+	})
+
+	describe('the tier list story', () => {
+		const STORY = 'stories/recommend-liverty-music-to-a-friend'
+
+		/** Shares from the Tier view and ends the share with `outcome`. */
+		const share = async (outcome: string) => {
+			await open()
+			const preview = { open: vi.fn() }
+			sut.sharePreview.view = preview as never
+			sut.onShare()
+			preview.open.mock.calls[0][0].report(outcome, ['tier'], 1)
+		}
+
+		beforeEach(async () => {
+			await open({ queryParams: new URLSearchParams('view=tier') } as never)
+		})
+
+		it(`@spec ${STORY} "The friend makes a tier list first"`, async () => {
+			onboarding.followsTierStory = true
+
+			await share('completed')
+
+			expect(mockRouter.load).toHaveBeenCalledWith('timetable')
+		})
+
+		it(`@spec ${STORY} "The friend leaves the share"`, async () => {
+			onboarding.followsTierStory = true
+
+			await share('cancelled')
+
+			expect(mockRouter.load).not.toHaveBeenCalled()
+		})
+
+		it('stays on the Tier view after a share outside that story', async () => {
+			await share('completed')
+
+			expect(mockRouter.load).not.toHaveBeenCalled()
+		})
+	})
+
+	describe('a guest who has just followed', () => {
+		beforeEach(async () => {
+			mockAuth.isAuthenticated = false
+			mockFollowService.listFollowed.mockResolvedValue(
+				['a', 'b', 'c', 'd', 'e', 'f'].map((id) =>
+					makeFollowedArtist(id, id.toUpperCase(), 'nearby'),
+				),
+			)
+			await open({ queryParams: new URLSearchParams('view=tier') } as never)
+		})
+
+		it(`@spec ${SPEC} "Right after following"`, () => {
+			expect(sut.tierListed.map((a) => a.hype)).toEqual(Array(6).fill('nearby'))
+		})
+
+		it(`@spec ${SPEC} "Sharing without moving"`, () => {
+			const preview = { open: vi.fn() }
+			sut.sharePreview.view = preview as never
+
+			sut.onShare()
+
+			expect(preview.open).toHaveBeenCalledWith(
+				expect.objectContaining({ kind: 'tier' }),
+			)
+			expect(sut.tierListed).toHaveLength(6)
+		})
+	})
+
+	describe('moves in the Tier view', () => {
+		const artist = (name: string) => {
+			const found = sut.artists.find((a) => a.artist.name === name)
+			if (!found) throw new Error(name)
+			return found
+		}
+
+		beforeEach(async () => {
+			mockFollowService.listFollowed.mockResolvedValue([
+				makeFollowedArtist('id-1', 'Vaundy', 'away'),
+				makeFollowedArtist('id-2', 'King Gnu', 'nearby'),
+				makeFollowedArtist('id-3', 'sumika', 'home'),
+				makeFollowedArtist('id-4', 'Ado', 'watch'),
+			])
+			await open()
+		})
+
+		it(`@spec ${SPEC} "Rows follow the hype levels"`, () => {
+			expect(names()).toEqual(['Vaundy', 'King Gnu', 'sumika'])
+		})
+
+		it(`@spec ${SPEC} "Rows follow the Tier view"`, async () => {
+			mockAuth.isAuthenticated = false
+			sut.onTierMove(artist('sumika'), 'excluded')
+			const preview = { open: vi.fn() }
+			sut.sharePreview.view = preview as never
+
+			sut.view = 'tier'
+			sut.onShare()
+			const made = await preview.open.mock.calls[0][0].load()
+
+			// Neither the Watch artist nor the one kept off is on the image.
+			expect(names()).toEqual(['Vaundy', 'King Gnu'])
+			expect(made.itemCount).toBe(2)
+		})
+
+		it(`@spec ${SPEC} "Move to AWAY by tapping"`, async () => {
+			mockAuth.isAuthenticated = false
+			sut.onTierMove(artist('King Gnu'), 'away')
+
+			expect(artist('King Gnu').hype).toBe('away')
+			expect(mockFollowService.setHype).toHaveBeenCalledWith('id-2', 'away')
+			expect(publishedSnacks).toHaveLength(0)
+		})
+
+		it(`@spec ${SPEC} "Keep an artist off the image"`, () => {
+			sut.onTierMove(artist('King Gnu'), 'excluded')
+
+			expect(artist('King Gnu').hype).toBe('nearby')
+			expect(names()).toEqual(['Vaundy', 'sumika'])
+			expect(mockFollowService.setHype).not.toHaveBeenCalled()
+			expect(localStorage.getItem('my-artists.tierExcluded')).toBe('["id-2"]')
+		})
+
+		it('keeps an unfollowed artist forgotten after a later move', () => {
+			sut.onTierMove(artist('Vaundy'), 'excluded')
+			// What FollowStore does once the unfollow is saved.
+			forgetTierExcluded('id-1')
+
+			sut.onTierMove(artist('King Gnu'), 'excluded')
+
+			expect(localStorage.getItem('my-artists.tierExcluded')).toBe('["id-2"]')
+		})
+
+		it(`@spec ${SPEC} "Bring a Watch artist onto the image"`, () => {
+			sut.onTierMove(artist('Ado'), 'home')
+
+			expect(artist('Ado').hype).toBe('home')
+			expect(names()).toContain('Ado')
+		})
+
+		it(`@spec ${SPEC} "Save fails"`, async () => {
+			sut.onTierMove(artist('King Gnu'), 'excluded')
+			mockFollowService.setHype.mockRejectedValue(new Error('down'))
+
+			sut.onTierMove(artist('King Gnu'), 'away')
+
+			await vi.waitFor(() => expect(publishedSnacks).toHaveLength(1))
+			expect(artist('King Gnu').hype).toBe('nearby')
+			expect(sut.excludedIds).toEqual(['id-2'])
+		})
+
+		// @spec components/infrastructure/fan/web/route/my-artists "Everyone kept off the image"
+		it('disables Share when no artist stands in a row', () => {
+			for (const name of ['Vaundy', 'King Gnu', 'sumika']) {
+				sut.onTierMove(artist(name), 'excluded')
+			}
+
+			expect(sut.shareDisabled).toBe(true)
+			expect(sut.showShare).toBe(true)
+		})
+
+		// @spec components/infrastructure/fan/web/route/my-artists "Edit mode"
+		it('hides Share in edit mode', () => {
+			sut.toggleEditing()
+
+			expect(sut.showShare).toBe(false)
 		})
 	})
 
@@ -860,20 +1189,33 @@ describe('MyArtistsRoute', () => {
 
 		// @spec components/infrastructure/fan/web/route/my-artists "Guest picks Home"
 		// @spec components/infrastructure/fan/web/global/notification-prompt "Guest"
-		it('invites a guest to sign up the first time a level is picked', async () => {
+		// @spec components/infrastructure/fan/web/global/signup-prompt-banner "A guest changes a hype level on My Artists"
+		it('shows a guest no hype snack', () => {
 			mockAuth.isAuthenticated = false
-			mockUserStore.currentHome = 'JP-27'
 
 			route.onHypeInput(artist('ヨルシカ'), 'home')
-			route.onHypeInput(artist('YOASOBI'), 'home')
+			route.onHypeInput(artist('King Gnu'), 'watch')
+
+			expect(artist('ヨルシカ').hype).toBe('home')
+			expect(snacks).toHaveLength(0)
+			expect(mockAuth.signUp).not.toHaveBeenCalled()
+		})
+
+		// @spec components/infrastructure/fan/web/route/my-artists "No home area"
+		it('names the HOME area for a fan who has not chosen one', async () => {
+			const chosen = mockUserStore.currentHome
+			mockUserStore.currentHome = undefined as never
+			onTestFinished(() => {
+				mockUserStore.currentHome = chosen
+			})
+
+			route.onHypeInput(artist('ヨルシカ'), 'home')
+			await vi.waitFor(() => expect(snacks).toHaveLength(1))
 
 			expect(texts()).toEqual([
-				'ヨルシカの大阪の新着ライブをプッシュ通知で受け取ろう🔔',
+				'ヨルシカのHOMEエリアの新着ライブをプッシュ通知で受け取ろう🔔',
 			])
-			expect(snacks[0].action?.label).toBe('Sign Up')
-			expect(notificationPrompt.pushState).not.toHaveBeenCalled()
-			snacks[0].action?.callback()
-			expect(mockAuth.signUp).toHaveBeenCalledTimes(1)
+			expect(snacks[0].action).toBeDefined()
 		})
 
 		// @spec components/infrastructure/fan/web/global/page-help "Hype snack flags cleared at sign-up"
@@ -881,15 +1223,15 @@ describe('MyArtistsRoute', () => {
 			const { saveHypeSnackSeen, clearOnboardingSeenFlags } = await import(
 				'../../src/adapter/storage/onboarding-storage'
 			)
-			mockAuth.isAuthenticated = false
+			notificationPrompt.pushState.mockResolvedValue('on')
 			saveHypeSnackSeen('away')
 			route.onHypeInput(artist('ヨルシカ'), 'away')
+			await settle()
+			await Promise.resolve()
 			expect(snacks).toHaveLength(0)
 
-			// Sign-up completes: the callback's UserStore.clearGuest() clears them.
+			// Signing out and in again clears them (UserStore.clearGuest()).
 			clearOnboardingSeenFlags()
-			mockAuth.isAuthenticated = true
-			notificationPrompt.pushState.mockResolvedValue('on')
 			route.onHypeInput(artist('YOASOBI'), 'away')
 
 			await vi.waitFor(() =>
@@ -897,14 +1239,6 @@ describe('MyArtistsRoute', () => {
 					'YOASOBIの全ての新着ライブをプッシュ通知します🔔',
 				]),
 			)
-		})
-
-		it('shows a guest no snack for Watch', () => {
-			mockAuth.isAuthenticated = false
-
-			route.onHypeInput(artist('King Gnu'), 'watch')
-
-			expect(snacks).toHaveLength(0)
 		})
 
 		// @spec components/infrastructure/fan/web/route/my-artists "Quick changes to one artist"
@@ -936,19 +1270,6 @@ describe('MyArtistsRoute', () => {
 			expect(texts()).toEqual([
 				'ヨルシカのHOMEエリア周辺の新着ライブをプッシュ通知します🔔',
 			])
-		})
-
-		// @spec components/infrastructure/fan/web/route/my-artists "No home area"
-		it('invites a guest without a home with HOMEエリア and 「Sign Up」', async () => {
-			mockAuth.isAuthenticated = false
-			mockUserStore.currentHome = null
-
-			route.onHypeInput(artist('ヨルシカ'), 'home')
-
-			expect(texts()).toEqual([
-				'ヨルシカのHOMEエリアの新着ライブをプッシュ通知で受け取ろう🔔',
-			])
-			expect(snacks[0].action?.label).toBe('Sign Up')
 		})
 	})
 

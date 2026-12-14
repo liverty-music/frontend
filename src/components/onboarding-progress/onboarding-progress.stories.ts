@@ -139,3 +139,26 @@ export const Ready = {
 		)
 	},
 } satisfies Story
+
+/** Ready on the tier list story: 「次へ」 leads to the Tier view. */
+export const ReadyOnTheTierStory = {
+	render: (args) =>
+		defineAureliaStory({
+			template: `<div style="display: flex; justify-content: end; padding: 12px">
+				<onboarding-progress value.bind="value" tier-story.bind="true"></onboarding-progress>
+			</div>`,
+			props: args,
+			register: [OnboardingProgress],
+		}),
+	args: { value: 1 },
+	play: async ({ canvasElement }) => {
+		// @spec components/infrastructure/fan/web/route/discovery "A friend from a tier list"
+		const link = within(canvasElement).getByRole('link', {
+			name: '次へ Tier 表を作る',
+		})
+		await expect(link).toHaveAttribute('href', '/my-artists?view=tier')
+		await expect(link).toHaveTextContent('次へ')
+		await expectFitsTitleLine(canvasElement)
+		await waitFor(() => expectTargets(canvasElement, 'a'))
+	},
+} satisfies Story

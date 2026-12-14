@@ -223,6 +223,18 @@
 		);
 	}
 
+	/* While My Artists shows its swap tile, the snack bar sits above it, as
+	   on Discovery. */
+	:where(:root:has(my-artists-route .swap-tile-slot)) {
+		--bottom-floating-clearance: calc(
+			var(--bottom-nav-height) +
+			env(safe-area-inset-bottom, 0px) +
+			var(--bottom-banner-height, 0px) +
+			var(--space-s) +
+			var(--swap-tile-size)
+		);
+	}
+
 	/* While My Artists shows its edit-mode Done bar, fixed above the
 	   navigation bar, the distance from the window's bottom edge to the bar's
 	   top edge: the navigation bar, the safe area, a visible banner and the

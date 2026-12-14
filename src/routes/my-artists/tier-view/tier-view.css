@@ -1,0 +1,94 @@
+/* The Tier view: four rows, each a drop area for the artists it holds. */
+@layer block {
+	@scope (tier-view) {
+		/* The view scrolls in the screen's height; the last row can be brought
+		   above the swap tile. */
+		:scope {
+			overflow: hidden auto;
+			display: block;
+			flex: 1;
+
+			min-block-size: 0;
+			padding: var(--space-s);
+			padding-block-end: var(--space-3xl);
+		}
+
+		.tier-rows {
+			display: grid;
+			gap: var(--space-s);
+		}
+
+		/* A row keeps its height when empty (its drop area stays). The move
+		   button and the body share one cell, the body on top. */
+		.tier-row {
+			display: grid;
+			grid-template-areas: "stack";
+
+			min-block-size: 6.5rem;
+			border: 1px solid var(--md-sys-color-outline-variant);
+			border-radius: var(--md-sys-shape-corner-large);
+
+			background: var(--md-sys-color-surface-container);
+		}
+
+		.tier-row[data-over="true"] {
+			border-color: var(--md-sys-color-primary);
+			background: var(--md-sys-color-surface-container-high);
+		}
+
+		/* The row of artists kept off the image reads as set aside. */
+		.tier-row[data-tier-row="excluded"] {
+			border-style: dashed;
+			background: transparent;
+		}
+
+		.tier-row-move {
+			grid-area: stack;
+			border-radius: inherit;
+		}
+
+		/* With an artist selected, the rows it can move to say so. */
+		.tier-row:has(> .tier-row-move) {
+			border-color: var(--md-sys-color-primary);
+			border-style: dashed;
+		}
+
+		/* The body lets a tap on its empty space through to the move button;
+		   the artists take their own taps. */
+		.tier-row-body {
+			pointer-events: none;
+
+			display: flex;
+			grid-area: stack;
+			flex-direction: column;
+			gap: var(--space-2xs);
+
+			padding: var(--space-xs);
+		}
+
+		.tier-row-name {
+			color: var(--md-sys-color-on-surface);
+		}
+
+		.tier-row-desc {
+			color: var(--md-sys-color-on-surface-variant);
+		}
+
+		/* The wrapped lines stay apart by the chips' 48 px targets. */
+		.tier-artists {
+			display: flex;
+			flex-wrap: wrap;
+			gap: var(--space-s) var(--space-2xs);
+
+			padding-block: var(--space-2xs);
+		}
+
+		.tier-artist-level {
+			color: var(--md-sys-color-on-surface-variant);
+		}
+
+		.tier-empty {
+			color: var(--md-sys-color-on-surface-variant);
+		}
+	}
+}

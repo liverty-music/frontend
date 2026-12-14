@@ -311,12 +311,6 @@
 			guide-swing 1.6s ease-in-out infinite;
 	}
 
-	/* stylelint-disable-next-line cube/data-attr-naming -- the form whose block lights its own parts (the hype dots): the anchor only */
-	[data-guide-active="dots"] {
-		box-shadow: none;
-		animation: none;
-	}
-
 	@media (prefers-reduced-motion: reduce) {
 		/* stylelint-disable-next-line cube/data-attr-naming -- the same state, steady */
 		[data-guide-active],

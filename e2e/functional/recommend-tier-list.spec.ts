@@ -22,6 +22,8 @@ const ARTISTS = [
 	'Vaundy',
 	'King Gnu',
 	'ずっと真夜中でいいのに。',
+	'ヨルシカ',
+	'sumika',
 ].map((name, i) => ({ id: fakeId(`tier-story-${i}`), name }))
 
 /** One concert in Tokyo for each of the artists, a month from now. */
@@ -176,20 +178,27 @@ test(`@spec ${STORY} "From Welcome to a shared tier list"`, {
 	await flowShot(page, 'Timetable: the celebration')
 	await celebration.click()
 
+	await page.locator('.nav-tab[data-nav="my-artists"]').click()
+	await expect(page.locator('.artist-row')).toHaveCount(3, { timeout: 15_000 })
+	await flowShot(page, 'My Artists: the list view')
+
+	// Share on the list view shows the Tier view, where the image is made.
+	await page.getByTestId('tier-share').click()
+	await expect(page.locator('tier-view .tier-artist')).toHaveCount(3)
 	await expect(page.locator('guide-line .guide-line')).toContainText(
-		'次は、推しのためにどこまで行くか決めよう！',
+		'いちばんの推しを AWAY へ！',
 		{ timeout: 15_000 },
 	)
-	await flowShot(page, 'Timetable: the lit My Artists tab')
-	await page.locator('.nav-tab[data-nav="my-artists"]').click()
-
-	const rows = page.locator('.artist-row')
-	await expect(rows).toHaveCount(3, { timeout: 15_000 })
-	await flowShot(page, 'My Artists: the Share button and the hype dots')
-	const away = rows.first().locator('.hype-label').last()
-	await away.click()
-	await expect(away.locator('input')).toBeChecked()
-	await flowShot(page, 'My Artists: one artist set to Away')
+	await flowShot(page, 'My Artists: the Tier view')
+	await page
+		.locator('tier-view [data-tier-row="nearby"] .tier-artist')
+		.first()
+		.click()
+	await page.getByTestId('tier-move-away').click()
+	await expect(
+		page.locator('tier-view [data-tier-row="away"] .tier-artist'),
+	).toHaveCount(1)
+	await flowShot(page, 'My Artists: one artist moved to AWAY')
 
 	await page.getByTestId('tier-share').click()
 	await expect(page.getByTestId('share-preview')).toHaveAttribute(
@@ -255,4 +264,62 @@ test(`@spec ${STORY} "The friend starts"`, { tag: '@flow' }, async ({
 			{ timeout: 30_000 },
 		)
 		.toContain('tier')
+})
+
+test(`@spec ${STORY} "The friend makes a tier list first"`, {
+	tag: '@flow',
+}, async ({ page }) => {
+	await page.addInitScript(() => {
+		localStorage.setItem('language', 'ja')
+		localStorage.setItem('pwa.installed', 'true')
+		for (const screen of ['discovery', 'timetable', 'my-artists']) {
+			localStorage.setItem(`onboarding.helpSeen:${screen}`, '1')
+		}
+		navigator.canShare = () => true
+		navigator.share = async () => {}
+	})
+	await mockBackend(page)
+
+	// The friend opens the shared address.
+	await page.goto('/welcome?utm_source=share&utm_medium=fan&utm_campaign=tier')
+	await page.getByTestId('welcome-get-started').click()
+	await expect(page).toHaveURL(/\/discovery/, { timeout: 30_000 })
+	await followByTapping(page, 5)
+	await flowShot(page, 'Discovery: the friend followed five artists')
+
+	await page.getByRole('link', { name: '次へ Tier 表を作る' }).click()
+	await expect(page).toHaveURL(/\/my-artists\?view=tier$/)
+	// The home-area prompt lights the HOME row.
+	await expect(page.locator('[data-tier-row="home"]')).toHaveAttribute(
+		'data-home-spot',
+		'row',
+	)
+	await flowShot(page, 'My Artists: the home area is asked on the HOME row')
+	await page.getByRole('button', { name: /^東京/ }).first().click()
+	await expect(page.locator('guide-line .guide-line')).toContainText(
+		'いちばんの推しを AWAY へ！',
+		{ timeout: 15_000 },
+	)
+
+	await page
+		.locator('tier-view [data-tier-row="nearby"] .tier-artist')
+		.first()
+		.click()
+	await page.getByTestId('tier-move-away').click()
+	await expect(
+		page.locator('tier-view [data-tier-row="away"] .tier-artist'),
+	).toHaveCount(1)
+
+	await page.getByTestId('tier-share').click()
+	await expect(page.getByTestId('share-preview')).toHaveAttribute(
+		'data-state',
+		'ready',
+		{ timeout: 15_000 },
+	)
+	await page.getByTestId('share-preview-share').click()
+
+	await expect(page).toHaveURL(/\/timetable/)
+	// The preview did not stay over the next screen.
+	await expect(page.getByTestId('share-preview')).toBeHidden()
+	await flowShot(page, 'Timetable: after the friend shared the tier list')
 })

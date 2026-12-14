@@ -4,4 +4,4 @@
  * out again on every frame. The tile sets `data-view` on the element, and the
  * sparkles follow the artist glyph's slot.
  */
-export class DiscoverySwapSparkles {}
+export class SwapSparkles {}

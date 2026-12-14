@@ -1,14 +1,32 @@
 import { I18N } from '@aurelia/i18n'
-import { IRouter } from '@aurelia/router'
-import { IEventAggregator, ILogger, observable, resolve, watch } from 'aurelia'
+import { IRouter, type Params, type RouteNode } from '@aurelia/router'
+import {
+	IEventAggregator,
+	ILogger,
+	observable,
+	resolve,
+	runTasks,
+	watch,
+} from 'aurelia'
 import { Snack, type SnackHandle } from '../../../shared/ui/snack-bar/snack'
+import { IHistory } from '../../adapter/browser/history'
+import {
+	loadMyArtistsView,
+	type MyArtistsView,
+	saveMyArtistsView,
+} from '../../adapter/storage/my-artists-view-storage'
 import {
 	loadHypeSnackSeen,
 	saveHypeSnackSeen,
 } from '../../adapter/storage/onboarding-storage'
+import {
+	loadTierExcluded,
+	saveTierExcluded,
+} from '../../adapter/storage/tier-excluded-storage'
 import { artistColor, artistHue } from '../../adapter/view/artist-color'
 import { HYPE_TIERS, hypeReachWords } from '../../adapter/view/hype-display'
 import type { PageHelp } from '../../components/page-help/page-help'
+import { LazySharePreview } from '../../components/share-preview/lazy-share-preview'
 import type { SharePreview } from '../../components/share-preview/share-preview'
 import {
 	DEFAULT_HYPE,
@@ -27,6 +45,7 @@ import {
 	IActionMenuService,
 	type MenuAction,
 } from '../../services/action-menu-service'
+import type { MyArtistsViewChangedProps } from '../../services/analytics-events'
 import { IAuthService } from '../../services/auth-service'
 import { IErrorBoundaryService } from '../../services/error-boundary-service'
 import { IFollowPlanStore } from '../../services/follow-plan-store'
@@ -39,6 +58,7 @@ import { IPageHeaderSlot } from '../../services/page-header-slot'
 import { IUserStore } from '../../services/user-store'
 import { currentLanguage } from '../../util/change-locale'
 import { inListTransition } from '../../util/list-transition'
+import { groupByTierRow, type TierRowKey } from './tier-view/tier-rows'
 
 export interface MyArtist extends FollowedArtist {
 	color: string
@@ -54,6 +74,22 @@ export class MyArtistsRoute {
 	// `editingChanged` hides the launcher while editing (exit is via the in-list
 	// Done bar).
 	@observable public editing = false
+
+	/** The view on screen: the list with the 🔥 dots, or the Tier view. */
+	@observable public view: MyArtistsView = 'list'
+	/** True while a swap's View Transition runs (names the layout for it). */
+	public revealing = false
+	/** The ids of the artists the fan keeps off the tier list image. */
+	public excludedIds: string[] = []
+	/** What a screen reader hears after a move in the Tier view. */
+	public tierAnnouncement = ''
+	/**
+	 * The Tier view's component, fetched when My Artists opens: the route is
+	 * part of the start-up download and the view need not be.
+	 */
+	public tierViewComponent: unknown = null
+	private tierViewLoad: Promise<boolean> | null = null
+	private left = false
 
 	// Hype state tracking
 	private prevHypes = new Map<string, Hype>()
@@ -72,16 +108,18 @@ export class MyArtistsRoute {
 	private readonly followPlan = resolve(IFollowPlanStore)
 	private readonly guide = resolve(IGuideService)
 	private readonly homeArea = resolve(IHomeAreaPromptService)
+	private readonly history = resolve(IHistory)
 	private readonly onboarding = resolve(IOnboardingService)
 	private readonly ea = resolve(IEventAggregator)
-	private readonly actionMenu = resolve(IActionMenuService)
+	public readonly actionMenu = resolve(IActionMenuService)
 	private readonly notificationPrompt = resolve(INotificationPromptService)
 	private readonly router = resolve(IRouter)
 	public readonly userStore = resolve(IUserStore)
 	/** Where the page header takes this route's Share button. */
 	public readonly headerSlot = resolve(IPageHeaderSlot)
 	private readonly analytics = resolve(IAnalyticsService)
-	public sharePreview: SharePreview | undefined
+	/** The share preview sheet, composed by the view. */
+	public readonly sharePreview = new LazySharePreview()
 	private abortController: AbortController | null = null
 
 	/** Help sheet ref; its trigger lives in the FAB launcher. */
@@ -122,16 +160,27 @@ export class MyArtistsRoute {
 		await this.router.load('/settings/plan')
 	}
 
+	/** The artists the Tier view holds in its three rows, in the row order. */
+	public get tierListed(): MyArtist[] {
+		const rows = groupByTierRow(
+			this.artists,
+			(a) => a.artist.id,
+			(a) => a.hype,
+			new Set(this.excludedIds),
+		)
+		return [...rows.away, ...rows.nearby, ...rows.home]
+	}
+
 	/**
-	 * The header offers the tier list while it would list someone: any followed
-	 * artist above Watch, outside edit mode.
+	 * The Share button shows while the list holds an artist, outside edit
+	 * mode. On the Tier view it is disabled while no artist stands in a row.
 	 */
 	public get showShare(): boolean {
-		return (
-			!this.isLoading &&
-			!this.editing &&
-			this.artists.some((a) => a.hype !== 'watch')
-		)
+		return !this.isLoading && !this.editing && this.artists.length > 0
+	}
+
+	public get shareDisabled(): boolean {
+		return this.view === 'tier' && this.tierListed.length === 0
 	}
 
 	/**
@@ -142,16 +191,49 @@ export class MyArtistsRoute {
 		return this.artists.some((a) => a.hype !== DEFAULT_HYPE) ? '' : 'outlined'
 	}
 
-	/** Open the share preview with the tier list of the levels as they are now. */
-	public openShare(): void {
-		const artists = this.artists.map((a) => ({
+	/**
+	 * Share, on the list view, shows the Tier view where the image is made;
+	 * on the Tier view it opens the share preview.
+	 */
+	public onShare(): void {
+		if (this.view === 'list') {
+			this.switchView('share_button')
+			return
+		}
+		void this.openShare()
+	}
+
+	/** Fetched ahead of the tap; a failure is left to the tap to show. */
+	private async loadSharePreview(): Promise<SharePreview | null> {
+		try {
+			return await this.sharePreview.load()
+		} catch (err) {
+			// Offline, or the chunk replaced by a deploy: the next tap tries again.
+			this.logger.error('The share preview could not be loaded', { error: err })
+			return null
+		}
+	}
+
+	/** Open the share preview with the tier list of the rows as they are now. */
+	private async openShare(): Promise<void> {
+		// Without waiting when the preload got there first.
+		const preview = this.sharePreview.view ?? (await this.loadSharePreview())
+		if (!preview) {
+			this.ea.publish(new Snack(this.i18n.tr('sharePreview.failed')))
+			return
+		}
+		const artists = this.tierListed.map((a) => ({
 			name: a.artist.name,
 			hue: artistHue(a.artist.name),
 			hype: a.hype,
 		}))
+		const kept = new Set(this.excludedIds)
+		const excludedCount = this.artists.filter((a) =>
+			kept.has(a.artist.id),
+		).length
 		const tr = (key: string, options?: Record<string, unknown>): string =>
 			this.i18n.tr(key, options)
-		this.sharePreview?.open({
+		preview.open({
 			kind: 'tier',
 			heading: tr('tierShare.heading'),
 			hashtag: tr('tierShare.hashtag'),
@@ -197,7 +279,13 @@ export class MyArtistsRoute {
 				this.analytics.capture(Events.TierShared, {
 					outcome,
 					artist_count: artistCount,
+					excluded_count: excludedCount,
 				})
+				// The tier list story goes on to the Timetable once the list is
+				// shared or saved; a closed preview leaves the fan here.
+				if (outcome !== 'cancelled' && this.onboarding.followsTierStory) {
+					void this.router.load(pathOf('timetable'))
+				}
 			},
 		})
 	}
@@ -212,7 +300,7 @@ export class MyArtistsRoute {
 		return myArtist.artist.name
 	}
 
-	public async loading(): Promise<void> {
+	public async loading(_params?: Params, next?: RouteNode): Promise<void> {
 		// Synchronous prelude only — set before first paint. The fetch is kicked
 		// off non-blocking so the router attaches this view immediately instead of
 		// holding the outgoing screen frozen until the RPC resolves. The
@@ -220,12 +308,21 @@ export class MyArtistsRoute {
 		// here too would let loadArtists()'s abort-first abort the just-created
 		// controller, AbortError-ing the very first load.
 		this.isLoading = true
-		// Opening the screen is what Timetable's moment on this tab asks for.
-		// Told here, while Timetable is still attached: its leaving would
-		// otherwise end the moment as not used.
-		this.guide.acted('timetable.myArtists')
+		// `view=tier` in the address wins; otherwise the device's last choice.
+		this.view =
+			next?.queryParams.get('view') === 'tier' ? 'tier' : loadMyArtistsView()
+		this.excludedIds = [...loadTierExcluded()]
 		// Edit mode is not persisted across navigation — always start fresh.
 		this.editing = false
+		this.left = false
+		void this.loadTierView().then((loaded) => {
+			// The list stays; the device keeps the chosen view for next time.
+			if (loaded || this.left || this.view !== 'tier') return
+			this.view = 'list'
+			this.writeViewAddress()
+			this.sayTierViewFailed()
+		})
+		void this.loadSharePreview()
 		void this.loadArtists()
 		if (this.isAuthenticated) {
 			this.followPlan.ensureLoaded().catch((err: unknown) => {
@@ -265,7 +362,7 @@ export class MyArtistsRoute {
 				count: this.artists.length,
 			})
 			// Behind the home-area prompt the moment waits until it has closed.
-			this.requestHypeMoment()
+			this.requestTierMoment()
 			// A load that came back empty: no Home dot to explain, so no prompt.
 			// A failed or aborted load says nothing about the follows.
 			if (this.artists.length === 0) this.homeArea.nothingToAsk('my-artists')
@@ -281,17 +378,141 @@ export class MyArtistsRoute {
 	public attached(): void {
 		// @watch does not fire on initial bind, so seed the registration here.
 		this.refreshMenuActions()
+		// Opened on the Tier view by the device's choice: the address names it.
+		if (this.view === 'tier') this.writeViewAddress()
+	}
+
+	// --- Swap between the list and the Tier view ---
+
+	/** False when the chunk cannot be fetched; a later call tries again. */
+	private loadTierView(): Promise<boolean> {
+		this.tierViewLoad ??= import('./tier-view/tier-view').then(
+			(m) => {
+				this.tierViewComponent = m.TierView
+				return true
+			},
+			// Offline, or the chunk replaced by a deploy.
+			(err: unknown) => {
+				this.tierViewLoad = null
+				this.logger.error('The Tier view could not be loaded', { error: err })
+				return false
+			},
+		)
+		return this.tierViewLoad
+	}
+
+	private sayTierViewFailed(): void {
+		this.ea.publish(new Snack(this.i18n.tr('myArtists.tier.loadFailed')))
 	}
 
 	/**
-	 * The hype dots' guide moment, for a guest and a signed-in fan alike: at
-	 * least one followed artist, and none moved off the default Nearby (my-artists
-	 * "The hype dots' guide moment").
+	 * The swap tile (or Share on the list view) was tapped. The view turns
+	 * over like a card inside a View Transition, as Discovery's does; under
+	 * reduced motion a global rule replaces the turn with a short fade. The
+	 * callback flushes Aurelia's queue synchronously (`runTasks()`) and
+	 * returns nothing: the browser suspends rAF while it snapshots.
 	 */
-	private requestHypeMoment(): void {
-		if (this.artists.length === 0) return
-		if (this.artists.some((a) => a.hype !== DEFAULT_HYPE)) return
-		this.guide.request('myArtists.hype')
+	public switchView(
+		source: MyArtistsViewChangedProps['source'] = 'swap_tile',
+	): void {
+		if (this.revealing) return
+		const next: MyArtistsView = this.view === 'tier' ? 'list' : 'tier'
+		// The view turns over only to a Tier view that is there to show.
+		if (next === 'tier' && !this.tierViewComponent) {
+			void this.loadTierView().then((loaded) => {
+				// Left the screen, started editing the list, or a second tap already
+				// turned the view.
+				if (this.left || this.editing || this.view === 'tier') return
+				if (loaded) this.switchView(source)
+				else this.sayTierViewFailed()
+			})
+			return
+		}
+		this.analytics.capture(Events.MyArtistsViewChanged, {
+			view: next,
+			source,
+		})
+		if (typeof document.startViewTransition !== 'function') {
+			this.applyView(next)
+			return
+		}
+		const root = document.documentElement
+		root.classList.add('vt-suppress-root')
+		this.revealing = true
+		runTasks()
+		const transition = document.startViewTransition(() => {
+			this.applyView(next)
+			runTasks()
+		})
+		void transition.ready.catch(() => {})
+		void transition.finished.finally(() => {
+			root.classList.remove('vt-suppress-root')
+			this.revealing = false
+		})
+	}
+
+	/**
+	 * A switch rewrites the address in place (no history entry, so Back leaves
+	 * My Artists as it would have) and is remembered on the device.
+	 */
+	private applyView(view: MyArtistsView): void {
+		this.view = view
+		this.writeViewAddress()
+		saveMyArtistsView(view)
+	}
+
+	private writeViewAddress(): void {
+		this.history.replaceState(
+			null,
+			'',
+			this.view === 'tier' ? '/my-artists?view=tier' : '/my-artists',
+		)
+	}
+
+	/** On the Tier view the first-visit moment may be due; leaving ends it. */
+	protected viewChanged(view: MyArtistsView): void {
+		if (view === 'tier') {
+			// While loading, the follows are not this visit's yet: the load asks.
+			if (!this.isLoading) this.requestTierMoment()
+		} else {
+			this.guide.dismiss('myArtists.tier', 'route_leave')
+		}
+	}
+
+	/**
+	 * Whether the fan has chosen a hype level. A guest's follows say who set
+	 * each level. The server's list does not, so for a signed-in fan a level
+	 * other than the default counts as chosen (a fan who picked Nearby on
+	 * purpose and nothing else is told once more).
+	 */
+	private get fanHasSetHype(): boolean {
+		return this.isAuthenticated
+			? this.artists.some((a) => a.hype !== DEFAULT_HYPE)
+			: this.followStore.guestFollows.some((f) => f.hypeSetBy === 'fan')
+	}
+
+	/**
+	 * The artist the Tier view's guide moment lights: the first under NEARBY,
+	 * or under HOME when NEARBY is empty. Empty when neither row holds one.
+	 */
+	public get tierGuideId(): string {
+		const rows = groupByTierRow(
+			this.artists,
+			(a) => a.artist.id,
+			(a) => a.hype,
+			new Set(this.excludedIds),
+		)
+		return (rows.nearby[0] ?? rows.home[0])?.artist.id ?? ''
+	}
+
+	/**
+	 * The Tier view's guide moment (my-artists "The Tier view's guide moment"),
+	 * for a guest and a signed-in fan alike, while no hype level is the fan's.
+	 */
+	private requestTierMoment(): void {
+		if (this.view !== 'tier' || this.editing) return
+		if (this.fanHasSetHype || this.tierGuideId === '') return
+		this.guide.request('myArtists.tier')
 	}
 
 	/** Edit is available only once there are followed artists to edit. */
@@ -315,7 +536,7 @@ export class MyArtistsRoute {
 				labelKey: 'myArtists.edit',
 				icon: 'edit',
 				kind: 'command',
-				invoke: () => this.toggleEditing(),
+				invoke: () => this.startEditing(),
 			})
 		}
 		actions.push(helpAction(() => this.pageHelp?.open()))
@@ -352,7 +573,8 @@ export class MyArtistsRoute {
 	}
 
 	public detaching(): void {
-		this.guide.dismiss('myArtists.hype', 'route_leave')
+		this.left = true
+		this.guide.dismiss('myArtists.tier', 'route_leave')
 		this.fabDisposer?.()
 		this.fabDisposer = null
 		this.abortController?.abort()
@@ -362,6 +584,22 @@ export class MyArtistsRoute {
 	}
 
 	// --- Edit-mode toggle ---
+
+	/**
+	 * Edit in the action menu: editing happens on the list view, so the Tier
+	 * view turns to it first, in the same transition.
+	 */
+	private startEditing(): void {
+		if (this.view === 'list') {
+			this.toggleEditing()
+			return
+		}
+		this.guide.dismiss('myArtists.tier', 'route_leave')
+		void inListTransition(() => {
+			this.applyView('list')
+			this.editing = true
+		})
+	}
 
 	public toggleEditing(): void {
 		void inListTransition(() => {
@@ -499,37 +737,55 @@ export class MyArtistsRoute {
 
 	// --- Hype level change (a row's `hype-changed` event) ---
 
+	/** A level picked with the 🔥 dots: saved, and a signed-in fan hears what it does. */
 	public onHypeInput(artist: MyArtist, newHype: Hype): void {
+		this.applyHype(artist, newHype, { snack: true })
+	}
+
+	/**
+	 * Apply a level for `artist`: at once on screen, saved by the follow store
+	 * (a guest's on the device, a signed-in fan's by RPC with one retry), and put
+	 * back with the failure message when the save fails twice. `snack` says
+	 * whether a signed-in fan then hears which concerts reach them by push; a move
+	 * in the Tier view says it already in its row. `rollback` runs when the
+	 * level is put back.
+	 */
+	private applyHype(
+		artist: MyArtist,
+		hype: Hype,
+		options: { snack: boolean; rollback?: () => void },
+	): void {
 		const artistId = artist.artist.id
 		const prev = this.prevHypes.get(artistId) ?? 'watch'
-		if (prev === newHype) return
-		this.guide.acted('myArtists.hype')
+		if (prev === hype) return
 
 		// Update the artist object so Aurelia re-renders the dot selection
-		artist.hype = newHype
-		const hype = newHype
+		artist.hype = hype
 
 		// Hype editing is fully decoupled from onboarding state (#444): every
 		// change applies and persists, and onboarding is never mutated here.
 		//
 		// Unauthenticated: persist to guest storage. The signup banner is already
 		// visible from loading(); no host-side toggle needed. followStore routes to
-		// the guest queue internally (synchronous localStorage write, no RPC).
+		// the guest queue internally (synchronous localStorage write, no RPC). A
+		// guest hears no hype snack: the sign-up banner is their one prompt.
 		if (!this.isAuthenticated) {
 			this.prevHypes.set(artistId, hype)
 			void this.followStore.setHype(artistId, hype)
-			this.showGuestHypeSnack(artist, hype)
 			return
 		}
 
 		// Authenticated: accept and persist
 		this.prevHypes.set(artistId, hype)
 
+		const saved = (): void => {
+			if (options.snack) void this.showHypeSnack(artist, hype)
+		}
 		this.followStore
 			.setHype(artistId, hype)
 			.then(() => {
 				this.logger.info('Hype level updated', { artistId, hype })
-				void this.showHypeSnack(artist, hype)
+				saved()
 			})
 			.catch((firstErr) => {
 				this.logger.warn('Hype level update failed, retrying', {
@@ -543,7 +799,7 @@ export class MyArtistsRoute {
 							artistId,
 							hype,
 						})
-						void this.showHypeSnack(artist, hype)
+						saved()
 					})
 					.catch((retryErr) => {
 						this.logger.error('Failed to update hype level after retry', {
@@ -551,9 +807,52 @@ export class MyArtistsRoute {
 						})
 						artist.hype = prev
 						this.prevHypes.set(artistId, prev)
+						options.rollback?.()
 						this.ea.publish(new Snack(this.i18n.tr('myArtists.failedHype')))
 					})
 			})
+	}
+
+	// --- Moves in the Tier view (`tier-move`) ---
+
+	/**
+	 * An artist was moved to a row. A level row sets the level (and brings the
+	 * artist back onto the image); 「載せない」 keeps the artist off the image and
+	 * leaves its level. Either way the first move ends the guide moment.
+	 */
+	public onTierMove(artist: MyArtist, row: TierRowKey): void {
+		this.guide.acted('myArtists.tier')
+		const id = artist.artist.id
+		const wasExcluded = this.excludedIds.includes(id)
+		const name = artist.artist.name
+		void inListTransition(() => {
+			if (row === 'excluded') {
+				if (!wasExcluded) this.setExcluded(id, true)
+				this.tierAnnouncement = this.i18n.tr('myArtists.tier.kept', { name })
+				return
+			}
+			if (wasExcluded) this.setExcluded(id, false)
+			this.applyHype(artist, row, {
+				snack: false,
+				rollback: () => {
+					if (wasExcluded) this.setExcluded(id, true)
+				},
+			})
+			this.tierAnnouncement = this.i18n.tr('myArtists.tier.moved', {
+				name,
+				row: row.toUpperCase(),
+			})
+		})
+	}
+
+	private setExcluded(artistId: string, excluded: boolean): void {
+		// From storage, not from excludedIds: an unfollow saved while this
+		// screen is open has removed its artist there.
+		const ids = loadTierExcluded()
+		if (excluded) ids.add(artistId)
+		else ids.delete(artistId)
+		this.excludedIds = [...ids]
+		saveTierExcluded(ids)
 	}
 
 	/**
@@ -597,23 +896,6 @@ export class MyArtistsRoute {
 			artist,
 			this.hypeSnackText('hypeReach.off', artist, hype),
 			action,
-		)
-	}
-
-	/**
-	 * A guest's hype change: the first pick of a level other than Watch on
-	 * this device invites the guest to sign up to receive push.
-	 */
-	private showGuestHypeSnack(artist: MyArtist, hype: Hype): void {
-		if (hype === 'watch' || loadHypeSnackSeen(hype)) return
-		saveHypeSnackSeen(hype)
-		this.publishHypeSnack(
-			artist,
-			this.hypeSnackText('hypeReach.off', artist, hype),
-			{
-				label: this.i18n.tr('hypeReach.signUp'),
-				callback: () => this.onSignupRequested(),
-			},
 		)
 	}
 

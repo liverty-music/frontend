@@ -10,6 +10,7 @@ import {
 } from '../adapter/storage/followed-artists-storage'
 import { loadFollows, saveFollows } from '../adapter/storage/guest-storage'
 import { ILocalStorage } from '../adapter/storage/local-storage'
+import { forgetTierExcluded } from '../adapter/storage/tier-excluded-storage'
 import {
 	GUEST_MERGED_RECEIPT_PREFIX,
 	guestMergedReceiptKey,
@@ -280,6 +281,7 @@ export class FollowStore {
 		this.errorBoundary.addBreadcrumb('action', 'unfollow_artist')
 		if (!this.authService.isAuthenticated) {
 			this.unfollowGuest(artistId)
+			forgetTierExcluded(artistId)
 			this.concertStore.invalidateFollowerCache()
 			this.followedArtists = this.followedArtists.filter(
 				(a) => a.id !== artistId,
@@ -307,6 +309,7 @@ export class FollowStore {
 		}
 		// Confirm only after the RPC resolves, so a rejected unfollow never
 		// pulses for an action that did not take effect.
+		forgetTierExcluded(artistId)
 		this.haptic.confirm()
 		this.concertStore.invalidateFollowerCache()
 	}
