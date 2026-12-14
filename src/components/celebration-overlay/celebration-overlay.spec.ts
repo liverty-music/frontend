@@ -13,6 +13,11 @@ vi.mock('aurelia', async (importOriginal) => {
 				(token as { friendlyName?: string }).friendlyName === 'IHapticService'
 			)
 				return fakeHaptic
+			if (
+				(token as { friendlyName?: string }).friendlyName ===
+				'IAnimationPreference'
+			)
+				return fakeAnimation
 			return {}
 		}),
 		bindable: actual.bindable,
@@ -31,6 +36,7 @@ const fakeLogger = {
 
 const fakeAudio = { unlock: vi.fn(), playCelebration: vi.fn() }
 const fakeHaptic = { pulse: vi.fn() }
+const fakeAnimation = { reducedMotion: false }
 
 let fakeHost: {
 	addEventListener: ReturnType<typeof vi.fn>
@@ -45,6 +51,7 @@ describe('CelebrationOverlay', () => {
 			addEventListener: vi.fn(),
 			removeEventListener: vi.fn(),
 		}
+		fakeAnimation.reducedMotion = false
 		sut = new CelebrationOverlay()
 	})
 
@@ -99,10 +106,7 @@ describe('CelebrationOverlay', () => {
 
 	describe('tap to dismiss', () => {
 		it('starts fade-out on tap when visible', () => {
-			// Mock reduced motion to false
-			vi.spyOn(window, 'matchMedia').mockReturnValue({
-				matches: false,
-			} as MediaQueryList)
+			fakeAnimation.reducedMotion = false
 
 			sut.active = true
 			sut.attached()
@@ -113,9 +117,7 @@ describe('CelebrationOverlay', () => {
 		})
 
 		it('fades out with reduced motion too, the short fade', () => {
-			vi.spyOn(window, 'matchMedia').mockReturnValue({
-				matches: true,
-			} as MediaQueryList)
+			fakeAnimation.reducedMotion = true
 
 			const dismissedSpy = vi.fn()
 			sut.onDismissed = dismissedSpy
@@ -137,9 +139,7 @@ describe('CelebrationOverlay', () => {
 		})
 
 		it('ignores tap when already fading out', () => {
-			vi.spyOn(window, 'matchMedia').mockReturnValue({
-				matches: false,
-			} as MediaQueryList)
+			fakeAnimation.reducedMotion = false
 
 			sut.active = true
 			sut.attached()
@@ -174,9 +174,7 @@ describe('CelebrationOverlay', () => {
 		})
 
 		it('calls onDismissed if still fading out', () => {
-			vi.spyOn(window, 'matchMedia').mockReturnValue({
-				matches: false,
-			} as MediaQueryList)
+			fakeAnimation.reducedMotion = false
 
 			const dismissedSpy = vi.fn()
 			sut.onDismissed = dismissedSpy

@@ -13,6 +13,8 @@ const mockLogger = {
 }
 
 const mockFollowStore = { clearGuest: vi.fn(), guestFollows: [] as unknown[] }
+// Reduced motion off by default; individual tests override.
+const mockAnimation = { reducedMotion: false }
 const mockOnboarding = { isCompleted: false, finish: vi.fn() }
 const mockAuthService = { isAuthenticated: false, ready: Promise.resolve() }
 
@@ -34,6 +36,7 @@ vi.mock('aurelia', async (importOriginal) => {
 				I18N: { getLocale: () => 'ja', tr: (k: string) => k },
 				IConcertStore: { listByArtists: vi.fn(), toDateGroups: vi.fn() },
 				INode: document.createElement('div'),
+				IAnimationPreference: mockAnimation,
 			}
 			const tokenAny = token as { friendlyName?: string }
 			return map[tokenAny.friendlyName ?? ''] ?? {}
@@ -42,16 +45,8 @@ vi.mock('aurelia', async (importOriginal) => {
 	}
 })
 
-// Reduced motion off by default; individual tests override.
-vi.mock('../../util/prefers-reduced-motion', () => ({
-	prefersReducedMotion: vi.fn(() => false),
-}))
-
 import { resolve, runTasks } from 'aurelia'
-import { prefersReducedMotion } from '../../util/prefers-reduced-motion'
 import { WelcomeRoute } from './welcome-route'
-
-const reducedMotionMock = vi.mocked(prefersReducedMotion)
 
 function makeEvent(id: string): Concert {
 	return { id, artistName: 'A', artistId: id } as Concert
@@ -62,7 +57,7 @@ describe('WelcomeRoute — guided demo state machine', () => {
 
 	beforeEach(() => {
 		vi.clearAllMocks()
-		reducedMotionMock.mockReturnValue(false)
+		mockAnimation.reducedMotion = false
 		vi.mocked(runTasks).mockReset()
 		// No View Transitions in jsdom → the instant-swap path is exercised.
 		;(
@@ -239,7 +234,7 @@ describe('WelcomeRoute — no-preview fallback + detach', () => {
 
 	beforeEach(() => {
 		vi.clearAllMocks()
-		reducedMotionMock.mockReturnValue(false)
+		mockAnimation.reducedMotion = false
 		sut = new WelcomeRoute()
 	})
 

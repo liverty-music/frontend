@@ -130,7 +130,8 @@ function reduceMotion(): void {
 			({
 				matches: query.includes('reduce'),
 				media: query,
-			}) as MediaQueryList,
+				addEventListener: () => {},
+			}) as never,
 	)
 }
 

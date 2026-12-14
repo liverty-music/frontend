@@ -30,6 +30,7 @@ import {
 	IAnalyticsService,
 } from '../../lib/analytics/analytics-service'
 import { isFromTodayInJapan } from '../../lib/time-format/time-format'
+import { IAnimationPreference } from '../../services/animation-preference'
 import { IAuthService } from '../../services/auth-service'
 import { IConcertStore } from '../../services/concert-store'
 import { IErrorBoundaryService } from '../../services/error-boundary-service'
@@ -41,7 +42,6 @@ import {
 	currentLanguage,
 	SUPPORTED_LANGUAGES,
 } from '../../util/change-locale'
-import { prefersReducedMotion } from '../../util/prefers-reduced-motion'
 
 /** Phase of the guided product demo below the hero. */
 type DemoPhase = 'notification' | 'timetable'
@@ -73,6 +73,7 @@ export class WelcomeRoute implements IRouteViewModel {
 	private readonly onboarding = resolve(IOnboardingService)
 	private readonly router = resolve(IRouter)
 	private readonly logger = resolve(ILogger).scopeTo('WelcomeRoute')
+	private readonly animation = resolve(IAnimationPreference)
 	private readonly errorBoundary = resolve(IErrorBoundaryService)
 	private readonly ea = resolve(IEventAggregator)
 	private readonly i18n = resolve(I18N)
@@ -199,7 +200,7 @@ export class WelcomeRoute implements IRouteViewModel {
 		// Trigger the notification's entrance now that the demo is on screen.
 		this.demoEntered = true
 
-		if (prefersReducedMotion()) {
+		if (this.animation.reducedMotion) {
 			this.demoPhase = 'timetable'
 			this.activateCoachAfterRender()
 			return
@@ -225,7 +226,7 @@ export class WelcomeRoute implements IRouteViewModel {
 		if (this.demoPhase === 'timetable' || this.demoExiting) return
 		this.clearAutoAdvance()
 
-		if (prefersReducedMotion()) {
+		if (this.animation.reducedMotion) {
 			this.demoPhase = 'timetable'
 			this.activateCoachAfterRender()
 			return

@@ -7,10 +7,13 @@ import {
 	Events,
 	IAnalyticsService,
 } from '../../src/lib/analytics/analytics-service'
+import { IAnimationPreference } from '../../src/services/animation-preference'
 import { createTestContainer } from '../helpers/create-container'
 import { createMockAnalytics } from '../helpers/mock-analytics'
 import type { createMockI18n } from '../helpers/mock-i18n'
 import { createMockRouter } from '../helpers/mock-router'
+
+const mockAnimation = { reducedMotion: false }
 
 const mockIAuthService = DI.createInterface('IAuthService')
 const mockIOnboardingService = DI.createInterface('IOnboardingService')
@@ -85,6 +88,7 @@ describe('WelcomeRoute', () => {
 	let host: HTMLElement
 
 	beforeEach(() => {
+		mockAnimation.reducedMotion = false
 		mockAuth = {
 			isAuthenticated: false,
 			ready: Promise.resolve(),
@@ -122,6 +126,7 @@ describe('WelcomeRoute', () => {
 				subscribe: vi.fn(() => ({ dispose: vi.fn() })),
 			}),
 			Registration.instance(INode, host),
+			Registration.instance(IAnimationPreference, mockAnimation),
 			Registration.instance(IAnalyticsService, mockAnalytics),
 		)
 		container.register(WelcomeRoute)
@@ -349,16 +354,9 @@ describe('WelcomeRoute', () => {
 	})
 
 	describe('guided demo', () => {
-		const reducedMotion = (reduced: boolean) =>
-			vi.spyOn(window, 'matchMedia').mockImplementation(
-				(query: string) =>
-					({
-						matches: reduced,
-						media: query,
-						addEventListener: () => {},
-						removeEventListener: () => {},
-					}) as unknown as MediaQueryList,
-			)
+		const reducedMotion = (reduced: boolean) => {
+			mockAnimation.reducedMotion = reduced
+		}
 
 		beforeEach(() => {
 			vi.useFakeTimers()

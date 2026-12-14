@@ -1,4 +1,5 @@
 import { bindable, ILogger, INode, resolve } from 'aurelia'
+import { IAnimationPreference } from '../../services/animation-preference'
 import { IAudioEngine } from '../../services/audio-engine'
 import { IHapticService } from '../../services/haptic-service'
 import { IPromptCoordinator } from '../../services/prompt-coordinator'
@@ -83,6 +84,7 @@ export class CelebrationOverlay {
 	private readonly host = resolve(INode) as HTMLElement
 	private readonly audio = resolve(IAudioEngine)
 	private readonly haptic = resolve(IHapticService)
+	private readonly animation = resolve(IAnimationPreference)
 	private readonly prompts = resolve(IPromptCoordinator)
 
 	public activeChanged(): void {
@@ -137,7 +139,7 @@ export class CelebrationOverlay {
 	 * lands here straight from the sign-up redirect sees the burst alone.
 	 */
 	private celebrate(): void {
-		const reduced = this.prefersReducedMotion()
+		const reduced = this.animation.reducedMotion
 		this.pieces = reduced ? [] : makeConfetti()
 		if (!this.hasUserActivation()) return
 		this.audio.unlock()
@@ -178,10 +180,6 @@ export class CelebrationOverlay {
 		if (this.fadeOutTimer === null) return
 		clearTimeout(this.fadeOutTimer)
 		this.fadeOutTimer = null
-	}
-
-	private prefersReducedMotion(): boolean {
-		return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 	}
 
 	/** Where the browser does not report activation, assume the fan has tapped. */

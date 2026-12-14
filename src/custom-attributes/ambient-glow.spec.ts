@@ -4,12 +4,16 @@ const canvas = document.createElement('canvas')
 
 vi.mock('aurelia', async (importOriginal) => {
 	const actual = await importOriginal<typeof import('aurelia')>()
-	return { ...actual, resolve: vi.fn(() => canvas) }
+	return {
+		...actual,
+		resolve: vi.fn((token: unknown) =>
+			(token as { friendlyName?: string }).friendlyName ===
+			'IAnimationPreference'
+				? { reducedMotion: true }
+				: canvas,
+		),
+	}
 })
-
-vi.mock('../util/prefers-reduced-motion', () => ({
-	prefersReducedMotion: vi.fn(() => true),
-}))
 
 import { AmbientGlowCustomAttribute } from './ambient-glow'
 

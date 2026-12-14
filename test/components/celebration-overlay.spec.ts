@@ -21,7 +21,7 @@ describe('CelebrationOverlay', () => {
 		// jsdom does not provide matchMedia — stub it to return no-preference by default
 		window.matchMedia = vi
 			.fn()
-			.mockReturnValue({ matches: false } as MediaQueryList)
+			.mockReturnValue({ matches: false, addEventListener: vi.fn() } as never)
 		hostElement = document.createElement('div')
 
 		const container = DI.createContainer()
@@ -168,7 +168,8 @@ describe('CelebrationOverlay', () => {
 		it('fades out on tap through the exit, as with motion allowed', () => {
 			vi.spyOn(window, 'matchMedia').mockReturnValue({
 				matches: true,
-			} as MediaQueryList)
+				addEventListener: vi.fn(),
+			} as never)
 
 			sut.attached()
 			sut.active = true
@@ -363,7 +364,7 @@ describe('CelebrationOverlay', () => {
 		it('shows no confetti and does not vibrate with reduced motion; the sound still plays', () => {
 			window.matchMedia = vi
 				.fn()
-				.mockReturnValue({ matches: true } as MediaQueryList)
+				.mockReturnValue({ matches: true, addEventListener: vi.fn() } as never)
 			const overlay = build()
 
 			overlay.attached()
