@@ -63,6 +63,56 @@ describe('BottomSheet', () => {
 		scrollArea.dispatchEvent(new Event('pointerdown'))
 	}
 
+	describe('close request (Android back)', () => {
+		const watchers: FakeWatcher[] = []
+		class FakeWatcher {
+			public onclose: (() => void) | null = null
+			public destroy = vi.fn()
+			constructor() {
+				watchers.push(this)
+			}
+		}
+
+		beforeEach(() => {
+			watchers.length = 0
+			vi.stubGlobal('CloseWatcher', FakeWatcher)
+		})
+		afterEach(() => {
+			vi.unstubAllGlobals()
+		})
+
+		it('closes a dismissable sheet', () => {
+			openAndSettle()
+			watchers[0].onclose?.()
+			expect(scrollArea.scrollTo).toHaveBeenCalledWith({
+				top: 0,
+				behavior: 'smooth',
+			})
+		})
+
+		it('keeps a sheet that must be answered, and goes on watching', () => {
+			// @spec components/infrastructure/fan/web/global/bottom-sheet "Back on a sheet that must be answered"
+			sut.dismissable = false
+			openAndSettle()
+			watchers[0].onclose?.()
+			expect(scrollArea.scrollTo).not.toHaveBeenCalled()
+			expect(watchers).toHaveLength(2)
+		})
+
+		it('does not watch when the consumer owns a history entry', () => {
+			// @spec components/infrastructure/fan/web/global/bottom-sheet "Back on a sheet with its own history entry"
+			sut.ownsHistory = true
+			openAndSettle()
+			expect(watchers).toHaveLength(0)
+		})
+
+		it('stops watching once the sheet closes', () => {
+			openAndSettle()
+			sut.updateVisibility(0)
+			expect(watchers[0].destroy).toHaveBeenCalled()
+		})
+	})
+
 	describe('open-sheet tracking', () => {
 		it('reports itself open while shown and closed after a dismiss or teardown', () => {
 			const tracker = container.get(IBottomSheetTracker)

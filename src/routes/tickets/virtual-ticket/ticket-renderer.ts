@@ -83,6 +83,10 @@ export class TicketRenderer {
 			autoStart: !options.still,
 		})
 		try {
+			// The component takes the pointer itself. PixiJS's own listeners set
+			// `touch-action: none` on the canvas, which covers the whole ticket, so a
+			// swipe on it would neither scroll nor close the sheet.
+			app.renderer.events.setTargetElement(null as unknown as HTMLElement)
 			return new TicketRenderer(app, options)
 		} catch (err) {
 			// Nobody gets a renderer to destroy: give the context back here.

@@ -25,7 +25,13 @@ describe('a start that fails halfway leaves nothing running', () => {
 	})
 
 	it('destroys the application, and with it the WebGL context, when the art cannot be made', async () => {
-		vi.spyOn(Application.prototype, 'init').mockResolvedValue()
+		vi.spyOn(Application.prototype, 'init').mockImplementation(async function (
+			this: Application,
+		) {
+			this.renderer = {
+				events: { setTargetElement: () => {} },
+			} as unknown as Application['renderer']
+		})
 		const destroy = vi
 			.spyOn(Application.prototype, 'destroy')
 			.mockImplementation(() => {})

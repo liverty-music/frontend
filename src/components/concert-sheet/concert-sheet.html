@@ -11,6 +11,7 @@
   <bottom-sheet
     open.bind="isOpen"
     dismissable="true"
+    owns-history.bind="manageHistory"
     sheet-closed.trigger="onSheetClosed()"
     t="[aria-label]concertSheet.ariaLabel"
   >
