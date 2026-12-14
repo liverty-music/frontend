@@ -46,6 +46,11 @@ export default definePreview({
 	// The `storybook-ja` project runs every story with the `language` global set
 	// to `ja` (`.storybook/story-language.ts`); the other projects leave it unset.
 	beforeEach: ({ globals, tags }) => {
+		// The story files share one origin, so a story starts from empty storage:
+		// what another file's story kept (the My Artists view, say) is not there.
+		// A story that needs a stored value sets it in its own `beforeEach`.
+		localStorage.clear()
+		sessionStorage.clear()
 		const restoreLanguage = applyStoryLanguage(globals?.language, tags)
 		return () => {
 			restoreLanguage()
