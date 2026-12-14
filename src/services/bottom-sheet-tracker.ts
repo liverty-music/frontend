@@ -13,6 +13,10 @@ export interface ModalSheet {
 	inertBackground(): void
 	/** Undo `inertBackground()`. */
 	restoreBackground(): void
+	/** False when the consumer keeps a history entry that going back closes. */
+	readonly takesCloseRequest: boolean
+	/** Android's back gesture, or another close request, arrived. */
+	closeRequested(): void
 }
 
 /**
@@ -25,6 +29,11 @@ export interface ModalSheet {
  * concert sheet). Only the one on top is modal, so it alone decides what is
  * inert; if each sheet inerted its own background, two open sheets would
  * inert each other.
+ *
+ * The one on top also takes the close request, which would otherwise leave the
+ * page. There is one `CloseWatcher` for the whole stack: watchers made without
+ * a user gesture (an error sheet) join the group of the one before, and a
+ * single back gesture would then close them all.
  */
 export class BottomSheetTracker {
 	private readonly sheets = new Set<object>()
@@ -32,6 +41,7 @@ export class BottomSheetTracker {
 	// The sheets that hold the screen, the one on top last. A closing sheet
 	// has already left it while it still counts as open.
 	private readonly stack: ModalSheet[] = []
+	private closeWatcher: CloseWatcher | null = null
 
 	/** Number of open sheets; observable, so bindings re-evaluate. */
 	public openCount = 0
@@ -57,6 +67,7 @@ export class BottomSheetTracker {
 		this.stack.at(-1)?.restoreBackground()
 		this.stack.push(sheet)
 		sheet.inertBackground()
+		this.watchCloseRequest()
 	}
 
 	/**
@@ -71,6 +82,7 @@ export class BottomSheetTracker {
 		if (!wasOnTop) return
 		sheet.restoreBackground()
 		this.stack.at(-1)?.inertBackground()
+		this.watchCloseRequest()
 	}
 
 	public isOnTop(sheet: ModalSheet): boolean {
@@ -84,6 +96,26 @@ export class BottomSheetTracker {
 	public onChange(listener: () => void): () => void {
 		this.listeners.add(listener)
 		return () => this.listeners.delete(listener)
+	}
+
+	/**
+	 * Watch on behalf of the sheet on top. Escape does not come this way: the
+	 * sheet cancels its keydown, which stops the close request. Safari 27.2 has
+	 * no `CloseWatcher`, and iOS has no back gesture that closes.
+	 */
+	private watchCloseRequest(): void {
+		this.closeWatcher?.destroy()
+		this.closeWatcher = null
+		if (!this.stack.at(-1)?.takesCloseRequest) return
+		if (!('CloseWatcher' in globalThis)) return
+		const watcher = new CloseWatcher()
+		watcher.onclose = () => {
+			this.closeWatcher = null
+			this.stack.at(-1)?.closeRequested()
+			// A sheet that must be answered stays on top: go on watching.
+			if (!this.closeWatcher) this.watchCloseRequest()
+		}
+		this.closeWatcher = watcher
 	}
 
 	private update(): void {

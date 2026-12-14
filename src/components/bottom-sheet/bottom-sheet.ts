@@ -88,10 +88,6 @@ export class BottomSheet {
 	// Element focused before the sheet opened; focus is restored to it on close.
 	private previouslyFocused: HTMLElement | null = null
 
-	// Takes the platform's close request (Android's back gesture), which would
-	// otherwise leave the page.
-	private closeWatcher: CloseWatcher | null = null
-
 	// Smooth scroll-to-closed watchers (settle detection).
 	private scrollFallbackTimer: ReturnType<typeof setTimeout> | undefined
 	private scrollEndHandler: (() => void) | undefined
@@ -130,7 +126,6 @@ export class BottomSheet {
 		this.io?.disconnect()
 		this.io = null
 		this.removeKeydown()
-		this.disarmCloseWatcher()
 		this.tracker.releaseScreen(this)
 		this.hide()
 		this.showing = false
@@ -204,7 +199,6 @@ export class BottomSheet {
 			this.armObserver()
 			this.armInteractionWatch()
 			this.addKeydown()
-			this.armCloseWatcher()
 			this.focusSheet()
 		} catch {
 			// Pre-attach: popover ref not resolved / not connected. attached() retries.
@@ -220,7 +214,6 @@ export class BottomSheet {
 		if (!this.showing || this.dismissing) return
 		this.dismissing = true
 		this.programmaticClose = programmatic
-		this.disarmCloseWatcher()
 		// Lift inert as the close begins so the background is interactive during
 		// the dismiss scroll (removes the prior during-close operation lock).
 		this.tracker.releaseScreen(this)
@@ -281,7 +274,6 @@ export class BottomSheet {
 		this.io?.disconnect()
 		this.io = null
 		this.removeKeydown()
-		this.disarmCloseWatcher()
 		this.tracker.releaseScreen(this)
 		const emit = !this.programmaticClose
 		this.programmaticClose = false
@@ -400,28 +392,12 @@ export class BottomSheet {
 		this.previouslyFocused = null
 	}
 
-	/**
-	 * Watch for a close request. The browser hands it to the newest watcher, so
-	 * the sheet on top takes it. Escape does not come this way: `onKeydown`
-	 * cancels its keydown, which stops the close request. Safari 27.2 has no
-	 * `CloseWatcher`, and iOS has no back gesture that closes.
-	 */
-	private armCloseWatcher(): void {
-		this.disarmCloseWatcher()
-		if (this.ownsHistory || !('CloseWatcher' in globalThis)) return
-		const watcher = new CloseWatcher()
-		watcher.onclose = () => {
-			this.closeWatcher = null
-			// A sheet that must be answered stays, and goes on watching.
-			if (this.dismissable) this.startDismiss(false)
-			else this.armCloseWatcher()
-		}
-		this.closeWatcher = watcher
+	public get takesCloseRequest(): boolean {
+		return !this.ownsHistory
 	}
 
-	private disarmCloseWatcher(): void {
-		this.closeWatcher?.destroy()
-		this.closeWatcher = null
+	public closeRequested(): void {
+		if (this.dismissable) this.startDismiss(false)
 	}
 
 	private readonly onKeydown = (e: KeyboardEvent): void => {

@@ -111,6 +111,37 @@ describe('BottomSheet', () => {
 			sut.updateVisibility(0)
 			expect(watchers[0].destroy).toHaveBeenCalled()
 		})
+
+		// Two watchers made without a user gesture share a group, and one back
+		// gesture would close both.
+		it('holds one watcher for stacked sheets, for the one on top', () => {
+			const tracker = container.get(IBottomSheetTracker)
+			const sheet = (takesCloseRequest: boolean) => ({
+				takesCloseRequest,
+				closeRequested: vi.fn(),
+				inertBackground: vi.fn(),
+				restoreBackground: vi.fn(),
+			})
+			const below = sheet(true)
+			const above = sheet(true)
+			const live = () => watchers.filter((w) => !w.destroy.mock.calls.length)
+
+			tracker.takeScreen(below)
+			tracker.takeScreen(above)
+			expect(live()).toHaveLength(1)
+
+			// A watcher that has fired is spent, as in the browser.
+			const [watcher] = live()
+			watcher.destroy()
+			watcher.onclose?.()
+			expect(above.closeRequested).toHaveBeenCalledOnce()
+			expect(below.closeRequested).not.toHaveBeenCalled()
+
+			// A sheet with its own history entry on top: nothing watches, so
+			// going back reaches the history and not the sheet below.
+			tracker.takeScreen(sheet(false))
+			expect(live()).toHaveLength(0)
+		})
 	})
 
 	describe('open-sheet tracking', () => {
