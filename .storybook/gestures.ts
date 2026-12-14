@@ -79,3 +79,22 @@ export async function pressKey(key: string): Promise<boolean> {
 	await userEvent.keyboard(key)
 	return true
 }
+
+/**
+ * Runs `body` with a bottom safe area of `inset` px on the page; false, without
+ * running it, outside Vitest.
+ */
+export async function withSafeAreaBottom(
+	inset: number,
+	body: () => Promise<void>,
+): Promise<boolean> {
+	if (import.meta.env.MODE !== 'test') return false
+	const { commands } = await import('vitest/browser')
+	await commands.setSafeAreaBottom(inset)
+	try {
+		await body()
+	} finally {
+		await commands.setSafeAreaBottom(0)
+	}
+	return true
+}

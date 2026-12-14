@@ -136,8 +136,31 @@ export const swipeVertically: BrowserCommand<
 	}
 }
 
+let safeArea: { detach(): Promise<void> } | undefined
+
+/**
+ * Gives the page a bottom safe area of `inset` px (a phone's home indicator),
+ * as `env(safe-area-inset-bottom)` reads it, in the story's frame too; 0 takes
+ * it away. The override lasts as long as its DevTools session.
+ */
+export const setSafeAreaBottom: BrowserCommand<[inset: number]> = async (
+	context,
+	inset,
+) => {
+	const { page } = context as unknown as PlaywrightContext
+	await safeArea?.detach()
+	safeArea = undefined
+	if (inset === 0) return
+	const cdp = await page.context().newCDPSession(page)
+	await cdp.send('Emulation.setSafeAreaInsetsOverride', {
+		insets: { bottom: inset, bottomMax: inset },
+	})
+	safeArea = cdp
+}
+
 declare module 'vitest/browser' {
 	interface BrowserCommands {
+		setSafeAreaBottom: (inset: number) => Promise<void>
 		swipeVertically: (selector: string, path: number[]) => Promise<void>
 		swipeSideways: (selector: string, dx: number) => Promise<void>
 		pressAndHold: (selector: string) => Promise<void>

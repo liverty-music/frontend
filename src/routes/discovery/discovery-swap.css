@@ -15,7 +15,8 @@
 		   the band under the bubbles' floor (field-layout.ts) that no bubble
 		   enters. It follows the largest orb (--orb-max-r, measured by the
 		   canvas), not the current one, so it never moves as the fan follows, and
-		   an open snack bar sits above it instead of moving it (global.css).
+		   an open snack bar sits above it instead of moving it (the
+		   `floating-control` attribute).
 		   Percentage margins resolve against the grid area, so 50% is the
 		   orb's centre line. */
 		.swap-tile-slot {
