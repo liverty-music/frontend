@@ -168,10 +168,12 @@ test(`@spec ${STORY} "From Welcome to a shared tier list"`, {
 	await page.goto('/welcome')
 	await page.getByTestId('welcome-get-started').click()
 	await expect(page).toHaveURL(/\/discovery/, { timeout: 30_000 })
-	await followByTapping(page, 3)
-	await flowShot(page, 'Discovery: three artists followed')
+	await followByTapping(page, 5)
+	await flowShot(page, 'Discovery: the timetable is ready')
 
-	await page.locator('.nav-tab[data-nav="timetable"]').click()
+	// The finished progress is the way on: 「完成しました！」.
+	await page.getByRole('link', { name: /完成しました/ }).click()
+	await expect(page).toHaveURL(/\/timetable/)
 	await page.getByRole('button', { name: /^東京/ }).first().click()
 	const celebration = page.locator('.celebration-overlay[data-state="active"]')
 	await expect(celebration).toBeVisible({ timeout: 15_000 })
@@ -179,12 +181,12 @@ test(`@spec ${STORY} "From Welcome to a shared tier list"`, {
 	await celebration.click()
 
 	await page.locator('.nav-tab[data-nav="my-artists"]').click()
-	await expect(page.locator('.artist-row')).toHaveCount(3, { timeout: 15_000 })
+	await expect(page.locator('.artist-row')).toHaveCount(5, { timeout: 15_000 })
 	await flowShot(page, 'My Artists: the list view')
 
 	// Share on the list view shows the Tier view, where the image is made.
 	await page.getByTestId('tier-share').click()
-	await expect(page.locator('tier-view .tier-artist')).toHaveCount(3)
+	await expect(page.locator('tier-view .tier-artist')).toHaveCount(5)
 	await expect(page.locator('guide-line .guide-line')).toContainText(
 		'いちばんの推しを AWAY へ！',
 		{ timeout: 15_000 },
