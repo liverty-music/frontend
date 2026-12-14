@@ -966,6 +966,17 @@ describe('DiscoveryRoute', () => {
 				[past(1), past(2), past(3), past(4)],
 			)
 
+			// The one follow, and a found concert that moves the progress as the
+			// store's does.
+			;(mockFollowClient as { followedCount: number }).followedCount = 1
+			;(
+				mockConcert.addArtistWithConcerts as ReturnType<typeof vi.fn>
+			).mockImplementation(() => {
+				;(
+					mockConcert as { artistsWithConcertsCount: number }
+				).artistsWithConcertsCount += 1
+			})
+
 			await sut.onArtistSelected(
 				new CustomEvent('artist-selected', {
 					detail: {
@@ -978,6 +989,8 @@ describe('DiscoveryRoute', () => {
 
 			expect(mockConcert.addArtistWithConcerts).not.toHaveBeenCalled()
 			expect(mockEa.published).toHaveLength(0)
+			// One follow without a concert: 1 of 5, not 1 of 3.
+			expect(sut.readiness).toBeCloseTo(0.2)
 		})
 
 		// @spec components/infrastructure/fan/web/route/discovery "No notification for artists without events"
