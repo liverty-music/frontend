@@ -5,13 +5,11 @@
 	@scope (virtual-ticket) {
 		/* Drawn as a sheet (HTML-in-Canvas): the canvas takes the ticket's
 		   place with room around it, the card lies flat inside it, and WebGL
-		   does the tilting and the turning. The canvas reaches past the ticket,
-		   over the sheet's handle, so only what is drawn in it takes the pointer. */
-		.virtual-ticket-sheet > * {
-			pointer-events: auto;
-		}
-
+		   does the tilting and the turning. */
 		.virtual-ticket-sheet {
+			/* The stage takes the pointer. The canvas reaches past the ticket,
+			   over the sheet's handle, and the browser may place the sides'
+			   boxes at the canvas's corner, so neither is a target. */
 			pointer-events: none;
 
 			position: absolute;
