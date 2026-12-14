@@ -360,6 +360,7 @@
 			"displayControls": "Display & controls"
 		},
 		"myHomeArea": "My Home Area",
+		"homeCountry": "{{country}}",
 		"notSet": "Not set",
 		"pushNotifications": "Push Notifications",
 		"notAvailable": "Not available in this environment",

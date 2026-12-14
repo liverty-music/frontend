@@ -7,7 +7,11 @@ import { ILocalStorage } from '../../adapter/storage/local-storage'
 import type { ConfirmDialog } from '../../components/confirm-dialog/confirm-dialog'
 import type { HomeAreaSheet } from '../../components/home-area-sheet/home-area-sheet'
 import { IAppConfig } from '../../config/app-config'
-import { codeToHome, translationKey } from '../../constants/iso3166'
+import {
+	codeToHome,
+	displayName,
+	translationKey,
+} from '../../constants/iso3166'
 import { SUPPORT_EMAIL_ADDRESS } from '../../constants/support'
 import { tierSpec } from '../../entities/follow-plan'
 import {
@@ -143,9 +147,19 @@ export class SettingsRoute {
 	}
 
 	public get currentHomeKey(): string {
-		return this.currentHome
-			? `homeAreaSelector.prefectures.${this.currentHome}`
+		if (this.currentHome) {
+			return `homeAreaSelector.prefectures.${this.currentHome}`
+		}
+		return this.userStore.currentHome
+			? 'settings.homeCountry'
 			: 'settings.notSet'
+	}
+
+	/** The name a home outside Japan is shown by (`settings.homeCountry`). */
+	public get homeCountry(): string {
+		const code = this.userStore.currentHome
+		const lang = this.userStore.currentLanguage === 'ja' ? 'ja' : 'en'
+		return code ? displayName(code, lang) : ''
 	}
 
 	/** The identity provider's current verification state of the address. */

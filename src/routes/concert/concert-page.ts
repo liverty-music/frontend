@@ -186,8 +186,7 @@ export function prefectureLabel(
 	lang: string,
 ): string {
 	if (!event.adminArea) return ''
-	const name = displayName(event.adminArea, lang === 'en' ? 'en' : 'ja')
-	return name === event.adminArea ? '' : name
+	return displayName(event.adminArea, lang === 'en' ? 'en' : 'ja')
 }
 
 /**

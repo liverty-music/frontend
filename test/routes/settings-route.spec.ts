@@ -227,6 +227,13 @@ describe('SettingsRoute', () => {
 			expect(sut.currentHome).toBeNull()
 		})
 
+		// @spec components/infrastructure/fan/web/global/i18n "A venue outside Japan"
+		it('names the country of a home outside Japan, never its code', () => {
+			mockUser.current = { id: 'user-uuid-1', home: { level1: 'US-CA' } }
+			expect(sut.currentHomeKey).toBe('settings.homeCountry')
+			expect(sut.homeCountry).toBe('アメリカ合衆国')
+		})
+
 		// The push toggle state is now resolved by the push-service recovery pass
 		// (resolvePushState), which owns the browser⇄backend reconciliation matrix
 		// (covered in push-service.spec.ts). These tests assert the route maps that

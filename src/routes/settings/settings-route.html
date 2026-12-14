@@ -229,7 +229,7 @@
         <list-item
           icon="map-pin"
           label.bind="'settings.myHomeArea' | t"
-          supporting.bind="currentHomeKey | t"
+          supporting.bind="currentHomeKey | t: { country: homeCountry }"
           caret.bind="true"
           click.trigger="openHomeSelector()"
         ></list-item>

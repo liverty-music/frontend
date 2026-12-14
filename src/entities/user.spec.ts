@@ -26,8 +26,18 @@ describe('displayName', () => {
 		expect(displayName('JP-13', 'en')).toBe('Tokyo')
 	})
 
-	it('returns code as fallback for unknown code', () => {
-		expect(displayName('XX-99')).toBe('XX-99')
+	// @spec components/infrastructure/fan/web/global/i18n "A venue outside Japan"
+	it.each([
+		['KR-41', '韓国', 'South Korea'],
+		['TW-TPE', '台湾', 'Taiwan'],
+	])('names the country of %s', (code, ja, en) => {
+		expect(displayName(code, 'ja')).toBe(ja)
+		expect(displayName(code, 'en')).toBe(en)
+	})
+
+	it('never returns a code it has no name for', () => {
+		expect(displayName('XX-99')).toBe('')
+		expect(displayName('nonsense')).toBe('')
 	})
 })
 
@@ -37,7 +47,7 @@ describe('translationKey', () => {
 		expect(translationKey('JP-40')).toBe('fukuoka')
 	})
 
-	it('returns code as fallback for unknown code', () => {
-		expect(translationKey('XX-99')).toBe('XX-99')
+	it('has no key for a code outside Japan', () => {
+		expect(translationKey('US-CA')).toBeNull()
 	})
 })

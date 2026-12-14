@@ -360,6 +360,7 @@
 			"displayControls": "表示と操作"
 		},
 		"myHomeArea": "HOMEエリア",
+		"homeCountry": "{{country}}",
 		"notSet": "未設定",
 		"pushNotifications": "プッシュ通知",
 		"notAvailable": "この環境では利用できません",
