@@ -8,14 +8,18 @@ import { IDockSlot } from '../../src/services/dock-slot'
 // jsdom lays nothing out: each control's box is named by its `data-top` and
 // `data-height`, and the resize observer is driven by hand.
 let resized: () => void
+const observed = new Set<Element>()
 
 class FakeResizeObserver {
 	constructor(callback: () => void) {
 		resized = callback
 	}
-	observe(): void {}
-	unobserve(): void {}
-	disconnect(): void {}
+	observe(target: Element): void {
+		observed.add(target)
+	}
+	disconnect(): void {
+		observed.clear()
+	}
 }
 
 const published = () =>
@@ -62,6 +66,23 @@ describe('floating-control', () => {
 
 		await fixture.stop(true)
 		expect(published()).toBe('')
+	})
+
+	it('measures again when an ancestor resizes and moves the control', async () => {
+		const fixture = await createFixture
+			.component(class App {})
+			.html(
+				'<main><div floating-control data-top="600" data-height="60"></div></main>',
+			)
+			.deps(FloatingControlCustomAttribute)
+			.build().started
+		expect(observed).toContain(fixture.getBy('main'))
+
+		;(fixture.getBy('main > div') as HTMLElement).dataset.top = '500'
+		resized()
+		expect(published()).toBe('300px')
+		await fixture.stop(true)
+		expect(observed.size).toBe(0)
 	})
 
 	it('publishes nothing while no control takes room', async () => {

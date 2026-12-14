@@ -18,7 +18,9 @@ export const CLEARANCE_PROPERTY = '--bottom-floating-clearance'
  * readers then fall back to the navigation bar.
  *
  * The distance is measured, so a control says nothing about the navigation bar,
- * the safe area or whatever else stands under it.
+ * the safe area or whatever else stands under it. A control can move without
+ * changing size (the route area around it shrinks), so its ancestors are
+ * observed with it; a change of the window or of the safe area is a `resize`.
  */
 export class BottomClearance {
 	private readonly elements = new Set<Element>()
@@ -30,17 +32,25 @@ export class BottomClearance {
 			window.addEventListener('resize', this.onResize)
 		}
 		this.elements.add(element)
-		// The observer reports each new target once, after layout.
-		this.observer.observe(element)
+		this.observe(element)
 	}
 
 	public remove(element: Element): void {
 		this.elements.delete(element)
-		this.observer.unobserve(element)
+		// Ancestors are shared, so the ones still needed are observed anew.
+		this.observer.disconnect()
+		for (const other of this.elements) this.observe(other)
 		if (this.elements.size === 0) {
 			window.removeEventListener('resize', this.onResize)
 		}
 		this.publish()
+	}
+
+	/** The observer reports each new target once, after layout. */
+	private observe(element: Element): void {
+		for (let node: Element | null = element; node; node = node.parentElement) {
+			this.observer.observe(node)
+		}
 	}
 
 	private publish(): void {
