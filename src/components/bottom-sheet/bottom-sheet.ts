@@ -28,6 +28,9 @@ export class BottomSheet {
 	@bindable public ariaLabel = ''
 	// Plain-text heading shown below the handle bar; it also names the sheet.
 	@bindable public heading = ''
+	// The consumer keeps a history entry for this sheet, and going back over it
+	// closes the sheet: the sheet then watches for no close request of its own.
+	@bindable public ownsHistory = false
 
 	// Unique per instance, so two sheets on one screen never share the id the
 	// dialog's aria-labelledby points at.
@@ -387,6 +390,14 @@ export class BottomSheet {
 	private restoreFocus(): void {
 		this.previouslyFocused?.focus?.()
 		this.previouslyFocused = null
+	}
+
+	public get takesCloseRequest(): boolean {
+		return !this.ownsHistory
+	}
+
+	public closeRequested(): void {
+		if (this.dismissable) this.startDismiss(false)
 	}
 
 	private readonly onKeydown = (e: KeyboardEvent): void => {

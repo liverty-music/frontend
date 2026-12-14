@@ -63,6 +63,87 @@ describe('BottomSheet', () => {
 		scrollArea.dispatchEvent(new Event('pointerdown'))
 	}
 
+	describe('close request (Android back)', () => {
+		const watchers: FakeWatcher[] = []
+		class FakeWatcher {
+			public onclose: (() => void) | null = null
+			public destroy = vi.fn()
+			constructor() {
+				watchers.push(this)
+			}
+		}
+
+		beforeEach(() => {
+			watchers.length = 0
+			vi.stubGlobal('CloseWatcher', FakeWatcher)
+		})
+		afterEach(() => {
+			vi.unstubAllGlobals()
+		})
+
+		it('closes a dismissable sheet', () => {
+			openAndSettle()
+			watchers[0].onclose?.()
+			expect(scrollArea.scrollTo).toHaveBeenCalledWith({
+				top: 0,
+				behavior: 'smooth',
+			})
+		})
+
+		it('keeps a sheet that must be answered, and goes on watching', () => {
+			// @spec components/infrastructure/fan/web/global/bottom-sheet "Back on a sheet that must be answered"
+			sut.dismissable = false
+			openAndSettle()
+			watchers[0].onclose?.()
+			expect(scrollArea.scrollTo).not.toHaveBeenCalled()
+			expect(watchers).toHaveLength(2)
+		})
+
+		it('does not watch when the consumer owns a history entry', () => {
+			// @spec components/infrastructure/fan/web/global/bottom-sheet "Back on a sheet with its own history entry"
+			sut.ownsHistory = true
+			openAndSettle()
+			expect(watchers).toHaveLength(0)
+		})
+
+		it('stops watching once the sheet closes', () => {
+			openAndSettle()
+			sut.updateVisibility(0)
+			expect(watchers[0].destroy).toHaveBeenCalled()
+		})
+
+		// Two watchers made without a user gesture share a group, and one back
+		// gesture would close both.
+		it('holds one watcher for stacked sheets, for the one on top', () => {
+			const tracker = container.get(IBottomSheetTracker)
+			const sheet = (takesCloseRequest: boolean) => ({
+				takesCloseRequest,
+				closeRequested: vi.fn(),
+				inertBackground: vi.fn(),
+				restoreBackground: vi.fn(),
+			})
+			const below = sheet(true)
+			const above = sheet(true)
+			const live = () => watchers.filter((w) => !w.destroy.mock.calls.length)
+
+			tracker.takeScreen(below)
+			tracker.takeScreen(above)
+			expect(live()).toHaveLength(1)
+
+			// A watcher that has fired is spent, as in the browser.
+			const [watcher] = live()
+			watcher.destroy()
+			watcher.onclose?.()
+			expect(above.closeRequested).toHaveBeenCalledOnce()
+			expect(below.closeRequested).not.toHaveBeenCalled()
+
+			// A sheet with its own history entry on top: nothing watches, so
+			// going back reaches the history and not the sheet below.
+			tracker.takeScreen(sheet(false))
+			expect(live()).toHaveLength(0)
+		})
+	})
+
 	describe('open-sheet tracking', () => {
 		it('reports itself open while shown and closed after a dismiss or teardown', () => {
 			const tracker = container.get(IBottomSheetTracker)

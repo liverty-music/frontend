@@ -1,6 +1,7 @@
 import { I18N } from '@aurelia/i18n'
 import { BindingMode, bindable, ILogger, INode, resolve } from 'aurelia'
 import { artistHue } from '../../../adapter/view/artist-color'
+import { entranceEnd } from '../../../lib/dom/entrance-end'
 import { toDomesticDisplay } from '../../../lib/to-e164'
 import { currentLanguage } from '../../../util/change-locale'
 import {
@@ -169,6 +170,10 @@ export class VirtualTicket {
 		const { face, fit } = this
 		try {
 			if (!face || !fit) return
+			// Creating the WebGL context and its shaders holds up frames: begun
+			// while the sheet still rises, it stops the sheet part of the way.
+			await entranceEnd(fit)
+			if (signal.aborted) return
 			const { TicketRenderer, sheetSupported } = await import(
 				'./ticket-renderer'
 			)
