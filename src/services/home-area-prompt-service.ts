@@ -55,9 +55,10 @@ export class HomeAreaPromptService {
 	/**
 	 * The screen shown turned out to have nothing the home gives a meaning to
 	 * (My Artists with no follows): it asks nothing, and nothing waits for it.
+	 * Ignored when another screen has been navigated to meanwhile.
 	 */
-	public nothingToAsk(): void {
-		this.navigated(null)
+	public nothingToAsk(surface: HomeAreaSurface): void {
+		if (this.surface === surface) this.navigated(null)
 	}
 
 	/** Leave the home unchosen until the next screen that needs it. */

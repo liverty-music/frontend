@@ -192,6 +192,21 @@ describe('MyArtistsRoute', () => {
 			expect(prompts.isHomeAreaPromptOpen).toBe(false)
 		})
 
+		it('keeps the prompt when the load fails or another screen has taken over', async () => {
+			mockUserStore.needsHome = true
+			homeArea.navigated('my-artists')
+			mockFollowService.listFollowed.mockRejectedValue(new Error('offline'))
+
+			await sut.loadArtists()
+			expect(homeArea.isWanted).toBe(true)
+
+			homeArea.navigated('timetable')
+			mockFollowService.listFollowed.mockResolvedValue([])
+			await sut.loadArtists()
+			expect(homeArea.isWanted).toBe(true)
+			expect(prompts.isHomeAreaPromptOpen).toBe(true)
+		})
+
 		it('should handle RPC errors gracefully', async () => {
 			mockFollowService.listFollowed.mockRejectedValue(
 				new Error('Network error'),

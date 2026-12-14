@@ -266,6 +266,9 @@ export class MyArtistsRoute {
 			})
 			// Behind the home-area prompt the moment waits until it has closed.
 			this.requestHypeMoment()
+			// A load that came back empty: no Home dot to explain, so no prompt.
+			// A failed or aborted load says nothing about the follows.
+			if (this.artists.length === 0) this.homeArea.nothingToAsk('my-artists')
 		} catch (err) {
 			if ((err as Error).name !== 'AbortError') {
 				this.logger.error('Failed to load followed artists', { error: err })
@@ -273,8 +276,6 @@ export class MyArtistsRoute {
 		} finally {
 			this.isLoading = false
 		}
-		// No follows: no Home dot to explain, so no prompt either.
-		if (this.artists.length === 0) this.homeArea.nothingToAsk()
 	}
 
 	public attached(): void {
