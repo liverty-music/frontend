@@ -1926,7 +1926,7 @@ describe('TicketsRoute', () => {
 			expect(keyClient.get).not.toHaveBeenCalled()
 		})
 
-		it('keeps the saved list for a fan whose token expired offline', async () => {
+		it('@spec components/infrastructure/fan/web/global/app-shell "An offline fan with an expired token"', async () => {
 			await prepareOnline([protoTicket(1)])
 			auth = createMockAuth({ hasStoredSession: true })
 			ticketClient.list.mockRejectedValue(

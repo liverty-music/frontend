@@ -103,7 +103,7 @@ describe('AuthHook', () => {
 			guestAddress: (params: { id: string }) => `concerts/${params.id}`,
 		})
 
-		it('sends a guest away from a screen that needs an account', async () => {
+		it('@spec components/infrastructure/fan/web/global/app-shell "A guest opens a checkout address" (sent to what the route names)', async () => {
 			const sut = makeHook(createMockAuth({ isAuthenticated: false }))
 
 			await expect(
