@@ -46,11 +46,19 @@
 			}
 		}
 
-		/* No anchor positioning: the line sits above the bottom navigation and
-		   the glow still marks the target. */
+		/* No anchor positioning: the line sits above the controls that stand
+		   over the bottom of the screen, or else above the bottom navigation
+		   (--bottom-floating-clearance), and the glow still marks the target. */
 		@supports not (position-anchor: --guide-target) {
 			:scope {
-				inset-block: auto calc(var(--bottom-nav-height) + var(--space-s));
+				inset-block: auto
+					calc(
+						var(
+							--bottom-floating-clearance,
+							calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px))
+						) +
+						var(--space-s)
+					);
 				inset-inline: var(--space-s);
 			}
 		}

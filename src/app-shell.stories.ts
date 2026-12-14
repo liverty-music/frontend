@@ -16,6 +16,7 @@ import {
 	Registration,
 } from 'aurelia'
 import { expect, userEvent, waitFor } from 'storybook/test'
+import { withSafeAreaBottom } from '../.storybook/gestures'
 import { atSize } from '../.storybook/viewport'
 import { Snack, type SnackSeverity } from '../shared/ui/snack-bar/snack'
 import { ILocalStorage } from './adapter/storage/local-storage'
@@ -32,10 +33,12 @@ import { SettingsSwitchRow } from './components/settings-switch-row/settings-swi
 import { SignupPromptBanner } from './components/signup-prompt-banner/signup-prompt-banner'
 import { StatePlaceholder } from './components/state-placeholder/state-placeholder'
 import { IAppConfig } from './config/app-config'
+import { BusyOnClickCustomAttribute } from './custom-attributes/busy-on-click'
 import { HomeSpotCustomAttribute } from './custom-attributes/home-spot'
 import type { FollowedArtist } from './entities/follow'
 import { IAnalyticsService } from './lib/analytics/analytics-service'
 import { IConsentService } from './lib/consent/consent-service'
+import { DiscoverySearchResults } from './routes/discovery/discovery-search-results'
 import { MyArtistsRoute } from './routes/my-artists/my-artists-route'
 import { SettingsRoute } from './routes/settings/settings-route'
 import type { MenuAction } from './services/action-menu-service'
@@ -416,7 +419,9 @@ export const TabPage = {
 			// @spec components/infrastructure/fan/web/global/bottom-nav-bar "App shell uses CSS Grid layout with named areas"
 			const grid = getComputedStyle(root)
 			await expect(grid.display).toBe('grid')
-			await expect(grid.gridTemplateAreas).toBe('"header" "viewport" "nav"')
+			await expect(grid.gridTemplateAreas).toBe(
+				'"header" "viewport" "dock" "nav"',
+			)
 			await expect(box(root).height).toBe(innerHeight)
 			const viewport = one(canvasElement, 'au-viewport')
 			await expect(viewport.parentElement).toBe(root)
@@ -513,6 +518,7 @@ export const SnackSinksTheFab = {
 			const snack = box(one(canvasElement, '.snack-item'))
 			await expect(intersects(f, snack)).toBe(false)
 			// @spec components/infrastructure/fan/web/global/snack-bar "No banner is visible"
+			// @spec components/infrastructure/fan/web/global/snack-bar "No floating control"
 			const gap = box(nav(canvasElement)).top - snack.bottom
 			await expect(Math.abs(gap - spaceS)).toBeLessThan(1)
 			await expect(gap).toBeGreaterThanOrEqual(16)
@@ -614,6 +620,10 @@ export const BannerSinksTheFab = {
 			await waitFor(() => fab(canvasElement))
 			await settled(one(canvasElement, 'action-menu'))
 			await expectRaised(canvasElement)
+			// @spec components/infrastructure/fan/web/global/app-shell "Nothing docked"
+			await expect(
+				Math.abs(routeAreaBottom(canvasElement) - box(nav(canvasElement)).top),
+			).toBeLessThan(1)
 		})
 	},
 } satisfies Story
@@ -830,6 +840,64 @@ export const EmptyStateAboveTheBanner = {
 } satisfies Story
 
 /**
+ * My Artists in edit mode with a list longer than the screen: the Done bar is
+ * docked under the route area, so the last row ends above it and a tap on Done
+ * reaches it.
+ */
+export const LastRowClearsTheDoneBar = {
+	render: () =>
+		shell({
+			signedIn: false,
+			titleKey: 'nav.myArtists',
+			page: '<my-artists-route></my-artists-route>',
+			pageRegister: MY_ARTISTS_REGISTER,
+			pageItems: myArtistsItems(
+				Array.from({ length: 30 }, (_, i) => ({
+					artist: { id: `artist-${i + 1}`, name: `Artist ${i + 1}`, mbid: '' },
+					hype: 'watch',
+				})),
+			),
+		}),
+	play: async ({ canvasElement }) => {
+		await atSize(390, 844, async () => {
+			await loadMyArtists(canvasElement)
+			await waitFor(() =>
+				expect(canvasElement.querySelectorAll('.artist-row')).toHaveLength(30),
+			)
+			await shown(canvasElement)
+			await openArc(canvasElement)
+			await userEvent.click(
+				one(canvasElement, 'action-menu .fab-item[data-action-id="edit"]'),
+			)
+			const done = await waitFor(() =>
+				one<HTMLButtonElement>(
+					canvasElement,
+					'.app-dock .edit-action-bar button',
+				),
+			)
+			await waitFor(() =>
+				expect(
+					document.documentElement.classList.contains('vt-suppress-root'),
+				).toBe(false),
+			)
+			const bar = one(canvasElement, '.edit-action-bar')
+			const rows = canvasElement.querySelectorAll('.artist-row')
+			const last = rows[rows.length - 1]
+			last.scrollIntoView({ block: 'end' })
+			// @spec components/infrastructure/fan/web/global/app-shell "Last row clears the Done bar"
+			await expect(box(last).bottom).toBeLessThanOrEqual(box(bar).top + 0.5)
+			await expect(
+				Math.abs(routeAreaBottom(canvasElement) - box(bar).top),
+			).toBeLessThan(1)
+			await expect(
+				Math.abs(box(bar).bottom - box(nav(canvasElement)).top),
+			).toBeLessThan(1)
+			await expect(tapAt(done)).toBe('target')
+		})
+	},
+} satisfies Story
+
+/**
  * My Artists in edit mode with three followed artists: removing one opens the
  * undo snack above the Done bar, and a tap on Done still reaches it.
  */
@@ -882,11 +950,192 @@ export const DoneBarStaysTappable = {
 				Math.abs(gap - px(canvasElement, 'var(--space-3xs)')),
 			).toBeLessThan(1)
 			await expect(tapAt(done)).toBe('target')
-			await userEvent.click(done)
+			// Take the unfollow back, so the story does not leave the snack open
+			// for the route's teardown to dismiss while the snack bar goes away
+			// with it.
+			await userEvent.click(one(canvasElement, '.snack-action-btn'))
+			await waitFor(() =>
+				expect(canvasElement.querySelectorAll('.snack-item')).toHaveLength(0),
+			)
+			await userEvent.click(
+				one(canvasElement, '.app-dock .edit-action-bar button'),
+			)
 			await waitFor(() =>
 				expect(canvasElement.querySelectorAll('.edit-action-bar')).toHaveLength(
 					0,
 				),
+			)
+		})
+	},
+} satisfies Story
+
+/** Discovery's search results in the route's `bubbles` row, forty of them. */
+const SearchPage = CustomElement.define(
+	{
+		name: 'search-page',
+		template: `<div style="display: grid; grid-template: 'bubbles' minmax(0, 1fr) / minmax(0, 1fr); block-size: 100%">
+			<discovery-search-results search.bind="search" followed-ids.bind="followedIds"></discovery-search-results>
+		</div>`,
+		dependencies: [
+			DiscoverySearchResults,
+			StatePlaceholder,
+			BusyOnClickCustomAttribute,
+		],
+	},
+	class {
+		public readonly search = {
+			phase: 'answered',
+			searchResults: Array.from({ length: 40 }, (_, i) => ({
+				id: `a${i}`,
+				name: `Artist ${i}`,
+				mbid: '',
+			})),
+		}
+		public readonly followedIds = new Set<string>()
+	},
+)
+
+/**
+ * A long list of search results on a phone with a home indicator: the last one
+ * ends above the navigation bar, and the safe area is counted once, by the bar.
+ */
+export const LastSearchResultAboveTheBar = {
+	render: () =>
+		shell({
+			titleKey: 'nav.discovery',
+			page: '<search-page></search-page>',
+			pageRegister: [SearchPage],
+		}),
+	parameters: {
+		a11y: {
+			config: {
+				rules: [
+					{ id: 'aria-allowed-role', enabled: false },
+					{ id: 'aria-required-children', enabled: false },
+				],
+			},
+		},
+	},
+	play: async ({ canvasElement }) => {
+		await atSize(375, 667, async () => {
+			await withSafeAreaBottom(34, async () => {
+				await shown(canvasElement, { withFab: false })
+				const list = await waitFor(() => one(canvasElement, '.search-results'))
+				await expect(px(canvasElement, 'env(safe-area-inset-bottom)')).toBe(34)
+				await waitFor(() =>
+					expect(box(nav(canvasElement)).height).toBe(
+						px(canvasElement, 'var(--bottom-nav-height)') + 34,
+					),
+				)
+				list.scrollTo({ top: 1e6 })
+				const items = list.querySelectorAll('.result-item')
+				const last = box(items[items.length - 1])
+				await expect(last.bottom).toBeLessThanOrEqual(
+					box(nav(canvasElement)).top,
+				)
+				// The room kept for the FAB, with no second safe area under it.
+				await expect(
+					Math.abs(
+						box(list).bottom -
+							last.bottom -
+							px(canvasElement, 'var(--space-2xl)'),
+					),
+				).toBeLessThan(1)
+			})
+		})
+	},
+} satisfies Story
+
+/**
+ * My Artists in edit mode for a fan offered installing: the Done bar stands on
+ * the install banner, and the undo snack sits above the Done bar.
+ */
+export const DoneBarStandsOnTheBanner = {
+	render: () =>
+		shell({
+			installBanner: true,
+			titleKey: 'nav.myArtists',
+			page: '<my-artists-route></my-artists-route>',
+			pageRegister: MY_ARTISTS_REGISTER,
+			pageItems: {
+				...myArtistsItems(
+					['YOASOBI', 'Vaundy', 'Ado'].map((name, i) => ({
+						artist: { id: `artist-${i + 1}`, name, mbid: '' },
+						hype: 'watch',
+					})),
+				),
+				followPlan: [
+					IFollowPlanStore,
+					{
+						plan: { tier: 'arena', status: 'active', keptArtistIds: [] },
+						ensureLoaded: async () => {},
+					},
+				],
+			},
+		}),
+	play: async ({ canvasElement }) => {
+		await atSize(390, 844, async () => {
+			await loadMyArtists(canvasElement)
+			await waitFor(() =>
+				expect(canvasElement.querySelectorAll('.artist-row')).toHaveLength(3),
+			)
+			await shown(canvasElement)
+			await openArc(canvasElement)
+			await userEvent.click(
+				one(canvasElement, 'action-menu .fab-item[data-action-id="edit"]'),
+			)
+			const done = await waitFor(() =>
+				one<HTMLButtonElement>(
+					canvasElement,
+					'.app-dock .edit-action-bar button',
+				),
+			)
+			await waitFor(() =>
+				expect(
+					document.documentElement.classList.contains('vt-suppress-root'),
+				).toBe(false),
+			)
+			await settled(one(canvasElement, 'pwa-install-banner'))
+			const bar = one(canvasElement, '.edit-action-bar')
+			await expect(box(bar).bottom).toBeLessThanOrEqual(
+				box(banner(canvasElement)).top + 0.5,
+			)
+			await expect(tapAt(done)).toBe('target')
+			// The banner goes and comes back while the bar is docked: the dock
+			// moves, and the published clearance follows it.
+			const followsDock = () =>
+				waitFor(() =>
+					expect(
+						Number.parseFloat(
+							document.documentElement.style.getPropertyValue(
+								'--bottom-floating-clearance',
+							),
+						),
+					).toBeCloseTo(
+						window.innerHeight - box(one(canvasElement, '.app-dock')).top,
+						0,
+					),
+				)
+			const aside = one(canvasElement, 'pwa-install-banner .bottom-banner')
+			aside.hidden = true
+			await followsDock()
+			aside.hidden = false
+			await followsDock()
+			await settled(one(canvasElement, 'pwa-install-banner'))
+			await userEvent.click(one(canvasElement, '.artist-remove-btn'))
+			await waitFor(() =>
+				expect(
+					document.documentElement.classList.contains('vt-suppress-root'),
+				).toBe(false),
+			)
+			const snack = await waitFor(() =>
+				one(canvasElement, '.snack-item:popover-open'),
+			)
+			await settled(snack)
+			await expect(box(snack).bottom).toBeLessThanOrEqual(box(bar).top)
+			await userEvent.click(one(canvasElement, '.snack-action-btn'))
+			await waitFor(() =>
+				expect(canvasElement.querySelectorAll('.snack-item')).toHaveLength(0),
 			)
 		})
 	},

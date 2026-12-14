@@ -1,9 +1,10 @@
 @layer block {
 	@scope (app-shell) {
 		/* Shell layout: single shell-hosted page header (row 1) + viewport content
-		   (row 2) + bottom nav (row 3). The `header` and `nav` rows are `auto`, so
-		   they collapse to zero height on routes where those elements are hidden
-		   (the <page-header> / <bottom-nav-bar> are not rendered).
+		   (row 2) + the dock of a route's docked control (row 3) + bottom nav
+		   (row 4). The `header`, `dock` and `nav` rows are `auto`, so they
+		   collapse to zero height while nothing is in them (the <page-header> /
+		   <bottom-nav-bar> are not rendered, or no control is docked).
 		   The column track is `minmax(0, 1fr)`, not the implicit `auto`. An `auto`
 		   column has a `min-content` minimum, so a route with wide/unbreakable
 		   content (e.g. long scoped package names on /legal/licenses) would blow
@@ -14,6 +15,7 @@
 			grid-template:
 				"header" auto
 				"viewport" minmax(0, 1fr)
+				"dock" auto
 				"nav" auto
 				/ minmax(0, 1fr);
 			block-size: 100dvh;
@@ -36,6 +38,24 @@
 			box-sizing: border-box;
 			/* stylelint-disable-next-line declaration-property-custom-property-allowed-list -- a measured height global.css publishes while a banner shows, not a spacing choice from the scale */
 			padding-block-end: var(--bottom-banner-height, 0);
+		}
+
+		.app-dock {
+			grid-area: dock;
+		}
+
+		/* Until the bottom banners go (tasks.md 3.4): a banner is fixed above
+		   the navigation bar, where the dock is, so a docked control stands on
+		   the banner, and the route area above needs no room for it. */
+		.app-dock:not(:empty) {
+			/* Padding, so that the dock changes size with the banner and its
+			   clearance is measured again. */
+			/* stylelint-disable-next-line declaration-property-custom-property-allowed-list -- the banner's published height, not a spacing choice */
+			padding-block-end: var(--bottom-banner-height, 0);
+		}
+
+		:scope:has(.app-dock:not(:empty)) au-viewport {
+			padding-block-end: unset;
 		}
 
 		bottom-nav-bar {

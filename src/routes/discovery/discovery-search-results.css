@@ -1,3 +1,5 @@
+/* The results keep room for the FAB under their last row; the route area
+   itself already ends above the navigation bar and the safe area. */
 @layer block {
 	@scope (discovery-search-results) {
 		/* The results take the bubbles' row of the Discovery grid. */
@@ -25,7 +27,7 @@
 
 			min-block-size: 0;
 			padding: var(--space-xs) var(--space-s);
-			padding-block-end: calc(var(--space-2xl) + env(safe-area-inset-bottom));
+			padding-block-end: var(--space-2xl);
 
 			transition:
 				opacity var(--md-sys-motion-spring-effects-duration)

@@ -30,9 +30,8 @@
 				var(--space-s)
 			);
 
-			/* A control floating over the route's bottom edge (Discovery's swap
-			   tile) publishes --bottom-floating-clearance, from the window's bottom
-			   to its top edge; the snack sits one step above it, so the control
+			/* The fan app publishes the highest top edge of the controls over the
+			   bottom of the screen as --bottom-floating-clearance; the snack sits one step above it, so the control
 			   never moves (M3 nudges snackbars up, not other components). Unset,
 			   this is invalid and the fallback applies. */
 			--_above-floating: calc(
