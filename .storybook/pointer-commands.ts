@@ -136,7 +136,8 @@ export const swipeVertically: BrowserCommand<
 	}
 }
 
-let safeArea: { detach(): Promise<void> } | undefined
+/** The override's session per page: several projects run at once. */
+const safeAreas = new WeakMap<object, { detach(): Promise<void> }>()
 
 /**
  * Gives the page a bottom safe area of `inset` px (a phone's home indicator),
@@ -148,14 +149,14 @@ export const setSafeAreaBottom: BrowserCommand<[inset: number]> = async (
 	inset,
 ) => {
 	const { page } = context as unknown as PlaywrightContext
-	await safeArea?.detach()
-	safeArea = undefined
+	await safeAreas.get(page)?.detach()
+	safeAreas.delete(page)
 	if (inset === 0) return
 	const cdp = await page.context().newCDPSession(page)
 	await cdp.send('Emulation.setSafeAreaInsetsOverride', {
 		insets: { bottom: inset, bottomMax: inset },
 	})
-	safeArea = cdp
+	safeAreas.set(page, cdp)
 }
 
 declare module 'vitest/browser' {

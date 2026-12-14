@@ -1045,3 +1045,77 @@ export const LastSearchResultAboveTheBar = {
 		})
 	},
 } satisfies Story
+
+/**
+ * My Artists in edit mode for a fan offered installing: the Done bar stands on
+ * the install banner, and the undo snack sits above the Done bar.
+ */
+export const DoneBarStandsOnTheBanner = {
+	render: () =>
+		shell({
+			installBanner: true,
+			titleKey: 'nav.myArtists',
+			page: '<my-artists-route></my-artists-route>',
+			pageRegister: MY_ARTISTS_REGISTER,
+			pageItems: {
+				...myArtistsItems(
+					['YOASOBI', 'Vaundy', 'Ado'].map((name, i) => ({
+						artist: { id: `artist-${i + 1}`, name, mbid: '' },
+						hype: 'watch',
+					})),
+				),
+				followPlan: [
+					IFollowPlanStore,
+					{
+						plan: { tier: 'arena', status: 'active', keptArtistIds: [] },
+						ensureLoaded: async () => {},
+					},
+				],
+			},
+		}),
+	play: async ({ canvasElement }) => {
+		await atSize(390, 844, async () => {
+			await loadMyArtists(canvasElement)
+			await waitFor(() =>
+				expect(canvasElement.querySelectorAll('.artist-row')).toHaveLength(3),
+			)
+			await shown(canvasElement)
+			await openArc(canvasElement)
+			await userEvent.click(
+				one(canvasElement, 'action-menu .fab-item[data-action-id="edit"]'),
+			)
+			const done = await waitFor(() =>
+				one<HTMLButtonElement>(
+					canvasElement,
+					'.app-dock .edit-action-bar button',
+				),
+			)
+			await waitFor(() =>
+				expect(
+					document.documentElement.classList.contains('vt-suppress-root'),
+				).toBe(false),
+			)
+			await settled(one(canvasElement, 'pwa-install-banner'))
+			const bar = one(canvasElement, '.edit-action-bar')
+			await expect(box(bar).bottom).toBeLessThanOrEqual(
+				box(banner(canvasElement)).top + 0.5,
+			)
+			await expect(tapAt(done)).toBe('target')
+			await userEvent.click(one(canvasElement, '.artist-remove-btn'))
+			await waitFor(() =>
+				expect(
+					document.documentElement.classList.contains('vt-suppress-root'),
+				).toBe(false),
+			)
+			const snack = await waitFor(() =>
+				one(canvasElement, '.snack-item:popover-open'),
+			)
+			await settled(snack)
+			await expect(box(snack).bottom).toBeLessThanOrEqual(box(bar).top)
+			await userEvent.click(one(canvasElement, '.snack-action-btn'))
+			await waitFor(() =>
+				expect(canvasElement.querySelectorAll('.snack-item')).toHaveLength(0),
+			)
+		})
+	},
+} satisfies Story

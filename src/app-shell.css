@@ -44,6 +44,18 @@
 			grid-area: dock;
 		}
 
+		/* Until the bottom banners go (tasks.md 3.4): a banner is fixed above
+		   the navigation bar, where the dock is, so a docked control stands on
+		   the banner, and the route area above needs no room for it. */
+		.app-dock:not(:empty) {
+			/* stylelint-disable-next-line property-disallowed-list -- the banner's published height, not a spacing choice */
+			margin-block-end: var(--bottom-banner-height, 0);
+		}
+
+		:scope:has(.app-dock:not(:empty)) au-viewport {
+			padding-block-end: unset;
+		}
+
 		bottom-nav-bar {
 			grid-area: nav;
 		}
