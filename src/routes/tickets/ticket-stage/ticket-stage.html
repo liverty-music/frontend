@@ -4,7 +4,7 @@
 <import from="./ticket-stage-motion.css"></import>
 <import from="./ticket-stage-shine.css"></import>
 
-<header class="ticket-stage ${coverUrl && !coverFailed ? 'skeleton' : ''}" data-motion.bind="motion" data-kind.bind="nearness.kind">
+<header class="ticket-stage" skeleton.class="coverUrl && !coverFailed" data-motion.bind="motion" data-kind.bind="nearness.kind">
 	<img
 		class="ticket-stage-cover"
 		if.bind="coverUrl && !coverFailed"

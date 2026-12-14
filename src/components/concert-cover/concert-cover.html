@@ -1,7 +1,7 @@
 <import from="./concert-cover.css"></import>
 <import from="../../custom-attributes/image-arrive"></import>
 
-<figure class="concert-cover ${url && !failed ? 'skeleton' : ''}">
+<figure class="concert-cover" skeleton.class="url && !failed">
   <img
     if.bind="url && !failed"
     src.bind="url"
