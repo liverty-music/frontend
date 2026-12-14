@@ -435,10 +435,22 @@ export class AppShell {
 
 	@watch((vm: AppShell) => vm.homeAreaPrompt.isWanted)
 	protected onHomeAreaWanted(wanted: boolean): void {
-		if (!wanted) return
-		this.homeAreaPromptView ??= import(
-			'./components/home-area-prompt/home-area-prompt'
-		).then((m) => m.HomeAreaPrompt)
+		if (!wanted || this.homeAreaPromptView) return
+		const view = import('./components/home-area-prompt/home-area-prompt').then(
+			(m) => m.HomeAreaPrompt,
+		)
+		this.homeAreaPromptView = view
+		// A chunk that cannot be fetched (offline, or replaced by a deploy)
+		// would leave the screen waiting for a prompt that never opens: say so,
+		// and let the screen go on without asking.
+		view.catch((err: unknown) => {
+			this.logger.error('The home-area prompt could not be loaded', {
+				error: err,
+			})
+			this.homeAreaPromptView = null
+			this.homeAreaPrompt.later()
+			this.homeAreaPrompt.closed()
+		})
 	}
 
 	// Suppresses the pwa-install-banner while the celebration overlay or the
