@@ -1,6 +1,6 @@
 import { concertWire } from '../support/concert-wire'
 import { expect, type Page, test } from '../support/test'
-import { welcomePreviewBody } from '../support/welcome-preview'
+import { upcomingDate, welcomePreviewBody } from '../support/welcome-preview'
 
 /**
  * E2E tests for the single-flag onboarding model.
@@ -67,7 +67,7 @@ async function mockRpcRoutes(page: Page): Promise<void> {
 					concertWire({
 						groups: [
 							{
-								date: { value: { year: 2026, month: 6, day: 15 } },
+								date: { value: upcomingDate(0) },
 								away: [
 									{
 										id: { value: '00000000-0000-4000-8000-c10000000001' },
@@ -82,7 +82,7 @@ async function mockRpcRoutes(page: Page): Promise<void> {
 											id: { value: '00000000-0000-4000-8000-5e0000000001' },
 											title: { value: 'Test Concert' },
 										},
-										localDate: { value: { year: 2026, month: 6, day: 15 } },
+										localDate: { value: upcomingDate(0) },
 									},
 								],
 							},
@@ -115,7 +115,7 @@ async function mockRpcRoutes(page: Page): Promise<void> {
 									id: { value: '00000000-0000-4000-8000-5e0000000001' },
 									title: { value: 'Test Concert' },
 								},
-								localDate: { value: { year: 2026, month: 6, day: 15 } },
+								localDate: { value: upcomingDate(0) },
 							},
 						],
 					}),

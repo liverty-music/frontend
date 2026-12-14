@@ -1,6 +1,5 @@
 import { pathOf, ROUTE_SPECS, type RouteName } from '../../src/route-specs'
 import { mockFanRpc } from '../support/fan-auth'
-import { openShell } from '../support/fan-shell'
 import { expect, test } from '../support/test'
 
 /** The fan procedures the server answers without a sign-in. */
@@ -41,6 +40,7 @@ const SENT_TO: Partial<Record<RouteName, string>> = {
 	'resale-entries': '/tickets',
 	order: '/tickets',
 	'identity-verification-callback': '/timetable',
+	notifications: '/welcome',
 }
 
 for (const name of Object.keys(ROUTE_SPECS) as RouteName[]) {
@@ -57,9 +57,13 @@ for (const name of Object.keys(ROUTE_SPECS) as RouteName[]) {
 			localStorage.setItem('language', 'ja')
 		})
 		const calls = await mockFanRpc(page)
-		await openShell(page, address)
+		await page.goto(address)
 		const sentTo = SENT_TO[name]
 		if (sentTo) await page.waitForURL((url) => url.pathname === sentTo)
+		// Not the navigation bar: Welcome, where some screens lead, has none.
+		await expect(page.locator('au-viewport > *').first()).toBeVisible({
+			timeout: 30_000,
+		})
 		// A screen starts its reads without awaiting them, so give one that is
 		// still coming a bounded time to be sent.
 		await expect(
