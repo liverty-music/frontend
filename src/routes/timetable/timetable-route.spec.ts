@@ -1438,6 +1438,7 @@ describe('TimetableRoute', () => {
 			// The one-shot flag survives the celebration: the app may close here.
 			expect(mockStorage.removeItem).not.toHaveBeenCalled()
 
+			sut.onCelebrationTapped()
 			sut.onCelebrationDismissed()
 
 			expect(sut.showCelebration).toBe(false)

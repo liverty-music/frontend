@@ -1,4 +1,5 @@
-import { bindable, ILogger, INode, resolve } from 'aurelia'
+import { bindable, ILogger, resolve } from 'aurelia'
+import { animationsFinished } from '../../lib/dom/animations-finished'
 import { IAnimationPreference } from '../../services/animation-preference'
 import { IAudioEngine } from '../../services/audio-engine'
 import { IHapticService } from '../../services/haptic-service'
@@ -9,8 +10,6 @@ const CONFETTI_PIECES = 40
 /** Number of palette colors (`--_c1` … `--_c10` in confetti-burst.css). */
 const CONFETTI_COLORS = 10
 const CONFETTI_SHAPES = ['square', 'circle', 'strip'] as const
-/** Longest wait for the fade-out's `transitionend` (the fade is 400 ms). */
-const FADE_OUT_FALLBACK_MS = 600
 /** Short-long-short pulse that accompanies the post-signup burst. */
 const CELEBRATION_VIBRATION = [30, 40, 60]
 
@@ -54,7 +53,6 @@ export function makeConfetti(count = CONFETTI_PIECES): ConfettiPiece[] {
 }
 
 export class CelebrationOverlay {
-	@bindable public active = false
 	@bindable public message = ''
 	@bindable public subMessage = ''
 	/** Optional third line inviting the tap that dismisses the overlay. */
@@ -65,50 +63,55 @@ export class CelebrationOverlay {
 	 */
 	@bindable public confetti = true
 	@bindable public onOpen?: () => void
+	/** The fan tapped: the screen takes the overlay away. */
+	@bindable public onDismiss?: () => void
+	/** The overlay has faded out after that tap. */
 	@bindable public onDismissed?: () => void
 
-	public visible = false
-	public fadingOut = false
-	/** The burst of the current showing; empty for the light tier and reduced motion. */
+	/** The burst of this showing; empty for the light tier and reduced motion. */
 	public pieces: ConfettiPiece[] = []
-
-	public get overlayState(): 'hidden' | 'active' | 'exiting' {
-		if (!this.visible) return 'hidden'
-		return this.fadingOut ? 'exiting' : 'active'
-	}
-
-	private shown = false
-	private fadeOutTimer: ReturnType<typeof setTimeout> | null = null
+	public outputEl?: HTMLElement
+	private dismissed = false
 
 	private readonly logger = resolve(ILogger).scopeTo('CelebrationOverlay')
-	private readonly host = resolve(INode) as HTMLElement
 	private readonly audio = resolve(IAudioEngine)
 	private readonly haptic = resolve(IHapticService)
-	private readonly animation = resolve(IAnimationPreference)
 	private readonly prompts = resolve(IPromptCoordinator)
+	private readonly animation = resolve(IAnimationPreference)
 
-	public activeChanged(): void {
-		if (this.active && !this.shown) {
-			this.show()
-		}
+	public attaching(): void {
+		// The view is reused when the screen shows it again: before it is in the
+		// page, so that it fades in from the start.
+		this.dismissed = false
+		if (this.outputEl) this.outputEl.dataset.state = 'active'
 	}
 
 	public attached(): void {
-		this.host.addEventListener('transitionend', this.onTransitionEnd)
-		// Handle case where active was already true during bind() phase
-		if (this.active && !this.shown) {
-			this.show()
-		}
+		this.prompts.isCelebrationOpen = true
+		if (this.confetti) this.celebrate()
+		this.logger.info('Celebration overlay shown')
+		// Notify caller on open (e.g. to advance onboarding step)
+		this.onOpen?.()
 	}
 
-	public detaching(): void {
-		this.host.removeEventListener('transitionend', this.onTransitionEnd)
-		this.clearFadeOutTimer()
-		if (this.fadingOut) {
-			this.fadingOut = false
-			this.onDismissed?.()
+	/**
+	 * Fades out when the fan dismissed it; a screen the fan is leaving takes it
+	 * at once.
+	 */
+	public detaching(): void | Promise<void> {
+		const el = this.outputEl
+		if (!this.dismissed || !el) {
+			this.prompts.isCelebrationOpen = false
+			return
 		}
-		if (this.visible) this.prompts.isCelebrationOpen = false
+		// Under reduced motion too: the fade is then the short one (100 ms).
+		el.dataset.state = 'exiting'
+		return animationsFinished(el).then(() => {
+			// After the caller, so that a dialog it opens next is reported before
+			// this surface is reported gone.
+			this.onDismissed?.()
+			this.prompts.isCelebrationOpen = false
+		})
 	}
 
 	/**
@@ -117,19 +120,9 @@ export class CelebrationOverlay {
 	 * `click` that follows would then count as a tap on the page.
 	 */
 	public onTap(): void {
-		if (!this.visible || this.fadingOut) return
-		this.startFadeOut()
-	}
-
-	private show(): void {
-		this.shown = true
-		this.visible = true
-		this.fadingOut = false
-		this.prompts.isCelebrationOpen = true
-		if (this.confetti) this.celebrate()
-		this.logger.info('Celebration overlay shown')
-		// Notify caller on open (e.g. to advance onboarding step)
-		this.onOpen?.()
+		if (this.dismissed) return
+		this.dismissed = true
+		this.onDismiss?.()
 	}
 
 	/**
@@ -145,41 +138,6 @@ export class CelebrationOverlay {
 		this.audio.unlock()
 		this.audio.playCelebration()
 		if (!reduced) this.haptic.pulse(CELEBRATION_VIBRATION)
-	}
-
-	private startFadeOut(): void {
-		// Under reduced motion too: the fade is then the short one (100 ms).
-		this.fadingOut = true
-		// The opacity transition's transitionend finishes the dismissal. A
-		// browser that skips the transition (a background tab, a page that is
-		// not rendering) never sends it, so a timer finishes it instead and the
-		// invisible overlay cannot stay over the page catching taps.
-		this.fadeOutTimer = setTimeout(
-			() => this.finishFadeOut(),
-			FADE_OUT_FALLBACK_MS,
-		)
-	}
-
-	private readonly onTransitionEnd = (e: TransitionEvent): void => {
-		if (e.propertyName !== 'opacity') return
-		this.finishFadeOut()
-	}
-
-	private finishFadeOut(): void {
-		this.clearFadeOutTimer()
-		if (!this.fadingOut) return
-		this.visible = false
-		this.fadingOut = false
-		// After the caller, so that a dialog it opens next is reported before
-		// this surface is reported gone.
-		this.onDismissed?.()
-		this.prompts.isCelebrationOpen = false
-	}
-
-	private clearFadeOutTimer(): void {
-		if (this.fadeOutTimer === null) return
-		clearTimeout(this.fadeOutTimer)
-		this.fadeOutTimer = null
 	}
 
 	/** Where the browser does not report activation, assume the fan has tapped. */

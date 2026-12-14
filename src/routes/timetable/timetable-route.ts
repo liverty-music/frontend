@@ -1161,8 +1161,13 @@ export class TimetableRoute {
 		this.storage.setItem(StorageKeys.celebrationShown, '1')
 	}
 
-	public onCelebrationDismissed(): void {
+	/** The fan tapped the celebration away; it fades as it goes. */
+	public onCelebrationTapped(): void {
 		this.showCelebration = false
+	}
+
+	/** The celebration has gone from the screen. */
+	public onCelebrationDismissed(): void {
 		// Sequence: emotion → setup. Post-signup celebration hands off to the
 		// PostSignupDialog (notifications / PWA install) on dismissal.
 		if (this.celebrationLeadsToDialog) {

@@ -344,6 +344,9 @@ describe('TimetableRoute', () => {
 			expect(mockStorage.removeItem).not.toHaveBeenCalled()
 			expect(sut.showPostSignupDialog).toBe(false)
 
+			sut.onCelebrationTapped()
+			expect(sut.showCelebration).toBe(false)
+			expect(sut.showPostSignupDialog).toBe(false)
 			sut.onCelebrationDismissed()
 
 			expect(sut.showPostSignupDialog).toBe(true)

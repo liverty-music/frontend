@@ -33,17 +33,13 @@
 			transition: opacity var(--md-sys-motion-duration-medium4)
 				var(--md-sys-motion-easing-standard);
 
-			&[data-state="hidden"] {
-				display: none;
-			}
-
 			&[data-state="exiting"] {
 				opacity: 0;
 			}
 		}
 
 		@starting-style {
-			.celebration-overlay:not([data-state="hidden"]) {
+			.celebration-overlay {
 				opacity: 0;
 			}
 		}
