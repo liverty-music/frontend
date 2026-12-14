@@ -199,6 +199,33 @@ for (const width of [320, 375]) {
 	})
 }
 
+for (const [width, height] of [
+	[390, 844],
+	[360, 700],
+] as const) {
+	test(`@spec ${SELECTOR} "The prompt does not hide what it explains" (Tier view ${width}x${height})`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width, height })
+		await seed(page)
+		await page.goto('/my-artists?view=tier')
+		await expect(prompt(page)).toBeVisible({ timeout: 30_000 })
+
+		await expect.poll(() => clearOfSpot(page)).toBe(true)
+		// The question stays on the screen; what does not fit scrolls inside it.
+		const panel = await page.locator('.home-area-prompt-panel').boundingBox()
+		expect(panel?.y).toBeGreaterThanOrEqual(0)
+		// The first area has the focus, not the panel that scrolls around it.
+		await expect(
+			prompt(page).getByRole('button', { name: /^東京/ }),
+		).toBeFocused()
+		await flowShot(
+			page,
+			`Tier view: the home-area prompt at ${width}x${height}`,
+		)
+	})
+}
+
 test(`@spec ${SELECTOR} "Guest after onboarding closes the sheet"`, async ({
 	page,
 }) => {

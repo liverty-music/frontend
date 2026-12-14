@@ -91,6 +91,9 @@ export class HomeAreaPrompt {
 		this.spotChanged()
 		this.selector?.reset()
 		dialog.showModal()
+		// The first area, as before the panel could scroll: a box that scrolls
+		// would otherwise take the dialog's first focus.
+		dialog.querySelector<HTMLElement>('home-area-selector button')?.focus()
 		this.analytics.capture(Events.HomeAreaPromptShown, {
 			surface: this.surfaceProp,
 			is_onboarding: this.onboarding.isOnboarding,

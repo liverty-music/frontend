@@ -1,7 +1,6 @@
 @layer block {
 	@scope (home-area-prompt) {
-		/* Covers the screen and paints nothing: the hole's shadow is the dim
-		   layer, so the spot stays clear. */
+		/* Paints nothing: the hole's shadow dims, so the spot stays clear. */
 		.home-area-prompt-dialog {
 			position: fixed;
 			inset: 0;
@@ -54,9 +53,10 @@
 			box-shadow: 0 0 0 100vmax var(--md-sys-color-scrim);
 		}
 
-		/* The line and the selector, beside the spot and never over it. */
+		/* Never over the spot: `position-area` limits the height; the rest scrolls. */
 		.home-area-prompt-panel {
 			position: fixed;
+			inset-block: var(--space-2xs);
 			inset-inline: var(--space-2xs);
 			position-anchor: --home-spot;
 
@@ -64,9 +64,10 @@
 			display: flex;
 			flex-direction: column;
 			gap: var(--space-s);
+			justify-self: stretch;
 
 			block-size: fit-content;
-			max-block-size: 100%;
+			max-block-size: calc(100% - 2 * var(--space-2xs));
 			padding-block: var(--space-m);
 			border-radius: var(--md-sys-shape-corner-extra-large);
 
@@ -75,22 +76,21 @@
 			background: var(--md-sys-color-surface-container-high);
 		}
 
-		/* A column: to its end side, from its top. */
+		/* Beside a column, above a row near the bottom, under a dot near the top. */
 		[data-spot="column"] > .home-area-prompt-panel {
-			inset-block: calc(anchor(start) + var(--space-l)) var(--space-2xs);
-			inset-inline-start: calc(anchor(end) + var(--space-2xs));
+			inset-block-start: var(--space-l);
+			position-area: span-block-end inline-end;
 			align-self: start;
+			max-block-size: calc(100% - var(--space-l) - var(--space-2xs));
 		}
 
-		/* A row near the bottom: above it. */
 		[data-spot="row"] > .home-area-prompt-panel {
-			inset-block: var(--space-2xs) calc(anchor(start) + var(--space-2xs));
+			position-area: block-start span-all;
 			align-self: end;
 		}
 
-		/* A dot near the top: under it. */
 		[data-spot="dot"] > .home-area-prompt-panel {
-			inset-block: calc(anchor(end) + var(--space-2xs)) var(--space-2xs);
+			position-area: block-end span-all;
 			align-self: start;
 		}
 

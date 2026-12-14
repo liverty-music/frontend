@@ -12,7 +12,8 @@
 >
   <!-- The dim layer: its shadow darkens everything around the spot it covers. -->
   <div class="[ home-area-prompt-hole ]" aria-hidden="true"></div>
-  <div class="[ home-area-prompt-panel ]">
+  <!-- tabindex -1: the box scrolls, and is not a stop of the tab order. -->
+  <div class="[ home-area-prompt-panel ]" tabindex="-1">
     <p id="home-area-prompt-line" class="[ home-area-prompt-line ] [ md-typescale-title-medium ]" t.bind="lineKey"></p>
     <home-area-selector
       component.ref="selector"
