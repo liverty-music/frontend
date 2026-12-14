@@ -32,6 +32,7 @@ import { IErrorBoundaryService } from '../../services/error-boundary-service'
 import { IFollowPlanStore } from '../../services/follow-plan-store'
 import { IFollowStore } from '../../services/follow-store'
 import { IGuideService } from '../../services/guide-service'
+import { IHomeAreaPromptService } from '../../services/home-area-prompt-service'
 import { INotificationPromptService } from '../../services/notification-prompt-service'
 import { IOnboardingService } from '../../services/onboarding-service'
 import { IPageHeaderSlot } from '../../services/page-header-slot'
@@ -70,6 +71,7 @@ export class MyArtistsRoute {
 	private readonly followStore = resolve(IFollowStore)
 	private readonly followPlan = resolve(IFollowPlanStore)
 	private readonly guide = resolve(IGuideService)
+	private readonly homeArea = resolve(IHomeAreaPromptService)
 	private readonly onboarding = resolve(IOnboardingService)
 	private readonly ea = resolve(IEventAggregator)
 	private readonly actionMenu = resolve(IActionMenuService)
@@ -271,6 +273,8 @@ export class MyArtistsRoute {
 		} finally {
 			this.isLoading = false
 		}
+		// No follows: no Home dot to explain, so no prompt either.
+		if (this.artists.length === 0) this.homeArea.nothingToAsk()
 	}
 
 	public attached(): void {

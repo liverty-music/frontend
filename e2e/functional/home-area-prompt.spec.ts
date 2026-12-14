@@ -232,17 +232,6 @@ test(`@spec ${SELECTOR} "My Artists with no follows"`, async ({ page }) => {
 	await expect(prompt(page)).toBeHidden()
 })
 
-test(`@spec ${SELECTOR} "Concert page does not ask"`, async ({ page }) => {
-	await seed(page)
-	await page.goto('/discovery')
-	await expect(page.locator('artist-bubbles')).toBeVisible({ timeout: 30_000 })
-	await expect(prompt(page)).toBeHidden()
-
-	await page.goto('/settings')
-	await expect(page.getByTestId('settings-scroll')).toBeVisible()
-	await expect(prompt(page)).toBeHidden()
-})
-
 test(`@spec ${SELECTOR} "Signed-in fan without a home opens My Artists"`, async ({
 	page,
 }) => {
@@ -288,4 +277,69 @@ test(`@spec ${SELECTOR} "Signed-in fan without a home opens My Artists"`, async 
 			level1: 'JP-13',
 		},
 	)
+})
+
+test(`@spec ${SELECTOR} "Concert page does not ask"`, async ({ page }) => {
+	const EVENT_ID = fakeId('home-prompt-event')
+	const day = new Date()
+	day.setDate(day.getDate() + 30)
+	const concert = {
+		id: { value: EVENT_ID },
+		performers: [{ id: { value: ARTISTS[0].id }, name: { value: 'YOASOBI' } }],
+		series: {
+			id: { value: fakeId('home-prompt-series') },
+			title: { value: 'Home Tour' },
+			publishState: 'PUBLISH_STATE_PUBLISHED',
+		},
+		localDate: {
+			value: {
+				year: day.getFullYear(),
+				month: day.getMonth() + 1,
+				day: day.getDate(),
+			},
+		},
+		venue: { name: { value: 'Zepp' }, adminArea: { value: 'JP-13' } },
+	}
+	await page.addInitScript(seedSignedIn, { sub: FAN_SUB, email: FAN_EMAIL })
+	await page.addInitScript(() => {
+		localStorage.setItem('language', 'ja')
+		localStorage.setItem('onboardingComplete', 'true')
+		for (const screen of ['discovery', 'timetable', 'my-artists']) {
+			localStorage.setItem(`onboarding.helpSeen:${screen}`, '1')
+		}
+	})
+	await mockIdentityProvider(page)
+	// The account has no home.
+	const calls = await mockFanRpc(page, {
+		'UserService/Get': {
+			user: {
+				id: { value: '00000000-0000-4000-8000-c00000000010' },
+				email: { value: FAN_EMAIL },
+				preferredLanguage: 'ja',
+			},
+		},
+		'ConcertService/Get': concertWire({ concert }),
+		'ConcertService/ListBySeries': concertWire({ concerts: [concert] }),
+	})
+
+	await page.goto(`/concerts/${EVENT_ID}`)
+	await expect(page.getByText('Home Tour').first()).toBeVisible({
+		timeout: 30_000,
+	})
+	await expect
+		.poll(() => callsOf(calls, 'UserService/Get').length)
+		.toBeGreaterThan(0)
+	await expect(prompt(page)).toBeHidden()
+
+	await page.goto('/discovery')
+	await expect(page.locator('artist-bubbles')).toBeVisible({ timeout: 30_000 })
+	await expect(prompt(page)).toBeHidden()
+
+	await page.goto('/settings')
+	await expect(page.getByTestId('settings-scroll')).toBeVisible()
+	await expect(prompt(page)).toBeHidden()
+
+	// The same account is asked where the home matters.
+	await page.goto('/timetable')
+	await expect(prompt(page)).toBeVisible()
 })
