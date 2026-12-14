@@ -238,6 +238,8 @@ test(`@spec ${SELECTOR} "Guest after onboarding closes the sheet"`, async ({
 	await expect.poll(() => clearOfSpot(page)).toBe(true)
 	await flowShot(page, 'My Artists: the home-area prompt under the Home dot')
 
+	// Left on a region's prefectures: the next prompt starts over.
+	await prompt(page).getByRole('button', { name: '関東' }).click()
 	await prompt(page).getByRole('button', { name: 'あとで' }).click()
 	await expect(prompt(page)).toBeHidden()
 	await expect(page).toHaveURL(/\/my-artists/)
@@ -247,6 +249,9 @@ test(`@spec ${SELECTOR} "Guest after onboarding closes the sheet"`, async ({
 
 	await page.locator('.nav-tab[data-nav="timetable"]').click()
 	await expect(prompt(page)).toBeVisible()
+	await expect(
+		prompt(page).getByRole('button', { name: /^東京/ }),
+	).toBeFocused()
 })
 
 test(`@spec ${SELECTOR} "My Artists with no follows"`, async ({ page }) => {
