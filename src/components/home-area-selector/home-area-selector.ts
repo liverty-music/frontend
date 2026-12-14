@@ -1,9 +1,10 @@
-import { bindable, ILogger, resolve, runTasks } from 'aurelia'
+import { bindable, ILogger, resolve } from 'aurelia'
 import {
 	QUICK_SELECT_CITIES,
 	REGION_GROUPS,
 	type RegionGroup,
 } from '../../constants/iso3166'
+import { IViewTransitionService } from '../../services/view-transition-service'
 
 /**
  * A pure home-area selection UI, put in a container by its caller: the home-area
@@ -32,6 +33,8 @@ export class HomeAreaSelector {
 
 	private stepToken = 0
 
+	private readonly transitions = resolve(IViewTransitionService)
+
 	private readonly logger = resolve(ILogger).scopeTo('HomeAreaSelector')
 
 	/** A choice is being handed to the caller (saving the home). */
@@ -59,26 +62,26 @@ export class HomeAreaSelector {
 	 */
 	private showStep(region: RegionGroup | null): void {
 		const content = this.stepContent
-		if (!content || typeof document.startViewTransition !== 'function') {
+		if (!content) {
 			this.selectedRegion = region
 			return
 		}
-		const root = document.documentElement
-		root.classList.add('vt-suppress-root')
-		content.dataset.stepping = ''
-		const mine = ++this.stepToken
-		runTasks()
-		const transition = document.startViewTransition(() => {
-			this.selectedRegion = region
-			runTasks()
-		})
-		void transition.ready.catch(() => {})
-		void transition.finished.finally(() => {
-			// A later step change skips this transition and owns the marks by now.
-			if (mine !== this.stepToken) return
-			root.classList.remove('vt-suppress-root')
-			delete content.dataset.stepping
-		})
+		let mine = 0
+		void this.transitions.run(
+			() => {
+				this.selectedRegion = region
+			},
+			{
+				set: () => {
+					mine = ++this.stepToken
+					content.dataset.stepping = ''
+				},
+				clear: () => {
+					// A later step change skips this transition and owns the mark.
+					if (mine === this.stepToken) delete content.dataset.stepping
+				},
+			},
+		)
 	}
 
 	public selectQuickCity(code: string): Promise<void> {
