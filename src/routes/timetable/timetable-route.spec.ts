@@ -2214,7 +2214,7 @@ describe('TimetableRoute', () => {
 		/** What the share action asks the preview to show. */
 		function useShare(): SharePreviewRequest {
 			const open = vi.fn<(request: SharePreviewRequest) => void>()
-			sut.sharePreview = { open } as unknown as SharePreview
+			sut.sharePreview.view = { open } as unknown as SharePreview
 			sut.dateGroups = concertsFrom(nextWeek(), 1)
 			sut.attached()
 			offeredShare()?.invoke()

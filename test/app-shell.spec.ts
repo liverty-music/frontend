@@ -465,17 +465,31 @@ describe('app-shell', () => {
 				vi.useRealTimers()
 			})
 
+			/**
+			 * Navigate to My Artists and wait until its `loading` has started its
+			 * timer: the router loads the route module in real time, so a clock
+			 * advanced before that would leave the timer never firing.
+			 */
+			async function startSlowScreen() {
+				const loading = new Promise<void>((started) => {
+					myArtistsGuard.onLoading = started
+				})
+				const navigation = go('my-artists')
+				await loading
+				return { done: navigation }
+			}
+
 			// @spec components/infrastructure/fan/web/global/page-header "A slow screen keeps the shown screen's title"
 			it('keeps the shown screen’s title and tab until the new one is displayed', async () => {
 				await go('discovery')
-				const navigation = go('my-artists')
+				const navigation = await startSlowScreen()
 				await vi.advanceTimersByTimeAsync(1400)
 				expect(displayedRoute()).toBe('discovery-route')
 				expect(headerTitle()).toBe('nav.discovery')
 				expect(activeTabs()).toEqual(['discovery'])
 
 				await vi.advanceTimersByTimeAsync(100)
-				await navigation
+				await navigation.done
 				expect(displayedRoute()).toBe('my-artists-route')
 				expect(headerTitle()).toBe('nav.myArtists')
 				expect(activeTabs()).toEqual(['my-artists'])
@@ -484,14 +498,14 @@ describe('app-shell', () => {
 			// @spec components/infrastructure/fan/web/global/page-header "A slow screen keeps the shown screen's title"
 			it('shows the header without a title when it appears ahead of the new screen', async () => {
 				await go('welcome')
-				const navigation = go('my-artists')
+				const navigation = await startSlowScreen()
 				await vi.advanceTimersByTimeAsync(1400)
 				expect(displayedRoute()).toBe('welcome-route')
 				expect(host().querySelector(PAGE_HEADER)).not.toBeNull()
 				expect(headerTitle()).toBe('')
 
 				await vi.advanceTimersByTimeAsync(100)
-				await navigation
+				await navigation.done
 				expect(displayedRoute()).toBe('my-artists-route')
 				expect(headerTitle()).toBe('nav.myArtists')
 			})

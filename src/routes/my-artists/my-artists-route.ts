@@ -26,6 +26,7 @@ import {
 import { artistColor, artistHue } from '../../adapter/view/artist-color'
 import { HYPE_TIERS, hypeReachWords } from '../../adapter/view/hype-display'
 import type { PageHelp } from '../../components/page-help/page-help'
+import { LazySharePreview } from '../../components/share-preview/lazy-share-preview'
 import type { SharePreview } from '../../components/share-preview/share-preview'
 import {
 	DEFAULT_HYPE,
@@ -87,7 +88,8 @@ export class MyArtistsRoute {
 	 * part of the start-up download and the view need not be.
 	 */
 	public tierViewComponent: unknown = null
-	private tierViewLoad: Promise<void> | null = null
+	private tierViewLoad: Promise<boolean> | null = null
+	private left = false
 
 	// Hype state tracking
 	private prevHypes = new Map<string, Hype>()
@@ -116,18 +118,8 @@ export class MyArtistsRoute {
 	/** Where the page header takes this route's Share button. */
 	public readonly headerSlot = resolve(IPageHeaderSlot)
 	private readonly analytics = resolve(IAnalyticsService)
-	/** The share preview sheet in the view, once its component has loaded. */
-	public sharePreview?: SharePreview
-	/** Its component, fetched ahead of the tap but not with the start-up code. */
-	public sharePreviewComponent: unknown = null
-
-	public set sharePreviewComposition(composition:
-		| { controller: { viewModel: unknown } }
-		| undefined,) {
-		this.sharePreview = composition?.controller.viewModel as
-			| SharePreview
-			| undefined
-	}
+	/** The share preview sheet, composed by the view. */
+	public readonly sharePreview = new LazySharePreview()
 	private abortController: AbortController | null = null
 
 	/** Help sheet ref; its trigger lives in the FAB launcher. */
@@ -211,21 +203,22 @@ export class MyArtistsRoute {
 		void this.openShare()
 	}
 
-	private async loadSharePreview(): Promise<void> {
+	/** Fetched ahead of the tap; a failure is left to the tap to show. */
+	private async loadSharePreview(): Promise<SharePreview | null> {
 		try {
-			const m = await import('../../components/share-preview/share-preview')
-			this.sharePreviewComponent = m.SharePreview
+			return await this.sharePreview.load()
 		} catch (err) {
 			// Offline, or the chunk replaced by a deploy: the next tap tries again.
 			this.logger.error('The share preview could not be loaded', { error: err })
+			return null
 		}
 	}
 
 	/** Open the share preview with the tier list of the rows as they are now. */
 	private async openShare(): Promise<void> {
-		// Set without waiting when the preload got there first.
-		if (!this.sharePreview) await this.loadSharePreview()
-		if (!this.sharePreview) {
+		// Without waiting when the preload got there first.
+		const preview = this.sharePreview.view ?? (await this.loadSharePreview())
+		if (!preview) {
 			this.ea.publish(new Snack(this.i18n.tr('sharePreview.failed')))
 			return
 		}
@@ -240,7 +233,7 @@ export class MyArtistsRoute {
 		).length
 		const tr = (key: string, options?: Record<string, unknown>): string =>
 			this.i18n.tr(key, options)
-		this.sharePreview.open({
+		preview.open({
 			kind: 'tier',
 			heading: tr('tierShare.heading'),
 			hashtag: tr('tierShare.hashtag'),
@@ -319,7 +312,14 @@ export class MyArtistsRoute {
 		this.excludedIds = [...loadTierExcluded()]
 		// Edit mode is not persisted across navigation — always start fresh.
 		this.editing = false
-		void this.loadTierView()
+		this.left = false
+		void this.loadTierView().then((loaded) => {
+			// The list stays; the device keeps the chosen view for next time.
+			if (loaded || this.left || this.view !== 'tier') return
+			this.view = 'list'
+			this.writeViewAddress()
+			this.sayTierViewFailed()
+		})
 		void this.loadSharePreview()
 		void this.loadArtists()
 		if (this.isAuthenticated) {
@@ -382,23 +382,25 @@ export class MyArtistsRoute {
 
 	// --- Swap between the list and the Tier view ---
 
-	private loadTierView(): Promise<void> {
+	/** False when the chunk cannot be fetched; a later call tries again. */
+	private loadTierView(): Promise<boolean> {
 		this.tierViewLoad ??= import('./tier-view/tier-view').then(
 			(m) => {
 				this.tierViewComponent = m.TierView
+				return true
 			},
-			// Offline, or the chunk replaced by a deploy: the list stays, and
-			// the next switch tries again. The device keeps the chosen view.
+			// Offline, or the chunk replaced by a deploy.
 			(err: unknown) => {
 				this.tierViewLoad = null
 				this.logger.error('The Tier view could not be loaded', { error: err })
-				if (this.view !== 'tier') return
-				this.view = 'list'
-				this.writeViewAddress()
-				this.ea.publish(new Snack(this.i18n.tr('myArtists.tier.loadFailed')))
+				return false
 			},
 		)
 		return this.tierViewLoad
+	}
+
+	private sayTierViewFailed(): void {
+		this.ea.publish(new Snack(this.i18n.tr('myArtists.tier.loadFailed')))
 	}
 
 	/**
@@ -413,7 +415,16 @@ export class MyArtistsRoute {
 	): void {
 		if (this.revealing) return
 		const next: MyArtistsView = this.view === 'tier' ? 'list' : 'tier'
-		if (next === 'tier') void this.loadTierView()
+		// The view turns over only to a Tier view that is there to show.
+		if (next === 'tier' && !this.tierViewComponent) {
+			void this.loadTierView().then((loaded) => {
+				// Left the screen, or a second tap already turned the view.
+				if (this.left || this.view === 'tier') return
+				if (loaded) this.switchView(source)
+				else this.sayTierViewFailed()
+			})
+			return
+		}
 		this.analytics.capture(Events.MyArtistsViewChanged, {
 			view: next,
 			source,
@@ -559,6 +570,7 @@ export class MyArtistsRoute {
 	}
 
 	public detaching(): void {
+		this.left = true
 		this.guide.dismiss('myArtists.tier', 'route_leave')
 		this.fabDisposer?.()
 		this.fabDisposer = null
