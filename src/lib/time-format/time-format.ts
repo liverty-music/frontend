@@ -1,9 +1,4 @@
 import {
-	type DisplayLanguage,
-	displayLanguage,
-	zoneLabel,
-} from '../../../shared/lib/zoned-time/zone-name'
-import {
 	convertWall,
 	formatDayTime,
 	formatTime,
@@ -11,11 +6,16 @@ import {
 	sameOffsetAt,
 } from '../../../shared/lib/zoned-time/format'
 import {
-	type WallClock,
-	type WallTime,
+	type DisplayLanguage,
+	displayLanguage,
+	zoneLabel,
+} from '../../../shared/lib/zoned-time/zone-name'
+import {
 	dateKey,
 	instantToWall,
 	viewerZone,
+	type WallClock,
+	type WallTime,
 	wallToInstant,
 } from '../../../shared/lib/zoned-time/zoned-time'
 
@@ -228,6 +228,18 @@ export function todayAtVenue(
 	now: Date = new Date(),
 ): string {
 	return dateKey(instantToWall(now, zone ?? LAST_ZONE))
+}
+
+/**
+ * Whether a concert's date is today's in Japan or later: the cut for what a
+ * visitor or a follow sees as still to come, where the RPC returns past
+ * concerts too. A concert with no date is kept.
+ */
+export function isFromTodayInJapan(
+	date: CivilDate | undefined,
+	now: Date = new Date(),
+): boolean {
+	return !date || dateKey(date) >= todayAtVenue('Asia/Tokyo', now)
 }
 
 /** The viewer's calendar date, for the timetable's date picker. */

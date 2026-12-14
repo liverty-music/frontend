@@ -29,6 +29,7 @@ import {
 	Events,
 	IAnalyticsService,
 } from '../../lib/analytics/analytics-service'
+import { isFromTodayInJapan } from '../../lib/time-format/time-format'
 import { IAuthService } from '../../services/auth-service'
 import { IConcertStore } from '../../services/concert-store'
 import { IErrorBoundaryService } from '../../services/error-boundary-service'
@@ -342,7 +343,12 @@ export class WelcomeRoute implements IRouteViewModel {
 				})
 			}
 
-			const allGroups = this.concertService.toDateGroups(groups, artistMap)
+			// The list reaches into the past; a sample of past dates tells a
+			// visitor the service is stale.
+			const allGroups = this.concertService.toDateGroups(
+				groups.filter((g) => isFromTodayInJapan(g.date?.value)),
+				artistMap,
+			)
 
 			// Cap preview at ~30 concerts to avoid overwhelming the visitor
 			const MAX_PREVIEW_CONCERTS = 30
