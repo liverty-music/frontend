@@ -833,7 +833,9 @@ export class MyArtistsRoute {
 	}
 
 	private setExcluded(artistId: string, excluded: boolean): void {
-		const ids = new Set(this.excludedIds)
+		// From storage, not from excludedIds: an unfollow saved while this
+		// screen is open has removed its artist there.
+		const ids = loadTierExcluded()
 		if (excluded) ids.add(artistId)
 		else ids.delete(artistId)
 		this.excludedIds = [...ids]

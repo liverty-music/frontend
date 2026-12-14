@@ -71,6 +71,9 @@ vi.mock('../../src/services/user-store', () => ({
 	),
 }))
 
+const { forgetTierExcluded } = await import(
+	'../../src/adapter/storage/tier-excluded-storage'
+)
 const { MyArtistsRoute } = await import(
 	'../../src/routes/my-artists/my-artists-route'
 )
@@ -538,6 +541,16 @@ describe('MyArtistsRoute', () => {
 			expect(artist('King Gnu').hype).toBe('nearby')
 			expect(names()).toEqual(['Vaundy', 'sumika'])
 			expect(mockFollowService.setHype).not.toHaveBeenCalled()
+			expect(localStorage.getItem('my-artists.tierExcluded')).toBe('["id-2"]')
+		})
+
+		it('keeps an unfollowed artist forgotten after a later move', () => {
+			sut.onTierMove(artist('Vaundy'), 'excluded')
+			// What FollowStore does once the unfollow is saved.
+			forgetTierExcluded('id-1')
+
+			sut.onTierMove(artist('King Gnu'), 'excluded')
+
 			expect(localStorage.getItem('my-artists.tierExcluded')).toBe('["id-2"]')
 		})
 
