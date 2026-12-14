@@ -1101,6 +1101,27 @@ export const DoneBarStandsOnTheBanner = {
 				box(banner(canvasElement)).top + 0.5,
 			)
 			await expect(tapAt(done)).toBe('target')
+			// The banner goes and comes back while the bar is docked: the dock
+			// moves, and the published clearance follows it.
+			const followsDock = () =>
+				waitFor(() =>
+					expect(
+						Number.parseFloat(
+							document.documentElement.style.getPropertyValue(
+								'--bottom-floating-clearance',
+							),
+						),
+					).toBeCloseTo(
+						window.innerHeight - box(one(canvasElement, '.app-dock')).top,
+						0,
+					),
+				)
+			const aside = one(canvasElement, 'pwa-install-banner .bottom-banner')
+			aside.hidden = true
+			await followsDock()
+			aside.hidden = false
+			await followsDock()
+			await settled(one(canvasElement, 'pwa-install-banner'))
 			await userEvent.click(one(canvasElement, '.artist-remove-btn'))
 			await waitFor(() =>
 				expect(

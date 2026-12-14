@@ -49,7 +49,8 @@ export class BottomClearance {
 	/** The observer reports each new target once, after layout. */
 	private observe(element: Element): void {
 		for (let node: Element | null = element; node; node = node.parentElement) {
-			this.observer.observe(node)
+			// The border box: padding alone can move a control.
+			this.observer.observe(node, { box: 'border-box' })
 		}
 	}
 
