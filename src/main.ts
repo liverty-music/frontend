@@ -1,5 +1,4 @@
 import './styles/main.css'
-import { chooseOnboardingStory } from './adapter/storage/onboarding-story-storage'
 import { registerSW } from 'virtual:pwa-register'
 import { I18N } from '@aurelia/i18n'
 import { RouterConfiguration } from '@aurelia/router'
@@ -7,6 +6,7 @@ import Aurelia, {
 	AppTask,
 	ConsoleSink,
 	IEventAggregator,
+	ILogger,
 	LoggerConfiguration,
 	LogLevel,
 	Registration,
@@ -24,6 +24,7 @@ import { IPushSubscriptionRpcClient } from './adapter/rpc/client/push-subscripti
 import { ITicketJourneyRpcClient } from './adapter/rpc/client/ticket-journey-client'
 import { IUserRpcClient } from './adapter/rpc/client/user-client'
 import { ILocalStorage } from './adapter/storage/local-storage'
+import { chooseOnboardingStory } from './adapter/storage/onboarding-story-storage'
 import { AppShell } from './app-shell'
 import { ActionMenu } from './components/action-menu/action-menu'
 import { ArtistFilterBar } from './components/artist-filter-bar/artist-filter-bar'
@@ -322,7 +323,10 @@ async function bootstrap(): Promise<void> {
 
 	// Register performance observers. All three send to PostHog via the same
 	// IAnalyticsService that handles consent opt-out suppression internally.
-	registerPerfObservers(au.container.get(IAnalyticsService))
+	registerPerfObservers(
+		au.container.get(IAnalyticsService),
+		au.container.get(ILogger).scopeTo('PerfObservers'),
+	)
 	// Flush any SW update notification that arrived before bootstrap completed.
 	if (_pendingRefresh) {
 		_showUpdateSnack?.()
@@ -442,7 +446,10 @@ const LONG_FRAME_EVENTS_PER_PAGE = 20
  * IAnalyticsService handles consent opt-out suppression internally so
  * observers can always call capture() without extra gating here.
  */
-function registerPerfObservers(analytics: IAnalyticsServiceType): void {
+function registerPerfObservers(
+	analytics: IAnalyticsServiceType,
+	logger: ILogger,
+): void {
 	const route = (): string => window.location.pathname
 
 	// Core Web Vitals (web-vitals/attribution) — LCP, INP, CLS
@@ -471,7 +478,7 @@ function registerPerfObservers(analytics: IAnalyticsServiceType): void {
 			onINP(sendVital)
 			onCLS(sendVital)
 		})
-		.catch((err) => console.warn('web-vitals did not start:', err))
+		.catch((err) => logger.warn('web-vitals did not start', { error: err }))
 
 	// Long Animation Frames — at most LONG_FRAME_EVENTS_PER_PAGE per page load.
 	const reportLongFrames = createLongFrameReporter(
