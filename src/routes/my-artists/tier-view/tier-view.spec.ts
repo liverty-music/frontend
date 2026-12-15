@@ -3,7 +3,10 @@ import { DI, INode, Registration } from 'aurelia'
 import { describe, expect, it, vi } from 'vitest'
 import { IAnimationPreference } from '../../../services/animation-preference'
 import { IGuideService } from '../../../services/guide-service'
+import type { MyArtist } from '../my-artists-route'
 import { TierView } from './tier-view'
+
+const SPEC = 'components/infrastructure/fan/web/route/my-artists'
 
 /** A Tier view whose guide moment is showing its line. */
 function view(reducedMotion: boolean) {
@@ -68,5 +71,29 @@ describe("the Tier view's demonstration of a move", () => {
 		sut.detaching()
 
 		expect(cancel).toHaveBeenCalledOnce()
+	})
+})
+
+describe('the artists the tier list image takes from the Tier view', () => {
+	it(`@spec ${SPEC} "Rows follow the Tier view"`, () => {
+		const artist = (name: string, hype: string): MyArtist =>
+			({ artist: { id: name, name, mbid: '' }, hype }) as unknown as MyArtist
+		const { sut } = view(false)
+		sut.artists = [
+			artist('Yorushika', 'away'),
+			artist('sumika', 'home'),
+			artist('Vaundy', 'away'),
+			artist('King Gnu', 'nearby'),
+			artist('Ado', 'watch'),
+		]
+		sut.excluded = ['Yorushika']
+
+		// The rows' order, with neither the Watch artist nor the one kept off.
+		expect(sut.listed.map((a) => a.artist.name)).toEqual([
+			'Vaundy',
+			'King Gnu',
+			'sumika',
+		])
+		expect(sut.excludedCount).toBe(2)
 	})
 })

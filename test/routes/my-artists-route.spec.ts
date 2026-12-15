@@ -516,7 +516,7 @@ describe('MyArtistsRoute', () => {
 			expect(names()).toEqual(['Vaundy', 'King Gnu', 'sumika'])
 		})
 
-		it(`@spec ${SPEC} "Rows follow the Tier view"`, () => {
+		it('leaves the Watch artist and the one kept off out of the image', () => {
 			mockAuth.isAuthenticated = false
 			sut.onTierMove(artist('sumika'), 'excluded')
 
