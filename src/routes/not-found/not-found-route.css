@@ -7,7 +7,6 @@
 			justify-content: center;
 
 			block-size: 100%;
-			padding-inline: var(--space-s);
 		}
 
 		.not-found-code {

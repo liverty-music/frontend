@@ -1,4 +1,24 @@
 @layer composition {
+	/* The frame of a page (design D10 "Page frames"): one side gutter, the
+	   16 px margin of a compact window (Material 3), and one centred column
+	   that stops growing at --page-measure. Padding, not a width, so the page
+	   host stays the full-width scroll container. A page sets its own block
+	   padding in its stylesheet. */
+	.page {
+		padding-inline: max(
+			var(--space-s),
+			(100% - var(--page-measure, var(--page-max-inline-size))) /
+			2
+		);
+	}
+
+	/* A page of long text: a narrower measure for reading (about 70 characters). */
+	.page[data-measure="reading"] {
+		--page-measure: 70ch;
+
+		padding-block: var(--space-s) var(--space-2xl);
+	}
+
 	/* Every routed page can be scrolled (app-shell "Every page's content can be
 	   reached by scrolling"). The shell is as tall as the screen and the
 	   document never scrolls, so each page's host is the scroll container; a
@@ -13,6 +33,15 @@
 
 		block-size: 100%;
 		min-block-size: 0;
+	}
+
+	/* The action row of a sheet or dialog (design D10 "Page frames"): the
+	   actions stacked at the full width of the sheet, the main one first, so
+	   every sheet's buttons are drawn and spaced alike. */
+	.sheet-actions {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-2xs);
 	}
 
 	.grid-auto {

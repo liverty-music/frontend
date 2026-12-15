@@ -283,3 +283,119 @@ export const ColorRoles = {
 		await expect(oklch(brand)).toEqual([0.65, 0.28, 350])
 	},
 } satisfies Story
+
+// ── Page frame (global `.page` composition) ──────────────────────────────────
+const PAGE = 'components/infrastructure/fan/web/global/ui-primitives'
+
+const framed = (width: string, attrs = '') =>
+	defineAureliaStory({
+		// Padding percentages resolve against the containing block, as in the app,
+		// where the page's parent is the full-width viewport.
+		template: `<div style="inline-size:${width}"><div class="page" ${attrs}><p id="text">A page</p></div></div>`,
+	})
+
+/** The content box of the page: its edges inside the gutters. */
+const column = (host: HTMLElement) => {
+	const style = getComputedStyle(host)
+	const left = Number.parseFloat(style.paddingLeft)
+	const right = Number.parseFloat(style.paddingRight)
+	return { left, right, width: host.clientWidth - left - right }
+}
+
+export const PageGutterOnAPhone = {
+	render: () => framed('20rem'),
+	play: async ({ canvasElement }) => {
+		// @spec components/infrastructure/fan/web/global/ui-primitives "A page on a phone"
+		const host = canvasElement.querySelector<HTMLElement>('.page')
+		if (!host) throw new Error('no page')
+		const { left, right } = column(host)
+		await expect(left).toBe(16)
+		await expect(right).toBe(16)
+	},
+} satisfies Story
+
+export const PageColumnOnAWideScreen = {
+	render: () => framed('60rem'),
+	parameters: {
+		fitsScreen: {
+			disable: 'a 60rem frame is wider than the phone viewport on purpose',
+		},
+	},
+	play: async ({ canvasElement }) => {
+		// @spec components/infrastructure/fan/web/global/ui-primitives "A page on a wide screen"
+		const host = canvasElement.querySelector<HTMLElement>('.page')
+		if (!host) throw new Error('no page')
+		const { left, right, width } = column(host)
+		await expect(width).toBe(576)
+		await expect(left).toBe(right)
+	},
+} satisfies Story
+
+export const PageOfLongTextIsCentred = {
+	render: () => framed('80rem', 'data-measure="reading"'),
+	parameters: {
+		fitsScreen: {
+			disable: 'an 80rem frame is wider than the phone viewport on purpose',
+		},
+	},
+	play: async ({ canvasElement }) => {
+		// @spec components/infrastructure/fan/web/global/ui-primitives "A page of long text is centred"
+		const host = canvasElement.querySelector<HTMLElement>('.page')
+		if (!host) throw new Error('no page')
+		const probe = document.createElement('div')
+		probe.style.inlineSize = '70ch'
+		host.append(probe)
+		const seventyCh = probe.getBoundingClientRect().width
+		probe.remove()
+		const { left, right, width } = column(host)
+		await expect(width).toBeCloseTo(seventyCh, 0)
+		await expect(left).toBe(right)
+	},
+} satisfies Story
+
+export const PageOfLongTextKeepsTheGutter = {
+	render: () => framed('20rem', 'data-measure="reading"'),
+	play: async ({ canvasElement }) => {
+		// @spec components/infrastructure/fan/web/global/ui-primitives "A page of long text is centred"
+		const host = canvasElement.querySelector<HTMLElement>('.page')
+		if (!host) throw new Error('no page')
+		const { left, right } = column(host)
+		await expect(left).toBe(16)
+		await expect(right).toBe(16)
+	},
+} satisfies Story
+
+// ── Sheet action row (global `.sheet-actions` composition) ───────────────────
+export const SheetActionsAreStacked = {
+	render: () =>
+		defineAureliaStory({
+			template: `
+				<div style="inline-size:20rem">
+					<div class="sheet-actions">
+						<button type="button" class="button state-layer">Main</button>
+						<button type="button" class="button state-layer" data-variant="outlined">Second</button>
+					</div>
+				</div>
+				<div style="inline-size:20rem; margin-block-start:1rem">
+					<div class="sheet-actions">
+						<button type="button" class="button state-layer">Only</button>
+					</div>
+				</div>`,
+		}),
+	play: async ({ canvasElement }) => {
+		const rows = canvasElement.querySelectorAll<HTMLElement>('.sheet-actions')
+		const [main, second] = rows[0].querySelectorAll('button')
+		const m = main.getBoundingClientRect()
+		const s = second.getBoundingClientRect()
+		const row = rows[0].getBoundingClientRect()
+		// @spec components/infrastructure/fan/web/global/ui-primitives "A sheet with two actions"
+		await expect(Math.round(s.top - m.bottom)).toBe(8)
+		await expect(Math.round(m.width)).toBe(Math.round(row.width))
+		await expect(Math.round(s.width)).toBe(Math.round(row.width))
+		// @spec components/infrastructure/fan/web/global/ui-primitives "A sheet with one action"
+		const only = rows[1].querySelector('button')?.getBoundingClientRect()
+		await expect(Math.round(only?.width ?? 0)).toBe(
+			Math.round(rows[1].getBoundingClientRect().width),
+		)
+	},
+} satisfies Story

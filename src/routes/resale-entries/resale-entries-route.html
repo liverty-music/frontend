@@ -1,7 +1,7 @@
-<template class="[ resale-entries-route ] [ flow ]">
+<template class="[ resale-entries-route ] [ flow page ]">
 <import from="../../components/page-error/page-error"></import>
 
-	<state-placeholder class="wrapper" if.bind="state === 'loading'" loading.bind="true" variant="card" rows="2" label.bind="'resaleEntries.loading' | t"></state-placeholder>
+	<state-placeholder if.bind="state === 'loading'" loading.bind="true" variant="card" rows="2" label.bind="'resaleEntries.loading' | t"></state-placeholder>
 
 	<page-error
 		if.bind="state === 'error'"

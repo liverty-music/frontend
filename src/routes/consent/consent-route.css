@@ -6,7 +6,6 @@
 			display: flex;
 			flex-direction: column;
 			padding-block: var(--space-l);
-			padding-inline: var(--space-m);
 		}
 
 		.consent-header {

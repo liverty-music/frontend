@@ -6,7 +6,6 @@
 			gap: var(--space-m);
 
 			padding-block: var(--space-s);
-			padding-inline: var(--space-m);
 		}
 
 		/* The placeholder rows take a card's room at a phone's width. */

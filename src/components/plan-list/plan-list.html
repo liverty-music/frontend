@@ -75,7 +75,7 @@
     <p class="[ plan-list-sheet-body ] [ md-typescale-body-medium ]" t="planList.pay.terms"></p>
     <div ref="paymentElementHost" class="plan-list-payment" data-testid="plan-payment-element"></div>
     <p if.bind="errorKey" class="[ plan-list-error ] [ md-typescale-body-medium ]" role="alert" t.bind="errorKey" data-testid="plan-pay-error"></p>
-    <div class="[ plan-list-actions ] [ stack ]">
+    <div class="[ sheet-actions ]">
       <button
         type="button"
         class="[ button ] [ state-layer ]"
@@ -139,7 +139,7 @@
         t="planList.upgrade.terms"
         t-params.bind="{ tier: targetSpec?.label, total: yearlyTotal }"
       ></p>
-      <div class="[ plan-list-actions ] [ stack ]">
+      <div class="[ sheet-actions ]">
         <button type="button" class="[ button ] [ state-layer ]" disabled.bind="!quote" busy-on-click.bind="() => confirmChange()" t="planList.upgrade.confirm" t-params.bind="{ tier: targetSpec?.label }" data-testid="plan-upgrade-confirm"></button>
         <button type="button" class="[ button ] [ state-layer ]" data-variant="outlined" disabled.bind="busy" click.trigger="closeSheet()" t="planList.cancel"></button>
       </div>
@@ -150,7 +150,7 @@
     </template>
     <template else>
       <p class="[ plan-list-error ] [ md-typescale-body-medium ]" role="alert" t="planList.upgrade.refused" data-testid="plan-upgrade-refused"></p>
-      <div class="[ plan-list-actions ] [ stack ]">
+      <div class="[ sheet-actions ]">
         <button type="button" class="[ button ] [ state-layer ]" busy-on-click.bind="() => openBillingPage()" t="planList.updateCard" data-testid="plan-update-card"></button>
         <button type="button" class="[ button ] [ state-layer ]" data-variant="outlined" click.trigger="closeSheet()" t="planList.close"></button>
       </div>
@@ -171,7 +171,7 @@
       t="planList.downgrade.body"
       t-params.bind="{ tier: targetSpec?.label, date: periodEndLabel }"
     ></p>
-    <div class="[ plan-list-actions ] [ stack ]">
+    <div class="[ sheet-actions ]">
       <button type="button" class="[ button ] [ state-layer ]" busy-on-click.bind="() => confirmChange()" t="planList.downgrade.confirm" t-params.bind="{ tier: targetSpec?.label }" data-testid="plan-downgrade-confirm"></button>
       <button type="button" class="[ button ] [ state-layer ]" data-variant="outlined" disabled.bind="busy" click.trigger="closeSheet()" t="planList.cancel"></button>
     </div>
