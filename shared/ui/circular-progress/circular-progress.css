@@ -32,7 +32,7 @@
 			display: block;
 			inline-size: 100%;
 			block-size: 100%;
-			animation: circular-progress-rotate var(--_turn-duration) linear infinite;
+			animation: spin var(--_turn-duration) linear infinite;
 		}
 
 		circle {
@@ -60,12 +60,6 @@
 			stroke-linecap: round;
 			animation: circular-progress-arc 1333ms
 				var(--md-sys-motion-easing-standard) infinite;
-		}
-
-		@keyframes circular-progress-rotate {
-			to {
-				transform: rotate(360deg);
-			}
 		}
 
 		@keyframes circular-progress-arc {

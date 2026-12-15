@@ -7,6 +7,7 @@
 @import "./global.css";
 @import "../../shared/styles/compositions.css";
 @import "./compositions.css";
+@import "../../shared/styles/keyframes.css";
 @import "../../shared/styles/utilities.css";
 @import "../../shared/styles/state-layer.css";
 @import "./utilities.css";

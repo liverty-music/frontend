@@ -16,6 +16,7 @@
    use the classes. */
 @import "../../shared/styles/reset.css";
 @import "../../shared/styles/compositions.css";
+@import "../../shared/styles/keyframes.css";
 @import "../../shared/styles/utilities.css";
 @import "../../shared/styles/state-layer.css";
 @import "../../shared/styles/m3-typescale.css";

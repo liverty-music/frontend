@@ -3,8 +3,10 @@
 		/* The tile's motion and the icon's measures, which its drawing
 		   (swap-icon) and sparkles (swap-sparkles) read. */
 		:scope {
-			--_swap-duration: 620ms;
-			--_swap-easing: cubic-bezier(0.34, 1.5, 0.64, 1);
+			--_swap-duration: var(--md-sys-motion-spring-spatial-slow-duration);
+			--_swap-easing: var(--md-sys-motion-spring-spatial-slow);
+			--_swap-fade: var(--md-sys-motion-spring-effects-slow-duration)
+				var(--md-sys-motion-spring-effects-slow);
 			--_tile-surface: oklch(from var(--md-sys-color-surface) l c h / 90%);
 
 			/* The icon's side, and one unit of its 64-unit view box. */

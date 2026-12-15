@@ -76,21 +76,11 @@
 				scroll-timeline: --sheet-scroll block;
 			}
 
+			/* scrollTop 0 = snapped to the dismiss zone (top) → cleared;
+			   scrollTop max = snapped to the sheet body → full backdrop. */
 			.sheet-popover::backdrop {
-				animation: backdrop-fade linear both;
+				animation: fade-in linear both;
 				animation-timeline: --sheet-scroll;
-			}
-
-			@keyframes backdrop-fade {
-				/* scrollTop 0 = snapped to the dismiss zone (top) → cleared. */
-				0% {
-					opacity: 0;
-				}
-
-				/* scrollTop max = snapped to the sheet body → full backdrop. */
-				100% {
-					opacity: 1;
-				}
 			}
 		}
 
@@ -113,12 +103,6 @@
 
 		/* Reduced motion: the sheet fades in where it would rise (M3: subtle
 		   fades instead of sliding). The duration tokens are 0 ms there. */
-		@keyframes sheet-fade {
-			from {
-				opacity: 0;
-			}
-		}
-
 		@keyframes initial-snap {
 			from,
 			to {
@@ -194,7 +178,8 @@
 
 		@media (prefers-reduced-motion: reduce) {
 			.scroll-area > sheet-surface > .sheet-body {
-				animation: sheet-fade var(--md-sys-motion-duration-reduced-fade) linear;
+				animation: fade-from-clear var(--md-sys-motion-duration-reduced-fade)
+					linear;
 			}
 
 			.sheet-popover::backdrop {

@@ -18,7 +18,8 @@
 
 			/* Enters only after the notification has fully dismissed (Welcome
 			   swaps this in once the exit completes), so the two never overlap. */
-			animation: timetable-in var(--md-sys-motion-duration-long1) ease-out both;
+			animation: timetable-in var(--md-sys-motion-duration-long1)
+				var(--md-sys-motion-easing-standard-decelerate) both;
 		}
 
 		/* CTA footer under the timetable (commit CTAs live here, never on hero). */

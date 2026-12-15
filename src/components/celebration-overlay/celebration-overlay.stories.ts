@@ -252,7 +252,7 @@ async function expectMotion(canvasElement: HTMLElement, confetti: boolean) {
 	if (reduced) {
 		// The headline fades in without scaling; no confetti.
 		await expect(getComputedStyle(headline).animationName).toBe(
-			'celebration-fade',
+			'fade-from-clear',
 		)
 		await expect(pieces).toHaveLength(0)
 	} else {

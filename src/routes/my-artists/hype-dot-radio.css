@@ -2,7 +2,11 @@
    `<label as-element="hype-dot-radio" class="hype-label">` in an artist row,
    so the label is the scope root and stays the cell's grid item. The reduced
    motion rule at the end matches the level rules' specificity, so it wins the
-   pulse they set. */
+   pulse they set.
+
+   The level's look when active: WATCH minimal, HOME a subtle glow, NEARBY a
+   neon glow, AWAY an intense neon, in the artist's colour. Size and colour
+   change on one curve, with no overshoot on either. */
 @layer block {
 	@scope (.hype-label) {
 		:scope {
@@ -19,10 +23,10 @@
 			min-block-size: var(--md-sys-target-size);
 		}
 
-		/* The level's look when active: WATCH minimal, HOME a subtle glow,
-		   NEARBY a neon glow, AWAY an intense neon, in the artist's colour. */
 		.hype-dot {
 			--_color: var(--_dot-color, oklch(70% 0.15 60deg));
+			--_change: var(--md-sys-motion-duration-short4)
+				var(--md-sys-motion-easing-standard);
 
 			position: relative;
 
@@ -35,12 +39,12 @@
 			background: var(--md-sys-color-outline-variant);
 
 			transition:
-				inline-size var(--md-sys-motion-duration-short4) ease-out,
-				block-size var(--md-sys-motion-duration-short4) ease-out,
-				background-color var(--md-sys-motion-duration-short4) ease-out,
-				border-color var(--md-sys-motion-duration-short4) ease-out,
-				box-shadow var(--md-sys-motion-duration-short4) ease-out,
-				opacity var(--md-sys-motion-duration-short4) ease-out;
+				inline-size var(--_change),
+				block-size var(--_change),
+				background-color var(--_change),
+				border-color var(--_change),
+				box-shadow var(--_change),
+				opacity var(--_change);
 
 			&[data-active="true"] {
 				inline-size: 14px;

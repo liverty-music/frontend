@@ -1,0 +1,51 @@
+/* The fades and the turn that components share, so that each is written once
+   (imported by the fan app and the organizer console). */
+@layer utility {
+	@keyframes fade-in {
+		from {
+			opacity: 0;
+		}
+
+		to {
+			opacity: 1;
+		}
+	}
+
+	/* No end value: the element ends at its own opacity, so a dimmed row
+	   (a followed artist) stays dimmed. */
+	@keyframes fade-from-clear {
+		from {
+			opacity: 0;
+		}
+	}
+
+	@keyframes fade-out {
+		from {
+			opacity: 1;
+		}
+
+		to {
+			opacity: 0;
+		}
+	}
+
+	@keyframes fade-slide-up {
+		from {
+			transform: translateY(16px);
+			opacity: 0;
+		}
+
+		to {
+			transform: translateY(0);
+			opacity: 1;
+		}
+	}
+
+	/* On `rotate`, so a `translate` or `transform` that places the spinner
+	   stays put. */
+	@keyframes spin {
+		to {
+			rotate: 1turn;
+		}
+	}
+}

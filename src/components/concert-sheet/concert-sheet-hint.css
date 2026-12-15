@@ -21,7 +21,8 @@
 			background: oklch(from var(--color-brand-accent) l c h / 10%);
 
 			animation: fade-slide-up var(--md-sys-motion-duration-medium4)
-				var(--md-sys-motion-duration-short4) ease-out both;
+				var(--md-sys-motion-duration-short4)
+				var(--md-sys-motion-easing-standard-decelerate) both;
 		}
 	}
 }
