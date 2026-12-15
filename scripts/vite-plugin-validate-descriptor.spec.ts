@@ -36,7 +36,7 @@ describe('validateDescriptorStub', () => {
 
 	// The schema files must still load, and the validator must still reject a
 	// bad request, with the stub in place of the descriptor.
-	it(`@spec ${SPEC} "The validator works with the stubbed descriptor"`, async () => {
+	it(`@spec ${SPEC} "The validate descriptor is not in the start-up code"`, async () => {
 		const server = await createServer({
 			configFile: false,
 			logLevel: 'silent',

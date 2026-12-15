@@ -101,7 +101,7 @@ describe('validateDescriptorProblems', () => {
 	const real = (pad: number) =>
 		`fileDesc("${Buffer.from(`${' '.repeat(pad)}..buf.validate.FieldRules..`).toString('base64')}")`
 
-	it(`@spec ${SPEC} "The first screen leaves out what it does not use"`, () => {
+	it(`@spec ${SPEC} "The validate descriptor is not in the start-up code"`, () => {
 		// Found wherever the text falls in the base64 quads.
 		for (const pad of [0, 1, 2, 3, 4]) {
 			expect(embedsBase64(real(pad), 'buf.validate.FieldRules')).toBe(true)
