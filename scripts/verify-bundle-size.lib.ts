@@ -15,6 +15,50 @@ export const START_UP_ROUTES = [
 // 410 kB when the budget was set (frontend#1224), with 5% to spare.
 export const BUDGET_BYTES = 430_000
 
+/**
+ * Chunks the first screen does not use, loaded after it (or when a feature
+ * opens). Each is the name Rollup gives the chunk of the module's dynamic
+ * import. A module that something imports statically is merged into that
+ * importer's chunk and has no chunk of its own, so a missing chunk is as much
+ * a regression as one in the start-up set.
+ */
+export const DEFERRED_CHUNKS = [
+	// The OpenTelemetry SDK, started beside the bootstrap (`src/main.ts`).
+	'otel-init',
+	// web-vitals, registered after the first screen (`src/main.ts`).
+	'web-vitals.attribution',
+	// The QR encoder, loaded when the first entry code opens.
+	'qr-svg',
+]
+
+/**
+ * What is wrong with the deferred chunks of a build: one that has no chunk of
+ * its own (it is imported statically), that the start-up set loads, or that
+ * the service worker does not precache (the entry code must work at a venue
+ * with no connection, so the QR encoder has to be on the device already).
+ */
+export function deferredChunkProblems(
+	assets: string[],
+	startUp: string[],
+	serviceWorker: string,
+): string[] {
+	const problems: string[] = []
+	for (const name of DEFERRED_CHUNKS) {
+		const chunk = new RegExp(`^${name}-[\\w-]+\\.js$`)
+		const file = assets.find((f) => chunk.test(f))
+		if (!file) {
+			problems.push(
+				`${name}: no chunk of its own, so it is imported statically`,
+			)
+		} else if (startUp.some((f) => chunk.test(f))) {
+			problems.push(`${name}: loaded at start-up`)
+		} else if (!serviceWorker.includes(file)) {
+			problems.push(`${name}: not in the service worker precache`)
+		}
+	}
+	return problems
+}
+
 /** Whether the size is within the budget, and a line that says both. */
 export function judge(bytes: number): { ok: boolean; report: string } {
 	const kB = (n: number) => `${(n / 1000).toFixed(1)} kB`
