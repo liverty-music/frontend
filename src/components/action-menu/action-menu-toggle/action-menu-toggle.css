@@ -31,11 +31,7 @@
 
 			color: var(--color-white);
 
-			background: linear-gradient(
-				135deg,
-				var(--color-brand-primary),
-				var(--color-brand-secondary)
-			);
+			background: var(--gradient-brand);
 			box-shadow: var(--glow-fab);
 
 			/* Spatial spring for the sink. A press shows the shared state layer

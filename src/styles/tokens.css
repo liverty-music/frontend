@@ -68,6 +68,13 @@
 		--glow-progress-ready: 0 0 1.25rem
 			oklch(from var(--color-brand-primary) l c h / 55%);
 
+		/* The one brand gradient, magenta to blue: a brand fill or a brand line. */
+		--gradient-brand: linear-gradient(
+			135deg,
+			var(--color-brand-primary),
+			var(--color-brand-secondary)
+		);
+
 		/* The light of the onboarding progress: blue through magenta to lime.
 		   The progress ring draws it, and the ready link turns the same
 		   colours around its edge. */

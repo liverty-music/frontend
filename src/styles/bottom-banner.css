@@ -44,12 +44,7 @@
 			padding-block: var(--space-xs);
 			padding-inline: var(--space-s);
 			border-block-start: 2px solid;
-			border-image: linear-gradient(
-					to right,
-					var(--color-brand-primary),
-					var(--color-brand-secondary)
-				)
-				1;
+			border-image: var(--gradient-brand) 1;
 
 			background: oklch(from var(--md-sys-color-surface) l c h / 85%);
 			backdrop-filter: blur(var(--blur-backdrop));
