@@ -375,3 +375,30 @@ export const SignedInToggles = {
 		})
 	},
 } satisfies Story
+
+/**
+ * The language choices are list items none of which has an icon, so no leading
+ * place is kept: each name starts at the row's start padding.
+ */
+export const LanguageChoices = {
+	...signedIn,
+	play: async ({ canvasElement }) => {
+		const rows = await rendered(canvasElement)
+		await userEvent.click(rowOf(rows, '言語'))
+		const options = await waitFor(() => {
+			const found = [
+				...canvasElement.querySelectorAll<HTMLElement>('.language-option'),
+			]
+			if (!found.length || box(found[0]).width === 0)
+				throw new Error('the language sheet is not shown')
+			return found
+		})
+
+		// @spec components/infrastructure/fan/web/global/ui-primitives "A list with no icons"
+		for (const option of options) {
+			await expect(
+				box(q(option, '.list-row-headline')).left - box(option).left,
+			).toBe(16)
+		}
+	},
+} satisfies Story

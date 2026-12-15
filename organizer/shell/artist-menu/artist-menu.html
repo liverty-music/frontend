@@ -14,7 +14,7 @@
   <a
     repeat.for="artist of artists; key: id"
     href.bind="artist.href"
-    class="[ menu-item ] [ state-layer ] [ md-typescale-label-large ]"
+    class="[ menu-item ] [ state-layer focus-ring-inside ] [ md-typescale-label-large ]"
     aria-current.bind="artist.id === currentId ? 'true' : null"
     click.trigger="choose()"
   >

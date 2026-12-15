@@ -27,14 +27,6 @@
 		}
 
 		.passkeys-item {
-			display: grid;
-			grid-template-columns: auto 1fr auto;
-			gap: var(--space-xs);
-			align-items: center;
-
-			min-block-size: 56px;
-			padding: var(--space-2xs) var(--space-s);
-
 			/* One name per row, set from the passkey's id, so a removed row
 			   animates out on its own (a View Transition run by the route). */
 			/* stylelint-disable-next-line no-unknown-custom-properties -- set inline by the template, per passkey */
@@ -47,10 +39,6 @@
 
 		.passkeys-icon {
 			color: var(--md-sys-color-on-surface-variant);
-		}
-
-		.passkeys-label {
-			--stack-gap: var(--space-3xs);
 		}
 
 		.passkeys-added {

@@ -58,14 +58,17 @@
 		>
 			<button
 				type="button"
-				class="[ tickets-row-button ] [ state-layer ]"
+				class="[ tickets-row-button ] [ list-row ] [ state-layer focus-ring-inside ]"
+				data-leading="none"
 				data-testid="tickets-open-virtual"
 				click.trigger="openTicket(row)"
 			>
-				<span class="[ tickets-row-seat ] [ md-typescale-body-large ]" data-testid="tickets-seat-type">${row.seatTypeName}</span>
-				<span class="[ tickets-row-line ] [ md-typescale-body-medium ]" if.bind="row.line" data-testid="tickets-line">${row.line}</span>
-				<span class="[ tickets-row-admitted ] [ md-typescale-body-medium ]" if.bind="row.admitted">${row.admitted}</span>
-				<span class="[ status-label ] [ md-typescale-label-large ]" data-tone.bind="row.tone" data-testid="tickets-state">${row.stateLabel}</span>
+				<span class="[ tickets-row-seat ] [ list-row-headline ] [ md-typescale-body-large ]" data-testid="tickets-seat-type">${row.seatTypeName}</span>
+				<span class="[ tickets-row-detail ] [ list-row-supporting ] [ stack ]" if.bind="row.line || row.admitted">
+					<span class="[ tickets-row-line ] [ md-typescale-body-medium ]" if.bind="row.line" data-testid="tickets-line">${row.line}</span>
+					<span class="[ tickets-row-admitted ] [ md-typescale-body-medium ]" if.bind="row.admitted">${row.admitted}</span>
+				</span>
+				<span class="[ status-label ] [ list-row-trailing ] [ md-typescale-label-large ]" data-tone.bind="row.tone" data-testid="tickets-state">${row.stateLabel}</span>
 				<span class="visually-hidden">${row.openLabel}</span>
 			</button>
 		</li>

@@ -1,0 +1,8 @@
+/* The focus ring drawn inside its control: for a row or a menu item that
+   reaches both edges of a list, card or menu, where the global ring would be
+   cut off (Material 3, list item focus indicator offset -3 dp). */
+@layer utility {
+	.focus-ring-inside:focus-visible {
+		outline-offset: calc(-1 * var(--md-sys-state-focus-indicator-thickness));
+	}
+}

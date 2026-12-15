@@ -4,7 +4,6 @@
 	@scope (discovery-search-results) {
 		/* The results take the bubbles' row of the Discovery grid. */
 		:scope {
-			--_white-5: oklch(100% 0 0deg / 5%);
 			--_white-50: oklch(100% 0 0deg / 50%);
 			--_brand-60: oklch(58.5% 0.204 277deg / 60%);
 			--_magenta-60: oklch(62.7% 0.233 304deg / 60%);
@@ -49,24 +48,13 @@
 
 		.results-list {
 			display: grid;
-			grid-template-columns: [row-start] auto 1fr auto [row-end];
 			gap: var(--space-3xs);
 		}
 
 		.result-item {
+			--list-row-leading-size: 2.5rem;
+
 			cursor: pointer;
-
-			display: grid;
-			grid-column: row;
-			grid-template-columns: subgrid;
-			gap: var(--space-xs);
-			align-items: center;
-
-			min-block-size: var(--md-sys-target-size);
-			padding: var(--space-xs);
-			border-radius: var(--md-sys-shape-corner-medium);
-
-			background: var(--_white-5);
 
 			&[data-followed="true"] {
 				cursor: default;
