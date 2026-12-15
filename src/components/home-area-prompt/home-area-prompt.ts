@@ -18,6 +18,9 @@ import type { HomeAreaSelector } from '../home-area-selector/home-area-selector'
  * Rendered once by the app shell.
  */
 export class HomeAreaPrompt {
+	/** The anchor name `home-spot` gives the element the prompt lights. */
+	public readonly anchor = '--home-spot'
+
 	public dialog?: HTMLDialogElement
 	public selector: HomeAreaSelector | undefined
 	/** The wall is built each time the prompt opens, so its words play again. */
