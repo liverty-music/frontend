@@ -53,7 +53,7 @@
 		"@fontsource/noto-color-emoji": "5.3.4",
 		"@fontsource/righteous": "5.3.1",
 		"@js-temporal/polyfill": "0.5.1",
-		"@playwright/test": "1.64.1",
+		"@playwright/test": "1.66.0",
 		"@posthog/rollup-plugin": "1.8.0",
 		"@storybook/addon-a11y": "11.0.5",
 		"@storybook/addon-docs": "11.0.5",
@@ -123,8 +123,8 @@
 	},
 	"type": "module",
 	"overrides": {
-		"playwright": "1.64.1",
-		"playwright-core": "1.64.1",
+		"playwright": "1.66.0",
+		"playwright-core": "1.66.0",
 		"workbox-build": {
 			"glob": "^14.0.8"
 		}
