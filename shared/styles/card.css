@@ -3,8 +3,8 @@
    panel). The fan app imports it from `src/styles/main.css`; the organizer
    console from `organizer/styles/shared.css`, so a console component's shadow
    root has it too.
-   - fill     `--md-sys-color-outlined-card` (the fan app:
-              `surface`), else `surface-container`
+   - fill     `--md-sys-color-outlined-card`, which each app's tokens set
+              (the fan app: `surface`; the console: `surface-container`)
    - border   1px `outline-variant`
    - filled   `data-variant="filled"`: `surface-container-highest`, no border
    - corners  `corner-medium` (12px, M3 card specs)
@@ -22,10 +22,7 @@
 			padding: var(--_padding);
 			border: 1px solid var(--md-sys-color-outline-variant);
 			border-radius: var(--md-sys-shape-corner-medium);
-			background: var(
-				--md-sys-color-outlined-card,
-				var(--md-sys-color-surface-container)
-			);
+			background: var(--md-sys-color-outlined-card);
 		}
 
 		/* The border stays, unseen, so both variants lay out alike. */
