@@ -3,7 +3,7 @@ import {
 	type Meta,
 	type StoryObj,
 } from '@aurelia/storybook'
-import { expect, waitFor, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { ConcertCover } from './concert-cover'
 
 const meta = {
@@ -60,24 +60,82 @@ export const Placeholder = {
 	},
 } satisfies Story
 
+const cover = (root: HTMLElement) =>
+	root.querySelector('.concert-cover') as HTMLElement
+
+/** The cover's image, once it has been decoded. */
+const loaded = (root: HTMLElement) =>
+	waitFor(() => {
+		const img = within(root).getByTestId('concert-cover')
+		if (img.dataset.state !== 'loaded') throw new Error('not decoded yet')
+		return img
+	})
+
 /**
- * The image fades in over the cover's box once it has loaded: it is
- * transparent before its `load` event and opaque after it, and the box that
- * held its room is the same size throughout, so nothing moves.
+ * The box has its final size and shows the skeleton while the image loads; the
+ * image fades in over it once decoded, and nothing below moves.
  */
 export const ImageFadesIn = {
+	render: (args) =>
+		defineAureliaStory({
+			template: `<div style="inline-size: 360px">
+				<concert-cover url.bind="url"></concert-cover>
+				<p data-testid="below">Below the cover</p>
+				<button type="button" data-testid="load" click.trigger="url = image">Load</button>
+			</div>`,
+			props: { ...args, image: IMAGE },
+			register: [ConcertCover],
+		}),
+	args: { url: '' },
+	play: async ({ canvasElement }) => {
+		// @spec components/infrastructure/fan/web/global/ui-primitives "Concert page cover arrives"
+		const canvas = within(canvasElement)
+		const below = canvas.getByTestId('below')
+		const height = cover(canvasElement).getBoundingClientRect().height
+		const belowTop = below.getBoundingClientRect().top
+		await userEvent.click(canvas.getByTestId('load'))
+		const img = await loaded(canvasElement)
+		await expect(cover(canvasElement)).toHaveClass('skeleton')
+		await waitFor(() => expect(getComputedStyle(img).opacity).toBe('1'))
+		await expect(cover(canvasElement).getBoundingClientRect().height).toBe(
+			height,
+		)
+		await expect(below.getBoundingClientRect().top).toBe(belowTop)
+		await expect(getComputedStyle(img).transitionDuration).toBe('0.3s')
+	},
+} satisfies Story
+
+/** The image cannot be loaded: the page's layout without a cover, no skeleton. */
+export const Broken = {
+	render,
+	args: { url: 'data:image/png;base64,AAAA' },
+	play: async ({ canvasElement }) => {
+		// @spec components/infrastructure/fan/web/global/ui-primitives "Broken cover"
+		const canvas = within(canvasElement)
+		await waitFor(() =>
+			expect(canvas.getByTestId('concert-cover-placeholder')).toBeVisible(),
+		)
+		await expect(canvas.queryByTestId('concert-cover')).toBeNull()
+		await expect(cover(canvasElement)).not.toHaveClass('skeleton')
+	},
+} satisfies Story
+
+/** Under reduced motion the skeleton is still and the image fades within 100 ms. */
+export const MotionFollowsSystemPreference = {
+	tags: ['reduced-motion'],
 	render,
 	args: { url: IMAGE },
 	play: async ({ canvasElement }) => {
-		const img = within(canvasElement).getByTestId('concert-cover')
-		const box = canvasElement.querySelector('.concert-cover') as HTMLElement
-		await waitFor(() => expect(img).toHaveAttribute('data-loaded', 'true'))
-		await waitFor(() => expect(getComputedStyle(img).opacity).toBe('1'))
-		const settled = box.getBoundingClientRect().height
-
-		// A different image starts transparent again and fades in on its load.
-		img.dispatchEvent(new Event('load'))
-		await expect(box.getBoundingClientRect().height).toBe(settled)
-		await expect(getComputedStyle(img).transitionProperty).toBe('opacity')
+		// @spec components/infrastructure/fan/web/global/ui-primitives "Reduced motion"
+		const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+		const img = await loaded(canvasElement)
+		const seconds = Number.parseFloat(getComputedStyle(img).transitionDuration)
+		if (reduce) await expect(seconds).toBeLessThanOrEqual(0.1)
+		else await expect(seconds).toBeGreaterThan(0.1)
+		// The skeleton as it is while the image loads: a loaded one stops it too.
+		img.dataset.state = 'loading'
+		await expect(getComputedStyle(cover(canvasElement)).animationName).toBe(
+			reduce ? 'none' : 'skeleton-shimmer',
+		)
 	},
 } satisfies Story

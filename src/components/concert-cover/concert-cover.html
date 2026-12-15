@@ -1,15 +1,16 @@
 <import from="./concert-cover.css"></import>
+<import from="../../custom-attributes/image-arrive"></import>
 
-<figure class="concert-cover">
+<figure class="concert-cover" skeleton.class="url && !failed">
   <img
-    if.bind="url"
+    if.bind="url && !failed"
     src.bind="url"
     alt=""
     decoding="async"
     fetchpriority="high"
-    class="[ concert-cover-img ] [ image-arrive ]"
-    data-loaded.bind="loaded"
-    load.trigger="loaded = true"
+    class="concert-cover-img"
+    image-arrive
+    image-failed.trigger="failed = true"
     data-testid="concert-cover"
   />
   <div else class="[ concert-cover-placeholder ] [ md-typescale-display-small ]" data-testid="concert-cover-placeholder" role="presentation">

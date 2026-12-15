@@ -20,9 +20,12 @@ async function open(page: Page): Promise<void> {
 const running = (page: Page) =>
 	card(page).evaluate(
 		(el) =>
-			el
-				.getAnimations({ subtree: true })
-				.filter((a) => a.playState === 'running').length,
+			el.getAnimations({ subtree: true }).filter(
+				(a) =>
+					a.playState === 'running' &&
+					// A loop: the cover fading in once it has arrived is not one.
+					a.effect?.getComputedTiming().iterations === Number.POSITIVE_INFINITY,
+			).length,
 	)
 
 const shot = (page: Page, info: TestInfo, name: string) =>
@@ -72,7 +75,8 @@ test('after entry: 参戦済み and the stamp, standing still', async ({
 	await expect(page.getByTestId('tickets-countdown')).toHaveText('参戦済み')
 	await expect(page.getByTestId('tickets-stamp')).toHaveText('入場済')
 	await expect(card(page)).toHaveAttribute('data-motion', 'off')
-	expect(await running(page)).toBe(0)
+	// Polled: the cover's skeleton shimmers until the image has arrived.
+	await expect.poll(() => running(page)).toBe(0)
 	await shot(page, info, 'entered')
 })
 

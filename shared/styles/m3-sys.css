@@ -225,6 +225,8 @@
 		--md-sys-motion-spring-effects-duration: 200ms;
 		--md-sys-motion-spring-effects-fast: cubic-bezier(0.31, 0.94, 0.34, 1);
 		--md-sys-motion-spring-effects-fast-duration: 150ms;
+		--md-sys-motion-spring-effects-slow: cubic-bezier(0.34, 0.88, 0.34, 1);
+		--md-sys-motion-spring-effects-slow-duration: 300ms;
 
 		/* The fade that stands in for a movement under reduced motion; unlike
 		   the duration tokens it is not collapsed there. */
@@ -286,6 +288,7 @@
 			--md-sys-motion-spring-spatial-slow-duration: 0ms;
 			--md-sys-motion-spring-effects-duration: 100ms;
 			--md-sys-motion-spring-effects-fast-duration: 100ms;
+			--md-sys-motion-spring-effects-slow-duration: 100ms;
 		}
 	}
 }

@@ -476,7 +476,7 @@ for (const screen of SCREENS) {
 			}).toPass({ timeout: 10_000 })
 
 			await expect(
-				page.locator('.sheet-hero[data-state="loaded"]'),
+				page.locator('.sheet-hero .sheet-hero-img[data-state="loaded"]'),
 			).toBeVisible({ timeout: 10_000 })
 			expect(requested).toEqual([
 				`${CDN_HOST}/cdn/artists/a1/10361/${screen.fetched}`,
