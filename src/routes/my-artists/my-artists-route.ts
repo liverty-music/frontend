@@ -1,13 +1,6 @@
 import { I18N } from '@aurelia/i18n'
 import { IRouter, type Params, type RouteNode } from '@aurelia/router'
-import {
-	IEventAggregator,
-	ILogger,
-	observable,
-	resolve,
-	runTasks,
-	watch,
-} from 'aurelia'
+import { IEventAggregator, ILogger, observable, resolve, watch } from 'aurelia'
 import { Snack, type SnackHandle } from '../../../shared/ui/snack-bar/snack'
 import { IHistory } from '../../adapter/browser/history'
 import {
@@ -57,8 +50,8 @@ import { INotificationPromptService } from '../../services/notification-prompt-s
 import { IOnboardingService } from '../../services/onboarding-service'
 import { IPageHeaderSlot } from '../../services/page-header-slot'
 import { IUserStore } from '../../services/user-store'
+import { IViewTransitionService } from '../../services/view-transition-service'
 import { currentLanguage } from '../../util/change-locale'
-import { inListTransition } from '../../util/list-transition'
 import { groupByTierRow, type TierRowKey } from './tier-view/tier-rows'
 
 export interface MyArtist extends FollowedArtist {
@@ -101,6 +94,7 @@ export class MyArtistsRoute {
 	private undoHandle: SnackHandle | null = null
 
 	private readonly logger = resolve(ILogger).scopeTo('MyArtistsRoute')
+	private readonly transitions = resolve(IViewTransitionService)
 	private readonly errorBoundary = resolve(IErrorBoundaryService)
 	public readonly i18n = resolve(I18N)
 	private readonly authService = resolve(IAuthService)
@@ -408,9 +402,7 @@ export class MyArtistsRoute {
 	/**
 	 * The swap tile (or Share on the list view) was tapped. The view turns
 	 * over like a card inside a View Transition, as Discovery's does; under
-	 * reduced motion a global rule replaces the turn with a short fade. The
-	 * callback flushes Aurelia's queue synchronously (`runTasks()`) and
-	 * returns nothing: the browser suspends rAF while it snapshots.
+	 * reduced motion a global rule replaces the turn with a short fade.
 	 */
 	public switchView(
 		source: MyArtistsViewChangedProps['source'] = 'swap_tile',
@@ -432,22 +424,13 @@ export class MyArtistsRoute {
 			view: next,
 			source,
 		})
-		if (typeof document.startViewTransition !== 'function') {
-			this.applyView(next)
-			return
-		}
-		const root = document.documentElement
-		root.classList.add('vt-suppress-root')
-		this.revealing = true
-		runTasks()
-		const transition = document.startViewTransition(() => {
-			this.applyView(next)
-			runTasks()
-		})
-		void transition.ready.catch(() => {})
-		void transition.finished.finally(() => {
-			root.classList.remove('vt-suppress-root')
-			this.revealing = false
+		void this.transitions.run(() => this.applyView(next), {
+			set: () => {
+				this.revealing = true
+			},
+			clear: () => {
+				this.revealing = false
+			},
 		})
 	}
 
@@ -595,14 +578,14 @@ export class MyArtistsRoute {
 			return
 		}
 		this.guide.dismiss('myArtists.tier', 'route_leave')
-		void inListTransition(() => {
+		void this.transitions.run(() => {
 			this.applyView('list')
 			this.editing = true
 		})
 	}
 
 	public toggleEditing(): void {
-		void inListTransition(() => {
+		void this.transitions.run(() => {
 			this.editing = !this.editing
 		})
 	}
@@ -633,7 +616,7 @@ export class MyArtistsRoute {
 			}
 		}
 
-		void inListTransition(doRemove)
+		void this.transitions.run(doRemove)
 
 		this.logger.info('Artist unfollowed (pending)', { name: artistName })
 
@@ -666,7 +649,7 @@ export class MyArtistsRoute {
 		// so the rows below make room instead of jumping down.
 		const insertAt = Math.min(this.undoIndex, this.artists.length)
 		const restored = this.undoArtist
-		void inListTransition(() => {
+		void this.transitions.run(() => {
 			this.artists.splice(insertAt, 0, restored)
 
 			// unfollowArtist() is only reachable via the edit-mode remove button,
@@ -825,7 +808,7 @@ export class MyArtistsRoute {
 		const id = artist.artist.id
 		const wasExcluded = this.excludedIds.includes(id)
 		const name = artist.artist.name
-		void inListTransition(() => {
+		void this.transitions.run(() => {
 			if (row === 'excluded') {
 				if (!wasExcluded) this.setExcluded(id, true)
 				this.tierAnnouncement = this.i18n.tr('myArtists.tier.kept', { name })

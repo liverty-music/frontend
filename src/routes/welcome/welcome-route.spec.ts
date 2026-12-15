@@ -13,6 +13,8 @@ const mockLogger = {
 }
 
 const mockFollowStore = { clearGuest: vi.fn(), guestFollows: [] as unknown[] }
+// Reduced motion off by default; individual tests override.
+const mockAnimation = { reducedMotion: false }
 const mockOnboarding = { isCompleted: false, finish: vi.fn() }
 const mockAuthService = { isAuthenticated: false, ready: Promise.resolve() }
 
@@ -34,6 +36,7 @@ vi.mock('aurelia', async (importOriginal) => {
 				I18N: { getLocale: () => 'ja', tr: (k: string) => k },
 				IConcertStore: { listByArtists: vi.fn(), toDateGroups: vi.fn() },
 				INode: document.createElement('div'),
+				IAnimationPreference: mockAnimation,
 			}
 			const tokenAny = token as { friendlyName?: string }
 			return map[tokenAny.friendlyName ?? ''] ?? {}
@@ -42,16 +45,8 @@ vi.mock('aurelia', async (importOriginal) => {
 	}
 })
 
-// Reduced motion off by default; individual tests override.
-vi.mock('../../util/prefers-reduced-motion', () => ({
-	prefersReducedMotion: vi.fn(() => false),
-}))
-
 import { resolve, runTasks } from 'aurelia'
-import { prefersReducedMotion } from '../../util/prefers-reduced-motion'
 import { WelcomeRoute } from './welcome-route'
-
-const reducedMotionMock = vi.mocked(prefersReducedMotion)
 
 function makeEvent(id: string): Concert {
 	return { id, artistName: 'A', artistId: id } as Concert
@@ -62,7 +57,7 @@ describe('WelcomeRoute — guided demo state machine', () => {
 
 	beforeEach(() => {
 		vi.clearAllMocks()
-		reducedMotionMock.mockReturnValue(false)
+		mockAnimation.reducedMotion = false
 		vi.mocked(runTasks).mockReset()
 		// No View Transitions in jsdom → the instant-swap path is exercised.
 		;(
@@ -76,54 +71,43 @@ describe('WelcomeRoute — guided demo state machine', () => {
 		expect(sut.coachActive).toBe(false)
 	})
 
-	/** Puts the notification the demo animates into the route's host. */
-	function mountNotification(): HTMLElement {
+	/**
+	 * Puts the notification the demo animates into the route's host, with an
+	 * exit animation the test ends by hand.
+	 */
+	function mountNotification(): () => Promise<void> {
 		const el = document.createElement('div')
 		el.className = 'welcome-demo-notification'
-		;(sut as unknown as { host: HTMLElement }).host.append(el)
-		return el
+		let finish!: () => void
+		const finished = new Promise<void>((resolve) => {
+			finish = resolve
+		})
+		el.getAnimations = () => [{ finished }] as unknown as Animation[]
+		;(sut as unknown as { host: HTMLElement }).host.replaceChildren(el)
+		return async () => {
+			finish()
+			for (let i = 0; i < 5; i++) await Promise.resolve()
+		}
 	}
 
-	/** The exit animation's own end, as the browser sends it. */
-	function endExit(el: HTMLElement): void {
-		const end = new Event('animationend') as AnimationEvent
-		Object.defineProperty(end, 'animationName', { value: 'notif-exit' })
-		el.dispatchEvent(end)
-	}
-
-	it('plays the exit first, then swaps in the timetable when the exit ends (sequential)', () => {
-		const el = mountNotification()
+	it('plays the exit first, then swaps in the timetable when the exit ends (sequential)', async () => {
+		const endExit = mountNotification()
 		sut.onNotificationTap()
 		// The notification is dismissing — still on the notification phase, and
 		// nothing but the animation's end moves it on.
 		expect(sut.demoExiting).toBe(true)
+		for (let i = 0; i < 5; i++) await Promise.resolve()
 		expect(sut.demoPhase).toBe('notification')
-		endExit(el)
+		await endExit()
 		expect(sut.demoExiting).toBe(false)
 		expect(sut.demoPhase).toBe('timetable')
 	})
 
-	it('moves on after the deadline if the exit never ends, so the demo cannot stall', async () => {
-		vi.useFakeTimers()
-		try {
-			mountNotification()
-			sut.onNotificationTap()
-			await vi.advanceTimersByTimeAsync(759)
-			expect(sut.demoPhase).toBe('notification')
-			await vi.advanceTimersByTimeAsync(1)
-			expect(sut.demoExiting).toBe(false)
-			expect(sut.demoPhase).toBe('timetable')
-		} finally {
-			vi.useRealTimers()
-		}
-	})
-
-	it('ignores the end of another animation on the notification', () => {
-		const el = mountNotification()
+	it('leaves the demo where it is when the screen goes during the exit', async () => {
+		const endExit = mountNotification()
 		sut.onNotificationTap()
-		const other = new Event('animationend') as AnimationEvent
-		Object.defineProperty(other, 'animationName', { value: 'notif-enter' })
-		el.dispatchEvent(other)
+		sut.detaching()
+		await endExit()
 		expect(sut.demoPhase).toBe('notification')
 	})
 
@@ -131,9 +115,9 @@ describe('WelcomeRoute — guided demo state machine', () => {
 	it('activates the coach-mark a delay after the timetable appears', async () => {
 		vi.useFakeTimers()
 		try {
-			const el = mountNotification()
+			const endExit = mountNotification()
 			sut.onNotificationTap()
-			endExit(el) // exit → timetable
+			await endExit() // exit → timetable
 			// Not shown immediately — a self-directed visitor gets time to tap first.
 			expect(sut.coachActive).toBe(false)
 			await vi.advanceTimersByTimeAsync(4999)
@@ -150,9 +134,9 @@ describe('WelcomeRoute — guided demo state machine', () => {
 		vi.useFakeTimers()
 		try {
 			sut.detailSheet = { open: vi.fn() } as any
-			const el = mountNotification()
+			const endExit = mountNotification()
 			sut.onNotificationTap()
-			endExit(el) // exit → timetable, coach timer running
+			await endExit() // exit → timetable, coach timer running
 			const event = new CustomEvent('event-selected', {
 				detail: { event: makeEvent('c1') },
 			})
@@ -239,7 +223,7 @@ describe('WelcomeRoute — no-preview fallback + detach', () => {
 
 	beforeEach(() => {
 		vi.clearAllMocks()
-		reducedMotionMock.mockReturnValue(false)
+		mockAnimation.reducedMotion = false
 		sut = new WelcomeRoute()
 	})
 

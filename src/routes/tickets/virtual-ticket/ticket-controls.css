@@ -32,7 +32,7 @@
 		.virtual-ticket-preset {
 			aspect-ratio: 1;
 			inline-size: 1.75rem;
-			border: 2px solid oklch(100% 0 0deg / 35%);
+			border: 2px solid var(--md-sys-color-outline);
 			border-radius: var(--md-sys-shape-corner-full);
 		}
 

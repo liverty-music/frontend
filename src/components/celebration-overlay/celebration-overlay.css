@@ -4,7 +4,6 @@
 			/* Dark, blurred scrim: no text behind it can be read, while the
 			   timetable's card colors stay faintly visible through it. */
 			--_scrim: oklch(0% 0 0deg / 74%);
-			--_scrim-blur: 6px;
 		}
 
 		.celebration-overlay {
@@ -26,16 +25,12 @@
 			align-content: center;
 
 			background: var(--_scrim);
-			backdrop-filter: blur(var(--_scrim-blur));
+			backdrop-filter: blur(var(--blur-backdrop));
 
 			/* The scrim fades in and out with its text (M3 transitions, enter
 			   and exit). */
 			transition: opacity var(--md-sys-motion-duration-medium4)
 				var(--md-sys-motion-easing-standard);
-
-			&[data-state="hidden"] {
-				display: none;
-			}
 
 			&[data-state="exiting"] {
 				opacity: 0;
@@ -43,7 +38,7 @@
 		}
 
 		@starting-style {
-			.celebration-overlay:not([data-state="hidden"]) {
+			.celebration-overlay {
 				opacity: 0;
 			}
 		}

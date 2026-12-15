@@ -1060,7 +1060,9 @@ export class TimetableRoute {
 	 *  - Guest first timetable arrival: light (no confetti) acknowledgement.
 	 */
 	private maybeCelebrate(): void {
-		if (this.showCelebration || this.needsRegion) return
+		// Open until its fade has ended, after the screen has let it go.
+		if (this.showCelebration || this.prompts.isCelebrationOpen) return
+		if (this.needsRegion) return
 
 		if (this.authService.isAuthenticated) {
 			const scheduled = this.storage.getItem(StorageKeys.postSignupShown)
@@ -1161,8 +1163,13 @@ export class TimetableRoute {
 		this.storage.setItem(StorageKeys.celebrationShown, '1')
 	}
 
-	public onCelebrationDismissed(): void {
+	/** The fan tapped the celebration away; it fades as it goes. */
+	public onCelebrationTapped(): void {
 		this.showCelebration = false
+	}
+
+	/** The celebration has gone from the screen. */
+	public onCelebrationDismissed(): void {
 		// Sequence: emotion → setup. Post-signup celebration hands off to the
 		// PostSignupDialog (notifications / PWA install) on dismissal.
 		if (this.celebrationLeadsToDialog) {

@@ -79,11 +79,6 @@
 			background: transparent;
 		}
 
-		.menu-item:focus-visible {
-			/* stylelint-disable-next-line property-disallowed-list -- the item reaches both edges of the menu, so the global ring is drawn inside it rather than outside the menu */
-			outline-offset: calc(-1 * var(--md-sys-state-focus-indicator-thickness));
-		}
-
 		.menu-item[aria-disabled="true"] {
 			cursor: not-allowed;
 			color: color-mix(

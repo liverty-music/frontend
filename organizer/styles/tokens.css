@@ -65,6 +65,9 @@
 			oklch(95.5% 0.005 285deg),
 			oklch(23.5% 0.012 285deg)
 		);
+
+		/* The outlined card's fill (`shared/styles/card.css`): each app sets its own. */
+		--md-sys-color-outlined-card: var(--md-sys-color-surface-container);
 		--md-sys-color-surface-container-high: light-dark(
 			oklch(93.5% 0.006 285deg),
 			oklch(26.5% 0.013 285deg)

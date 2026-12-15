@@ -6,8 +6,9 @@
   <output
     aria-live="polite"
     aria-atomic="true"
+    ref="outputEl"
     class="[ celebration-overlay ]"
-    data-state.bind="overlayState"
+    data-state="active"
     click.trigger="onTap()"
   >
     <confetti-burst if.bind="pieces.length" pieces.bind="pieces"></confetti-burst>

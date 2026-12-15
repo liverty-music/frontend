@@ -5,7 +5,7 @@
 
 <div class="list-row">
   <svg-icon name.bind="icon" size="lg" class="[ settings-icon ] [ list-row-leading ]"></svg-icon>
-  <button type="button" click.trigger="toggleExpanded()" aria-expanded.bind="expanded" aria-controls.bind="descriptionId" class="[ settings-expand ] [ list-row-headline ] [ state-layer ] [ md-typescale-body-large ]">
+  <button type="button" click.trigger="toggleExpanded()" aria-expanded.bind="expanded" aria-controls.bind="descriptionId" class="[ settings-expand ] [ list-row-headline ] [ state-layer focus-ring-inside ] [ md-typescale-body-large ]">
     <span class="settings-row-label">${label}</span>
     <svg-icon name="chevron-right" size="sm" class="settings-expand-caret" data-expanded.bind="expanded"></svg-icon>
   </button>
@@ -15,7 +15,7 @@
     role="switch"
     aria-checked.bind="checked"
     aria-label.bind="label"
-    class="[ settings-switch ] [ list-row-trailing ] [ state-layer ]"
+    class="[ settings-switch ] [ list-row-trailing ] [ state-layer focus-ring-inside ]"
   >
     <span class="settings-toggle-track" data-on.bind="checked">
       <span class="settings-toggle-thumb" data-on.bind="checked"></span>

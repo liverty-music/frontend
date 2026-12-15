@@ -46,12 +46,7 @@
 
 				block-size: 1px;
 
-				background-image: linear-gradient(
-					to right,
-					var(--color-brand-primary),
-					var(--color-brand-secondary),
-					var(--color-brand-accent)
-				);
+				background-image: var(--gradient-brand);
 			}
 		}
 

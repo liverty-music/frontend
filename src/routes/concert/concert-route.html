@@ -3,6 +3,7 @@
 <import from="../../components/concert-cover/concert-cover"></import>
 <import from="../../components/concert-performers/concert-performers"></import>
 <import from="../../components/concert-details/concert-details"></import>
+<import from="../../components/page-error/page-error"></import>
 
 <!-- Once loaded, the page's parts fade in over the skeleton's place. -->
 <article class="[ concert-page ] [ flow wrapper ]" data-state.bind="state" content-arrive-rows.class="state === 'ready'">
@@ -17,10 +18,13 @@
   </section>
 
   <!-- Any other failure: retry -->
-  <div if.bind="state === 'error'" class="[ state-placeholder ]" data-testid="event-error">
-    <p t="concert.error.body"></p>
+  <page-error
+    if.bind="state === 'error'"
+    message.bind="'concert.error.body' | t"
+    data-testid="event-error"
+  >
     <button type="button" class="[ button ] [ state-layer ]" click.trigger="retry()" t="concert.error.retry"></button>
-  </div>
+  </page-error>
 
   <template if.bind="state === 'ready' && event">
     <!-- Cover image, or the brand placeholder -->
@@ -87,7 +91,7 @@
     </div>
 
     <!-- Ticket section (none once the event has ended) -->
-    <section if.bind="showTicketSection" class="event-tickets" data-testid="event-tickets" aria-labelledby="event-tickets-title">
+    <section if.bind="showTicketSection" class="[ event-tickets card ]" data-variant="filled" data-testid="event-tickets" aria-labelledby="event-tickets-title">
       <h2 id="event-tickets-title" class="[ event-section-title ] [ md-typescale-title-medium ]" t="concert.tickets.title"></h2>
       <p if.bind="purchasedCount > 0" data-testid="event-purchased">
         <span t="concert.tickets.purchased" t-params.bind="{ count: purchasedCount }"></span>
@@ -163,7 +167,7 @@
     </section>
 
     <!-- Other dates (more than 4 Events) -->
-    <section if.bind="dateNav === 'list'" class="event-other-dates" data-testid="event-other-dates" aria-labelledby="event-other-dates-title">
+    <section if.bind="dateNav === 'list'" class="[ event-other-dates card ]" data-variant="filled" data-testid="event-other-dates" aria-labelledby="event-other-dates-title">
       <h2 id="event-other-dates-title" class="[ event-section-title ] [ md-typescale-title-medium ]" t="concert.dates.others"></h2>
       <ul role="list">
         <li repeat.for="d of otherDates; key.bind: d.id">

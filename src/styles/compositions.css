@@ -29,20 +29,24 @@
 	   headline, the supporting text under it and a trailing place. Blocks give
 	   the parts their color, type and motion; only this composition places
 	   them. The parts are `list-row-leading`, `-headline`, `-supporting` and
-	   `-trailing`.
+	   `-trailing`. A list none of whose rows has an icon gives up the leading
+	   place with `data-leading="none"`; a leading picture larger than an icon
+	   sets `--list-row-leading-size`. A row that is a target adds
+	   `focus-ring-inside`.
 
 	   The first line is as tall as the tallest trailing control (the 32 px
 	   switch). The leading place, the headline's first line and the trailing
 	   control are centred in it, so they line up in a one-line row and stay on
 	   the first line when the headline or the supporting text runs longer. */
 	.list-row {
-		--_line: 2rem;
+		--_leading: var(--list-row-leading-size, 1.5rem);
+		--_line: max(2rem, var(--_leading));
 
 		display: grid;
 		grid-template-areas:
 			"leading headline trailing"
 			". supporting supporting";
-		grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+		grid-template-columns: var(--_leading) minmax(0, 1fr) auto;
 		column-gap: var(--space-xs);
 		align-content: center;
 		align-items: start;
@@ -50,6 +54,9 @@
 		inline-size: 100%;
 		min-block-size: 3.5rem;
 		padding: var(--space-2xs) var(--space-s);
+
+		/* A <button> row: its text starts where a plain row's does. */
+		text-align: start;
 	}
 
 	/* Without a trailing control, the headline reaches the row's end. */
@@ -57,6 +64,18 @@
 		grid-template-areas:
 			"leading headline headline"
 			". supporting supporting";
+	}
+
+	.list-row[data-leading="none"] {
+		grid-template-areas:
+			"headline headline trailing"
+			"supporting supporting .";
+	}
+
+	.list-row[data-leading="none"]:not(:has(> .list-row-trailing)) {
+		grid-template-areas:
+			"headline headline headline"
+			"supporting supporting .";
 	}
 
 	.list-row > :is(.list-row-leading, .list-row-trailing) {

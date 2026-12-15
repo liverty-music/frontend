@@ -37,10 +37,6 @@
 			}
 		}
 
-		.lottery-entry-status-error {
-			color: var(--color-error);
-		}
-
 		/* Layout only; the look comes from the shared `button` block. */
 		.lottery-entry-status-action {
 			inline-size: 100%;

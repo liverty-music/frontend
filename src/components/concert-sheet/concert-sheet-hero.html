@@ -1,5 +1,6 @@
 <template>
   <import from="./concert-sheet-hero.css"></import>
+  <import from="../../custom-attributes/image-arrive"></import>
 
   <!-- No <img> while src is empty: an empty src fires `error`. -->
   <img
@@ -10,9 +11,8 @@
     alt=""
     loading="lazy"
     decoding="async"
-    class="[ sheet-hero-img ] [ image-arrive ]"
-    data-loaded.bind="loaded"
-    load.trigger="onLoad($event)"
-    error.trigger="onError()"
+    class="sheet-hero-img"
+    image-arrive
+    image-failed.trigger="onImageFailed()"
   />
 </template>

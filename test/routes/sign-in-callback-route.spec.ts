@@ -739,7 +739,7 @@ describe('SignInCallbackRoute page', () => {
 			new Error('No matching state found in storage'),
 		)
 
-		expect(host.querySelector('.callback-error')?.textContent).toBe(
+		expect(host.querySelector('page-error p')?.textContent).toBe(
 			'サインインできませんでした。ホームに戻って、もう一度お試しください。',
 		)
 		expect(host.querySelector('a.callback-home-link')?.textContent).toBe(
@@ -752,7 +752,7 @@ describe('SignInCallbackRoute page', () => {
 	it('shows the copy in English for a fan using English', async () => {
 		const { fixture, host } = await render('en', new Error('invalid_grant'))
 
-		expect(host.querySelector('.callback-error')?.textContent).toBe(
+		expect(host.querySelector('page-error p')?.textContent).toBe(
 			'Could not sign in. Return home and try again.',
 		)
 		expect(host.querySelector('a.callback-home-link')?.textContent).toBe(

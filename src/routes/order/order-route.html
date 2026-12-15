@@ -1,4 +1,5 @@
 <import from="../../components/ticket-resale-notice/ticket-resale-notice"></import>
+<import from="../../components/page-error/page-error"></import>
 
 <template class="[ order-route ] [ flow ]">
 
@@ -15,19 +16,13 @@
 	</section>
 
 	<!-- Error -->
-	<section
-		class="[ order-panel card ] [ flow wrapper ]"
+	<page-error
 		if.bind="step === 'error'"
+		heading.bind="'order.error.title' | t"
+		message.bind="error"
 	>
-		<h2 class="[ order-step-title ] [ md-typescale-title-large-emphasized ]" t="order.error.title"></h2>
-		<p class="[ order-error ] [ md-typescale-body-medium ]">${error}</p>
-		<button
-			type="button"
-			class="[ button order-action ] [ state-layer ]"
-			click.trigger="load()"
-			t="order.error.retry"
-		></button>
-	</section>
+		<button type="button" class="[ button ] [ state-layer ]" click.trigger="load()" t="order.error.retry"></button>
+	</page-error>
 
 	<!-- Loaded -->
 	<section
@@ -36,7 +31,8 @@
 	>
 		<!-- §5.2 Refund banner (shown prominently before payment details) -->
 		<output
-			class="[ order-status-banner ] [ stack wrapper ]"
+			class="[ order-status-banner card ] [ stack wrapper ]"
+			data-variant="filled"
 			data-kind.bind="order.statusKind"
 			if.bind="order.statusKind === 'refunded'"
 		>

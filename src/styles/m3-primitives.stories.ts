@@ -87,7 +87,7 @@ export const SkeletonToContent = {
 			placeholders.map((p) => p.getBoundingClientRect().height),
 		)
 		for (const row of rows) {
-			await expect(getComputedStyle(row).animationName).toBe('content-arrive')
+			await expect(getComputedStyle(row).animationName).toBe('fade-from-clear')
 		}
 		// Only the opacity changes: no transform on the way in.
 		for (const row of rows) {
@@ -176,8 +176,8 @@ export const SelectionMorph = {
 		defineAureliaStory({
 			template: `
 				<div style="display:flex; gap:1rem; padding:1rem; background:var(--md-sys-color-surface); color:var(--md-sys-color-on-surface)">
-					<span data-selected-morph style="padding:0.5rem 1rem; border-radius:var(--md-sys-shape-corner-large)">Unselected</span>
-					<span data-selected-morph data-selected style="padding:0.5rem 1rem">Selected</span>
+					<button type="button" data-selected-morph aria-pressed="false" style="padding:0.5rem 1rem; border-radius:var(--md-sys-shape-corner-large)">Unselected</button>
+					<button type="button" data-selected-morph aria-pressed="true" style="padding:0.5rem 1rem">Selected</button>
 				</div>
 			`,
 		}),

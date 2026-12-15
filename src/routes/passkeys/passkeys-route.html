@@ -1,20 +1,23 @@
+<import from="../../components/page-error/page-error"></import>
 <!-- The page title is owned by the shell-hosted <page-header> (data.titleKey). -->
 <main ref="page" tabindex="-1" class="[ passkeys ] [ stack wrapper ]">
   <p t="passkeys.lead" class="[ passkeys-lead ] [ md-typescale-body-medium ]"></p>
 
   <state-placeholder if.bind="listState === 'loading'" loading.bind="true" variant="item" rows="2" label.bind="'passkeys.loading' | t"></state-placeholder>
 
-  <section if.bind="listState === 'error'" class="[ passkeys-error ] [ stack ]" role="alert" data-testid="passkeys-list-error">
-    <p t="passkeys.listFailed"></p>
+  <page-error
+    if.bind="listState === 'error'"
+    message.bind="'passkeys.listFailed' | t"
+    data-testid="passkeys-list-error"
+  >
     <button type="button" busy-on-click.bind="() => load()" class="[ button ] [ state-layer ]" data-variant="outlined" t="passkeys.retry"></button>
-  </section>
+  </page-error>
 
   <template if.bind="listState === 'ready'">
     <ul class="[ passkeys-card card ] [ content-arrive-rows ]" role="list" data-testid="passkeys-list">
-      <li repeat.for="passkey of passkeys" class="passkeys-item" style="--passkey-vt-name: ${passkey.rowName}" data-testid="passkeys-item">
-        <svg-icon name="lock" size="lg" class="passkeys-icon"></svg-icon>
-        <span class="[ passkeys-label ] [ stack ]">
-          <span class="[ passkeys-name ] [ md-typescale-body-large ]" data-testid="passkeys-name">
+      <li repeat.for="passkey of passkeys" class="[ passkeys-item ] [ list-row ]" style="--passkey-vt-name: ${passkey.rowName}" data-testid="passkeys-item">
+        <svg-icon name="lock" size="lg" class="[ passkeys-icon ] [ list-row-leading ]"></svg-icon>
+          <span class="[ passkeys-name list-row-headline ] [ md-typescale-body-large ]" data-testid="passkeys-name">
             <template if.bind="passkey.providerName">${passkey.providerName}</template>
             <template else>
               <template if.bind="passkey.name">${passkey.name}</template>
@@ -24,18 +27,17 @@
           <time
             if.bind="passkey.addedDate"
             datetime.attr="passkey.addedDate"
-            class="[ passkeys-added ] [ md-typescale-body-medium ]"
+            class="[ passkeys-added list-row-supporting ] [ md-typescale-body-medium ]"
             data-testid="passkeys-added"
             t="passkeys.addedOn"
             t-params.bind="{ date: passkey.addedLabel }"
           ></time>
-        </span>
         <button
           type="button"
           click.trigger="askRemoval(passkey)"
           disabled.bind="!canRemove"
           aria-describedby="passkeys-last-note"
-          class="[ button passkeys-remove ] [ state-layer ]"
+          class="[ button passkeys-remove ] [ list-row-trailing ] [ state-layer ]"
           data-variant="outlined"
           data-testid="passkeys-remove"
           t="passkeys.remove"

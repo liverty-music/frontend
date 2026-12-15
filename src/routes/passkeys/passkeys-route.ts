@@ -23,8 +23,8 @@ import {
 	IFreshSignInService,
 	PASSKEY_MANAGEMENT_PATH,
 } from '../../services/fresh-sign-in-service'
+import { IViewTransitionService } from '../../services/view-transition-service'
 import { currentLanguage } from '../../util/change-locale'
-import { inListTransition } from '../../util/list-transition'
 
 /**
  * A passkey as listed: the identity provider's passkey joined by id with the
@@ -61,6 +61,7 @@ export class PasskeysRoute {
 	private readonly location = resolve(IDocumentLocation)
 	private readonly config = resolve(IAppConfig)
 	private readonly i18n = resolve(I18N)
+	private readonly transitions = resolve(IViewTransitionService)
 	private readonly ea = resolve(IEventAggregator)
 	private readonly logger = resolve(ILogger).scopeTo('PasskeysRoute')
 
@@ -237,7 +238,7 @@ export class PasskeysRoute {
 			// sheet has closed, a second tap on the confirm button would remove
 			// the passkey again. Each row is named (`passkeys-route.css`), so the
 			// removed one fades out and the rows below move up, not jump.
-			await inListTransition(() => {
+			await this.transitions.run(() => {
 				this.passkeys = this.passkeys.filter((p) => p.id !== passkey.id)
 				this.pendingRemoval = null
 			})

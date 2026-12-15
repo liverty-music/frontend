@@ -694,13 +694,15 @@ test.describe('Onboarding flow (single-flag model)', () => {
 		})
 		await page.goto('/timetable')
 
-		// The overlay element is always in the DOM; `data-state` says whether it
-		// is showing. Waiting for the element also makes sure the timetable has
-		// rendered, so the check cannot pass before the page exists.
-		await expect(page.locator('.celebration-overlay')).toHaveAttribute(
-			'data-state',
-			'hidden',
-		)
+		// The overlay is in the DOM only while it shows. Waiting for the
+		// timetable's content first keeps the check from passing before the
+		// page has loaded.
+		await expect(
+			page
+				.locator('timetable-route :is([data-live-card], state-placeholder)')
+				.first(),
+		).toBeVisible({ timeout: 10_000 })
+		await expect(page.locator('.celebration-overlay')).toHaveCount(0)
 	})
 
 	test('Timetable is interactive after reload (no stuck overlay)', async ({
@@ -714,13 +716,15 @@ test.describe('Onboarding flow (single-flag model)', () => {
 		await page.goto('/timetable')
 
 		await expect(page.locator('au-viewport')).toBeVisible({ timeout: 10_000 })
-		// The overlay element is always in the DOM; `data-state` says whether it
-		// is showing. Waiting for the element also makes sure the timetable has
-		// rendered, so the check cannot pass before the page exists.
-		await expect(page.locator('.celebration-overlay')).toHaveAttribute(
-			'data-state',
-			'hidden',
-		)
+		// The overlay is in the DOM only while it shows. Waiting for the
+		// timetable's content first keeps the check from passing before the
+		// page has loaded.
+		await expect(
+			page
+				.locator('timetable-route :is([data-live-card], state-placeholder)')
+				.first(),
+		).toBeVisible({ timeout: 10_000 })
+		await expect(page.locator('.celebration-overlay')).toHaveCount(0)
 	})
 
 	// -------------------------------------------------------------------------

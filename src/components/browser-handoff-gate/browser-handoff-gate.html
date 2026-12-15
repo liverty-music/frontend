@@ -59,7 +59,7 @@
           <button
             if.bind="gate.opensBrowser"
             type="button"
-            class="[ handoff-key ] [ handoff-open ]"
+            class="[ handoff-key ] [ handoff-open ] [ state-layer ]"
             click.trigger="openInBrowser()"
             data-testid="browser-handoff-open"
           >
@@ -83,7 +83,7 @@
 
     <div class="handoff-footer">
       <p if.bind="copy === 'failed'" class="[ handoff-address ] [ md-typescale-body-small ]" data-testid="browser-handoff-address">${gate.address}</p>
-      <button type="button" class="handoff-copy" click.trigger="copyAddress()" data-testid="browser-handoff-copy">
+      <button type="button" class="[ handoff-copy ] [ state-layer ]" click.trigger="copyAddress()" data-testid="browser-handoff-copy">
         <svg-icon name.bind="copy === 'copied' ? 'check' : 'copy'" aria-hidden="true"></svg-icon>
         <span aria-live="polite" t.bind="copy === 'copied' ? 'browserHandoff.copied' : 'browserHandoff.copy'"></span>
       </button>

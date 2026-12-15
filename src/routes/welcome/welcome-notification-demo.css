@@ -31,6 +31,13 @@
 			border-radius: var(--md-sys-shape-corner-large);
 		}
 
+		/* What the guide glow is drawn on: the card, inside the button whose own
+		   animation is its entrance. */
+		.welcome-demo-target {
+			display: block;
+			border-radius: var(--md-sys-shape-corner-large);
+		}
+
 		/* Entrance fires only once the demo scrolls into view (data-entered on
 		   Welcome's demo section). The ~500ms delay lets the scroll-snap settle
 		   first, so the drop-in isn't lost in the scroll motion. `both` holds
@@ -53,9 +60,6 @@
 		.welcome-demo-hint {
 			color: var(--md-sys-color-on-surface-variant);
 			text-align: center;
-
-			/* Delay the invite until after the card has dropped in. */
-			animation: hint-pulse 1.6s ease-in-out 700ms infinite;
 		}
 
 		@keyframes notif-enter {
@@ -73,23 +77,10 @@
 			}
 		}
 
-		@keyframes hint-pulse {
-			0%,
-			100% {
-				opacity: 0.5;
-			}
-
-			50% {
-				opacity: 1;
-			}
-		}
-
-		/* Reduced motion: the exit and the pulse, whose durations are not
-		   motion tokens, do not run (the token-timed entrance already
-		   collapses to 0 ms). */
+		/* Reduced motion: the exit, whose duration is not a motion token, does
+		   not run (the token-timed entrance already collapses to 0 ms). */
 		@media (prefers-reduced-motion: reduce) {
-			.welcome-demo-notification[data-exiting],
-			.welcome-demo-hint {
+			.welcome-demo-notification[data-exiting] {
 				animation: none;
 			}
 		}

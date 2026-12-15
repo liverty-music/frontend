@@ -1,10 +1,12 @@
-/* The card both apps use, a Material 3 outlined card: `class="[ card ] [ … ]"`
+/* The card both apps use, a Material 3 card, outlined by default: `class="[ card ] [ … ]"`
    on the element that frames its content (a section, a list, a dialog's
    panel). The fan app imports it from `src/styles/main.css`; the organizer
    console from `organizer/styles/shared.css`, so a console component's shadow
    root has it too.
-   - fill     `surface-container`
+   - fill     `--md-sys-color-outlined-card`, which each app's tokens set
+              (the fan app: `surface`; the console: `surface-container`)
    - border   1px `outline-variant`
+   - filled   `data-variant="filled"`: `surface-container-highest`, no border
    - corners  `corner-medium` (12px, M3 card specs)
    - padding  16px (the M3 card's inner padding). A card whose rows pad
               themselves (a list of rows edge to edge) sets
@@ -20,7 +22,13 @@
 			padding: var(--_padding);
 			border: 1px solid var(--md-sys-color-outline-variant);
 			border-radius: var(--md-sys-shape-corner-medium);
-			background: var(--md-sys-color-surface-container);
+			background: var(--md-sys-color-outlined-card);
+		}
+
+		/* The border stays, unseen, so both variants lay out alike. */
+		:scope[data-variant="filled"] {
+			border-color: transparent;
+			background: var(--md-sys-color-surface-container-highest);
 		}
 	}
 }

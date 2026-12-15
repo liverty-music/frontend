@@ -18,7 +18,7 @@
 
 			transition:
 				transform var(--_swap-duration) var(--_swap-easing),
-				opacity var(--_swap-duration) ease;
+				opacity var(--_swap-fade);
 		}
 
 		:scope[data-view="artists"] {

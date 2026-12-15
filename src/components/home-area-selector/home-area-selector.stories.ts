@@ -160,7 +160,7 @@ export const OpeningMotion = {
 		const motion = pausableAnimations(canvasElement).filter(
 			(a) =>
 				(a as CSSAnimation).animationName ===
-				(reduced ? 'sheet-fade' : 'sheet-rise'),
+				(reduced ? 'fade-from-clear' : 'sheet-rise'),
 		)
 		await expect(motion).toHaveLength(1)
 		await seekMotion(motion, 0)

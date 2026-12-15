@@ -88,10 +88,8 @@ export class OrbRenderer {
 	private staggerAccumulator = 0
 	private staggerHue = 0
 
-	private readonly reducedMotion =
-		typeof window !== 'undefined' &&
-		typeof window.matchMedia === 'function' &&
-		window.matchMedia('(prefers-reduced-motion: reduce)').matches
+	/** Set by the element that owns the renderer, from the device's setting. */
+	public reducedMotion = false
 
 	public orbX = 0
 	public orbY = 0

@@ -3,7 +3,7 @@ import {
 	type Meta,
 	type StoryObj,
 } from '@aurelia/storybook'
-import { DI, Registration } from 'aurelia'
+import { DI, Registration, runTasks } from 'aurelia'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import {
 	composite,
@@ -143,8 +143,8 @@ const render = (args: Args) =>
 					Play again
 				</button>
 				<celebration-overlay
-					repeat.for="r of runs"
-					active.bind="true"
+					if.bind="open"
+					on-dismiss.bind="() => close()"
 					confetti.bind="tier.confetti"
 					message.bind="tier.message"
 					sub-message.bind="tier.subMessage"
@@ -154,9 +154,15 @@ const render = (args: Args) =>
 		`,
 		props: {
 			tier: TIERS[args.tier],
-			runs: [0],
-			replay(this: { runs: number[] }) {
-				this.runs = [this.runs[0] + 1]
+			open: true,
+			// Gone and back in one go, so it plays from the start.
+			replay(this: { open: boolean }) {
+				this.open = false
+				runTasks()
+				this.open = true
+			},
+			close(this: { open: boolean }) {
+				this.open = false
 			},
 		},
 		register: [CelebrationOverlay],
@@ -246,7 +252,7 @@ async function expectMotion(canvasElement: HTMLElement, confetti: boolean) {
 	if (reduced) {
 		// The headline fades in without scaling; no confetti.
 		await expect(getComputedStyle(headline).animationName).toBe(
-			'celebration-fade',
+			'fade-from-clear',
 		)
 		await expect(pieces).toHaveLength(0)
 	} else {
@@ -423,10 +429,7 @@ export const PlayAgain = {
 		])
 		overlay.click()
 		await waitFor(() =>
-			expect(
-				canvasElement.querySelector<HTMLElement>('.celebration-overlay')
-					?.dataset.state,
-			).toBe('hidden'),
+			expect(canvasElement.querySelector('.celebration-overlay')).toBeNull(),
 		)
 
 		await userEvent.click(
@@ -467,14 +470,21 @@ export const HoldsTheGuideMoment = {
 		defineAureliaStory({
 			template: `
 				<celebration-overlay
-					active.bind="true"
+					if.bind="open"
+					on-dismiss.bind="() => close()"
 					confetti.bind="false"
 					message.bind="tier.message"
 					sub-message.bind="tier.subMessage"
 					hint.bind="tier.hint"
 				></celebration-overlay>
 			`,
-			props: { tier: TIERS.light },
+			props: {
+				tier: TIERS.light,
+				open: true,
+				close(this: { open: boolean }) {
+					this.open = false
+				},
+			},
 			register: [CelebrationOverlay],
 			items: [
 				Registration.instance(
@@ -505,7 +515,7 @@ export const HoldsTheGuideMoment = {
 		await expect(guide.current).toBe(null)
 		await user.pointer({ keys: '[/MouseLeft]', target: overlay })
 
-		await waitFor(() => expect(overlay.dataset.state).toBe('hidden'))
+		await waitFor(() => expect(overlay.isConnected).toBe(false))
 		await expect(guide.current).toBe('concerts.filter')
 	},
 } satisfies Story

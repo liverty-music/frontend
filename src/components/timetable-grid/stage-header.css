@@ -2,8 +2,6 @@
 	/* Row 1 of the timetable: the HOME / NEAR / AWAY heads over the lanes. */
 	@scope (.stage-header) {
 		:scope {
-			--_border-light: oklch(100% 0 0deg / 10%);
-
 			position: relative;
 			display: grid;
 			grid-column: stage-home / stage-away;
@@ -18,7 +16,7 @@
 		}
 
 		:scope > span:not(:last-child) {
-			border-inline-end: 1px solid var(--_border-light);
+			border-inline-end: 1px solid var(--md-sys-color-outline-variant);
 		}
 
 		:scope > [data-stage="home"] {

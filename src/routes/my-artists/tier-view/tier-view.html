@@ -7,7 +7,7 @@
 <div class="tier-rows">
   <section
     repeat.for="row of rows"
-    class="tier-row"
+    class="[ tier-row card ]"
     data-tier-row.bind="row.key"
     data-over.bind="overRow === row.key"
     home-spot="value.bind: row.key === 'home' ? 'row' : ''"

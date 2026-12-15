@@ -1,4 +1,4 @@
-import { DI } from 'aurelia'
+import { DI, observable } from 'aurelia'
 import {
 	loadAnimation,
 	saveAnimation,
@@ -12,7 +12,8 @@ export const IAnimationPreference = DI.createInterface<IAnimationPreference>(
 export interface IAnimationPreference extends AnimationPreference {}
 
 /**
- * Whether the app's continuous decorative motion runs: the action menu's
+ * The one reader of the device's reduced-motion setting (`reducedMotion`, which
+ * can be watched), and whether the app's continuous decorative motion runs: the action menu's
  * equalizer and the Tickets screen's stage. The fan's choice is kept on the
  * device; until they choose, it is off when the device asks to reduce motion
  * and on otherwise.
@@ -20,7 +21,7 @@ export interface IAnimationPreference extends AnimationPreference {}
  * The root element carries the value as `data-animation="on" | "off"`, and
  * those two loops are keyed on it instead of on `prefers-reduced-motion`, so
  * a fan's choice overrides the device. Every other motion keeps following
- * `prefers-reduced-motion`.
+ * the device: `reducedMotion` here, `prefers-reduced-motion` in stylesheets.
  */
 export class AnimationPreference {
 	private readonly reduceMotion = window.matchMedia(
@@ -31,10 +32,16 @@ export class AnimationPreference {
 	/** The value in effect. */
 	public enabled = false
 
+	/** Whether the device asks for reduced motion. */
+	@observable public reducedMotion = this.reduceMotion.matches
+
 	constructor() {
 		this.apply()
 		// The preference lives as long as the app, and so does this listener.
-		this.reduceMotion.addEventListener('change', () => this.apply())
+		this.reduceMotion.addEventListener('change', () => {
+			this.reducedMotion = this.reduceMotion.matches
+			this.apply()
+		})
 	}
 
 	/** Turn the motion the other way and keep that choice. */

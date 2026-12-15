@@ -470,7 +470,7 @@ export const LanesAndDateSeparators = {
 				),
 			)
 		}
-		// The separators between lanes: a 1 px line of white at 5% on the end
+		// The separators between lanes: a 1 px `outline-variant` line on the end
 		// edge of every lane but the last.
 		for (const name of ['home', 'near'] as const) {
 			const { lane } = laneOf(groups[0], name)
@@ -478,7 +478,7 @@ export const LanesAndDateSeparators = {
 			await expect(style.borderInlineEndWidth).toBe('1px')
 			await expect(style.borderInlineEndStyle).toBe('solid')
 			await expect(style.borderInlineEndColor).toBe(
-				resolveColor(lane, 'oklch(100% 0 0deg / 5%)'),
+				resolveColor(lane, 'var(--md-sys-color-outline-variant)'),
 			)
 		}
 		await expect(
@@ -500,7 +500,7 @@ export const LanesAndDateSeparators = {
 			await expect(expected).toContain('linear-gradient')
 			await expect(style.backgroundImage).toBe(expected)
 			// The date in the accent colour; the row sticks to the top of the
-			// list, behind a 4 px blur.
+			// list, behind the one backdrop blur.
 			const time = separator.querySelector<HTMLElement>('time')
 			if (!time) throw new Error('date not rendered')
 			await expect(getComputedStyle(time).color).toBe(
@@ -508,7 +508,7 @@ export const LanesAndDateSeparators = {
 			)
 			await expect(style.position).toBe('sticky')
 			await expect(style.insetBlockStart).toBe('0px')
-			await expect(style.backdropFilter).toBe('blur(4px)')
+			await expect(style.backdropFilter).toBe('blur(8px)')
 		}
 	},
 } satisfies Story

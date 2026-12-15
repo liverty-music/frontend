@@ -9,7 +9,7 @@
   <ul class="[ results-list ] [ content-arrive-rows ]" role="list" roving-focus=".result-item" keydown.trigger="pressWithKey($event)">
     <li
       repeat.for="artist of search.searchResults; key.bind: artist.id"
-      class="[ result-item ] [ state-layer ]"
+      class="[ result-item ] [ list-row ] [ state-layer focus-ring-inside ]"
       data-followed.bind="followedIds.has(artist.id)"
       busy-on-click.bind="() => followedIds.has(artist.id) ? undefined : follow(artist)"
       role="button"
@@ -18,9 +18,9 @@
     >
       <!-- The initial is a picture, not part of the row's label (WCAG 2.5.3):
            the utility draws it with an empty text alternative. -->
-      <div class="[ result-avatar ] [ decorative-text md-typescale-title-medium ]" data-text.bind="artist.name.charAt(0)"></div>
-      <span class="[ result-name ] [ md-typescale-body-large ]">${artist.name}</span>
-      <svg-icon if.bind="followedIds.has(artist.id)" name="check" size="lg" class="followed-check"></svg-icon>
+      <div class="[ result-avatar ] [ list-row-leading ] [ decorative-text md-typescale-title-medium ]" data-text.bind="artist.name.charAt(0)"></div>
+      <span class="[ result-name ] [ list-row-headline ] [ md-typescale-body-large ]">${artist.name}</span>
+      <svg-icon if.bind="followedIds.has(artist.id)" name="check" size="lg" class="[ followed-check ] [ list-row-trailing ]"></svg-icon>
     </li>
   </ul>
 </section>

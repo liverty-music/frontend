@@ -15,10 +15,6 @@ const meta = {
 	component: CoachMark,
 	argTypes: {
 		message: { control: 'text', description: 'Coaching tip copy.' },
-		active: {
-			control: 'boolean',
-			description: 'Activates the spotlight and anchors it to the target.',
-		},
 		targetSelector: {
 			control: 'text',
 			description: 'CSS selector of the element the spotlight highlights.',
@@ -26,7 +22,6 @@ const meta = {
 	},
 	args: {
 		message: MESSAGE,
-		active: true,
 		targetSelector: '#coach-target',
 	},
 } satisfies Meta<typeof CoachMark>
@@ -57,7 +52,9 @@ function page({
 		<coach-mark ${host}
 			target-selector.bind="targetSelector"
 			message.bind="message"
-			active.bind="active">
+			if.bind="active"
+			on-tap.bind="() => active = false"
+			on-dismiss.bind="() => active = false">
 		</coach-mark>
 	</div>
 	`
@@ -66,7 +63,11 @@ function page({
 const render =
 	(template = page()): Story['render'] =>
 	(args) =>
-		defineAureliaStory({ template, props: args, register: [CoachMark] })
+		defineAureliaStory({
+			template,
+			props: { ...args, active: true },
+			register: [CoachMark],
+		})
 
 /** Wait for the target to resolve; the pulse is cancelled so boxes are exact. */
 async function shownSpotlight(root: HTMLElement): Promise<HTMLElement> {
@@ -129,31 +130,27 @@ function overlayIsGone(canvasElement: HTMLElement): boolean {
 	)
 }
 
-// Inactive: no overlay is rendered.
-export const Inactive = {
-	render: render(),
-	args: { active: false },
-	play: async ({ canvasElement }) => {
-		await expect(overlayIsGone(canvasElement)).toBe(true)
-		await expect(within(canvasElement).queryByRole('tooltip')).toBeNull()
-	},
-} satisfies Story
-
-// The dim layer: 70% black everywhere but a rounded cutout over the target,
-// and it never takes a tap.
+// The dim layer: the shared scrim everywhere but a rounded cutout over the
+// target, which glows as a guide moment's target does; it never takes a tap.
 export const Spotlight = {
 	render: render(),
 	play: async ({ canvasElement }) => {
 		// @spec components/infrastructure/fan/web/global/coach-mark "Spotlight renders with rounded cutout over target"
 		const spot = await shownSpotlight(canvasElement)
 		const style = getComputedStyle(spot)
-		// The dim is a 100vmax spread of 70% black around the cutout…
-		await expect(style.boxShadow).toMatch(/0\.7\)/)
+		// The dim is a 100vmax spread of the 32% scrim around the cutout…
+		await expect(style.boxShadow).toMatch(/0\.32\)/)
 		await expect(style.boxShadow).not.toMatch(/inset/)
 		// …so inside the cutout nothing is painted over the target…
 		await expect(style.backgroundColor).toBe('rgba(0, 0, 0, 0)')
 		// …and its corners are rounded.
 		await expect(style.borderTopLeftRadius).toBe('12px')
+		// The target glows with the guide pointer's glow, in the same shape.
+		const glow = canvasElement.querySelector(
+			'.target-interceptor',
+		) as HTMLElement
+		await expect(getComputedStyle(glow).animationName).toBe('guide-pulse')
+		await expect(getComputedStyle(glow).borderTopLeftRadius).toBe('12px')
 		// A tap on the dimmed area lands on the page element beneath it.
 		const under = byId(canvasElement, 'page-under')
 		await expect(hitAt(under)).toBe(under)
@@ -257,8 +254,7 @@ export const OutsideTap = {
 		await expect(hitAt(under)).toBe(under)
 		await userEvent.click(under)
 		await expect(pageTaps).toBe(1)
-		// It goes by fading out (hidden and inert at once, then not rendered),
-		// not by being removed.
+		// It goes by fading out (hidden and inert at once), then is removed.
 		const overlay = canvasElement.querySelector<HTMLElement>(
 			'.coach-mark-overlay',
 		)
@@ -328,7 +324,7 @@ export const TapOutsideFades = {
 		const t = target.getBoundingClientRect()
 		await expect(around.left).toBeLessThan(t.left)
 		await expect(around.right).toBeGreaterThan(t.right)
-		await expect(getComputedStyle(spot).boxShadow).toMatch(/0\.7\)/)
+		await expect(getComputedStyle(spot).boxShadow).toMatch(/0\.32\)/)
 		// Fading out, towards nothing.
 		await expect(getComputedStyle(overlay).opacity).not.toBe('1')
 		finishMotion(pausableAnimations(overlay))
@@ -452,23 +448,22 @@ export const MessageAboveTarget = {
 export const MessageTreatment = {
 	render: render(),
 	play: async ({ canvasElement }) => {
-		// @spec components/infrastructure/fan/web/global/coach-mark "Tooltip renders without solid background"
+		// @spec components/infrastructure/fan/web/global/coach-mark "The tip is drawn as the guide line is"
 		await shownSpotlight(canvasElement)
 		const tooltip = within(canvasElement).getByRole('tooltip')
 		const text = within(canvasElement).getByText(MESSAGE)
 		const tip = getComputedStyle(tooltip)
-		const msg = getComputedStyle(text)
-		// White text straight on the dim: no box, no shadow.
-		await expect(msg.color).toMatch(/^(rgb\(255, 255, 255\)|oklch\(1 0 0\))$/)
-		for (const s of [tip, msg]) {
-			await expect(s.backgroundColor).toBe('rgba(0, 0, 0, 0)')
-			await expect(s.backgroundImage).toBe('none')
-			await expect(s.boxShadow).toBe('none')
-			await expect(s.textShadow).toBe('none')
-			await expect(s.filter).toBe('none')
-		}
+		const probe = document.createElement('span')
+		probe.style.background = 'var(--md-sys-color-surface-container-high)'
+		probe.style.borderTop = '1px solid var(--md-sys-color-tertiary)'
+		canvasElement.append(probe)
+		const expected = getComputedStyle(probe)
+		await expect(tip.backgroundColor).toBe(expected.backgroundColor)
+		await expect(tip.borderTopColor).toBe(expected.borderTopColor)
+		await expect(tip.borderTopLeftRadius).toBe('16px')
+		probe.remove()
 		// The app's base UI font, at most 320px wide.
-		await expect(msg.fontFamily).toBe(
+		await expect(getComputedStyle(text).fontFamily).toBe(
 			getComputedStyle(document.body).fontFamily,
 		)
 		await expect(tooltip.getBoundingClientRect().width).toBeLessThanOrEqual(320)

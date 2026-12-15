@@ -48,8 +48,10 @@
 		border-radius: var(--md-sys-shape-corner-medium);
 		background: transparent;
 		transition:
-			background-color var(--md-sys-motion-duration-short3) ease-out,
-			opacity var(--md-sys-motion-duration-short3) ease-out;
+			background-color var(--md-sys-motion-duration-short3)
+			var(--md-sys-motion-spring-effects),
+			opacity var(--md-sys-motion-duration-short3)
+			var(--md-sys-motion-spring-effects);
 	}
 
 	/* Hover, keyboard focus and press are drawn by the shared `state-layer`
@@ -174,12 +176,15 @@
 
 	::view-transition-old(discovery-view) {
 		backface-visibility: hidden;
-		animation: 300ms cubic-bezier(0.4, 0, 1, 1) both discovery-flip-out;
+		animation: var(--md-sys-motion-duration-medium2)
+			var(--md-sys-motion-easing-standard-accelerate) both discovery-flip-out;
 	}
 
 	::view-transition-new(discovery-view) {
 		backface-visibility: hidden;
-		animation: 300ms cubic-bezier(0, 0, 0.2, 1) 300ms both discovery-flip-in;
+		animation: var(--md-sys-motion-duration-medium2)
+			var(--md-sys-motion-easing-standard-decelerate)
+			var(--md-sys-motion-duration-medium2) both discovery-flip-in;
 	}
 
 	/* My Artists: the rows' groups nest inside the list's group, which clips
@@ -232,13 +237,15 @@
 		:root[data-screen-change]::view-transition-old(root),
 		:root::view-transition-old(area-step),
 		:root::view-transition-old(discovery-view) {
-			animation: 50ms linear both fade-out;
+			animation: calc(var(--md-sys-motion-duration-reduced-fade) / 2) linear
+				both fade-out;
 		}
 
 		:root[data-screen-change]::view-transition-new(root),
 		:root::view-transition-new(area-step),
 		:root::view-transition-new(discovery-view) {
-			animation: 50ms linear 50ms both fade-in;
+			animation: calc(var(--md-sys-motion-duration-reduced-fade) / 2) linear
+				calc(var(--md-sys-motion-duration-reduced-fade) / 2) both fade-in;
 		}
 	}
 	/* stylelint-enable cube/prefer-where-in-reset */

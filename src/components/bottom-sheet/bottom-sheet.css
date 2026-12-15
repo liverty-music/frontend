@@ -8,8 +8,6 @@
 		}
 
 		.sheet-popover {
-			--_backdrop-bg: oklch(0% 0 0deg / 60%);
-
 			/* The sheet rises from the bottom edge on entry. The CLOSE is the
 			   dismiss scroll (see .scroll-area), so there is deliberately NO
 			   fixed-duration exit here: a decoupled opacity/overlay fade is what
@@ -33,8 +31,8 @@
 			background: transparent;
 
 			&::backdrop {
-				background: var(--_backdrop-bg);
-				backdrop-filter: blur(4px);
+				background: var(--md-sys-color-scrim);
+				backdrop-filter: blur(var(--blur-backdrop));
 
 				/* Fallback fade for engines without scroll-driven animations. */
 				transition: opacity var(--md-sys-motion-duration-medium4)
@@ -76,21 +74,11 @@
 				scroll-timeline: --sheet-scroll block;
 			}
 
+			/* scrollTop 0 = snapped to the dismiss zone (top) → cleared;
+			   scrollTop max = snapped to the sheet body → full backdrop. */
 			.sheet-popover::backdrop {
-				animation: backdrop-fade linear both;
+				animation: fade-in linear both;
 				animation-timeline: --sheet-scroll;
-			}
-
-			@keyframes backdrop-fade {
-				/* scrollTop 0 = snapped to the dismiss zone (top) → cleared. */
-				0% {
-					opacity: 0;
-				}
-
-				/* scrollTop max = snapped to the sheet body → full backdrop. */
-				100% {
-					opacity: 1;
-				}
 			}
 		}
 
@@ -113,12 +101,6 @@
 
 		/* Reduced motion: the sheet fades in where it would rise (M3: subtle
 		   fades instead of sliding). The duration tokens are 0 ms there. */
-		@keyframes sheet-fade {
-			from {
-				opacity: 0;
-			}
-		}
-
 		@keyframes initial-snap {
 			from,
 			to {
@@ -194,7 +176,8 @@
 
 		@media (prefers-reduced-motion: reduce) {
 			.scroll-area > sheet-surface > .sheet-body {
-				animation: sheet-fade var(--md-sys-motion-duration-reduced-fade) linear;
+				animation: fade-from-clear var(--md-sys-motion-duration-reduced-fade)
+					linear;
 			}
 
 			.sheet-popover::backdrop {

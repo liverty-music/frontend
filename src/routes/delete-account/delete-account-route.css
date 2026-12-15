@@ -15,12 +15,10 @@
 			color: var(--md-sys-color-on-surface-variant);
 		}
 
-		.delete-account-error,
 		.delete-account-notice {
 			color: var(--color-error);
 		}
 
-		.delete-account-error,
 		.delete-account-blockers,
 		.delete-account-statements,
 		.delete-account-done {

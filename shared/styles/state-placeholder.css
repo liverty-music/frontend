@@ -14,7 +14,7 @@
    supporting text.
 
    The fan app's `<state-placeholder>` element (an icon by name, or a loading
-   skeleton) and `<inline-error>` are built on it; a fan route or a console
+   skeleton) and `<page-error>` are built on it; a fan route or a console
    screen with no icon puts the class on its own element. The fan app imports
    it from `src/styles/main.css`; the organizer console from
    `organizer/styles/shared.css`. */

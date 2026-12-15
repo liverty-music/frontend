@@ -10,11 +10,9 @@ describe('OrbRenderer', () => {
 	}
 
 	function createReducedMotionRenderer(): OrbRenderer {
-		const original = window.matchMedia
-		window.matchMedia = vi.fn().mockReturnValue({ matches: true })
 		const renderer = new OrbRenderer()
+		renderer.reducedMotion = true
 		renderer.init(400, 600)
-		window.matchMedia = original
 		return renderer
 	}
 

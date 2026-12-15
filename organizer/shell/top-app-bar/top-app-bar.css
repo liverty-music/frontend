@@ -1,15 +1,3 @@
-@layer global {
-	@keyframes top-app-bar-title {
-		from {
-			opacity: 0;
-		}
-
-		to {
-			opacity: 1;
-		}
-	}
-}
-
 @layer block {
 	@scope (top-app-bar) {
 		:scope {
@@ -55,7 +43,7 @@
 		@supports (animation-timeline: scroll()) {
 			.title {
 				opacity: 0;
-				animation: top-app-bar-title linear both;
+				animation: fade-in linear both;
 				animation-timeline: --console-page;
 				animation-range: 0 var(--top-app-bar-block-size);
 			}

@@ -21,14 +21,12 @@
 		/* A row keeps its height when empty (its drop area stays). The move
 		   button and the body share one cell, the body on top. */
 		.tier-row {
+			/* A `card` whose parts reach its edges. */
+			--card-padding: 0;
+
 			display: grid;
 			grid-template-areas: "stack";
-
 			min-block-size: 6.5rem;
-			border: 1px solid var(--md-sys-color-outline-variant);
-			border-radius: var(--md-sys-shape-corner-large);
-
-			background: var(--md-sys-color-surface-container);
 		}
 
 		.tier-row[data-over="true"] {

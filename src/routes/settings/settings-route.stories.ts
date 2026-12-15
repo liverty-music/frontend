@@ -252,6 +252,17 @@ export const SignedInRows = {
 				canvasElement.querySelector('.settings-volume-row'),
 			).not.toBeNull()
 
+			// A card clips what leaves it, so each row draws its focus ring inside.
+			const targets = rows.filter((row) => row.matches('button, a'))
+			for (const row of targets) {
+				row.focus({ focusVisible: true } as FocusOptions)
+				await expect(
+					Number.parseFloat(getComputedStyle(row).outlineOffset),
+					row.textContent?.trim().slice(0, 12),
+				).toBeLessThan(0)
+			}
+			await expect(targets.length).toBeGreaterThan(0)
+
 			// @spec components/infrastructure/fan/web/route/settings "A switch row without a description"
 			// @spec components/infrastructure/fan/web/route/settings "Toggle beside a single line"
 			const push = rowOf(rows, 'プッシュ通知')
@@ -373,5 +384,39 @@ export const SignedInToggles = {
 				rowOf(rows, '効果音').querySelector('.settings-expand'),
 			).toBeNull()
 		})
+	},
+} satisfies Story
+
+/**
+ * The language choices are list items none of which has an icon, so no leading
+ * place is kept: each name starts at the row's start padding.
+ */
+export const LanguageChoices = {
+	...signedIn,
+	play: async ({ canvasElement }) => {
+		const rows = await rendered(canvasElement)
+		await userEvent.click(rowOf(rows, '言語'))
+		const options = await waitFor(() => {
+			const found = [
+				...canvasElement.querySelectorAll<HTMLElement>('.language-option'),
+			]
+			if (!found.length || box(found[0]).width === 0)
+				throw new Error('the language sheet is not shown')
+			return found
+		})
+
+		// Only the chosen language keeps the selected fill.
+		const chosen = options.filter(
+			(o) => getComputedStyle(o).backgroundColor !== 'rgba(0, 0, 0, 0)',
+		)
+		await expect(chosen).toHaveLength(1)
+		await expect(chosen[0]).toHaveAttribute('aria-checked', 'true')
+
+		// @spec components/infrastructure/fan/web/global/ui-primitives "A list with no icons"
+		for (const option of options) {
+			await expect(
+				box(q(option, '.list-row-headline')).left - box(option).left,
+			).toBe(16)
+		}
 	},
 } satisfies Story

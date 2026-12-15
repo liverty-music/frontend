@@ -1,16 +1,18 @@
 <import from="./ticket-stage.css"></import>
+<import from="../../../custom-attributes/image-arrive"></import>
 <import from="./ticket-stage-words.css"></import>
 <import from="./ticket-stage-motion.css"></import>
 <import from="./ticket-stage-shine.css"></import>
 
-<header class="ticket-stage" data-motion.bind="motion" data-kind.bind="nearness.kind">
+<header class="ticket-stage" skeleton.class="coverUrl && !coverFailed" data-motion.bind="motion" data-kind.bind="nearness.kind">
 	<img
 		class="ticket-stage-cover"
 		if.bind="coverUrl && !coverFailed"
 		src.bind="coverUrl"
 		alt=""
 		data-testid="tickets-cover"
-		error.trigger="coverFailed = true"
+		image-arrive
+		image-failed.trigger="coverFailed = true"
 	>
 	<span class="ticket-stage-beam" aria-hidden="true"></span>
 	<span class="ticket-stage-beam" aria-hidden="true"></span>

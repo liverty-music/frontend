@@ -31,7 +31,7 @@ export async function expectBannerSurface(surface: HTMLElement): Promise<void> {
 	const style = getComputedStyle(surface)
 	await expect(style.backgroundColor).toBe(resolveColor(surface, SURFACE))
 	await expect(style.backgroundImage).toBe('none')
-	await expect(style.backdropFilter).toBe('blur(12px)')
+	await expect(style.backdropFilter).toBe('blur(8px)')
 	await expect(style.borderTopWidth).toBe('2px')
 	await expect(style.borderImageSource).toContain('linear-gradient')
 }

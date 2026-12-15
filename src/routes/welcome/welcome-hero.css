@@ -25,7 +25,8 @@
 
 			text-align: center;
 
-			animation: fade-in var(--md-sys-motion-duration-extra-long1) ease-out both;
+			animation: fade-in var(--md-sys-motion-duration-extra-long1)
+				var(--md-sys-motion-easing-standard-decelerate) both;
 		}
 
 		.welcome-hero-fallback {

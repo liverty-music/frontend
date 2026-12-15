@@ -3,6 +3,7 @@ import { BindingMode, bindable, ILogger, INode, resolve } from 'aurelia'
 import { artistHue } from '../../../adapter/view/artist-color'
 import { entranceEnd } from '../../../lib/dom/entrance-end'
 import { toDomesticDisplay } from '../../../lib/to-e164'
+import { IAnimationPreference } from '../../../services/animation-preference'
 import { currentLanguage } from '../../../util/change-locale'
 import {
 	type ConcertPageConcert,
@@ -94,6 +95,7 @@ export class VirtualTicket {
 
 	private readonly i18n = resolve(I18N)
 	private readonly host = resolve(INode) as HTMLElement
+	private readonly animation = resolve(IAnimationPreference)
 	private readonly logger = resolve(ILogger).scopeTo('VirtualTicket')
 
 	public readonly titleId = `virtual-ticket-title-${++nextId}`
@@ -143,7 +145,7 @@ export class VirtualTicket {
 		// The presets' display faces; the ticket is set in the fallback face
 		// until they arrive, or for good when they cannot be loaded.
 		void import('./ticket-fonts').catch(() => undefined)
-		if (followsDeviceTilt()) {
+		if (followsDeviceTilt(this.animation.reducedMotion)) {
 			addEventListener('deviceorientation', this.onDeviceTilt)
 		}
 		this.starting = this.start(this.attachment.signal)
@@ -155,7 +157,7 @@ export class VirtualTicket {
 	 */
 	private readonly onDeviceTilt = (event: DeviceOrientationEvent): void => {
 		if (event.beta === null || event.gamma === null) return
-		if (reducedMotion()) return
+		if (this.animation.reducedMotion) return
 		const x = event.gamma / 30
 		const y = (event.beta - 45) / 30
 		this.renderer?.tiltTo(x, y)
@@ -182,7 +184,7 @@ export class VirtualTicket {
 				paper: rgbOf(ticketPaper(face)),
 				look: this.look,
 				split: ART_SPLIT,
-				still: reducedMotion(),
+				still: this.animation.reducedMotion,
 				resolution: this.drawResolution(),
 				onTilt: (x, y) => this.onTilt(x, y),
 			})
@@ -192,7 +194,9 @@ export class VirtualTicket {
 			}
 			this.renderer = renderer
 			const asSheet =
-				this.drawing === 'canvas' && !reducedMotion() && sheetSupported()
+				this.drawing === 'canvas' &&
+				!this.animation.reducedMotion &&
+				sheetSupported()
 			if (!asSheet || !this.drawSheet(renderer)) this.drawArt(renderer)
 			this.drawCover()
 			this.drawn = true
@@ -342,7 +346,8 @@ export class VirtualTicket {
 
 	/** The first touch of the ticket: ask for the device's tilt, once. */
 	public onPointerDown(): void {
-		if (this.askedForTilt || !followsDeviceTilt()) return
+		if (this.askedForTilt || !followsDeviceTilt(this.animation.reducedMotion))
+			return
 		this.askedForTilt = true
 		void askForDeviceTilt()
 	}
@@ -351,7 +356,7 @@ export class VirtualTicket {
 	public onPointerMove(event: PointerEvent): void {
 		// A ticket that leans towards the pointer is a parallax: still under
 		// reduced motion.
-		if (reducedMotion()) return
+		if (this.animation.reducedMotion) return
 		const rect = this.card?.getBoundingClientRect()
 		if (!rect?.width || !rect.height) return
 		const x = ((event.clientX - rect.left) / rect.width) * 2 - 1
@@ -533,7 +538,7 @@ export class VirtualTicket {
 	 * the fan has not asked the device to reduce motion.
 	 */
 	public get pressing(): boolean {
-		return this.pressStamp && this.entered && !reducedMotion()
+		return this.pressStamp && this.entered && !this.animation.reducedMotion
 	}
 
 	public onStampAnimationEnd(event: AnimationEvent): void {
@@ -567,8 +572,8 @@ function rgbOf(color: string): number {
  * asks for nothing; where the events need a permission that was not given
  * (Safari on iOS), none arrive and the ticket sways by itself.
  */
-function followsDeviceTilt(): boolean {
-	return typeof DeviceOrientationEvent !== 'undefined' && !reducedMotion()
+function followsDeviceTilt(reducedMotion: boolean): boolean {
+	return typeof DeviceOrientationEvent !== 'undefined' && !reducedMotion
 }
 
 /** `DeviceOrientationEvent` with the permission request newer browsers have. */
@@ -596,11 +601,4 @@ async function askForDeviceTilt(): Promise<void> {
 	} catch {
 		// The browser does not report the sensor: do not ask.
 	}
-}
-
-function reducedMotion(): boolean {
-	return (
-		typeof matchMedia === 'function' &&
-		matchMedia('(prefers-reduced-motion: reduce)').matches
-	)
 }
