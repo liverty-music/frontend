@@ -352,6 +352,25 @@ export const DisclosureState = {
 	},
 } satisfies Story
 
+/**
+ * The panel is a `<dialog popover>`. Whether such a dialog is a Tab stop by
+ * itself is not settled (whatwg/html#12156): WebKit and Firefox make it one,
+ * Chromium does not. Without an explicit `tabindex="-1"`, Tab from the FAB
+ * stops on the dialog before it reaches the first item in WebKit.
+ */
+export const PanelIsNotATabStop = {
+	render: () => launcher(),
+	play: async ({ canvasElement }) => {
+		// @spec components/infrastructure/fan/web/global/action-menu "action menu exposes disclosure state"
+		await waitFor(() => {
+			if (!fab(canvasElement)) throw new Error('launcher not rendered yet')
+		})
+		const panel = canvasElement.querySelector('action-menu .fab-panel')
+		if (!panel) throw new Error('no panel')
+		await expect(panel.getAttribute('tabindex')).toBe('-1')
+	},
+} satisfies Story
+
 /** Escape closes the open arc. */
 export const EscapeClosesTheArc = {
 	render: () => launcher(),
