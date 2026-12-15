@@ -13,6 +13,7 @@ import {
 import { IOnboardingService } from '../../services/onboarding-service'
 import { IUserStore } from '../../services/user-store'
 import type { HomeAreaSelector } from '../home-area-selector/home-area-selector'
+import { animationsFinished } from '../../lib/dom/animations-finished'
 
 /** The line beside each spot. */
 const LINE_KEYS: Record<HomeSpotKind, string> = {
@@ -109,8 +110,7 @@ export class HomeAreaPrompt {
 		dialog.close()
 		// The celebration waits for the prompt to be off the screen, its exit
 		// included.
-		const exit = dialog.getAnimations?.({ subtree: true }) ?? []
-		void Promise.allSettled(exit.map((a) => a.finished)).then(() => {
+		void animationsFinished(dialog, { subtree: true }).then(() => {
 			if (generation === this.generation) this.prompt.closed()
 		})
 	}

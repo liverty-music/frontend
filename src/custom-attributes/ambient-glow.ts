@@ -1,5 +1,5 @@
 import { customAttribute, INode, resolve } from 'aurelia'
-import { prefersReducedMotion } from '../util/prefers-reduced-motion'
+import { IAnimationPreference } from '../services/animation-preference'
 
 /**
  * Ambient background glow for the welcome landing page.
@@ -18,6 +18,7 @@ import { prefersReducedMotion } from '../util/prefers-reduced-motion'
 @customAttribute('ambient-glow')
 export class AmbientGlowCustomAttribute {
 	private readonly canvas = resolve(INode) as HTMLCanvasElement
+	private readonly animation = resolve(IAnimationPreference)
 
 	private ctx: CanvasRenderingContext2D | null = null
 	private rafId: number | null = null
@@ -36,12 +37,12 @@ export class AmbientGlowCustomAttribute {
 	private readonly onResize = (): void => {
 		this.resize()
 		// A reduced-motion field has no loop, so repaint the single frame here.
-		if (prefersReducedMotion()) this.draw()
+		if (this.animation.reducedMotion) this.draw()
 	}
 	private readonly onVisibility = (): void => {
 		if (document.hidden) {
 			this.stop()
-		} else if (!prefersReducedMotion()) {
+		} else if (!this.animation.reducedMotion) {
 			this.start()
 		}
 	}
@@ -61,7 +62,7 @@ export class AmbientGlowCustomAttribute {
 		this.resizeObserver = new ResizeObserver(this.onResize)
 		this.resizeObserver.observe(this.canvas)
 
-		if (prefersReducedMotion()) {
+		if (this.animation.reducedMotion) {
 			// Paint one static frame; no animation loop.
 			this.draw()
 			return

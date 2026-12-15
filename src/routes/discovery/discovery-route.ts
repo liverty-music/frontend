@@ -6,7 +6,6 @@ import {
 	ILogger,
 	observable,
 	resolve,
-	runTasks,
 	watch,
 } from 'aurelia'
 import { Snack } from '../../../shared/ui/snack-bar/snack'
@@ -58,6 +57,7 @@ import { IOnboardingService } from '../../services/onboarding-service'
 import { IPageHeaderSlot } from '../../services/page-header-slot'
 import { IResumeRevalidator } from '../../services/resume-revalidator'
 import { IUserStore } from '../../services/user-store'
+import { IViewTransitionService } from '../../services/view-transition-service'
 import type { NamesakeSheet } from './namesake-sheet'
 import { detectRevealEntry, RevealTiming } from './reveal-timing'
 import { SearchController } from './search-controller'
@@ -76,6 +76,7 @@ export class DiscoveryRoute {
 	private readonly authService = resolve(IAuthService)
 	private readonly userStore = resolve(IUserStore)
 	private readonly guide = resolve(IGuideService)
+	private readonly transitions = resolve(IViewTransitionService)
 	/** Where the onboarding progress goes: the page header, before the bell. */
 	public readonly headerSlot = resolve(IPageHeaderSlot)
 	private readonly logger = resolve(ILogger).scopeTo('DiscoveryRoute')
@@ -472,10 +473,7 @@ export class DiscoveryRoute {
 	/**
 	 * The swap tile was tapped. The view turns over like a card, the same half
 	 * turn as the tile's arrows, inside a View Transition; under reduced motion
-	 * a global rule replaces the turn with a short fade (global.css). The callback flushes Aurelia's queue
-	 * synchronously (`runTasks()`) and returns nothing: the browser suspends
-	 * rAF while it snapshots, so a promise settled on a frame would never
-	 * resolve and the transition would time out.
+	 * a global rule replaces the turn with a short fade (global.css).
 	 */
 	public switchView(): void {
 		// A tap while a swap is still revealing is ignored: a second View
@@ -489,20 +487,13 @@ export class DiscoveryRoute {
 		// Name the layout before the old snapshot is taken, so the old and new
 		// views pair up and turn over; the page chrome swaps without a
 		// cross-fade.
-		const root = document.documentElement
-		root.classList.add('vt-suppress-root')
-		this.revealing = true
-		runTasks()
-		const transition = document.startViewTransition(() => {
-			this.applyView(next)
-			runTasks()
-		})
-		// The browser can skip the transition and reject `ready`; the view
-		// still swaps, without the turn.
-		void transition.ready.catch(() => {})
-		void transition.finished.finally(() => {
-			root.classList.remove('vt-suppress-root')
-			this.revealing = false
+		void this.transitions.run(() => this.applyView(next), {
+			set: () => {
+				this.revealing = true
+			},
+			clear: () => {
+				this.revealing = false
+			},
 		})
 	}
 

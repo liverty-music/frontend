@@ -1,6 +1,6 @@
 import { queueTask } from 'aurelia'
-import { afterEach, describe, expect, it } from 'vitest'
-import { inListTransition } from './list-transition'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ViewTransitionService } from './view-transition-service'
 
 const root = document.documentElement
 
@@ -21,8 +21,13 @@ function fakeTransition(change: () => void) {
 	}
 }
 
-describe('inListTransition', () => {
+describe('ViewTransitionService', () => {
 	const original = document.startViewTransition
+	let transitions: ViewTransitionService
+
+	beforeEach(() => {
+		transitions = new ViewTransitionService()
+	})
 
 	afterEach(() => {
 		Object.assign(document, { startViewTransition: original })
@@ -32,7 +37,7 @@ describe('inListTransition', () => {
 	it('makes the edit at once where there are no View Transitions', async () => {
 		Object.assign(document, { startViewTransition: undefined })
 		let made = false
-		await inListTransition(() => {
+		await transitions.run(() => {
 			made = true
 		})
 		expect(made).toBe(true)
@@ -48,7 +53,7 @@ describe('inListTransition', () => {
 				return transition
 			},
 		})
-		await inListTransition(() => {})
+		await transitions.run(() => {})
 		expect(root.classList).toContain('vt-suppress-root')
 		settle[0]()
 		await Promise.resolve()
@@ -65,8 +70,8 @@ describe('inListTransition', () => {
 				return transition
 			},
 		})
-		await inListTransition(() => {})
-		await inListTransition(() => {})
+		await transitions.run(() => {})
+		await transitions.run(() => {})
 		// The first is skipped by the second and finishes first.
 		settle[0]()
 		await Promise.resolve()
@@ -88,10 +93,29 @@ describe('inListTransition', () => {
 				return transition
 			},
 		})
-		await inListTransition(() => {
+		await transitions.run(() => {
 			queueTask(() => {
 				flushed = true
 			})
 		})
+	})
+
+	it('marks what moves before the old snapshot and unmarks it at the end', async () => {
+		const marks = { set: vi.fn(), clear: vi.fn() }
+		let finish!: () => void
+		Object.assign(document, {
+			startViewTransition: (change: () => void) => {
+				expect(marks.set).toHaveBeenCalledOnce()
+				const fake = fakeTransition(change)
+				finish = fake.finish
+				return fake.transition
+			},
+		})
+		await transitions.run(() => {}, marks)
+		expect(marks.clear).not.toHaveBeenCalled()
+		finish()
+		await Promise.resolve()
+		await Promise.resolve()
+		expect(marks.clear).toHaveBeenCalledOnce()
 	})
 })

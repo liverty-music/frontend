@@ -1,8 +1,8 @@
 <import from="./coach-mark.css"></import>
 <import from="./coach-mark-tooltip.css"></import>
 
-<!-- `hidden` and `inert`, not if.bind: the overlay stays in the DOM so it can
-     fade out; `display: none` takes it away once the fade ends. -->
+<!-- Hidden until the target is found; `hidden` also starts the fade out as the
+     screen removes the coach mark. -->
 <div
   hidden.bind="!visible"
   inert.bind="!visible"

@@ -6,6 +6,7 @@ import {
 	resolve,
 	shadowCSS,
 	useShadowDOM,
+	watch,
 } from 'aurelia'
 import { artistHue as hashArtistHue } from '../../adapter/view/artist-color'
 import type { Artist } from '../../entities/artist'
@@ -14,10 +15,6 @@ import { Events } from '../../services/analytics-events'
 import { IAudioEngine } from '../../services/audio-engine'
 import { MAX_BUBBLES } from '../../services/bubble-invariants'
 import { IHapticService } from '../../services/haptic-service'
-import {
-	onReducedMotionChange,
-	prefersReducedMotion,
-} from '../../util/prefers-reduced-motion'
 import { AbsorptionAnimator } from './absorption-animator'
 import {
 	type BubbleArtistParams,
@@ -49,6 +46,8 @@ export {
 	type LabelLayout,
 	wrapText,
 } from './sprite-paint'
+
+import { IAnimationPreference } from '../../services/animation-preference'
 
 /** A size in CSS px. */
 interface ElementSize {
@@ -144,10 +143,10 @@ export class ArtistBubbles {
 	private viewHeight = 0
 
 	private readonly audio = resolve(IAudioEngine)
+	private readonly animation = resolve(IAnimationPreference)
 	private readonly analytics = resolve(IAnalyticsService)
 	private readonly haptic = resolve(IHapticService)
 	private readonly logger = resolve(ILogger).scopeTo('ArtistBubbles')
-	private reducedMotionUnsub: (() => void) | null = null
 	// One-shot observer that waits for a non-zero layout size before the first
 	// physics init/paint when the element attaches at 0×0 (SPA re-entry).
 	private sizeObserver: ResizeObserver | null = null
@@ -308,10 +307,7 @@ export class ArtistBubbles {
 		// Honor prefers-reduced-motion for the visual micro-interactions only;
 		// audio is gated solely by the SE setting / device mute switch. React to
 		// live OS changes so the user need not reload to take effect.
-		this.applyReducedMotion(prefersReducedMotion())
-		this.reducedMotionUnsub = onReducedMotionChange((reduced) =>
-			this.applyReducedMotion(reduced),
-		)
+		this.applyReducedMotion(this.animation.reducedMotion)
 
 		this.canvas.addEventListener('pointerdown', this.onPointerDown)
 		this.canvas.addEventListener('touchend', this.onTouchEnd, {
@@ -468,15 +464,19 @@ export class ArtistBubbles {
 		this.canvas.removeEventListener('touchend', this.onTouchEnd)
 		this.canvas.removeEventListener('keydown', this.onKeyDown)
 		this.physics.destroy()
-		this.reducedMotionUnsub?.()
-		this.reducedMotionUnsub = null
 		// Release the audio hardware on route deactivation; the next tap
 		// re-unlocks the context within that gesture.
 		this.audio.suspend()
 	}
 
+	@watch((vm: ArtistBubbles) => vm.animation.reducedMotion)
+	public reducedMotionChanged(reduced: boolean): void {
+		this.applyReducedMotion(reduced)
+	}
+
 	/** Apply the reduced-motion preference to the visual micro-interactions. */
 	private applyReducedMotion(reduced: boolean): void {
+		this.orbRenderer.reducedMotion = reduced
 		this.tapEffects.reducedMotion = reduced
 		this.absorptionAnimator.elastic = !reduced
 		this.absorptionAnimator.reducedMotion = reduced

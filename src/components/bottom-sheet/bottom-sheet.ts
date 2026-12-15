@@ -1,4 +1,5 @@
 import { bindable, INode, resolve } from 'aurelia'
+import { IAnimationPreference } from '../../services/animation-preference'
 import { IBottomSheetTracker } from '../../services/bottom-sheet-tracker'
 
 /**
@@ -40,6 +41,7 @@ export class BottomSheet {
 	private readonly host = resolve(INode) as HTMLElement
 	// App-wide record of open sheets; the shell hides the FAB while any is open.
 	private readonly tracker = resolve(IBottomSheetTracker)
+	private readonly animation = resolve(IAnimationPreference)
 	private popoverEl!: HTMLElement
 	private scrollArea!: HTMLElement
 	private sheetBody!: HTMLElement
@@ -225,7 +227,7 @@ export class BottomSheet {
 			this.finalizeClose()
 			return
 		}
-		if (this.prefersReducedMotion()) {
+		if (this.animation.reducedMotion) {
 			this.scrollArea.scrollTop = 0
 			this.finalizeClose()
 			return
@@ -470,12 +472,6 @@ export class BottomSheet {
 		}
 		this.scrollEndHandler = undefined
 		this.scrollMovedHandler = undefined
-	}
-
-	private prefersReducedMotion(): boolean {
-		return typeof matchMedia !== 'undefined'
-			? matchMedia('(prefers-reduced-motion: reduce)').matches
-			: false
 	}
 
 	private emitClosed(): void {

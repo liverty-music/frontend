@@ -39,17 +39,8 @@ describe('CoachMark', () => {
 		vi.restoreAllMocks()
 	})
 
-	describe('visible state', () => {
-		it('defaults to not visible', () => {
-			expect(sut.visible).toBe(false)
-		})
-
-		it('sets visible to false on deactivate', () => {
-			sut.visible = true
-			sut.deactivate()
-
-			expect(sut.visible).toBe(false)
-		})
+	it('is not visible until its target is found', () => {
+		expect(sut.visible).toBe(false)
 	})
 
 	describe('keyboard handler', () => {
@@ -119,52 +110,42 @@ describe('CoachMark', () => {
 		})
 
 		afterEach(() => {
-			sut.deactivate()
+			void sut.detaching()
 			target.remove()
 		})
 
-		it('invokes onDismiss and deactivates on Escape while shown', () => {
+		it('asks to be taken away on Escape while shown', () => {
 			const dismissSpy = vi.fn()
 			sut.onDismiss = dismissSpy
-			sut.active = true
-			sut.activeChanged()
+			sut.attached()
 			expect(sut.visible).toBe(true)
 
 			document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
 
 			expect(dismissSpy).toHaveBeenCalledOnce()
-			expect(sut.visible).toBe(false)
 		})
 
 		// @spec components/infrastructure/fan/web/global/coach-mark "A screen reader reads the tip at the target"
 		it('describes the target with the tip while shown, and stops once it has gone', () => {
-			vi.useFakeTimers()
-			try {
-				target.setAttribute('aria-describedby', 'own-hint')
-				sut.active = true
-				sut.activeChanged()
-				expect(target.getAttribute('aria-describedby')).toBe(
-					`own-hint ${sut.messageId}`,
-				)
+			target.setAttribute('aria-describedby', 'own-hint')
+			sut.attached()
+			expect(target.getAttribute('aria-describedby')).toBe(
+				`own-hint ${sut.messageId}`,
+			)
 
-				sut.deactivate()
-				vi.advanceTimersByTime(200)
-				expect(target.getAttribute('aria-describedby')).toBe('own-hint')
-			} finally {
-				vi.useRealTimers()
-			}
+			void sut.detaching()
+			expect(target.getAttribute('aria-describedby')).toBe('own-hint')
 		})
 
 		it('ignores other keys, and Escape once it has gone', () => {
 			const dismissSpy = vi.fn()
 			sut.onDismiss = dismissSpy
-			sut.active = true
-			sut.activeChanged()
+			sut.attached()
 
 			document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' }))
 			expect(dismissSpy).not.toHaveBeenCalled()
 
-			sut.deactivate()
+			void sut.detaching()
 			document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
 			expect(dismissSpy).not.toHaveBeenCalled()
 		})
@@ -177,7 +158,7 @@ describe('CoachMark', () => {
 				target,
 			} as unknown as PointerEvent)
 
-		it('invokes onDismiss and deactivates on an outside pointerdown', () => {
+		it('invokes onDismiss on an outside pointerdown', () => {
 			const dismissSpy = vi.fn()
 			sut.onDismiss = dismissSpy
 			sut.visible = true
@@ -186,7 +167,6 @@ describe('CoachMark', () => {
 			fire(document.createElement('div'))
 
 			expect(dismissSpy).toHaveBeenCalledOnce()
-			expect(sut.visible).toBe(false)
 		})
 
 		it('does not dismiss when the pointerdown is inside the coach mark', () => {
@@ -211,55 +191,13 @@ describe('CoachMark', () => {
 		})
 	})
 
-	describe('detaching lifecycle', () => {
-		it('sets visible to false', () => {
-			sut.visible = true
-			sut.detaching()
-
-			expect(sut.visible).toBe(false)
-		})
-	})
-
-	describe('active/selector reactivity', () => {
-		// With an empty target selector findAndHighlight() returns early after the
-		// guard, so these exercise the activeChanged / bound / targetSelectorChanged
-		// branches without touching DOM anchoring or the retry timer.
-		it('deactivates when active flips to false', () => {
-			sut.visible = true
-			sut.active = false
-			sut.activeChanged()
-
-			expect(sut.visible).toBe(false)
-		})
-
-		it('attempts highlight when active flips to true', () => {
-			sut.active = true
-			sut.targetSelector = ''
-			sut.activeChanged()
-
-			// Empty selector → no highlight, stays not visible (guard path).
-			expect(sut.visible).toBe(false)
-		})
-
-		it('attempts highlight on bound when already active', () => {
-			sut.active = true
-			sut.targetSelector = ''
-
-			expect(() => sut.bound()).not.toThrow()
-		})
-
-		it('does nothing on bound when inactive', () => {
-			sut.active = false
-
-			expect(() => sut.bound()).not.toThrow()
-			expect(sut.visible).toBe(false)
-		})
-
-		it('re-resolves the target when the selector changes while active', () => {
-			sut.active = true
+	describe('selector reactivity', () => {
+		// An empty target selector returns early, before any DOM anchoring.
+		it('looks again when the selector changes', () => {
 			sut.targetSelector = ''
 
 			expect(() => sut.targetSelectorChanged()).not.toThrow()
+			expect(sut.visible).toBe(false)
 		})
 	})
 })

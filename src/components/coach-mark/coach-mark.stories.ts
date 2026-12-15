@@ -15,10 +15,6 @@ const meta = {
 	component: CoachMark,
 	argTypes: {
 		message: { control: 'text', description: 'Coaching tip copy.' },
-		active: {
-			control: 'boolean',
-			description: 'Activates the spotlight and anchors it to the target.',
-		},
 		targetSelector: {
 			control: 'text',
 			description: 'CSS selector of the element the spotlight highlights.',
@@ -26,7 +22,6 @@ const meta = {
 	},
 	args: {
 		message: MESSAGE,
-		active: true,
 		targetSelector: '#coach-target',
 	},
 } satisfies Meta<typeof CoachMark>
@@ -57,7 +52,9 @@ function page({
 		<coach-mark ${host}
 			target-selector.bind="targetSelector"
 			message.bind="message"
-			active.bind="active">
+			if.bind="active"
+			on-tap.bind="() => active = false"
+			on-dismiss.bind="() => active = false">
 		</coach-mark>
 	</div>
 	`
@@ -66,7 +63,11 @@ function page({
 const render =
 	(template = page()): Story['render'] =>
 	(args) =>
-		defineAureliaStory({ template, props: args, register: [CoachMark] })
+		defineAureliaStory({
+			template,
+			props: { ...args, active: true },
+			register: [CoachMark],
+		})
 
 /** Wait for the target to resolve; the pulse is cancelled so boxes are exact. */
 async function shownSpotlight(root: HTMLElement): Promise<HTMLElement> {
@@ -128,16 +129,6 @@ function overlayIsGone(canvasElement: HTMLElement): boolean {
 		!overlay || (overlay.hidden && getComputedStyle(overlay).display === 'none')
 	)
 }
-
-// Inactive: no overlay is rendered.
-export const Inactive = {
-	render: render(),
-	args: { active: false },
-	play: async ({ canvasElement }) => {
-		await expect(overlayIsGone(canvasElement)).toBe(true)
-		await expect(within(canvasElement).queryByRole('tooltip')).toBeNull()
-	},
-} satisfies Story
 
 // The dim layer: 70% black everywhere but a rounded cutout over the target,
 // and it never takes a tap.
@@ -257,8 +248,7 @@ export const OutsideTap = {
 		await expect(hitAt(under)).toBe(under)
 		await userEvent.click(under)
 		await expect(pageTaps).toBe(1)
-		// It goes by fading out (hidden and inert at once, then not rendered),
-		// not by being removed.
+		// It goes by fading out (hidden and inert at once), then is removed.
 		const overlay = canvasElement.querySelector<HTMLElement>(
 			'.coach-mark-overlay',
 		)

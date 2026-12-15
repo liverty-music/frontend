@@ -1,8 +1,7 @@
 import { bindable, ILogger, resolve } from 'aurelia'
+import { animationsFinished } from '../../lib/dom/animations-finished'
 
 const MAX_RETRY_MS = 5000
-/** The overlay's fade-out: `--md-sys-motion-spring-effects-duration` in coach-mark.css. */
-const EXIT_MS = 200
 const INITIAL_RETRY_MS = 100
 
 /** Numbers the tips, so each coach mark's id is its own. */
@@ -20,9 +19,9 @@ function describedBy(el: HTMLElement, id: string, on: boolean): void {
 
 /**
  * Single, transient coach mark. The screen that uses it renders it within its
- * own template and drives it through its bindables; today that is only the
- * Welcome demo (`welcome-route`), which points it at the first concert card of
- * its timetable.
+ * own template while the tip is due (`if.bind`), and takes it away on `onTap`
+ * or `onDismiss`; today that is only the Welcome demo (`welcome-route`), which
+ * points it at the first concert card of its timetable.
  *
  * Tapping the highlighted target delegates to its native click (the target's
  * own action) and closes the coach mark. Tapping the dimmed area outside the
@@ -35,7 +34,6 @@ function describedBy(el: HTMLElement, id: string, on: boolean): void {
 export class CoachMark {
 	@bindable public targetSelector = ''
 	@bindable public message = ''
-	@bindable public active = false
 	@bindable public onTap?: () => void
 	@bindable public onDismiss?: () => void
 
@@ -47,37 +45,33 @@ export class CoachMark {
 	/** The tip's id, which the target names as its description. */
 	public readonly messageId = `coach-mark-tip-${++tips}`
 
-	/** Takes the anchor off the target once the overlay has faded out. */
-	private exitTimer: ReturnType<typeof setTimeout> | null = null
-
 	private retryTimer: ReturnType<typeof setTimeout> | null = null
 	private currentTarget: HTMLElement | null = null
 
 	private readonly logger = resolve(ILogger).scopeTo('CoachMark')
 
-	public activeChanged(): void {
-		if (this.active) {
-			this.findAndHighlight()
-		} else {
-			this.deactivate()
-		}
+	public attached(): void {
+		this.findAndHighlight()
 	}
 
-	public bound(): void {
-		if (this.active) {
-			this.findAndHighlight()
+	/** Fades out with its cut-out still around the target, then lets go of it. */
+	public detaching(): void | Promise<void> {
+		this.stop()
+		const overlay = this.overlayEl
+		if (!this.visible || !overlay) {
+			this.visible = false
+			this.clearAnchor()
+			return
 		}
-	}
-
-	public detaching(): void {
-		this.deactivate()
-		this.releaseAnchor()
+		this.visible = false
+		// What the bindings would write a task later: the fade starts with it.
+		overlay.hidden = true
+		overlay.inert = true
+		return animationsFinished(overlay).then(() => this.clearAnchor())
 	}
 
 	public targetSelectorChanged(): void {
-		if (this.active) {
-			this.findAndHighlight()
-		}
+		this.findAndHighlight()
 	}
 
 	/**
@@ -87,7 +81,7 @@ export class CoachMark {
 	 */
 	private findAndHighlight(elapsed = 0, attempt = 0): void {
 		this.cancelRetry()
-		this.releaseAnchor()
+		this.clearAnchor()
 		if (!this.targetSelector) return
 
 		const target = document.querySelector(this.targetSelector)
@@ -100,7 +94,6 @@ export class CoachMark {
 			this.logger.error('Coach mark target not found after retries', {
 				selector: this.targetSelector,
 			})
-			this.deactivate()
 			return
 		}
 
@@ -131,41 +124,19 @@ export class CoachMark {
 	/** Escape closes the coach mark, as a tap outside it does. */
 	private readonly onEscape = (e: KeyboardEvent): void => {
 		if (e.key !== 'Escape') return
-		this.onDismiss?.()
-		this.deactivate()
+		this.close(this.onDismiss)
 	}
 
-	public deactivate(): void {
+	/** Stops looking and listening; a tap or a key closes the mark only once. */
+	private stop(): void {
 		this.cancelRetry()
 		document.removeEventListener('pointerdown', this.onOutsidePointerDown, true)
 		document.removeEventListener('keydown', this.onEscape, true)
-		this.visible = false
-		// The spotlight and tip follow the anchor while they fade out; without
-		// it the spotlight loses its cut-out and the screen goes dark.
-		if (this.currentTarget) {
-			this.exitTimer ??= setTimeout(() => this.releaseOnceFaded(), EXIT_MS)
-		}
 	}
 
-	/**
-	 * The timer alone can fire before a busy page has run the fade out, so the
-	 * anchor also waits for the overlay's own animations to end.
-	 */
-	private releaseOnceFaded(): void {
-		const timer = this.exitTimer
-		const release = () => {
-			// Shown again meanwhile: the anchor is in use.
-			if (this.exitTimer === timer) this.releaseAnchor()
-		}
-		const running = this.overlayEl?.getAnimations?.() ?? []
-		if (running.length === 0) release()
-		else void Promise.allSettled(running.map((a) => a.finished)).then(release)
-	}
-
-	private releaseAnchor(): void {
-		if (this.exitTimer) clearTimeout(this.exitTimer)
-		this.exitTimer = null
-		this.clearAnchor()
+	private close(tellScreen: (() => void) | undefined): void {
+		this.stop()
+		tellScreen?.()
 	}
 
 	/**
@@ -178,8 +149,7 @@ export class CoachMark {
 	private readonly onOutsidePointerDown = (e: PointerEvent): void => {
 		const target = e.target as Node | null
 		if (!this.overlayEl || (target && this.overlayEl.contains(target))) return
-		this.onDismiss?.()
-		this.deactivate()
+		this.close(this.onDismiss)
 	}
 
 	public onKeydown(e: KeyboardEvent): void {
@@ -193,8 +163,7 @@ export class CoachMark {
 		e.preventDefault()
 		e.stopPropagation()
 		this.currentTarget?.click()
-		this.onTap?.()
-		this.deactivate()
+		this.close(this.onTap)
 	}
 
 	private clearAnchor(): void {
