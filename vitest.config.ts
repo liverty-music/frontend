@@ -236,6 +236,13 @@ const storybookProjectFor = ({
 					...(moreContrast ? { contrast: 'more' as const } : {}),
 				},
 			}),
+			// @storybook/addon-vitest 11 turns file writes off for the browser server
+			// unless the config says otherwise. Without them a screenshot that does
+			// not match fails as "Couldn't write file to fs" (the `-actual` image
+			// cannot be saved), which hides the mismatch, and `--update` cannot
+			// write a baseline. The server listens on localhost only; `allowExec`
+			// stays off.
+			api: { allowWrite: true },
 			instances: [{ browser: 'chromium' }],
 			commands: {
 				parkPointer,
