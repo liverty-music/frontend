@@ -252,6 +252,17 @@ export const SignedInRows = {
 				canvasElement.querySelector('.settings-volume-row'),
 			).not.toBeNull()
 
+			// A card clips what leaves it, so each row draws its focus ring inside.
+			const targets = rows.filter((row) => row.matches('button, a'))
+			for (const row of targets) {
+				row.focus({ focusVisible: true } as FocusOptions)
+				await expect(
+					Number.parseFloat(getComputedStyle(row).outlineOffset),
+					row.textContent?.trim().slice(0, 12),
+				).toBeLessThan(0)
+			}
+			await expect(targets.length).toBeGreaterThan(0)
+
 			// @spec components/infrastructure/fan/web/route/settings "A switch row without a description"
 			// @spec components/infrastructure/fan/web/route/settings "Toggle beside a single line"
 			const push = rowOf(rows, 'プッシュ通知')

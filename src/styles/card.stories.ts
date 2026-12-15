@@ -85,10 +85,13 @@ export const Outlined = {
 		const el = card(canvasElement)
 		await expectFrame(canvasElement, el)
 		await expect(getComputedStyle(el).padding).toBe('16px')
-		await expectScreenshot(
-			canvasElement.firstElementChild ?? canvasElement,
-			'card-outlined',
-		)
+		// The baseline is the standard contrast's: more contrast darkens the border.
+		if (!matchMedia('(prefers-contrast: more)').matches) {
+			await expectScreenshot(
+				canvasElement.firstElementChild ?? canvasElement,
+				'card-outlined',
+			)
+		}
 	},
 } satisfies Story
 
