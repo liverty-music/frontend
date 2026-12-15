@@ -30,8 +30,10 @@
 			background: var(--md-sys-color-surface-container-high);
 
 			transition:
-				background-color var(--md-sys-motion-duration-short3) ease-out,
-				border-color var(--md-sys-motion-duration-short3) ease-out;
+				background-color var(--md-sys-motion-duration-short3)
+				var(--md-sys-motion-spring-effects),
+				border-color var(--md-sys-motion-duration-short3)
+				var(--md-sys-motion-spring-effects);
 
 			&[data-selected="true"] {
 				border-color: var(--color-brand-primary);

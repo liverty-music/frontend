@@ -87,7 +87,7 @@ export const SkeletonToContent = {
 			placeholders.map((p) => p.getBoundingClientRect().height),
 		)
 		for (const row of rows) {
-			await expect(getComputedStyle(row).animationName).toBe('content-arrive')
+			await expect(getComputedStyle(row).animationName).toBe('fade-from-clear')
 		}
 		// Only the opacity changes: no transform on the way in.
 		for (const row of rows) {

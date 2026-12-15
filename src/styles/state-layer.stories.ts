@@ -89,9 +89,7 @@ export const BusyButton = {
 		// Centred on the button.
 		await expect(spinner.translate).toBe('-50% -50%')
 		await expect(spinner.animationName).toBe(
-			matchMedia('(prefers-reduced-motion: reduce)').matches
-				? 'none'
-				: 'busy-spin',
+			matchMedia('(prefers-reduced-motion: reduce)').matches ? 'none' : 'spin',
 		)
 		// The state layer is still the other pseudo-element.
 		await expect(getComputedStyle(button, '::before').content).toBe('""')

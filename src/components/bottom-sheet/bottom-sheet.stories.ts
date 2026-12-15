@@ -1030,7 +1030,7 @@ export const EntryUnderReducedMotion = {
 		void body.offsetHeight
 		body.style.animation = ''
 		const fades = pausableAnimations(canvasElement).filter(
-			(a) => (a as CSSAnimation).animationName === 'sheet-fade',
+			(a) => (a as CSSAnimation).animationName === 'fade-from-clear',
 		)
 		await expect(fades).toHaveLength(1)
 		await expect(
@@ -1071,7 +1071,7 @@ export const CloseIsTheScroll = {
 		await expect(style.transitionProperty).not.toContain('overlay')
 		if (CSS.supports('animation-timeline: scroll()')) {
 			const backdrop = getComputedStyle(dialog, '::backdrop')
-			await expect(backdrop.animationName).toBe('backdrop-fade')
+			await expect(backdrop.animationName).toBe('fade-in')
 			await expect(backdrop.animationTimeline).toBe('--sheet-scroll')
 		}
 	},
@@ -1303,7 +1303,7 @@ export const MotionPreference = {
 			await expect(closed.n).toBe(1)
 			// The sheet fades in where it would rise (the sheet body's animation), over 100 ms, as the backdrop does.
 			await expect(getComputedStyle(bodyOf(canvasElement)).animationName).toBe(
-				'sheet-fade',
+				'fade-from-clear',
 			)
 			await expect(
 				seconds(getComputedStyle(bodyOf(canvasElement)).animationDuration),

@@ -19,7 +19,8 @@
 			background: var(--md-sys-color-surface-container);
 
 			transition:
-				opacity var(--md-sys-motion-duration-short4) ease-out,
+				opacity var(--md-sys-motion-duration-short4)
+				var(--md-sys-motion-spring-effects),
 				display var(--md-sys-motion-duration-short4) allow-discrete,
 				overlay var(--md-sys-motion-duration-short4) allow-discrete;
 
@@ -27,7 +28,8 @@
 				opacity: 0;
 				background: var(--md-sys-color-scrim);
 				transition:
-					opacity var(--md-sys-motion-duration-short4) ease-out,
+					opacity var(--md-sys-motion-duration-short4)
+					var(--md-sys-motion-spring-effects),
 					display var(--md-sys-motion-duration-short4) allow-discrete,
 					overlay var(--md-sys-motion-duration-short4) allow-discrete;
 			}

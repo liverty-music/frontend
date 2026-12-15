@@ -8,15 +8,9 @@
 	@scope (.lane-grid) {
 		@media (prefers-reduced-motion: reduce) {
 			.lane > concert-card {
-				animation: card-fade linear both;
+				animation: fade-from-clear linear both;
 				animation-timeline: view();
 				animation-range: entry 0% entry 40%;
-			}
-		}
-
-		@keyframes card-fade {
-			from {
-				opacity: 0;
 			}
 		}
 	}
