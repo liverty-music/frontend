@@ -95,7 +95,7 @@
 
 	/* ── Persistent selected state layer (M3) ──
 	   A selected control keeps a 12% selected state layer, driven by a real
-	   selection attribute (never hover), and the hover layer stacks on it
+	   ARIA state set to true (never hover), and the hover layer stacks on it
 	   (design-tokens "Selected state persists and stacks"). Applied via
 	   `data-selected-morph`; components layer their own selected colour on
 	   top. The attribute's name is historical: no selection control morphs
@@ -108,7 +108,7 @@
 
 	[data-selected-morph][aria-selected="true"],
 	[data-selected-morph][aria-pressed="true"],
-	[data-selected-morph][data-selected] {
+	[data-selected-morph][aria-checked="true"] {
 		background: color-mix(
 			in oklab,
 			currentcolor var(--md-state-selected),

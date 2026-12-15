@@ -394,6 +394,13 @@ export const LanguageChoices = {
 			return found
 		})
 
+		// Only the chosen language keeps the selected fill.
+		const chosen = options.filter(
+			(o) => getComputedStyle(o).backgroundColor !== 'rgba(0, 0, 0, 0)',
+		)
+		await expect(chosen).toHaveLength(1)
+		await expect(chosen[0]).toHaveAttribute('aria-checked', 'true')
+
 		// @spec components/infrastructure/fan/web/global/ui-primitives "A list with no icons"
 		for (const option of options) {
 			await expect(
