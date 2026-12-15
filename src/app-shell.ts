@@ -168,7 +168,7 @@ const routeTable = [
 		component: import('./routes/timetable/timetable-route'),
 		nav: true,
 		data: {
-			needsHomeArea: 'timetable',
+			needsHomeArea: true,
 			titleKey: titleKeyOf('timetable'),
 			icon: 'home',
 			labelKey: titleKeyOf('timetable'),
@@ -215,7 +215,6 @@ const routeTable = [
 		component: import('./routes/my-artists/my-artists-route'),
 		nav: true,
 		data: {
-			needsHomeArea: 'my-artists',
 			titleKey: titleKeyOf('my-artists'),
 			icon: 'my-artists',
 			labelKey: titleKeyOf('my-artists'),
@@ -491,7 +490,7 @@ export class AppShell {
 	@watch((vm: AppShell) => vm.homeAreaPrompt.isWanted)
 	protected onHomeAreaWanted(wanted: boolean): void {
 		if (!wanted || this.homeAreaPromptView || this.isPromptLoading) return
-		const askedFor = this.homeAreaPrompt.surface
+		const askedFor = this.homeAreaPrompt.visit
 		this.isPromptLoading = true
 		void import('./components/home-area-prompt/home-area-prompt').then(
 			(m) => {
@@ -508,12 +507,11 @@ export class AppShell {
 				})
 				// Another screen has been shown meanwhile: it gets its own
 				// attempt, and only the screen that asked goes on without.
-				if (this.homeAreaPrompt.surface !== askedFor) {
+				if (this.homeAreaPrompt.visit !== askedFor) {
 					this.onHomeAreaWanted(this.homeAreaPrompt.isWanted)
 					return
 				}
-				this.homeAreaPrompt.later()
-				this.homeAreaPrompt.closed()
+				this.homeAreaPrompt.navigated(false)
 			},
 		)
 	}

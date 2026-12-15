@@ -1,0 +1,65 @@
+/* One line array of the tutorial's rig: six cabinets hung in a J curve. */
+@layer block {
+	@scope (.tutorial-array) {
+		:scope {
+			--_seam: 1px;
+
+			position: absolute;
+			inset-block-start: 1.875rem;
+
+			display: grid;
+			gap: var(--_seam);
+
+			inline-size: 1.5rem;
+		}
+
+		:scope[data-side="start"] {
+			inset-inline-start: 0.1875rem;
+		}
+
+		:scope[data-side="end"] {
+			inset-inline-end: 0.1875rem;
+			scale: -1 1;
+		}
+
+		:scope > s {
+			transform-origin: 100% 0;
+
+			display: block;
+
+			block-size: 1.0625rem;
+			border-radius: var(--_seam);
+
+			text-decoration: none;
+
+			background:
+				repeating-linear-gradient(
+					90deg,
+					transparent 0 2px,
+					var(--color-rig-wall-edge) 2px 3px
+				)
+				3px 3px / calc(100% - 6px) calc(100% - 6px) no-repeat,
+				linear-gradient(var(--color-rig-can-lit), var(--color-rig-can));
+		}
+
+		/* The cabinets hang in a J curve. */
+		:scope > s:nth-child(3) {
+			rotate: 0.8deg;
+		}
+
+		:scope > s:nth-child(4) {
+			translate: -1px;
+			rotate: 2deg;
+		}
+
+		:scope > s:nth-child(5) {
+			translate: -2px;
+			rotate: 3.8deg;
+		}
+
+		:scope > s:nth-child(6) {
+			translate: -3px;
+			rotate: 6.2deg;
+		}
+	}
+}

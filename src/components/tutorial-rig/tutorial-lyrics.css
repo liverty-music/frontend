@@ -1,0 +1,47 @@
+/* The words on the tutorial's wall, lit one character at a time. */
+@layer block {
+	@scope (.tutorial-lyrics) {
+		.tutorial-line {
+			display: block;
+		}
+
+		.tutorial-word {
+			display: inline-block;
+			white-space: pre;
+		}
+
+		.tutorial-char {
+			display: inline-block;
+			white-space: pre;
+			opacity: 0;
+		}
+
+		.tutorial-char[data-on="true"] {
+			text-shadow: 0 0 6px var(--color-brand-primary);
+			opacity: 1;
+			animation: tutorial-sing var(--md-sys-motion-duration-long2) ease-out both;
+		}
+
+		:scope[data-still="true"] .tutorial-char {
+			animation: none;
+		}
+
+		@keyframes tutorial-sing {
+			0% {
+				transform: translateY(7px) scale(1.55);
+				text-shadow:
+					0 0 18px var(--color-white),
+					0 0 34px var(--color-brand-primary);
+			}
+
+			35% {
+				color: var(--color-rig-note);
+				text-shadow: 0 0 14px var(--color-rig-note);
+			}
+
+			100% {
+				transform: none;
+			}
+		}
+	}
+}

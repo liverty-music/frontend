@@ -76,10 +76,6 @@ describe('elevation', () => {
 				.map((s) => s.where.split(':')[0]),
 		)
 		expect([...files].sort()).toEqual([
-			// The coach mark's dimmed layer around the spotlight.
-			'src/components/coach-mark/coach-mark.css',
-			// The home-area prompt's dim layer around the spot it leaves clear.
-			'src/components/home-area-prompt/home-area-prompt.css',
 			// The matched card's glow in its artist's hue.
 			'src/components/timetable-grid/concert-card-spotlight.css',
 			// The hype tier glows in the artist's colour.

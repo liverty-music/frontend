@@ -288,7 +288,9 @@ test.describe('a guest request for ticket sale notifications survives sign-up', 
 		await mockIdentityProvider(page)
 		await page.goto('/timetable')
 		await openSheet(page)
-		await expect(sheet(page).getByTestId('sheet-notify-guide')).toBeVisible()
+		await expect(
+			sheet(page).getByTestId('sheet-notify-guide').locator('tutorial-rig'),
+		).toBeVisible()
 		await flowShot(page, 'A guest opens a concert: the 🔔 guide moment')
 
 		// @spec components/infrastructure/fan/web/global/concert-sheet "Guest presses the button"

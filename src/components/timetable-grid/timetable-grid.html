@@ -1,4 +1,5 @@
 <import from="./beam-timeline.css"></import>
+<import from="./home-column.css"></import>
 <import from="./stage-header"></import>
 <import from="./laser-beams"></import>
 <!-- A date row, its lanes and one lane are blocks of their own, without a
@@ -18,13 +19,17 @@
   beams.bind="laserBeams"
 ></div>
 
-<!-- Draws nothing: the box of the HOME column, which the home-area prompt
-     leaves clear on the Timetable. -->
+<!-- The box of the HOME column, which the home-area prompt leaves lit. While
+     the prompt asks, empty cards show where the lives will line up. -->
 <div
   class="[ home-column ]"
-  home-spot="value.bind: isReadonly ? '' : 'column'"
+  home-spot.bind="!isReadonly"
   aria-hidden="true"
-></div>
+>
+  <template if.bind="!isReadonly && prompts.isHomeAreaPromptOpen">
+    <span repeat.for="card of 3" class="home-column-card">♪</span>
+  </template>
+</div>
 
 <!-- Concert grid (stage header + scrollable lanes) -->
 <!-- `data-beams` is the only thing the beam effect changes on the timetable:

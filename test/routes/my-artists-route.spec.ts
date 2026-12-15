@@ -9,6 +9,7 @@ import {
 	vi,
 } from 'vitest'
 import { Snack } from '../../shared/ui/snack-bar/snack'
+import { groupByTierRow } from '../../src/routes/my-artists/tier-view/tier-rows'
 import { IHomeAreaPromptService } from '../../src/services/home-area-prompt-service'
 import { IPromptCoordinator } from '../../src/services/prompt-coordinator'
 import { createTestContainer } from '../helpers/create-container'
@@ -194,20 +195,6 @@ describe('MyArtistsRoute', () => {
 			expect(sut.isLoading).toBe(false)
 		})
 
-		it('@spec components/infrastructure/fan/web/global/home-area-selector "My Artists with no follows": releases the screen', async () => {
-			mockUserStore.needsHome = true
-			prompts.isHomeAreaPromptOpen = false
-			homeArea.navigated('my-artists')
-			expect(prompts.isHomeAreaPromptOpen).toBe(true)
-			mockFollowService.listFollowed.mockResolvedValue([])
-
-			await sut.loadArtists()
-
-			// No prompt, and nothing held back behind one.
-			expect(homeArea.isWanted).toBe(false)
-			expect(prompts.isHomeAreaPromptOpen).toBe(false)
-		})
-
 		it('keeps the prompt when the load fails or another screen has taken over', async () => {
 			mockUserStore.needsHome = true
 			homeArea.navigated('my-artists')
@@ -296,7 +283,18 @@ describe('MyArtistsRoute', () => {
 		await vi.waitFor(() => expect(sut.tierViewComponent).toBeTruthy())
 	}
 
-	const names = () => sut.tierListed.map((a) => a.artist.name)
+	/** The artists in the Tier view's level rows, which the image shows. */
+	const names = () =>
+		Object.entries(
+			groupByTierRow(
+				sut.artists,
+				(a) => a.artist.id,
+				(a) => a.hype,
+				new Set(sut.excludedIds),
+			),
+		)
+			.flatMap(([row, list]) => (row === 'excluded' ? [] : list))
+			.map((a) => a.artist.name)
 
 	describe("the Tier view's guide moment", () => {
 		beforeEach(() => {
@@ -445,78 +443,37 @@ describe('MyArtistsRoute', () => {
 			expect(sut.editing).toBe(true)
 			expect(sut.view).toBe('list')
 		})
-
-		it(`@spec ${SPEC} "Share from the list view"`, async () => {
-			await open({ queryParams: new URLSearchParams() } as never)
-			const preview = { open: vi.fn() }
-			sut.sharePreview.view = preview as never
-
-			sut.onShare()
-
-			expect(sut.view).toBe('tier')
-			expect(preview.open).not.toHaveBeenCalled()
-		})
-
-		it('waits for the share preview still being composed', async () => {
-			await open()
-			const preview = { open: vi.fn() }
-
-			sut.onShare()
-			// au-compose composes it a moment after its component has arrived.
-			await new Promise((resolve) => setTimeout(resolve, 50))
-			sut.sharePreview.composition = { controller: { viewModel: preview } }
-
-			await vi.waitFor(() => expect(preview.open).toHaveBeenCalled())
-			expect(publishedSnacks).toHaveLength(0)
-		})
-
-		it(`@spec ${SPEC} "Share from the Tier view"`, async () => {
-			await open()
-			const preview = { open: vi.fn() }
-			sut.sharePreview.view = preview as never
-
-			sut.onShare()
-
-			expect(preview.open).toHaveBeenCalledWith(
-				expect.objectContaining({ kind: 'tier' }),
-			)
-		})
 	})
 
 	describe('the tier list story', () => {
 		const STORY = 'stories/recommend-liverty-music-to-a-friend'
 
-		/** Shares from the Tier view and ends the share with `outcome`. */
-		const share = async (outcome: string) => {
-			await open()
-			const preview = { open: vi.fn() }
-			sut.sharePreview.view = preview as never
-			sut.onShare()
-			preview.open.mock.calls[0][0].report(outcome, ['tier'], 1)
-		}
+		/** The Tier view's share ends with `outcome`. */
+		const share = (outcome: 'completed' | 'cancelled') =>
+			sut.onTierShared({ outcome, artistCount: 1, excludedCount: 0 })
 
 		beforeEach(async () => {
 			await open({ queryParams: new URLSearchParams('view=tier') } as never)
 		})
 
-		it(`@spec ${STORY} "The friend makes a tier list first"`, async () => {
+		it(`@spec ${STORY} "The friend makes a tier list first"`, () => {
 			onboarding.followsTierStory = true
 
-			await share('completed')
+			share('completed')
 
 			expect(mockRouter.load).toHaveBeenCalledWith('timetable')
 		})
 
-		it(`@spec ${STORY} "The friend leaves the share"`, async () => {
+		it(`@spec ${STORY} "The friend leaves the share"`, () => {
 			onboarding.followsTierStory = true
 
-			await share('cancelled')
+			share('cancelled')
 
 			expect(mockRouter.load).not.toHaveBeenCalled()
 		})
 
-		it('stays on the Tier view after a share outside that story', async () => {
-			await share('completed')
+		it('stays on the Tier view after a share outside that story', () => {
+			share('completed')
 
 			expect(mockRouter.load).not.toHaveBeenCalled()
 		})
@@ -534,19 +491,7 @@ describe('MyArtistsRoute', () => {
 		})
 
 		it(`@spec ${SPEC} "Right after following"`, () => {
-			expect(sut.tierListed.map((a) => a.hype)).toEqual(Array(6).fill('nearby'))
-		})
-
-		it(`@spec ${SPEC} "Sharing without moving"`, () => {
-			const preview = { open: vi.fn() }
-			sut.sharePreview.view = preview as never
-
-			sut.onShare()
-
-			expect(preview.open).toHaveBeenCalledWith(
-				expect.objectContaining({ kind: 'tier' }),
-			)
-			expect(sut.tierListed).toHaveLength(6)
+			expect(sut.artists.map((a) => a.hype)).toEqual(Array(6).fill('nearby'))
 		})
 	})
 
@@ -571,19 +516,12 @@ describe('MyArtistsRoute', () => {
 			expect(names()).toEqual(['Vaundy', 'King Gnu', 'sumika'])
 		})
 
-		it(`@spec ${SPEC} "Rows follow the Tier view"`, async () => {
+		it(`@spec ${SPEC} "Rows follow the Tier view"`, () => {
 			mockAuth.isAuthenticated = false
 			sut.onTierMove(artist('sumika'), 'excluded')
-			const preview = { open: vi.fn() }
-			sut.sharePreview.view = preview as never
-
-			sut.view = 'tier'
-			sut.onShare()
-			const made = await preview.open.mock.calls[0][0].load()
 
 			// Neither the Watch artist nor the one kept off is on the image.
 			expect(names()).toEqual(['Vaundy', 'King Gnu'])
-			expect(made.itemCount).toBe(2)
 		})
 
 		it(`@spec ${SPEC} "Move to AWAY by tapping"`, async () => {
@@ -630,23 +568,6 @@ describe('MyArtistsRoute', () => {
 			await vi.waitFor(() => expect(publishedSnacks).toHaveLength(1))
 			expect(artist('King Gnu').hype).toBe('nearby')
 			expect(sut.excludedIds).toEqual(['id-2'])
-		})
-
-		// @spec components/infrastructure/fan/web/route/my-artists "Everyone kept off the image"
-		it('disables Share when no artist stands in a row', () => {
-			for (const name of ['Vaundy', 'King Gnu', 'sumika']) {
-				sut.onTierMove(artist(name), 'excluded')
-			}
-
-			expect(sut.shareDisabled).toBe(true)
-			expect(sut.showShare).toBe(true)
-		})
-
-		// @spec components/infrastructure/fan/web/route/my-artists "Edit mode"
-		it('hides Share in edit mode', () => {
-			sut.toggleEditing()
-
-			expect(sut.showShare).toBe(false)
 		})
 	})
 

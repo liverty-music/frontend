@@ -499,6 +499,11 @@ export class ConcertSheet {
 		this.guide.request('sheet.notify')
 	}
 
+	/** The element the sheet's guide moment lights. */
+	public get guideTarget(): Element | null {
+		return this.guide.targetElement
+	}
+
 	/** Whether the notification button's guide moment is on, inside this sheet. */
 	public get notifyMomentShown(): boolean {
 		return this.isOpen && this.guide.current === 'sheet.notify'

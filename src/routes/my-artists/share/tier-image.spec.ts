@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { recordingCanvas } from '../../../../test/helpers/recording-canvas'
 import type { Hype } from '../../../entities/follow'
 import {
@@ -12,8 +12,12 @@ import {
 const SPEC = 'components/infrastructure/fan/web/route/my-artists'
 
 const TEXT: TierImageText = {
-	title: ['推しのためなら', 'どこまで行く?'],
-	captions: { away: '全国どこでも', nearby: '周辺まで', home: '地元なら' },
+	title: ['好きなアーティストのためなら', 'どこまで行く?'],
+	captions: {
+		away: '全国どこでも',
+		nearby: '周辺まで',
+		home: 'HOMEエリアなら',
+	},
 	more: (count) => `ほか ${count} 組`,
 }
 
@@ -69,6 +73,22 @@ describe('tier list image', () => {
 
 		expect(rows.map((r) => r.artists.length)).toEqual([15, 15, 0])
 		expect(more).toBe(15)
+	})
+
+	it(`@spec ${SPEC} "A lone card is not stretched"`, () => {
+		const widths = (artists: TierImageArtist[]): number[] => {
+			const { ctx } = recordingCanvas()
+			const roundRect = vi.fn()
+			ctx.roundRect = roundRect
+			drawTierImage(ctx, { artists, text: TEXT })
+			// Every box but the three rows' is a card.
+			return roundRect.mock.calls.map((c) => c[2]).filter((w) => w < 500)
+		}
+
+		const lone = widths(many(1, 'nearby'))
+		const pair = widths(many(2, 'nearby'))
+
+		expect(new Set(lone)).toEqual(new Set(pair))
 	})
 
 	it('keeps the rows equal while every name fits', () => {
@@ -133,7 +153,7 @@ describe('tier list image', () => {
 		const written = draw(artists).map((w) => w.text)
 
 		expect(written).toEqual(
-			expect.arrayContaining(['推しのためなら', 'どこまで行く?']),
+			expect.arrayContaining(['好きなアーティストのためなら', 'どこまで行く?']),
 		)
 		expect(written.filter((t) => /#|liverty-music|君は/.test(t))).toEqual([])
 		const home = tierLayout(artists).rows[2]

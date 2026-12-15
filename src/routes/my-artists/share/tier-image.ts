@@ -4,6 +4,7 @@
  * `lib/share/stage-canvas.ts`). It is drawn from these values only, so nothing
  * else of the fan's account can be in it.
  */
+import { artistTileColors } from '../../../adapter/view/artist-color'
 import type { Hype } from '../../../entities/follow'
 import {
 	drawBrand,
@@ -245,21 +246,19 @@ function drawRow(
 	for (const [j, artist] of artists.entries()) {
 		const x = 308 + (j % cols) * (width + TILE_GAP)
 		const top = y + ROW_PADDING + Math.floor(j / cols) * (tall + TILE_GAP)
-		// A last artist alone on a line of two takes the whole line.
-		const alone = cols === 2 && j === artists.length - 1 && j % 2 === 0
-		const w = alone ? 716 : width
-		const fill = ctx.createLinearGradient(x, top, x + w, top + tall)
-		fill.addColorStop(0, `hsl(${artist.hue} 78% 42%)`)
-		fill.addColorStop(1, `hsl(${artist.hue + 45} 78% 28%)`)
+		const fill = ctx.createLinearGradient(x, top, x + width, top + tall)
+		const [from, to] = artistTileColors(artist.hue)
+		fill.addColorStop(0, from)
+		fill.addColorStop(1, to)
 		ctx.fillStyle = fill
 		ctx.beginPath()
-		ctx.roundRect(x, top, w, tall, 12)
+		ctx.roundRect(x, top, width, tall, 12)
 		ctx.fill()
 		const upper = artist.name.toUpperCase()
 		const name = fitText(
 			ctx,
 			upper,
-			w - 30,
+			width - 30,
 			Math.min(64, tall * 0.62),
 			(px) => nameFace(upper, px),
 			MIN_NAME_PX,
@@ -267,7 +266,7 @@ function drawRow(
 		ctx.fillStyle = '#fff'
 		ctx.textAlign = 'center'
 		ctx.textBaseline = 'middle'
-		ctx.fillText(name, x + w / 2, top + tall / 2 + 5)
+		ctx.fillText(name, x + width / 2, top + tall / 2 + 5)
 		ctx.textBaseline = 'alphabetic'
 	}
 }

@@ -29,7 +29,7 @@ export interface IGuideService extends GuideService {}
  * Owns the guide moments (guide-moment surface): which one is shown, when one
  * waits behind a sheet, dialog or celebration, which ones this device has
  * seen, and their usage events. Each screen decides its own condition and
- * calls {@link request}; the `guide-target` attribute and the `guide-line`
+ * calls {@link request}; the `guide-target` attribute and the `guide-screen`
  * element render whatever {@link current} names.
  */
 export class GuideService {
@@ -38,8 +38,10 @@ export class GuideService {
 
 	/** A moment requested while a blocker was open; shown once it closes. */
 	private pending: { id: GuideMoment; replay: boolean } | null = null
-	/** The element the current moment points at, set by the `guide-target` attribute. */
-	private targetElement: Element | null = null
+	/** The element the current moment lights, set by the `guide-target` attribute. */
+	@observable public targetElement: Element | null = null
+	/** The whole line of the current moment is on screen. */
+	@observable public lineShown = false
 	private shownAt = 0
 	private seenTimer: ReturnType<typeof setTimeout> | null = null
 
@@ -129,6 +131,7 @@ export class GuideService {
 			saveGuideSeen(id)
 		}, GUIDE_SEEN_AFTER_MS)
 		document.addEventListener('click', this.onOutsideClick, true)
+		document.addEventListener('keydown', this.onEscape, true)
 	}
 
 	private end(): void {
@@ -137,7 +140,9 @@ export class GuideService {
 			this.seenTimer = null
 		}
 		document.removeEventListener('click', this.onOutsideClick, true)
+		document.removeEventListener('keydown', this.onEscape, true)
 		this.targetElement = null
+		this.lineShown = false
 		this.current = null
 	}
 
@@ -198,7 +203,22 @@ export class GuideService {
 		if (id === null) return
 		const target = e.target as Node | null
 		if (target && this.targetElement?.contains(target)) return
+		// A tap on the words shows them all, and a tap where the screen asks for
+		// more than one (`data-guide-keep`) is part of the move: neither is a tap
+		// elsewhere.
+		if (
+			target instanceof Element &&
+			target.closest('tutorial-rig, [data-guide-keep]')
+		) {
+			return
+		}
 		this.dismiss(id, 'other_tap')
+	}
+
+	/** Escape closes the guide, for a fan who has no tap outside. */
+	private readonly onEscape = (e: KeyboardEvent): void => {
+		if (e.key !== 'Escape' || this.current === null) return
+		this.dismiss(this.current, 'other_tap')
 	}
 
 	private report(

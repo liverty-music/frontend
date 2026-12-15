@@ -183,6 +183,24 @@ export default {
 				'cube/block-max-lines': [true, { max: 100 }],
 			},
 		},
+		// The tutorial's rig draws a venue's LED wall and the steel it hangs
+		// from, a brand element with its own colours (tokens.css, --color-rig-*),
+		// which no Material 3 role names.
+		{
+			files: ['src/components/tutorial-rig/*.css'],
+			rules: {
+				'declaration-property-custom-property-allowed-list': {
+					'/^(color|border(-[a-z]+)*-color|fill|stroke)$/': [
+						...COLOUR_TOKENS,
+						'/^--color-rig-/',
+					],
+					'/^background(-image)?$/': [...COLOUR_TOKENS, '/^--color-rig-/'],
+					'/^border(-[a-z]+)*-radius$/': ['/^--md-sys-shape-/', LOCAL_TOKEN],
+					'box-shadow': ['/^--glow-/'],
+					'/^(padding|gap|row-gap|column-gap)/': ['/^--space-/', LOCAL_TOKEN],
+				},
+			},
+		},
 		// The virtual ticket and the entrance screen of in-app browsers draw
 		// printed tickets: they keep their own inks, faces and measures in every
 		// theme (each virtual-ticket design preset sets them). So their

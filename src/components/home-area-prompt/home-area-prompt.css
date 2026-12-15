@@ -39,64 +39,32 @@
 			}
 		}
 
-		.home-area-prompt-hole {
-			pointer-events: none;
-
+		/* The wall over the choices, at the bottom of the screen. */
+		.home-area-prompt-stage {
 			position: fixed;
-			inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
-			position-anchor: --home-spot;
+			inset-block-end: 0;
+			inset-inline: 0;
 
-			border: 2px solid var(--color-brand-accent);
-			border-radius: var(--md-sys-shape-corner-medium);
-
-			/* stylelint-disable-next-line declaration-property-value-allowed-list, declaration-property-custom-property-allowed-list -- not elevation: the dim layer around the spot is this box's shadow, as the coach mark draws its spotlight */
-			box-shadow: 0 0 0 100vmax var(--md-sys-color-scrim);
-		}
-
-		/* Never over the spot: `position-area` limits the height; the rest scrolls. */
-		.home-area-prompt-panel {
-			position: fixed;
-			inset-block: var(--space-2xs);
-			inset-inline: var(--space-2xs);
-			position-anchor: --home-spot;
-
-			overflow-block: auto;
 			display: flex;
 			flex-direction: column;
 			gap: var(--space-s);
-			justify-self: stretch;
+			align-items: center;
+		}
 
-			block-size: fit-content;
-			max-block-size: calc(100% - 2 * var(--space-2xs));
-			padding-block: var(--space-m);
-			border-radius: var(--md-sys-shape-corner-extra-large);
+		/* The selector scrolls, so the lit column stays in view above. */
+		.home-area-prompt-panel {
+			overflow-block: auto;
+
+			inline-size: 100%;
+			max-block-size: 36dvh;
+			padding-block: var(--space-s)
+				calc(var(--space-s) + env(safe-area-inset-bottom, 0px));
+			border-start-start-radius: var(--md-sys-shape-corner-extra-large);
+			border-start-end-radius: var(--md-sys-shape-corner-extra-large);
 
 			color: var(--md-sys-color-on-surface);
 
 			background: var(--md-sys-color-surface-container-high);
-		}
-
-		/* Beside a column, above a row near the bottom, under a dot near the top. */
-		[data-spot="column"] > .home-area-prompt-panel {
-			inset-block-start: var(--space-l);
-			position-area: span-block-end inline-end;
-			align-self: start;
-			max-block-size: calc(100% - var(--space-l) - var(--space-2xs));
-		}
-
-		[data-spot="row"] > .home-area-prompt-panel {
-			position-area: block-start span-all;
-			align-self: end;
-		}
-
-		[data-spot="dot"] > .home-area-prompt-panel {
-			position-area: block-end span-all;
-			align-self: start;
-		}
-
-		.home-area-prompt-line,
-		.home-area-prompt-actions {
-			padding-inline: var(--space-m);
 		}
 	}
 }

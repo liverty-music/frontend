@@ -2,6 +2,7 @@
   <import from="../../custom-attributes/floating-control"></import>
   <import from="./discovery-route.css"></import>
   <import from="./discovery-swap.css"></import>
+  <import from="../../components/swap-tile/swap-tile-slot.css"></import>
   <import from="../../components/artist-bubbles/artist-bubbles"></import>
   <import from="../../components/onboarding-progress/onboarding-progress"></import>
   <import from="../../components/discovery-concerts/discovery-concerts"></import>
@@ -33,7 +34,7 @@
     tier-next.trigger="onTierNext()"
   ></onboarding-progress>
 
-  <main class="[ discovery-layout ]" data-search-mode.bind="search.isSearchMode" data-view.bind="view" data-revealing.bind="revealing" style="--orb-max-r: ${orbMaxLength}">
+  <main class="[ discovery-layout ]" data-search-mode.bind="search.isSearchMode" data-view.bind="view" data-revealing.bind="revealing">
 
     <!-- Decorative stars behind the rows -->
     <discovery-starfield aria-hidden="true"></discovery-starfield>
@@ -48,7 +49,7 @@
 
     <!-- Bubble UI (hidden during search) -->
     <!-- The bubble field's guide moment glows along its inner edge. -->
-    <div class="bubble-area" guide-target="value: discovery.follow; shape: inset">
+    <div class="bubble-area" guide-target="discovery.follow">
       <artist-bubbles
         component.ref="artistBubbles"
         artists.bind="bubbleStore.field"

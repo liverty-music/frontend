@@ -1,0 +1,58 @@
+/* The equalizer under the words: it keeps moving after they are all lit. */
+@layer block {
+	@scope (.tutorial-equalizer) {
+		:scope {
+			--_bar-gap: 3px;
+			--_bar-radius: 2px;
+			--_bar-duration: 420ms;
+			--_bar-short: 310ms;
+
+			position: absolute;
+			inset-block-end: 3px;
+			inset-inline: 0.625rem;
+
+			display: flex;
+			gap: var(--_bar-gap);
+			align-items: flex-end;
+
+			block-size: 0.8125rem;
+		}
+
+		:scope > span {
+			flex: 1;
+
+			block-size: 3px;
+			border-radius: var(--_bar-radius);
+
+			background: linear-gradient(
+				var(--color-stage-near),
+				var(--color-stage-away)
+			);
+
+			animation: tutorial-bar var(--_bar-duration) ease-in-out infinite
+				alternate;
+		}
+
+		:scope > span:nth-child(3n) {
+			animation-delay: 130ms;
+		}
+
+		:scope > span:nth-child(3n + 1) {
+			animation-delay: 270ms;
+		}
+
+		:scope > span:nth-child(5n) {
+			animation-duration: var(--_bar-short);
+		}
+
+		:scope[data-still="true"] > span {
+			animation: none;
+		}
+
+		@keyframes tutorial-bar {
+			to {
+				block-size: 0.8125rem;
+			}
+		}
+	}
+}

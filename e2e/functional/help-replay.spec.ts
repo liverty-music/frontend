@@ -51,6 +51,10 @@ test(`@spec ${GUIDE} "Replay the hype moment"`, async ({ page }) => {
 
 	// The sheet closes and the artist lights up with the guide line.
 	await expect(page.locator('page-help .sheet-body')).toBeHidden()
-	await expect(page.locator('.tier-artist[data-guide-active]')).toBeVisible()
-	await expect(page.locator('guide-line')).toContainText('AWAY')
+	await expect(
+		page.locator('.tier-guide-area[data-guide-active]'),
+	).toBeVisible()
+	await expect(
+		page.locator('guide-screen tutorial-rig .visually-hidden'),
+	).toContainText('AWAY')
 })

@@ -22,17 +22,17 @@ describe('HomeAreaPromptService', () => {
 	it('is wanted on a route that needs a home, for a person without one', () => {
 		const { sut, prompts } = setup()
 
-		sut.navigated('timetable')
+		sut.navigated(true)
 
 		expect(sut.isWanted).toBe(true)
 		// Claimed at navigation, so nothing else interrupts ahead of it.
 		expect(prompts.isHomeAreaPromptOpen).toBe(true)
 	})
 
-	it('is not wanted on a route that needs none, as the concert page', () => {
+	it(`@spec ${SELECTOR} "Concert page does not ask": not wanted on a route that needs no home`, () => {
 		const { sut, prompts } = setup()
 
-		sut.navigated(null)
+		sut.navigated(false)
 
 		expect(sut.isWanted).toBe(false)
 		expect(prompts.isHomeAreaPromptOpen).toBe(false)
@@ -41,27 +41,14 @@ describe('HomeAreaPromptService', () => {
 	it('is not wanted for a person with a home', () => {
 		const { sut } = setup(false)
 
-		sut.navigated('my-artists')
+		sut.navigated(true)
 
 		expect(sut.isWanted).toBe(false)
-	})
-
-	it(`@spec ${SELECTOR} "Guest after onboarding closes the sheet": later lasts until the next navigation`, () => {
-		const { sut, prompts } = setup()
-		sut.navigated('my-artists')
-
-		sut.later()
-		expect(sut.isWanted).toBe(false)
-		sut.closed()
-		expect(prompts.isHomeAreaPromptOpen).toBe(false)
-
-		sut.navigated('timetable')
-		expect(sut.isWanted).toBe(true)
 	})
 
 	it('releases the screen only once the prompt has closed', () => {
 		const { sut, userStore, prompts } = setup()
-		sut.navigated('timetable')
+		sut.navigated(true)
 
 		userStore.needsHome = false
 		expect(prompts.isHomeAreaPromptOpen).toBe(true)

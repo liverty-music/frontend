@@ -16,6 +16,11 @@ test.describe.configure({ timeout: 120_000 })
 test.use({ viewport: { width: 390, height: 844 }, locale: 'ja-JP' })
 
 const STORY = 'stories/recommend-liverty-music-to-a-friend'
+const GUIDE = '遠征してでも会いたいアーティストはAWAY へ！'
+
+/** The words of the guide moment on screen, as a screen reader hears them. */
+const guideLine = (page: Page) =>
+	page.locator('guide-screen tutorial-rig .visually-hidden')
 
 const ARTISTS = [
 	'YOASOBI',
@@ -184,13 +189,9 @@ test(`@spec ${STORY} "From Welcome to a shared tier list"`, {
 	await expect(page.locator('.artist-row')).toHaveCount(5, { timeout: 15_000 })
 	await flowShot(page, 'My Artists: the list view')
 
-	// Share on the list view shows the Tier view, where the image is made.
-	await page.getByTestId('tier-share').click()
+	await page.getByTestId('my-artists-swap').click()
 	await expect(page.locator('tier-view .tier-artist')).toHaveCount(5)
-	await expect(page.locator('guide-line .guide-line')).toContainText(
-		'いちばんの推しを AWAY へ！',
-		{ timeout: 15_000 },
-	)
+	await expect(guideLine(page)).toHaveText(GUIDE, { timeout: 15_000 })
 	await flowShot(page, 'My Artists: the Tier view')
 	await page
 		.locator('tier-view [data-tier-row="nearby"] .tier-artist')
@@ -202,14 +203,9 @@ test(`@spec ${STORY} "From Welcome to a shared tier list"`, {
 	).toHaveCount(1)
 	await flowShot(page, 'My Artists: one artist moved to AWAY')
 
+	// The image is drawn before the tap, which opens the share sheet itself.
+	await expect(page.getByTestId('tier-share')).toBeEnabled({ timeout: 15_000 })
 	await page.getByTestId('tier-share').click()
-	await expect(page.getByTestId('share-preview')).toHaveAttribute(
-		'data-state',
-		'ready',
-		{ timeout: 15_000 },
-	)
-	await flowShot(page, 'Share preview: the tier list')
-	await page.getByTestId('share-preview-share').click()
 
 	type Shared = { url: string; name: string; image: string }
 	const shared = () =>
@@ -248,7 +244,7 @@ test(`@spec ${STORY} "The friend starts"`, { tag: '@flow' }, async ({
 
 	await page.goto('/welcome?utm_source=share&utm_medium=fan&utm_campaign=tier')
 	await expect(page.getByTestId('welcome-share-note')).toHaveText(
-		'あなたも推しの遠征 Tier 表を作ろう',
+		'あなただけの遠征 Tier 表を作ろう！',
 		{ timeout: 30_000 },
 	)
 	await flowShot(page, 'Welcome: a friend from a shared tier list')
@@ -291,17 +287,9 @@ test(`@spec ${STORY} "The friend makes a tier list first"`, {
 
 	await page.getByRole('link', { name: '次へ Tier 表を作る' }).click()
 	await expect(page).toHaveURL(/\/my-artists\?view=tier$/)
-	// The home-area prompt lights the HOME row.
-	await expect(page.locator('[data-tier-row="home"]')).toHaveAttribute(
-		'data-home-spot',
-		'row',
-	)
-	await flowShot(page, 'My Artists: the home area is asked on the HOME row')
-	await page.getByRole('button', { name: /^東京/ }).first().click()
-	await expect(page.locator('guide-line .guide-line')).toContainText(
-		'いちばんの推しを AWAY へ！',
-		{ timeout: 15_000 },
-	)
+	// No home area is asked here.
+	await expect(guideLine(page)).toHaveText(GUIDE, { timeout: 15_000 })
+	await expect(page.locator('.home-area-prompt-dialog')).toHaveCount(0)
 
 	await page
 		.locator('tier-view [data-tier-row="nearby"] .tier-artist')
@@ -312,16 +300,11 @@ test(`@spec ${STORY} "The friend makes a tier list first"`, {
 		page.locator('tier-view [data-tier-row="away"] .tier-artist'),
 	).toHaveCount(1)
 
+	await expect(page.getByTestId('tier-share')).toBeEnabled({ timeout: 15_000 })
 	await page.getByTestId('tier-share').click()
-	await expect(page.getByTestId('share-preview')).toHaveAttribute(
-		'data-state',
-		'ready',
-		{ timeout: 15_000 },
-	)
-	await page.getByTestId('share-preview-share').click()
 
 	await expect(page).toHaveURL(/\/timetable/)
-	// The preview did not stay over the next screen.
-	await expect(page.getByTestId('share-preview')).toBeHidden()
+	// The Timetable is the screen that asks for the home area.
+	await expect(page.locator('.home-area-prompt-dialog')).toBeVisible()
 	await flowShot(page, 'Timetable: after the friend shared the tier list')
 })

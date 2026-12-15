@@ -1,0 +1,63 @@
+/* The LED wall of the tutorial's rig: the words and the equalizer. */
+@layer block {
+	@scope (.tutorial-wall) {
+		:scope {
+			pointer-events: auto;
+
+			position: relative;
+			inset-inline: 2rem;
+
+			inline-size: calc(100% - 4rem);
+			padding-block: var(--space-xs) var(--space-m);
+			padding-inline: var(--space-2xs);
+			border-block: 4px solid var(--color-rig-wall-edge);
+			border-block-end-width: 6px;
+			border-inline: 3px solid var(--color-rig-wall-edge);
+
+			color: var(--color-white);
+			text-align: center;
+
+			background:
+				linear-gradient(115deg, var(--color-rig-sheen), transparent 32%),
+				repeating-linear-gradient(
+					0deg,
+					var(--color-rig-grid) 0 1px,
+					transparent 1px 4px
+				),
+				repeating-linear-gradient(
+					90deg,
+					var(--color-rig-grid) 0 1px,
+					transparent 1px 4px
+				),
+				radial-gradient(
+					120% 90% at 50% 100%,
+					var(--color-rig-wall-glow),
+					var(--color-rig-wall) 70%
+				);
+			box-shadow: var(--glow-rig-frame);
+
+			animation: tutorial-power-on var(--md-sys-motion-duration-medium4)
+				ease-out both;
+		}
+
+		:scope[data-still="true"] {
+			animation: none;
+		}
+
+		@keyframes tutorial-power-on {
+			0% {
+				transform: scaleY(0.04);
+				filter: brightness(4);
+			}
+
+			55% {
+				transform: scaleY(1.05);
+			}
+
+			100% {
+				transform: none;
+				filter: none;
+			}
+		}
+	}
+}

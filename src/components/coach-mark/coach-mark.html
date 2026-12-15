@@ -1,22 +1,11 @@
-<import from="./coach-mark.css"></import>
-<import from="./coach-mark-tooltip.css"></import>
+<import from="../tutorial-screen/tutorial-screen"></import>
 
-<!-- Hidden until the target is found; `hidden` also starts the fade out as the
-     screen removes the coach mark. -->
-<div
-  hidden.bind="!visible"
-  inert.bind="!visible"
-  ref="overlayEl"
-  class="[ coach-mark-overlay ]"
-  keydown.trigger="onKeydown($event)"
->
-  <div class="visual-spotlight"></div>
-
-  <div class="target-interceptor" click.trigger="onTargetClick($event)"></div>
-
-  <div class="coach-mark-tooltip" aria-label="Onboarding tip" role="tooltip">
-    <!-- The target names this line as its description, so a screen reader
-         reads the tip when it reaches the target (the tooltip pattern). -->
-    <p id.bind="messageId" class="[ coach-tooltip-message ] [ md-typescale-body-large ]">${message}</p>
-  </div>
+<!-- The wall's words are the target's description (the tooltip pattern). -->
+<div ref="overlayEl" class="coach-mark-overlay">
+  <tutorial-screen
+    text.bind="visible ? message : ''"
+    text-id.bind="messageId"
+    anchor="--coach-target"
+    target.bind="currentTarget"
+  ></tutorial-screen>
 </div>

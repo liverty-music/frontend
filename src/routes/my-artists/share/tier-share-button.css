@@ -1,0 +1,10 @@
+/* The button that shares the tier list, under the Tier view's rows. */
+@layer block {
+	@scope (tier-share-button) {
+		:scope {
+			display: grid;
+			gap: var(--space-2xs);
+			justify-items: center;
+		}
+	}
+}

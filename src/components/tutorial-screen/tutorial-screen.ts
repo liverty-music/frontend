@@ -1,0 +1,81 @@
+import { bindable } from 'aurelia'
+import { animationsFinished } from '../../lib/dom/animations-finished'
+
+/**
+ * The tutorial over a screen: the target stays lit, the rest dims, and the
+ * words stand on the LED wall in the half of the screen the target is not in.
+ * A manual popover, so it is above the page, a sheet and the action menu
+ * without a z-index. Only the wall takes taps: a tap on the dimmed area reaches
+ * the page.
+ */
+export class TutorialScreen {
+	/** Shown while there is text; hiding keeps the words for the fade out. */
+	@bindable public text = ''
+	@bindable public textId = ''
+	/** The `anchor-name` of the lit element. */
+	@bindable public anchor = ''
+	/** The lit element, which decides where the wall stands. */
+	@bindable public target: Element | null = null
+	/** `inside` for a target that fills the screen. */
+	@bindable public variant: 'around' | 'inside' = 'around'
+
+	public popoverEl?: HTMLElement
+	public shownText = ''
+	public place: 'start' | 'end' = 'end'
+	private generation = 0
+	private isAttached = false
+
+	public attached(): void {
+		this.isAttached = true
+		this.render()
+	}
+
+	public detaching(): void | Promise<void> {
+		this.isAttached = false
+		return this.hide()
+	}
+
+	public textChanged(): void {
+		if (this.isAttached) this.render()
+	}
+
+	public targetChanged(): void {
+		this.placeWall()
+	}
+
+	private render(): void {
+		if (!this.text) {
+			void this.hide()
+			return
+		}
+		this.generation++
+		this.placeWall()
+		const el = this.popoverEl
+		if (el) {
+			el.inert = false
+			// Shown again so it enters the top layer above what opened since.
+			if (el.matches?.(':popover-open')) el.hidePopover?.()
+			el.showPopover?.()
+		}
+		// Set once the popover is open, so a status is announced.
+		this.shownText = this.text
+	}
+
+	private hide(): Promise<void> {
+		const generation = ++this.generation
+		const el = this.popoverEl
+		if (!el) return Promise.resolve()
+		// It takes no tap while it fades out.
+		el.inert = true
+		if (el.matches?.(':popover-open')) el.hidePopover?.()
+		return animationsFinished(el).then(() => {
+			if (generation === this.generation) this.shownText = ''
+		})
+	}
+
+	private placeWall(): void {
+		const rect = this.target?.getBoundingClientRect()
+		const isLow = !!rect && rect.top + rect.height / 2 > window.innerHeight / 2
+		this.place = isLow || this.variant === 'inside' ? 'start' : 'end'
+	}
+}

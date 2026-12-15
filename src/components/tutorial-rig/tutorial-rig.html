@@ -1,0 +1,48 @@
+<import from="./tutorial-rig.css"></import>
+<import from="./tutorial-truss.css"></import>
+<import from="./tutorial-array.css"></import>
+<import from="./tutorial-wall.css"></import>
+<import from="./tutorial-lyrics.css"></import>
+<import from="./tutorial-equalizer.css"></import>
+
+<svg class="[ tutorial-truss ]" viewBox="0 0 340 36" preserveAspectRatio="none" aria-hidden="true">
+  <path class="tutorial-wire" d="M46 25V-40M294 25V-40" />
+  <polyline class="tutorial-brace" points="6,26 22,34 38,26 54,34 70,26 86,34 102,26 118,34 134,26 150,34 166,26 182,34 198,26 214,34 230,26 246,34 262,26 278,34 294,26 310,34 326,26" />
+  <path class="tutorial-chord" d="M4 26H336M4 34H336" />
+  <g class="tutorial-lamp" data-lamp="away" transform="translate(72 0)">
+    <path class="tutorial-beam" d="M-4 15L-13 -10H13L4 15Z" />
+    <rect class="tutorial-can" x="-5" y="13" width="10" height="11" rx="2" />
+    <ellipse class="tutorial-lens" cx="0" cy="13" rx="4" ry="2" />
+  </g>
+  <g class="tutorial-lamp" data-lamp="near" transform="translate(140 0)">
+    <path class="tutorial-beam" d="M-4 15L-13 -10H13L4 15Z" />
+    <rect class="tutorial-can" x="-5" y="13" width="10" height="11" rx="2" />
+    <ellipse class="tutorial-lens" cx="0" cy="13" rx="4" ry="2" />
+  </g>
+  <g class="tutorial-lamp" data-lamp="near" transform="translate(200 0)">
+    <path class="tutorial-beam" d="M-4 15L-13 -10H13L4 15Z" />
+    <rect class="tutorial-can" x="-5" y="13" width="10" height="11" rx="2" />
+    <ellipse class="tutorial-lens" cx="0" cy="13" rx="4" ry="2" />
+  </g>
+  <g class="tutorial-lamp" data-lamp="away" transform="translate(268 0)">
+    <path class="tutorial-beam" d="M-4 15L-13 -10H13L4 15Z" />
+    <rect class="tutorial-can" x="-5" y="13" width="10" height="11" rx="2" />
+    <ellipse class="tutorial-lens" cx="0" cy="13" rx="4" ry="2" />
+  </g>
+</svg>
+<div repeat.for="side of ['start', 'end']" class="[ tutorial-array ]" data-side.bind="side" aria-hidden="true">
+  <s></s><s></s><s></s><s></s><s></s><s></s>
+</div>
+
+<!-- A tap shows the whole line; a screen reader already has it. -->
+<div class="[ tutorial-wall ]" data-still.bind="isStill" click.trigger="complete()">
+  <p class="[ tutorial-lyrics ] [ md-typescale-title-medium ]" data-still.bind="isStill">
+    <span id.bind="textId" class="visually-hidden">${spoken}</span>
+    <span repeat.for="line of lines" class="tutorial-line" aria-hidden="true">
+      <span repeat.for="word of line.words" class="tutorial-word"><span repeat.for="c of word" class="tutorial-char" data-on.bind="c.index < count">${c.char}</span></span>
+    </span>
+  </p>
+  <div class="[ tutorial-equalizer ]" data-still.bind="isStill" aria-hidden="true">
+    <span repeat.for="bar of 26"></span>
+  </div>
+</div>

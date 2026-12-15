@@ -1,18 +1,14 @@
 import { bindable, customAttribute, INode, resolve } from 'aurelia'
-import {
-	type HomeSpotKind,
-	IHomeAreaPromptService,
-} from '../services/home-area-prompt-service'
+import { IHomeAreaPromptService } from '../services/home-area-prompt-service'
 
 /**
- * Marks the spot whose meaning the home area sets, which the home-area prompt
- * leaves clear and places itself beside: `home-spot="column"`. An empty value
- * marks nothing. The element becomes the prompt's anchor, `--home-spot`, and
- * carries `data-home-spot` with its shape.
+ * Marks what the home area gives a meaning to, which the home-area prompt
+ * leaves lit: `home-spot.bind="true"`. The element becomes the prompt's anchor,
+ * `--home-spot`, and carries `data-home-spot`.
  */
 @customAttribute('home-spot')
 export class HomeSpotCustomAttribute {
-	@bindable public value: HomeSpotKind | '' = ''
+	@bindable public value = false
 
 	private readonly element = resolve(INode) as HTMLElement
 	private readonly prompt = resolve(IHomeAreaPromptService)
@@ -33,13 +29,13 @@ export class HomeSpotCustomAttribute {
 	}
 
 	private sync(): void {
-		if (this.value === '') {
+		if (!this.value) {
 			this.remove()
 			return
 		}
-		this.element.setAttribute('data-home-spot', this.value)
+		this.element.setAttribute('data-home-spot', '')
 		this.element.style.setProperty('anchor-name', '--home-spot')
-		this.prompt.addSpot({ element: this.element, kind: this.value })
+		this.prompt.addSpot(this.element)
 	}
 
 	private remove(): void {
