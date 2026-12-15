@@ -20,7 +20,7 @@ type Story = StoryObj<typeof meta>
 
 const form = (attrs: string) => () =>
 	defineAureliaStory({
-		template: `<section as-element="entry-form" class="[ entry-form entry-panel card ] [ flow ]" i18n-ns="newLotteryEntry" test-id="lottery-entry" ${attrs}></section>`,
+		template: `<div class="[ flow page entry-page ]"><section as-element="entry-form" class="[ entry-form entry-panel card ] [ flow ]" i18n-ns="newLotteryEntry" test-id="lottery-entry" ${attrs}></section></div>`,
 		register: [EntryForm],
 	})
 
@@ -47,7 +47,7 @@ export const CountContinues = {
 	render: () => {
 		return defineAureliaStory({
 			template:
-				'<section as-element="entry-form" class="[ entry-form entry-panel card ] [ flow ]" i18n-ns="newLotteryEntry" test-id="lottery-entry" step="count" count-options.bind="[1, 2]" total-label="8,000"></section>',
+				'<div class="[ flow page entry-page ]"><section as-element="entry-form" class="[ entry-form entry-panel card ] [ flow ]" i18n-ns="newLotteryEntry" test-id="lottery-entry" step="count" count-options.bind="[1, 2]" total-label="8,000"></section></div>',
 			register: [EntryForm],
 		})
 	},
@@ -64,6 +64,8 @@ export const CountContinues = {
 /** The name and phone number: the continue button waits for a valid pair. */
 export const PersonalDetails = {
 	render: form('step="personal-details"'),
+	// The step with the most text, drawn at the narrowest phone.
+	globals: { viewport: { value: 'mobile1', isRotated: false } },
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement)
 		await expect(canvas.getByTestId('lottery-entry-name')).toBeInTheDocument()
@@ -94,5 +96,29 @@ export const PhoneInvalid = {
 		await expect(phone).toHaveAttribute('aria-invalid', 'true')
 		await expect(phone).toHaveAccessibleDescription(/電話番号/)
 		await expect(canvas.getByRole('alert')).toBeInTheDocument()
+	},
+} satisfies Story
+
+/** A refusal from the server is read out where the fan is looking. */
+export const WithMessage = {
+	render: form(
+		'step="count" count-options.bind="[1, 2]" total-label="8,000" message.bind="{ key: \'newLotteryEntry.count.continue\' }"',
+	),
+	play: async ({ canvasElement }) => {
+		await expect(
+			within(canvasElement).getByTestId('lottery-entry-message'),
+		).toHaveAttribute('role', 'alert')
+	},
+} satisfies Story
+
+/** While the page works, the buttons that go on wait. */
+export const Busy = {
+	render: form(
+		'step="count" count-options.bind="[1, 2]" total-label="8,000" busy.bind="true"',
+	),
+	play: async ({ canvasElement }) => {
+		await expect(
+			within(canvasElement).getByTestId('lottery-entry-to-personal-details'),
+		).toBeDisabled()
 	},
 } satisfies Story
