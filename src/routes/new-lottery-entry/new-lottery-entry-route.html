@@ -86,7 +86,7 @@
 	<!-- Step 3: card authorization + 特商法 final confirmation -->
 	<section class="[ lottery-entry-panel card ] [ flow wrapper ] [ content-arrive ]" if.bind="step === 'payment' || step === 'submitting'" data-testid="lottery-entry-payment">
 		<h2 class="[ lottery-entry-step-title ] [ md-typescale-title-large-emphasized ]" t="newLotteryEntry.payment.title"></h2>
-		<div class="[ lottery-entry-terms ] [ flow ] [ md-typescale-body-medium ]" role="note">
+		<div class="[ lottery-entry-terms card ] [ flow ] [ md-typescale-body-medium ]" role="note">
 			<p class="lottery-entry-terms-lead" t="newLotteryEntry.payment.cardAuthorization" t-params.bind="{ total: yen(total), count: ticketCount, price: yen(price) }"></p>
 			<ul class="[ lottery-entry-terms-list ] [ stack ]">
 				<li t="newLotteryEntry.payment.notCharged"></li>

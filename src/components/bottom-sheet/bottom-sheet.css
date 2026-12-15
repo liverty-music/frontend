@@ -8,8 +8,6 @@
 		}
 
 		.sheet-popover {
-			--_backdrop-bg: oklch(0% 0 0deg / 60%);
-
 			/* The sheet rises from the bottom edge on entry. The CLOSE is the
 			   dismiss scroll (see .scroll-area), so there is deliberately NO
 			   fixed-duration exit here: a decoupled opacity/overlay fade is what
@@ -33,7 +31,7 @@
 			background: transparent;
 
 			&::backdrop {
-				background: var(--_backdrop-bg);
+				background: var(--md-sys-color-scrim);
 				backdrop-filter: blur(4px);
 
 				/* Fallback fade for engines without scroll-driven animations. */

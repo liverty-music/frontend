@@ -8,7 +8,7 @@
     </header>
 
     <ul class="[ licenses-list ] [ flow ]" role="list">
-      <li class="[ licenses-item ] [ flow ]" repeat.for="pkg of packages">
+      <li class="[ licenses-item card ] [ flow ]" repeat.for="pkg of packages">
         <div class="licenses-item-head">
           <span class="[ licenses-name ] [ md-typescale-title-medium ]">${pkg.name}</span>
           <span class="[ licenses-version ] [ md-typescale-label-small ]">${pkg.version}</span>
@@ -35,7 +35,7 @@
     </ul>
 
     <!-- Written by hand, not part of the generated list above. -->
-    <section class="[ licenses-item ] [ flow ]" aria-labelledby="image-credits-title">
+    <section class="[ licenses-item card ] [ flow ]" aria-labelledby="image-credits-title">
       <h2 id="image-credits-title" class="[ licenses-name ] [ md-typescale-title-medium ]" t="legal.licenses.imageCredits.title"></h2>
       <p class="md-typescale-body-large" t="legal.licenses.imageCredits.body"></p>
       <p class="md-typescale-body-large">
