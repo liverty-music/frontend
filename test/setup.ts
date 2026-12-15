@@ -22,7 +22,9 @@ const waitFor = vi.waitFor.bind(vi)
 vi.waitFor = ((callback, options) =>
 	waitFor(
 		callback,
-		typeof options === 'number' ? options : { timeout: 20_000, ...options },
+		typeof options === 'number'
+			? options
+			: { ...options, timeout: options?.timeout ?? 20_000 },
 	)) as typeof vi.waitFor
 
 const hasDOM = typeof window !== 'undefined'

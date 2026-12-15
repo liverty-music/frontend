@@ -16,4 +16,16 @@ describe('vi.waitFor', () => {
 			vi.waitFor(() => expect(false).toBe(true), { timeout: 50 }),
 		).rejects.toThrow()
 	})
+
+	it('reports its own unmet condition before the test times out', () => {
+		// The deadline sits below the unit projects' test timeout, so a wait that
+		// never holds fails with the condition, not "Test timed out".
+		expect(
+			(
+				globalThis as {
+					__vitest_worker__?: { config: { testTimeout: number } }
+				}
+			).__vitest_worker__?.config.testTimeout,
+		).toBeGreaterThan(20_000)
+	})
 })

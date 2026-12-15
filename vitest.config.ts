@@ -86,6 +86,9 @@ const unitProjectFor = ({
 				],
 				root: fileURLToPath(new URL('./', import.meta.url)),
 				setupFiles: ['./test/setup.ts'],
+				// Above the 20 s deadline test/setup.ts gives `vi.waitFor`, so a wait on a
+				// cold chunk reports its own unmet condition before the test times out.
+				testTimeout: 30_000,
 				// Stylesheets stay stubbed, except when a test imports one with `?raw`
 				// to read its source (test/shared/m3-sys-tokens.spec.ts).
 				css: { include: [/\.css\?raw$/] },
