@@ -4,7 +4,7 @@ import { createFixture } from '@aurelia/testing'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { resolve } from 'aurelia'
 import { describe, expect, it, vi } from 'vitest'
-import { InlineError } from '../../src/components/inline-error/inline-error'
+import { PageError } from '../../src/components/page-error/page-error'
 import en from '../../src/locales/en/translation.json'
 import ja from '../../src/locales/ja/translation.json'
 import timetableTemplate from '../../src/routes/timetable/timetable-route.html?raw'
@@ -16,9 +16,9 @@ import timetableTemplate from '../../src/routes/timetable/timetable-route.html?r
  */
 function timetableErrorBlock(): string {
 	const block = timetableTemplate.match(
-		/<inline-error\s[^>]*if\.bind="loadError"[\s\S]*?<\/inline-error>/,
+		/<page-error\s[^>]*if\.bind="loadError"[\s\S]*?<\/page-error>/,
 	)?.[0]
-	if (!block) throw new Error('timetable inline-error not found')
+	if (!block) throw new Error('timetable page-error not found')
 	return block
 }
 
@@ -41,7 +41,7 @@ async function render(loadError: unknown, lng: 'ja' | 'en' = 'ja') {
 					resources: { ja: { translation: ja }, en: { translation: en } },
 				}
 			}),
-			InlineError,
+			PageError,
 		)
 		.build().started
 	await tasksSettled()
@@ -59,7 +59,7 @@ describe('timetable inline error', () => {
 		)
 		const host = fixture.appHost
 
-		expect(host.querySelector('inline-error p')?.textContent).toBe(
+		expect(host.querySelector('page-error p')?.textContent).toBe(
 			'ライブの読み込みに失敗しました',
 		)
 		const retry = host.querySelector('button')
@@ -75,7 +75,7 @@ describe('timetable inline error', () => {
 	it('labels the retry button in English for a fan using English', async () => {
 		const { fixture } = await render(new Error('boom'), 'en')
 
-		expect(fixture.appHost.querySelector('inline-error p')?.textContent).toBe(
+		expect(fixture.appHost.querySelector('page-error p')?.textContent).toBe(
 			'Failed to load live events',
 		)
 		expect(fixture.appHost.querySelector('button')?.textContent).toBe('Retry')

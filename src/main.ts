@@ -34,7 +34,6 @@ import { CelebrationOverlay } from './components/celebration-overlay/celebration
 import { ConcertSheet } from './components/concert-sheet/concert-sheet'
 import { HomeAreaSelector } from './components/home-area-selector/home-area-selector'
 import { HomeAreaSheet } from './components/home-area-sheet/home-area-sheet'
-import { InlineError } from './components/inline-error/inline-error'
 import { LegalDocument } from './components/legal-document/legal-document'
 import { ListItem } from './components/list-item/list-item'
 import { NotificationMockCard } from './components/notification-mock/notification-mock-card'
@@ -281,7 +280,6 @@ async function bootstrap(): Promise<void> {
 	au.register(ConcertCard)
 	au.register(ConcertSheet)
 	au.register(ActionMenu)
-	au.register(InlineError)
 	au.register(NotificationMockCard)
 	au.register(LegalDocument)
 	au.register(SignupPromptBanner)

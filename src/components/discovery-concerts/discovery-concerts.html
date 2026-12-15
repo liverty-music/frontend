@@ -2,6 +2,7 @@
 <import from="./discovery-concerts.css"></import>
 <import from="./date-range-sheet"></import>
 <import from="./area-filter-sheet"></import>
+<import from="../page-error/page-error"></import>
 
 <!-- Venue on every card; the AWAY lane is left out (two lanes). First in the
      content cell, so the states below paint over it and take the tap. -->
@@ -16,11 +17,11 @@
 <!-- Loading: content-shaped skeleton. -->
 <state-placeholder if.bind="isLoading" loading.bind="true" rows.bind="6" data-testid="discovery-concerts-loading"></state-placeholder>
 
-<inline-error
+<page-error
   if.bind="loadError"
   message.bind="i18n.tr('timetable.error.load')"
   retry-action.bind="() => load()"
-></inline-error>
+></page-error>
 
 <!-- Empty: nothing for this area and period. The filter stays one tap away
      in the action launcher, for a longer period or another area. -->

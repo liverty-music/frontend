@@ -4,6 +4,7 @@
 <import from="./ticket-entry-code/ticket-entry-code"></import>
 <import from="./ticket-device-notices/ticket-device-notices"></import>
 <import from="./ticket-resale-confirm/ticket-resale-confirm"></import>
+<import from="../../components/page-error/page-error"></import>
 
 <template class="[ tickets-route ] [ flow ]">
 
@@ -36,16 +37,13 @@
 	</section>
 
 	<!-- Error -->
-	<section class="[ tickets-panel card ] [ flow wrapper ]" if.bind="step === 'error'">
-		<h2 class="[ tickets-step-title ] [ md-typescale-title-large-emphasized ]" t="tickets.error.title"></h2>
-		<p class="[ tickets-error ] [ md-typescale-body-medium ]" t="tickets.error.message"></p>
-		<button
-			type="button"
-			class="[ button tickets-action ] [ state-layer ]"
-			click.trigger="load()"
-			t="tickets.error.retry"
-		></button>
-	</section>
+	<page-error
+		if.bind="step === 'error'"
+		heading.bind="'tickets.error.title' | t"
+		message.bind="'tickets.error.message' | t"
+	>
+		<button type="button" class="[ button ] [ state-layer ]" click.trigger="load()" t="tickets.error.retry"></button>
+	</page-error>
 
 	<!-- Loaded: tickets grouped by event, nearest first -->
 	<div class="[ tickets-list ] [ flow wrapper ] [ content-arrive-rows ]" if.bind="step === 'loaded'">

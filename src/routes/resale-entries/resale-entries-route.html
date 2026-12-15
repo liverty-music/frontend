@@ -1,11 +1,15 @@
 <template class="[ resale-entries-route ] [ flow ]">
+<import from="../../components/page-error/page-error"></import>
 
 	<state-placeholder class="wrapper" if.bind="state === 'loading'" loading.bind="true" variant="card" rows="2" label.bind="'resaleEntries.loading' | t"></state-placeholder>
 
-	<section if.bind="state === 'error'" class="[ resale-entries-panel card ] [ flow wrapper ]" data-testid="resale-entries-error">
-		<p class="[ resale-entries-lead ] [ md-typescale-body-medium ]" t="resaleEntries.error"></p>
+	<page-error
+		if.bind="state === 'error'"
+		message.bind="'resaleEntries.error' | t"
+		data-testid="resale-entries-error"
+	>
 		<button type="button" class="[ button ] [ state-layer ]" click.trigger="load()" t="resaleEntries.retry"></button>
-	</section>
+	</page-error>
 
 	<p if.bind="state === 'ready' && rows.length === 0" class="[ resale-entries-lead ] [ md-typescale-body-medium ]" data-testid="resale-entries-empty" t="resaleEntries.empty"></p>
 

@@ -14,12 +14,5 @@
 			align-items: center;
 			color: var(--md-sys-color-on-surface-variant);
 		}
-
-		.passkeys-callback-error {
-			--stack-gap: var(--space-s);
-
-			align-items: center;
-			max-inline-size: 32ch;
-		}
 	}
 }
