@@ -21,8 +21,7 @@
 
 		.filter-facet + .filter-facet {
 			padding-block-start: var(--space-s);
-			border-block-start: 1px solid
-				color-mix(in oklch, var(--color-white) 8%, transparent);
+			border-block-start: 1px solid var(--md-sys-color-outline-variant);
 		}
 
 		.facet-heading {

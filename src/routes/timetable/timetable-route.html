@@ -1,4 +1,5 @@
 <import from="./timetable-route.css"></import>
+<import from="../../components/page-error/page-error"></import>
 
 <!-- The page title is owned by the shell-hosted <page-header>, driven from
      the route's data.titleKey. -->
@@ -39,11 +40,11 @@
 ></timetable-grid>
 
 <!-- Error state -->
-<inline-error
+<page-error
   if.bind="loadError"
   message.bind="i18n.tr('timetable.error.load')"
   retry-action.bind="() => loadData()"
-></inline-error>
+></page-error>
 
 <!-- Guest empty-state CTA: unauthenticated visitor with zero follows. Soft gate
      guidance toward discovery instead of a guard redirect, and toward the

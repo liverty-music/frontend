@@ -66,10 +66,6 @@
 			}
 		}
 
-		.order-error {
-			color: var(--color-error);
-		}
-
 		/* The retry button spans the panel; the `button` block owns its look. */
 		.order-action {
 			inline-size: 100%;

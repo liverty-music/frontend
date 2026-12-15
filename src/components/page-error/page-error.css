@@ -1,0 +1,7 @@
+@layer block {
+	@scope (page-error) {
+		:scope {
+			display: block;
+		}
+	}
+}

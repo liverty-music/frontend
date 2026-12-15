@@ -2,7 +2,7 @@
 	@scope (discovery-route) {
 		:scope {
 			--_bg-dark: oklch(13% 0.027 262deg);
-			--_bg-mid: oklch(35.9% 0.135 279deg);
+			--_bg-mid: oklch(from var(--color-brand-secondary) 35.9% 0.135 h);
 
 			display: grid;
 			grid-template:

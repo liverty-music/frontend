@@ -21,11 +21,9 @@
 		/* Translucent with a light edge; icon 3:1 even over white text (MonthJump
 		   stories). No backdrop-filter: it cost 25% of 4x-CPU scroll frames. */
 		.month-jump-capsule {
-			--_edge: oklch(100% 0 0deg / 20%);
-
 			display: flex;
 
-			border: 1px solid var(--_edge);
+			border: 1px solid var(--md-sys-color-outline-variant);
 			border-radius: var(--md-sys-shape-corner-full);
 
 			background: color-mix(

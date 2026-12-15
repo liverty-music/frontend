@@ -1,13 +1,17 @@
+<import from="../../components/page-error/page-error"></import>
 <!-- The page title is owned by the shell-hosted <page-header> (data.titleKey). -->
 <main ref="page" tabindex="-1" class="[ passkeys ] [ stack wrapper ]">
   <p t="passkeys.lead" class="[ passkeys-lead ] [ md-typescale-body-medium ]"></p>
 
   <state-placeholder if.bind="listState === 'loading'" loading.bind="true" variant="item" rows="2" label.bind="'passkeys.loading' | t"></state-placeholder>
 
-  <section if.bind="listState === 'error'" class="[ passkeys-error ] [ stack ]" role="alert" data-testid="passkeys-list-error">
-    <p t="passkeys.listFailed"></p>
+  <page-error
+    if.bind="listState === 'error'"
+    message.bind="'passkeys.listFailed' | t"
+    data-testid="passkeys-list-error"
+  >
     <button type="button" busy-on-click.bind="() => load()" class="[ button ] [ state-layer ]" data-variant="outlined" t="passkeys.retry"></button>
-  </section>
+  </page-error>
 
   <template if.bind="listState === 'ready'">
     <ul class="[ passkeys-card card ] [ content-arrive-rows ]" role="list" data-testid="passkeys-list">

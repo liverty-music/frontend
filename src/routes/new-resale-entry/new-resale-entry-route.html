@@ -1,4 +1,5 @@
 <template class="[ new-resale-entry-route ] [ flow ]">
+<import from="../../components/page-error/page-error"></import>
 
 	<state-placeholder class="wrapper" if.bind="step === 'loading'" loading.bind="true" variant="card" rows="2" label.bind="'newResaleEntry.loading' | t"></state-placeholder>
 
@@ -12,10 +13,13 @@
 		<a href="/concerts/${event.id}" if.bind="event" class="text-link" data-variant="standalone" t="newResaleEntry.backToConcert"></a>
 	</section>
 
-	<section class="[ resale-entry-panel card ] [ flow wrapper ] [ content-arrive ]" if.bind="step === 'error'" data-testid="resale-entry-error">
-		<p class="[ resale-entry-lead ] [ md-typescale-body-medium ]" role="alert" t="newResaleEntry.error.load"></p>
-		<button type="button" class="[ button resale-entry-action ] [ state-layer ]" click.trigger="load()" data-testid="resale-entry-retry" t="newResaleEntry.error.reload"></button>
-	</section>
+	<page-error
+		if.bind="step === 'error'"
+		message.bind="'newResaleEntry.error.load' | t"
+		data-testid="resale-entry-error"
+	>
+		<button type="button" class="[ button ] [ state-layer ]" click.trigger="load()" t="newResaleEntry.error.reload" data-testid="resale-entry-retry"></button>
+	</page-error>
 
 	<!-- What is applied for: the event, the seat type, its price and how resale works -->
 	<section

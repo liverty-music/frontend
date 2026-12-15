@@ -1,0 +1,20 @@
+<import from="./page-error.css"></import>
+
+<!-- The one page error: what stands in for a screen's content that failed to
+     load, on the shared state placeholder (shared/styles/state-placeholder.css).
+     The action is the screen's own (slotted), else a retry button when
+     `retry-action` is set. -->
+<section class="[ state-placeholder ] [ content-arrive ]" role="alert">
+  <svg-icon name="info" size="xl" aria-hidden="true"></svg-icon>
+  <h2 if.bind="heading" class="[ state-placeholder-title ] [ md-typescale-title-large-emphasized ]">${heading}</h2>
+  <p class="[ md-typescale-body-medium ]">${message}</p>
+  <au-slot>
+    <button
+      if.bind="retryAction"
+      type="button"
+      click.trigger="retry()"
+      class="[ button ] [ state-layer ]"
+      t="common.retry"
+    ></button>
+  </au-slot>
+</section>

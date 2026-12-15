@@ -21,14 +21,5 @@
 
 			animation: spin 1s linear infinite;
 		}
-
-		.callback-error {
-			color: var(--color-error);
-			white-space: pre-wrap;
-		}
-
-		.callback-home-link {
-			--flow-space: var(--space-s);
-		}
 	}
 }

@@ -1,0 +1,18 @@
+/* The surface of a line that guides the fan: the guide line, the coach mark's
+   tip and the concert sheet's inline hint. It sits on its own container, so
+   its text reads over a dimmed or a busy page; the glow on the target
+   (utilities.css `[data-guide-active]`) is the other half of the pointer. */
+@layer block {
+	@scope (.guide-bubble) {
+		:scope {
+			padding: var(--space-xs) var(--space-s);
+			border: 1px solid var(--md-sys-color-tertiary);
+			border-radius: var(--md-sys-shape-corner-large);
+
+			color: var(--md-sys-color-on-surface);
+
+			background: var(--md-sys-color-surface-container-high);
+			box-shadow: var(--md-sys-elevation-level2);
+		}
+	}
+}

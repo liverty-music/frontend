@@ -1,14 +1,18 @@
 <import from="./notifications-route.css"></import>
 <import from="./notifications-item.css"></import>
+<import from="../../components/page-error/page-error"></import>
 
 <!-- The page title is owned by the shell-hosted <page-header> (data.titleKey). -->
 <template class="[ notifications-route ] [ flow ]">
 	<state-placeholder if.bind="store.state === 'loading' && store.notifications.length === 0" loading.bind="true" variant="item" rows="4" label.bind="'notifications.loading' | t"></state-placeholder>
 
-	<section if.bind="store.state === 'error' && store.notifications.length === 0" class="[ notifications-error ] [ flow ]" data-testid="notifications-error">
-		<p class="notifications-lead" t="notifications.error"></p>
+	<page-error
+		if.bind="store.state === 'error' && store.notifications.length === 0"
+		message.bind="'notifications.error' | t"
+		data-testid="notifications-error"
+	>
 		<button type="button" class="[ button ] [ state-layer ]" click.trigger="store.refresh()" t="notifications.retry"></button>
-	</section>
+	</page-error>
 
 	<p if.bind="store.state === 'ready' && store.notifications.length === 0" class="notifications-lead" data-testid="notifications-empty" t="notifications.empty"></p>
 

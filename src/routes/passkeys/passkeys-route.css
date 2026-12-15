@@ -15,12 +15,6 @@
 			color: var(--md-sys-color-on-surface-variant);
 		}
 
-		.passkeys-error {
-			--stack-gap: var(--space-xs);
-
-			color: var(--color-error);
-		}
-
 		/* A `card` whose rows pad themselves. */
 		.passkeys-card {
 			--card-padding: 0;

@@ -5,7 +5,6 @@
 	@scope (.lane) {
 		:scope {
 			--_card-gap: var(--space-3xs);
-			--_border-faint: oklch(100% 0 0deg / 5%);
 			--_muted-faint: oklch(
 				from var(--md-sys-color-on-surface-variant) l c h /
 				30%
@@ -34,7 +33,7 @@
 		}
 
 		:scope:not(:last-child) {
-			border-inline-end: 1px solid var(--_border-faint);
+			border-inline-end: 1px solid var(--md-sys-color-outline-variant);
 		}
 
 		:scope[data-lane="home"] {

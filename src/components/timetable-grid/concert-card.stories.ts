@@ -4,6 +4,7 @@ import {
 	type StoryObj,
 } from '@aurelia/storybook'
 import { expect, waitFor, within } from 'storybook/test'
+import { resolveColor } from '../../../.storybook/contrast'
 import {
 	parkPointerAway,
 	pressAndHold,
@@ -79,7 +80,9 @@ export const Unmatched = {
 		// The artist's diagonal gradient behind a faint 1px border …
 		await expect(style.backgroundImage).toContain('linear-gradient')
 		await expect(style.borderTopWidth).toBe('1px')
-		await expect(style.borderTopColor).toBe('oklch(1 0 0 / 0.12)')
+		await expect(style.borderTopColor).toBe(
+			resolveColor(article, 'var(--md-sys-color-outline-variant)'),
+		)
 		// … a fine grain at 8% opacity over it …
 		const grain = getComputedStyle(article, '::after')
 		await expect(grain.backgroundImage).toContain('url(')
