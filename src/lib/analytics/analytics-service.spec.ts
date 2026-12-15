@@ -32,6 +32,21 @@ vi.mock('posthog-js/dist/posthog-recorder', () => {
 	return {}
 })
 
+/**
+ * Registers the recorder mock again, so the next `import()` of it runs the
+ * factory and `recorderImported` records that import. A factory runs once per
+ * registration, and a mock's call history is cleared between tests (Vitest 5's
+ * `clearMocks` default), so a test that asserts the import happened must have
+ * its own registration.
+ */
+function expectRecorderImportFresh(): void {
+	vi.resetModules()
+	vi.doMock('posthog-js/dist/posthog-recorder', () => {
+		recorderImported()
+		return {}
+	})
+}
+
 // ── OpenTelemetry mock ─────────────────────────────────────────────────────
 
 let activeSpan:
@@ -1130,6 +1145,7 @@ describe('AnalyticsService', () => {
 		})
 
 		it('starts recording when Session replay is turned back on', async () => {
+			expectRecorderImportFresh()
 			mockConsent.sessionReplay = false
 			const sut = new AnalyticsService()
 			await sut._waitForInitForTests()
@@ -1148,6 +1164,7 @@ describe('AnalyticsService', () => {
 		})
 
 		it('loads the recorder from the bundle before the SDK starts recording', async () => {
+			expectRecorderImportFresh()
 			const sut = new AnalyticsService()
 			await sut._waitForInitForTests()
 
