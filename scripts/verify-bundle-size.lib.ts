@@ -33,21 +33,27 @@ export const DEFERRED_CHUNKS = [
 
 /**
  * What is wrong with the deferred chunks of a build: one that has no chunk of
- * its own (it is imported statically), or that the start-up set loads.
+ * its own (it is imported statically), that the start-up set loads, or that
+ * the service worker does not precache (the entry code must work at a venue
+ * with no connection, so the QR encoder has to be on the device already).
  */
 export function deferredChunkProblems(
 	assets: string[],
 	startUp: string[],
+	serviceWorker: string,
 ): string[] {
 	const problems: string[] = []
 	for (const name of DEFERRED_CHUNKS) {
 		const chunk = new RegExp(`^${name}-[\\w-]+\\.js$`)
-		if (!assets.some((f) => chunk.test(f))) {
+		const file = assets.find((f) => chunk.test(f))
+		if (!file) {
 			problems.push(
 				`${name}: no chunk of its own, so it is imported statically`,
 			)
 		} else if (startUp.some((f) => chunk.test(f))) {
 			problems.push(`${name}: loaded at start-up`)
+		} else if (!serviceWorker.includes(file)) {
+			problems.push(`${name}: not in the service worker precache`)
 		}
 	}
 	return problems

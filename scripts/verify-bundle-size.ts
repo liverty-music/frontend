@@ -6,7 +6,7 @@
  * Raise the budget only when the growth belongs on the first screen; otherwise
  * import it when it is needed.
  */
-import { readdirSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { argv, exit } from 'node:process'
 import {
@@ -18,7 +18,11 @@ import {
 const dist = argv[2] ?? 'dist'
 const { files, bytes } = startUpScripts(dist)
 const { ok, report } = judge(bytes)
-const problems = deferredChunkProblems(readdirSync(join(dist, 'assets')), files)
+const problems = deferredChunkProblems(
+	readdirSync(join(dist, 'assets')),
+	files,
+	readFileSync(join(dist, 'sw.js'), 'utf8'),
+)
 if (problems.length > 0) {
 	console.error(
 		`[verify-bundle-size] FAILED: modules meant to load after the first screen:\n  ${problems.join('\n  ')}`,
