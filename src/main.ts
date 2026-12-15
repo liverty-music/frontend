@@ -11,7 +11,6 @@ import Aurelia, {
 	LogLevel,
 	Registration,
 } from 'aurelia'
-import { onCLS, onINP, onLCP } from 'web-vitals/attribution'
 import { IEarlySnacks } from '../shared/ui/snack-bar/early-snacks'
 import type { SnackHandle } from '../shared/ui/snack-bar/snack'
 import { Snack } from '../shared/ui/snack-bar/snack'
@@ -102,7 +101,6 @@ import { IHomeAreaPromptService } from './services/home-area-prompt-service'
 import { IIdentityVerificationService } from './services/identity-verification-service'
 import { INotificationManager } from './services/notification-manager'
 import { IOnboardingService } from './services/onboarding-service'
-import { initOtel } from './services/otel-init'
 import { OtelLogSink } from './services/otel-log-sink'
 import { IPromptCoordinator } from './services/prompt-coordinator'
 import { IPushService } from './services/push-service'
@@ -159,8 +157,13 @@ async function bootstrap(): Promise<void> {
 	const config = await loadAppConfig()
 	validateEnvironmentMatchesHost(config)
 
-	// Initialize OpenTelemetry with the runtime-resolved API base URL.
-	initOtel(config.apiBaseUrl)
+	// Initialize OpenTelemetry with the runtime-resolved API base URL. It loads
+	// beside the bootstrap, not before it: the SDK is about 12 kB of start-up
+	// JavaScript the first screen does not need. Requests sent before it is
+	// ready carry no traceparent and record no span; nothing else depends on it.
+	void import('./services/otel-init')
+		.then(({ initOtel }) => initOtel(config.apiBaseUrl))
+		.catch((err) => console.warn('OpenTelemetry did not start:', err))
 
 	const au = new Aurelia()
 
@@ -459,9 +462,16 @@ function registerPerfObservers(analytics: IAnalyticsServiceType): void {
 			route: route(),
 		})
 	}
-	onLCP(sendVital)
-	onINP(sendVital)
-	onCLS(sendVital)
+	// web-vitals reads buffered entries, so loading it after the first screen
+	// loses no measurement (its README: "this library should be deferred until
+	// after other user-impacting code has loaded").
+	void import('web-vitals/attribution')
+		.then(({ onLCP, onINP, onCLS }) => {
+			onLCP(sendVital)
+			onINP(sendVital)
+			onCLS(sendVital)
+		})
+		.catch((err) => console.warn('web-vitals did not start:', err))
 
 	// Long Animation Frames — at most LONG_FRAME_EVENTS_PER_PAGE per page load.
 	const reportLongFrames = createLongFrameReporter(

@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import {
 	BUDGET_BYTES,
+	deferredChunkProblems,
 	judge,
 	START_UP_ROUTES,
 	startUpScripts,
@@ -46,5 +47,35 @@ describe('judge', () => {
 			report: '431.0 kB brotli (budget 430.0 kB)',
 		})
 		expect(judge(BUDGET_BYTES).ok).toBe(true)
+	})
+})
+
+describe('deferredChunkProblems', () => {
+	const all = [
+		'main-a1.js',
+		'otel-init-Dz1.js',
+		'qr-svg-B0.js',
+		'web-vitals.attribution-BD.js',
+	]
+
+	it(`@spec ${SPEC} "The first screen leaves out what it does not use"`, () => {
+		expect(deferredChunkProblems(all, ['main-a1.js'])).toEqual([])
+		// Imported statically: Rollup merges the module into its importer.
+		expect(
+			deferredChunkProblems(['main-a1.js', 'qr-svg-B0.js'], ['main-a1.js']),
+		).toEqual([
+			'otel-init: no chunk of its own, so it is imported statically',
+			'web-vitals.attribution: no chunk of its own, so it is imported statically',
+		])
+		// A chunk the start-up set pulls in.
+		expect(deferredChunkProblems(all, ['main-a1.js', 'qr-svg-B0.js'])).toEqual([
+			'qr-svg: loaded at start-up',
+		])
+		// A chunk that merely starts with the name is another chunk.
+		expect(
+			deferredChunkProblems(['otel-initial-x.js'], []).includes(
+				'otel-init: loaded at start-up',
+			),
+		).toBe(false)
 	})
 })

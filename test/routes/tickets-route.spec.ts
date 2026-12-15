@@ -725,7 +725,11 @@ describe('TicketsRoute', () => {
 			expect(first?.userId).toBe(USER)
 			expect(first?.eventId).toBe(EVENT)
 			expect(first?.ticketIds).toEqual([ticketId(1), ticketId(2), ticketId(3)])
-			expect(sut.codeImage.startsWith('data:image/svg+xml,')).toBe(true)
+			// @spec components/infrastructure/fan/web/global/page-delivery "The entry code is shown once its encoder has loaded"
+			// The encoder loads when the code opens, so the image follows it.
+			await vi.waitFor(() =>
+				expect(sut.codeImage.startsWith('data:image/svg+xml,')).toBe(true),
+			)
 			const firstText = sut.session.text
 
 			await vi.advanceTimersByTimeAsync(15_000)
