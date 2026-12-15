@@ -13,19 +13,25 @@ import {
 	deferredChunkProblems,
 	judge,
 	startUpScripts,
+	validateDescriptorProblems,
 } from './verify-bundle-size.lib'
 
 const dist = argv[2] ?? 'dist'
 const { files, bytes } = startUpScripts(dist)
 const { ok, report } = judge(bytes)
-const problems = deferredChunkProblems(
-	readdirSync(join(dist, 'assets')),
-	files,
-	readFileSync(join(dist, 'sw.js'), 'utf8'),
-)
+const problems = [
+	...validateDescriptorProblems(
+		files.map((f) => readFileSync(join(dist, 'assets', f), 'utf8')),
+	),
+	...deferredChunkProblems(
+		readdirSync(join(dist, 'assets')),
+		files,
+		readFileSync(join(dist, 'sw.js'), 'utf8'),
+	),
+]
 if (problems.length > 0) {
 	console.error(
-		`[verify-bundle-size] FAILED: modules meant to load after the first screen:\n  ${problems.join('\n  ')}`,
+		`[verify-bundle-size] FAILED: what the first screen should leave out:\n  ${problems.join('\n  ')}`,
 	)
 	exit(1)
 }

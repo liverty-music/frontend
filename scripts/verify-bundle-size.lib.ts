@@ -59,6 +59,33 @@ export function deferredChunkProblems(
 	return problems
 }
 
+/**
+ * Whether JavaScript embeds `text` inside a base64 string (a generated file
+ * descriptor), whatever its alignment in the encoded bytes.
+ */
+export function embedsBase64(source: string, text: string): boolean {
+	for (let pad = 0; pad < 3; pad++) {
+		const encoded = Buffer.from(' '.repeat(pad) + text).toString('base64')
+		// The first quad mixes the padding in and the last may be padded: leave
+		// both out, and what remains is the same wherever the text begins.
+		const core = encoded.slice(4, encoded.length - 4)
+		if (source.includes(core)) return true
+	}
+	return false
+}
+
+/**
+ * The descriptor of `buf/validate/validate.proto` is for the validator, which
+ * loads on the first RPC; the start-up files carry only the stub of
+ * `scripts/vite-plugin-validate-descriptor.ts`. `FieldRules` is a message only
+ * the real descriptor defines.
+ */
+export function validateDescriptorProblems(sources: string[]): string[] {
+	return sources.some((s) => embedsBase64(s, 'buf.validate.FieldRules'))
+		? ['the descriptor of buf/validate/validate.proto is in the start-up files']
+		: []
+}
+
 /** Whether the size is within the budget, and a line that says both. */
 export function judge(bytes: number): { ok: boolean; report: string } {
 	const kB = (n: number) => `${(n / 1000).toFixed(1)} kB`
