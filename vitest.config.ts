@@ -86,6 +86,10 @@ const unitProjectFor = ({
 				],
 				root: fileURLToPath(new URL('./', import.meta.url)),
 				setupFiles: ['./test/setup.ts'],
+				// Above the 20 s deadline test/setup.ts gives `vi.waitFor`, so a wait on a
+				// cold chunk reports its own unmet condition before the test times out.
+				testTimeout: 30_000,
+				hookTimeout: 30_000,
 				// Stylesheets stay stubbed, except when a test imports one with `?raw`
 				// to read its source (test/shared/m3-sys-tokens.spec.ts).
 				css: { include: [/\.css\?raw$/] },
@@ -236,6 +240,13 @@ const storybookProjectFor = ({
 					...(moreContrast ? { contrast: 'more' as const } : {}),
 				},
 			}),
+			// @storybook/addon-vitest 11 turns file writes off for the browser server
+			// unless the config says otherwise. Without them a screenshot that does
+			// not match fails as "Couldn't write file to fs" (the `-actual` image
+			// cannot be saved), which hides the mismatch, and `--update` cannot
+			// write a baseline. The server listens on localhost only; `allowExec`
+			// stays off.
+			api: { allowWrite: true },
 			instances: [{ browser: 'chromium' }],
 			commands: {
 				parkPointer,

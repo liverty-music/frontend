@@ -17,11 +17,17 @@
      (light-dismiss + Esc), not modal dialog semantics, and role="group" keeps the
      disclosure contract. Each item is icon + text label (labels mandatory),
      placed along the thumb arc by its index (--i) out of the count (--n);
-     toggle items carry aria-pressed, command/active items carry data-active. -->
+     toggle items carry aria-pressed, command/active items carry data-active.
+     tabindex="-1" keeps the dialog itself out of the Tab order: WebKit and
+     Firefox make a dialog[popover] a Tab stop and Chromium does not, so Tab
+     from the FAB would stop on the dialog before the first item
+     (whatwg/html#12156; HTML: a negative tabindex leaves the element out of
+     sequential focus navigation). -->
 <dialog
   ref="panel"
   id="action-menu-panel"
   popover="auto"
+  tabindex="-1"
   role="group"
   class="fab-panel"
   data-handed.bind="actionMenu.handed"

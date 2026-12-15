@@ -49,6 +49,10 @@ async function openAndCollectNotoDownloads(page: Page): Promise<string[]> {
 			p.textContent = text
 			document.body.append(p)
 		}
+		// A font starts loading when style and layout first need it. Until then
+		// `document.fonts.ready` is already resolved, so it would return before
+		// any download began. Reading a layout property forces that work.
+		void document.body.offsetHeight
 		await document.fonts.ready
 	}, TEXT)
 	return fetched
