@@ -37,10 +37,6 @@
 			color: var(--_light);
 
 			background: color-mix(in oklab, var(--_light) 9%, var(--_clear));
-
-			&:active {
-				scale: 0.97;
-			}
 		}
 	}
 }

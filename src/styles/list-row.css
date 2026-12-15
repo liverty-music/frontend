@@ -1,0 +1,12 @@
+/* The look every fan list row shares; its parts are placed by the `list-row`
+   composition (compositions.css). */
+@layer block {
+	@scope (.list-row) {
+		/* A row reaches both edges of its list, card or sheet: square, so a
+		   divider runs straight past it (the global <button> rule rounds a
+		   button). */
+		:scope {
+			border-radius: var(--md-sys-shape-corner-none);
+		}
+	}
+}

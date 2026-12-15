@@ -62,10 +62,6 @@
 
 		.handoff-open {
 			inline-size: 100%;
-
-			&:active {
-				scale: 0.97;
-			}
 		}
 	}
 }

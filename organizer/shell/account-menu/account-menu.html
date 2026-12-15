@@ -14,7 +14,7 @@
     <button
       repeat.for="code of languages"
       type="button"
-      class="[ menu-item ] [ state-layer ] [ md-typescale-label-large ]"
+      class="[ menu-item ] [ state-layer focus-ring-inside ] [ md-typescale-label-large ]"
       lang.bind="code"
       aria-pressed.bind="language.current === code ? 'true' : 'false'"
       click.trigger="setLanguage(code)"
@@ -24,7 +24,7 @@
     </button>
   </div>
   <hr class="menu-divider">
-  <button type="button" class="[ menu-item ] [ state-layer ] [ md-typescale-label-large ]" click.trigger="signOut()">
+  <button type="button" class="[ menu-item ] [ state-layer focus-ring-inside ] [ md-typescale-label-large ]" click.trigger="signOut()">
     <console-icon name="logout"></console-icon>
     <span>${'shell.signOut' & t}</span>
   </button>

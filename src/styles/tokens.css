@@ -202,8 +202,13 @@
 		   dimmed by the scrim (WCAG 1.4.11), white ink on it 4.5:1 or more. */
 		--md-sys-color-menu-surface: oklch(50% 0.035 275deg);
 
-		/* Modal backdrop scrim (dims the page behind the open panel). */
-		--md-sys-color-scrim: oklch(0% 0 0deg / 45%);
+		/* Modal backdrop scrim (dims the page behind the open panel): the
+		   scrim colour at 32% (m3.material.io styles/elevation, "Scrims"). */
+		--md-sys-color-scrim: oklch(0% 0 0deg / 32%);
+
+		/* The fan app's outlined card sits on the page's surface (Material 3
+		   outlined card; the organizer console keeps the card block's own). */
+		--md-sys-color-outlined-card: var(--md-sys-color-surface);
 
 		/* ── M3 state-layer opacities ──
 		   A single scale, overlaid as the element's on-* role at the given

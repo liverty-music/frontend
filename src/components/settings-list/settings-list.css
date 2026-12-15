@@ -17,21 +17,5 @@
 		.settings-list-item + .settings-list-item:not(.settings-list-subitem) {
 			border-block-start: 1px solid var(--md-sys-color-outline-variant);
 		}
-
-		/* A row reaches both edges of the card: square, so a divider runs
-		   straight past it (the global <button> rule rounds a button), with its
-		   text at the start (a <button> centres it). */
-		.list-row {
-			border-radius: var(--md-sys-shape-corner-none);
-			text-align: start;
-
-			&:focus-visible {
-				/* stylelint-disable-next-line property-disallowed-list -- a row spans the card, which clips the global ring; Material 3 draws it inside (list item focus indicator offset -3 dp) */
-				outline-offset: calc(
-					-1 *
-					var(--md-sys-state-focus-indicator-thickness)
-				);
-			}
-		}
 	}
 }

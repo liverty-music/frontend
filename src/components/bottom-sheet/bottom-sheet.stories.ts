@@ -463,6 +463,10 @@ async function ready(root: HTMLElement): Promise<HTMLElement> {
 		{ timeout: 10_000 },
 	)
 	rest.stop()
+	// The observer reports on a rendering step after that. A story that swipes
+	// before the report is ignored, as the open's own re-snap is.
+	const vm = vmOf(root) as unknown as { settled: boolean }
+	await waitFor(() => expect(vm.settled).toBe(true))
 	return dialog
 }
 

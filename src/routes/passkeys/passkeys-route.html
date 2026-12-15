@@ -11,10 +11,9 @@
 
   <template if.bind="listState === 'ready'">
     <ul class="[ passkeys-card card ] [ content-arrive-rows ]" role="list" data-testid="passkeys-list">
-      <li repeat.for="passkey of passkeys" class="passkeys-item" style="--passkey-vt-name: ${passkey.rowName}" data-testid="passkeys-item">
-        <svg-icon name="lock" size="lg" class="passkeys-icon"></svg-icon>
-        <span class="[ passkeys-label ] [ stack ]">
-          <span class="[ passkeys-name ] [ md-typescale-body-large ]" data-testid="passkeys-name">
+      <li repeat.for="passkey of passkeys" class="[ passkeys-item ] [ list-row ]" style="--passkey-vt-name: ${passkey.rowName}" data-testid="passkeys-item">
+        <svg-icon name="lock" size="lg" class="[ passkeys-icon ] [ list-row-leading ]"></svg-icon>
+          <span class="[ passkeys-name list-row-headline ] [ md-typescale-body-large ]" data-testid="passkeys-name">
             <template if.bind="passkey.providerName">${passkey.providerName}</template>
             <template else>
               <template if.bind="passkey.name">${passkey.name}</template>
@@ -24,18 +23,17 @@
           <time
             if.bind="passkey.addedDate"
             datetime.attr="passkey.addedDate"
-            class="[ passkeys-added ] [ md-typescale-body-medium ]"
+            class="[ passkeys-added list-row-supporting ] [ md-typescale-body-medium ]"
             data-testid="passkeys-added"
             t="passkeys.addedOn"
             t-params.bind="{ date: passkey.addedLabel }"
           ></time>
-        </span>
         <button
           type="button"
           click.trigger="askRemoval(passkey)"
           disabled.bind="!canRemove"
           aria-describedby="passkeys-last-note"
-          class="[ button passkeys-remove ] [ state-layer ]"
+          class="[ button passkeys-remove ] [ list-row-trailing ] [ state-layer ]"
           data-variant="outlined"
           data-testid="passkeys-remove"
           t="passkeys.remove"

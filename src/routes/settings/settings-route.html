@@ -14,7 +14,7 @@
   <!-- Guest sign-in / sign-up hero. Top-of-page, guest-only: the most
        important action for an unauthenticated user, lifted out of the
        bottom ACCOUNT list so it reads as a primary CTA rather than a link. -->
-  <section if.bind="!auth.isAuthenticated" class="[ settings-guest-hero ] [ stack flow ]">
+  <section if.bind="!auth.isAuthenticated" class="[ settings-guest-hero card ] [ stack flow ]" data-variant="filled">
     <h2 t="settings.guestHero.heading" class="[ settings-guest-hero-heading ] [ md-typescale-title-large-emphasized ]"></h2>
     <p t="settings.guestHero.body" class="[ settings-guest-hero-body ] [ md-typescale-body-medium ]"></p>
     <div class="[ settings-guest-hero-actions ] [ stack ]">
@@ -381,7 +381,7 @@
           aria-haspopup="dialog"
           data-busy.bind="signingOut || null"
           aria-busy.bind="signingOut || null"
-          class="[ settings-sign-out ] [ list-row ] [ state-layer ]"
+          class="[ settings-sign-out ] [ list-row ] [ state-layer focus-ring-inside ]"
         >
           <span t="settings.signOut" class="[ settings-sign-out-text ] [ list-row-headline ] [ md-typescale-label-large ]"></span>
         </button>
@@ -499,11 +499,12 @@
         busy-on-click.bind="() => selectLanguage(lang)"
         role="radio"
         aria-checked.bind="currentLocale === lang"
-        class="[ language-option ] [ state-layer ] [ md-typescale-body-large ]"
-        data-selected.bind="currentLocale === lang"
+        class="[ language-option ] [ list-row ] [ state-layer focus-ring-inside ] [ md-typescale-body-large ]"
+        data-leading="none"
+        data-selected-morph
       >
-        <span t.bind="'languages.' + lang"></span>
-        <svg-icon if.bind="currentLocale === lang" name="check" size="lg" class="language-check"></svg-icon>
+        <span class="list-row-headline" t.bind="'languages.' + lang"></span>
+        <svg-icon if.bind="currentLocale === lang" name="check" size="lg" class="[ language-check ] [ list-row-trailing ]"></svg-icon>
       </button>
     </div>
   </div>

@@ -12,22 +12,8 @@
 
 		/* The `list-row` composition places the row's parts. */
 		.list-item {
-			/* Square, so a divider or the list's edge runs straight past it; the
-			   global <button> rule rounds a button. */
-			border-radius: var(--md-sys-shape-corner-none);
 			color: var(--md-sys-color-on-surface);
-			text-align: start;
 			text-decoration: none;
-
-			/* The row reaches both edges of its list, so the ring is drawn
-			   inside it. */
-			&:focus-visible {
-				/* stylelint-disable-next-line property-disallowed-list -- a list item spans its list, so the global ring would be cut by the list's edge; Material 3 draws it inside (list item focus indicator offset -3 dp) */
-				outline-offset: calc(
-					-1 *
-					var(--md-sys-state-focus-indicator-thickness)
-				);
-			}
 		}
 
 		.list-item-icon,

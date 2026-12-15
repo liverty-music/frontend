@@ -7,38 +7,6 @@
 	@scope (settings-route) {
 		.selector-content {
 			padding-block-end: var(--space-l);
-			padding-inline: var(--space-m);
-		}
-
-		/* Vertical list; layout comes from `[ stack ]` (composition layer).
-		   This tightens the default stack gap to the selector rhythm. */
-		.language-list {
-			--stack-gap: var(--space-3xs);
-		}
-
-		.language-option {
-			display: flex;
-			align-items: center;
-			justify-content: space-between;
-
-			padding: var(--space-xs) var(--space-s);
-			border: 1px solid color-mix(in oklch, var(--color-white) 10%, transparent);
-			border-radius: var(--md-sys-shape-corner-medium);
-
-			color: var(--md-sys-color-on-surface);
-
-			background: var(--md-sys-color-surface-container-high);
-
-			transition:
-				background-color var(--md-sys-motion-duration-short3)
-				var(--md-sys-motion-spring-effects),
-				border-color var(--md-sys-motion-duration-short3)
-				var(--md-sys-motion-spring-effects);
-
-			&[data-selected="true"] {
-				border-color: var(--color-brand-primary);
-				background: oklch(from var(--color-brand-primary) l c h / 15%);
-			}
 		}
 
 		.language-check {

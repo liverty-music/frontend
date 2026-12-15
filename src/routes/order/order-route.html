@@ -36,7 +36,8 @@
 	>
 		<!-- §5.2 Refund banner (shown prominently before payment details) -->
 		<output
-			class="[ order-status-banner ] [ stack wrapper ]"
+			class="[ order-status-banner card ] [ stack wrapper ]"
+			data-variant="filled"
 			data-kind.bind="order.statusKind"
 			if.bind="order.statusKind === 'refunded'"
 		>
