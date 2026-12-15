@@ -739,6 +739,33 @@ describe('TicketsRoute', () => {
 			sut.closeCode()
 		})
 
+		it('keeps the making text while the QR encoder cannot load, and tries again at the next code', async () => {
+			// @spec components/infrastructure/fan/web/global/page-delivery "The encoder cannot be loaded"
+			const encoder = '../../shared/lib/admission-code/qr-svg'
+			ticketClient.list.mockResolvedValue([protoTicket(1)])
+			vi.resetModules()
+			let attempted = false
+			vi.doMock(encoder, () => {
+				attempted = true
+				throw new Error('chunk missing')
+			})
+			const sut = await open()
+			sut.openCode(sut.groups[0])
+			await currentCode(sut)
+			await vi.waitFor(() => expect(attempted).toBe(true))
+			await vi.advanceTimersByTimeAsync(50)
+			expect(sut.codeImage).toBe('')
+			sut.closeCode()
+
+			vi.doUnmock(encoder)
+			vi.resetModules()
+			sut.openCode(sut.groups[0])
+			await vi.waitFor(() =>
+				expect(sut.codeImage.startsWith('data:image/svg+xml,')).toBe(true),
+			)
+			sut.closeCode()
+		})
+
 		it('presents all three tickets, names the event and its artist, and renders no way to leave one out', async () => {
 			// @spec components/infrastructure/fan/web/route/tickets "Whole group"
 			// @spec components/infrastructure/fan/web/route/tickets "No ticket left out"
