@@ -76,7 +76,7 @@
 		/* Unmatched: a vivid diagonal gradient. The matched look is
 		   concert-card-spotlight.css. */
 		.concert-card:not([data-matched]) {
-			border: 1px solid oklch(100% 0 0deg / 12%);
+			border: 1px solid var(--md-sys-color-outline-variant);
 			background: linear-gradient(
 				135deg,
 				oklch(75% 0.3 var(--_hue)) 0%,

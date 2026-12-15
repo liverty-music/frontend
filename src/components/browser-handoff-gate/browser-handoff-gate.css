@@ -9,8 +9,8 @@
 			--_night: oklch(15% 0.05 285deg);
 			--_ink: oklch(18% 0.08 290deg);
 			--_light: oklch(97% 0.01 285deg);
-			--_magenta: oklch(65% 0.28 350deg);
-			--_blue: oklch(62% 0.25 255deg);
+			--_magenta: var(--color-brand-primary);
+			--_blue: var(--color-brand-secondary);
 			--_lime: oklch(86% 0.22 140deg);
 			--_black: oklch(0% 0 0deg);
 			--_clear: oklch(0% 0 0deg / 0%);

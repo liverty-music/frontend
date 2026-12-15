@@ -77,6 +77,10 @@
 			var(--color-brand-primary) 60%,
 			var(--color-brand-accent)
 		);
+
+		/* The one blur of what lies behind a translucent surface: a sticky
+		   header, a floating control, a sheet's backdrop. */
+		--blur-backdrop: 8px;
 		--glow-beacon: 0 0 0 2px var(--color-brand-accent);
 
 		/* A guide moment's target (guide-moment): a ring with a soft halo, and the

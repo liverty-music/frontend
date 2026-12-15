@@ -10,8 +10,7 @@
 			align-items: center;
 
 			padding: var(--space-xs);
-			border-block-end: 1px solid
-				color-mix(in oklch, var(--color-white) 10%, transparent);
+			border-block-end: 1px solid var(--md-sys-color-outline-variant);
 
 			background: linear-gradient(
 				to right,

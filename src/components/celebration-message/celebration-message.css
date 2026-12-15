@@ -2,8 +2,8 @@
 	@scope (celebration-message) {
 		/* The lines are the overlay's own grid items. */
 		:scope {
-			--_glow-a: oklch(70.9% 0.159 294deg / 60%);
-			--_glow-b: oklch(58.5% 0.204 277deg / 30%);
+			--_glow-a: oklch(from var(--color-brand-primary) l c h / 60%);
+			--_glow-b: oklch(from var(--color-brand-secondary) l c h / 30%);
 			--_text-contrast: oklch(0% 0 0deg / 85%);
 
 			display: contents;
