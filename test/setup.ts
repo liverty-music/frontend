@@ -1,5 +1,5 @@
 import { configureTaskQueue } from '@aurelia/runtime'
-import { afterEach, beforeAll } from 'vitest'
+import { afterEach, beforeAll, vi } from 'vitest'
 
 // Vitest's `environment: 'jsdom'` (vitest.config.ts) provides window, document,
 // navigator, etc. We only need to initialize Aurelia's platform bridge.
@@ -11,6 +11,19 @@ import { afterEach, beforeAll } from 'vitest'
 // a test with a faked `setTimeout`: the timer never fires, the queue never
 // runs again, and every later test of the file times out. Tests never yield.
 configureTaskQueue({ flushBudget: Number.MAX_SAFE_INTEGER })
+
+// `vi.waitFor` gives up after 1 s unless told otherwise. Specs wait on real
+// dynamic imports (a lazy route, the Tier view's chunk, posthog), whose first
+// load is a cold transform that takes seconds on a loaded machine: a 1 s wait
+// failed `my-artists-route.spec.ts` once (the chunk had not arrived), and would
+// fail in CI the same way. Wait for the thing itself, with a failure deadline;
+// a call that names its own timeout keeps it.
+const waitFor = vi.waitFor.bind(vi)
+vi.waitFor = ((callback, options) =>
+	waitFor(
+		callback,
+		typeof options === 'number' ? options : { timeout: 20_000, ...options },
+	)) as typeof vi.waitFor
 
 const hasDOM = typeof window !== 'undefined'
 
