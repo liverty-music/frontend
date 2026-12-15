@@ -4,9 +4,8 @@
 	@scope (plan-route) {
 		.plan {
 			--stack-gap: var(--space-m);
-			--wrapper-max: var(--page-max-inline-size);
 
-			padding: var(--space-m) var(--space-s);
+			padding-block: var(--space-m);
 		}
 
 		.plan-guest,

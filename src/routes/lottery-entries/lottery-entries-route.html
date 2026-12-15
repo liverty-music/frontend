@@ -1,7 +1,7 @@
-<template class="[ lottery-entries-route ] [ flow ]">
+<template class="[ lottery-entries-route ] [ flow page ]">
 <import from="../../components/page-error/page-error"></import>
 
-	<state-placeholder class="wrapper" if.bind="step === 'loading'" loading.bind="true" variant="card" rows="1" label.bind="'lotteryEntries.loading' | t"></state-placeholder>
+	<state-placeholder if.bind="step === 'loading'" loading.bind="true" variant="card" rows="1" label.bind="'lotteryEntries.loading' | t"></state-placeholder>
 
 	<section class="[ lottery-entry-status-panel card ] [ flow wrapper ]" if.bind="step === 'empty'" data-testid="lottery-entry-status-empty">
 		<p class="[ lottery-entry-status-lead ] [ md-typescale-body-medium ]" t="lotteryEntries.empty"></p>

@@ -1,6 +1,6 @@
 <import from="../../components/page-error/page-error"></import>
 <!-- The page title is owned by the shell-hosted <page-header> (data.titleKey). -->
-<main ref="page" tabindex="-1" class="[ passkeys ] [ stack wrapper ]">
+<main ref="page" tabindex="-1" class="[ passkeys ] [ stack page ]">
   <p t="passkeys.lead" class="[ passkeys-lead ] [ md-typescale-body-medium ]"></p>
 
   <state-placeholder if.bind="listState === 'loading'" loading.bind="true" variant="item" rows="2" label.bind="'passkeys.loading' | t"></state-placeholder>

@@ -6,7 +6,7 @@
 <import from="./ticket-resale-confirm/ticket-resale-confirm"></import>
 <import from="../../components/page-error/page-error"></import>
 
-<template class="[ tickets-route ] [ flow ]">
+<template class="[ tickets-route ] [ flow page ]">
 
 	<!-- Notices about this device and the saved list -->
 	<ticket-device-notices
@@ -28,7 +28,7 @@
 
 	<!-- Loading: an event with one ticket, 558 px at a phone's width
 	     (`--skeleton-row-block-size` in tickets-route.css). -->
-	<state-placeholder class="wrapper" if.bind="step === 'loading'" loading.bind="true" variant="card" rows="1" label.bind="'tickets.loading' | t"></state-placeholder>
+	<state-placeholder if.bind="step === 'loading'" loading.bind="true" variant="card" rows="1" label.bind="'tickets.loading' | t"></state-placeholder>
 
 	<!-- Empty: an invitation to the first ticket -->
 	<section class="[ tickets-panel card ] [ flow wrapper ]" data-state="empty" if.bind="step === 'empty'">

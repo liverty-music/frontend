@@ -49,10 +49,5 @@
 				color: var(--md-sys-color-error);
 			}
 		}
-
-		.apply-row {
-			display: flex;
-			justify-content: flex-end;
-		}
 	}
 }

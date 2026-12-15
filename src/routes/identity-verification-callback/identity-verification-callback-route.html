@@ -4,7 +4,7 @@
 <!-- Waits for IdentityVerificationService.Create, then opens Settings, which
      shows the result (identity-ekyc-jpki design "The verification result is
      shown on Settings"). -->
-<main class="[ verify-callback ]">
+<main class="[ verify-callback ] [ page ]">
   <output class="[ verify-loading ] [ cluster ]" aria-live="polite" aria-busy="true">
     <circular-progress label.bind="'identityVerificationCallback.loading' | t"></circular-progress>
     <p t="identityVerificationCallback.loading"></p>

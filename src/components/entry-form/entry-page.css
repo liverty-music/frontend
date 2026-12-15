@@ -1,5 +1,5 @@
 @layer block {
-	@scope (new-resale-entry-route) {
+	@scope (.entry-page) {
 		:scope {
 			--flow-space: var(--space-m);
 
@@ -8,47 +8,57 @@
 			gap: var(--space-m);
 
 			padding-block: var(--space-l);
-			padding-inline: var(--space-m);
 		}
 
-		/* The `card` block draws the panel. */
-		.resale-entry-panel {
+		/* The page of an entry (lottery or resale): its panels and the steps in
+		   them, drawn once for both. The `card` block draws the panel. */
+		.entry-panel {
 			--flow-space: var(--space-m);
 
 			inline-size: 100%;
 			max-inline-size: var(--page-max-inline-size);
 		}
 
-		.resale-entry-lead {
+		.entry-lead {
 			color: var(--md-sys-color-on-surface-variant);
 		}
 
-		.resale-entry-field {
+		.entry-field {
 			--stack-gap: var(--space-2xs);
 		}
 
-		.resale-entry-terms-list {
+		.entry-terms {
+			--flow-space: var(--space-s);
+
+			color: var(--md-sys-color-on-surface-variant);
+		}
+
+		.entry-terms-lead {
+			color: var(--md-sys-color-on-surface);
+		}
+
+		.entry-terms-list {
 			--stack-gap: var(--space-2xs);
 
 			padding-inline-start: var(--space-m);
 			list-style: disc;
 		}
 
-		.resale-entry-payment-element {
+		.entry-payment-element {
 			min-block-size: 3rem;
 			padding-block: var(--space-2xs);
 		}
 
-		.resale-entry-error {
+		.entry-error {
 			color: var(--color-error);
 		}
 
-		.resale-entry-actions {
+		.entry-actions {
 			--cluster-gap: var(--space-s);
 		}
 
 		/* Layout only; the look comes from the shared `button` block. */
-		.resale-entry-action {
+		.entry-action {
 			inline-size: 100%;
 		}
 	}

@@ -13,7 +13,7 @@
   <section class="[ follow-limit-body ] [ stack ]" data-testid="follow-limit-sheet">
     <template if.bind="isGuest">
       <p class="[ follow-limit-text ] [ md-typescale-body-medium ]" t="followLimit.guestBody"></p>
-      <div class="[ follow-limit-actions ] [ stack ]">
+      <div class="[ sheet-actions ]">
         <button type="button" class="[ button ] [ state-layer ]" busy-on-click.bind="() => signUp()" t="followLimit.signUp" data-testid="follow-limit-sign-up"></button>
         <button type="button" class="[ button ] [ state-layer ]" data-variant="outlined" click.trigger="close()" t="followLimit.close" data-testid="follow-limit-close"></button>
       </div>
@@ -39,7 +39,7 @@
           plan-changed.trigger="onPlanChanged()"
         ></plan-list>
       </template>
-      <div class="[ follow-limit-actions ] [ stack ]">
+      <div class="[ sheet-actions ]">
         <button type="button" class="[ button ] [ state-layer ]" data-variant="outlined" click.trigger="tidy()" t="followLimit.tidy" data-testid="follow-limit-tidy"></button>
         <button type="button" class="[ button ] [ state-layer ]" data-variant="outlined" click.trigger="close()" t="followLimit.close" data-testid="follow-limit-close"></button>
       </div>

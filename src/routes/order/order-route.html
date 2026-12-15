@@ -1,10 +1,10 @@
 <import from="../../components/ticket-resale-notice/ticket-resale-notice"></import>
 <import from="../../components/page-error/page-error"></import>
 
-<template class="[ order-route ] [ flow ]">
+<template class="[ order-route ] [ flow page ]">
 
 	<!-- Loading -->
-	<state-placeholder class="wrapper" if.bind="step === 'loading'" loading.bind="true" variant="card" rows="1" label.bind="'order.loading' | t"></state-placeholder>
+	<state-placeholder if.bind="step === 'loading'" loading.bind="true" variant="card" rows="1" label.bind="'order.loading' | t"></state-placeholder>
 
 	<!-- Not found: non-revealing — order not the caller's or does not exist -->
 	<section

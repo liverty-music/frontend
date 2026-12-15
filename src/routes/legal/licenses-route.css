@@ -1,9 +1,6 @@
 @layer block {
 	@scope (licenses-route) {
 		:scope {
-			max-inline-size: 70ch;
-			padding: var(--space-s);
-			padding-block-end: var(--space-2xl);
 			color: var(--md-sys-color-on-surface-variant);
 		}
 

@@ -4,9 +4,8 @@
 	@scope (passkeys-route) {
 		.passkeys {
 			--stack-gap: var(--space-s);
-			--wrapper-max: var(--page-max-inline-size);
 
-			padding: var(--space-m) var(--space-s);
+			padding-block: var(--space-m);
 		}
 
 		.passkeys-lead,

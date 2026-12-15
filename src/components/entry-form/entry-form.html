@@ -1,0 +1,44 @@
+<import from="./entry-page.css"></import>
+
+<template if.bind="step === 'count'">
+  <h2 class="[ entry-step-title ] [ md-typescale-title-large-emphasized ]" t.bind="i18nNs + '.count.title'"></h2>
+  <label class="[ entry-field ] [ stack ]">
+    <span class="[ entry-label ] [ md-typescale-label-large ]" t.bind="i18nNs + '.count.label'" t-params.bind="{ limit: countOptions.length, max: countOptions.length }"></span>
+    <select value.bind="ticketCount" class="[ text-field ] [ md-typescale-body-large ]" data-testid.bind="testId + '-count-select'">
+      <option repeat.for="n of countOptions" model.bind="n">${n}</option>
+    </select>
+  </label>
+  <p class="[ entry-total ] [ md-typescale-title-large-emphasized ]" data-testid.bind="testId + '-total'" t.bind="i18nNs + '.total'" t-params.bind="{ total: totalLabel }"></p>
+  <p class="[ entry-error ] [ md-typescale-body-medium ]" if.bind="message" role="alert" data-testid.bind="testId + '-message'" t.bind="message.key" t-params.bind="message.params"></p>
+  <button type="button" class="[ button entry-action ] [ state-layer ]" click.trigger="proceed()" disabled.bind="busy" data-testid.bind="testId + '-to-personal-details'" t.bind="i18nNs + '.count.continue'"></button>
+</template>
+
+<template if.bind="step === 'personal-details'">
+  <h2 class="[ entry-step-title ] [ md-typescale-title-large-emphasized ]" t.bind="i18nNs + '.personalDetails.title'"></h2>
+  <p class="[ entry-lead ] [ md-typescale-body-medium ]" t.bind="i18nNs + '.personalDetails.note'"></p>
+  <p class="[ md-typescale-body-small ]" t="common.requiredNote"></p>
+  <label class="[ entry-field ] [ stack ]">
+    <span class="[ entry-label ] [ md-typescale-label-large ]" data-required t.bind="i18nNs + '.personalDetails.name'"></span>
+    <input type="text" autocomplete="name" aria-required="true" value.bind="fullName" class="[ text-field ] [ md-typescale-body-large ]" data-testid.bind="testId + '-name'" />
+  </label>
+  <label class="[ entry-field ] [ stack ]">
+    <span class="[ entry-label ] [ md-typescale-label-large ]" data-required t.bind="i18nNs + '.personalDetails.phone'"></span>
+    <input
+      type="tel"
+      autocomplete="tel"
+      inputmode="tel"
+      aria-required="true"
+      value.bind="phoneNumber"
+      aria-invalid.bind="isPhoneInvalid"
+      aria-describedby.bind="isPhoneInvalid ? testId + '-phone-error' : null"
+      class="[ text-field ] [ md-typescale-body-large ]"
+      data-testid.bind="testId + '-phone'"
+    />
+  </label>
+  <p id.bind="testId + '-phone-error'" class="[ field-error ] [ md-typescale-body-medium ]" if.bind="isPhoneInvalid" role="alert"><svg-icon name="warning" size="sm" aria-hidden="true"></svg-icon><span t.bind="i18nNs + '.phoneInvalid'"></span></p>
+  <p class="[ entry-error ] [ md-typescale-body-medium ]" if.bind="message" role="alert" data-testid.bind="testId + '-message'" t.bind="message.key" t-params.bind="message.params"></p>
+  <div class="[ entry-actions ] [ cluster ]">
+    <button type="button" class="[ button ] [ state-layer ]" data-variant="outlined" click.trigger="back()" t.bind="i18nNs + '.back'"></button>
+    <button type="button" class="[ button entry-action ] [ state-layer ]" click.trigger="proceed()" disabled.bind="!isValid || busy" data-testid.bind="testId + '-to-payment'" t.bind="i18nNs + '.personalDetails.continue'"></button>
+  </div>
+</template>
