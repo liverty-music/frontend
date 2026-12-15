@@ -4,8 +4,7 @@
 	/* Coach-mark custom properties (unique values not in design tokens) */
 	:where(.coach-mark-overlay) {
 		--coach-spotlight-outset: -8px;
-		--coach-overlay-shadow: 0 0 0 100vmax
-			color-mix(in oklch, oklch(0% 0 0deg) 70%, transparent);
+		--coach-overlay-shadow: 0 0 0 100vmax var(--md-sys-color-scrim);
 	}
 
 	/* Fixed full-viewport host for the spotlight + tooltip. The host and the dim
@@ -58,8 +57,6 @@
 
 		/* stylelint-disable-next-line declaration-property-custom-property-allowed-list -- not elevation: the spec draws the dimmed layer around the spotlight as a box-shadow (coach-mark "Spotlight Visual Layer via Box-Shadow") */
 		box-shadow: var(--coach-overlay-shadow);
-
-		animation: coach-pulse 1.5s ease-in-out infinite;
 	}
 
 	/* Target click interceptor — overlays only the highlighted target and
@@ -67,23 +64,8 @@
 	   light-dismissed by the document pointerdown listener. */
 	.target-interceptor {
 		pointer-events: auto;
+		/* stylelint-disable-next-line declaration-property-custom-property-allowed-list -- the glow takes the cut-out's shape, the hook the screen sets */
+		border-radius: var(--spotlight-radius, 12px);
 		background-color: transparent;
-	}
-
-	@keyframes coach-pulse {
-		0%,
-		100% {
-			transform: scale(1);
-		}
-
-		50% {
-			transform: scale(1.05);
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.visual-spotlight {
-			animation: none;
-		}
 	}
 }

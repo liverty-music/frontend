@@ -12,9 +12,10 @@
 >
   <div class="visual-spotlight"></div>
 
-  <div class="target-interceptor" click.trigger="onTargetClick($event)"></div>
+  <!-- The target glows as a guide moment's does. -->
+  <div class="target-interceptor" data-guide-active="ring" click.trigger="onTargetClick($event)"></div>
 
-  <div class="coach-mark-tooltip" aria-label="Onboarding tip" role="tooltip">
+  <div class="[ coach-mark-tooltip ] [ guide-bubble ]" aria-label="Onboarding tip" role="tooltip">
     <!-- The target names this line as its description, so a screen reader
          reads the tip when it reaches the target (the tooltip pattern). -->
     <p id.bind="messageId" class="[ coach-tooltip-message ] [ md-typescale-body-large ]">${message}</p>
