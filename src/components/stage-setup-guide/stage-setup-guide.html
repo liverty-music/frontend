@@ -20,6 +20,7 @@
           data-state.bind="lightState(index)"
           data-flare.bind="flaring === index"
           animationend.trigger="onFlareEnd(index)"
+          transitionend.trigger="onLightSettled(index)"
         ></li>
       </ol>
       <output class="[ stage-setup-counter ] [ md-typescale-label-large ]" data-testid="stage-setup-counter">${shownStep}/3</output>
@@ -44,6 +45,7 @@
         type="button"
         class="[ button ] [ state-layer ]"
         click.trigger="done()"
+        disabled.bind="!settled"
         data-testid="stage-setup-done"
         t="stageSetup.done"
       ></button>

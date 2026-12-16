@@ -6,6 +6,7 @@ const state = {
 	isCompleted: true,
 	isOffered: false,
 	isHomeAreaPromptOpen: false,
+	isPostSignupSurfaceOpen: false,
 }
 
 import { vi } from 'vitest'
@@ -42,6 +43,9 @@ vi.mock('aurelia', async (importOriginal) => {
 					get isHomeAreaPromptOpen() {
 						return state.isHomeAreaPromptOpen
 					},
+					get isPostSignupSurfaceOpen() {
+						return state.isPostSignupSurfaceOpen
+					},
 				}
 			}
 			return {}
@@ -58,6 +62,7 @@ describe('PromptCardService', () => {
 		state.isCompleted = true
 		state.isOffered = false
 		state.isHomeAreaPromptOpen = false
+		state.isPostSignupSurfaceOpen = false
 	})
 
 	describe('which card', () => {
@@ -115,6 +120,21 @@ describe('PromptCardService', () => {
 			state.isHomeAreaPromptOpen = false
 
 			expect(sut.cardFor('timetable')).toBe('sign_up')
+		})
+
+		// The post-signup sheet has its own install step, so the install card
+		// steps aside while it is open (guards against asking twice).
+		it('shows no card while the post-signup sheet is open', () => {
+			state.isAuthenticated = true
+			state.isOffered = true
+			state.isPostSignupSurfaceOpen = true
+			const sut = new PromptCardService()
+
+			expect(sut.cardFor('timetable')).toBeNull()
+
+			state.isPostSignupSurfaceOpen = false
+
+			expect(sut.cardFor('timetable')).toBe('install')
 		})
 	})
 

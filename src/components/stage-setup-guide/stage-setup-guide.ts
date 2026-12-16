@@ -30,6 +30,13 @@ export class StageSetupGuide {
 	public step = 0
 	/** The light that flares now, or -1. */
 	public flaring = -1
+	/**
+	 * Whether the light of the step in progress has finished turning on. 「次へ」
+	 * is replaced by 「追加したよ」 in the same spot, so a double tap on 「次へ」
+	 * would otherwise confirm an install the fan has not done: the last button
+	 * waits for the browser to report that its light has settled.
+	 */
+	public settled = true
 	public readonly lights = Array.from({ length: STAGE_STEPS }, (_, i) => i)
 
 	private readonly pwaInstall = resolve(IPwaInstallService)
@@ -52,6 +59,7 @@ export class StageSetupGuide {
 		if (!open) return
 		this.step = 0
 		this.flaring = -1
+		this.settled = true
 	}
 
 	public get isLastStep(): boolean {
@@ -89,10 +97,12 @@ export class StageSetupGuide {
 		this.tick(this.step)
 		this.flaring = this.step
 		this.step += 1
+		this.settled = false
 	}
 
 	/** 「追加したよ」: light the last light, record the install and close. */
 	public done(): void {
+		if (!this.settled) return
 		this.tick(this.step)
 		this.flaring = this.step
 		this.step = STAGE_STEPS
@@ -102,6 +112,11 @@ export class StageSetupGuide {
 	/** The sheet is closed at any step: nothing is recorded. */
 	public close(): void {
 		this.pwaInstall.closeGuide()
+	}
+
+	/** A light finished a transition: the current one has settled. */
+	public onLightSettled(index: number): void {
+		if (index === this.step) this.settled = true
 	}
 
 	/** The flare of a light ended. */

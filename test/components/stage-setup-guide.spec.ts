@@ -62,6 +62,7 @@ describe('StageSetupGuide', () => {
 		const sut = create()
 		sut.next()
 		sut.next()
+		sut.onLightSettled(2)
 
 		sut.done()
 
@@ -75,11 +76,30 @@ describe('StageSetupGuide', () => {
 
 		sut.next()
 		sut.next()
+		sut.onLightSettled(2)
 		sut.done()
 
 		expect(audio.unlock).toHaveBeenCalledTimes(3)
 		expect(audio.playTap).toHaveBeenCalledTimes(3)
 		expect(haptic.tap).toHaveBeenCalledTimes(3)
+	})
+
+	// A double tap on 「次へ」 at step 2 lands on 「追加したよ」, which takes its place.
+	it('ignores 「追加したよ」 until the last light has settled', () => {
+		const sut = create()
+		sut.next()
+		sut.next()
+
+		sut.done()
+
+		expect(pwa.confirmInstalled).not.toHaveBeenCalled()
+		expect(sut.settled).toBe(false)
+
+		sut.onLightSettled(1)
+		expect(sut.settled).toBe(false)
+		sut.onLightSettled(2)
+		sut.done()
+		expect(pwa.confirmInstalled).toHaveBeenCalledTimes(1)
 	})
 
 	// @spec components/infrastructure/fan/web/global/home-screen-install "Closing the guide early"

@@ -143,6 +143,10 @@ export const GuideOnIphone = {
 		await expect(body.getByTestId('stage-setup-done')).toHaveTextContent(
 			ja.stageSetup.done,
 		)
+		// Enabled once the light has settled, not on the tap that replaced 「次へ」.
+		await waitFor(() =>
+			expect(body.getByTestId('stage-setup-done')).toBeEnabled(),
+		)
 		// The last action's effect (recording the install and closing the guide)
 		// is a unit test of the guide's view model: closing the sheet by a tap
 		// that follows a flare has made the browser connection of the test run

@@ -50,6 +50,8 @@ export class PromptCardService {
 	public cardFor(screen: PromptCardScreen): PromptCardKind | null {
 		// The home-area prompt asks first, on the screen it was opened for.
 		if (this.prompts.isHomeAreaPromptOpen) return null
+		// The post-signup sheet has its own install step: asked once, not twice.
+		if (this.prompts.isPostSignupSurfaceOpen) return null
 		const kind = this.wantedKind(screen)
 		return kind !== null && !this.closed.has(kind) ? kind : null
 	}

@@ -89,8 +89,6 @@ test.describe('PWA install offers', () => {
 		await page.getByTestId('prompt-card-action').click()
 
 		await expect(page.getByTestId('stage-setup-guide')).toBeVisible()
-		await expect(page.getByTestId('stage-setup-guide-counter')).toContainText(
-			'0/3',
-		)
+		await expect(page.getByTestId('stage-setup-counter')).toContainText('1/3')
 	})
 })
