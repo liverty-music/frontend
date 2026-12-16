@@ -36,6 +36,22 @@ describe('the concert the empty live lineup preview shows marking with', () => {
 		expect(found?.id).toBe('next')
 	})
 
+	// Tapping one opens the Concert page, which has no notification button.
+	it('passes over a first-party concert', () => {
+		const firstParty = {
+			...concert('first-party', new Date(2027, 0, 2)),
+			isFirstParty: true,
+		}
+
+		const found = sampleConcert(
+			groups(firstParty, concert('next', new Date(2027, 0, 23))),
+			FOLLOWS,
+			NOW,
+		)
+
+		expect(found?.id).toBe('next')
+	})
+
 	it('is none when no concert of the year has a followed performer', () => {
 		expect(
 			sampleConcert(

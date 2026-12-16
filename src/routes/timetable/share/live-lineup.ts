@@ -161,7 +161,8 @@ function concertDate({ date }: Concert): {
 /**
  * The concert the empty preview's sample presses: the soonest one of the
  * lineup's year still to come with a followed performer, so it is one the fan
- * can open and mark.
+ * can open and mark. A first-party concert opens its own page, which has no
+ * notification button.
  */
 export function sampleConcert(
 	groups: readonly DateGroup[],
@@ -174,6 +175,7 @@ export function sampleConcert(
 		.filter((concert) => {
 			const date = concertDate(concert)
 			return (
+				!concert.isFirstParty &&
 				date.year === year &&
 				eventDateKey(date) >= todayAtVenue(concert.timeZone, now) &&
 				headliner(concert.performers, follows) !== undefined
