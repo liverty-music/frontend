@@ -284,7 +284,6 @@ export class TimetableRoute {
 				`/${pathOf('welcome')}`,
 				'timetable',
 			),
-			imageCount: 2,
 			load: async () => {
 				const lineup = await this.readLiveLineup()
 				if (lineup.concerts.length === 0) {

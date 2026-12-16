@@ -45,14 +45,12 @@ function image(id: string): SharePreviewImage {
 
 function request(
 	load: () => Promise<SharePreviewContent>,
-	imageCount = 1,
 ): SharePreviewRequest {
 	return {
 		kind: 'tier',
 		heading: 'Share it',
 		hashtag: '#tier',
 		address: 'https://liverty-music.app/welcome?utm_campaign=tier',
-		imageCount,
 		load,
 		report: vi.fn(),
 	}
@@ -61,13 +59,10 @@ function request(
 const one = () =>
 	request(async () => ({ images: [image('tier')], itemCount: 8 }))
 const two = () =>
-	request(
-		async () => ({
-			images: [image('poster'), image('timetable')],
-			itemCount: 5,
-		}),
-		2,
-	)
+	request(async () => ({
+		images: [image('poster'), image('timetable')],
+		itemCount: 5,
+	}))
 
 async function render() {
 	const device = {
@@ -185,13 +180,32 @@ describe('share preview', () => {
 	it('shows placeholders with the share button disabled while drawing', async () => {
 		const view = await render()
 		stop = view.stop
-		view.preview.open(request(() => new Promise(() => {}), 2))
+		const endless = () => ({
+			...image('poster'),
+			draw: () => new Promise<Blob>(() => {}),
+		})
+		view.preview.open(
+			request(async () => ({ images: [endless(), endless()], itemCount: 2 })),
+		)
+		await vi.waitFor(() => expect(view.preview.placeholders).toBe(2))
 		await tasksSettled()
 
 		expect(view.text()).toContain(ja.sharePreview.making)
 		expect(view.images()).toHaveLength(0)
 		expect(view.button()?.disabled).toBe(true)
 		expect(view.device.navigator.share).not.toHaveBeenCalled()
+	})
+
+	it(`@spec ${SPEC} "Nothing to show yet"`, async () => {
+		const view = await render()
+		stop = view.stop
+		view.preview.open(request(() => new Promise(() => {})))
+		await tasksSettled()
+
+		// What to show is not read yet: no image's shape and no share button.
+		expect(view.busy()).not.toBe(null)
+		expect(view.busy()?.children).toHaveLength(1)
+		expect(view.button()).toBe(null)
 	})
 
 	it(`@spec ${SPEC} "The image cannot be made"`, async () => {
