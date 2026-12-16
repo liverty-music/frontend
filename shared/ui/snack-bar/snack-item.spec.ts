@@ -10,7 +10,13 @@ const host = {
 
 vi.mock('aurelia', async (importOriginal) => {
 	const actual = await importOriginal<typeof import('aurelia')>()
-	return { ...actual, resolve: vi.fn(() => host) }
+	// The host for `INode`; the page's clock for `ISnackClock`, which the fake
+	// timers drive.
+	const { pageClock } = await import('./display-timer')
+	return {
+		...actual,
+		resolve: vi.fn((key: unknown) => (key === actual.INode ? host : pageClock)),
+	}
 })
 
 import { Snack, type SnackOptions } from './snack'
