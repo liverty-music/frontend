@@ -3,19 +3,18 @@
 	/* Where the action menu's items go: the thumb arc. The panel and the items'
 	   look are action-menu.css and action-menu-item.css. */
 	@scope (action-menu) {
-		/* Two arcs from the FAB, up and to the right: up to four items take the
-		   short one, where four 48px items stay 56px or more apart vertically;
-		   five take the one that rises higher, so labels of two lines still
-		   clear each other. Both keep 16px or more inside a 320px screen. */
+		/* One arc from the FAB, sweeping up and then out to the right as a thumb
+		   does: a quarter of an ellipse 130px wide and 330px high. It keeps
+		   48px icons apart for six items and stays 16px or more inside a 320px
+		   screen. M3's FAB menu stacks its items in a column above the FAB; the
+		   arc is this app's (action-menu spec). */
 		.fab-panel {
-			--_arc-short: path("M0 0 C 0 -100, 70 -140, 110 -260");
-			--_arc-long: path("M0 0 C 0 -125, 70 -175, 110 -325");
+			--_arc: path("M0 0 C 0 -182, 58 -330, 130 -330");
 		}
 
 		/* Left-handed: the arc mirrors up and to the left; the FAB stays put. */
 		.fab-panel[data-handed="left"] {
-			--_arc-short: path("M0 0 C 0 -100, -70 -140, -110 -260");
-			--_arc-long: path("M0 0 C 0 -125, -70 -175, -110 -325");
+			--_arc: path("M0 0 C 0 -182, -58 -330, -130 -330");
 		}
 
 		/* Each item travels from the FAB along the arc to its place with the
@@ -27,7 +26,7 @@
 			position: absolute;
 			inset-block-start: 0;
 			inset-inline-start: 0;
-			offset-path: var(--_arc-short);
+			offset-path: var(--_arc);
 			offset-distance: 0%;
 			offset-rotate: 0deg;
 
@@ -41,10 +40,6 @@
 			transition-delay: calc(var(--i) * 40ms);
 
 			offset-anchor: center;
-		}
-
-		.fab-list:has(> :nth-child(5)) > .fab-list-item {
-			offset-path: var(--_arc-long);
 		}
 
 		.fab-panel:popover-open .fab-list-item {

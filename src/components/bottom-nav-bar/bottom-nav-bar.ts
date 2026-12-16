@@ -1,13 +1,23 @@
+import { I18N } from '@aurelia/i18n'
 import {
 	type INavigationRoute,
 	IRouteContext,
 	IRouter,
 	IRouterEvents,
 } from '@aurelia/router'
-import { type IDisposable, ILogger, resolve, runTasks } from 'aurelia'
+import {
+	type IDisposable,
+	IEventAggregator,
+	ILogger,
+	lazy,
+	resolve,
+	runTasks,
+} from 'aurelia'
+import { Snack } from '../../../shared/ui/snack-bar/snack'
 import type { ShellRouteData } from '../../app-shell'
 import { IActionMenuService } from '../../services/action-menu-service'
 import { IScreenTransition } from '../../services/screen-transition'
+import { ITimetableReadinessService } from '../../services/timetable-readiness-service'
 
 /**
  * The bottom navigation bar. Its tabs are the shell routes marked `nav: true`,
@@ -21,6 +31,9 @@ import { IScreenTransition } from '../../services/screen-transition'
  * The bar keeps a centre slot for the FAB between the second and third tabs on
  * every route, so the tabs never move; it cuts a notch around the FAB while the
  * FAB is shown (the shell shows it when the route contributes actions).
+ *
+ * During onboarding the Timetable tab leads to Discovery until the timetable is
+ * ready, and says how far it is.
  */
 export class BottomNavBar {
 	// The bar sits beside the shell's <au-viewport>, so this is the root route
@@ -32,7 +45,17 @@ export class BottomNavBar {
 	private readonly screenTransition = resolve(IScreenTransition)
 	public readonly actionMenu = resolve(IActionMenuService)
 	private readonly logger = resolve(ILogger).scopeTo('BottomNavBar')
+	private readonly i18n = resolve(I18N)
+	private readonly ea = resolve(IEventAggregator)
+	// Built on the first tap of the Timetable tab, not with the bar.
+	private readonly timetable = resolve(lazy(ITimetableReadinessService))
 	private subscription: IDisposable | null = null
+	private navigationStart: IDisposable | null = null
+	/**
+	 * Counts what the fan did: a tab tap, a navigation, an opened `auto`
+	 * popover (the action menu). A held tap acts only if nothing came after it.
+	 */
+	private moves = 0
 
 	/**
 	 * Route id of the tab section the displayed route belongs to, or empty.
@@ -49,6 +72,12 @@ export class BottomNavBar {
 			'au:router:navigation-end',
 			() => this.updateSection(),
 		)
+		this.navigationStart = this.routerEvents.subscribe(
+			'au:router:navigation-start',
+			() => this.moves++,
+		)
+		// `toggle` does not bubble; bottom sheets and snack bars are `manual`.
+		document.addEventListener('toggle', this.onToggle, true)
 		this.updateSection()
 		const model = this.routeContext.routeConfigContext.navigationModel
 		if (model === null) return
@@ -64,6 +93,20 @@ export class BottomNavBar {
 	public unbinding(): void {
 		this.subscription?.dispose()
 		this.subscription = null
+		this.navigationStart?.dispose()
+		this.navigationStart = null
+		document.removeEventListener('toggle', this.onToggle, true)
+	}
+
+	private readonly onToggle = (event: Event): void => {
+		const { target } = event
+		if (
+			(event as ToggleEvent).newState === 'open' &&
+			target instanceof Element &&
+			target.getAttribute('popover') === 'auto'
+		) {
+			this.moves++
+		}
 	}
 
 	/**
@@ -94,11 +137,48 @@ export class BottomNavBar {
 		}
 		event.preventDefault()
 		event.stopPropagation()
-		const path = tab.path[0]
-		if (tab.isActive) {
-			void this.router.load(path)
+		const move = ++this.moves
+		if (tab.id === 'timetable' && !tab.isActive && !this.timetable().isReady) {
+			void this.holdTimetable(tab, move)
 			return false
 		}
+		if (tab.isActive) {
+			void this.router.load(tab.path[0])
+			return false
+		}
+		this.open(tab.path[0])
+		return false
+	}
+
+	/**
+	 * The timetable is not ready as far as is known: look again, then open it,
+	 * or stay with Discovery and say how far it is.
+	 */
+	private async holdTimetable(
+		tab: INavigationRoute,
+		move: number,
+	): Promise<void> {
+		const timetable = this.timetable()
+		await timetable.refresh()
+		if (move !== this.moves) return
+		if (timetable.isReady) {
+			this.open(tab.path[0])
+			return
+		}
+		const discovery = this.tabs.find((t) => t.id === 'discovery')
+		if (discovery && !discovery.isActive) this.open(discovery.path[0])
+		this.ea.publish(
+			new Snack(
+				this.i18n.tr('discovery.progress.locked', {
+					percent: Math.round(timetable.readiness * 100),
+				}),
+				'info',
+				{ replaceKey: 'timetable-locked' },
+			),
+		)
+	}
+
+	private open(path: string): void {
 		this.screenTransition.switchTab(async () => {
 			try {
 				await this.router.load(path)
@@ -107,7 +187,6 @@ export class BottomNavBar {
 			}
 			runTasks()
 		})
-		return false
 	}
 
 	/**

@@ -1,6 +1,12 @@
 /* The swap tile between My Artists' list and Tier view. */
 @layer block {
 	@scope (my-artists-route) {
+		/* While the view turns, nothing inside it is named: a named row or
+		   artist is lifted out of the turning snapshot and drawn flat over it. */
+		main[data-revealing="true"] * {
+			view-transition-name: none;
+		}
+
 		/* Named only while the swap tile switches the view: the same turn as
 		   Discovery's (global.css), the tile staying where it is. */
 		main[data-revealing="true"] {

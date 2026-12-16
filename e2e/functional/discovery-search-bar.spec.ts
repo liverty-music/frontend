@@ -35,6 +35,9 @@ async function openDiscovery(page: Page): Promise<Record<string, unknown>[]> {
 		localStorage.setItem('onboarding.celebrationShown', '1')
 		localStorage.setItem('pwa.installed', 'true')
 		localStorage.setItem('language', 'ja')
+		// The follow guide's wall takes the taps over the bubbles behind it, and
+		// it appears while a test is about to tap one.
+		localStorage.setItem('guide.seen:discovery.follow', '1')
 	})
 	const listTop: Record<string, unknown>[] = []
 	await page.route('**/liverty_music.rpc.**', (route) => {

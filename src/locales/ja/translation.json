@@ -212,8 +212,8 @@
 			"discoverLink": "アーティストを探す"
 		},
 		"guestEmpty": {
-			"title": "タイムテーブルを準備中",
-			"subtitle": "アーティストをフォローすると、今後のライブがここに表示されます。",
+			"title": "好きなアーティストのライブがここに並ぶよ",
+			"subtitle": "Discovery でアーティストをフォローしてね。",
 			"cta": "アーティストを探す"
 		},
 		"concertsCta": "ライブを探す",
@@ -289,6 +289,7 @@
 	},
 	"discovery": {
 		"progress": {
+			"locked": "タイムテーブルの準備はまだ{{percent}}%！好きなアーティストをもっとフォローしてね",
 			"label": "タイムテーブル完成まで",
 			"ready": "完成しました！",
 			"readyAction": "タイムテーブルを見る",
@@ -351,7 +352,6 @@
 	},
 	"auth": {
 		"loginRequired": "ログインが必要です",
-		"lockedTimetable": "あと{{count}}組フォローでタイムテーブルが見られます",
 		"lockedGeneric": "アーティストを見つけたら開放されます"
 	},
 	"settings": {
@@ -718,7 +718,7 @@
 			"detailsSectionTitle": "ライブ詳細を見る",
 			"cardTip": "カードをタップすると、ライブの詳細が開くよ。",
 			"shareSectionTitle": "タイムテーブルを共有",
-			"shareDesc": "アクションメニューの「タイムテーブルを共有」で、チェックしたライブがフェス風の画像になるよ。友達に見せて、一緒に行こう！",
+			"shareDesc": "アクションメニューの「共有」で、チェックしたライブがフェス風の画像になるよ。友達に見せて、一緒に行こう！",
 			"shareHowSignedIn": "ライブの詳細でチケット状況を選ぶと、そのライブが画像に載るよ。"
 		},
 		"myArtists": {
@@ -1033,9 +1033,9 @@
 	"actionMenu": {
 		"toggleAriaLabel": "アクションメニュー",
 		"panelAriaLabel": "アクション",
-		"beam": "レーザー演出切り替え",
-		"filter": "コンサート一覧の絞り込み",
-		"share": "タイムテーブルを共有",
+		"beam": "レーザー演出",
+		"filter": "絞り込み",
+		"share": "共有",
 		"help": "ヘルプ",
 		"leftHanded": "左利きモード",
 		"leftHandedDesc": "アクションメニューを左手側に開きます",

@@ -6,7 +6,12 @@ import {
 } from '@aurelia/storybook'
 import { Registration } from 'aurelia'
 import { expect, userEvent, waitFor } from 'storybook/test'
-import { composite, contrast, resolveColor } from '../../../.storybook/contrast'
+import {
+	composite,
+	contrast,
+	resolveColor,
+	WCAG_AA,
+} from '../../../.storybook/contrast'
 import { pressKey } from '../../../.storybook/gestures'
 import { noGuide } from '../../../.storybook/guide'
 import { atWidth } from '../../../.storybook/viewport'
@@ -63,8 +68,24 @@ const SHARE: MenuAction = {
 	kind: 'command',
 	invoke: noop,
 }
-/** The timetable's menu while it has a concert to share: the longest one. */
-const FIVE_ACTIONS = [...ACTIONS.slice(0, 2), SHARE, ...ACTIONS.slice(2)]
+const INSTALL: MenuAction = {
+	id: 'install',
+	labelKey: 'actionMenu.addToHomeScreen',
+	icon: 'add-to-home',
+	kind: 'command',
+	invoke: noop,
+}
+/**
+ * The timetable's longest menu: a concert to share and the app not yet on the
+ * home screen.
+ */
+const SIX_ACTIONS = [
+	...ACTIONS.slice(0, 2),
+	SHARE,
+	ACTIONS[2],
+	INSTALL,
+	ACTIONS[3],
+]
 
 const meta = {
 	title: 'Components/ActionMenu',
@@ -157,7 +178,8 @@ const centre = (el: Element) => {
 
 /**
  * The arc open, curving to the right by default: each item sits higher and
- * further right than the one before, its label on the left of its icon, an
+ * further right than the one before, its label on the left of its icon
+ * (diagonally above it for the items high on the arc), an
  * icon and a label on every item, and every item's own circle at least
  * 48 px, at the narrowest phone width and at an ordinary one.
  */
@@ -180,14 +202,19 @@ export const OpenArc = {
 					await expect(c.y).toBeLessThan(previous.y)
 					await expect(c.x).toBeGreaterThan(previous.x)
 					previous = c
-					// The label sits on the left of its icon.
+					// The label sits on the left of its icon, or up and left of it.
 					const label = item.querySelector<HTMLElement>('.fab-item-label')
 					const icon = item.querySelector<HTMLElement>('svg-icon')
 					if (!label || !icon) throw new Error('item without icon or label')
 					await expect(label.checkVisibility()).toBe(true)
 					await expect(icon.checkVisibility()).toBe(true)
 					await expect(label.textContent?.trim()).toMatch(/\S/)
-					await expect(box(label).right).toBeLessThanOrEqual(box(item).left)
+					if (item.dataset.raised === 'true') {
+						await expect(box(label).right).toBeLessThan(c.x)
+						await expect(box(label).bottom).toBeLessThan(c.y)
+					} else {
+						await expect(box(label).right).toBeLessThanOrEqual(box(item).left)
+					}
 					// The item's own circle is what is tapped.
 					await expect(Math.round(box(item).width)).toBeGreaterThanOrEqual(48)
 					await expect(Math.round(box(item).height)).toBeGreaterThanOrEqual(48)
@@ -204,78 +231,80 @@ export const OpenArc = {
 } satisfies Story
 
 /**
- * Five items take the arc that rises higher: on the narrowest phone, to either
- * hand, no label runs into another and all of them stay on the screen.
+ * Six items, the longest menu: on the narrowest phone, to either hand, every
+ * label is one line, runs into no other label or icon, and stays on screen.
  */
-function fiveItems(handed: 'left' | 'right') {
+function sixItems(handed: 'left' | 'right') {
 	return {
-		render: () => launcher(handed, FIVE_ACTIONS),
+		render: () => launcher(handed, SIX_ACTIONS),
 		play: async ({ canvasElement }) => {
 			// @spec components/infrastructure/fan/web/global/action-menu "Every item shows icon and label"
+			// @spec components/infrastructure/fan/web/global/action-menu "Labels never overlap icons"
 			await atWidth(320, async () => {
 				await openArc(canvasElement)
 				const list = items(canvasElement)
 				await expect(list.map((i) => i.dataset.actionId)).toEqual(
-					FIVE_ACTIONS.map((a) => a.id),
+					SIX_ACTIONS.map((a) => a.id),
 				)
-				const labels = list.map((item) => {
+				const boxes = list.map((item) => {
 					const label = item.querySelector<HTMLElement>('.fab-item-label')
 					if (!label) throw new Error('item without label')
-					return box(label)
+					return { icon: box(item), label: box(label) }
 				})
-				for (const [i, label] of labels.entries()) {
+				const meet = (a: DOMRect, b: DOMRect) =>
+					a.left < b.right &&
+					b.left < a.right &&
+					a.top < b.bottom &&
+					b.top < a.bottom
+				for (const [i, { label }] of boxes.entries()) {
 					await expect(label.left).toBeGreaterThanOrEqual(0)
 					await expect(label.right).toBeLessThanOrEqual(innerWidth)
-					// Each item sits above the one before it.
-					const below = labels[i - 1]
-					if (below) await expect(label.bottom).toBeLessThanOrEqual(below.top)
+					// One line of label-large text and its padding.
+					await expect(label.height).toBeLessThan(40)
+					for (const [j, other] of boxes.entries()) {
+						if (i === j) continue
+						await expect(meet(label, other.icon)).toBe(false)
+						await expect(meet(label, other.label)).toBe(false)
+					}
 				}
 			})
 		},
 	} satisfies Story
 }
 
-export const OpenArcFiveItems = fiveItems('right')
-export const OpenArcFiveItemsLeftHanded = fiveItems('left')
+export const OpenArcSixItems = sixItems('right')
+export const OpenArcSixItemsLeftHanded = sixItems('left')
 
 /**
- * The arc open over the page: the label's text and each item's surface stand
- * out from what they sit on and from the dimmed page behind.
+ * The arc's surfaces are translucent, so their icons and labels are measured
+ * over the worst the page can put behind them: white, under the scrim.
  */
 export const ArcContrast = {
 	render: () => launcher(),
 	play: async ({ canvasElement }) => {
 		// @spec components/infrastructure/fan/web/global/action-menu "Expanded panel keeps strong contrast"
 		await openArc(canvasElement)
-		const label = canvasElement.querySelector<HTMLElement>(
-			'action-menu .fab-item-label',
+		const scrim = canvasElement.querySelector<HTMLElement>(
+			'action-menu .fab-scrim',
 		)
 		const item = canvasElement.querySelector<HTMLElement>(
 			'action-menu .fab-item:not([data-active="true"]):not([aria-pressed="true"])',
 		)
-		const scrim = canvasElement.querySelector<HTMLElement>(
-			'action-menu .fab-scrim',
-		)
-		if (!label || !item || !scrim) throw new Error('arc not open')
-		const text = contrast(
-			composite(resolveColor(label, getComputedStyle(label).color)),
-			composite(resolveColor(label, getComputedStyle(label).backgroundColor)),
-		)
-		await expect(text).toBeGreaterThanOrEqual(4.5)
-		// The item surface stands out from the dimmed page behind it at the
-		// WCAG non-text contrast minimum for UI components (1.4.11).
-		const page = composite(
-			resolveColor(
-				document.body,
-				getComputedStyle(document.body).backgroundColor,
-			),
-			resolveColor(scrim, getComputedStyle(scrim).backgroundColor),
-		)
-		const surface = contrast(
-			composite(resolveColor(item, getComputedStyle(item).backgroundColor)),
-			page,
-		)
-		await expect(surface).toBeGreaterThanOrEqual(3)
+		const label = item?.querySelector<HTMLElement>('.fab-item-label')
+		if (!scrim || !item || !label) throw new Error('arc not open')
+		const paint = (el: Element, property: 'color' | 'backgroundColor') =>
+			resolveColor(el as HTMLElement, getComputedStyle(el)[property])
+		const behind = ['white', paint(scrim, 'backgroundColor')]
+		const over = (surface: Element, ink: Element) => {
+			const under = [...behind, paint(surface, 'backgroundColor')]
+			return contrast(
+				composite(...under, paint(ink, 'color')),
+				composite(...under),
+			)
+		}
+		await expect(over(label, label)).toBeGreaterThanOrEqual(WCAG_AA)
+		// The icon at the WCAG non-text contrast minimum (1.4.11).
+		await expect(over(item, item)).toBeGreaterThanOrEqual(3)
 	},
 } satisfies Story
 

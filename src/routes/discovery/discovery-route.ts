@@ -30,13 +30,11 @@ import {
 	DiscoveryConcertsVisit,
 } from '../../components/discovery-concerts/discovery-concerts'
 import type { PageHelp } from '../../components/page-help/page-help'
-import { timetableReadiness } from '../../constants/onboarding'
 import type { Artist } from '../../entities/artist'
 import {
 	Events,
 	IAnalyticsService,
 } from '../../lib/analytics/analytics-service'
-import { isFromTodayInJapan } from '../../lib/time-format/time-format'
 import {
 	helpAction,
 	IActionMenuService,
@@ -56,6 +54,7 @@ import { IGuideService } from '../../services/guide-service'
 import { IOnboardingService } from '../../services/onboarding-service'
 import { IPageHeaderSlot } from '../../services/page-header-slot'
 import { IResumeRevalidator } from '../../services/resume-revalidator'
+import { ITimetableReadinessService } from '../../services/timetable-readiness-service'
 import { IUserStore } from '../../services/user-store'
 import { IViewTransitionService } from '../../services/view-transition-service'
 import type { NamesakeSheet } from './namesake-sheet'
@@ -69,6 +68,7 @@ export class DiscoveryRoute {
 	private readonly onboarding = resolve(IOnboardingService)
 	private readonly ea = resolve(IEventAggregator)
 	private readonly concertService = resolve(IConcertStore)
+	private readonly timetableReadiness = resolve(ITimetableReadinessService)
 	private readonly analytics = resolve(IAnalyticsService)
 	private readonly resumeRevalidator = resolve(IResumeRevalidator)
 	public readonly actionMenu = resolve(IActionMenuService)
@@ -190,7 +190,7 @@ export class DiscoveryRoute {
 
 	/** How close the onboarding timetable is to ready, from 0 to 1. */
 	public get readiness(): number {
-		return timetableReadiness(this.followedCount, this.artistsWithConcertsCount)
+		return this.timetableReadiness.readiness
 	}
 
 	/**
@@ -767,29 +767,12 @@ export class DiscoveryRoute {
 		artistId: string,
 		artistName: string,
 	): Promise<void> {
-		try {
-			// The lookup returns past concerts too: only one still to come counts.
-			const concerts = (
-				await this.concertService.listByArtist(artistId)
-			).filter((c) => isFromTodayInJapan(c.event?.localDate?.value))
-
-			if (concerts.length > 0) {
-				this.concertService.addArtistWithConcerts(artistId)
-				if (!this.abortController.signal.aborted) {
-					this.ea.publish(
-						new Snack(
-							this.i18n.tr('discovery.hasUpcomingEvents', {
-								name: artistName,
-							}),
-						),
-					)
-				}
-			}
-		} catch (err) {
-			this.logger.warn('Concert search failed for artist', {
-				artistId,
-				error: err,
-			})
-		}
+		if (!(await this.timetableReadiness.lookUp(artistId))) return
+		if (this.abortController.signal.aborted) return
+		this.ea.publish(
+			new Snack(
+				this.i18n.tr('discovery.hasUpcomingEvents', { name: artistName }),
+			),
+		)
 	}
 }
