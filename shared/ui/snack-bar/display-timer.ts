@@ -11,7 +11,7 @@ export interface TimerClock {
 /**
  * The page's clock, read at each call, so a unit spec's fake timers drive it.
  */
-const pageClock: TimerClock = {
+export const pageClock: TimerClock = {
 	now: () => Date.now(),
 	setTimeout: (callback, ms) => setTimeout(callback, ms),
 	clearTimeout: (handle) => clearTimeout(handle),

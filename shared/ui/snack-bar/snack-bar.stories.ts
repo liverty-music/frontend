@@ -3,7 +3,13 @@ import {
 	type Meta,
 	type StoryObj,
 } from '@aurelia/storybook'
-import { bindable, customElement, IEventAggregator, resolve } from 'aurelia'
+import {
+	bindable,
+	customElement,
+	IEventAggregator,
+	Registration,
+	resolve,
+} from 'aurelia'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { defaultButtonLabel } from '../../../.storybook/button-label'
 import {
@@ -21,8 +27,10 @@ import {
 import { nextPaint } from '../../../.storybook/motion'
 import { expectScreenshot } from '../../../.storybook/screenshot'
 import { atWidth } from '../../../.storybook/viewport'
+import type { TimerClock } from './display-timer'
 import { Snack, type SnackSeverity } from './snack'
 import { SnackBar } from './snack-bar'
+import { ISnackClock } from './snack-item'
 
 /** What the snacks' callbacks did, for the stories to assert. */
 const record = { dismissals: 0, actions: 0 }
@@ -547,41 +555,95 @@ export const ShortSwipe = {
 } satisfies Story
 
 /**
+ * A clock that moves only when the story advances it. A snack shown on it
+ * keeps its time however slowly the runner paints, presses and asserts, so a
+ * story checks the display time to the millisecond without waiting for it.
+ */
+class StoryClock implements TimerClock {
+	private time = 0
+	private nextId = 1
+	private readonly due = new Map<number, { at: number; run: () => void }>()
+
+	public now(): number {
+		return this.time
+	}
+
+	public setTimeout(
+		callback: () => void,
+		ms: number,
+	): ReturnType<typeof setTimeout> {
+		const id = this.nextId++
+		this.due.set(id, { at: this.time + ms, run: callback })
+		return id as unknown as ReturnType<typeof setTimeout>
+	}
+
+	public clearTimeout(handle: ReturnType<typeof setTimeout>): void {
+		this.due.delete(handle as unknown as number)
+	}
+
+	/** Moves the time on by `ms`, running each callback that falls due. */
+	public advance(ms: number): void {
+		const end = this.time + ms
+		for (;;) {
+			let next: [number, { at: number; run: () => void }] | undefined
+			for (const entry of this.due) {
+				if (entry[1].at <= end && (!next || entry[1].at < next[1].at)) {
+					next = entry
+				}
+			}
+			if (!next) break
+			this.due.delete(next[0])
+			this.time = next[1].at
+			next[1].run()
+		}
+		this.time = end
+	}
+}
+
+const holdClock = new StoryClock()
+
+/**
  * A 4-second snack held for 5 seconds stays, and after release goes when the
  * time it had left runs out, not at once.
  *
- * The times are measured, not assumed: under a loaded test run the press and
- * the checks can land later than asked, and a timer fires late but never
- * early. The press comes 1 second in, leaving about 3 seconds; the snack must
- * then stay at least 1 second after release and go within what it had left
- * plus a margin. This checks that a real pointer press reaches the timer; the
- * timer's arithmetic is verified in snack-item.spec.ts.
+ * The snack runs on a story clock, not the page's: the press comes 1 second
+ * in, the hold lasts 5 seconds, and the 3 seconds left run out after release,
+ * each because the story moved the time, never because the runner was quick
+ * enough. This checks that a real pointer press and release reach the timer;
+ * the scenario "Holding pauses the timer" is verified in snack-item.spec.ts.
  */
 export const HoldPausesTimer = {
-	render: demo(),
+	render: () =>
+		defineAureliaStory({
+			template: `<snack-demo message.bind="message"></snack-demo>`,
+			props: { message: 'チケットを保存しました' },
+			register: [SnackDemo, SnackBar],
+			items: [Registration.instance(ISnackClock, holdClock)],
+		}),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement)
 		await userEvent.click(
 			canvas.getByRole('button', { name: 'Show a 4-second snack' }),
 		)
 		const { item } = await openSnack(canvasElement)
-		await sleep(1000)
+		holdClock.advance(1000)
+		await expect(item.matches(':popover-open')).toBe(true)
 		if (!(await pressAndHold('.snack-surface'))) return
-		// The press landed before the snack timed out.
-		await expect(item.matches(':popover-open')).toBe(true)
-		await sleep(5000)
 
-		// A real held pointer pauses the timer. The scenario "Holding pauses the
-		// timer", with its exact times, is verified in snack-item.spec.ts.
+		// Held past the 3 seconds it had left, it stays.
+		holdClock.advance(5000)
 		await expect(item.matches(':popover-open')).toBe(true)
-		const released = performance.now()
+
 		await releasePointer()
 		// The pointer is still over the snack, which keeps it paused (a hovered
-		// snack waits); move it away so the time that was left runs out.
+		// snack waits); move it away so the time that was left runs on.
 		await parkPointerAway()
 
+		// It goes when the 3 seconds left run out, not before.
+		holdClock.advance(2999)
+		await expect(item.matches(':popover-open')).toBe(true)
+		holdClock.advance(1)
 		await waitFor(() => expect(item.matches(':popover-open')).toBe(false))
-		await expect(performance.now() - released).toBeGreaterThanOrEqual(1000)
 	},
 } satisfies Story
 
