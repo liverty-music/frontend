@@ -70,3 +70,26 @@ export const Command = {
 		await expect(item(canvasElement).hasAttribute('aria-pressed')).toBe(false)
 	},
 } satisfies Story
+
+/** High on the arc: the label sits diagonally above the icon, on one line. */
+export const Raised = {
+	render: () =>
+		defineAureliaStory({
+			template: `
+				<div style="padding-inline-start: 8rem; padding-block-start: 3rem">
+					<action-menu-item action.bind="action" raised.bind="true"></action-menu-item>
+				</div>
+			`,
+			props: { action: ACTION },
+			register: [ActionMenuItem],
+		}),
+	play: async ({ canvasElement }) => {
+		const button = item(canvasElement)
+		const label = button.querySelector('.fab-item-label') as Element
+		const icon = button.getBoundingClientRect()
+		const box = label.getBoundingClientRect()
+		await expect(box.right).toBeLessThan(icon.left + icon.width / 2)
+		await expect(box.bottom).toBeLessThan(icon.top + icon.height / 2)
+		await expect(box.height).toBeLessThan(2 * 20)
+	},
+} satisfies Story

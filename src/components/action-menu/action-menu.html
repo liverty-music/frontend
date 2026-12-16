@@ -48,6 +48,7 @@
     >
       <action-menu-item
         action.bind="action"
+        raised.bind="($index + 1) * 4 > (actionMenu.actions.length > 4 ? actionMenu.actions.length : 4) * 3"
         active.bind="isActive(action) & signal:'action-menu:state'"
         pressed.bind="(action.kind === 'toggle' ? isPressed(action) : null) & signal:'action-menu:state'"
         click.trigger="onAction(action)"

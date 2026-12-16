@@ -56,7 +56,7 @@ describe('guide moments copy', () => {
 		// @spec components/infrastructure/fan/web/route/discovery "Filter item opens the filter sheet"
 		expect(ja.actionMenu.concertsFilter).toBe('エリアと期間を変える')
 		expect(en.actionMenu.concertsFilter).toBe('Change area and dates')
-		expect(ja.actionMenu.filter).toBe('コンサート一覧の絞り込み')
+		expect(ja.actionMenu.filter).toBe('絞り込み')
 	})
 
 	it('labels the follow action 「Follow」 / 「Following」 in both locales', () => {

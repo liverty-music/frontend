@@ -138,9 +138,7 @@ async function expectCardAboveRows(page: Page): Promise<void> {
 	}).toPass()
 }
 
-test(`@spec ${CARD} "Guest on My Artists during onboarding"`, async ({
-	page,
-}) => {
+test(`@spec ${CARD} "The card stays in its own list"`, async ({ page }) => {
 	// Through the Timetable first, as the app opens: its grid's stylesheets
 	// are then in the document.
 	await open(page, '/timetable', { chosen: true })
@@ -149,7 +147,7 @@ test(`@spec ${CARD} "Guest on My Artists during onboarding"`, async ({
 
 	await expectCardAboveRows(page)
 
-	// The card is the list view's: it goes with the Tier view and comes back.
+	// @spec components/infrastructure/fan/web/global/prompt-card "The card is back after the Tier view"
 	await page.getByTestId('my-artists-swap').click()
 	await expect(inRow(page, 'nearby')).toHaveCount(3)
 	await expect(page.locator('.prompt-card')).toHaveCount(0)
@@ -157,7 +155,7 @@ test(`@spec ${CARD} "Guest on My Artists during onboarding"`, async ({
 	await expectCardAboveRows(page)
 })
 
-test(`@spec ${CAPABILITY} "Switching views" (nothing leaves the turning view)`, async ({
+test(`@spec ${CAPABILITY} "Nothing leaves the turning view"`, async ({
 	page,
 }) => {
 	// The elements each View Transition animates on their own.

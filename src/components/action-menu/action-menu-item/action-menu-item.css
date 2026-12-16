@@ -19,11 +19,18 @@
 
 			inline-size: var(--_item-size);
 			block-size: var(--_item-size);
+			border: 1px solid var(--md-sys-color-outline-variant);
 			border-radius: var(--md-sys-shape-corner-full);
 
 			color: var(--md-sys-color-on-surface);
 
-			background: var(--md-sys-color-menu-surface);
+			/* Translucent with a light edge, as the month jump capsule
+			   (month-jump.css); no backdrop-filter, for the same cost. */
+			background: color-mix(
+				in oklab,
+				var(--md-sys-color-surface) 55%,
+				transparent
+			);
 		}
 
 		.fab-item-label {
@@ -33,15 +40,20 @@
 			translate: 0 -50%;
 
 			inline-size: max-content;
-			max-inline-size: 7.5rem;
 			padding-block: var(--space-3xs);
 			padding-inline: var(--space-2xs);
+			border: 1px solid var(--md-sys-color-outline-variant);
 			border-radius: var(--md-sys-shape-corner-small);
 
 			color: var(--md-sys-color-on-surface);
-			text-align: end;
+			white-space: nowrap;
 
-			background: var(--md-sys-color-menu-surface);
+			/* The same translucent surface as the icon. */
+			background: color-mix(
+				in oklab,
+				var(--md-sys-color-surface) 55%,
+				transparent
+			);
 		}
 
 		/* Selected/active item = filled brand container (the M3 "on" treatment).
@@ -56,7 +68,22 @@
 		   to the right of its icon. */
 		:where(.fab-panel[data-handed="left"]) :scope .fab-item-label {
 			inset-inline: calc(100% + var(--_label-gap)) auto;
-			text-align: start;
+		}
+
+		/* High on the arc the items run side by side more than they stack, so
+		   the label moves diagonally up and out from its icon. The label is
+		   inside the item, so it needs no anchor. */
+		.fab-item[data-raised="true"] .fab-item-label {
+			inset-block: auto calc(100% - var(--space-2xs));
+			inset-inline-end: calc(100% - var(--space-2xs));
+			translate: none;
+		}
+
+		:where(.fab-panel[data-handed="left"])
+			:scope
+			.fab-item[data-raised="true"]
+			.fab-item-label {
+			inset-inline: calc(100% - var(--space-2xs)) auto;
 		}
 	}
 }
