@@ -74,18 +74,22 @@ describe('a component stylesheet scoped to a class', () => {
 			.filter((f) => f.endsWith('.css') && !f.includes('/styles/'))
 			.flatMap((sheet) =>
 				scopeRoots(read(sheet)).flatMap(({ name, attributes }) => {
-					const users = templates.filter(
-						(t) =>
-							usesClass(read(t), name) &&
-							attributes.every((a) => read(t).includes(a)),
-					)
+					const users = templates.filter((t) => usesClass(read(t), name))
 					if (!users.some((t) => imports(t, sheet))) return []
-					return users
-						.filter((t) => !imports(t, sheet))
-						.map(
-							(t) =>
-								`.${name}: ${relative(root, sheet)} -> ${relative(root, t)}`,
-						)
+					return (
+						users
+							// The importing template may set the attributes at run time
+							// (`guide-target`); another is reached only if it writes them.
+							.filter(
+								(t) =>
+									!imports(t, sheet) &&
+									attributes.every((a) => read(t).includes(a)),
+							)
+							.map(
+								(t) =>
+									`.${name}: ${relative(root, sheet)} -> ${relative(root, t)}`,
+							)
+					)
 				}),
 			)
 
