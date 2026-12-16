@@ -6,10 +6,6 @@
 		}
 
 		.nav-tab {
-			/* Hover, focus and press: the shared state layer (`state-layer`,
-			   ::before), with no scale (Material 3 navigation bar). */
-			position: relative;
-
 			display: flex;
 			flex-direction: column;
 			gap: var(--space-3xs); /* Material 3: 4 dp, icon to label. */
@@ -29,59 +25,12 @@
 			}
 		}
 
-		/* Material 3 active indicator (md.comp.nav-bar.item.vertical
-		   .active-indicator: 56 x 32, corner full) behind the icon only. Its
-		   fill (::before, so its scale leaves the icon alone) fades in and
-		   widens on the effects spring. Colour: bottom-nav-bar.css. */
-		.nav-indicator {
-			position: relative;
-
-			display: grid;
-			place-items: center;
-
-			inline-size: 56px;
-			block-size: 32px;
-
-			&::before {
-				content: "";
-
-				position: absolute;
-				inset: 0;
-				scale: 0.5 1;
-
-				border-radius: var(--md-sys-shape-corner-full);
-
-				opacity: 0;
-
-				transition:
-					opacity var(--md-sys-motion-spring-effects-duration)
-					var(--md-sys-motion-spring-effects),
-					scale var(--md-sys-motion-spring-effects-duration)
-					var(--md-sys-motion-spring-effects);
-			}
-
-			& > svg-icon {
-				position: relative;
-			}
-		}
-
 		.nav-tab[data-active="true"] {
 			color: var(--color-brand-accent);
-
-			& .nav-indicator::before {
-				scale: 1;
-				opacity: 1;
-			}
 		}
 
 		.nav-tab[data-active="false"] {
 			color: var(--md-sys-color-on-surface-variant);
-		}
-
-		@media (prefers-reduced-motion: reduce) {
-			.nav-indicator::before {
-				scale: 1;
-			}
 		}
 
 		/* Below 360 px, and on a 360 px bar at 130% text (22.5rem is both), the
