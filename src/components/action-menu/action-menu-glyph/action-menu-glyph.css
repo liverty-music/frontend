@@ -34,11 +34,6 @@
 			stroke-width: 2.5;
 		}
 
-		.fab-bar {
-			transform-origin: bottom;
-			transform-box: fill-box;
-		}
-
 		.action-menu-glyph[data-open="true"] .fab-equalizer {
 			rotate: 90deg;
 			opacity: 0;
