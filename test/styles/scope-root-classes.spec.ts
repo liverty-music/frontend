@@ -26,8 +26,21 @@ const files = ['src', 'shared', 'organizer', 'reception'].flatMap((d) =>
 	walk(join(root, d)),
 )
 const templates = files.filter((f) => f.endsWith('.html'))
-const read = (f: string) =>
-	readFileSync(f, 'utf8').replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\//g, '')
+/** `text` without its `open` … `close` comments, cut without a regex. */
+function uncommented(text: string, open: string, close: string): string {
+	return text
+		.split(open)
+		.map((part, i) =>
+			i === 0 ? part : part.slice(part.indexOf(close) + close.length),
+		)
+		.join('')
+}
+const read = (f: string) => {
+	const text = readFileSync(f, 'utf8')
+	return f.endsWith('.html')
+		? uncommented(text, '<!--', '-->')
+		: uncommented(text, '/*', '*/')
+}
 
 /** The classes a stylesheet's unbounded `@scope (.a, .b)` rules start at. */
 function scopeRootClasses(css: string): string[] {
