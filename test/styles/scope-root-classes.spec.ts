@@ -42,10 +42,17 @@ const read = (f: string) => {
 		: uncommented(text, '/*', '*/')
 }
 
-/** The classes a stylesheet's unbounded `@scope (.a, .b)` rules start at. */
-function scopeRootClasses(css: string): string[] {
+/**
+ * The classes a stylesheet's unbounded `@scope (.a, .b)` rules start at, each
+ * with the attributes its root also asks for (`.a[data-x]`): an element
+ * without them is not reached.
+ */
+function scopeRoots(css: string): { name: string; attributes: string[] }[] {
 	return [...css.matchAll(/@scope\s*\(\s*(\.[^){]*)\)/g)].flatMap((m) =>
-		[...m[1].matchAll(/(?:^|,)\s*\.([\w-]+)/g)].map((c) => c[1]),
+		[...m[1].matchAll(/(?:^|,)\s*\.([\w-]+)((?:\[[^\]]*\])*)/g)].map((c) => ({
+			name: c[1],
+			attributes: [...c[2].matchAll(/\[([\w-]+)/g)].map((a) => a[1]),
+		})),
 	)
 }
 
@@ -66,8 +73,12 @@ describe('a component stylesheet scoped to a class', () => {
 		const collisions = files
 			.filter((f) => f.endsWith('.css') && !f.includes('/styles/'))
 			.flatMap((sheet) =>
-				scopeRootClasses(read(sheet)).flatMap((name) => {
-					const users = templates.filter((t) => usesClass(read(t), name))
+				scopeRoots(read(sheet)).flatMap(({ name, attributes }) => {
+					const users = templates.filter(
+						(t) =>
+							usesClass(read(t), name) &&
+							attributes.every((a) => read(t).includes(a)),
+					)
 					if (!users.some((t) => imports(t, sheet))) return []
 					return users
 						.filter((t) => !imports(t, sheet))
