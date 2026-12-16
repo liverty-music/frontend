@@ -1,5 +1,8 @@
-import { bindable, computed, INode, resolve } from 'aurelia'
+import { bindable, computed, INode, queueTask, resolve, watch } from 'aurelia'
+import { artistHue, artistTileColors } from '../../../adapter/view/artist-color'
 import { HYPE_TIERS } from '../../../adapter/view/hype-display'
+import { IAnimationPreference } from '../../../services/animation-preference'
+import { IGuideService } from '../../../services/guide-service'
 import type { MyArtist } from '../my-artists-route'
 import { groupByTierRow, TIER_ROW_KEYS, type TierRowKey } from './tier-rows'
 
@@ -9,10 +12,10 @@ export interface TierMoveDetail {
 	row: TierRowKey
 }
 
-/** A pointer that moves this far (px) starts a drag. */
+/** A pointer that moves this far (px) drags; less is a tap. */
 const DRAG_THRESHOLD = 6
-/** A touch must rest this long (ms) before it drags, so a swipe still scrolls. */
-const LONG_PRESS_MS = 350
+/** One showing of the guide's demonstration: rest, carry, rest (ms). */
+const DEMO_MS = 2000
 
 interface RowView {
 	key: TierRowKey
@@ -32,7 +35,7 @@ export class TierView {
 	@bindable public artists: MyArtist[] = []
 	/** The ids of the artists kept off the image. */
 	@bindable public excluded: string[] = []
-	/** Names the first artist the guide moment lights up. */
+	/** Names the artist the guide moment asks the fan to move. */
 	@bindable public guideId = ''
 	/** What a screen reader hears after a move, set by the route. */
 	@bindable public announcement = ''
@@ -47,14 +50,15 @@ export class TierView {
 	public status = ''
 
 	private readonly element = resolve(INode) as HTMLElement
+	private readonly guide = resolve(IGuideService)
+	private readonly motion = resolve(IAnimationPreference)
+	private demo: Animation | null = null
 	private press: {
 		artist: MyArtist
 		pointerId: number
 		x: number
 		y: number
-		timer: ReturnType<typeof setTimeout> | null
 		dragging: boolean
-		touch: boolean
 	} | null = null
 
 	public get rows(): RowView[] {
@@ -97,47 +101,59 @@ export class TierView {
 		if (this.rowOf(artist) !== row) this.emit(artist, row)
 	}
 
+	/** The artists in the three level rows, as the image lists them. */
+	public get listed(): MyArtist[] {
+		return this.rows.flatMap((r) => (r.key === 'excluded' ? [] : r.artists))
+	}
+
+	public get excludedCount(): number {
+		return this.artists.length - this.listed.length
+	}
+
+	/** The row of the artist the guide moment asks the fan to move. */
+	public get guideRow(): TierRowKey {
+		return (
+			this.rows.find((r) => r.artists.some((a) => a.artist.id === this.guideId))
+				?.key ?? 'nearby'
+		)
+	}
+
+	public colorsOf(artist: MyArtist): readonly [string, string] {
+		return artistTileColors(artistHue(artist.artist.name))
+	}
+
 	// --- Drag ---
 
+	/**
+	 * A card takes the pointer at once: it does not scroll the page
+	 * (`touch-action: none`), and the capture keeps its moves coming wherever
+	 * the finger goes.
+	 */
 	public pressed(event: PointerEvent, artist: MyArtist): void {
-		if (event.button !== 0 && event.pointerType === 'mouse') return
-		const touch = event.pointerType === 'touch'
+		if (event.button !== 0) return
+		this.stopDemo()
 		this.press = {
 			artist,
 			pointerId: event.pointerId,
 			x: event.clientX,
 			y: event.clientY,
-			timer: touch
-				? setTimeout(
-						() => this.beginDrag(event.target as HTMLElement),
-						LONG_PRESS_MS,
-					)
-				: null,
 			dragging: false,
-			touch,
 		}
-		document.addEventListener('pointermove', this.onMove)
-		document.addEventListener('pointerup', this.onUp)
-		document.addEventListener('pointercancel', this.onCancel)
+		const card = event.currentTarget as HTMLElement | null
+		card?.setPointerCapture?.(event.pointerId)
 	}
 
-	private readonly onMove = (event: PointerEvent): void => {
+	public moved(event: PointerEvent): void {
 		const press = this.press
 		if (!press || event.pointerId !== press.pointerId) return
 		const dx = event.clientX - press.x
 		const dy = event.clientY - press.y
 		if (!press.dragging) {
 			if (Math.hypot(dx, dy) < DRAG_THRESHOLD) return
-			// A touch that moves before the long press is a scroll.
-			if (press.touch) {
-				this.release()
-				return
-			}
-			this.beginDrag(
-				document.querySelector(
-					`[data-tier-artist="${press.artist.artist.id}"]`,
-				),
-			)
+			press.dragging = true
+			this.draggingId = press.artist.artist.id
+			this.selectedId = ''
+			this.status = ''
 		}
 		this.element.style.setProperty('--drag-x', `${dx}px`)
 		this.element.style.setProperty('--drag-y', `${dy}px`)
@@ -147,25 +163,7 @@ export class TierView {
 		this.overRow = (row?.dataset.tierRow as TierRowKey | undefined) ?? ''
 	}
 
-	private beginDrag(target: Element | null): void {
-		const press = this.press
-		if (!press) return
-		press.dragging = true
-		this.draggingId = press.artist.artist.id
-		this.selectedId = ''
-		this.status = ''
-		if (press.touch)
-			document.addEventListener('touchmove', this.stopScroll, {
-				passive: false,
-			})
-		target?.setPointerCapture?.(press.pointerId)
-	}
-
-	private readonly stopScroll = (event: TouchEvent): void => {
-		event.preventDefault()
-	}
-
-	private readonly onUp = (event: PointerEvent): void => {
+	public released(event: PointerEvent): void {
 		const press = this.press
 		if (!press || event.pointerId !== press.pointerId) return
 		const dropped = press.dragging ? this.overRow : ''
@@ -175,15 +173,15 @@ export class TierView {
 		if (!wasDragging) return
 		// A drag ends in a click on the artist; it must not also select it.
 		this.suppressClick = true
-		queueMicrotask(() => {
-			setTimeout(() => {
-				this.suppressClick = false
-			}, 0)
-		})
+		setTimeout(() => {
+			this.suppressClick = false
+		}, 0)
 		if (dropped && this.rowOf(artist) !== dropped) this.emit(artist, dropped)
 	}
 
-	private readonly onCancel = (): void => this.release()
+	public cancelled(): void {
+		this.release()
+	}
 
 	private suppressClick = false
 
@@ -194,20 +192,62 @@ export class TierView {
 	}
 
 	private release(): void {
-		const press = this.press
-		if (press?.timer) clearTimeout(press.timer)
 		this.press = null
 		this.draggingId = ''
 		this.overRow = ''
 		this.element.style.removeProperty('--drag-x')
 		this.element.style.removeProperty('--drag-y')
-		document.removeEventListener('pointermove', this.onMove)
-		document.removeEventListener('pointerup', this.onUp)
-		document.removeEventListener('pointercancel', this.onCancel)
-		document.removeEventListener('touchmove', this.stopScroll)
+	}
+
+	// --- The guide moment's demonstration ---
+
+	/** A finger carries the artist's card to AWAY, once the line is shown. */
+	public get showsDemo(): boolean {
+		return (
+			this.guide.current === 'myArtists.tier' &&
+			this.guide.lineShown &&
+			!this.motion.reducedMotion
+		)
+	}
+
+	@watch((vm: TierView) => vm.showsDemo)
+	protected demoChanged(shows: boolean): void {
+		this.stopDemo()
+		// After the finger is rendered on the card.
+		if (shows) queueTask(() => this.startDemo())
+	}
+
+	private startDemo(): void {
+		if (!this.showsDemo || this.press) return
+		const card = this.element.querySelector<HTMLElement>(
+			`[data-tier-artist="${this.guideId}"]`,
+		)
+		const away = this.element.querySelector(
+			'[data-tier-row="away"] :is(.tier-artists, .tier-empty)',
+		)
+		if (!card?.animate || !away) return
+		const from = card.getBoundingClientRect()
+		const to = away.getBoundingClientRect()
+		const rest = '0px 0px'
+		const carried = `${to.left - from.left}px ${to.top - from.top}px`
+		this.demo = card.animate(
+			[
+				{ translate: rest, offset: 0 },
+				{ translate: rest, offset: 0.2 },
+				{ translate: carried, offset: 0.65 },
+				{ translate: carried, offset: 1 },
+			],
+			{ duration: DEMO_MS, iterations: Infinity, easing: 'ease-in-out' },
+		)
+	}
+
+	private stopDemo(): void {
+		this.demo?.cancel()
+		this.demo = null
 	}
 
 	public detaching(): void {
+		this.stopDemo()
 		this.release()
 	}
 

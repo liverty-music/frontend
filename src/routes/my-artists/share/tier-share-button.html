@@ -1,0 +1,19 @@
+<import from="./tier-share-button.css"></import>
+<import from="../../../components/state-placeholder/state-placeholder"></import>
+
+<state-placeholder
+  if.bind="state === 'failed'"
+  message.bind="i18n.tr('sharePreview.failed')"
+  retry-action.bind="() => draw()"
+></state-placeholder>
+
+<button
+  type="button"
+  class="[ button ] [ state-layer ]"
+  data-testid="tier-share"
+  disabled.bind="!canShare"
+  click.trigger="share()"
+>
+  <svg-icon name="share" size="sm" aria-hidden="true"></svg-icon>
+  <span t="myArtists.tier.share"></span>
+</button>

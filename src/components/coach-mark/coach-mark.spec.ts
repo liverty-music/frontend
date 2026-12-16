@@ -43,57 +43,7 @@ describe('CoachMark', () => {
 		expect(sut.visible).toBe(false)
 	})
 
-	describe('keyboard handler', () => {
-		it('invokes onTap on Enter key', () => {
-			const tapSpy = vi.fn()
-			sut.onTap = tapSpy
-
-			const event = new KeyboardEvent('keydown', { key: 'Enter' })
-			vi.spyOn(event, 'preventDefault')
-			sut.onKeydown(event)
-
-			expect(tapSpy).toHaveBeenCalledOnce()
-			expect(event.preventDefault).toHaveBeenCalled()
-		})
-
-		it('invokes onTap on Space key', () => {
-			const tapSpy = vi.fn()
-			sut.onTap = tapSpy
-
-			const event = new KeyboardEvent('keydown', { key: ' ' })
-			sut.onKeydown(event)
-
-			expect(tapSpy).toHaveBeenCalledOnce()
-		})
-
-		it('ignores other keys', () => {
-			const tapSpy = vi.fn()
-			sut.onTap = tapSpy
-
-			sut.onKeydown(new KeyboardEvent('keydown', { key: 'Escape' }))
-
-			expect(tapSpy).not.toHaveBeenCalled()
-		})
-	})
-
-	describe('target click', () => {
-		it('invokes onTap and prevents default', () => {
-			const tapSpy = vi.fn()
-			sut.onTap = tapSpy
-
-			const event = new Event('click')
-			vi.spyOn(event, 'preventDefault')
-			vi.spyOn(event, 'stopPropagation')
-
-			sut.onTargetClick(event)
-
-			expect(event.preventDefault).toHaveBeenCalled()
-			expect(event.stopPropagation).toHaveBeenCalled()
-			expect(tapSpy).toHaveBeenCalledOnce()
-		})
-	})
-
-	// @spec components/infrastructure/fan/web/global/coach-mark "Escape closes the coach mark"
+	// @spec components/infrastructure/fan/web/global/guide-moment "Escape closes the guide"
 	describe('Escape (a keyboard or switch user has no tap outside)', () => {
 		let target: HTMLElement
 
@@ -125,7 +75,6 @@ describe('CoachMark', () => {
 			expect(dismissSpy).toHaveBeenCalledOnce()
 		})
 
-		// @spec components/infrastructure/fan/web/global/coach-mark "A screen reader reads the tip at the target"
 		it('describes the target with the tip while shown, and stops once it has gone', () => {
 			target.setAttribute('aria-describedby', 'own-hint')
 			sut.attached()

@@ -10,8 +10,8 @@ import {
 	pausableAnimations,
 	seekMotion,
 } from '../../../.storybook/motion'
-import { transitionsEnded } from '../../../.storybook/transitions-ended'
 import { expectScreenshot } from '../../../.storybook/screenshot'
+import { transitionsEnded } from '../../../.storybook/transitions-ended'
 import { BusyOnClickCustomAttribute } from '../../custom-attributes/busy-on-click'
 import { atRest, inSettingsCard } from '../settings-list/settings-card-frame'
 import { SettingsConsentRow } from './settings-consent-row'

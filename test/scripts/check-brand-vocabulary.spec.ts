@@ -2,6 +2,7 @@
 
 import { describe, expect, it } from 'vitest'
 import {
+	checkBannedWords,
 	checkKnownEntities,
 	checkParity,
 	collectKeyPaths,
@@ -130,5 +131,24 @@ describe('validate (end-to-end pipeline)', () => {
 		const errors = validate(ja, en, KNOWN)
 		expect(errors.some((e) => /entity\.mystery\.label/.test(e))).toBe(true)
 		expect(errors.some((e) => /entity\.mystery: unknown/.test(e))).toBe(true)
+	})
+})
+
+describe('checkBannedWords', () => {
+	it.each(['推し', '地元'])('names the key that holds %s', (word) => {
+		const errors = checkBannedWords(
+			{ tierShare: { title1: `${word}のためなら` }, list: [{ label: word }] },
+			'ja/translation.json',
+		)
+		expect(errors).toEqual([
+			`ja/translation.json tierShare.title1: "${word}" is not used in copy`,
+			`ja/translation.json list.0.label: "${word}" is not used in copy`,
+		])
+	})
+
+	it('passes copy without them', () => {
+		expect(
+			checkBannedWords({ a: '好きなアーティストのためなら', n: 1 }, 'x'),
+		).toEqual([])
 	})
 })

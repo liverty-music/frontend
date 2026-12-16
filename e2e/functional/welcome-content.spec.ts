@@ -9,8 +9,8 @@ import { expect, type Page, test } from '../support/test'
 test.describe.configure({ timeout: 60_000 })
 test.use({ viewport: { width: 390, height: 844 }, locale: 'ja-JP' })
 
-const TIMETABLE_NOTE = '推しを選ぶと、あなたのタイムテーブルが作れます'
-const TIER_NOTE = 'あなたも推しの遠征 Tier 表を作ろう'
+const TIMETABLE_NOTE = 'あなただけのタイムテーブルを作ろう！'
+const TIER_NOTE = 'あなただけの遠征 Tier 表を作ろう！'
 
 /** Everything Welcome shows, in reading order, without whitespace. */
 async function textAt(page: Page, address: string): Promise<string> {

@@ -56,6 +56,11 @@ const GLIDE_SEC = 0.05
 /** Default low-pass resonance. */
 const FILTER_Q = 1.5
 
+/** The tutorial's notes: a major pentatonic (C5 to C6), walked in this order. */
+const TUTORIAL_SCALE = [523.25, 587.33, 659.25, 783.99, 880, 1046.5]
+const TUTORIAL_WALK = [0, 2, 1, 3, 2, 4, 3, 1, 4, 2, 5, 3]
+const TUTORIAL_FLOURISH = [0, 2, 3, 5]
+
 /**
  * Starting frequency for the pop's fast downward drop onto `landing`.
  * Returns a frequency ABOVE the target so the voice swoops down onto it.
@@ -106,6 +111,10 @@ export interface IAudioEngine {
 	resume(): void
 	playTap(hue: number): void
 	playLanding(hue: number): void
+	/** The soft electric-piano note of the `step`th character of a tutorial. */
+	playTutorialNote(step: number): void
+	/** The short phrase that ends a tutorial's line. */
+	playTutorialFlourish(): void
 	/** One short celebratory phrase (the post-signup celebration). */
 	playCelebration(): void
 	setMuted(muted: boolean): void
@@ -231,6 +240,53 @@ export class AudioEngine implements IAudioEngine {
 			glideMs: 0.06,
 			cutoffFrom: LANDING_CUTOFF_FROM,
 			cutoffTo: LANDING_CUTOFF_TO,
+		})
+	}
+
+	public playTutorialNote(step: number): void {
+		if (!this.canSpeak()) return
+		this.piano(TUTORIAL_SCALE[TUTORIAL_WALK[step % TUTORIAL_WALK.length]], 0)
+	}
+
+	public playTutorialFlourish(): void {
+		if (!this.canSpeak()) return
+		TUTORIAL_FLOURISH.forEach((n, i) => {
+			this.piano(TUTORIAL_SCALE[n], 0.05 + i * 0.085)
+		})
+	}
+
+	/**
+	 * Whether a sound asked for outside a tap can be heard now. A page the fan
+	 * has not touched stays silent: nothing is queued to burst out later.
+	 */
+	private canSpeak(): boolean {
+		if (this._muted) return false
+		if (
+			this.ctx?.state !== 'running' &&
+			navigator.userActivation?.hasBeenActive
+		) {
+			this.unlock()
+		}
+		return this.ctx?.state === 'running' && this.master !== null
+	}
+
+	/** A soft electric piano: a filtered triangle an octave down, and a sine. */
+	private piano(freq: number, delay: number): void {
+		this.spawnVoice(freq / 2, {
+			type: 'triangle',
+			attack: 0.012,
+			decay: 0.28,
+			peak: 0.32,
+			delay,
+			cutoffFrom: 2600,
+			cutoffTo: 2600,
+		})
+		this.spawnVoice(freq, {
+			type: 'sine',
+			attack: 0.012,
+			decay: 0.2,
+			peak: 0.11,
+			delay,
 		})
 	}
 

@@ -1,22 +1,6 @@
 /* The swap tile between My Artists' list and Tier view. */
 @layer block {
 	@scope (my-artists-route) {
-		/* The swap tile sits at the bottom, on the dominant-hand side, above
-		   the navigation bar; the left-handed mode mirrors it. */
-		.swap-tile-slot {
-			position: fixed;
-			inset-block-end: calc(
-				var(--bottom-nav-height) +
-				env(safe-area-inset-bottom, 0px) +
-				var(--space-s)
-			);
-			inset-inline-end: var(--space-s);
-		}
-
-		.swap-tile-slot[data-handed="left"] {
-			inset-inline: var(--space-s) auto;
-		}
-
 		/* Named only while the swap tile switches the view: the same turn as
 		   Discovery's (global.css), the tile staying where it is. */
 		main[data-revealing="true"] {

@@ -10,12 +10,12 @@ import { describe, expect, it } from 'vitest'
 const CAPABILITY = 'components/infrastructure/fan/web/global/app-shell'
 
 const DESCRIPTION =
-	'ホーム画面からワンタップで、推しの新着ライブをすぐチェック。公式サイトや SNS のパトロールはもう終わり。Liverty Music が追う。あなたは行くだけ。'
+	'ホーム画面からワンタップで、好きなアーティストの新着ライブをすぐチェック。公式サイトや SNS のパトロールはもう終わり。Liverty Music が追う。あなたは行くだけ。'
 
 /** In the order the dialog shows them: Discovery, Timetable, Notifications. */
 const LABELS = [
-	'気になるアーティストをタップしてフォロー。推しがどんどん見つかる',
-	'推しのライブがタイムテーブルに集合。HOME・NEAR・AWAY で遠征もひと目でわかる',
+	'気になるアーティストをタップしてフォロー。好きなアーティストがどんどん見つかる',
+	'好きなアーティストのライブがタイムテーブルに集合。HOME・NEAR・AWAY で遠征もひと目でわかる',
 	'新着ライブはすぐお知らせ。もうライブは見逃さない',
 ]
 

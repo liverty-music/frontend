@@ -61,7 +61,7 @@ describe('CoachMark', () => {
 	})
 
 	describe('leaving', () => {
-		it('hides at once and keeps the anchor until the overlay has faded out', async () => {
+		it('keeps the anchor until the tutorial has faded out', async () => {
 			const overlay = document.createElement('div')
 			let finish!: () => void
 			const finished = new Promise<void>((resolve) => {
@@ -73,9 +73,8 @@ describe('CoachMark', () => {
 
 			const leaving = sut.detaching()
 
-			expect(overlay.hidden).toBe(true)
-			expect(overlay.inert).toBe(true)
-			// The spotlight keeps its cut-out while it fades out.
+			expect(sut.visible).toBe(false)
+			// The target stays lit while it fades out.
 			expect(targetEl.style.getPropertyValue('anchor-name')).not.toBe('')
 			finish()
 			await leaving
@@ -131,61 +130,32 @@ describe('CoachMark', () => {
 	})
 
 	describe('target click', () => {
-		it('delegates to the target native click and invokes onTap', () => {
+		it('lets the target take the click, and invokes onTap once', () => {
 			const onTap = vi.fn()
 			sut.onTap = onTap
 			sut.attached()
 
-			const clickSpy = vi.spyOn(targetEl, 'click')
-			const event = new Event('click', { bubbles: true })
-			vi.spyOn(event, 'preventDefault')
-			vi.spyOn(event, 'stopPropagation')
+			const event = new Event('click', { bubbles: true, cancelable: true })
+			targetEl.dispatchEvent(event)
+			targetEl.dispatchEvent(new Event('click', { bubbles: true }))
 
-			sut.onTargetClick(event)
-
-			expect(clickSpy).toHaveBeenCalledTimes(1)
-			expect(onTap).toHaveBeenCalledTimes(1)
-			expect(event.preventDefault).toHaveBeenCalled()
-			expect(event.stopPropagation).toHaveBeenCalled()
-		})
-
-		it('does not throw when onTap is undefined', () => {
-			sut.onTap = undefined
-			const event = new Event('click')
-			expect(() => sut.onTargetClick(event)).not.toThrow()
-		})
-	})
-
-	describe('keyboard handler', () => {
-		it('invokes onTap on Enter', () => {
-			const onTap = vi.fn()
-			sut.onTap = onTap
-			const event = new KeyboardEvent('keydown', { key: 'Enter' })
-			vi.spyOn(event, 'preventDefault')
-
-			sut.onKeydown(event)
-
-			expect(onTap).toHaveBeenCalledTimes(1)
-			expect(event.preventDefault).toHaveBeenCalled()
-		})
-
-		it('invokes onTap on Space', () => {
-			const onTap = vi.fn()
-			sut.onTap = onTap
-			sut.onKeydown(new KeyboardEvent('keydown', { key: ' ' }))
+			expect(event.defaultPrevented).toBe(false)
 			expect(onTap).toHaveBeenCalledTimes(1)
 		})
 
-		it('ignores other keys', () => {
-			const onTap = vi.fn()
-			sut.onTap = onTap
-			sut.onKeydown(new KeyboardEvent('keydown', { key: 'Escape' }))
-			expect(onTap).not.toHaveBeenCalled()
+		it('does not dismiss on a pointerdown on the target', () => {
+			const onDismiss = vi.fn()
+			sut.onDismiss = onDismiss
+			sut.attached()
+
+			targetEl.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+
+			expect(onDismiss).not.toHaveBeenCalled()
+			void sut.detaching()
 		})
 	})
 
 	describe('retry behavior', () => {
-		// @spec components/infrastructure/fan/web/global/coach-mark "Target never becomes visible"
 		it('shows nothing and stops looking when no visible target appears within 5 seconds', async () => {
 			sut.targetSelector = '[data-nonexistent]'
 			sut.attached()
@@ -198,7 +168,6 @@ describe('CoachMark', () => {
 			expect(vi.getTimerCount()).toBe(0)
 		})
 
-		// @spec components/infrastructure/fan/web/global/coach-mark "Zero-dimension target is skipped"
 		it('skips a zero-size target and shows once it becomes visible within 5 seconds', async () => {
 			let size = 0
 			targetEl.getBoundingClientRect = () =>
@@ -229,7 +198,6 @@ describe('CoachMark', () => {
 			)
 		})
 
-		// @spec components/infrastructure/fan/web/global/coach-mark "Hidden element in closed popover is skipped"
 		it('does not highlight a target inside a closed sheet and keeps looking for 5 seconds', async () => {
 			const sheet = document.createElement('div')
 			sheet.setAttribute('popover', 'auto') // closed: its content has no box
@@ -315,21 +283,16 @@ describe('CoachMark rendered by a screen', () => {
 
 	const q = (sel: string) => document.querySelector<HTMLElement>(sel)
 	const target = () => q(TARGET) as HTMLElement
-	/**
-	 * Every part of the coach mark that paints: dim layer, cutout, message. A
-	 * hidden overlay (fading out, then `display: none`) paints nothing.
-	 */
+	/** The lit target and the wall; a closed tutorial has neither. */
 	const coachParts = () =>
-		[
-			...document.querySelectorAll(
-				'.coach-mark-overlay, .visual-spotlight, .target-interceptor, [role="tooltip"]',
-			),
-		].filter((el) => !el.closest('[hidden]')).length
+		document.querySelectorAll(
+			'.coach-mark-overlay .tutorial-spot, .coach-mark-overlay tutorial-rig',
+		).length
 
 	async function shown() {
 		fixture = await render()
 		await vi.waitFor(() => expect(q('.coach-mark-overlay')).not.toBeNull())
-		expect(coachParts()).toBe(4)
+		await vi.waitFor(() => expect(coachParts()).toBe(2))
 		return fixture
 	}
 
@@ -359,15 +322,15 @@ describe('CoachMark rendered by a screen', () => {
 		vi.restoreAllMocks()
 	})
 
-	// @spec components/infrastructure/fan/web/global/coach-mark "Coach mark closes on any tap or on leaving the screen"
+	// @spec components/infrastructure/fan/web/route/welcome "The demo's guide closes on a tap or on leaving"
 	describe('closes on any tap or on leaving the screen', () => {
 		it('a tap on the target performs its action and removes the coach mark', async () => {
 			const f = await shown()
-			q('.target-interceptor')?.click()
+			target().click()
 			await tasksSettled()
 
 			expect(f.component.targetTaps).toBe(1)
-			expect(coachParts()).toBe(0)
+			await vi.waitFor(() => expect(coachParts()).toBe(0))
 			// The anchor goes once the overlay has faded out.
 			await vi.waitFor(() =>
 				expect(target().style.getPropertyValue('anchor-name')).toBe(''),
@@ -382,7 +345,7 @@ describe('CoachMark rendered by a screen', () => {
 			await tasksSettled()
 
 			expect(f.component.dismissals).toBe(1)
-			expect(coachParts()).toBe(0)
+			await vi.waitFor(() => expect(coachParts()).toBe(0))
 			// The anchor goes once the overlay has faded out.
 			await vi.waitFor(() =>
 				expect(target().style.getPropertyValue('anchor-name')).toBe(''),
@@ -394,25 +357,23 @@ describe('CoachMark rendered by a screen', () => {
 			f.component.onScreen = false
 			await tasksSettled()
 
-			expect(coachParts()).toBe(0)
+			await vi.waitFor(() => expect(coachParts()).toBe(0))
 			expect(target().style.getPropertyValue('anchor-name')).toBe('')
 		})
 	})
 
-	// @spec components/infrastructure/fan/web/global/coach-mark "Route detaching cleans up spotlight"
 	it('leaves no spotlight, message, dim layer or listener behind after the screen goes away', async () => {
 		const f = await shown()
 		f.component.onScreen = false
 		await tasksSettled()
 
-		expect(coachParts()).toBe(0)
+		await vi.waitFor(() => expect(coachParts()).toBe(0))
 		expect(target().style.getPropertyValue('anchor-name')).toBe('')
 		// The light-dismiss listener went with it: a later tap reaches nothing.
 		document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }))
 		expect(f.component.dismissals).toBe(0)
 	})
 
-	// @spec components/infrastructure/fan/web/global/coach-mark "Navigation during active spotlight does not throw"
 	describe('navigating away while it is shown does not throw', () => {
 		it('when the screen goes away (a link or browser back)', async () => {
 			const f = await shown()
@@ -431,9 +392,9 @@ describe('CoachMark rendered by a screen', () => {
 			f.component.onTargetTap = () => {
 				f.component.onScreen = false
 			}
-			expect(() => q('.target-interceptor')?.click()).not.toThrow()
+			expect(() => target().click()).not.toThrow()
 			await expect(tasksSettled()).resolves.not.toThrow()
-			expect(coachParts()).toBe(0)
+			await vi.waitFor(() => expect(coachParts()).toBe(0))
 		})
 
 		it('while it is still looking for its target', async () => {
@@ -490,7 +451,6 @@ describe('Where a coach mark is rendered', () => {
 	}
 	const WELCOME = '../../src/routes/welcome/welcome-route.html'
 
-	// @spec components/infrastructure/fan/web/global/coach-mark "Only the Welcome demo shows a coach mark"
 	it('only the Welcome template renders one, and only one', () => {
 		for (const screen of [
 			'../../src/app-shell.html',
@@ -507,7 +467,6 @@ describe('Where a coach mark is rendered', () => {
 		expect(rendering).toEqual([[WELCOME, 1]])
 	})
 
-	// @spec components/infrastructure/fan/web/global/coach-mark "Target selector is scoped to component context"
 	it('Welcome points it at the first card of its own demo timetable, never at another surface', () => {
 		const selector = new DOMParser()
 			.parseFromString(templates[WELCOME], 'text/html')

@@ -19,12 +19,12 @@ function strings(node: unknown, prefix = ''): [string, string][] {
 describe('guide moments copy', () => {
 	it('words each guide line and the replay button as the owner chose', () => {
 		expect(ja.guide).toEqual({
-			discoveryFollow: '気になるアーティストをタップしてフォローしよう！',
-			discoverySwap: 'すぐに行けるライブも見てみよう！',
-			concertsFilter: '遠征するときはココを変更！',
-			sheetNotify: '気になるライブは見逃しNG！',
+			discoveryFollow: '気になるアーティストを\nタップしてフォローしよう！',
+			discoverySwap: 'すぐに行けるライブも\n見てみよう！',
+			concertsFilter: '遠征するときは\nココを変更！',
+			sheetNotify: '気になるライブは\n見逃しNG！',
 			// @spec components/infrastructure/fan/web/route/my-artists "First visit to the Tier view"
-			myArtistsTier: 'いちばんの推しを AWAY へ！',
+			myArtistsTier: '遠征してでも会いたい\nアーティストは\nAWAY へ！',
 			replay: 'チュートリアル',
 		})
 		expect(Object.keys(en.guide)).toEqual(Object.keys(ja.guide))

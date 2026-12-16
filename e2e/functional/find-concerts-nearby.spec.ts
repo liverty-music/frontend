@@ -248,7 +248,7 @@ test(`@spec ${STORY} "A weekend near home"`, {
 	// A fan who follows an artist: the swap tile's moment is theirs.
 	const calls = await openApp(page, { followsTokyo: true })
 	await page.goto('/discovery')
-	const line = page.locator('guide-line .guide-line')
+	const line = page.locator('guide-screen tutorial-rig .visually-hidden')
 	await expect(line).toContainText('すぐに行けるライブも見てみよう！', {
 		timeout: 30_000,
 	})
@@ -294,6 +294,21 @@ test(`@spec ${STORY} "A weekend near home"`, {
 	await expect(cardOf(page, ARTISTS.tokyo.name)).toHaveCount(0)
 	await flowShot(page, 'This weekend near Fukuoka')
 	await expect(view(page).locator('[data-hide-away="true"]')).toHaveCount(1)
+})
+
+test('@spec components/infrastructure/fan/web/route/my-artists "One position on both screens"', async ({
+	page,
+}) => {
+	await openApp(page, { signedIn: true, followsTokyo: true })
+	await page.goto('/discovery')
+	const discovery = page.getByTestId('discovery-swap')
+	await expect(discovery).toBeVisible({ timeout: 30_000 })
+	const there = await discovery.boundingBox()
+
+	await page.goto('/my-artists')
+	const myArtists = page.getByTestId('my-artists-swap')
+	await expect(myArtists).toBeVisible({ timeout: 30_000 })
+	expect(await myArtists.boundingBox()).toEqual(there)
 })
 
 test(`@spec ${STORY} "No home area yet"`, async ({ page }) => {
@@ -361,10 +376,11 @@ test(`@spec ${STORY} "A guest"`, { tag: '@flow' }, async ({ page }) => {
 	await expect(page.getByTestId('discovery-swap')).toHaveCount(0)
 	await expect(view(page)).toHaveCount(0)
 	expect(callsOf(calls, 'ConcertService/ListByLocation')).toEqual([])
-	await expect(page.locator('guide-line .guide-line')).toContainText(
-		'気になるアーティストをタップしてフォローしよう！',
-		{ timeout: 30_000 },
-	)
+	await expect(
+		page.locator('guide-screen tutorial-rig .visually-hidden'),
+	).toContainText('気になるアーティストをタップしてフォローしよう！', {
+		timeout: 30_000,
+	})
 	await flowShot(page, 'A guest on Discovery: bubbles, no swap tile')
 })
 

@@ -111,7 +111,7 @@ describe('WelcomeRoute — guided demo state machine', () => {
 		expect(sut.demoPhase).toBe('notification')
 	})
 
-	// @spec components/infrastructure/fan/web/global/coach-mark "Coach mark appears after 5 seconds"
+	// @spec components/infrastructure/fan/web/route/welcome "The demo's guide appears after 5 seconds"
 	it('activates the coach-mark a delay after the timetable appears', async () => {
 		vi.useFakeTimers()
 		try {
@@ -129,7 +129,7 @@ describe('WelcomeRoute — guided demo state machine', () => {
 		}
 	})
 
-	// @spec components/infrastructure/fan/web/global/coach-mark "A card tap before 5 seconds cancels the coach mark"
+	// @spec components/infrastructure/fan/web/route/welcome "A card tap before 5 seconds cancels the guide"
 	it('a card tap before the coach delay cancels the coach-mark', async () => {
 		vi.useFakeTimers()
 		try {
@@ -173,7 +173,7 @@ describe('WelcomeRoute — guided demo state machine', () => {
 		expect(sut.coachActive).toBe(false)
 	})
 
-	// @spec components/infrastructure/fan/web/global/coach-mark "Welcome coach mark deactivates on tap or leaving"
+	// @spec components/infrastructure/fan/web/route/welcome "The demo's guide closes on a tap or on leaving"
 	describe('coach mark goes from active to inactive, leaving onboarding alone', () => {
 		const resolved = () =>
 			vi
@@ -251,12 +251,12 @@ describe('WelcomeRoute — canLoad for a guest', () => {
 		sut = new WelcomeRoute()
 	})
 
-	// @spec components/infrastructure/fan/web/route/welcome "Returning guest opens the app"
-	it('sends a returning guest (onboarding complete, follows an artist) to the timetable', async () => {
+	// @spec components/infrastructure/fan/web/route/welcome "Returning guest opens Welcome"
+	it('shows Welcome to a returning guest (onboarding complete, follows an artist)', async () => {
 		mockOnboarding.isCompleted = true
 		mockFollowStore.guestFollows = [{}, {}]
 
-		expect(await sut.canLoad()).toBe('timetable')
+		expect(await sut.canLoad()).toBe(true)
 		expect(mockFollowStore.clearGuest).not.toHaveBeenCalled()
 	})
 

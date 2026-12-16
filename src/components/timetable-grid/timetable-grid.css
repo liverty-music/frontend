@@ -27,17 +27,6 @@
 			--_lane-columns: 1fr 1fr 0;
 		}
 
-		/* The HOME column: the home-area prompt's spot. Positioned: takes no cell. */
-		.home-column {
-			pointer-events: none;
-
-			position: absolute;
-			inset: 0;
-
-			grid-column: stage-home;
-			grid-row: stage-home-start / lane-home-end;
-		}
-
 		/* Section wrapper — transparent to grid via display:contents */
 		.concert-grid-wrapper {
 			display: contents;

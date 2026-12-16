@@ -1,5 +1,7 @@
 <template>
-  <import from="./concert-sheet.css"></import>
+  <import from="../tutorial-screen/tutorial-screen"></import>
+<import from="./concert-sheet.css"></import>
+  <import from="./journey-notify-guide.css"></import>
   <import from="./concert-sheet-hero"></import>
   <import from="./out-of-range-notice"></import>
   <import from="./concert-sheet-hint"></import>
@@ -86,18 +88,6 @@
         text.bind="actionsHint"
       ></p>
 
-      <!-- The notification button's guide moment: its line rides in the same
-           slot, inside the sheet, right above the ticket section; the button
-           glows and swings. Announced once as a status. -->
-      <p
-        as-element="concert-sheet-hint"
-        if.bind="notifyMomentShown"
-        class="[ sheet-actions-hint ] [ guide-bubble ] [ md-typescale-body-medium ]"
-        role="status"
-        data-testid="sheet-notify-guide"
-        text.bind="'guide.sheetNotify' | t"
-      ></p>
-
       <!-- Ticket section: the notification button, the other four statuses,
            the push line and the official site button -->
       <section class="[ sheet-tickets ] [ stack ]" data-testid="sheet-journey" aria-labelledby="ticket-section-heading">
@@ -114,7 +104,7 @@
           aria-pressed.bind="status === 'tracking' ? 'true' : 'false'"
           disabled.bind="journeyUpdating"
           click.trigger="onNotifyPressed()"
-          guide-target="value: sheet.notify; shape: bell"
+          guide-target="sheet.notify"
           t.bind="notifyLabelKey"
         ></button>
 
@@ -156,7 +146,15 @@
       </section>
 
     </div>
-  </bottom-sheet>
+    <!-- The notification button's guide moment, over the sheet. -->
+  <tutorial-screen
+    if.bind="notifyMomentShown"
+    data-testid="sheet-notify-guide"
+    text.bind="'guide.sheetNotify' | t"
+    anchor="--guide-target"
+    target.bind="guideTarget"
+  ></tutorial-screen>
+</bottom-sheet>
 
   <!-- A guest's press of the notification button: notifications need an
        account. A modal dialog over the sheet; 「あとで」 takes focus first. -->

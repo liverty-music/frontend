@@ -1,0 +1,9 @@
+<import from="../tutorial-screen/tutorial-screen"></import>
+
+<tutorial-screen
+  text.bind="lineKey | t"
+  anchor="--guide-target"
+  target.bind="target"
+  variant.bind="variant"
+  tutorial-shown.trigger="shown()"
+></tutorial-screen>

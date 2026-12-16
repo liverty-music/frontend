@@ -35,8 +35,8 @@
 		},
 		"guestFriendly": "No account needed · 30 seconds to try",
 		"shareNote": {
-			"tier": "Make your own tier list of how far you'd go",
-			"timetable": "Pick your faves to get your own timetable"
+			"tier": "Make your very own travel tier list!",
+			"timetable": "Make your very own timetable!"
 		},
 		"preview": {
 			"label": "Your personal timetable."
@@ -63,10 +63,7 @@
 		"error": "Could not finish creating your account — your connection may be unstable. Wait a moment and try again."
 	},
 	"homeAreaPrompt": {
-		"timetable": "Shows near home line up here. Where's home?",
-		"tierRow": "Put the faves you want local show alerts for in HOME. Where's home?",
-		"homeDot": "Pick Home to get alerts for local shows. Where's home?",
-		"later": "Later"
+		"timetable": "Pick your HOME. Shows held there line up here!"
 	},
 	"homeAreaSelector": {
 		"saveFailed": "Couldn't save your area. Please try again in a moment.",
@@ -280,6 +277,7 @@
 		"tier": {
 			"excluded": "Off the image",
 			"excludedDesc": "Kept off the image (Hype stays)",
+			"share": "Share this tier list",
 			"emptyRow": "Drop here",
 			"select": "{{name}} selected. Tap a row to move it",
 			"moveTo": "Move to {{row}}",
@@ -1552,7 +1550,6 @@
 		"shareFailed": "Couldn't share"
 	},
 	"tierShare": {
-		"heading": "Share your tier list",
 		"name": "Your tour tier list",
 		"hashtag": "#GigTierList",
 		"title1": "For my faves,",
@@ -1582,7 +1579,7 @@
 		"concertsFilter": "Going somewhere? Change it here!",
 		"sheetNotify": "Don't miss the concerts you care about!",
 		"replay": "Show me",
-		"myArtistsTier": "Move your top fave to AWAY!"
+		"myArtistsTier": "Put artists you'd travel for in AWAY!"
 	},
 	"planList": {
 		"current": "Your plan",

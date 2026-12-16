@@ -13,6 +13,14 @@ export function artistHue(name: string): number {
 }
 
 /**
+ * The two colours of an artist's card on the Tier view and in the tier list
+ * image, from the start corner to the end corner.
+ */
+export function artistTileColors(hue: number): readonly [string, string] {
+	return [`hsl(${hue} 78% 42%)`, `hsl(${hue + 45} 78% 28%)`]
+}
+
+/**
  * Compute a deterministic HSL color string from an artist name.
  */
 export function artistColor(name: string): string {

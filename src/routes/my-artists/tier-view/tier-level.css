@@ -1,0 +1,73 @@
+/* A row's contents: the column that names it, and its artists as equal cards
+   in two columns. */
+@layer block {
+	@scope (tier-view .tier-row-body) {
+		/* A tap on empty space goes through to the move button; the artists
+		   take their own taps. */
+		:scope {
+			pointer-events: none;
+			display: grid;
+			grid-area: stack;
+			grid-template-columns: [level] 6rem [cards] minmax(0, 1fr);
+		}
+
+		.tier-level {
+			display: grid;
+			grid-column: level;
+			gap: var(--space-3xs);
+			place-content: center;
+
+			padding: var(--space-2xs);
+
+			color: var(--md-sys-color-surface);
+			text-align: center;
+		}
+
+		.tier-level[data-row="away"] {
+			background: var(--color-stage-away);
+		}
+
+		.tier-level[data-row="nearby"] {
+			background: var(--color-stage-near);
+		}
+
+		.tier-level[data-row="home"] {
+			background: var(--color-stage-home);
+		}
+
+		.tier-level[data-row="excluded"] {
+			color: var(--md-sys-color-on-surface-variant);
+		}
+
+		.tier-cards {
+			display: grid;
+			grid-column: cards;
+			align-content: center;
+			padding: var(--space-2xs);
+		}
+
+		/* Cards are equal: a lone one keeps the width of its column. */
+		.tier-artists {
+			display: grid;
+			grid-auto-rows: 3.25rem;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: var(--space-2xs);
+		}
+
+		.tier-artist-item {
+			display: grid;
+		}
+
+		/* The empty drop area, a card high. */
+		.tier-empty {
+			display: grid;
+			place-content: center;
+
+			min-block-size: 3.25rem;
+			border: 1px dashed var(--md-sys-color-outline-variant);
+			border-radius: var(--md-sys-shape-corner-medium);
+
+			color: var(--md-sys-color-on-surface-variant);
+		}
+	}
+}

@@ -100,19 +100,6 @@ export class DiscoveryRoute {
 	/** The Concerts view while it is shown; its filters open from the launcher. */
 	public discoveryConcerts: DiscoveryConcerts | undefined
 
-	/**
-	 * The orb's largest radius in px, as the canvas measured the bubble field;
-	 * written as `--orb-max-r` so the swap tile stays clear of the largest orb.
-	 * Until the first measurement, the value of a 375 x 667 screen's field
-	 * (381 px tall), so the first paint is close.
-	 */
-	public orbMaxRadius = 42
-
-	/** `orbMaxRadius` as the length the stylesheet reads. */
-	public get orbMaxLength(): string {
-		return `${this.orbMaxRadius}px`
-	}
-
 	/** True while a swap's View Transition runs (names the layout for it). */
 	public revealing = false
 
@@ -627,11 +614,10 @@ export class DiscoveryRoute {
 
 	/**
 	 * The canvas measured the bubble field: the field owner learns how many
-	 * members it shows, and the swap tile how large the orb grows.
+	 * members it shows.
 	 */
 	public onFieldMeasured(event: CustomEvent<FieldMeasured>): void {
 		this.bubbleStore.setDisplayCount(event.detail.displayCount)
-		this.orbMaxRadius = event.detail.maxOrbRadius
 	}
 
 	/**

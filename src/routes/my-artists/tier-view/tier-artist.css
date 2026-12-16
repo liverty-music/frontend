@@ -1,48 +1,44 @@
-/* An artist's chip in the Tier view: its name in its own colour. */
+/* An artist's card in the Tier view, in the colours it has in the image. */
 @layer block {
 	@scope (.tier-artist) {
+		/* A finger on a card moves the card, not the page. */
 		:scope {
 			pointer-events: auto;
-			position: relative;
-
-			/* A swipe on a name still scrolls the page; a drag starts after a
-			   long press (tier-view.ts). */
-			touch-action: pan-y;
+			touch-action: none;
 			user-select: none;
 
-			display: inline-flex;
-			gap: var(--space-2xs);
-			align-items: center;
+			position: relative;
 
-			/* M3 assist chip: 32 px high with 8 px corners, a 48 px target. */
-			min-block-size: 2rem;
-			padding-inline: var(--space-xs);
-			border: 2px solid var(--md-sys-color-outline-variant);
-			border-radius: var(--md-sys-shape-corner-small);
+			display: grid;
+			align-content: center;
+			justify-items: center;
 
-			/* stylelint-disable-next-line no-unknown-custom-properties -- set inline by the template, per artist */
-			color: var(--_artist-color);
+			min-inline-size: 0;
+			padding-inline: var(--space-2xs);
+			border: 2px solid transparent;
+			border-radius: var(--md-sys-shape-corner-medium);
 
-			background: var(--md-sys-color-surface);
+			color: var(--color-white);
 
-			-webkit-touch-callout: none;
+			/* stylelint-disable no-unknown-custom-properties -- set inline by the template, per artist */
+			background: linear-gradient(
+				135deg,
+				var(--_artist-from),
+				var(--_artist-to)
+			);
+			/* stylelint-enable no-unknown-custom-properties */
 
 			/* stylelint-disable-next-line no-unknown-custom-properties -- set inline by the template, per artist */
 			view-transition-name: var(--_vt-name);
-		}
 
-		&::after {
-			content: "";
-			position: absolute;
-			inset-block: calc((2rem - var(--md-sys-target-size)) / 2 - 2px);
-			inset-inline: -2px;
+			-webkit-touch-callout: none;
 		}
 
 		&[aria-pressed="true"] {
-			border-color: var(--md-sys-color-primary);
+			border-color: var(--color-white);
 		}
 
-		/* The dragged name follows the pointer; it is positioned so it paints
+		/* The dragged card follows the pointer; it is positioned so it paints
 		   over the rows without a z-index, and ignores the pointer so the row
 		   under it can be found. */
 		&[data-dragging="true"] {
@@ -51,11 +47,17 @@
 			box-shadow: var(--md-sys-elevation-level4);
 		}
 
+		/* A long name takes two lines of its card. */
 		.tier-artist-name {
 			overflow: hidden;
-			max-inline-size: 16rem;
-			text-overflow: ellipsis;
-			white-space: nowrap;
+			display: -webkit-box;
+			-webkit-box-orient: vertical;
+			-webkit-line-clamp: 2;
+
+			max-inline-size: 100%;
+
+			text-align: center;
+			overflow-wrap: anywhere;
 		}
 	}
 }

@@ -70,7 +70,7 @@ BSR gen completes, as CI will fail on the missing types.
 
 ## Supported browsers
 
-The app supports the latest release of Chrome, Safari and Firefox, on the latest OS (the specs
+The app supports the latest release of Chrome and Safari, on the latest OS (the specs
 "Supported browsers" of `fan/web/route/tickets` and `organizer/web/route/scanner` say the same).
 CI's WebKit is Playwright's newest, so no older version is ever tested; code does not branch on a
 browser version below the latest, and an `'onscrollend' in window` or `typeof IntersectionObserver`

@@ -1,0 +1,13 @@
+/* A venue's LED wall flown from a truss between two line arrays: the truss
+   (tutorial-truss.css), the arrays (tutorial-array.css) and the wall
+   (tutorial-wall.css). */
+@layer block {
+	@scope (tutorial-rig) {
+		:scope {
+			position: relative;
+			display: block;
+			inline-size: 100%;
+			max-inline-size: 26rem;
+		}
+	}
+}

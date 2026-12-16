@@ -1,7 +1,7 @@
 {
 	"name": "Liverty Music",
 	"short_name": "LivertyMusic",
-	"description": "ホーム画面からワンタップで、推しの新着ライブをすぐチェック。公式サイトや SNS のパトロールはもう終わり。Liverty Music が追う。あなたは行くだけ。",
+	"description": "ホーム画面からワンタップで、好きなアーティストの新着ライブをすぐチェック。公式サイトや SNS のパトロールはもう終わり。Liverty Music が追う。あなたは行くだけ。",
 	"start_url": "/",
 	"display": "standalone",
 	"background_color": "#1a1333",
@@ -36,14 +36,14 @@
 			"sizes": "824x1830",
 			"type": "image/png",
 			"form_factor": "narrow",
-			"label": "気になるアーティストをタップしてフォロー。推しがどんどん見つかる"
+			"label": "気になるアーティストをタップしてフォロー。好きなアーティストがどんどん見つかる"
 		},
 		{
 			"src": "/install-screenshots/2-timetable.png",
 			"sizes": "824x1830",
 			"type": "image/png",
 			"form_factor": "narrow",
-			"label": "推しのライブがタイムテーブルに集合。HOME・NEAR・AWAY で遠征もひと目でわかる"
+			"label": "好きなアーティストのライブがタイムテーブルに集合。HOME・NEAR・AWAY で遠征もひと目でわかる"
 		},
 		{
 			"src": "/install-screenshots/3-notifications.png",

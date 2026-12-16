@@ -2,7 +2,7 @@
 <import from="../shared/ui/snack-bar/snack-bar"></import>
 <import from="./components/action-menu/action-menu"></import>
 <import from="./components/notification-bell/notification-bell"></import>
-<import from="./components/guide-line/guide-line"></import>
+<import from="./components/guide-screen/guide-screen"></import>
 <import from="./components/browser-handoff-gate/browser-handoff-gate"></import>
 <import from="./custom-attributes/floating-control"></import>
 
@@ -44,7 +44,7 @@
 <snack-bar data-over-sheets></snack-bar>
 <!-- The line of the current guide moment (guide-moment surface), anchored next
      to its target. It takes no taps. -->
-<guide-line></guide-line>
+<guide-screen></guide-screen>
 <!-- Loaded when a screen first asks for the home area. -->
 <au-compose if.bind="homeAreaPromptView" component.bind="homeAreaPromptView"></au-compose>
 <error-banner></error-banner>

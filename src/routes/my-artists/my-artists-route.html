@@ -2,6 +2,7 @@
 <import from="./done-bar.css"></import>
 <import from="./my-artists-route.css"></import>
 <import from="./my-artists-swap.css"></import>
+<import from="../../components/swap-tile/swap-tile-slot.css"></import>
 <import from="./artist-hype-table"></import>
 <import from="../../components/swap-tile/swap-tile"></import>
 <import from="../../components/follow-quota-card/follow-quota-card"></import>
@@ -15,33 +16,11 @@
      while a followed artist is listed. -->
 <page-help component.ref="pageHelp" page="my-artists" tier-replayable.bind="view === 'tier' && tierGuideId !== ''"></page-help>
 
-<!-- The tier list's Share button, at the trailing end of the page header: on
-     the list view it shows the Tier view, on the Tier view it opens the
-     preview. -->
-<button
-  if.bind="showShare && headerSlot.element"
-  portal="target.bind: headerSlot.element"
-  type="button"
-  class="[ button ] [ state-layer ]"
-  data-size="compact"
-  data-variant.bind="shareVariant"
-  data-testid="tier-share"
-  disabled.bind="shareDisabled"
-  click.trigger="onShare()"
->
-  <svg-icon name="share" size="sm" aria-hidden="true"></svg-icon>
-  <span t="sharePreview.share"></span>
-</button>
-
-<au-compose
-  component.bind="sharePreview.component"
-  composition.from-view="sharePreview.composition"
-></au-compose>
-
 <main
   data-view.bind="view"
   data-revealing.bind="revealing"
   tier-move.trigger="onTierMove($event.detail.artist, $event.detail.row)"
+  tier-shared.trigger="onTierShared($event.detail)"
 >
   <!-- Loading state: content-shaped skeleton rows (replaces the centered
        spinner) so the swap to the hype table is layout-shift-free. -->

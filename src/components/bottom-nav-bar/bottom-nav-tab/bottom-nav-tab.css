@@ -19,10 +19,6 @@
 
 			transition: color var(--md-sys-motion-duration-medium1)
 				var(--md-sys-motion-spring-effects);
-
-			&[data-guide-anchor] {
-				border-radius: var(--md-sys-shape-corner-large); /* the glow */
-			}
 		}
 
 		.nav-tab[data-active="true"] {

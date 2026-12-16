@@ -580,14 +580,13 @@ describe("ConcertSheet notification button's guide moment (fixture)", () => {
 		const fixture = await openSheet({ signedIn: false })
 		const root = fixture.appHost
 
-		expect(textOf(root, line)).toBe('気になるライブは見逃しNG！')
-		expect(root.querySelector(line)?.getAttribute('role')).toBe('status')
-		expect(root.querySelector(notify)?.getAttribute('data-guide-active')).toBe(
-			'bell',
+		// The tutorial screen: a status that says the whole line, over the button.
+		const screen = root.querySelector(`${line} output`)
+		expect(screen?.querySelector('.visually-hidden')?.textContent).toBe(
+			'気になるライブは見逃しNG！',
 		)
-		// The line sits directly above the ticket section.
-		expect(root.querySelector(line)?.nextElementSibling).toBe(
-			root.querySelector('[data-testid="sheet-journey"]'),
+		expect(root.querySelector(notify)?.hasAttribute('data-guide-active')).toBe(
+			true,
 		)
 
 		// Pressing the button uses it: it ends and is not shown again.
@@ -616,7 +615,10 @@ describe("ConcertSheet notification button's guide moment (fixture)", () => {
 		const fixture = await openSheet({ signedIn: false })
 		fixture.component.sheet.close()
 		await tasksSettled()
-		expect(fixture.appHost.querySelector(line)).toBeNull()
+		// It fades out before it goes.
+		await vi.waitFor(() =>
+			expect(fixture.appHost.querySelector(line)).toBeNull(),
+		)
 		await fixture.stop(true)
 	})
 

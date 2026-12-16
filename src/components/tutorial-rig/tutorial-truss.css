@@ -1,0 +1,49 @@
+/* The truss of the tutorial's rig: its chords, braces, wires and lamps. */
+@layer block {
+	@scope (.tutorial-truss) {
+		:scope {
+			overflow: visible;
+			display: block;
+			inline-size: 100%;
+			block-size: 2.25rem;
+		}
+
+		.tutorial-wire {
+			stroke: var(--color-rig-brace);
+			stroke-width: 1;
+		}
+
+		.tutorial-brace {
+			fill: none;
+			stroke: var(--color-rig-brace);
+			stroke-width: 1.3;
+		}
+
+		.tutorial-chord {
+			stroke: var(--color-rig-chord);
+			stroke-width: 2.2;
+		}
+
+		.tutorial-lamp[data-lamp="away"] {
+			color: var(--color-stage-away);
+		}
+
+		.tutorial-lamp[data-lamp="near"] {
+			color: var(--color-stage-near);
+		}
+
+		.tutorial-beam {
+			opacity: 0.16;
+			fill: currentcolor;
+		}
+
+		.tutorial-can {
+			fill: var(--color-rig-can);
+			stroke: var(--color-rig-edge);
+		}
+
+		.tutorial-lens {
+			fill: currentcolor;
+		}
+	}
+}
