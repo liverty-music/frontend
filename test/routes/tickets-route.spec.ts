@@ -1198,6 +1198,7 @@ describe('TicketsRoute', () => {
 
 		it('opens the tapped ticket as a virtual ticket with the QR code button below the face', async () => {
 			// @spec components/infrastructure/fan/web/route/tickets "Fan taps a ticket"
+			// @spec components/entity/ticket "Issued ticket face"
 			ticketClient.list.mockResolvedValue([protoTicket(1), protoTicket(2)])
 			saleClient.listByEvent.mockResolvedValue(
 				salesWith({ state: 'available', resaleOpen: false }),
@@ -1238,6 +1239,10 @@ describe('TicketsRoute', () => {
 			for (const item of [
 				'山田太郎',
 				'090-1234-5678',
+				// The event's date and venue, and no seat.
+				'11月20日',
+				'Shibuya WWW',
+				'指定なし',
 				ja.tickets.virtual.noResale,
 				ja.tickets.virtual.verified,
 			]) {
@@ -1295,6 +1300,9 @@ describe('TicketsRoute', () => {
 
 		it("shows the User's new phone number on the back of the virtual ticket", async () => {
 			// @spec components/infrastructure/fan/web/route/tickets "Fan corrected their phone number"
+			// @spec components/entity/ticket "User corrects their details"
+			// The list is saved on this device with the old number first.
+			await prepareOnline([protoTicket(1), protoTicket(2)])
 			ticketClient.list.mockResolvedValue([protoTicket(1), protoTicket(2)])
 			userStore.current = {
 				id: USER,
@@ -1313,6 +1321,9 @@ describe('TicketsRoute', () => {
 					?.querySelector('.virtual-ticket-card')
 					?.getAttribute('data-side'),
 			).toBe('back')
+			expect($('virtual-ticket-full-name')?.textContent?.trim()).toBe(
+				'山田太郎',
+			)
 			expect($('virtual-ticket-phone-number')?.textContent?.trim()).toBe(
 				'080-1111-2222',
 			)
