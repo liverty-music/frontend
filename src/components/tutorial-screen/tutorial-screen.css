@@ -1,0 +1,59 @@
+@layer block {
+	@scope (.tutorial-screen) {
+		/* The whole screen, painting nothing itself. */
+		:scope {
+			pointer-events: none;
+
+			position: fixed;
+			inset: 0;
+
+			overflow: hidden;
+			flex-direction: column;
+			align-items: center;
+			justify-content: end;
+
+			inline-size: 100%;
+			max-inline-size: none;
+			block-size: 100%;
+			max-block-size: none;
+			padding-block: var(--space-3xl);
+			border: none;
+
+			color: inherit;
+
+			background: transparent;
+
+			/* Enter and exit: it fades (M3 effects spring); `display` flips
+			   after the exit. */
+			transition:
+				opacity var(--md-sys-motion-spring-effects-duration)
+				var(--md-sys-motion-spring-effects),
+				display var(--md-sys-motion-spring-effects-duration) allow-discrete,
+				overlay var(--md-sys-motion-spring-effects-duration) allow-discrete;
+
+			&:popover-open {
+				display: flex;
+			}
+
+			&:not(:popover-open) {
+				opacity: 0;
+			}
+		}
+
+		:scope[data-place="start"] {
+			justify-content: start;
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			:scope {
+				transition: none;
+			}
+		}
+
+		@starting-style {
+			:scope:popover-open {
+				opacity: 0;
+			}
+		}
+	}
+}

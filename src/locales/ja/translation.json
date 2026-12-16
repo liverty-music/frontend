@@ -35,8 +35,8 @@
 		},
 		"guestFriendly": "アカウント不要・30秒で体験",
 		"shareNote": {
-			"tier": "あなたも推しの遠征 Tier 表を作ろう",
-			"timetable": "推しを選ぶと、あなたのタイムテーブルが作れます"
+			"tier": "あなただけの遠征 Tier 表を作ろう！",
+			"timetable": "あなただけのタイムテーブルを作ろう！"
 		},
 		"preview": {
 			"label": "あなただけのタイムテーブルに！"
@@ -52,7 +52,7 @@
 		"demo": {
 			"notificationLead": "アーティストをフォローするだけで",
 			"notificationTap": "タップして開く",
-			"coachMark": "カードをタップして、チケットや会場をチェック",
+			"coachMark": "カードをタップして、\nチケットや会場をチェック",
 			"sheetHint": "会場アクセスやカレンダー登録も、ここからすぐに！"
 		}
 	},
@@ -63,10 +63,7 @@
 		"error": "アカウント作成を完了できませんでした。ネットワークが不安定なようです。少し時間を置いてもう一度お試しください。"
 	},
 	"homeAreaPrompt": {
-		"timetable": "あなたの地元のライブは、ここに並ぶよ。地元はどこ？",
-		"tierRow": "HOME には、地元のライブを通知してほしい推しを置こう。地元はどこ？",
-		"homeDot": "Home にすると、地元のライブを通知するよ。地元はどこ？",
-		"later": "あとで"
+		"timetable": "あなたの HOME を選択してね。\nHOMEで開催されるライブが\nここに並ぶよ！"
 	},
 	"homeAreaSelector": {
 		"saveFailed": "HOMEエリアを保存できませんでした。少し時間を置いてもう一度お試しください。",
@@ -280,6 +277,7 @@
 		"tier": {
 			"excluded": "載せない",
 			"excludedDesc": "画像に載せない (Hype はそのまま)",
+			"share": "この Tier 表を Share",
 			"emptyRow": "ここにドロップ",
 			"select": "{{name}} を選ぶ。移動先の段をタップしてね",
 			"moveTo": "{{row}} へ移動",
@@ -1549,14 +1547,13 @@
 		"shareFailed": "シェアできませんでした"
 	},
 	"tierShare": {
-		"heading": "Tier 表をシェア",
 		"name": "遠征 Tier 表",
 		"hashtag": "#遠征Tier表",
-		"title1": "推しのためなら",
+		"title1": "好きなアーティストのためなら",
 		"title2": "どこまで行く?",
 		"away": "全国どこでも",
 		"nearby": "周辺まで",
-		"home": "地元なら",
+		"home": "HOMEエリアなら",
 		"more": "ほか {{count}} 組"
 	},
 	"lineupShare": {
@@ -1574,12 +1571,12 @@
 		"cancel": "キャンセル"
 	},
 	"guide": {
-		"discoveryFollow": "気になるアーティストをタップしてフォローしよう！",
-		"discoverySwap": "すぐに行けるライブも見てみよう！",
-		"concertsFilter": "遠征するときはココを変更！",
-		"sheetNotify": "気になるライブは見逃しNG！",
+		"discoveryFollow": "気になるアーティストを\nタップしてフォローしよう！",
+		"discoverySwap": "すぐに行けるライブも\n見てみよう！",
+		"concertsFilter": "遠征するときは\nココを変更！",
+		"sheetNotify": "気になるライブは\n見逃しNG！",
 		"replay": "チュートリアル",
-		"myArtistsTier": "いちばんの推しを AWAY へ！"
+		"myArtistsTier": "遠征してでも会いたい\nアーティストは\nAWAY へ！"
 	},
 	"planList": {
 		"current": "今のプラン",

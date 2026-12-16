@@ -466,13 +466,13 @@ export type DiscoveryFramesProps = {
 
 /** The home-area prompt opened on a screen. */
 export type HomeAreaPromptShownProps = {
-	surface: 'timetable' | 'my_artists'
+	surface: 'timetable'
 	is_onboarding: boolean
 }
 
 /** The fan chose a home area, in the prompt or on the Settings page. */
 export type HomeAreaChosenProps = {
-	surface: 'timetable' | 'my_artists' | 'settings'
+	surface: 'timetable' | 'settings'
 	is_onboarding: boolean
 }
 
@@ -480,10 +480,10 @@ export type HomeAreaChosenProps = {
 export type MyArtistsViewChangedProps = {
 	view: 'list' | 'tier'
 	/**
-	 * `swap_tile`: the tile at the bottom; `share_button`: Share on the list
-	 * view; `onboarding`: the Discovery progress link of the tier-list story.
+	 * `swap_tile`: the tile at the bottom; `onboarding`: the Discovery progress
+	 * link of the tier-list story.
 	 */
-	source: 'swap_tile' | 'share_button' | 'onboarding'
+	source: 'swap_tile' | 'onboarding'
 }
 
 /** The guide moments (guide-moment surface). */

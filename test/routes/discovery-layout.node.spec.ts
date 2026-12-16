@@ -6,6 +6,10 @@ const DIR = join(__dirname, '../../src/routes/discovery')
 const html = readFileSync(join(DIR, 'discovery-route.html'), 'utf8')
 const css = readFileSync(join(DIR, 'discovery-route.css'), 'utf8')
 const swapCss = readFileSync(join(DIR, 'discovery-swap.css'), 'utf8')
+const slotCss = readFileSync(
+	join(DIR, '../../components/swap-tile/swap-tile-slot.css'),
+	'utf8',
+)
 const searchBarHtml = readFileSync(
 	join(DIR, 'discovery-search-bar.html'),
 	'utf8',
@@ -83,11 +87,9 @@ describe('Discovery layout', () => {
 		expect(html).toMatch(
 			/<swap-tile[^>]*data-handed\.bind="actionMenu\.handed"/,
 		)
-		expect(swapCss).toMatch(
-			/\.swap-tile-slot \{[\s\S]*?place-self: end start;[\s\S]*?margin-inline-start: calc\(50% \+ var\(--orb-max-r\) \+ var\(--space-s\)\);/,
-		)
-		expect(swapCss).toMatch(
-			/\.swap-tile-slot\[data-handed="left"\] \{\s*justify-self: end;\s*(?:\/\*[^*]*\*\/\s*)?margin-inline: 0 calc\(50% \+ var\(--orb-max-r\) \+ var\(--space-s\)\);/,
+		expect(slotCss).toMatch(/inset-inline-start: var\(--_from-edge\);/)
+		expect(slotCss).toMatch(
+			/:scope\[data-handed="left"\] \{\s*inset-inline: auto var\(--_from-edge\);/,
 		)
 	})
 })

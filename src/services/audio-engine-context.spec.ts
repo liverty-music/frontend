@@ -107,4 +107,29 @@ describe('AudioEngine audio graph', () => {
 
 		expect(FakeAudioContext.created[0].gains[0].gain.value).toBe(0.3)
 	})
+
+	// @spec components/infrastructure/fan/web/global/guide-moment "Sound Effects off"
+	it('plays no tutorial note with Sound Effects off', () => {
+		const sut = engine({ [StorageKeys.soundMuted]: '1' })
+		sut.unlock()
+
+		sut.playTutorialNote(0)
+		sut.playTutorialFlourish()
+
+		for (const ctx of FakeAudioContext.created) {
+			expect(ctx.createOscillator).not.toHaveBeenCalled()
+		}
+	})
+
+	// @spec components/infrastructure/fan/web/global/guide-moment "No interaction yet"
+	it('plays no tutorial note on a page the fan has not touched', () => {
+		const sut = engine()
+		sut.prepare()
+
+		sut.playTutorialNote(0)
+
+		const ctx = FakeAudioContext.created[0]
+		expect(ctx.resume).not.toHaveBeenCalled()
+		expect(ctx.createOscillator).not.toHaveBeenCalled()
+	})
 })

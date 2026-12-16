@@ -23,8 +23,6 @@ export interface UnfollowRequestedDetail {
 export class ArtistHypeRow {
 	@bindable public artist!: MyArtist
 	@bindable public editing = false
-	/** The row whose Home dot the home-area prompt stands beside. */
-	@bindable public marksHome = false
 
 	public readonly hypeLevels: Hype[] = ['watch', 'home', 'nearby', 'away']
 	/** Each level's label, the accessible name of its radio button. */

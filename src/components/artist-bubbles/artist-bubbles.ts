@@ -57,12 +57,10 @@ interface ElementSize {
 
 /**
  * What the canvas measured of the bubble field, sent in a `field-measured`
- * event on every layout: how many of the field's leading members it shows,
- * and the orb's largest radius.
+ * event on every layout: how many of the field's leading members it shows.
  */
 export interface FieldMeasured {
 	displayCount: number
-	maxOrbRadius: number
 }
 
 /** What `renderBubble` put on screen for one bubble. */
@@ -622,7 +620,6 @@ export class ArtistBubbles {
 		this.orbRenderer.applyLevel(this.activationLevel)
 		const measured: FieldMeasured = {
 			displayCount: this.layout.displayCount,
-			maxOrbRadius: this.layout.maxOrbRadius,
 		}
 		this.element.dispatchEvent(
 			new CustomEvent<FieldMeasured>('field-measured', {

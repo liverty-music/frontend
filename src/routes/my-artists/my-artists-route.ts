@@ -16,11 +16,9 @@ import {
 	loadTierExcluded,
 	saveTierExcluded,
 } from '../../adapter/storage/tier-excluded-storage'
-import { artistColor, artistHue } from '../../adapter/view/artist-color'
+import { artistColor } from '../../adapter/view/artist-color'
 import { HYPE_TIERS, hypeReachWords } from '../../adapter/view/hype-display'
 import type { PageHelp } from '../../components/page-help/page-help'
-import { LazySharePreview } from '../../components/share-preview/lazy-share-preview'
-import type { SharePreview } from '../../components/share-preview/share-preview'
 import {
 	DEFAULT_HYPE,
 	type FollowedArtist,
@@ -31,29 +29,26 @@ import {
 	Events,
 	IAnalyticsService,
 } from '../../lib/analytics/analytics-service'
-import { shareAddress } from '../../lib/share/share-address'
 import { pathOf } from '../../route-specs'
 import {
 	helpAction,
 	IActionMenuService,
 	type MenuAction,
 } from '../../services/action-menu-service'
-import type { MyArtistsViewChangedProps } from '../../services/analytics-events'
 import { IAuthService } from '../../services/auth-service'
 import { IDockSlot } from '../../services/dock-slot'
 import { IFollowPlanStore } from '../../services/follow-plan-store'
 import { IFollowStore } from '../../services/follow-store'
 import { IGuideService } from '../../services/guide-service'
-import { IHomeAreaPromptService } from '../../services/home-area-prompt-service'
 import { INotificationPromptService } from '../../services/notification-prompt-service'
 import { IOnboardingService } from '../../services/onboarding-service'
-import { IPageHeaderSlot } from '../../services/page-header-slot'
 import {
 	IPromptCardService,
 	type PromptCardKind,
 } from '../../services/prompt-card-service'
 import { IUserStore } from '../../services/user-store'
 import { IViewTransitionService } from '../../services/view-transition-service'
+import type { TierSharedDetail } from './share/tier-share-button'
 import { groupByTierRow, type TierRowKey } from './tier-view/tier-rows'
 
 export interface MyArtist extends FollowedArtist {
@@ -102,7 +97,6 @@ export class MyArtistsRoute {
 	private readonly followStore = resolve(IFollowStore)
 	private readonly followPlan = resolve(IFollowPlanStore)
 	private readonly guide = resolve(IGuideService)
-	private readonly homeArea = resolve(IHomeAreaPromptService)
 	private readonly history = resolve(IHistory)
 	private readonly onboarding = resolve(IOnboardingService)
 	private readonly ea = resolve(IEventAggregator)
@@ -110,12 +104,8 @@ export class MyArtistsRoute {
 	private readonly notificationPrompt = resolve(INotificationPromptService)
 	private readonly router = resolve(IRouter)
 	public readonly userStore = resolve(IUserStore)
-	/** Where the page header takes this route's Share button. */
-	public readonly headerSlot = resolve(IPageHeaderSlot)
 	public readonly dockSlot = resolve(IDockSlot)
 	private readonly analytics = resolve(IAnalyticsService)
-	/** The share preview sheet, composed by the view. */
-	public readonly sharePreview = new LazySharePreview()
 	private abortController: AbortController | null = null
 
 	/** Help sheet ref; its trigger lives in the FAB launcher. */
@@ -161,132 +151,18 @@ export class MyArtistsRoute {
 		await this.router.load('/settings/plan')
 	}
 
-	/** The artists the Tier view holds in its three rows, in the row order. */
-	public get tierListed(): MyArtist[] {
-		const rows = groupByTierRow(
-			this.artists,
-			(a) => a.artist.id,
-			(a) => a.hype,
-			new Set(this.excludedIds),
-		)
-		return [...rows.away, ...rows.nearby, ...rows.home]
-	}
-
-	/**
-	 * The Share button shows while the list holds an artist, outside edit
-	 * mode. On the Tier view it is disabled while no artist stands in a row.
-	 */
-	public get showShare(): boolean {
-		return !this.isLoading && !this.editing && this.artists.length > 0
-	}
-
-	public get shareDisabled(): boolean {
-		return this.view === 'tier' && this.tierListed.length === 0
-	}
-
-	/**
-	 * The Share button is outlined until the fan has made the list their own (a
-	 * level other than the default), then filled.
-	 */
-	public get shareVariant(): '' | 'outlined' {
-		return this.artists.some((a) => a.hype !== DEFAULT_HYPE) ? '' : 'outlined'
-	}
-
-	/**
-	 * Share, on the list view, shows the Tier view where the image is made;
-	 * on the Tier view it opens the share preview.
-	 */
-	public onShare(): void {
-		if (this.view === 'list') {
-			this.switchView('share_button')
-			return
-		}
-		void this.openShare()
-	}
-
-	/** Fetched ahead of the tap; a failure is left to the tap to show. */
-	private async loadSharePreview(): Promise<SharePreview | null> {
-		try {
-			return await this.sharePreview.load()
-		} catch (err) {
-			// Offline, or the chunk replaced by a deploy: the next tap tries again.
-			this.logger.error('The share preview could not be loaded', { error: err })
-			return null
-		}
-	}
-
-	/** Open the share preview with the tier list of the rows as they are now. */
-	private async openShare(): Promise<void> {
-		// Without waiting when the preload got there first.
-		const preview = this.sharePreview.view ?? (await this.loadSharePreview())
-		if (!preview) {
-			this.ea.publish(new Snack(this.i18n.tr('sharePreview.failed')))
-			return
-		}
-		const artists = this.tierListed.map((a) => ({
-			name: a.artist.name,
-			hue: artistHue(a.artist.name),
-			hype: a.hype,
-		}))
-		const kept = new Set(this.excludedIds)
-		const excludedCount = this.artists.filter((a) =>
-			kept.has(a.artist.id),
-		).length
-		const tr = (key: string, options?: Record<string, unknown>): string =>
-			this.i18n.tr(key, options)
-		preview.open({
-			kind: 'tier',
-			heading: tr('tierShare.heading'),
-			hashtag: tr('tierShare.hashtag'),
-			address: shareAddress(
-				window.location.origin,
-				`/${pathOf('welcome')}`,
-				'tier',
-			),
-			imageCount: 1,
-			load: async () => {
-				// The drawing code is fetched when a fan first shares: it is not
-				// needed for the first screen.
-				const { renderTierImage, TIER_ARTIST_LIMIT, tierArtists } =
-					await import('./share/tier-image')
-				return {
-					itemCount: Math.min(tierArtists(artists).length, TIER_ARTIST_LIMIT),
-					images: [
-						{
-							id: 'tier',
-							name: tr('tierShare.name'),
-							alt: tr('tierShare.name'),
-							fileName: 'liverty-tier-list.png',
-							draw: () =>
-								renderTierImage({
-									artists,
-									text: {
-										title: [tr('tierShare.title1'), tr('tierShare.title2')],
-										captions: {
-											away: tr('tierShare.away'),
-											nearby: tr('tierShare.nearby'),
-											home: tr('tierShare.home'),
-										},
-										more: (count) => tr('tierShare.more', { count }),
-									},
-								}),
-						},
-					],
-				}
-			},
-			report: (outcome, _images, artistCount) => {
-				this.analytics.capture(Events.TierShared, {
-					outcome,
-					artist_count: artistCount,
-					excluded_count: excludedCount,
-				})
-				// The tier list story goes on to the Timetable once the list is
-				// shared or saved; a closed preview leaves the fan here.
-				if (outcome !== 'cancelled' && this.onboarding.followsTierStory) {
-					void this.router.load(pathOf('timetable'))
-				}
-			},
+	/** The fan's share of the tier list ended (`tier-shared`). */
+	public onTierShared(detail: TierSharedDetail): void {
+		this.analytics.capture(Events.TierShared, {
+			outcome: detail.outcome,
+			artist_count: detail.artistCount,
+			excluded_count: detail.excludedCount,
 		})
+		// The tier list story goes on to the Timetable once the list is shared
+		// or saved; a cancelled share leaves the fan here.
+		if (detail.outcome !== 'cancelled' && this.onboarding.followsTierStory) {
+			void this.router.load(pathOf('timetable'))
+		}
 	}
 
 	/** Get the artist ID string for template bindings. */
@@ -321,7 +197,6 @@ export class MyArtistsRoute {
 			this.writeViewAddress()
 			this.sayTierViewFailed()
 		})
-		void this.loadSharePreview()
 		void this.loadArtists()
 		if (this.isAuthenticated) {
 			this.followPlan.ensureLoaded().catch((err: unknown) => {
@@ -355,9 +230,6 @@ export class MyArtistsRoute {
 			})
 			// Behind the home-area prompt the moment waits until it has closed.
 			this.requestTierMoment()
-			// A load that came back empty: no Home dot to explain, so no prompt.
-			// A failed or aborted load says nothing about the follows.
-			if (this.artists.length === 0) this.homeArea.nothingToAsk('my-artists')
 		} catch (err) {
 			if ((err as Error).name !== 'AbortError') {
 				this.logger.error('Failed to load followed artists', { error: err })
@@ -398,13 +270,10 @@ export class MyArtistsRoute {
 	}
 
 	/**
-	 * The swap tile (or Share on the list view) was tapped. The view turns
-	 * over like a card inside a View Transition, as Discovery's does; under
+	 * The swap tile was tapped. The view turns over like a card inside a View Transition, as Discovery's does; under
 	 * reduced motion a global rule replaces the turn with a short fade.
 	 */
-	public switchView(
-		source: MyArtistsViewChangedProps['source'] = 'swap_tile',
-	): void {
+	public switchView(): void {
 		if (this.revealing) return
 		const next: MyArtistsView = this.view === 'tier' ? 'list' : 'tier'
 		// The view turns over only to a Tier view that is there to show.
@@ -413,14 +282,14 @@ export class MyArtistsRoute {
 				// Left the screen, started editing the list, or a second tap already
 				// turned the view.
 				if (this.left || this.editing || this.view === 'tier') return
-				if (loaded) this.switchView(source)
+				if (loaded) this.switchView()
 				else this.sayTierViewFailed()
 			})
 			return
 		}
 		this.analytics.capture(Events.MyArtistsViewChanged, {
 			view: next,
-			source,
+			source: 'swap_tile',
 		})
 		void this.transitions.run(() => this.applyView(next), {
 			set: () => {

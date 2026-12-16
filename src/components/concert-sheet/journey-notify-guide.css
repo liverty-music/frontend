@@ -1,0 +1,35 @@
+/* The notification button's guide moment: the bell swings, from its top edge. */
+@layer block {
+	@scope (.journey-notify[data-guide-active]) {
+		:scope {
+			transform-origin: 50% 0;
+			animation: journey-notify-swing 1600ms ease-in-out infinite;
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			:scope {
+				animation: none;
+			}
+		}
+
+		@keyframes journey-notify-swing {
+			0%,
+			40%,
+			100% {
+				rotate: 0deg;
+			}
+
+			10% {
+				rotate: 3deg;
+			}
+
+			20% {
+				rotate: -3deg;
+			}
+
+			30% {
+				rotate: 1.5deg;
+			}
+		}
+	}
+}

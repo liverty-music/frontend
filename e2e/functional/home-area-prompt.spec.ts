@@ -100,22 +100,28 @@ async function seed(
 
 const prompt = (page: Page) => page.locator('.home-area-prompt-dialog')
 
-/** Whether no part of the line or the selector lies over the spot. */
+const LINE =
+	'あなたの HOME を選択してね。HOMEで開催されるライブがここに並ぶよ！'
+
+/** Whether no part of the words or the choices lies over the lit column. */
 const clearOfSpot = (page: Page) =>
 	page.evaluate(() => {
 		const spot = document
 			.querySelector('[data-home-spot]')
 			?.getBoundingClientRect()
-		const panel = document
-			.querySelector('.home-area-prompt-panel')
-			?.getBoundingClientRect()
-		if (!spot || !panel) return false
-		return (
-			panel.right <= spot.left ||
-			panel.left >= spot.right ||
-			panel.bottom <= spot.top ||
-			panel.top >= spot.bottom
+		const parts = document.querySelectorAll(
+			'.home-area-prompt-dialog :is(.tutorial-wall, .home-area-prompt-panel)',
 		)
+		if (!spot || parts.length !== 2) return false
+		return [...parts].every((part) => {
+			const box = part.getBoundingClientRect()
+			return (
+				box.right <= spot.left ||
+				box.left >= spot.right ||
+				box.bottom <= spot.top ||
+				box.top >= spot.bottom
+			)
+		})
 	})
 
 test(`@spec ${SELECTOR} "A guest reaches the Timetable without a home"`, {
@@ -124,20 +130,27 @@ test(`@spec ${SELECTOR} "A guest reaches the Timetable without a home"`, {
 	await seed(page)
 	await page.goto('/timetable')
 
-	const dialog = page.getByRole('dialog', {
-		name: 'あなたの地元のライブは、ここに並ぶよ。地元はどこ？',
-	})
+	const dialog = page.getByRole('dialog', { name: LINE })
 	await expect(dialog).toBeVisible({ timeout: 30_000 })
-	// The clear column runs from the HOME head down, over the HOME lane.
-	const spot = await page.locator('[data-home-spot="column"]').boundingBox()
+	// The lit column runs from the HOME head down over its empty cards.
+	await expect(page.locator('.home-column-card')).toHaveCount(3)
+	const column = await page.locator('[data-home-spot]').boundingBox()
 	const head = await page.locator('[data-stage="home"]').boundingBox()
-	expect(spot?.y).toBeCloseTo(head?.y ?? -1, 0)
-	expect(spot?.width).toBeCloseTo(head?.width ?? -1, 0)
-	expect(spot?.height).toBeGreaterThan(400)
-	await flowShot(page, 'Timetable: the home-area prompt beside the HOME column')
+	expect(column?.y).toBeCloseTo(head?.y ?? -1, 0)
+	expect(column?.width).toBeCloseTo(head?.width ?? -1, 0)
+	await expect
+		.poll(async () => await dialog.locator('.tutorial-spot').boundingBox())
+		.toMatchObject({ width: expect.any(Number) })
+	// The choices are at the bottom of the screen, over its full width.
+	const panel = await page.locator('.home-area-prompt-panel').boundingBox()
+	expect(panel?.width).toBe(375)
+	expect((panel?.y ?? 0) + (panel?.height ?? 0)).toBeCloseTo(812, 0)
+	// The whole line is on the wall before the picture is taken.
+	await dialog.locator('.tutorial-wall').click()
+	await flowShot(page, 'Timetable: the home area is asked')
 
 	// The dimmed area and ESC leave it open, even pressed again.
-	await page.mouse.click(20, 500)
+	await page.mouse.click(350, 150)
 	await page.keyboard.press('Escape')
 	await page.keyboard.press('Escape')
 	await expect(dialog).toBeVisible()
@@ -149,6 +162,7 @@ test(`@spec ${SELECTOR} "A guest reaches the Timetable without a home"`, {
 		'JP-13',
 	)
 	await expect(page.locator('[data-lane="home"] concert-card')).toHaveCount(5)
+	await expect(page.locator('.home-column-card')).toHaveCount(0)
 	// The cards are dealt into their columns.
 	expect(
 		await page.evaluate(() =>
@@ -167,11 +181,15 @@ test(`@spec ${SELECTOR} "A guest reaches the Timetable without a home"`, {
 	).toBeVisible({ timeout: 15_000 })
 })
 
-for (const width of [320, 375]) {
-	test(`@spec ${SELECTOR} "The prompt does not hide what it explains" (${width} px)`, async ({
+for (const [width, height] of [
+	[320, 700],
+	[375, 700],
+	[375, 812],
+] as const) {
+	test(`@spec ${SELECTOR} "The prompt does not hide what it explains" (${width}x${height})`, async ({
 		page,
 	}) => {
-		await page.setViewportSize({ width, height: 700 })
+		await page.setViewportSize({ width, height })
 		await seed(page)
 		await page.goto('/timetable')
 		await expect(prompt(page)).toBeVisible({ timeout: 30_000 })
@@ -195,65 +213,31 @@ for (const width of [320, 375]) {
 					.map((chip) => chip.textContent?.trim())
 			}),
 		).toEqual([])
-		await flowShot(page, `Timetable: the home-area prompt at ${width} px`)
-	})
-}
-
-for (const [width, height] of [
-	[390, 844],
-	[360, 700],
-] as const) {
-	test(`@spec ${SELECTOR} "The prompt does not hide what it explains" (Tier view ${width}x${height})`, async ({
-		page,
-	}) => {
-		await page.setViewportSize({ width, height })
-		await seed(page)
-		await page.goto('/my-artists?view=tier')
-		await expect(prompt(page)).toBeVisible({ timeout: 30_000 })
-
-		await expect.poll(() => clearOfSpot(page)).toBe(true)
-		// The question stays on the screen; what does not fit scrolls inside it.
-		const panel = await page.locator('.home-area-prompt-panel').boundingBox()
-		expect(panel?.y).toBeGreaterThanOrEqual(0)
 		// The first area has the focus, not the panel that scrolls around it.
 		await expect(
 			prompt(page).getByRole('button', { name: /^東京/ }),
 		).toBeFocused()
+		await prompt(page).locator('.tutorial-wall').click()
 		await flowShot(
 			page,
-			`Tier view: the home-area prompt at ${width}x${height}`,
+			`Timetable: the home area is asked, ${width}x${height}`,
 		)
 	})
 }
 
-test(`@spec ${SELECTOR} "Guest after onboarding closes the sheet"`, async ({
+test(`@spec ${SELECTOR} "Guest after onboarding cannot close the prompt"`, async ({
 	page,
 }) => {
 	await seed(page, { onboardingComplete: true })
-	await page.goto('/my-artists')
+	await page.goto('/timetable')
 	await expect(prompt(page)).toBeVisible({ timeout: 30_000 })
-	await expect(prompt(page)).toContainText(
-		'Home にすると、地元のライブを通知するよ。地元はどこ？',
-	)
-	await expect.poll(() => clearOfSpot(page)).toBe(true)
-	await flowShot(page, 'My Artists: the home-area prompt under the Home dot')
 
-	// Left on a region's prefectures: the next prompt starts over.
-	await prompt(page).getByRole('button', { name: '関東' }).click()
-	await prompt(page).getByRole('button', { name: 'あとで' }).click()
-	await expect(prompt(page)).toBeHidden()
-	await expect(page).toHaveURL(/\/my-artists/)
-	expect(
-		await page.evaluate(() => localStorage.getItem('guest.home')),
-	).toBeNull()
-
-	await page.locator('.nav-tab[data-nav="timetable"]').click()
-	await expect(prompt(page)).toBeVisible()
-	// The first step again: 関東's prefectures, whose 東京 reads the same, are gone.
-	await expect(prompt(page).getByRole('button', { name: '関東' })).toBeVisible()
 	await expect(
-		prompt(page).getByRole('button', { name: '東京', exact: true }),
-	).toBeFocused()
+		prompt(page).getByRole('button', { name: 'あとで' }),
+	).toHaveCount(0)
+	await page.keyboard.press('Escape')
+	await page.mouse.click(350, 150)
+	await expect(prompt(page)).toBeVisible()
 })
 
 test(`@spec ${SELECTOR} "My Artists with no follows"`, async ({ page }) => {
@@ -269,13 +253,11 @@ test(`@spec ${SELECTOR} "My Artists with no follows"`, async ({ page }) => {
 test(`@spec ${SELECTOR} "Signed-in fan without a home opens My Artists"`, async ({
 	page,
 }) => {
-	let home: Record<string, unknown> | undefined
-	const user = () => ({
+	const user = {
 		id: { value: '00000000-0000-4000-8000-c00000000009' },
 		email: { value: FAN_EMAIL },
 		preferredLanguage: 'ja',
-		...(home ? { home } : {}),
-	})
+	}
 	await page.addInitScript(seedSignedIn, { sub: FAN_SUB, email: FAN_EMAIL })
 	await page.addInitScript(() => {
 		localStorage.setItem('language', 'ja')
@@ -284,11 +266,7 @@ test(`@spec ${SELECTOR} "Signed-in fan without a home opens My Artists"`, async 
 	})
 	await mockIdentityProvider(page)
 	const calls = await mockFanRpc(page, {
-		'UserService/Get': () => ({ body: { user: user() } }),
-		'UserService/SetHome': (body) => {
-			home = body.home as Record<string, unknown>
-			return { body: { user: user() } }
-		},
+		'UserService/Get': { user },
 		'FollowService/List': {
 			artists: ARTISTS.slice(0, 2).map((a) => ({
 				artist: { id: { value: a.id }, name: { value: a.name } },
@@ -298,19 +276,14 @@ test(`@spec ${SELECTOR} "Signed-in fan without a home opens My Artists"`, async 
 	})
 	await page.goto('/my-artists')
 
-	await expect(prompt(page)).toBeVisible({ timeout: 30_000 })
-	// A signed-in fan is not offered to leave it for later.
-	await expect(
-		prompt(page).getByRole('button', { name: 'あとで' }),
-	).toHaveCount(0)
-	await prompt(page).getByRole('button', { name: /^東京/ }).click()
+	await expect(page.locator('.artist-row').first()).toBeVisible({
+		timeout: 30_000,
+	})
 	await expect(prompt(page)).toBeHidden()
-	expect(callsOf(calls, 'UserService/SetHome').at(-1)?.body.home).toMatchObject(
-		{
-			countryCode: 'JP',
-			level1: 'JP-13',
-		},
-	)
+	await page.getByTestId('my-artists-swap').click()
+	await expect(page.locator('tier-view .tier-artist')).toHaveCount(2)
+	await expect(prompt(page)).toBeHidden()
+	expect(callsOf(calls, 'UserService/SetHome')).toHaveLength(0)
 })
 
 test(`@spec ${SELECTOR} "Concert page does not ask"`, async ({ page }) => {
@@ -421,6 +394,8 @@ test('A screen opened while the prompt failed to load is still asked', async ({
 	await expect.poll(() => asked, { timeout: 30_000 }).toBe(true)
 	await page.locator('.nav-tab[data-nav="my-artists"]').click()
 	await expect(page.locator('.artist-row').first()).toBeVisible()
+	await page.locator('.nav-tab[data-nav="timetable"]').click()
+	await expect(page).toHaveURL(/\/timetable/)
 	fail()
 
 	await expect(prompt(page)).toBeVisible({ timeout: 15_000 })

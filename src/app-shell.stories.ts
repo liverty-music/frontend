@@ -535,7 +535,7 @@ export const AreaDialogOverTheBar = {
 	render: () =>
 		shell({
 			signedIn: false,
-			page: `${PLAIN_PAGE}<div home-spot="column" style="position: absolute; inset: 4rem auto 6rem 0; inline-size: 30%"></div>`,
+			page: `${PLAIN_PAGE}<div home-spot.bind="true" style="position: absolute; inset: 4rem auto 6rem 0; inline-size: 30%"></div>`,
 			pageRegister: [HomeSpotCustomAttribute],
 			pageItems: {
 				userStore: [IUserStore, { needsHome: true, currentHome: undefined }],
@@ -546,7 +546,7 @@ export const AreaDialogOverTheBar = {
 			await shown(canvasElement)
 			shellParts(canvasElement)
 				.container.get(IHomeAreaPromptService)
-				.navigated('timetable')
+				.navigated(true)
 			const dialog = await waitFor(() => {
 				const el = one(canvasElement, '.home-area-prompt-dialog')
 				if (!el.matches(':modal')) throw new Error('not open yet')
@@ -555,7 +555,7 @@ export const AreaDialogOverTheBar = {
 			// @spec components/infrastructure/fan/web/global/bottom-nav-bar "Navigation remains visible beneath area setup dialog"
 			await expect(box(nav(canvasElement)).bottom).toBe(innerHeight)
 			await expect(
-				getComputedStyle(one(dialog, '.home-area-prompt-hole')).boxShadow,
+				getComputedStyle(one(dialog, '.tutorial-spot')).boxShadow,
 			).not.toBe('none')
 		})
 	},

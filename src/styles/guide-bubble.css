@@ -1,7 +1,6 @@
-/* The surface of a line that guides the fan: the guide line, the coach mark's
-   tip and the concert sheet's inline hint. It sits on its own container, so
-   its text reads over a dimmed or a busy page; the glow on the target
-   (utilities.css `[data-guide-active]`) is the other half of the pointer. */
+/* The surface of a hint that rides inline with a screen's content, such as the
+   concert sheet's: it sits on its own container, so its text reads over a busy
+   page. A guide moment is a tutorial screen instead (tutorial-screen). */
 @layer block {
 	@scope (.guide-bubble) {
 		:scope {

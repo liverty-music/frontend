@@ -18,18 +18,14 @@ function describedBy(el: HTMLElement, id: string, on: boolean): void {
 }
 
 /**
- * Single, transient coach mark. The screen that uses it renders it within its
- * own template while the tip is due (`if.bind`), and takes it away on `onTap`
- * or `onDismiss`; today that is only the Welcome demo (`welcome-route`), which
- * points it at the first concert card of its timetable.
+ * The tutorial of the Welcome demo (`welcome-route`): the tutorial screen over
+ * the first concert card of its timetable. The screen that uses it renders it
+ * while the tip is due (`if.bind`), and takes it away on `onTap` or
+ * `onDismiss`.
  *
- * Tapping the highlighted target delegates to its native click (the target's
- * own action) and closes the coach mark. Tapping the dimmed area outside the
- * target light-dismisses the coach mark via `onDismiss`. Light-dismiss is
- * handled by a document-level `pointerdown` listener (capture) rather than a
- * full-viewport backdrop, so it works above any other overlay without a
- * `z-index` and without blocking the page: the host and the dim layer stay
- * `pointer-events: none`; only the target-interceptor opts in.
+ * A tap on the lit target performs the target's own action and closes the tip.
+ * A tap elsewhere reaches the page and dismisses it, as Escape does. A tap on
+ * the wall only shows the words.
  */
 export class CoachMark {
 	@bindable public targetSelector = ''
@@ -54,7 +50,7 @@ export class CoachMark {
 		this.findAndHighlight()
 	}
 
-	/** Fades out with its cut-out still around the target, then lets go of it. */
+	/** Fades out with its target still lit, then lets go of it. */
 	public detaching(): void | Promise<void> {
 		this.stop()
 		const overlay = this.overlayEl
@@ -65,9 +61,11 @@ export class CoachMark {
 		}
 		this.visible = false
 		// What the bindings would write a task later: the fade starts with it.
-		overlay.hidden = true
-		overlay.inert = true
-		return animationsFinished(overlay).then(() => this.clearAnchor())
+		const popover = overlay.querySelector<HTMLElement>('[popover]')
+		if (popover?.matches?.(':popover-open')) popover.hidePopover()
+		return animationsFinished(overlay, { subtree: true }).then(() =>
+			this.clearAnchor(),
+		)
 	}
 
 	public targetSelectorChanged(): void {
@@ -117,6 +115,8 @@ export class CoachMark {
 		// for a keyboard or switch user, who has no tap outside.
 		document.removeEventListener('pointerdown', this.onOutsidePointerDown, true)
 		document.addEventListener('pointerdown', this.onOutsidePointerDown, true)
+		target.removeEventListener('click', this.onTargetClick)
+		target.addEventListener('click', this.onTargetClick)
 		document.removeEventListener('keydown', this.onEscape, true)
 		document.addEventListener('keydown', this.onEscape, true)
 	}
@@ -132,6 +132,7 @@ export class CoachMark {
 		this.cancelRetry()
 		document.removeEventListener('pointerdown', this.onOutsidePointerDown, true)
 		document.removeEventListener('keydown', this.onEscape, true)
+		this.currentTarget?.removeEventListener('click', this.onTargetClick)
 	}
 
 	private close(tellScreen: (() => void) | undefined): void {
@@ -139,30 +140,16 @@ export class CoachMark {
 		tellScreen?.()
 	}
 
-	/**
-	 * Light-dismiss: a `pointerdown` anywhere outside the coach mark's own
-	 * elements dismisses it. The dim layer is `pointer-events: none`, so a tap on
-	 * the dimmed area resolves to the page element beneath (outside `overlayEl`)
-	 * and dismisses; a tap on the target-interceptor stays inside `overlayEl` and
-	 * is handled by `onTargetClick` (navigation) instead.
-	 */
+	/** A tap outside the target and the wall dismisses, and reaches the page. */
 	private readonly onOutsidePointerDown = (e: PointerEvent): void => {
 		const target = e.target as Node | null
-		if (!this.overlayEl || (target && this.overlayEl.contains(target))) return
+		if (!target) return
+		if (this.overlayEl?.contains(target)) return
+		if (this.currentTarget?.contains(target)) return
 		this.close(this.onDismiss)
 	}
 
-	public onKeydown(e: KeyboardEvent): void {
-		if (e.key === 'Enter' || e.key === ' ') {
-			e.preventDefault()
-			this.onTap?.()
-		}
-	}
-
-	public onTargetClick(e: Event): void {
-		e.preventDefault()
-		e.stopPropagation()
-		this.currentTarget?.click()
+	private readonly onTargetClick = (): void => {
 		this.close(this.onTap)
 	}
 

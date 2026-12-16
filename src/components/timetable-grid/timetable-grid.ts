@@ -1,6 +1,7 @@
 import { bindable, INode, observable, resolve } from 'aurelia'
 import type { DateGroup, TimetableAnchor } from '../../entities/concert'
 import type { PromptCardKind } from '../../services/prompt-card-service'
+import { IPromptCoordinator } from '../../services/prompt-coordinator'
 import { beamTimelineName } from './beam-name'
 
 /**
@@ -95,6 +96,7 @@ export class TimetableGrid {
 	}
 
 	private readonly element = resolve(INode) as HTMLElement
+	public readonly prompts = resolve(IPromptCoordinator)
 
 	/**
 	 * The date groups actually built: a window `[start, end)` of `dateGroups`

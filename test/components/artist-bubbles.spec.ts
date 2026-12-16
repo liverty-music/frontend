@@ -375,7 +375,7 @@ describe('ArtistBubbles', () => {
 				.sort()
 		const ids = (artists: Artist[]) => artists.map((a) => a.id).sort()
 
-		function measured(): { displayCount: number; maxOrbRadius: number }[] {
+		function measured(): { displayCount: number }[] {
 			return dispatchedEvents
 				.filter((e) => e.type === 'field-measured')
 				.map((e) => e.detail)
@@ -405,10 +405,7 @@ describe('ArtistBubbles', () => {
 				expect(radius).toBeGreaterThanOrEqual(30)
 				expect(radius).toBeLessThanOrEqual(45)
 			}
-			expect(measured().at(-1)).toEqual({
-				displayCount: 30,
-				maxOrbRadius: expect.closeTo(63.58, 2),
-			})
+			expect(measured().at(-1)).toEqual({ displayCount: 30 })
 			// The physics bodies are exactly the field's members shown.
 			expect(bodyIds()).toEqual(ids(field(30)))
 		})

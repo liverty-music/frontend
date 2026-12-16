@@ -25,7 +25,7 @@ describe('renderImage', () => {
 		)
 		const draw = vi.fn()
 
-		await expect(renderImage('推し', draw)).resolves.toBe(png)
+		await expect(renderImage('テスト', draw)).resolves.toBe(png)
 		expect(draw).toHaveBeenCalledOnce()
 	})
 })

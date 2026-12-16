@@ -142,7 +142,7 @@ describe('WelcomeRoute', () => {
 	})
 
 	describe('the timetable preview', () => {
-		// @spec components/infrastructure/fan/web/route/welcome "No past concert in the preview"
+		// @spec components/infrastructure/fan/web/route/welcome "No past concert in the demo"
 		it('leaves out concerts before today in Japan', async () => {
 			vi.useFakeTimers({ toFake: ['Date'] })
 			vi.setSystemTime(new Date('2026-12-14T12:00:00+09:00'))

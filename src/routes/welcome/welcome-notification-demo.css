@@ -31,11 +31,14 @@
 			border-radius: var(--md-sys-shape-corner-large);
 		}
 
-		/* What the guide glow is drawn on: the card, inside the button whose own
-		   animation is its entrance. */
+		/* The card glows as the tutorial screen's lit target does, steady: the
+		   demo's pointer is this glow and the hint below, not a tutorial screen.
+		   It is drawn on the card inside the button, whose own animation is its
+		   entrance. */
 		.welcome-demo-target {
 			display: block;
 			border-radius: var(--md-sys-shape-corner-large);
+			box-shadow: var(--glow-tutorial-lit);
 		}
 
 		/* Entrance fires only once the demo scrolls into view (data-entered on

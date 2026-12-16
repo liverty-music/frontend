@@ -1,0 +1,30 @@
+/* The guide moment on the Tier view: the area it lights, over the rows from
+   AWAY to the artist's, and the finger that carries the card. */
+@layer block {
+	@scope (tier-view .tier-rows) {
+		.tier-guide-area {
+			pointer-events: none;
+			grid-column: full;
+			grid-row: away-start / nearby-end;
+		}
+
+		.tier-guide-area[data-through="home"] {
+			grid-row: away-start / home-end;
+		}
+
+		/* The finger's pad, on the card it carries. */
+		.tier-finger {
+			position: absolute;
+			inset-block-start: 50%;
+			inset-inline-start: 60%;
+
+			aspect-ratio: 1;
+			inline-size: var(--md-sys-target-size);
+			border: var(--space-3xs) solid var(--md-sys-color-outline-variant);
+			border-radius: var(--md-sys-shape-corner-full);
+
+			opacity: 0.85;
+			background: var(--color-white);
+		}
+	}
+}

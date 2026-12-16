@@ -1,6 +1,9 @@
 /**
  * Brand-vocabulary lint: enforces invariants on the i18n `entity.*` namespace.
  *
+ * Also fails on a Japanese word the brand does not use, in the Japanese copy and
+ * in the web app manifest.
+ *
  * Verifies that:
  *   1. Every key path under `entity.*` in one locale exists in the other locale.
  *   2. Every second-segment stem (the entity name) appears in the curated
@@ -24,6 +27,7 @@ const JA_TRANSLATION_PATH = path.join(
 	REPO_ROOT,
 	'src/locales/ja/translation.json',
 )
+const MANIFEST_PATH = path.join(REPO_ROOT, 'public/manifest.webmanifest')
 const EN_TRANSLATION_PATH = path.join(
 	REPO_ROOT,
 	'src/locales/en/translation.json',
@@ -135,6 +139,29 @@ export function validate(
 	return errors
 }
 
+/** Words that no Japanese copy uses, for any reason. */
+const BANNED_WORDS = ['推し', '地元'] as const
+
+/** Every string under `node` that holds a banned word, named by its key path. */
+export function checkBannedWords(node: unknown, file: string): string[] {
+	const errors: string[] = []
+	const walk = (value: unknown, at: string): void => {
+		if (typeof value === 'string') {
+			for (const word of BANNED_WORDS) {
+				if (value.includes(word)) {
+					errors.push(`${file} ${at}: "${word}" is not used in copy`)
+				}
+			}
+		} else if (value !== null && typeof value === 'object') {
+			for (const [key, child] of Object.entries(value)) {
+				walk(child, at ? `${at}.${key}` : key)
+			}
+		}
+	}
+	walk(node, '')
+	return errors
+}
+
 function readJson(filePath: string): unknown {
 	const raw = fs.readFileSync(filePath, 'utf-8')
 	return JSON.parse(raw)
@@ -143,7 +170,11 @@ function readJson(filePath: string): unknown {
 function main(): void {
 	const jaParsed = readJson(JA_TRANSLATION_PATH)
 	const enParsed = readJson(EN_TRANSLATION_PATH)
-	const errors = validate(jaParsed, enParsed)
+	const errors = [
+		...validate(jaParsed, enParsed),
+		...checkBannedWords(jaParsed, 'ja/translation.json'),
+		...checkBannedWords(readJson(MANIFEST_PATH), 'manifest.webmanifest'),
+	]
 
 	if (errors.length > 0) {
 		console.error('brand-vocabulary lint failed:')

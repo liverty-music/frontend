@@ -358,9 +358,9 @@ test.describe('Onboarding flow (single-flag model)', () => {
 		expect(frame.right).toBeLessThanOrEqual(frame.viewport)
 	})
 
-	// @spec components/infrastructure/fan/web/global/coach-mark "Target tap performs the target's own action"
+	// @spec components/infrastructure/fan/web/route/welcome "Target tap performs the target's own action"
 	// @spec components/infrastructure/fan/web/route/welcome "Guidance to open a concert"
-	test('Welcome coach mark: tapping the highlighted card opens its detail sheet and closes the coach mark', async ({
+	test('Welcome guide: tapping the lit card opens its detail sheet and closes the guide', async ({
 		page,
 	}) => {
 		test.setTimeout(45_000)
@@ -373,36 +373,19 @@ test.describe('Onboarding flow (single-flag model)', () => {
 			.locator('[data-testid="welcome-timetable"] [data-live-card]')
 			.first()
 		await expect(firstCard).toBeVisible({ timeout: 15_000 })
-		const spotlight = page.locator('coach-mark .visual-spotlight')
-		await expect(spotlight).toBeVisible({ timeout: 10_000 })
+		const spot = page.locator('coach-mark .tutorial-spot')
+		await expect(spot).toBeVisible({ timeout: 10_000 })
 		await expect(firstCard).toHaveCSS('anchor-name', '--coach-target')
 		const sheet = page.locator('concert-sheet bottom-sheet')
 		await expect(sheet).not.toBeVisible()
 
-		// A real tap at the card's centre lands on the coach mark's interceptor…
+		// The dim layer takes no tap: a real tap lands on the card itself…
 		await firstCard.scrollIntoViewIfNeeded()
-		const box = await firstCard.boundingBox()
-		expect(box).not.toBeNull()
-		if (!box) return
-		const x = box.x + box.width / 2
-		const y = box.y + box.height / 2
-		expect(
-			await page.evaluate(
-				([px, py]) =>
-					document
-						.elementFromPoint(px, py)
-						?.classList.contains('target-interceptor') ?? false,
-				[x, y],
-			),
-		).toBe(true)
-		await page.mouse.click(x, y)
+		await firstCard.click()
 
-		// …and does what a direct tap on the card does: its detail sheet opens.
+		// …whose detail sheet opens, and the guide has closed.
 		await expect(sheet).toBeVisible({ timeout: 5000 })
-		// The coach mark has closed.
-		await expect(
-			page.locator('coach-mark .coach-mark-overlay'),
-		).not.toBeVisible()
+		await expect(page.locator('coach-mark tutorial-rig')).toHaveCount(0)
 	})
 
 	// @spec components/infrastructure/fan/web/route/welcome "Timetable absent without preview data"

@@ -1,0 +1,151 @@
+import { I18N } from '@aurelia/i18n'
+import {
+	bindable,
+	IEventAggregator,
+	ILogger,
+	INode,
+	resolve,
+	watch,
+} from 'aurelia'
+import { Snack } from '../../../../shared/ui/snack-bar/snack'
+import { artistHue } from '../../../adapter/view/artist-color'
+import { shareAddress } from '../../../lib/share/share-address'
+import { IShareDevice } from '../../../lib/share/share-device'
+import { shareFile } from '../../../lib/share/share-file'
+import { pathOf } from '../../../route-specs'
+import type { ShareImagesOutcome } from '../../../services/analytics-events'
+import type { MyArtist } from '../my-artists-route'
+
+/** Detail of the `tier-shared` event: how the fan's share ended. */
+export interface TierSharedDetail {
+	outcome: ShareImagesOutcome
+	artistCount: number
+	excludedCount: number
+}
+
+/**
+ * 「この Tier 表を Share」: draws the tier list image of the rows as they are, so
+ * the tap opens the device's share sheet at once, with the hashtag and the
+ * Welcome address. A browser that cannot share files downloads the image.
+ */
+export class TierShareButton {
+	/** The artists in the rows AWAY, NEARBY and HOME, in that order. */
+	@bindable public artists: MyArtist[] = []
+	/** The artists kept off the image. */
+	@bindable public excludedCount = 0
+
+	public state: 'drawing' | 'ready' | 'failed' = 'drawing'
+	public file: File | null = null
+	private artistCount = 0
+	/** Bumped on every drawing, so a late one is dropped. */
+	private generation = 0
+	/** The device's share sheet is open. */
+	private sharing = false
+
+	private readonly element = resolve(INode) as HTMLElement
+	private readonly device = resolve(IShareDevice)
+	private readonly ea = resolve(IEventAggregator)
+	public readonly i18n = resolve(I18N)
+	private readonly logger = resolve(ILogger).scopeTo('TierShareButton')
+
+	public get canShare(): boolean {
+		return this.state === 'ready' && this.file !== null
+	}
+
+	/** What the image shows: a change of it draws the image again. */
+	public get drawn(): string {
+		return this.artists.map((a) => `${a.artist.name}\n${a.hype}`).join('\n')
+	}
+
+	public attached(): void {
+		void this.draw()
+	}
+
+	public detaching(): void {
+		this.generation++
+	}
+
+	@watch((vm: TierShareButton) => vm.drawn)
+	public async draw(): Promise<void> {
+		const generation = ++this.generation
+		this.file = null
+		this.state = 'drawing'
+		const artists = this.artists.map((a) => ({
+			name: a.artist.name,
+			hue: artistHue(a.artist.name),
+			hype: a.hype,
+		}))
+		// Nothing in the rows: nothing to share.
+		if (artists.length === 0) {
+			this.state = 'ready'
+			return
+		}
+		const tr = (key: string, options?: Record<string, unknown>): string =>
+			this.i18n.tr(key, options)
+		try {
+			// The drawing code is not needed before the Tier view is on screen.
+			const { renderTierImage, TIER_ARTIST_LIMIT, tierArtists } = await import(
+				'./tier-image'
+			)
+			const image = await renderTierImage({
+				artists,
+				text: {
+					title: [tr('tierShare.title1'), tr('tierShare.title2')],
+					captions: {
+						away: tr('tierShare.away'),
+						nearby: tr('tierShare.nearby'),
+						home: tr('tierShare.home'),
+					},
+					more: (count) => tr('tierShare.more', { count }),
+				},
+			})
+			if (generation !== this.generation) return
+			this.artistCount = Math.min(
+				tierArtists(artists).length,
+				TIER_ARTIST_LIMIT,
+			)
+			this.file = new File([image], 'liverty-tier-list.png', {
+				type: 'image/png',
+			})
+			this.state = 'ready'
+		} catch (err) {
+			if (generation !== this.generation) return
+			this.logger.warn('Making the tier list image failed', { error: err })
+			this.state = 'failed'
+		}
+	}
+
+	public async share(): Promise<void> {
+		const file = this.file
+		if (!file || this.sharing) return
+		this.sharing = true
+		try {
+			const outcome = await shareFile(this.device, {
+				files: [file],
+				text: this.i18n.tr('tierShare.hashtag'),
+				url: shareAddress(
+					window.location.origin,
+					`/${pathOf('welcome')}`,
+					'tier',
+				),
+			})
+			this.element.dispatchEvent(
+				new CustomEvent<TierSharedDetail>('tier-shared', {
+					bubbles: true,
+					detail: {
+						outcome: outcome === 'shared' ? 'completed' : outcome,
+						artistCount: this.artistCount,
+						excludedCount: this.excludedCount,
+					},
+				}),
+			)
+		} catch (err) {
+			this.logger.warn('Sharing the tier list failed', { error: err })
+			this.ea.publish(
+				new Snack(this.i18n.tr('sharePreview.shareFailed'), 'error'),
+			)
+		} finally {
+			this.sharing = false
+		}
+	}
+}

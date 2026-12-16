@@ -42,10 +42,6 @@ import { IFollowPlanStore } from '../../services/follow-plan-store'
 import { IFollowStore } from '../../services/follow-store'
 import { INotificationPromptService } from '../../services/notification-prompt-service'
 import { IOnboardingService } from '../../services/onboarding-service'
-import {
-	IPageHeaderSlot,
-	PageHeaderSlot,
-} from '../../services/page-header-slot'
 import { IPwaInstallService } from '../../services/pwa-install-service'
 import { IUserStore } from '../../services/user-store'
 import { MyArtistsRoute } from './my-artists-route'
@@ -1108,97 +1104,70 @@ export const NoFollowsRemaining = {
 	},
 } satisfies Story
 
-/**
- * The route under a page header's trailing slot, where it puts its Share
- * button, as the shell does.
- */
-function withHeader(count: number, hypes: Hype[]) {
-	const slot = new PageHeaderSlot()
+/** The route on a phone-sized screen, for a guest. */
+function guestScreen(count: number, hypes: Hype[]) {
 	return defineAureliaStory({
-		template: `<div data-header ref="slot.element"></div>${frame(375, 600)}`,
-		props: { slot },
+		template: frame(375, 600),
 		register,
-		items: [
-			...items(count, { hypes, auth: { isAuthenticated: false } }),
-			Registration.instance(IPageHeaderSlot, slot),
-		],
+		items: items(count, { hypes, auth: { isAuthenticated: false } }),
 	})
 }
 
 const shareButton = (root: HTMLElement) =>
 	root.querySelector<HTMLButtonElement>('[data-testid="tier-share"]')
 
+async function onTierView(root: HTMLElement): Promise<HTMLButtonElement> {
+	const swap = root.querySelector<HTMLButtonElement>(
+		'[data-testid="my-artists-swap"]',
+	)
+	if (!swap) throw new Error('no swap tile')
+	await userEvent.click(swap)
+	return waitFor(() => {
+		const button = shareButton(root)
+		if (!button) throw new Error('no share button')
+		return button
+	})
+}
+
 /** A guest with three artists sets one to Away and shares the tier list. */
 export const GuestsFirstTierList = {
-	render: () => withHeader(3, ['nearby']),
+	render: () => guestScreen(3, ['nearby']),
 	play: async ({ canvasElement }) => {
 		captured.length = 0
 		shared.length = 0
 		const { rows } = await rendered(canvasElement, 3)
-		const button = await waitFor(() => {
-			const found = shareButton(canvasElement)
-			if (!found) throw new Error('no Share button')
-			return found
-		})
-		await expect(button.textContent?.trim()).toBe('Share')
-		await expect(button.closest('[data-header]')).not.toBeNull()
-		await expect(button.dataset.variant).toBe('outlined')
-
-		// @spec components/infrastructure/fan/web/route/my-artists "A guest's first tier list"
-		const away = rows[0].querySelectorAll<HTMLElement>('.hype-label')[3]
-		await userEvent.click(away)
-		await waitFor(() => expect(button.dataset.variant).toBe(''))
-		// On the list view Share turns to the Tier view; there it opens the preview.
-		await userEvent.click(button)
-		await waitFor(() =>
-			expect(
-				canvasElement.querySelectorAll('tier-view .tier-artist').length,
-			).toBe(3),
+		// @spec components/infrastructure/fan/web/route/my-artists "The list view offers no share"
+		await expect(shareButton(canvasElement)).toBeNull()
+		await userEvent.click(
+			rows[0].querySelectorAll<HTMLElement>('.hype-label')[3],
 		)
-		await userEvent.click(button)
-		const preview = await waitFor(() => {
-			const img =
-				canvasElement.querySelector<HTMLImageElement>('share-preview img')
-			if (!img?.naturalWidth) throw new Error('not drawn yet')
-			return img
-		})
-		await expect(preview.alt).toBe('遠征 Tier 表')
-		await expect([preview.naturalWidth, preview.naturalHeight]).toEqual([
-			1080, 1350,
-		])
-		await expect(captured).toContainEqual([
-			'share.preview.opened',
-			{ kind: 'tier', item_count: 3 },
-		])
 
-		// @spec components/infrastructure/fan/web/global/share-preview "Opened and shared"
-		const share = canvasElement.querySelector<HTMLButtonElement>(
-			'[data-testid="share-preview-share"]',
-		)
-		if (!share) throw new Error('no share button in the preview')
-		await userEvent.click(share)
+		const button = await onTierView(canvasElement)
+		await expect(button.textContent?.trim()).toBe('この Tier 表を Share')
+		await waitFor(() => expect(button.disabled).toBe(false))
+
+		// @spec components/infrastructure/fan/web/route/my-artists "Share from the Tier view"
+		await userEvent.click(button)
+		await expect(canvasElement.querySelector('share-preview')).toBeNull()
+		await waitFor(() => expect(shared).toHaveLength(1))
+		await expect(shared[0].files?.[0].type).toBe('image/png')
+		await expect(shared[0].url).toContain('utm_campaign=tier')
+		await expect(shared[0].text).toBe('#遠征Tier表')
 		await waitFor(() =>
 			expect(captured).toContainEqual([
 				'tier.shared',
 				{ outcome: 'completed', artist_count: 3, excluded_count: 0 },
 			]),
 		)
-		await expect(shared[0].url).toContain('utm_campaign=tier')
-		await expect(shared[0].text).toBe('#遠征Tier表')
 	},
 } satisfies Story
 
 /** Every artist at Watch: the Tier view has nothing to put on the image. */
 export const OnlyWatchArtists = {
-	render: () => withHeader(3, ['watch']),
+	render: () => guestScreen(3, ['watch']),
 	play: async ({ canvasElement }) => {
 		await rendered(canvasElement, 3)
-		const button = await waitFor(() => {
-			const found = shareButton(canvasElement)
-			if (!found) throw new Error('no Share button')
-			return found
-		})
-		await userEvent.click(button)
+		const button = await onTierView(canvasElement)
 
 		// @spec components/infrastructure/fan/web/route/my-artists "Everyone kept off the image"
 		await waitFor(() =>
@@ -1208,23 +1177,18 @@ export const OnlyWatchArtists = {
 	},
 } satisfies Story
 
-/** Edit mode hides the Share button until it ends. */
+/** Edit mode turns to the list view, which shares nothing. */
 export const ShareHiddenWhileEditing = {
-	render: () => withHeader(3, ['home']),
+	render: () => guestScreen(3, ['home']),
 	play: async ({ canvasElement }) => {
 		await rendered(canvasElement, 3)
-		await waitFor(() => expect(shareButton(canvasElement)).not.toBeNull())
+		await onTierView(canvasElement)
 
 		// @spec components/infrastructure/fan/web/route/my-artists "Edit mode"
 		const edit = await editAction()
 		edit.invoke()
 		await waitFor(() => expect(shareButton(canvasElement)).toBeNull())
-		const done = canvasElement.querySelector<HTMLButtonElement>(
-			'.edit-action-bar button',
-		)
-		if (!done) throw new Error('no Done button')
-		await userEvent.click(done)
-		await waitFor(() => expect(shareButton(canvasElement)).not.toBeNull())
+		await expect(canvasElement.querySelector('.edit-action-bar')).not.toBeNull()
 	},
 } satisfies Story
 
@@ -1235,7 +1199,7 @@ const rowNames = (root: HTMLElement, row: string): string[] =>
 
 /** The Tier view on a small phone: the swap tile, then a move by tapping. */
 export const TierViewMoveByTapping = {
-	render: () => withHeader(3, ['nearby']),
+	render: () => guestScreen(3, ['nearby']),
 	globals: { viewport: { value: 'mobile1' } },
 	play: async ({ canvasElement }) => {
 		await rendered(canvasElement, 3)
@@ -1268,5 +1232,11 @@ export const TierViewMoveByTapping = {
 
 		await waitFor(() => expect(rowNames(canvasElement, 'away')).toEqual([name]))
 		await expect(rowNames(canvasElement, 'nearby')).toHaveLength(2)
+		// @spec components/infrastructure/fan/web/route/my-artists "A lone card is not stretched"
+		const width = (row: string): number =>
+			canvasElement
+				.querySelector(`[data-tier-row="${row}"] .tier-artist`)
+				?.getBoundingClientRect().width ?? 0
+		await expect(width('away')).toBeCloseTo(width('nearby'), 0)
 	},
 } satisfies Story
