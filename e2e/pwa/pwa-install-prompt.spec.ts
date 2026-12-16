@@ -1,126 +1,94 @@
-import { expect, test } from '../support/test'
+import { openShell, seedSignedInFan } from '../support/fan-shell'
+import { expect, type Page, test } from '../support/test'
 
-// The timetable is reachable any time under the soft gate. Mark onboarding
-// complete and set the guest home region so the region-setup dialog (and its
-// blur) stays closed while the PWA banner assertions run.
-const ONBOARDING_SETUP = () => {
-	localStorage.setItem('onboardingComplete', 'true')
-	localStorage.setItem('guest.home', 'JP-13')
+// The install offers of a signed-in fan on a browser that can install the app
+// (OpenSpec global/home-screen-install): the prompt card on the Timetable, the
+// browser's own dialog behind its action, and the 開演準備 guide when the
+// browser has not offered one.
+
+const card = (page: Page) => page.locator('.prompt-card[data-kind="install"]')
+
+/** Fire `beforeinstallprompt` the way Chromium does once it deems the app installable. */
+async function offerInstallPrompt(
+	page: Page,
+	outcome: 'accepted' | 'dismissed',
+) {
+	await page.evaluate((choice) => {
+		const w = window as unknown as { __pwaPromptCalled: boolean }
+		w.__pwaPromptCalled = false
+		const event = new Event('beforeinstallprompt', { cancelable: true })
+		Object.assign(event, {
+			prompt: () => {
+				w.__pwaPromptCalled = true
+				return Promise.resolve()
+			},
+			userChoice: Promise.resolve({ outcome: choice }),
+		})
+		window.dispatchEvent(event)
+	}, outcome)
 }
 
-test.describe('PWA Install Prompt', () => {
-	test('does not show banner on first session', async ({ page }) => {
-		await page.addInitScript(ONBOARDING_SETUP)
-		await page.goto('/timetable')
-		await expect(page.locator('timetable-route')).toBeVisible({
-			timeout: 10_000,
-		})
-		await expect(page.getByTestId('pwa-install-banner')).not.toBeVisible()
-	})
-
-	test('shows banner on second session when beforeinstallprompt fires', async ({
+test.describe('PWA install offers', () => {
+	test('shows the install card to a signed-in fan who has not installed', async ({
 		page,
 	}) => {
-		await page.addInitScript(ONBOARDING_SETUP)
-		await page.addInitScript(() => {
-			// Set session count to 1; PwaInstallService constructor increments to 2
-			localStorage.setItem('pwa.sessionCount', '1')
-		})
+		await seedSignedInFan(page, { installOffer: true })
+		await openShell(page, '/timetable')
 
-		await page.goto('/timetable')
-		await expect(page.locator('timetable-route')).toBeVisible({
-			timeout: 10_000,
-		})
-
-		// Dispatch beforeinstallprompt after Aurelia has booted: the app shell
-		// constructs PwaInstallService, which registers the listener.
-		await page.evaluate(() => {
-			const event = new Event('beforeinstallprompt', { cancelable: true })
-			Object.assign(event, {
-				prompt: () => Promise.resolve(),
-				userChoice: Promise.resolve({ outcome: 'dismissed' }),
-			})
-			window.dispatchEvent(event)
-		})
-
-		await expect(page.getByTestId('pwa-install-banner')).toBeVisible({
-			timeout: 5000,
-		})
+		await expect(card(page)).toBeVisible({ timeout: 10_000 })
 	})
 
-	test('dismiss hides banner and persists', async ({ page }) => {
-		await page.addInitScript(ONBOARDING_SETUP)
-		await page.addInitScript(() => {
-			localStorage.setItem('pwa.sessionCount', '1')
-		})
+	test('shows no install card once the app is installed', async ({ page }) => {
+		await seedSignedInFan(page)
+		await openShell(page, '/timetable')
 
-		await page.goto('/timetable')
-		await expect(page.locator('timetable-route')).toBeVisible({
-			timeout: 10_000,
-		})
-
-		await page.evaluate(() => {
-			const event = new Event('beforeinstallprompt', { cancelable: true })
-			Object.assign(event, {
-				prompt: () => Promise.resolve(),
-				userChoice: Promise.resolve({ outcome: 'dismissed' }),
-			})
-			window.dispatchEvent(event)
-		})
-
-		await expect(page.getByTestId('pwa-install-banner')).toBeVisible({
-			timeout: 5000,
-		})
-
-		await page.getByTestId('pwa-install-dismiss').click()
-		await expect(page.getByTestId('pwa-install-banner')).not.toBeVisible()
-
-		const dismissed = await page.evaluate(() =>
-			localStorage.getItem('pwa.installPromptDismissed'),
-		)
-		expect(dismissed).toBe('true')
+		await expect(page.locator('timetable-route')).toBeVisible()
+		await expect(card(page)).toHaveCount(0)
 	})
 
-	test('install button triggers deferred prompt', async ({ page }) => {
-		await page.addInitScript(ONBOARDING_SETUP)
-		await page.addInitScript(() => {
-			localStorage.setItem('pwa.sessionCount', '1')
-		})
+	test('closing the card hides it and keeps it closed', async ({ page }) => {
+		await seedSignedInFan(page, { installOffer: true })
+		await openShell(page, '/timetable')
+		await expect(card(page)).toBeVisible({ timeout: 10_000 })
 
-		await page.goto('/timetable')
-		await expect(page.locator('timetable-route')).toBeVisible({
-			timeout: 10_000,
-		})
+		await page.getByTestId('prompt-card-close').click()
+		await expect(card(page)).toHaveCount(0)
 
-		await page.evaluate(() => {
-			;(window as unknown as { __pwaPromptCalled: boolean }).__pwaPromptCalled =
-				false
-			const event = new Event('beforeinstallprompt', { cancelable: true })
-			Object.assign(event, {
-				prompt: () => {
-					;(
-						window as unknown as { __pwaPromptCalled: boolean }
-					).__pwaPromptCalled = true
-					return Promise.resolve()
-				},
-				userChoice: Promise.resolve({ outcome: 'accepted' }),
-			})
-			window.dispatchEvent(event)
-		})
-
-		await expect(page.getByTestId('pwa-install-banner')).toBeVisible({
-			timeout: 5000,
-		})
-
-		await page.getByTestId('pwa-install-button').click()
-
-		const promptCalled = await page.evaluate(
-			() =>
-				(window as unknown as { __pwaPromptCalled: boolean })
-					.__pwaPromptCalled ?? false,
+		const closed = await page.evaluate(() =>
+			localStorage.getItem('promptCards.closed'),
 		)
-		expect(promptCalled).toBe(true)
+		expect(closed).toContain('install')
+	})
 
-		await expect(page.getByTestId('pwa-install-banner')).not.toBeVisible()
+	test('the card action opens the browser install dialog', async ({ page }) => {
+		await seedSignedInFan(page, { installOffer: true })
+		await openShell(page, '/timetable')
+		await expect(card(page)).toBeVisible({ timeout: 10_000 })
+		await offerInstallPrompt(page, 'accepted')
+
+		await page.getByTestId('prompt-card-action').click()
+
+		await expect
+			.poll(() =>
+				page.evaluate(
+					() =>
+						(window as unknown as { __pwaPromptCalled: boolean })
+							.__pwaPromptCalled,
+				),
+			)
+			.toBe(true)
+	})
+
+	test('the card action opens the 開演準備 guide without a browser dialog', async ({
+		page,
+	}) => {
+		await seedSignedInFan(page, { installOffer: true })
+		await openShell(page, '/timetable')
+		await expect(card(page)).toBeVisible({ timeout: 10_000 })
+
+		await page.getByTestId('prompt-card-action').click()
+
+		await expect(page.getByTestId('stage-setup-guide')).toBeVisible()
+		await expect(page.getByTestId('stage-setup-counter')).toContainText('1/3')
 	})
 })

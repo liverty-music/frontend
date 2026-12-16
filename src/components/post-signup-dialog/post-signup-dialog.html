@@ -48,29 +48,15 @@
       <div class="[ post-signup-text ] [ stack ]">
         <img class="[ post-signup-app-icon ]" src="/icons/icon-192x192.png" alt="" width="64" height="64">
         <p class="[ post-signup-body ] [ md-typescale-body-medium ]" t="postSignup.install.body"></p>
-        <ol if.bind="installGuideShown" class="[ post-signup-steps ] [ md-typescale-body-medium ]">
-          <li t="postSignup.install.step1"></li>
-          <li t="postSignup.install.step2"></li>
-          <li t="postSignup.install.step3"></li>
-        </ol>
       </div>
       <div class="[ post-signup-actions ] [ sheet-actions ]">
         <button
-          if.bind="!installGuideShown"
           type="button"
           class="[ button ] [ state-layer ]"
           busy-on-click.bind="() => onInstall()"
           t="postSignup.install.add"
         ></button>
         <button
-          else
-          type="button"
-          class="[ button ] [ state-layer ]"
-          click.trigger="close()"
-          t="postSignup.close"
-        ></button>
-        <button
-          if.bind="!installGuideShown"
           type="button"
           class="[ button ] [ state-layer ]"
           data-variant="outlined"
@@ -84,19 +70,20 @@
     <template if.bind="step === 'iosGuide'">
       <div class="[ post-signup-text ] [ stack ]">
         <p class="[ post-signup-body ] [ md-typescale-body-medium ]" t="postSignup.ios.body"></p>
-        <ol class="[ post-signup-steps ] [ md-typescale-body-medium ]">
-          <li t="postSignup.ios.step1"></li>
-          <li t="postSignup.ios.step2"></li>
-          <li t="postSignup.ios.step3"></li>
-        </ol>
       </div>
       <div class="[ post-signup-actions ] [ sheet-actions ]">
         <button
           type="button"
           class="[ button ] [ state-layer ]"
+          busy-on-click.bind="() => onInstall()"
+          t="postSignup.ios.add"
+        ></button>
+        <button
+          type="button"
+          class="[ button ] [ state-layer ]"
           data-variant="outlined"
           click.trigger="next()"
-          t="postSignup.gotIt"
+          t="postSignup.defer"
         ></button>
       </div>
     </template>

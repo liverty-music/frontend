@@ -9,6 +9,8 @@
 <import from="./lane-grid-reduced.css"></import>
 <import from="./concert-lane.css"></import>
 <import from="./month-jump"></import>
+<import from="../prompt-card/prompt-card"></import>
+<import from="./prompt-card-row.css"></import>
 
 <!-- Laser beams — before header so header paints on top -->
 <div
@@ -43,6 +45,12 @@
   <header as-element="stage-header" class="[ stage-header ]" hide-away.bind="hideAway"></header>
 
   <ol class="[ concert-scroll ]" data-testid="concert-scroll" scrollend.trigger="onScrollEnd()">
+    <!-- The one prompt card of the screen, the first item of the list: it
+         scrolls away with the date rows. -->
+    <li if.bind="promptCard" class="[ prompt-card-row ]">
+      <prompt-card kind.bind="promptCard" screen="timetable"></prompt-card>
+    </li>
+
     <!-- Loading placeholder. Built from the timetable's own structure — real
          date groups, real lanes, card-shaped blocks — rather than a generic bar
          stack, so the swap to concerts moves nothing. The stage header above is
@@ -69,6 +77,10 @@
     <!-- Edge markers of the date window. Seeing one grows the window on that
          side; they are empty and outside the accessibility tree. -->
     <li class="[ window-edge ]" ref="topEdge" aria-hidden="true"></li>
+
+    <!-- The route's empty state, below the prompt card so neither covers the
+         other. The row has no height while nothing is projected. -->
+    <li class="[ empty-row ]"><au-slot name="empty"></au-slot></li>
 
     <!-- The date group is the unit of the date window, so it is addressable by
          class rather than by its position in the markup. Only the groups in the

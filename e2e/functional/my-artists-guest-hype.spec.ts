@@ -86,7 +86,7 @@ test(`@spec ${CAPABILITY} "Guest user changes hype during onboarding"`, async ({
 	page,
 }) => {
 	await open(page, 'false')
-	await expect(page.locator('signup-prompt-banner aside')).toBeVisible()
+	await expect(page.locator('.prompt-card[data-kind="sign_up"]')).toBeVisible()
 
 	await setHype(page, 0, 'away')
 
@@ -97,7 +97,7 @@ test(`@spec ${CAPABILITY} "Guest user changes hype during onboarding"`, async ({
 	// Onboarding is untouched: no step advance, no completion.
 	expect(await onboardingFlag(page)).toBe('false')
 	await expect(page).toHaveURL(/\/my-artists$/)
-	await expect(page.locator('signup-prompt-banner aside')).toBeVisible()
+	await expect(page.locator('.prompt-card[data-kind="sign_up"]')).toBeVisible()
 })
 
 test(`@spec ${CAPABILITY} "Guest user changes hype after onboarding completion"`, async ({
@@ -111,7 +111,7 @@ test(`@spec ${CAPABILITY} "Guest user changes hype after onboarding completion"`
 		.poll(() => stored(page))
 		.toEqual({ [A.id]: 'nearby', [B.id]: 'home' })
 	await expect(activeLevel(page, 1)).toHaveAttribute('data-level', 'home')
-	// No modal dialog; the signup banner stays.
+	// No modal dialog; the sign-up card stays.
 	await expect(page.locator('dialog[open]')).toHaveCount(0)
-	await expect(page.locator('signup-prompt-banner aside')).toBeVisible()
+	await expect(page.locator('.prompt-card[data-kind="sign_up"]')).toBeVisible()
 })

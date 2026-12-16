@@ -20,7 +20,7 @@ import { ActionMenu } from './action-menu'
 // settings; share too once a concert is to come), mounted on its own: its service is a fake, and the page behind
 // it is a pair of plain buttons that stand for a navigation tab and the
 // page's own link. The launcher in the shell, with the bar, its notch, the
-// snack bar and the install banner, is checked in src/app-shell.stories.ts;
+// snack bar, is checked in src/app-shell.stories.ts;
 // the same on WebKit in the end-to-end suite.
 
 const noop = () => {}

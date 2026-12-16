@@ -2,13 +2,12 @@
 @layer block {
 	@scope (my-artists-route) {
 		/* The swap tile sits at the bottom, on the dominant-hand side, above
-		   the navigation bar and any banner; the left-handed mode mirrors it. */
+		   the navigation bar; the left-handed mode mirrors it. */
 		.swap-tile-slot {
 			position: fixed;
 			inset-block-end: calc(
 				var(--bottom-nav-height) +
 				env(safe-area-inset-bottom, 0px) +
-				var(--bottom-banner-height, 0px) +
 				var(--space-s)
 			);
 			inset-inline-end: var(--space-s);

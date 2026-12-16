@@ -47,15 +47,17 @@ import {
 import { IAuthService } from '../../services/auth-service'
 import { IBottomSheetTracker } from '../../services/bottom-sheet-tracker'
 import { IConcertStore } from '../../services/concert-store'
-import { IErrorBoundaryService } from '../../services/error-boundary-service'
 import { IFollowStore } from '../../services/follow-store'
 import { IOnboardingService } from '../../services/onboarding-service'
+import {
+	IPromptCardService,
+	type PromptCardKind,
+} from '../../services/prompt-card-service'
 import { IPromptCoordinator } from '../../services/prompt-coordinator'
 import { IPurchasedTicketStore } from '../../services/purchased-ticket-store'
 import { IResumeRevalidator } from '../../services/resume-revalidator'
 import { ITicketJourneyStore } from '../../services/ticket-journey-store'
 import { IUserStore } from '../../services/user-store'
-import { currentLanguage } from '../../util/change-locale'
 import { CONCERT_QUERY_PARAM } from '../../util/concert-sheet-link'
 import type { LineupImage } from './share/lineup-image'
 import {
@@ -114,7 +116,6 @@ export class TimetableRoute {
 	// loading() had already awaited the fetch.
 	@observable public timetableLoaded = false
 	public loadError: unknown = null
-	public showSignupBanner = false
 	public showPostSignupDialog = false
 	/** The post-signup dialog's variant: `track` after a sign-up from 🔔. */
 	public postSignupVariant: 'default' | 'track' = 'default'
@@ -158,7 +159,7 @@ export class TimetableRoute {
 	private pendingConcertId: string | null = null
 
 	private readonly logger = resolve(ILogger).scopeTo('TimetableRoute')
-	private readonly errorBoundary = resolve(IErrorBoundaryService)
+	private readonly promptCards = resolve(IPromptCardService)
 	private readonly ea = resolve(IEventAggregator)
 	public readonly i18n = resolve(I18N)
 	private readonly authService = resolve(IAuthService)
@@ -189,6 +190,11 @@ export class TimetableRoute {
 
 	public get isAuthenticated(): boolean {
 		return this.authService.isAuthenticated
+	}
+
+	/** The prompt card the list opens with, or null (prompt-card). */
+	public get promptCard(): PromptCardKind | null {
+		return this.promptCards.cardFor('timetable')
 	}
 
 	/**
@@ -582,11 +588,6 @@ export class TimetableRoute {
 		// Fire-and-forget. loadData() self-selects the fast path (cache paint +
 		// background refresh) or the cold-load path (spinner + full fetch).
 		void this.loadData()
-
-		// Show signup banner for unauthenticated users who completed onboarding
-		if (!this.authService.isAuthenticated && this.onboarding.isCompleted) {
-			this.showSignupBanner = true
-		}
 	}
 
 	public async loadData(): Promise<void> {
@@ -1222,14 +1223,6 @@ export class TimetableRoute {
 		historyStrategy: 'push' | 'replace' = 'push',
 	): Promise<void> {
 		await this.router.load(`/concerts/${concert.id}`, { historyStrategy })
-	}
-
-	public onSignupRequested(): void {
-		this.errorBoundary.addBreadcrumb('action', 'start_sign_up')
-		this.authService.signUp({
-			uiLocales: currentLanguage(this.i18n),
-			source: 'timetable_prompt',
-		})
 	}
 
 	/**

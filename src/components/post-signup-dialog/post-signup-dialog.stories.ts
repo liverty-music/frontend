@@ -45,6 +45,7 @@ function story(setup: Setup) {
 				isIos: setup.ios,
 				isInstalled: setup.installed,
 				install: fn(async () => {}),
+				startInstall: fn(async () => {}),
 			}),
 			Registration.instance(IPromptCoordinator, {
 				isPostSignupSurfaceOpen: false,
@@ -85,7 +86,7 @@ function primaries(canvasElement: HTMLElement): HTMLButtonElement[] {
 /**
  * Close the open sheet at the end of a test run. Chromium intermittently
  * crashes when a story's root is torn down with its sheet still open in the
- * top layer (see the PwaInstallBanner stories). Only under the test runner, so
+ * top layer (see the stage setup guide stories). Only under the test runner, so
  * the sheet stays open to look at in Storybook.
  */
 function closeSheetsAfterTest(): void {
@@ -173,8 +174,6 @@ export const Install = {
 		const [primary, ...rest] = primaries(canvasElement)
 		await expect(rest).toHaveLength(0)
 		await expect(primary).toHaveTextContent(t.install.add)
-		primary.click()
-		await waitFor(() => expect(body.getByText(t.install.step1)).toBeVisible())
 		closeSheetsAfterTest()
 	},
 } satisfies Story
@@ -186,18 +185,16 @@ export const IosGuide = {
 	play: async ({ canvasElement }) => {
 		const body = await expectTitle(canvasElement, t.notify.title)
 		await expect(body.getByText(t.ios.body)).toBeVisible()
-		for (const step of [t.ios.step1, t.ios.step2, t.ios.step3]) {
-			await expect(body.getByText(step)).toBeVisible()
-		}
-		await expect(primaries(canvasElement)).toHaveLength(0)
 		await expect(
 			body.queryByRole('button', { name: t.notify.enable }),
 		).toBeNull()
 		// @spec components/infrastructure/fan/web/global/post-signup-dialog "iPhone without the app installed"
-		// The one action acknowledges the message (the steps are done in the
-		// browser); it does not put it off.
-		await expect(body.getByRole('button', { name: t.gotIt })).toBeVisible()
-		await expect(body.queryByRole('button', { name: t.defer })).toBeNull()
+		// The steps are done in the browser: the primary action opens the
+		// 開演準備 guide, and 「あとで」 puts the question off.
+		const [primary, ...rest] = primaries(canvasElement)
+		await expect(rest).toHaveLength(0)
+		await expect(primary).toHaveTextContent(t.ios.add)
+		await expect(body.getByRole('button', { name: t.defer })).toBeVisible()
 		closeSheetsAfterTest()
 	},
 } satisfies Story

@@ -70,7 +70,7 @@ test.describe('starts of sign-up and sign-in are reported', () => {
 		await enableAnalytics(page)
 	})
 
-	test(`@spec ${STORY} "Sign-up from a banner"`, async ({ page }) => {
+	test(`@spec ${STORY} "Sign-up from the prompt card"`, async ({ page }) => {
 		await seedGuest(page)
 		const events = await recordPostHog(page)
 		const left = leavesForHostedLogin(page)
@@ -78,7 +78,7 @@ test.describe('starts of sign-up and sign-in are reported', () => {
 		await analyticsReady(events)
 
 		await page
-			.locator('signup-prompt-banner .bottom-banner-action')
+			.locator('.prompt-card[data-kind="sign_up"] .prompt-card-action')
 			.click({ timeout: 20_000 })
 		const leftAt = await left
 
@@ -338,7 +338,7 @@ test.describe('sign-up and sign-in start only where the person chooses', () => {
 		expect(url.searchParams.get('code_challenge_method')).toBe('S256')
 	})
 
-	test(`@spec ${STORY} "Sign-up from the Timetable banner"`, async ({
+	test(`@spec ${STORY} "Sign-up from the Timetable's prompt card"`, async ({
 		page,
 	}) => {
 		await seedFollowingGuest(page)
@@ -346,7 +346,7 @@ test.describe('sign-up and sign-in start only where the person chooses', () => {
 		await page.goto('/timetable')
 
 		await page
-			.locator('signup-prompt-banner .bottom-banner-action')
+			.locator('.prompt-card[data-kind="sign_up"] .prompt-card-action')
 			.click({ timeout: 20_000 })
 
 		await expect
@@ -357,10 +357,9 @@ test.describe('sign-up and sign-in start only where the person chooses', () => {
 		await page.waitForURL((url) => url.pathname === '/timetable', {
 			timeout: 30_000,
 		})
-		// The banner is hidden once the sign-up is done (it stays in the DOM
-		// while it slides out, then is not rendered).
+		// The card is gone once the sign-up is done.
 		await expect(
-			page.locator('signup-prompt-banner .bottom-banner-action'),
+			page.locator('.prompt-card[data-kind="sign_up"] .prompt-card-action'),
 		).not.toBeVisible()
 	})
 
@@ -396,7 +395,7 @@ test.describe('sign-up and sign-in start only where the person chooses', () => {
 
 		await page.goto('/timetable')
 		await expect(
-			page.locator('signup-prompt-banner .bottom-banner-action'),
+			page.locator('.prompt-card[data-kind="sign_up"] .prompt-card-action'),
 		).toBeVisible({
 			timeout: 20_000,
 		})
@@ -418,7 +417,7 @@ test.describe('sign-up and sign-in start only where the person chooses', () => {
 		await page.goto('/timetable')
 
 		await page
-			.locator('signup-prompt-banner .bottom-banner-action')
+			.locator('.prompt-card[data-kind="sign_up"] .prompt-card-action')
 			.click({ timeout: 20_000 })
 
 		// The authentication completes and the app opens, signed in.

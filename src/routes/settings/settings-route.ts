@@ -46,6 +46,7 @@ import {
 import { IIdentityVerificationService } from '../../services/identity-verification-service'
 import { IOnboardingService } from '../../services/onboarding-service'
 import { IPushService } from '../../services/push-service'
+import { IPwaInstallService } from '../../services/pwa-install-service'
 import { IUserStore } from '../../services/user-store'
 import {
 	changeLocale,
@@ -58,6 +59,7 @@ export class SettingsRoute {
 	private readonly userStore = resolve(IUserStore)
 	private readonly storage = resolve(ILocalStorage)
 	private readonly pushService = resolve(IPushService)
+	public readonly pwaInstall = resolve(IPwaInstallService)
 	private readonly logger = resolve(ILogger).scopeTo('SettingsRoute')
 	private readonly errorBoundary = resolve(IErrorBoundaryService)
 	private readonly ea = resolve(IEventAggregator)
@@ -667,6 +669,11 @@ export class SettingsRoute {
 		// updated by changeLocale's write-through.
 		this.languageSelectorOpen = false
 		this.logger.info('Language changed', { from: previous, to: lang })
+	}
+
+	/** Start installing from the Settings row (home-screen-install). */
+	public installApp(): void {
+		void this.pwaInstall.startInstall('settings')
 	}
 
 	public async toggleNotifications(): Promise<void> {

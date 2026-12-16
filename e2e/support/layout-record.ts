@@ -32,7 +32,7 @@ export async function recordLayout(
 	// Let transitions and finite animations the last step started finish. Left
 	// out: the endless ones (they never finish), scroll-driven ones (their
 	// timeline is not time) and cue loops that run longer than any step's
-	// motion (`banner-cue` runs about a minute), which would outlast the test.
+	// motion, which would outlast the test.
 	// The rest end on their own, so the wait has no timer of its own.
 	await page.evaluate(async (stepMs) => {
 		const finite = document

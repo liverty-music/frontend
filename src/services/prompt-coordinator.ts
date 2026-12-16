@@ -8,10 +8,10 @@ export const IPromptCoordinator = DI.createInterface<IPromptCoordinator>(
 export interface IPromptCoordinator extends PromptCoordinator {}
 
 export class PromptCoordinator {
-	// Reactive signals so bottom-anchored passive UI (the pwa-install-banner)
-	// suppresses itself while one of these surfaces is on screen (D7); read by
-	// app-shell and GuideService. The post-signup sequence is the celebration
-	// overlay followed by the PostSignupDialog.
+	// Reactive signals so passive UI (the guide moments, the launch
+	// celebration) steps aside while one of these surfaces is on screen (D7);
+	// read by GuideService and the launch celebration. The post-signup sequence
+	// is the celebration overlay followed by the PostSignupDialog.
 	/** Set by the PostSignupDialog while it is open. */
 	@observable public isPostSignupSurfaceOpen = false
 	/**

@@ -13,8 +13,7 @@ import { expect, test } from '../support/test'
  * automerge (change task 10.4c).
  *
  * WHY THIS AND NOT `pwa-install-prompt.spec.ts`: the install PROMPT cannot be
- * driven here, because the banner sits behind `auth.isAuthenticated` in
- * `app-shell.html` and CI cannot produce a `storageState`. But the prompt is
+ * driven here, because the install card sits behind `auth.isAuthenticated` and CI cannot produce a `storageState`. But the prompt is
  * OUR code, and `src/services/pwa-install-service.spec.ts` unit-tests it. What
  * a dependency upgrade changes is the generated manifest, and that is exactly
  * what is asserted here. See docs/ci-coverage-gaps.md.

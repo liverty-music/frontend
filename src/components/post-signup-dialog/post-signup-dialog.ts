@@ -1,4 +1,4 @@
-import { bindable, ILogger, observable, resolve, watch } from 'aurelia'
+import { bindable, ILogger, resolve } from 'aurelia'
 import { IFollowStore } from '../../services/follow-store'
 import { INotificationManager } from '../../services/notification-manager'
 import { INotificationPromptService } from '../../services/notification-prompt-service'
@@ -34,14 +34,6 @@ export class PostSignupDialog {
 	public steps: PostSignupStep[] = []
 	public stepIndex = 0
 	public notifyProblem: NotifyProblem = null
-	/** Whether the install step shows the browser-menu steps. */
-	public installGuideShown = false
-
-	// True when the native `beforeinstallprompt` prompt is available, so
-	// 「ホーム画面に置く」 opens it. Driven by an explicit `@watch` on `canShowFab`
-	// rather than a plain getter: `if.bind` on a getter that traverses an
-	// injected service's `@observable` is not guaranteed to update reactively.
-	@observable public canInstallNatively = false
 
 	private readonly logger = resolve(ILogger).scopeTo('PostSignupDialog')
 	private readonly notificationManager = resolve(INotificationManager)
@@ -68,23 +60,9 @@ export class PostSignupDialog {
 		return this.followStore.followedCount
 	}
 
-	// Neither `@watch` nor the `active` change handler fires on initial bind,
-	// so seed both here.
+	// The `active` change handler does not fire on initial bind, so seed it.
 	public binding(): void {
-		this.syncCanInstallNatively()
 		if (this.active) this.activeChanged()
-	}
-
-	// Switch 「ホーム画面に置く」 to the native prompt as soon as it arrives, even while
-	// the install step is open.
-	@watch((vm: PostSignupDialog) => vm.pwaInstall.canShowFab)
-	public canShowFabChanged(): void {
-		this.syncCanInstallNatively()
-	}
-
-	private syncCanInstallNatively(): void {
-		this.canInstallNatively =
-			this.pwaInstall.canShowFab && !this.pwaInstall.isIos
 	}
 
 	public activeChanged(): void {
@@ -97,8 +75,7 @@ export class PostSignupDialog {
 			return
 		}
 		this.isOpen = true
-		// Suppress the bottom-anchored pwa-install-banner while this sheet
-		// occupies the same space (D7).
+		// Passive UI (the prompt cards) steps aside while this sheet is open (D7).
 		this.promptCoordinator.isPostSignupSurfaceOpen = true
 	}
 
@@ -113,7 +90,7 @@ export class PostSignupDialog {
 		) {
 			steps.push('notify')
 		}
-		if (this.pwaInstall.canShowInstallOption || this.canInstallNatively) {
+		if (this.pwaInstall.canShowInstallOption) {
 			steps.push('install')
 		}
 		return steps
@@ -145,13 +122,13 @@ export class PostSignupDialog {
 		this.next()
 	}
 
-	/** 「ホーム画面に置く」: the browser's own prompt, or the browser-menu steps. */
+	/**
+	 * 「ホーム画面に置く」 and, on iOS, 「ホーム画面に追加」: the browser's own
+	 * prompt where it has offered one, otherwise the dialog closes and the
+	 * 開演準備 guide opens (home-screen-install, "Installing by platform").
+	 */
 	public async onInstall(): Promise<void> {
-		if (!this.canInstallNatively) {
-			this.installGuideShown = true
-			return
-		}
-		await this.pwaInstall.install()
+		await this.pwaInstall.startInstall('post_signup')
 		this.close()
 	}
 
@@ -167,7 +144,7 @@ export class PostSignupDialog {
 
 	public close(): void {
 		this.isOpen = false
-		// Sheet dismissed — allow the pwa-install-banner to surface (D7).
+		// Sheet dismissed — passive UI may come back (D7).
 		this.promptCoordinator.isPostSignupSurfaceOpen = false
 	}
 }

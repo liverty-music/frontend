@@ -57,6 +57,20 @@ export function helpAction(invoke: () => void): MenuAction {
 }
 
 /**
+ * Factory for the 「ホーム画面に追加」 item the shell puts before Settings on the
+ * tab pages while the fan is offered installing. `invoke` starts installing.
+ */
+export function addToHomeScreenAction(invoke: () => void): MenuAction {
+	return {
+		id: 'add-to-home-screen',
+		labelKey: 'actionMenu.addToHomeScreen',
+		icon: 'add-to-home',
+		kind: 'command',
+		invoke,
+	}
+}
+
+/**
  * Factory for the Settings item the shell appends to the launcher on the four
  * tab pages, as the item farthest from the FAB (see
  * {@link ActionMenuService.setTrailing}). `invoke` displays the Settings route.
@@ -109,7 +123,7 @@ export class ActionMenuService {
 	 * or null. Kept apart from `byOwner` so a route re-registering its set can
 	 * never move it off the end.
 	 */
-	private trailing: MenuAction | null = null
+	private trailing: readonly MenuAction[] = []
 
 	/**
 	 * Owners currently hiding the launcher (My Artists in edit mode). While any
@@ -135,11 +149,14 @@ export class ActionMenuService {
 	}
 
 	/**
-	 * Set or clear the item that always comes last, after every route's set.
-	 * The shell sets the Settings item on the tab pages and clears it elsewhere.
+	 * Set or clear the items that always come last, after every route's set,
+	 * in the order given. The shell sets Settings, preceded by the install item
+	 * while the fan is offered installing, on the tab pages and clears them
+	 * elsewhere.
 	 */
-	public setTrailing(action: MenuAction | null): void {
-		this.trailing = action
+	public setTrailing(actions: MenuAction | readonly MenuAction[] | null): void {
+		this.trailing =
+			actions === null ? [] : Array.isArray(actions) ? actions : [actions]
 		this.rebuild()
 	}
 
@@ -182,7 +199,7 @@ export class ActionMenuService {
 		for (const set of this.byOwner.values()) {
 			next.push(...set)
 		}
-		if (this.trailing) next.push(this.trailing)
+		next.push(...this.trailing)
 		this.actions = next
 	}
 }

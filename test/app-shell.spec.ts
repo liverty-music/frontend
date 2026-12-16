@@ -22,7 +22,6 @@ import { IFollowStore } from '../src/services/follow-store'
 import { INotificationManager } from '../src/services/notification-manager'
 import { INotificationStore } from '../src/services/notification-store'
 import { IOnboardingService } from '../src/services/onboarding-service'
-import { IPromptCoordinator } from '../src/services/prompt-coordinator'
 import { IPushService } from '../src/services/push-service'
 import { IPwaInstallService } from '../src/services/pwa-install-service'
 import { IShellRoute } from '../src/services/shell-route'
@@ -214,7 +213,8 @@ describe('app-shell', () => {
 				Registration.instance(IPwaInstallService, {
 					canShowFab: false,
 					isIos: false,
-					shouldShowInstallBanner: true,
+					isOfferedInstalling: true,
+					startInstall: vi.fn(async () => {}),
 				}),
 			],
 		)
@@ -717,7 +717,14 @@ describe('app-shell', () => {
 			fixture.container.get(IActionMenuService).actions.map((a) => a.id)
 
 		// @spec components/infrastructure/fan/web/global/action-menu "Settings is the only item on Tickets"
+		const pwaInstall = () =>
+			fixture.container.get(IPwaInstallService) as unknown as {
+				isOfferedInstalling: boolean
+				startInstall: ReturnType<typeof vi.fn>
+			}
+
 		it('ends the launcher with Settings on every tab page, so Tickets shows the FAB', async () => {
+			pwaInstall().isOfferedInstalling = false
 			for (const tab of ['timetable', 'discovery', 'my-artists', 'tickets']) {
 				await go(tab)
 				expect(itemIds().at(-1)).toBe('settings')
@@ -725,6 +732,20 @@ describe('app-shell', () => {
 			// Tickets contributes no action of its own.
 			expect(itemIds()).toEqual(['settings'])
 			expect(fab()).not.toBeNull()
+		})
+
+		// @spec components/infrastructure/fan/web/global/action-menu "Add to home screen before Settings"
+		it('offers Add to home screen directly before Settings while the fan is offered installing', async () => {
+			await go('tickets')
+
+			expect(itemIds()).toEqual(['add-to-home-screen', 'settings'])
+
+			fixture.container
+				.get(IActionMenuService)
+				.actions.find((a) => a.id === 'add-to-home-screen')
+				?.invoke()
+
+			expect(pwaInstall().startInstall).toHaveBeenCalledWith('action_menu')
 		})
 
 		// @spec components/infrastructure/fan/web/global/action-menu "No Settings item outside the tabs"
@@ -922,10 +943,7 @@ describe('app-shell', () => {
 		})
 	})
 
-	describe('install banner', () => {
-		const banner = () =>
-			host().querySelector('pwa-install-banner .bottom-banner')
-
+	describe('install offers', () => {
 		async function renderAt(state: ShellState): Promise<void> {
 			await fixture.stop(true)
 			window.history.replaceState(null, '', '/')
@@ -934,78 +952,25 @@ describe('app-shell', () => {
 			await go('discovery')
 		}
 
-		const getAnimations = Element.prototype.getAnimations
-
-		beforeEach(() => {
-			// The banner restarts its cue through getAnimations(), which jsdom
-			// lacks.
-			Element.prototype.getAnimations = () => []
-		})
-
-		afterEach(() => {
-			Element.prototype.getAnimations = getAnimations
-		})
-
-		const signedIn = {
-			isAuthenticated: true,
-			onboarding: { isOnboarding: false, isCompleted: true },
-		}
-
-		// @spec components/infrastructure/fan/web/global/pwa-install-banner "Authenticated user has not installed the PWA"
-		it('shows for a signed-in fan after onboarding', async () => {
-			await renderAt(signedIn)
-			expect(banner()).not.toBeNull()
-		})
-
-		// @spec components/infrastructure/fan/web/global/pwa-install-banner "Guest user is not shown the banner"
-		it('is not shown to a guest', async () => {
-			await renderAt({
-				isAuthenticated: false,
-				onboarding: { isOnboarding: false, isCompleted: true },
-			})
-			expect(host().querySelector('pwa-install-banner')).toBeNull()
-		})
-
-		// @spec components/infrastructure/fan/web/global/pwa-install-banner "Banner not shown during onboarding"
-		it('is not shown during onboarding', async () => {
+		// @spec components/infrastructure/fan/web/global/home-screen-install "Nothing at the bottom of the screen"
+		it('fixes no install offer to the bottom of the screen', async () => {
 			await renderAt({
 				isAuthenticated: true,
-				onboarding: { isOnboarding: true, isCompleted: false },
+				onboarding: { isOnboarding: false, isCompleted: true },
 			})
-			expect(host().querySelector('pwa-install-banner')).toBeNull()
+
+			expect(host().querySelector('.prompt-card')).toBeNull()
 		})
 
-		it('stays in the DOM, hidden, once the app is installed', async () => {
-			await renderAt(signedIn)
-			const install = fixture.container.get(IPwaInstallService) as unknown as {
-				shouldShowInstallBanner: boolean
-			}
+		// @spec components/infrastructure/fan/web/global/home-screen-install "No browser prompt"
+		it('hosts the 開演準備 guide and the first-launch celebration for every offer', async () => {
+			await renderAt({
+				isAuthenticated: true,
+				onboarding: { isOnboarding: false, isCompleted: true },
+			})
 
-			// @spec components/infrastructure/fan/web/global/pwa-install-banner "App installed via native dialog"
-			// @spec components/infrastructure/fan/web/global/pwa-install-banner "App installed confirmed manually (iOS)"
-			install.shouldShowInstallBanner = false
-			await tasksSettled()
-			expect(banner()?.hasAttribute('hidden')).toBe(true)
-			expect((banner() as HTMLElement).inert).toBe(true)
-		})
-
-		it('is hidden while a post-signup surface is open and returns after', async () => {
-			await renderAt(signedIn)
-			const coordinator = fixture.container.get(IPromptCoordinator)
-
-			// @spec components/infrastructure/fan/web/global/pwa-install-banner "Post-signup dialog open — banner hidden"
-			coordinator.isPostSignupSurfaceOpen = true
-			await tasksSettled()
-			// It stays in the DOM, hidden and inert, so it can slide out.
-			// @spec components/infrastructure/fan/web/global/pwa-install-banner "Banner is hidden, not rendered, when it is not visible"
-			expect(banner()?.hasAttribute('hidden')).toBe(true)
-			// jsdom does not reflect `inert` to an attribute; read the property.
-			expect((banner() as HTMLElement).inert).toBe(true)
-
-			// @spec components/infrastructure/fan/web/global/pwa-install-banner "Post-signup dialog closed — banner visible"
-			coordinator.isPostSignupSurfaceOpen = false
-			await tasksSettled()
-			expect(banner()?.hasAttribute('hidden')).toBe(false)
+			expect(host().querySelector('stage-setup-guide')).not.toBeNull()
+			expect(host().querySelector('launch-celebration')).not.toBeNull()
 		})
 	})
 })

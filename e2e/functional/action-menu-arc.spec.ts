@@ -22,9 +22,9 @@ test.use({ viewport: { width: 390, height: 844 } })
 /**
  * The FAB in the bottom navigation bar's centre notch and its thumb arc on
  * both engines: placement, glyph, arc layout, motion, handedness, and the sink
- * under a snack bar or a bottom banner. Runs on Chromium (`functional`) and
+ * under a snack bar. Runs on Chromium (`functional`) and
  * WebKit (`webkit-shell`). The rest of the sink (the sunk FAB still opens the
- * arc, the FAB rises again, a snack above a banner) is checked in the app
+ * arc, the FAB rises again, a snack above the bar) is checked in the app
  * shell's stories (src/app-shell.stories.ts); the collapsed state after
  * navigation in src/components/action-menu/action-menu.spec.ts.
  */
@@ -383,56 +383,5 @@ test.describe('sinking while a snack bar is open', () => {
 		expect(f.y).toBeGreaterThanOrEqual(bar.y - 0.5)
 		expect(f.y + f.height).toBeLessThanOrEqual(bar.y + bar.height + 0.5)
 		expect(intersects(f, await box(page.locator('.snack-item')))).toBe(false)
-	})
-})
-
-test.describe('sinking while a bottom banner is visible', () => {
-	test.beforeEach(async ({ page }) => {
-		await seedSignedInFan(page, { installBanner: true })
-	})
-
-	/** Sunk: 40px across, centred, entirely within the bar's height. */
-	async function expectSunk(page: Page): Promise<Box> {
-		const f = await box(fab(page))
-		const viewport = page.viewportSize()
-		if (!viewport) throw new Error('no viewport')
-		expect(f.width).toBeCloseTo(40, 0)
-		expect(centre(f).x).toBeCloseTo(viewport.width / 2, 0)
-		const bar = await box(nav(page))
-		expect(f.y).toBeGreaterThanOrEqual(bar.y - 0.5)
-		expect(f.y + f.height).toBeLessThanOrEqual(bar.y + bar.height + 0.5)
-		return f
-	}
-
-	async function openWithBanner(page: Page): Promise<void> {
-		await openShell(page, '/timetable')
-		await expect(
-			page.locator('pwa-install-banner .bottom-banner'),
-		).toBeVisible()
-		await settle(page, 'pwa-install-banner')
-		await settle(page, 'action-menu')
-	}
-
-	test(`@spec ${CAPABILITY} "A bottom banner is visible"`, {
-		tag: '@webkit',
-	}, async ({ page }) => {
-		// Both action-menu requirements carry this scenario name; this test covers
-		// both: the FAB is sunk, 40px, centred and within the bar.
-		await openWithBanner(page)
-
-		const f = await expectSunk(page)
-		const b = await box(page.locator('pwa-install-banner .bottom-banner'))
-		expect(intersects(f, b)).toBe(false)
-		// Within the bar, the FAB covers nothing above the banner.
-		expect(f.y).toBeGreaterThanOrEqual(b.y + b.height - 0.5)
-
-		// @spec components/infrastructure/fan/web/global/bottom-nav-bar "action menu sunk under a banner"
-		// The bar keeps its notch around the sunk FAB.
-		await expect(nav(page)).toHaveAttribute('data-notch', 'true')
-		const notch = await nav(page).evaluate(
-			(el) => getComputedStyle(el).maskImage,
-		)
-		const radius = await px(page, 'var(--fab-notch-radius)')
-		expect(notch).toContain(`${radius}px at`)
 	})
 })

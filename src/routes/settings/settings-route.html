@@ -168,6 +168,18 @@
   <section class="[ settings-section ] [ flow ]">
     <h2 t="settings.sections.notificationsSound" class="[ settings-section-title ] [ md-typescale-title-small ]"></h2>
     <ul class="[ settings-card card ]" role="list">
+      <!-- Add to home screen, while the fan is offered installing; the first
+           row of the section (OpenSpec route/settings "Add to home screen row"). -->
+      <li if.bind="pwaInstall.isOfferedInstalling" class="settings-list-item">
+        <list-item
+          icon="add-to-home"
+          label.bind="'settings.addToHomeScreen' | t"
+          supporting.bind="'settings.addToHomeScreenHint' | t"
+          test-id="settings-add-to-home-screen"
+          click.trigger="installApp()"
+        ></list-item>
+      </li>
+
       <!-- Push Notifications (whole row is the switch). Without the VAPID key
            the row is unavailable and its description says why.
            Authenticated-only: a push subscription is persisted as a backend

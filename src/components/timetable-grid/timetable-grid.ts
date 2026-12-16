@@ -1,5 +1,6 @@
 import { bindable, INode, observable, resolve } from 'aurelia'
 import type { DateGroup, TimetableAnchor } from '../../entities/concert'
+import type { PromptCardKind } from '../../services/prompt-card-service'
 import { beamTimelineName } from './beam-name'
 
 /**
@@ -43,6 +44,8 @@ export class TimetableGrid {
 	 */
 	@bindable public initialAnchor: TimetableAnchor | null = null
 	@bindable public isReadonly: boolean = false
+	/** The prompt card the list opens with, or null for none (prompt-card). */
+	@bindable public promptCard: PromptCardKind | null = null
 	@bindable public showBeams: boolean = true
 	/**
 	 * When true, every card renders its venue/location label including HOME-lane

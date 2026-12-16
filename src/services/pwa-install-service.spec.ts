@@ -15,6 +15,13 @@ const fakeOnboarding = {
 	},
 }
 
+let fakeIsAuthenticated = true
+const fakeAuth = {
+	get isAuthenticated() {
+		return fakeIsAuthenticated
+	},
+}
+
 const fakeAnalytics = { capture: vi.fn() }
 
 vi.mock('aurelia', async (importOriginal) => {
@@ -25,6 +32,7 @@ vi.mock('aurelia', async (importOriginal) => {
 			const name = String(token)
 			if (name.includes('Logger') || name.includes('ILogger')) return fakeLogger
 			if (name.includes('Onboarding')) return fakeOnboarding
+			if (name.includes('Auth')) return fakeAuth
 			if (name.includes('Analytics')) return fakeAnalytics
 			return {}
 		}),
@@ -49,6 +57,7 @@ function makeBeforeInstallPromptEvent() {
 describe('PwaInstallService', () => {
 	beforeEach(() => {
 		fakeOnboardingIsCompleted = false
+		fakeIsAuthenticated = true
 		localStorage.clear()
 		vi.clearAllMocks()
 		// Restore scopeTo after clearAllMocks (clearAllMocks resets mock implementations)
@@ -139,7 +148,7 @@ describe('PwaInstallService', () => {
 			expect(sut.canShowFab).toBe(false)
 		})
 
-		it('keeps shouldShowInstallBanner true when the native dialog is dismissed', async () => {
+		it('keeps the offer when the native dialog is dismissed', async () => {
 			Object.defineProperty(window, 'BeforeInstallPromptEvent', {
 				value: class {},
 				configurable: true,
@@ -149,12 +158,12 @@ describe('PwaInstallService', () => {
 			const event = makeBeforeInstallPromptEvent()
 			event.userChoice = Promise.resolve({ outcome: 'dismissed' as const })
 			window.dispatchEvent(event)
-			expect(sut.shouldShowInstallBanner).toBe(true)
+			expect(sut.isOfferedInstalling).toBe(true)
 
 			await sut.install()
 
 			expect(sut.canShowFab).toBe(false)
-			expect(sut.shouldShowInstallBanner).toBe(true)
+			expect(sut.isOfferedInstalling).toBe(true)
 
 			delete (window as unknown as Record<string, unknown>)
 				.BeforeInstallPromptEvent
@@ -181,7 +190,7 @@ describe('PwaInstallService', () => {
 		})
 
 		it('reports the install once, whatever started it', () => {
-			// @spec components/infrastructure/fan/web/global/pwa-install-banner "Install from the banner"
+			// @spec components/infrastructure/fan/web/global/home-screen-install "Installing is reported"
 			new PwaInstallService()
 
 			window.dispatchEvent(new Event('appinstalled'))
@@ -239,7 +248,44 @@ describe('PwaInstallService', () => {
 		})
 	})
 
-	describe('shouldShowInstallBanner', () => {
+	describe('isOfferedInstalling', () => {
+		beforeEach(() => {
+			fakeOnboardingIsCompleted = true
+		})
+
+		// @spec components/infrastructure/fan/web/global/home-screen-install "Who is offered installing"
+		it('is false for a guest', () => {
+			fakeIsAuthenticated = false
+			Object.defineProperty(window, 'BeforeInstallPromptEvent', {
+				value: class {},
+				configurable: true,
+			})
+			const sut = new PwaInstallService()
+
+			expect(sut.isOfferedInstalling).toBe(false)
+
+			delete (window as unknown as Record<string, unknown>)
+				.BeforeInstallPromptEvent
+		})
+
+		// @spec components/infrastructure/fan/web/global/home-screen-install "During onboarding"
+		it('is false until onboarding completes', () => {
+			fakeOnboardingIsCompleted = false
+			Object.defineProperty(window, 'BeforeInstallPromptEvent', {
+				value: class {},
+				configurable: true,
+			})
+			const sut = new PwaInstallService()
+			expect(sut.isOfferedInstalling).toBe(false)
+
+			fakeOnboardingIsCompleted = true
+
+			expect(sut.isOfferedInstalling).toBe(true)
+
+			delete (window as unknown as Record<string, unknown>)
+				.BeforeInstallPromptEvent
+		})
+
 		it('is true for Chrome/Edge non-installed users', () => {
 			Object.defineProperty(window, 'BeforeInstallPromptEvent', {
 				value: class {},
@@ -247,7 +293,7 @@ describe('PwaInstallService', () => {
 			})
 			const sut = new PwaInstallService()
 
-			expect(sut.shouldShowInstallBanner).toBe(true)
+			expect(sut.isOfferedInstalling).toBe(true)
 
 			delete (window as unknown as Record<string, unknown>)
 				.BeforeInstallPromptEvent
@@ -263,7 +309,7 @@ describe('PwaInstallService', () => {
 			// No BeforeInstallPromptEvent → browserSupportsPwa is false → isIos true.
 			const sut = new PwaInstallService()
 
-			expect(sut.shouldShowInstallBanner).toBe(true)
+			expect(sut.isOfferedInstalling).toBe(true)
 
 			Object.defineProperty(navigator, 'userAgent', {
 				value: originalUa,
@@ -271,7 +317,7 @@ describe('PwaInstallService', () => {
 			})
 		})
 
-		// @spec components/infrastructure/fan/web/global/pwa-install-banner "App already installed — banner not shown"
+		// @spec components/infrastructure/fan/web/global/home-screen-install "Who is offered installing"
 		it('is false when already installed via localStorage flag', () => {
 			Object.defineProperty(window, 'BeforeInstallPromptEvent', {
 				value: class {},
@@ -280,13 +326,13 @@ describe('PwaInstallService', () => {
 			localStorage.setItem(StorageKeys.pwaInstalled, 'true')
 			const sut = new PwaInstallService()
 
-			expect(sut.shouldShowInstallBanner).toBe(false)
+			expect(sut.isOfferedInstalling).toBe(false)
 
 			delete (window as unknown as Record<string, unknown>)
 				.BeforeInstallPromptEvent
 		})
 
-		// @spec components/infrastructure/fan/web/global/pwa-install-banner "App already installed — banner not shown"
+		// @spec components/infrastructure/fan/web/global/home-screen-install "Who is offered installing"
 		it('is false when launched from the home screen on iOS', () => {
 			Object.defineProperty(navigator, 'standalone', {
 				value: true,
@@ -298,14 +344,14 @@ describe('PwaInstallService', () => {
 			})
 			const sut = new PwaInstallService()
 
-			expect(sut.shouldShowInstallBanner).toBe(false)
+			expect(sut.isOfferedInstalling).toBe(false)
 
 			delete (navigator as unknown as Record<string, unknown>).standalone
 			delete (window as unknown as Record<string, unknown>)
 				.BeforeInstallPromptEvent
 		})
 
-		// @spec components/infrastructure/fan/web/global/pwa-install-banner "App already installed — banner not shown"
+		// @spec components/infrastructure/fan/web/global/home-screen-install "Who is offered installing"
 		it('is false in standalone display mode', () => {
 			vi.spyOn(window, 'matchMedia').mockReturnValue({
 				matches: true,
@@ -316,7 +362,7 @@ describe('PwaInstallService', () => {
 			})
 			const sut = new PwaInstallService()
 
-			expect(sut.shouldShowInstallBanner).toBe(false)
+			expect(sut.isOfferedInstalling).toBe(false)
 
 			delete (window as unknown as Record<string, unknown>)
 				.BeforeInstallPromptEvent
@@ -325,29 +371,139 @@ describe('PwaInstallService', () => {
 		it('is false when the browser lacks PWA support and is not iOS', () => {
 			const sut = new PwaInstallService()
 
-			expect(sut.shouldShowInstallBanner).toBe(false)
+			expect(sut.isOfferedInstalling).toBe(false)
 		})
 
-		// @spec components/infrastructure/fan/web/global/pwa-install-banner "App installed via native dialog"
+		// @spec components/infrastructure/fan/web/global/home-screen-install "Installing is permanent"
 		it('becomes false on appinstalled', () => {
 			Object.defineProperty(window, 'BeforeInstallPromptEvent', {
 				value: class {},
 				configurable: true,
 			})
 			const sut = new PwaInstallService()
-			expect(sut.shouldShowInstallBanner).toBe(true)
+			expect(sut.isOfferedInstalling).toBe(true)
 
 			window.dispatchEvent(new Event('appinstalled'))
 
-			expect(sut.shouldShowInstallBanner).toBe(false)
+			expect(sut.isOfferedInstalling).toBe(false)
 
 			delete (window as unknown as Record<string, unknown>)
 				.BeforeInstallPromptEvent
 		})
 	})
 
+	describe('runsFromHomeScreen', () => {
+		// @spec components/infrastructure/fan/web/global/home-screen-install "Opening from the home screen for the first time is celebrated"
+		it('is false in a browser tab', () => {
+			expect(new PwaInstallService().runsFromHomeScreen).toBe(false)
+		})
+
+		it('is true when Safari reports navigator.standalone', () => {
+			Object.defineProperty(navigator, 'standalone', {
+				value: true,
+				configurable: true,
+			})
+			expect(new PwaInstallService().runsFromHomeScreen).toBe(true)
+			delete (navigator as unknown as Record<string, unknown>).standalone
+		})
+
+		it('is true in the standalone display mode', () => {
+			vi.spyOn(window, 'matchMedia').mockReturnValue({
+				matches: true,
+			} as MediaQueryList)
+			expect(new PwaInstallService().runsFromHomeScreen).toBe(true)
+		})
+
+		it('does not count an earlier install recorded on the device', () => {
+			localStorage.setItem(StorageKeys.pwaInstalled, 'true')
+			const sut = new PwaInstallService()
+
+			expect(sut.isInstalled).toBe(true)
+			expect(sut.runsFromHomeScreen).toBe(false)
+		})
+	})
+
+	describe('startInstall', () => {
+		beforeEach(() => {
+			Object.defineProperty(window, 'BeforeInstallPromptEvent', {
+				value: class {},
+				configurable: true,
+			})
+			fakeOnboardingIsCompleted = true
+		})
+
+		afterEach(() => {
+			delete (window as unknown as Record<string, unknown>)
+				.BeforeInstallPromptEvent
+		})
+
+		// @spec components/infrastructure/fan/web/global/home-screen-install "Installing is reported"
+		it('opens the browser dialog and reports the answer with the place', async () => {
+			const sut = new PwaInstallService()
+			const event = makeBeforeInstallPromptEvent()
+			window.dispatchEvent(event)
+
+			await sut.startInstall('action_menu')
+
+			expect(event.prompt).toHaveBeenCalledOnce()
+			expect(sut.guidePlacement).toBeNull()
+			expect(fakeAnalytics.capture).toHaveBeenCalledWith(
+				Events.PwaInstallAnswered,
+				{ answer: 'accepted', placement: 'action_menu' },
+			)
+		})
+
+		// @spec components/infrastructure/fan/web/global/home-screen-install "No browser prompt"
+		it('opens the guide when the browser has offered no prompt', async () => {
+			const sut = new PwaInstallService()
+
+			await sut.startInstall('settings')
+
+			expect(sut.guidePlacement).toBe('settings')
+			expect(fakeAnalytics.capture).toHaveBeenCalledWith(
+				Events.PwaInstallAnswered,
+				{ answer: 'guide_opened', placement: 'settings' },
+			)
+		})
+
+		// @spec components/infrastructure/fan/web/global/home-screen-install "Prompt arrives later"
+		it('uses the browser dialog once its prompt arrives after the guide offer', async () => {
+			const sut = new PwaInstallService()
+			const event = makeBeforeInstallPromptEvent()
+
+			window.dispatchEvent(event)
+			await sut.startInstall('prompt_card')
+
+			expect(event.prompt).toHaveBeenCalledOnce()
+			expect(sut.guidePlacement).toBeNull()
+		})
+
+		// @spec components/infrastructure/fan/web/global/home-screen-install "Closing the guide early"
+		it('closes the guide without recording an install', async () => {
+			const sut = new PwaInstallService()
+			await sut.startInstall('prompt_card')
+
+			sut.closeGuide()
+
+			expect(sut.guidePlacement).toBeNull()
+			expect(localStorage.getItem(StorageKeys.pwaInstalled)).toBeNull()
+			expect(sut.isOfferedInstalling).toBe(true)
+		})
+
+		// @spec components/infrastructure/fan/web/global/home-screen-install "Going through the guide on iPhone"
+		it('records the install and closes the guide when the fan confirms', async () => {
+			const sut = new PwaInstallService()
+			await sut.startInstall('prompt_card')
+
+			sut.confirmInstalled()
+
+			expect(sut.guidePlacement).toBeNull()
+			expect(sut.isOfferedInstalling).toBe(false)
+		})
+	})
+
 	describe('confirmInstalled', () => {
-		// @spec components/infrastructure/fan/web/global/pwa-install-banner "App installed confirmed manually (iOS)"
+		// @spec components/infrastructure/fan/web/global/home-screen-install "Installing is permanent"
 		it('persists installed state and clears banner + fab visibility', () => {
 			Object.defineProperty(window, 'BeforeInstallPromptEvent', {
 				value: class {},
@@ -356,17 +512,14 @@ describe('PwaInstallService', () => {
 			fakeOnboardingIsCompleted = true
 			const sut = new PwaInstallService()
 			window.dispatchEvent(makeBeforeInstallPromptEvent())
-			// canShowFab requires deferredPrompt + onboarding; shouldShowInstallBanner
-			// only requires platform support (onboarding gate removed).
 			expect(sut.canShowFab).toBe(true)
-			expect(sut.shouldShowInstallBanner).toBe(true)
+			expect(sut.isOfferedInstalling).toBe(true)
 
 			sut.confirmInstalled()
 
 			expect(localStorage.getItem(StorageKeys.pwaInstalled)).toBe('true')
 			expect(sut.canShowFab).toBe(false)
-			expect(sut.shouldShowInstallBanner).toBe(false)
-			expect(sut.shouldShowInstallBanner).toBe(false)
+			expect(sut.isOfferedInstalling).toBe(false)
 
 			delete (window as unknown as Record<string, unknown>)
 				.BeforeInstallPromptEvent

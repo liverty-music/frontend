@@ -2,7 +2,7 @@
 	@scope (action-menu-toggle) {
 		:scope {
 			/* --fab-sunk is set on :root by global.css: 1 while a snack bar is
-			   open or a persistent bottom banner (signup / install) is visible. */
+			   open. */
 			--_scale: calc(1 - var(--fab-sunk, 0) * (1 - var(--fab-sunk-scale)));
 
 			/* No box of its own: the button floats in the top layer. */

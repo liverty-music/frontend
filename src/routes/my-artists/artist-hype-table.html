@@ -1,5 +1,6 @@
 <import from="./artist-hype-table.css"></import>
 <import from="./artist-hype-row"></import>
+<import from="../../components/prompt-card/prompt-card"></import>
 
 <fieldset class="artists-fieldset" data-editing.bind="editing">
   <legend class="[ visually-hidden ]" t="nav.myArtists"></legend>
@@ -22,6 +23,13 @@
       </tr>
     </thead>
     <tbody data-artist-rows class="content-arrive-rows">
+      <!-- The one prompt card of the screen, below the legend and above the
+           first artist: it scrolls away with the rows. -->
+      <tr if.bind="promptCard" class="[ prompt-card-row ]">
+        <td>
+          <prompt-card kind.bind="promptCard" screen="my_artists"></prompt-card>
+        </td>
+      </tr>
       <tr
         repeat.for="artist of artists; key.bind: artist.artist.id"
         as-element="artist-hype-row"

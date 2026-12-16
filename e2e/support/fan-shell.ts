@@ -3,7 +3,7 @@ import { FAN_EMAIL, FAN_SUB, type FanRpcAnswer, mockFanRpc } from './fan-auth'
 
 /**
  * Helpers for specs about the fan app's shell chrome (bottom navigation, page
- * header, FAB): a signed-in fan with every prompt and banner out of the way,
+ * header, FAB): a signed-in fan with every prompt and card out of the way,
  * on a mocked backend, and box geometry.
  */
 
@@ -12,12 +12,12 @@ export interface ShellSeed {
 	handed?: 'left' | 'right'
 	/** UI language saved for the app (`language`). */
 	language?: 'ja' | 'en'
-	/** Leave the app uninstalled, so the install banner shows. */
-	installBanner?: boolean
+	/** Leave the app uninstalled, so the install card is offered. */
+	installOffer?: boolean
 }
 
 /**
- * Seed a signed-in fan with no banner, prompt or area dialog in the way. The
+ * Seed a signed-in fan with no card, prompt or area dialog in the way. The
  * fan's own record is answered; `answers` adds the other RPCs a spec needs.
  */
 export async function seedSignedInFan(
@@ -26,10 +26,10 @@ export async function seedSignedInFan(
 	answers: Record<string, FanRpcAnswer> = {},
 ): Promise<void> {
 	await page.context().addInitScript(
-		({ sub, email, handed, language, installBanner }) => {
+		({ sub, email, handed, language, installOffer }) => {
 			localStorage.setItem('onboardingComplete', 'true')
 			localStorage.setItem('onboarding.celebrationShown', '1')
-			if (installBanner) localStorage.removeItem('pwa.installed')
+			if (installOffer) localStorage.removeItem('pwa.installed')
 			else localStorage.setItem('pwa.installed', 'true')
 			localStorage.setItem('guest.home', 'JP-13')
 			if (language) localStorage.setItem('language', language)
@@ -110,19 +110,14 @@ export const centre = (b: Box) => ({
 
 /**
  * Wait until every finite animation and transition under `selector` has
- * finished, so boxes are read at rest. A bottom banner's attention cue
- * (`banner-cue`) only paints and runs for a minute, so it is not waited for.
+ * finished, so boxes are read at rest.
  */
 export async function settle(page: Page, selector: string): Promise<void> {
 	await page.waitForFunction((sel) => {
 		return [...document.querySelectorAll(sel)].every((el) =>
 			el
 				.getAnimations({ subtree: true })
-				.filter(
-					(a) =>
-						a.effect?.getTiming().iterations !== Infinity &&
-						(a as CSSAnimation).animationName !== 'banner-cue',
-				)
+				.filter((a) => a.effect?.getTiming().iterations !== Infinity)
 				.every((a) => a.playState !== 'running'),
 		)
 	}, selector)

@@ -63,6 +63,9 @@ async function render(opts: RenderOptions = {}) {
 		isIos: opts.ios ?? false,
 		isInstalled: opts.installed ?? false,
 		install: vi.fn(async () => {}),
+		// One install path (home-screen-install "Installing by platform"): the
+		// browser's own prompt when it has offered one, otherwise the guide.
+		startInstall: vi.fn(async () => {}),
 	}
 	const coordinator = { isPostSignupSurfaceOpen: false }
 	const fixture = await createFixture(
@@ -282,22 +285,21 @@ describe('PostSignupDialog', () => {
 
 			await d.press(t.install.add)
 
-			expect(d.pwaInstall.install).toHaveBeenCalledTimes(1)
+			expect(d.pwaInstall.startInstall).toHaveBeenCalledWith('post_signup')
 			expect(d.step()).toBeNull()
 		})
 
 		// @spec components/infrastructure/fan/web/global/post-signup-dialog "No install prompt available"
-		it('shows the 3 browser-menu steps when the browser offers no prompt', async () => {
+		it('closes and opens the guide when the browser offers no prompt', async () => {
 			const d = await render({ permission: 'granted', nativePrompt: false })
 
 			await d.press(t.install.add)
 
-			expect(d.pwaInstall.install).not.toHaveBeenCalled()
-			const steps = [...d.host.querySelectorAll('.post-signup-steps li')].map(
-				(li) => li.textContent,
-			)
-			expect(steps).toEqual([t.install.step1, t.install.step2, t.install.step3])
-			expect(d.buttons()).toEqual([t.close])
+			// The service opens the guide for this placement; the dialog gets
+			// out of its way.
+			expect(d.pwaInstall.startInstall).toHaveBeenCalledWith('post_signup')
+			expect(d.step()).toBeNull()
+			expect(d.host.querySelector('.post-signup-steps')).toBeNull()
 		})
 
 		// @spec components/infrastructure/fan/web/global/post-signup-dialog "App already installed"
@@ -312,19 +314,18 @@ describe('PostSignupDialog', () => {
 
 	describe('iOS and iPadOS', () => {
 		// @spec components/infrastructure/fan/web/global/post-signup-dialog "iPhone without the app installed"
-		it('shows the add-to-home-screen steps instead, with no notification action', async () => {
+		it('shows one add-to-home-screen step instead, with no notification action', async () => {
 			const d = await render({ ios: true, canReceivePush: false })
 
 			expect(d.step()).toBe('iosGuide')
 			expect(d.text('.sheet-heading')).toBe(t.notify.title)
 			expect(d.text('.post-signup-body')).toBe(t.ios.body)
-			const steps = [...d.host.querySelectorAll('.post-signup-steps li')].map(
-				(li) => li.textContent,
-			)
-			expect(steps).toEqual([t.ios.step1, t.ios.step2, t.ios.step3])
-			// The steps are done in the browser, not here, so the one action
-			// acknowledges the message instead of putting it off.
-			expect(d.buttons()).toEqual([t.gotIt])
+			expect(d.buttons()).toEqual([t.ios.add, t.defer])
+
+			// The steps are done in the browser: the guide walks through them.
+			await d.press(t.ios.add)
+			expect(d.pwaInstall.startInstall).toHaveBeenCalledWith('post_signup')
+			expect(d.step()).toBeNull()
 		})
 
 		// @spec components/infrastructure/fan/web/global/post-signup-dialog "iPhone with the app installed"
