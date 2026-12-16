@@ -352,19 +352,55 @@ async function traceCounts(
 	const buffer = await browser.stopTracing()
 	const events = (
 		JSON.parse(buffer.toString()) as {
-			traceEvents: { name: string; ph: string }[]
+			traceEvents: { name: string; ph: string; dur?: number }[]
 		}
 	).traceEvents
-	const per = (name: string) =>
-		round1(
-			events.filter((e) => e.name === name && (e.ph === 'X' || e.ph === 'B'))
-				.length / seconds,
-		)
+	const of = (name: string) =>
+		events.filter((e) => e.name === name && (e.ph === 'X' || e.ph === 'B'))
+	const per = (name: string) => round1(of(name).length / seconds)
+	// Time spent in each kind of work, in ms per second of the window.
+	const msPer = (name: string) =>
+		round1(of(name).reduce((t, e) => t + (e.dur ?? 0), 0) / 1000 / seconds)
 	return {
 		layoutPerSec: per('Layout'),
 		stylePerSec: per('UpdateLayoutTree'),
 		paintPerSec: per('Paint'),
+		layoutMsPerSec: msPer('Layout'),
+		styleMsPerSec: msPer('UpdateLayoutTree'),
+		paintMsPerSec: msPer('Paint'),
+		prePaintMsPerSec: msPer('PrePaint'),
+		commitMsPerSec: msPer('Commit'),
+		layerizeMsPerSec: msPer('Layerize'),
+		rasterMsPerSec: msPer('RasterTask'),
 	}
+}
+
+/** The animations running now: how many, how many never end, and what they sit on. */
+async function runningAnimations(page: Page) {
+	return page.evaluate(() => {
+		const all = document.getAnimations()
+		const describe = (a: Animation) => {
+			const effect = a.effect as KeyframeEffect | null
+			const t = effect?.target as Element | null
+			const timing = effect?.getComputedTiming()
+			return {
+				target: t
+					? `${t.tagName.toLowerCase()}${t.className && typeof t.className === 'string' ? `.${t.className.trim().split(/\s+/).join('.')}` : ''}`
+					: 'none',
+				name: (a as CSSAnimation).animationName ?? '',
+				infinite: timing?.iterations === Number.POSITIVE_INFINITY,
+			}
+		}
+		const list = all.filter((a) => a.playState === 'running').map(describe)
+		return {
+			running: list.length,
+			infinite: list.filter((x) => x.infinite).length,
+			targets: [...new Set(list.map((x) => `${x.target} ${x.name}`))].slice(
+				0,
+				12,
+			),
+		}
+	})
 }
 
 async function round(browser: Browser, port: number, n: number) {
@@ -426,6 +462,7 @@ async function round(browser: Browser, port: number, n: number) {
 		return page.evaluate(() => (window as unknown as Window_).__probe.stop())
 	}
 	let trace: Record<string, number> | undefined
+	let animations: Awaited<ReturnType<typeof runningAnimations>> | undefined
 	let idle: Sample
 	if (args.trace) {
 		let sample: Sample | undefined
@@ -433,6 +470,7 @@ async function round(browser: Browser, port: number, n: number) {
 			sample = await idleWindow()
 		})
 		idle = sample as Sample
+		animations = await runningAnimations(page)
 	} else {
 		idle = await idleWindow()
 	}
@@ -463,7 +501,7 @@ async function round(browser: Browser, port: number, n: number) {
 		entrance: summarize(entrance),
 		idle: summarize(idle),
 		tap: summarize(tap),
-		...(trace ? { trace } : {}),
+		...(trace ? { trace, animations } : {}),
 		errors,
 		gpu,
 	}
@@ -652,7 +690,7 @@ async function main(): Promise<void> {
 			if (args.json) appendFileSync(args.json, `${JSON.stringify(r)}\n`)
 			const { idle, tap, entrance } = r
 			console.log(
-				`${LABEL} #${r.round}  first-name ${r.marks['first-name']} ms | ENTRANCE p50 ${entrance.p50} p95 ${entrance.p95} max ${entrance.max} fps ${entrance.fps} | IDLE p50 ${idle.p50} p95 ${idle.p95} fps ${idle.fps} script p50 ${idle.scriptP50} rects ${idle.rectCalls} | TAP max ${tap.max} >50ms ${tap.over50} fps ${tap.fps} script p95 ${tap.scriptP95}${r.trace ? ` | idle layout/s ${r.trace.layoutPerSec} style/s ${r.trace.stylePerSec} paint/s ${r.trace.paintPerSec}` : ''}${r.errors.length ? ` | ${r.errors.length} console errors` : ''}`,
+				`${LABEL} #${r.round}  first-name ${r.marks['first-name']} ms | ENTRANCE p50 ${entrance.p50} p95 ${entrance.p95} max ${entrance.max} fps ${entrance.fps} | IDLE p50 ${idle.p50} p95 ${idle.p95} fps ${idle.fps} script p50 ${idle.scriptP50} rects ${idle.rectCalls} | TAP max ${tap.max} >50ms ${tap.over50} fps ${tap.fps} script p95 ${tap.scriptP95}${r.trace ? ` | idle layout/s ${r.trace.layoutPerSec} (${r.trace.layoutMsPerSec} ms) style/s ${r.trace.stylePerSec} (${r.trace.styleMsPerSec} ms) paint/s ${r.trace.paintPerSec} (${r.trace.paintMsPerSec} ms) prepaint ${r.trace.prePaintMsPerSec} ms commit ${r.trace.commitMsPerSec} ms layerize ${r.trace.layerizeMsPerSec} ms raster ${r.trace.rasterMsPerSec} ms | animations ${r.animations?.running} running ${r.animations?.infinite} infinite [${r.animations?.targets.join('; ')}]` : ''}${r.errors.length ? ` | ${r.errors.length} console errors` : ''}`,
 			)
 		}
 	} finally {
