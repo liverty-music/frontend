@@ -48,6 +48,15 @@ export class PromptCard {
 			: 'promptCard.installOther'
 	}
 
+	/**
+	 * `if.bind` reuses the view when the card comes back (the list after the
+	 * Tier view): before it is in the page, undo what the exit left on it.
+	 */
+	public attaching(): void {
+		this.host.inert = false
+		delete this.host.dataset.leaving
+	}
+
 	/** One shown event for each time the card is put on the screen. */
 	public attached(): void {
 		this.analytics.capture(Events.PromptCardShown, {
