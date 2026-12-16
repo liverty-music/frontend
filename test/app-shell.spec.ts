@@ -2,8 +2,9 @@ import { I18N, I18nConfiguration } from '@aurelia/i18n'
 import { IRouter, RouterConfiguration } from '@aurelia/router'
 import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
-import { CustomElement, Registration } from 'aurelia'
+import { CustomElement, IEventAggregator, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { Snack } from '../shared/ui/snack-bar/snack'
 import { AppShell } from '../src/app-shell'
 import { BottomNavBar } from '../src/components/bottom-nav-bar/bottom-nav-bar'
 import { NotificationBell } from '../src/components/notification-bell/notification-bell'
@@ -16,6 +17,7 @@ import { documentTitle } from '../src/route-title'
 import { IActionMenuService } from '../src/services/action-menu-service'
 import { IAuthService } from '../src/services/auth-service'
 import { IBottomSheetTracker } from '../src/services/bottom-sheet-tracker'
+import { IConcertStore } from '../src/services/concert-store'
 import { IErrorBoundaryService } from '../src/services/error-boundary-service'
 import { IFollowPlanStore } from '../src/services/follow-plan-store'
 import { IFollowStore } from '../src/services/follow-store'
@@ -207,6 +209,11 @@ describe('app-shell', () => {
 				}),
 				// The shell hosts the follow-limit sheet.
 				Registration.instance(IFollowStore, createMockFollowStore()),
+				// The nav bar reads how ready the timetable is, from no follows.
+				Registration.instance(IConcertStore, {
+					artistsWithConcertsCount: 0,
+					artistsWithConcerts: new Set<string>(),
+				}),
 				Registration.instance(IFollowPlanStore, createMockFollowPlanStore()),
 				Registration.instance(IAnalyticsService, { capture: vi.fn() }),
 				Registration.instance(INotificationManager, { permission: 'granted' }),
@@ -589,11 +596,11 @@ describe('app-shell', () => {
 
 	describe('addresses', () => {
 		const path = () => window.location.pathname
-		const tapTab = async (nav: string) => {
+		const tapTab = async (nav: string, to = `/${nav}`) => {
 			host()
 				.querySelector<HTMLAnchorElement>(`.nav-tab[data-nav="${nav}"]`)
 				?.click()
-			await vi.waitFor(() => expect(path()).toBe(`/${nav}`))
+			await vi.waitFor(() => expect(path()).toBe(to))
 			await tasksSettled()
 		}
 
@@ -606,6 +613,48 @@ describe('app-shell', () => {
 
 		// @spec components/infrastructure/fan/web/route/my-artists "The screen's address"
 		// @spec components/infrastructure/fan/web/route/tickets "The screen's address"
+		// @spec stories/complete-onboarding "The Timetable tab below 100% stays on Discovery"
+		it('keeps an onboarding fan on Discovery when the Timetable tab is tapped', async () => {
+			Object.assign(fixture.container.get(IOnboardingService), {
+				isOnboarding: true,
+			})
+			// jsdom has no popovers; the snack bar shows the message in one.
+			Object.assign(HTMLElement.prototype, {
+				showPopover: vi.fn(),
+				hidePopover: vi.fn(),
+			})
+			const published = vi.fn()
+			fixture.container.get(IEventAggregator).subscribe(Snack, published)
+			await go('settings')
+			await vi.waitFor(() =>
+				expect(
+					host().querySelector('.nav-tab[data-nav="timetable"]'),
+				).not.toBeNull(),
+			)
+
+			await tapTab('timetable', '/discovery')
+
+			expect(displayedRoute()).toBe('discovery-route')
+			expect(published.mock.calls[0]?.[0].message).toBe(
+				'discovery.progress.locked',
+			)
+			Reflect.deleteProperty(HTMLElement.prototype, 'showPopover')
+			Reflect.deleteProperty(HTMLElement.prototype, 'hidePopover')
+		})
+
+		// @spec stories/complete-onboarding "The Timetable tab opens at 100%"
+		it('opens the Timetable for an onboarding fan once it is ready', async () => {
+			Object.assign(fixture.container.get(IOnboardingService), {
+				isOnboarding: true,
+			})
+			Object.assign(fixture.container.get(IFollowStore), { followedCount: 5 })
+			await go('settings')
+
+			await tapTab('timetable')
+
+			expect(displayedRoute()).toBe('timetable-route')
+		})
+
 		it.each([
 			['my-artists', 'my-artists-route'],
 			['tickets', 'tickets-route'],

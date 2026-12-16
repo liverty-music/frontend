@@ -212,8 +212,8 @@
 			"discoverLink": "Discover Artists"
 		},
 		"guestEmpty": {
-			"title": "Your timetable is waiting",
-			"subtitle": "Follow a few artists and their upcoming shows appear here.",
+			"title": "Their live shows will line up here",
+			"subtitle": "Follow the artists you love on Discovery to fill your timetable.",
 			"cta": "Find Artists"
 		},
 		"concertsCta": "Find concerts",
@@ -289,6 +289,7 @@
 	},
 	"discovery": {
 		"progress": {
+			"locked": "Your timetable is only {{percent}}% ready. Follow more artists you love!",
 			"label": "Until your timetable is ready",
 			"ready": "Complete!",
 			"readyAction": "Open my timetable",
@@ -351,7 +352,6 @@
 	},
 	"auth": {
 		"loginRequired": "Login required",
-		"lockedTimetable": "Follow {{count}} more to unlock your timetable",
 		"lockedGeneric": "Unlocks once you've found some artists"
 	},
 	"settings": {

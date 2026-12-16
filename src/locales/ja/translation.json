@@ -212,8 +212,8 @@
 			"discoverLink": "アーティストを探す"
 		},
 		"guestEmpty": {
-			"title": "タイムテーブルを準備中",
-			"subtitle": "アーティストをフォローすると、今後のライブがここに表示されます。",
+			"title": "好きなアーティストのライブがここに並ぶよ",
+			"subtitle": "Discovery でアーティストをフォローしてね。",
 			"cta": "アーティストを探す"
 		},
 		"concertsCta": "ライブを探す",
@@ -289,6 +289,7 @@
 	},
 	"discovery": {
 		"progress": {
+			"locked": "タイムテーブルの準備はまだ{{percent}}%！好きなアーティストをもっとフォローしてね",
 			"label": "タイムテーブル完成まで",
 			"ready": "完成しました！",
 			"readyAction": "タイムテーブルを見る",
@@ -351,7 +352,6 @@
 	},
 	"auth": {
 		"loginRequired": "ログインが必要です",
-		"lockedTimetable": "あと{{count}}組フォローでタイムテーブルが見られます",
 		"lockedGeneric": "アーティストを見つけたら開放されます"
 	},
 	"settings": {
