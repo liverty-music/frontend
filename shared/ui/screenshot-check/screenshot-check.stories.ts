@@ -22,23 +22,16 @@ export const FailsOnce = {
 		}),
 	play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
 		if (import.meta.env.MODE !== 'test') return
+		const { server } = await import('vitest/browser')
+		// The baseline is committed for chromium-linux only, and `--update`
+		// would replace it with this box; neither run can see the mismatch.
+		if (server.platform !== 'linux') return
+		if (server.config.snapshotOptions.updateSnapshot === 'all') return
 		const box = canvasElement.querySelector('div') as HTMLElement
-		// A new colour every frame, so no two screenshots are the same and the
-		// comparison fails without needing a baseline.
-		let hue = 0
-		let running = true
-		const paint = () => {
-			hue = (hue + 67) % 360
-			box.style.background = `hsl(${hue} 100% 50%)`
-			if (running) requestAnimationFrame(paint)
-		}
-		paint()
-		try {
-			await expect(expectScreenshot(box, 'never-stable')).rejects.toThrow(
-				'Could not capture a stable screenshot',
-			)
-		} finally {
-			running = false
-		}
+		// A still box against a 1×1 px baseline: the sizes differ on every run,
+		// so the comparison fails the same way however fast the runner is.
+		await expect(expectScreenshot(box, 'never-matches')).rejects.toThrow(
+			'Screenshot does not match the stored reference',
+		)
 	},
 }
