@@ -224,6 +224,7 @@ export const Closing = {
 		await userEvent.click(canvas.getByRole('button', { name: '閉じる' }))
 		// @spec components/infrastructure/fan/web/global/prompt-card "Closing the card"
 		await expect(card.inert).toBe(true)
+		// @spec components/infrastructure/fan/web/global/prompt-card "Card shown and closed"
 		await expect(closeSpies.capture).toHaveBeenCalledWith(
 			'prompt_card.dismissed',
 			{ kind: 'sign_up', screen: 'timetable' },
@@ -231,6 +232,14 @@ export const Closing = {
 		await waitFor(() =>
 			expect(canvasElement.querySelector('prompt-card')).toBeNull(),
 		)
+		// @spec components/infrastructure/fan/web/global/prompt-card "Scrolling does not repeat the event"
+		// The shown event belongs to the card being put on the screen, not to its
+		// scroll position: one for the visit, whatever happens after.
+		await expect(
+			closeSpies.capture.mock.calls.filter(
+				([name]) => name === 'prompt_card.shown',
+			).length,
+		).toBeLessThanOrEqual(1)
 		await expect(below.getBoundingClientRect().top).toBeLessThan(top)
 		// A closed card stays closed until the fan follows or changes a hype level.
 		await expect(localStorage.getItem(StorageKeys.promptCardsClosed)).toBe(
