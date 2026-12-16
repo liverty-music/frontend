@@ -1,0 +1,52 @@
+@layer block {
+	@scope (prompt-card) {
+		/* The host's one row is what closes: 1fr while the card is there, 0
+		   once it has gone, so the rows below rise into its place. The card
+		   fades and moves up over 200 ms (emphasized-accelerate) while the row
+		   closes over 300 ms (OpenSpec global/prompt-card, "Closing and
+		   removing a prompt card"). Under reduced motion the card fades over
+		   100 ms and the row closes at once. */
+		:scope {
+			display: grid;
+			grid-template-rows: 1fr;
+			transition: grid-template-rows var(--md-sys-motion-duration-medium2)
+				var(--md-sys-motion-easing-standard);
+		}
+
+		:scope[data-leaving] {
+			grid-template-rows: 0fr;
+		}
+
+		/* The frame is the part that closes; the clip margin keeps the card's
+		   top line and focus ring from being cut. */
+		.prompt-card-frame {
+			overflow: clip;
+			overflow-clip-margin: var(--space-3xs);
+			min-block-size: 0;
+			transition:
+				opacity var(--md-sys-motion-duration-short4)
+				var(--md-sys-motion-easing-emphasized-accelerate),
+				translate var(--md-sys-motion-duration-short4)
+				var(--md-sys-motion-easing-emphasized-accelerate);
+		}
+
+		:scope[data-leaving] .prompt-card-frame {
+			translate: 0 calc(-1 * var(--space-2xs));
+			opacity: 0;
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			:scope {
+				transition: none;
+			}
+
+			.prompt-card-frame {
+				transition: opacity var(--md-sys-motion-duration-short2) linear;
+			}
+
+			:scope[data-leaving] .prompt-card-frame {
+				translate: 0 0;
+			}
+		}
+	}
+}

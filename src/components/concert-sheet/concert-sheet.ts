@@ -625,6 +625,14 @@ export class ConcertSheet {
 				},
 			}
 		}
+		if (this.pushState === 'install') {
+			return {
+				label: this.i18n.tr('notificationPrompt.addToHomeScreen'),
+				callback: () => {
+					void this.notificationPrompt.startInstall()
+				},
+			}
+		}
 		if (this.pushState === 'settings') {
 			return {
 				label: this.i18n.tr('hypeReach.settings'),

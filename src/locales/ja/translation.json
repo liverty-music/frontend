@@ -225,27 +225,32 @@
 		"action": "オンにする",
 		"allowed": "新しいライブを通知します。設定からいつでも止められます",
 		"blocked": "通知はブロックされています。ブラウザの設定から変更できます",
-		"failed": "通知をオンにできませんでした。少し時間を置いてもう一度お試しください。"
+		"failed": "通知をオンにできませんでした。少し時間を置いてもう一度お試しください。",
+		"addToHomeScreen": "ホーム画面に追加"
 	},
 	"pwa": {
 		"updateAvailable": "新しいバージョンがあります",
 		"updateAction": "更新"
 	},
-	"pwaInstallBanner": {
-		"ariaLabel": "アプリをインストール",
-		"label": "新着ライブ通知を受け取ろう！",
-		"cta": "Install",
-		"guideTitle": "ホーム画面に追加",
-		"guideConfirm": "追加しました",
-		"iosStep1": "Safari の共有ボタン（□↑）をタップ",
-		"iosStep2": "「ホーム画面に追加」を選択",
-		"iosStep3": "「追加」をタップ",
-		"chromeStep1": "ブラウザのメニュー（⋮）をタップ",
-		"chromeStep2": "「ホーム画面に追加」を選択",
-		"chromeStep3": "「追加」をタップ"
-	},
-	"signupBanner": {
-		"cta": "Sign Up"
+	"promptCard": {
+		"signUp": {
+			"label": "LIVE ALERT",
+			"title": "新着ライブ通知を受け取ろう！",
+			"description": "通知を受け取るアカウントは 30 秒で簡単作成 ✅",
+			"action": "Sign Up"
+		},
+		"installIos": {
+			"label": "GET READY",
+			"title": "ホーム画面に置いて、新着ライブを受け取ろう",
+			"description": "iPhone ではホーム画面に置くと、新しいライブの通知が届くよ",
+			"action": "Install"
+		},
+		"installOther": {
+			"label": "GET READY",
+			"title": "ワンタップでタイムテーブルへ",
+			"description": "ホーム画面に置いておけば、アプリみたいにすぐ開けるよ",
+			"action": "Install"
+		}
 	},
 	"myArtists": {
 		"empty": {
@@ -256,9 +261,6 @@
 		"table": {
 			"artistCol": "アーティスト",
 			"removeCol": "削除"
-		},
-		"signupBanner": {
-			"message": "新着ライブ通知を受け取ろう！"
 		},
 		"edit": "編集",
 		"done": "完了",
@@ -361,6 +363,8 @@
 		"homeCountry": "{{country}}",
 		"notSet": "未設定",
 		"pushNotifications": "プッシュ通知",
+		"addToHomeScreen": "ホーム画面に追加",
+		"addToHomeScreenHint": "ワンタップで開けて、新着ライブも届きやすくなるよ",
 		"notAvailable": "この環境では利用できません",
 		"soundEffects": "効果音",
 		"soundEffectsHint": "iOS では効果音は端末のマナーモードに従います。",
@@ -679,21 +683,14 @@
 		"install": {
 			"title": "ワンタップでタイムテーブルへ",
 			"body": "ホーム画面に置いておけば、アプリのようにすぐ開けます。",
-			"add": "ホーム画面に置く",
-			"step1": "ブラウザのメニュー（⋮）を開く",
-			"step2": "「ホーム画面に追加」を選ぶ",
-			"step3": "「追加」をタップ"
+			"add": "ホーム画面に置く"
 		},
 		"ios": {
 			"body": "iPhone では、ホーム画面に追加すると通知を受け取れます。",
-			"step1": "共有ボタンをタップ",
-			"step2": "「ホーム画面に追加」を選ぶ",
-			"step3": "新しいアイコンからアプリを開く"
+			"add": "ホーム画面に追加"
 		},
 		"next": "次へ",
-		"defer": "あとで",
-		"gotIt": "わかった",
-		"close": "閉じる"
+		"defer": "あとで"
 	},
 	"pageHelp": {
 		"sheetAriaLabel": "ページのヘルプ",
@@ -1043,7 +1040,8 @@
 		"leftHanded": "左利きモード",
 		"leftHandedDesc": "アクションメニューを左手側に開きます",
 		"settings": "設定",
-		"concertsFilter": "エリアと期間を変える"
+		"concertsFilter": "エリアと期間を変える",
+		"addToHomeScreen": "ホーム画面に追加"
 	},
 	"newLotteryEntry": {
 		"loading": "読み込んでいます…",
@@ -1688,5 +1686,30 @@
 		"liveHouse": "無料の LIVE HOUSE プラン",
 		"hall": "HALL プラン",
 		"arena": "ARENA プラン"
+	},
+	"stageSetup": {
+		"title": "開演準備",
+		"lead": "あと 3 ステップで準備完了！",
+		"next": "次へ",
+		"done": "追加したよ",
+		"later": "あとで",
+		"ios": {
+			"step1": "共有ボタン □↑ をタップ",
+			"step2": "「ホーム画面に追加」を選ぶ",
+			"step3": "「追加」をタップして準備完了！"
+		},
+		"other": {
+			"step1": "メニュー ⋮ をタップ",
+			"step2": "「ホーム画面に追加」を選ぶ",
+			"step3": "「追加」をタップして準備完了！"
+		}
+	},
+	"launch": {
+		"celebration": "開演準備 OK！",
+		"celebrationSub": "ホーム画面から、すぐ開けるよ",
+		"hint": "タップして続ける",
+		"pushTitle": "新着ライブ、すぐ届けるね",
+		"pushEnable": "通知をオンにする",
+		"pushLater": "あとで"
 	}
 }

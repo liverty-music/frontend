@@ -1,0 +1,32 @@
+<import from="./prompt-card.css"></import>
+<import from="./prompt-card-exit.css"></import>
+
+<!-- The frame is the part that closes: the host's row shrinks from 1fr to 0
+     while the card fades (prompt-card.css). -->
+<div class="[ prompt-card-frame ]">
+  <div class="[ prompt-card-gutter ]">
+  <section class="[ prompt-card ] [ card ]" aria-labelledby="prompt-card-title" data-kind.bind="kind" data-testid="prompt-card">
+    <div class="[ prompt-card-copy ] [ stack ]">
+      <p class="[ prompt-card-label ] [ md-typescale-label-small ]" t.bind="textKey + '.label'"></p>
+      <h2 id="prompt-card-title" class="md-typescale-title-medium" t.bind="textKey + '.title'"></h2>
+      <p class="[ prompt-card-description ] [ md-typescale-body-medium ]" t.bind="textKey + '.description'"></p>
+    </div>
+    <button
+      type="button"
+      class="[ prompt-card-close ] [ icon-button ] [ state-layer ]"
+      click.trigger="onClose()"
+      t="[aria-label]common.dismiss"
+      data-testid="prompt-card-close"
+    >
+      <svg-icon name="x"></svg-icon>
+    </button>
+    <button
+      type="button"
+      class="[ prompt-card-action ] [ button ] [ state-layer ]"
+      busy-on-click.bind="() => onAction()"
+      t.bind="textKey + '.action'"
+      data-testid="prompt-card-action"
+    ></button>
+  </section>
+  </div>
+</div>

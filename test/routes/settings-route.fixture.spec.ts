@@ -23,6 +23,7 @@ import {
 	type VerificationFailure,
 } from '../../src/services/identity-verification-service'
 import { IPushService } from '../../src/services/push-service'
+import { IPwaInstallService } from '../../src/services/pwa-install-service'
 import { IUserStore } from '../../src/services/user-store'
 import { createMockFollowPlanStore } from '../helpers/mock-rpc-clients'
 import { SETTINGS_ROWS } from '../helpers/settings-rows'
@@ -118,6 +119,7 @@ async function render(
 	followPlan = createMockFollowPlanStore(),
 	analytics = { capture: vi.fn() },
 	events = { publish: vi.fn(), subscribe: vi.fn() },
+	pwa = { isOfferedInstalling: false, startInstall: vi.fn(async () => {}) },
 ) {
 	const fixture = await createFixture
 		.html('<settings-route></settings-route>')
@@ -149,6 +151,7 @@ async function render(
 				sessionReplay: true,
 			}),
 			Registration.instance(IActionMenuService, { isLeftHanded: false }),
+			Registration.instance(IPwaInstallService, pwa),
 			HomeAreaSelectorStub,
 			BottomSheetStub,
 			BusyOnClickCustomAttribute,
@@ -390,6 +393,51 @@ describe('SettingsRoute name and phone number (fixture)', () => {
 		expect(r.host.querySelector('[data-required]')).not.toBeNull()
 		expect(r.host.textContent).toContain(ja.common.requiredNote)
 
+		await r.fixture.stop(true)
+	})
+})
+
+describe('SettingsRoute Add to home screen row (fixture)', () => {
+	const tail = (host: HTMLElement) =>
+		host
+			.querySelector('[data-testid="settings-add-to-home-screen"]')
+			?.closest('ul')
+
+	it('@spec components/infrastructure/fan/web/route/settings "Fan not yet installed"', async () => {
+		const pwa = {
+			isOfferedInstalling: true,
+			startInstall: vi.fn(async () => {}),
+		}
+		const r = await render(
+			makeUserStore({ id: 'user-1' }),
+			makeAuth(),
+			makeIdentityVerifications(),
+			createMockFollowPlanStore(),
+			{ capture: vi.fn() },
+			{ publish: vi.fn(), subscribe: vi.fn() },
+			pwa,
+		)
+		const row = r.q<HTMLButtonElement>('settings-add-to-home-screen')
+
+		// First row of 通知とサウンド, ahead of Push Notifications.
+		expect(tail(r.host)?.querySelector('li')?.contains(row)).toBe(true)
+		expect(row.textContent).toContain('ホーム画面に追加')
+		expect(row.textContent).toContain(
+			'ワンタップで開けて、新着ライブも届きやすくなるよ',
+		)
+
+		row.click()
+
+		expect(pwa.startInstall).toHaveBeenCalledWith('settings')
+		await r.fixture.stop(true)
+	})
+
+	it('@spec components/infrastructure/fan/web/route/settings "App opened from the home screen"', async () => {
+		const r = await render(makeUserStore({ id: 'user-1' }))
+
+		expect(
+			r.host.querySelector('[data-testid="settings-add-to-home-screen"]'),
+		).toBeNull()
 		await r.fixture.stop(true)
 	})
 })

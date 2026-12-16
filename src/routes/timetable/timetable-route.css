@@ -11,22 +11,20 @@
 		/* Route content shares the content grid area (the title header is owned by
 		   the app shell, so this route no longer defines a `header` area). */
 		timetable-grid,
-		page-error,
-		state-placeholder {
+		page-error {
 			grid-area: content;
 		}
 
-		/* Positioned, after the highway in the DOM, so they paint over it and
-		   take the tap (the highway is positioned and fills the same cell). */
-		page-error,
-		state-placeholder {
+		/* Positioned, after the highway in the DOM, so it paints over it and
+		   takes the tap (the highway is positioned and fills the same cell). */
+		page-error {
 			position: relative;
 		}
 
-		/* `safe`: a message taller than its cell starts at the cell's top, so
-		   the page can scroll to all of it. */
+		/* The empty states sit in the grid's list under the prompt card, with
+		   room above, and scroll with it when taller than the cell. */
 		state-placeholder {
-			place-self: safe center;
+			padding-block: var(--space-2xl);
 		}
 
 		timetable-grid {

@@ -1,0 +1,9 @@
+@layer block {
+	/* The prompt card the list opens with (prompt-card): a row of its own that
+	   spans the lanes like a date row. */
+	@scope (.prompt-card-row, .empty-row) {
+		:scope {
+			grid-column: lane-home / lane-away;
+		}
+	}
+}

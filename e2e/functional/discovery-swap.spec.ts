@@ -9,7 +9,6 @@ import {
 	intersects,
 	openConcertsFilters,
 	publishSnack,
-	seedSignedInFan,
 	settle,
 } from '../support/fan-shell'
 import { expect, type Page, test } from '../support/test'
@@ -408,33 +407,6 @@ test.describe('Discovery swap tile', () => {
 		// Still tappable under the open snack bar.
 		await tile(page).click()
 		await expect(page.locator('discovery-concerts')).toBeVisible()
-	})
-
-	test(`@spec components/infrastructure/fan/web/global/snack-bar "A banner and a floating control are both visible"`, async ({
-		page,
-	}) => {
-		await seedSignedInFan(page, { installBanner: true })
-		await page.goto('/discovery')
-		const banner = page.locator('pwa-install-banner .bottom-banner')
-		await expect(banner).toBeVisible({ timeout: 60_000 })
-		await expect(tile(page)).toBeVisible()
-		await settle(page, 'discovery-route')
-		const before = await tileBox(page)
-
-		await publishSnack(page, 'BAND 1をフォローしました', 4000)
-		const snack = page.locator('.snack-item:popover-open')
-		await expect(snack).toBeVisible()
-		await settle(page, 'snack-bar')
-
-		const after = await tileBox(page)
-		const s = await box(snack)
-		expect(after.y).toBeCloseTo(before.y, 0)
-		expect(after.y - (s.y + s.height)).toBeCloseTo(
-			await spacePx(page, '--space-3xs'),
-			0,
-		)
-		expect(intersects(after, s)).toBe(false)
-		expect(intersects(await box(banner), s)).toBe(false)
 	})
 
 	test(`@spec ${CAPABILITY} "The action menu is open"`, async ({ page }) => {

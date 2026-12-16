@@ -34,7 +34,10 @@ const USER = {
 }
 
 /** A fresh guest device that saw two hype snacks and two guide moments. */
-async function freshGuest(browser: Browser): Promise<Page> {
+async function freshGuest(
+	browser: Browser,
+	{ follows = false } = {},
+): Promise<Page> {
 	const context = await browser.newContext({ baseURL: APP_ORIGIN })
 	const page = await context.newPage()
 	await installAuthMocks(page)
@@ -49,6 +52,20 @@ async function freshGuest(browser: Browser): Promise<Page> {
 		},
 		[...SNACK_FLAGS, ...GUIDE_MARKS],
 	)
+	if (follows) {
+		// One follow, so My Artists lists a row and opens with the sign-up card.
+		await context.addInitScript(() => {
+			localStorage.setItem(
+				'guest.followedArtists',
+				JSON.stringify([
+					{
+						artist: { id: 'artist-1', name: 'The Band', mbid: '' },
+						hype: 'watch',
+					},
+				]),
+			)
+		})
+	}
 	await mockFanRpc(page, { 'UserService/Get': USER })
 	await mockIdentityProvider(page)
 	return page
@@ -90,10 +107,10 @@ test('@spec components/infrastructure/fan/web/global/page-help "Help-seen flags 
 	await signIn.context().close()
 
 	// Completing sign-up clears them.
-	const signUp = await freshGuest(browser)
+	const signUp = await freshGuest(browser, { follows: true })
 	await signUp.goto('/my-artists')
 	await signUp
-		.locator('signup-prompt-banner .bottom-banner-action')
+		.locator('.prompt-card[data-kind="sign_up"] .prompt-card-action')
 		.click({ timeout: 30_000 })
 	await expect(signUp).toHaveURL(/\/timetable/, { timeout: 30_000 })
 	await expectReset(signUp, true)

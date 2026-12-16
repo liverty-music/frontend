@@ -358,12 +358,12 @@ test.describe('a guest request for ticket sale notifications survives sign-up', 
 		await pressNotifyAndChoose(page, 'Sign Up')
 		await page.waitForURL((url) => url.hostname.startsWith('auth.'))
 
-		// Later, a sign-up from the Timetable banner completes.
+		// Later, a sign-up from the Timetable prompt card completes.
 		await page.unroute(`${OIDC_AUTHORITY}/oauth/v2/authorize**`)
 		await mockIdentityProvider(page)
 		await page.goto('/timetable')
 		await page
-			.locator('signup-prompt-banner .bottom-banner-action')
+			.locator('.prompt-card[data-kind="sign_up"] .prompt-card-action')
 			.click({ timeout: 30_000 })
 		await page.waitForURL((url) => url.pathname === '/timetable', {
 			timeout: 30_000,
@@ -395,10 +395,10 @@ test.describe('a guest request for ticket sale notifications survives sign-up', 
 		await flowShot(page, 'Later: the sheet as it was')
 		expect(new URL(page.url()).pathname).toBe('/timetable')
 
-		// Later, a sign-up from the Timetable banner tracks nothing.
+		// Later, a sign-up from the Timetable prompt card tracks nothing.
 		await page.keyboard.press('Escape')
 		await page
-			.locator('signup-prompt-banner .bottom-banner-action')
+			.locator('.prompt-card[data-kind="sign_up"] .prompt-card-action')
 			.click({ timeout: 30_000 })
 		await expect
 			.poll(() => callsOf(calls, 'UserService/Create').length, {

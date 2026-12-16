@@ -200,20 +200,11 @@
 	/* stylelint-enable selector-pseudo-element-no-unknown */
 	/* stylelint-enable cube/prefer-where-in-reset */
 
-	/* While a snack bar is open or a persistent bottom banner (signup prompt or
-	   install banner) is visible, the FAB sinks into the navigation bar's notch
-	   so the snack or the banner can sit directly above the bar. Both banners
-	   render their surface only while visible (if.bind). A flag on :root,
-	   because a rule inside @scope (action-menu) cannot match :root. */
-	:where(:root:has(.snack-item:popover-open, .bottom-banner:not([hidden]))) {
+	/* While a snack bar is open, the FAB sinks into the navigation bar's notch
+	   so the snack can sit directly above the bar. A flag on :root, because a
+	   rule inside @scope (action-menu) cannot match :root. */
+	:where(:root:has(.snack-item:popover-open)) {
 		--fab-sunk: 1;
-	}
-
-	/* While a bottom banner shows, its height is published for the route area
-	   (app-shell) and the snack bar. The banners are exactly this tall, so
-	   layout knows it in the frame the banner appears. */
-	:where(:root:has(.bottom-banner:not([hidden]))) {
-		--bottom-banner-height: var(--bottom-banner-block-size);
 	}
 
 	/* Reduced motion stops every View Transition except the short fades below

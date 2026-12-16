@@ -4,6 +4,13 @@ export const StorageKeys = {
 	// startup.
 	pushOfferDeclines: 'push.offerDeclines',
 	pwaInstalled: 'pwa.installed',
+	// Set once the first launch from the home screen has been celebrated on
+	// this device (src/adapter/storage/launch-celebration-storage.ts).
+	launchCelebrated: 'pwa.launchCelebrated',
+	// The prompt cards the fan closed: a JSON array of card kinds ('sign_up',
+	// 'install'). Emptied when the fan next follows an artist or changes a hype
+	// level, so a closed card comes back (see prompt-card-service.ts).
+	promptCardsClosed: 'promptCards.closed',
 	postSignupShown: 'postSignup.shown',
 	// Set once Timetable has shown a concert on this device.
 	timetableFirstShown: 'timetable.firstShown',

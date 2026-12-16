@@ -1,0 +1,38 @@
+<import from="./launch-celebration.css"></import>
+
+<celebration-overlay
+  if.bind="showCelebration"
+  confetti.bind="true"
+  message.bind="'launch.celebration' | t"
+  sub-message.bind="'launch.celebrationSub' | t"
+  hint.bind="'launch.hint' | t"
+  on-open.bind="() => onOpened()"
+  on-dismiss.bind="() => onTapped()"
+  on-dismissed.bind="() => onDismissed()"
+></celebration-overlay>
+
+<!-- The push offer after the celebration: the sheet's one question and its
+     two actions. -->
+<bottom-sheet
+  open.bind="pushSheetOpen"
+  heading.bind="'launch.pushTitle' | t"
+  sheet-closed.trigger="close()"
+>
+  <div class="[ launch-sheet ] [ sheet-actions ]">
+    <button
+      type="button"
+      class="[ button ] [ state-layer ]"
+      busy-on-click.bind="() => enable()"
+      data-testid="launch-push-enable"
+      t="launch.pushEnable"
+    ></button>
+    <button
+      type="button"
+      class="[ button ] [ state-layer ]"
+      data-variant="outlined"
+      click.trigger="close()"
+      data-testid="launch-push-later"
+      t="launch.pushLater"
+    ></button>
+  </div>
+</bottom-sheet>

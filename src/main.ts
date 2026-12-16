@@ -43,7 +43,6 @@ import { PostSignupDialog } from './components/post-signup-dialog/post-signup-di
 import { SettingsConsentRow } from './components/settings-consent-row/settings-consent-row'
 import { SettingsStatusRow } from './components/settings-status-row/settings-status-row'
 import { SettingsSwitchRow } from './components/settings-switch-row/settings-switch-row'
-import { SignupPromptBanner } from './components/signup-prompt-banner/signup-prompt-banner'
 import { StatePlaceholder } from './components/state-placeholder/state-placeholder'
 import { SuccessMark } from './components/success-mark/success-mark'
 import { SvgIcon } from './components/svg-icon/svg-icon'
@@ -286,7 +285,6 @@ async function bootstrap(): Promise<void> {
 	au.register(ActionMenu)
 	au.register(NotificationMockCard)
 	au.register(LegalDocument)
-	au.register(SignupPromptBanner)
 	au.register(PageHeader)
 	au.register(PageHelp)
 	au.register(PostSignupDialog)

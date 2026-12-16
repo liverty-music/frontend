@@ -7,7 +7,7 @@ import { expect, type Page, test } from '../support/test'
  * Covers verification task 5.1: multiple snacks appear, animate in,
  * auto-dismiss, no zombies. The dialog stacking, the entry and exit motion and
  * the update snack's one line are stories of `snack-bar`; where the snack sits
- * above the navigation bar, a bottom banner and the Done bar of edit mode is
+ * above the navigation bar, a floating control and the Done bar of edit mode is
  * checked in the app shell's stories (src/app-shell.stories.ts).
  */
 

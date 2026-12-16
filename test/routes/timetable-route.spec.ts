@@ -25,6 +25,7 @@ const mockIUserStore = DI.createInterface('IUserStore')
 const mockILocalStorage = DI.createInterface('ILocalStorage')
 const mockIHistory = DI.createInterface('IHistory')
 const mockIGuideService = DI.createInterface('IGuideService')
+const mockIPromptCardService = DI.createInterface('IPromptCardService')
 
 vi.mock('../../src/services/auth-service', () => ({
 	IAuthService: mockIAuthService,
@@ -49,6 +50,9 @@ vi.mock('../../src/services/onboarding-service', () => ({
 }))
 vi.mock('../../src/services/guide-service', () => ({
 	IGuideService: mockIGuideService,
+}))
+vi.mock('../../src/services/prompt-card-service', () => ({
+	IPromptCardService: mockIPromptCardService,
 }))
 vi.mock('../../src/services/user-store', () => ({
 	IUserStore: mockIUserStore,
@@ -182,6 +186,11 @@ describe('TimetableRoute', () => {
 			Registration.instance(mockIUserStore, mockUserStore),
 			Registration.instance(mockILocalStorage, mockStorage),
 			Registration.instance(mockIHistory, mockHistory),
+			Registration.instance(mockIPromptCardService, {
+				cardFor: vi.fn((screen: string) =>
+					mockAuth.isAuthenticated ? null : `sign_up@${screen}`,
+				),
+			}),
 			Registration.instance(mockIGuideService, {
 				request: vi.fn(),
 				acted: vi.fn(),
@@ -239,20 +248,13 @@ describe('TimetableRoute', () => {
 			expect(sut.needsRegion).toBe(false)
 		})
 
-		it('sets showSignupBanner for unauthenticated completed-onboarding user', async () => {
-			mockOnboarding = makeOnboarding('completed')
-			;(mockOnboarding as { isCompleted: boolean }).isCompleted = true
-			sut = buildSut()
+		// @spec components/infrastructure/fan/web/global/prompt-card "One prompt card at the top of the list"
+		it('asks the prompt card service which card the Timetable opens with', () => {
+			expect(sut.promptCard).toBe('sign_up@timetable')
 
-			await sut.loading()
-
-			expect(sut.showSignupBanner).toBe(true)
-		})
-
-		it('does not set showSignupBanner for authenticated user', async () => {
 			mockAuth.isAuthenticated = true
-			await sut.loading()
-			expect(sut.showSignupBanner).toBe(false)
+
+			expect(sut.promptCard).toBeNull()
 		})
 
 		// @spec components/infrastructure/fan/web/global/bottom-nav-bar "Data fetch is kicked off non-blocking from loading()"

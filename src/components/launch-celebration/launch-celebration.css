@@ -1,0 +1,8 @@
+@layer block {
+	@scope (launch-celebration) {
+		.launch-sheet {
+			padding-block-end: var(--space-l);
+			padding-inline: var(--space-m);
+		}
+	}
+}

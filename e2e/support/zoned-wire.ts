@@ -1,6 +1,6 @@
 import {
-	type WallClock,
 	instantToWall,
+	type WallClock,
 	wallToInstant,
 } from '../../shared/lib/zoned-time/zoned-time'
 

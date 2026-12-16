@@ -20,7 +20,6 @@
 			inset-block-end: calc(
 				var(--bottom-nav-height) +
 				env(safe-area-inset-bottom, 0px) +
-				var(--bottom-banner-height, 0px) +
 				var(--discovery-floor)
 			);
 			inset-inline-start: var(--_from-edge);

@@ -8,6 +8,7 @@ import {
 	type NotificationPromptService,
 } from '../../src/services/notification-prompt-service'
 import { IPushService } from '../../src/services/push-service'
+import { IPwaInstallService } from '../../src/services/pwa-install-service'
 import { createTestContainer } from '../helpers/create-container'
 
 /** Browser globals that make push available, removed after each test. */
@@ -37,12 +38,18 @@ describe('NotificationPromptService', () => {
 	let answer: NotificationPermission
 	/** Whether this browser holds a push subscription. */
 	let registered: boolean
+	let pwa: {
+		isIos: boolean
+		isOfferedInstalling: boolean
+		startInstall: ReturnType<typeof vi.fn>
+	}
 
 	function create(): NotificationPromptService {
 		snacks = []
 		const container = createTestContainer(
 			Registration.instance(INotificationManager, notifications),
 			Registration.instance(IPushService, push),
+			Registration.instance(IPwaInstallService, pwa),
 			Registration.instance(IEventAggregator, {
 				publish: (e: unknown) => {
 					if (e instanceof Snack) snacks.push(e)
@@ -58,6 +65,7 @@ describe('NotificationPromptService', () => {
 		notifications = { permission: 'default' }
 		answer = 'granted'
 		registered = false
+		pwa = { isIos: false, isOfferedInstalling: false, startInstall: vi.fn() }
 		push = {
 			create: vi.fn(async () => {
 				// The browser asks only while the permission is undecided.
@@ -114,6 +122,27 @@ describe('NotificationPromptService', () => {
 		it('links to Settings where the browser exposes no Notification API', async () => {
 			// iOS Safari outside a home-screen app has no Notification API.
 			delete (globalThis as Record<string, unknown>).Notification
+
+			await expect(create().pushState()).resolves.toBe('settings')
+		})
+
+		// @spec components/infrastructure/fan/web/global/notification-prompt "Push offer eligibility"
+		it('offers adding to the home screen on iOS Safari for a fan who is offered installing', async () => {
+			delete (globalThis as Record<string, unknown>).Notification
+			pwa.isIos = true
+			pwa.isOfferedInstalling = true
+			const sut = create()
+
+			await expect(sut.pushState()).resolves.toBe('install')
+			await sut.startInstall()
+
+			expect(pwa.startInstall).toHaveBeenCalledWith('push_offer')
+		})
+
+		it('keeps Settings on iOS once the app is installed or the fan is not offered installing', async () => {
+			delete (globalThis as Record<string, unknown>).Notification
+			pwa.isIos = true
+			pwa.isOfferedInstalling = false
 
 			await expect(create().pushState()).resolves.toBe('settings')
 		})

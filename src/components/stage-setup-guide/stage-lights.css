@@ -1,0 +1,90 @@
+@layer block {
+	@scope (stage-setup-guide) {
+		/* Three stage lights in the brand's three colours (magenta, electric
+		   blue, lime = primary, secondary, tertiary). The light in progress
+		   glows; a light that was passed stays on. The glow is brand-coloured
+		   light the guide's own spec asks for (home-screen-install, "The 開演準備
+		   guide"), not elevation. */
+		.stage-light {
+			--_c: var(--md-sys-color-primary);
+
+			inline-size: 1.75rem;
+			block-size: 1.75rem;
+			border-radius: var(--md-sys-shape-corner-full);
+
+			opacity: 0.6;
+			background: color-mix(
+				in oklch,
+				var(--_c) 18%,
+				var(--md-sys-color-surface-container-high)
+			);
+
+			transition:
+				opacity var(--md-sys-motion-spring-effects-duration)
+				var(--md-sys-motion-spring-effects),
+				background-color var(--md-sys-motion-spring-effects-duration)
+				var(--md-sys-motion-spring-effects),
+				box-shadow var(--md-sys-motion-spring-effects-duration)
+				var(--md-sys-motion-spring-effects);
+		}
+
+		.stage-light[data-index="1"] {
+			--_c: var(--md-sys-color-secondary);
+		}
+
+		.stage-light[data-index="2"] {
+			--_c: var(--md-sys-color-tertiary);
+		}
+
+		/* stylelint-disable declaration-property-value-allowed-list -- a light glows in its own role colour, set per light (home-screen-install "Going through the guide on iPhone"); a colour set per element cannot be a root token */
+		.stage-light[data-state="current"] {
+			opacity: 1;
+			background: color-mix(
+				in oklch,
+				var(--_c) 55%,
+				var(--md-sys-color-surface-container-high)
+			);
+			box-shadow: 0 0 0.75rem color-mix(in oklch, var(--_c) 70%, transparent);
+		}
+
+		.stage-light[data-state="on"] {
+			opacity: 1;
+			background: var(--_c);
+			box-shadow: 0 0 1rem color-mix(in oklch, var(--_c) 85%, transparent);
+		}
+		/* stylelint-enable declaration-property-value-allowed-list */
+
+		/* The flare: the light swells on the spatial spring as it is lit. */
+		.stage-light[data-flare="true"] {
+			animation: stage-light-flare
+				var(--md-sys-motion-spring-spatial-fast-duration)
+				var(--md-sys-motion-spring-spatial-fast);
+		}
+
+		@keyframes stage-light-flare {
+			0% {
+				scale: 1;
+			}
+
+			40% {
+				scale: 1.6;
+			}
+
+			100% {
+				scale: 1;
+			}
+		}
+
+		/* Under reduced motion a light switches on through a fade of 100 ms,
+		   with no flare. */
+		@media (prefers-reduced-motion: reduce) {
+			.stage-light {
+				transition-duration: var(--md-sys-motion-duration-reduced-fade);
+			}
+
+			.stage-light[data-flare="true"] {
+				animation: none;
+			}
+		}
+	}
+}

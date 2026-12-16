@@ -37,15 +37,17 @@ import {
 } from '../../services/action-menu-service'
 import { IAuthService } from '../../services/auth-service'
 import { IDockSlot } from '../../services/dock-slot'
-import { IErrorBoundaryService } from '../../services/error-boundary-service'
 import { IFollowPlanStore } from '../../services/follow-plan-store'
 import { IFollowStore } from '../../services/follow-store'
 import { IGuideService } from '../../services/guide-service'
 import { INotificationPromptService } from '../../services/notification-prompt-service'
 import { IOnboardingService } from '../../services/onboarding-service'
+import {
+	IPromptCardService,
+	type PromptCardKind,
+} from '../../services/prompt-card-service'
 import { IUserStore } from '../../services/user-store'
 import { IViewTransitionService } from '../../services/view-transition-service'
-import { currentLanguage } from '../../util/change-locale'
 import type { TierSharedDetail } from './share/tier-share-button'
 import { groupByTierRow, type TierRowKey } from './tier-view/tier-rows'
 
@@ -56,8 +58,6 @@ export interface MyArtist extends FollowedArtist {
 export class MyArtistsRoute {
 	public artists: MyArtist[] = []
 	public isLoading = true
-
-	public showSignupBanner = false
 
 	// Edit-mode state: toggles per-row remove controls. @observable so
 	// `editingChanged` hides the launcher while editing (exit is via the in-list
@@ -90,7 +90,7 @@ export class MyArtistsRoute {
 
 	private readonly logger = resolve(ILogger).scopeTo('MyArtistsRoute')
 	private readonly transitions = resolve(IViewTransitionService)
-	private readonly errorBoundary = resolve(IErrorBoundaryService)
+	private readonly promptCards = resolve(IPromptCardService)
 	public readonly i18n = resolve(I18N)
 	private readonly authService = resolve(IAuthService)
 
@@ -117,6 +117,11 @@ export class MyArtistsRoute {
 
 	public get isOnboarding(): boolean {
 		return this.onboarding.isOnboarding
+	}
+
+	/** The prompt card the list opens with, or null (prompt-card). */
+	public get promptCard(): PromptCardKind | null {
+		return this.promptCards.cardFor('my_artists')
 	}
 
 	public get isAuthenticated(): boolean {
@@ -197,13 +202,6 @@ export class MyArtistsRoute {
 			this.followPlan.ensureLoaded().catch((err: unknown) => {
 				this.logger.warn('Reading the follow plan failed', { error: err })
 			})
-		}
-
-		// Signup banner visible for any guest user on this page (during AND after
-		// onboarding) — per signup-prompt-banner capability "Banner appears for
-		// guest user during onboarding" / "after onboarding" scenarios.
-		if (!this.isAuthenticated) {
-			this.showSignupBanner = true
 		}
 	}
 
@@ -738,12 +736,19 @@ export class MyArtistsRoute {
 							})
 						},
 					}
-				: {
-						label: this.i18n.tr('hypeReach.settings'),
-						callback: () => {
-							void this.router.load('settings')
-						},
-					}
+				: state === 'install'
+					? {
+							label: this.i18n.tr('notificationPrompt.addToHomeScreen'),
+							callback: () => {
+								void this.notificationPrompt.startInstall()
+							},
+						}
+					: {
+							label: this.i18n.tr('hypeReach.settings'),
+							callback: () => {
+								void this.router.load('settings')
+							},
+						}
 		this.publishHypeSnack(
 			artist,
 			this.hypeSnackText('hypeReach.off', artist, hype),
@@ -774,14 +779,6 @@ export class MyArtistsRoute {
 				...(action && { action }),
 			}),
 		)
-	}
-
-	public onSignupRequested(): void {
-		this.errorBoundary.addBreadcrumb('action', 'start_sign_up')
-		this.authService.signUp({
-			uiLocales: currentLanguage(this.i18n),
-			source: 'my_artists_prompt',
-		})
 	}
 
 	public hypeIcon(artist: MyArtist): string {

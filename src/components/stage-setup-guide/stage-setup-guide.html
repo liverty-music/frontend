@@ -1,0 +1,62 @@
+<import from="./stage-setup-guide.css"></import>
+<import from="./stage-lights.css"></import>
+
+<bottom-sheet
+  open.bind="isOpen"
+  heading.bind="'stageSetup.title' | t"
+  sheet-closed.trigger="close()"
+>
+  <section class="[ stage-setup ] [ stack ]" data-testid="stage-setup-guide" data-platform.bind="platform">
+    <p class="[ stage-setup-lead ] [ md-typescale-body-large ]" t="stageSetup.lead"></p>
+
+    <!-- The three lights, the counter beside them. The lights are decoration;
+         the counter and the step text carry the progress. -->
+    <div class="[ stage-setup-progress ] [ cluster ]">
+      <ol class="[ stage-lights ] [ cluster ]" aria-hidden="true">
+        <li
+          repeat.for="index of lights"
+          class="[ stage-light ]"
+          data-index.bind="index"
+          data-state.bind="lightState(index)"
+          data-flare.bind="flaring === index"
+          animationend.trigger="onFlareEnd(index)"
+          transitionend.trigger="onLightSettled(index)"
+        ></li>
+      </ol>
+      <output class="[ stage-setup-counter ] [ md-typescale-label-large ]" data-testid="stage-setup-counter">${shownStep}/3</output>
+    </div>
+
+    <div class="[ stage-setup-step ]" data-edge.bind="arrowEdge">
+      <svg-icon if.bind="arrowEdge" name="arrow-down" size="lg" class="[ stage-setup-arrow ]" aria-hidden="true"></svg-icon>
+      <p class="[ stage-setup-text ] [ md-typescale-title-medium ]" role="status" aria-live="polite" data-testid="stage-setup-step" t.bind="stepKey"></p>
+    </div>
+
+    <div class="[ stage-setup-actions ] [ sheet-actions ]">
+      <button
+        if.bind="!isLastStep"
+        type="button"
+        class="[ button ] [ state-layer ]"
+        click.trigger="next()"
+        data-testid="stage-setup-next"
+        t="stageSetup.next"
+      ></button>
+      <button
+        else
+        type="button"
+        class="[ button ] [ state-layer ]"
+        click.trigger="done()"
+        disabled.bind="!settled"
+        data-testid="stage-setup-done"
+        t="stageSetup.done"
+      ></button>
+      <button
+        type="button"
+        class="[ button ] [ state-layer ]"
+        data-variant="outlined"
+        click.trigger="close()"
+        data-testid="stage-setup-later"
+        t="stageSetup.later"
+      ></button>
+    </div>
+  </section>
+</bottom-sheet>

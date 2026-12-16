@@ -1,0 +1,80 @@
+@layer block {
+	@scope (stage-setup-guide) {
+		.stage-setup {
+			--stack-gap: var(--space-m);
+
+			padding-block-end: var(--space-l);
+			padding-inline: var(--space-m);
+		}
+
+		.stage-setup-lead {
+			color: var(--md-sys-color-on-surface-variant);
+			word-break: auto-phrase;
+		}
+
+		.stage-setup-progress {
+			--cluster-gap: var(--space-s);
+
+			justify-content: center;
+		}
+
+		.stage-setup-counter {
+			font-variant-numeric: tabular-nums;
+			color: var(--md-sys-color-on-surface-variant);
+		}
+
+		/* The step in progress: the current step's text with, on iOS, the arrow
+		   towards Safari's share button. Directions are the toolbar the button
+		   sits in: the bottom one on iPhone, the top one on iPad. */
+		.stage-setup-step {
+			display: flex;
+			flex-direction: column;
+			gap: var(--space-2xs);
+			align-items: center;
+
+			text-align: center;
+		}
+
+		.stage-setup-step[data-edge="top"] {
+			flex-direction: column-reverse;
+		}
+
+		.stage-setup-text {
+			color: var(--md-sys-color-on-surface);
+			word-break: auto-phrase;
+		}
+
+		.stage-setup-arrow {
+			color: var(--color-brand-primary);
+		}
+
+		.stage-setup-step[data-edge="top"] .stage-setup-arrow {
+			rotate: 180deg;
+		}
+
+		/* The arrow nods towards the button; it holds still under reduced
+		   motion. */
+		@media (prefers-reduced-motion: no-preference) {
+			.stage-setup-arrow {
+				animation: stage-setup-nod 1.2s var(--md-sys-motion-easing-standard)
+					infinite;
+			}
+
+			.stage-setup-step[data-edge="top"] .stage-setup-arrow {
+				animation-name: stage-setup-nod-up;
+			}
+		}
+
+		@keyframes stage-setup-nod {
+			50% {
+				translate: 0 var(--space-3xs);
+			}
+		}
+
+		@keyframes stage-setup-nod-up {
+			50% {
+				translate: 0 calc(-1 * var(--space-3xs));
+			}
+		}
+	}
+}

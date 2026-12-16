@@ -131,7 +131,7 @@ async function openAsReturningFan(
 
 /**
  * Check that the screen names only `allowed` artists and covers nothing with a
- * banner or dialog, wait for it to come to rest, and write its screenshot.
+ * prompt card or dialog, wait for it to come to rest, and write its screenshot.
  */
 async function shoot(
 	page: Page,
@@ -141,12 +141,7 @@ async function shoot(
 ): Promise<void> {
 	expect(artistNames.length).toBeGreaterThan(0)
 	expect(artistNames.filter((name) => !allowed.has(name))).toEqual([])
-	await expect(
-		page.locator('pwa-install-banner aside.bottom-banner:visible'),
-	).toHaveCount(0)
-	await expect(
-		page.locator('signup-prompt-banner aside.bottom-banner:visible'),
-	).toHaveCount(0)
+	await expect(page.locator('.prompt-card:visible')).toHaveCount(0)
 	await expect(page.locator('dialog:visible')).toHaveCount(0)
 	await expect(page.locator('snack-bar .snack-item')).toHaveCount(0)
 	await page.waitForFunction(() =>

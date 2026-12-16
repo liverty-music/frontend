@@ -22,44 +22,32 @@ import { Snack, type SnackSeverity } from '../shared/ui/snack-bar/snack'
 import { ILocalStorage } from './adapter/storage/local-storage'
 import { AppShell } from './app-shell'
 import { BottomNavBar } from './components/bottom-nav-bar/bottom-nav-bar'
-import { ConfirmDialog } from './components/confirm-dialog/confirm-dialog'
 import { HomeAreaSelector } from './components/home-area-selector/home-area-selector'
-import { ListItem } from './components/list-item/list-item'
 import { PageHeader } from './components/page-header/page-header'
 import { PageHelp } from './components/page-help/page-help'
-import { SettingsConsentRow } from './components/settings-consent-row/settings-consent-row'
-import { SettingsStatusRow } from './components/settings-status-row/settings-status-row'
-import { SettingsSwitchRow } from './components/settings-switch-row/settings-switch-row'
-import { SignupPromptBanner } from './components/signup-prompt-banner/signup-prompt-banner'
 import { StatePlaceholder } from './components/state-placeholder/state-placeholder'
-import { IAppConfig } from './config/app-config'
 import { BusyOnClickCustomAttribute } from './custom-attributes/busy-on-click'
 import { HomeSpotCustomAttribute } from './custom-attributes/home-spot'
 import type { FollowedArtist } from './entities/follow'
 import { IAnalyticsService } from './lib/analytics/analytics-service'
-import { IConsentService } from './lib/consent/consent-service'
 import { DiscoverySearchResults } from './routes/discovery/discovery-search-results'
 import { MyArtistsRoute } from './routes/my-artists/my-artists-route'
-import { SettingsRoute } from './routes/settings/settings-route'
 import type { MenuAction } from './services/action-menu-service'
-import { IAudioEngine } from './services/audio-engine'
 import { IAuthService } from './services/auth-service'
 import { IErrorBoundaryService } from './services/error-boundary-service'
 import { IFollowPlanStore } from './services/follow-plan-store'
 import { IFollowStore } from './services/follow-store'
 import { IHomeAreaPromptService } from './services/home-area-prompt-service'
-import { IIdentityVerificationService } from './services/identity-verification-service'
 import { INotificationPromptService } from './services/notification-prompt-service'
 import { INotificationStore } from './services/notification-store'
 import { IOnboardingService } from './services/onboarding-service'
-import { IPushService } from './services/push-service'
 import { IPwaInstallService } from './services/pwa-install-service'
 import { IShellRoute } from './services/shell-route'
 import { IUserStore } from './services/user-store'
 
 // The real app shell (view model, template, app-shell.css and every element
-// it renders: page header, bottom navigation bar, FAB launcher, snack bar,
-// install banner) composed with the global styles, as one screen. No router
+// it renders: page header, bottom navigation bar, FAB launcher, snack bar)
+// composed with the global styles, as one screen. No router
 // runs: `<au-viewport>` is a stand-in element that renders the page (a plain
 // one, or a real route with fake stores), and the route the shell reads is a
 // fake ICurrentRoute. What needs real routing between real routes, the WebKit
@@ -122,20 +110,20 @@ interface ShellOptions {
 	/** The route's i18n title key. */
 	titleKey?: string
 	signedIn?: boolean
-	/** The install banner is offered (the app is not installed). */
-	installBanner?: boolean
 }
 
-/** The install service the banner reads; confirming the install hides it. */
-function installService(offered: boolean) {
+/** The install service the shell reads: nothing is offered in these stories. */
+function installService() {
 	return {
 		isIos: false,
 		canShowFab: false,
-		shouldShowInstallBanner: offered,
+		isOfferedInstalling: false,
+		guidePlacement: null,
+		runsFromHomeScreen: false,
 		install: async () => {},
-		confirmInstalled(this: { shouldShowInstallBanner: boolean }) {
-			this.shouldShowInstallBanner = false
-		},
+		startInstall: async () => {},
+		confirmInstalled: noop,
+		closeGuide: noop,
 	}
 }
 
@@ -146,7 +134,6 @@ function shell({
 	tab = true,
 	titleKey = 'nav.timetable',
 	signedIn = true,
-	installBanner = false,
 }: ShellOptions = {}) {
 	const viewport = CustomElement.define({
 		name: 'au-viewport',
@@ -184,8 +171,13 @@ function shell({
 			INotificationStore,
 			{ unreadCount: 0, refresh: async () => {}, markRead: async () => {} },
 		],
-		pwaInstall: [IPwaInstallService, installService(installBanner)],
+		pwaInstall: [IPwaInstallService, installService()],
 		analytics: [IAnalyticsService, { capture: noop }],
+		// The shell hosts the first-launch celebration, which asks the push state.
+		notificationPrompt: [
+			INotificationPromptService,
+			{ pushState: async () => 'on' },
+		],
 		// The shell hosts the home-area prompt, closed for a fan with a home.
 		userStore: [IUserStore, { needsHome: false, currentHome: 'JP-13' }],
 		// The shell hosts the follow-limit sheet, closed in these stories.
@@ -255,16 +247,6 @@ const shellOf = (root: HTMLElement) => one(root, 'app-shell')
 const nav = (root: HTMLElement) => one(root, 'bottom-nav-bar nav')
 const fab = (root: HTMLElement) =>
 	one<HTMLButtonElement>(root, 'action-menu .action-menu-toggle')
-/**
- * The banners on screen. A banner that has gone stays in the DOM, `hidden`
- * and `inert`, until its exit ends and then is not rendered.
- */
-const shownBanners = (root: HTMLElement, selector: string) =>
-	[...root.querySelectorAll<HTMLElement>(selector)].filter((el) => !el.hidden)
-
-const banner = (root: HTMLElement) =>
-	one(root, 'pwa-install-banner .bottom-banner')
-
 /** The shell's view model and its container. */
 function shellParts(root: HTMLElement) {
 	const controller = CustomElement.for<AppShell>(shellOf(root))
@@ -282,7 +264,7 @@ function px(root: HTMLElement, length: string): number {
 	return h
 }
 
-/** Every finite animation under `el` has ended (the banner's cue aside). */
+/** Every finite animation under `el` has ended. */
 async function settled(el: Element): Promise<void> {
 	await waitFor(() => {
 		const running = el
@@ -290,7 +272,6 @@ async function settled(el: Element): Promise<void> {
 			.filter(
 				(a) =>
 					a.effect?.getTiming().iterations !== Infinity &&
-					(a as CSSAnimation).animationName !== 'banner-cue' &&
 					a.playState === 'running',
 			)
 		if (running.length) throw new Error('still moving')
@@ -403,7 +384,7 @@ function tapAt(el: Element): string {
 // ---- stories --------------------------------------------------------------
 
 /**
- * A tab page with the timetable's actions and no banner: the shell's grid,
+ * A tab page with the timetable's actions: the shell's grid,
  * the four tabs around the centre slot, the FAB in the notch, and the route
  * area ending at the bar. No URL change: the shell runs without a router.
  */
@@ -465,7 +446,7 @@ export const TabPage = {
 				}
 			}
 
-			// @spec components/infrastructure/fan/web/global/app-shell "No banner, no reserved space"
+			// @spec components/infrastructure/fan/web/global/app-shell "Nothing docked"
 			const navTop = box(nav(canvasElement)).top
 			await expect(
 				Math.abs(routeAreaBottom(canvasElement) - navTop),
@@ -499,7 +480,7 @@ export const TabPageWithoutActions = {
 } satisfies Story
 
 /**
- * A snack bar opens with no banner: the FAB sinks into the bar, the snack sits
+ * A snack bar opens: the FAB sinks into the bar, the snack sits
  * one space-s step above the bar whatever its severity, the sunk FAB still
  * opens the arc, and the FAB rises again when the last snack closes.
  */
@@ -517,7 +498,6 @@ export const SnackSinksTheFab = {
 			const f = await expectSunk(canvasElement)
 			const snack = box(one(canvasElement, '.snack-item'))
 			await expect(intersects(f, snack)).toBe(false)
-			// @spec components/infrastructure/fan/web/global/snack-bar "No banner is visible"
 			// @spec components/infrastructure/fan/web/global/snack-bar "No floating control"
 			const gap = box(nav(canvasElement)).top - snack.bottom
 			await expect(Math.abs(gap - spaceS)).toBeLessThan(1)
@@ -542,122 +522,6 @@ export const SnackSinksTheFab = {
 			}
 			await expect(Math.abs(bottoms[1] - bottoms[0])).toBeLessThan(1)
 			await expect(Math.abs(bottoms[2] - bottoms[0])).toBeLessThan(1)
-		})
-	},
-} satisfies Story
-
-/**
- * A signed-in fan who has not installed the app sees the install banner: the
- * FAB rests sunk with the notch kept, the route area ends at the banner, the
- * arc still opens, a snack sits above the banner (also with the hidden signup
- * prompt mounted beside it), and confirming the install brings the FAB back.
- */
-export const BannerSinksTheFab = {
-	render: () =>
-		shell({
-			installBanner: true,
-			page: `${PLAIN_PAGE}<signup-prompt-banner visible.bind="false"></signup-prompt-banner>`,
-			pageRegister: [SignupPromptBanner],
-		}),
-	play: async ({ canvasElement }) => {
-		contributeTimetableActions(canvasElement)
-		await atSize(390, 844, async () => {
-			await shown(canvasElement)
-			await settled(one(canvasElement, 'pwa-install-banner'))
-			const b = box(banner(canvasElement))
-
-			// @spec components/infrastructure/fan/web/global/action-menu "A bottom banner is visible"
-			const f = await expectSunk(canvasElement)
-			await expect(intersects(f, b)).toBe(false)
-			await expect(f.top).toBeGreaterThanOrEqual(b.bottom - 0.5)
-			// @spec components/infrastructure/fan/web/global/bottom-nav-bar "action menu sunk under a banner"
-			await expect(nav(canvasElement).dataset.notch).toBe('true')
-			const radius = px(canvasElement, 'var(--fab-notch-radius)')
-			await expect(getComputedStyle(nav(canvasElement)).maskImage).toContain(
-				`${radius}px at`,
-			)
-			await expect(
-				Math.abs(routeAreaBottom(canvasElement) - b.top),
-			).toBeLessThan(1)
-
-			// @spec components/infrastructure/fan/web/global/action-menu "The sunk action menu still opens the actions"
-			await openArc(canvasElement)
-			await expectArcAboveFab(canvasElement, 4)
-			await closeArc(canvasElement)
-
-			// @spec components/infrastructure/fan/web/global/action-menu "A snack bar opens above a bottom banner"
-			// @spec components/infrastructure/fan/web/global/snack-bar "A banner is visible"
-			// @spec components/infrastructure/fan/web/global/snack-bar "The action menu stays sunk under a banner and a snack bar"
-			await expect(
-				canvasElement.querySelector('signup-prompt-banner'),
-			).not.toBeNull()
-			const above = await openSnack(canvasElement)
-			const sunk = await expectSunk(canvasElement)
-			const snack = box(one(canvasElement, '.snack-item'))
-			const gap = box(banner(canvasElement)).top - snack.bottom
-			await expect(
-				Math.abs(gap - px(canvasElement, 'var(--space-s)')),
-			).toBeLessThan(1)
-			await expect(gap).toBeGreaterThan(0)
-			await expect(intersects(sunk, snack)).toBe(false)
-			await expect(intersects(snack, box(banner(canvasElement)))).toBe(false)
-			await closeSnack(canvasElement, above)
-
-			// @spec components/infrastructure/fan/web/global/action-menu "The bottom banner goes away"
-			await userEvent.click(
-				one(canvasElement, '[data-testid="pwa-install-banner-cta"]'),
-			)
-			await userEvent.click(
-				await waitFor(() =>
-					one(canvasElement, '[data-testid="pwa-install-banner-confirm"]'),
-				),
-			)
-			await waitFor(() =>
-				expect(
-					shownBanners(canvasElement, 'pwa-install-banner .bottom-banner'),
-				).toHaveLength(0),
-			)
-			await waitFor(() => fab(canvasElement))
-			await settled(one(canvasElement, 'action-menu'))
-			await expectRaised(canvasElement)
-			// @spec components/infrastructure/fan/web/global/app-shell "Nothing docked"
-			await expect(
-				Math.abs(routeAreaBottom(canvasElement) - box(nav(canvasElement)).top),
-			).toBeLessThan(1)
-		})
-	},
-} satisfies Story
-
-/**
- * The app is installed and the page mounts the signup prompt's host too, both
- * banners hidden: neither adds height, so a snack sits above the bar.
- */
-export const HiddenBannersAddNoHeight = {
-	render: () =>
-		shell({
-			page: `${PLAIN_PAGE}<signup-prompt-banner visible.bind="false"></signup-prompt-banner>`,
-			pageRegister: [SignupPromptBanner],
-		}),
-	play: async ({ canvasElement }) => {
-		await atSize(390, 844, async () => {
-			await shown(canvasElement)
-			// @spec components/infrastructure/fan/web/global/snack-bar "A hidden banner adds no height"
-			await expect(
-				canvasElement.querySelector('pwa-install-banner'),
-			).not.toBeNull()
-			await expect(
-				canvasElement.querySelector('signup-prompt-banner'),
-			).not.toBeNull()
-			await expect(shownBanners(canvasElement, '.bottom-banner')).toHaveLength(
-				0,
-			)
-			await openSnack(canvasElement)
-			const gap =
-				box(nav(canvasElement)).top -
-				box(one(canvasElement, '.snack-item')).bottom
-			await expect(
-				Math.abs(gap - px(canvasElement, 'var(--space-s)')),
-			).toBeLessThan(1)
 		})
 	},
 } satisfies Story
@@ -699,72 +563,6 @@ export const AreaDialogOverTheBar = {
 
 // ---- real routes in the shell --------------------------------------------
 
-/** Settings' fakes (cf. settings-route.stories.ts), for a signed-in fan. */
-const SETTINGS_ITEMS: Record<string, [unknown, object]> = {
-	auth: [
-		IAuthService,
-		{ emailVerified: true, refreshEmailVerified: async () => {} },
-	],
-	userStore: [
-		IUserStore,
-		{ currentLanguage: 'ja', currentHome: 'JP-13', current: undefined },
-	],
-	storage: [ILocalStorage, {}],
-	push: [IPushService, { resolvePushState: async () => 'disabled' }],
-	audio: [IAudioEngine, { muted: false, volume: 1 }],
-	appConfig: [IAppConfig, { vapidPublicKey: '' }],
-	identity: [
-		IIdentityVerificationService,
-		{
-			current: undefined,
-			failure: null,
-			get: async () => undefined,
-			takeVerifiedNotice: () => false,
-		},
-	],
-	consent: [IConsentService, { analytics: true, sessionReplay: true }],
-}
-
-/**
- * Settings scrolled to its end while the install banner is visible: the
- * Sign out row lies above the banner and a tap there reaches the row.
- */
-export const SettingsEndsAboveTheBanner = {
-	render: () =>
-		shell({
-			tab: false,
-			titleKey: 'nav.settings',
-			installBanner: true,
-			page: '<settings-route></settings-route>',
-			pageRegister: [
-				SettingsRoute,
-				ListItem,
-				SettingsSwitchRow,
-				SettingsConsentRow,
-				SettingsStatusRow,
-				HomeAreaSelector,
-				ConfirmDialog,
-			],
-			pageItems: SETTINGS_ITEMS,
-		}),
-	play: async ({ canvasElement }) => {
-		await atSize(320, 568, async () => {
-			const row = await waitFor(() => one(canvasElement, '.settings-sign-out'))
-			await settled(one(canvasElement, 'pwa-install-banner'))
-			one(canvasElement, '[data-testid="settings-scroll"]').scrollTo({
-				top: 1e6,
-			})
-			// @spec components/infrastructure/fan/web/global/app-shell "Last row clears the banner"
-			const bannerTop = box(banner(canvasElement)).top
-			await expect(box(row).bottom).toBeLessThanOrEqual(bannerTop + 0.5)
-			await expect(
-				Math.abs(routeAreaBottom(canvasElement) - bannerTop),
-			).toBeLessThan(1)
-			await expect(tapAt(row)).toBe('target')
-		})
-	},
-} satisfies Story
-
 /** My Artists' fakes (cf. my-artists-route.stories.ts), for a guest. */
 function myArtistsItems(follows: FollowedArtist[]) {
 	return {
@@ -793,7 +591,6 @@ const MY_ARTISTS_REGISTER = [
 	PageHelp,
 	StatePlaceholder,
 	HomeAreaSelector,
-	SignupPromptBanner,
 ]
 
 /** Run the route's `loading` hook (no router runs here). */
@@ -801,43 +598,6 @@ async function loadMyArtists(root: HTMLElement): Promise<void> {
 	const host = await waitFor(() => one(root, 'my-artists-route'))
 	await CustomElement.for<MyArtistsRoute>(host).viewModel.loading()
 }
-
-/**
- * A guest with no followed artist on My Artists, the signup prompt visible:
- * the empty state's button lies above the banner and a tap there reaches it,
- * not the banner or the FAB.
- */
-export const EmptyStateAboveTheBanner = {
-	render: () =>
-		shell({
-			signedIn: false,
-			titleKey: 'nav.myArtists',
-			page: '<my-artists-route></my-artists-route>',
-			pageRegister: MY_ARTISTS_REGISTER,
-			pageItems: myArtistsItems([]),
-		}),
-	play: async ({ canvasElement }) => {
-		await atSize(320, 568, async () => {
-			await loadMyArtists(canvasElement)
-			const button = await waitFor(() =>
-				one(canvasElement, '[data-testid="discover-link"]'),
-			)
-			const prompt = await waitFor(() =>
-				one(canvasElement, 'signup-prompt-banner .bottom-banner'),
-			)
-			await settled(one(canvasElement, 'signup-prompt-banner'))
-			await shown(canvasElement)
-			// @spec components/infrastructure/fan/web/global/app-shell "Empty state clears the banner and the action menu"
-			await expect(box(button).bottom).toBeLessThanOrEqual(
-				box(prompt).top + 0.5,
-			)
-			await expect(
-				Math.abs(routeAreaBottom(canvasElement) - box(prompt).top),
-			).toBeLessThan(1)
-			await expect(tapAt(button)).toBe('target')
-		})
-	},
-} satisfies Story
 
 /**
  * My Artists in edit mode with a list longer than the screen: the Done bar is
@@ -1042,101 +802,6 @@ export const LastSearchResultAboveTheBar = {
 					),
 				).toBeLessThan(1)
 			})
-		})
-	},
-} satisfies Story
-
-/**
- * My Artists in edit mode for a fan offered installing: the Done bar stands on
- * the install banner, and the undo snack sits above the Done bar.
- */
-export const DoneBarStandsOnTheBanner = {
-	render: () =>
-		shell({
-			installBanner: true,
-			titleKey: 'nav.myArtists',
-			page: '<my-artists-route></my-artists-route>',
-			pageRegister: MY_ARTISTS_REGISTER,
-			pageItems: {
-				...myArtistsItems(
-					['YOASOBI', 'Vaundy', 'Ado'].map((name, i) => ({
-						artist: { id: `artist-${i + 1}`, name, mbid: '' },
-						hype: 'watch',
-					})),
-				),
-				followPlan: [
-					IFollowPlanStore,
-					{
-						plan: { tier: 'arena', status: 'active', keptArtistIds: [] },
-						ensureLoaded: async () => {},
-					},
-				],
-			},
-		}),
-	play: async ({ canvasElement }) => {
-		await atSize(390, 844, async () => {
-			await loadMyArtists(canvasElement)
-			await waitFor(() =>
-				expect(canvasElement.querySelectorAll('.artist-row')).toHaveLength(3),
-			)
-			await shown(canvasElement)
-			await openArc(canvasElement)
-			await userEvent.click(
-				one(canvasElement, 'action-menu .fab-item[data-action-id="edit"]'),
-			)
-			const done = await waitFor(() =>
-				one<HTMLButtonElement>(
-					canvasElement,
-					'.app-dock .edit-action-bar button',
-				),
-			)
-			await waitFor(() =>
-				expect(
-					document.documentElement.classList.contains('vt-suppress-root'),
-				).toBe(false),
-			)
-			await settled(one(canvasElement, 'pwa-install-banner'))
-			const bar = one(canvasElement, '.edit-action-bar')
-			await expect(box(bar).bottom).toBeLessThanOrEqual(
-				box(banner(canvasElement)).top + 0.5,
-			)
-			await expect(tapAt(done)).toBe('target')
-			// The banner goes and comes back while the bar is docked: the dock
-			// moves, and the published clearance follows it.
-			const followsDock = () =>
-				waitFor(() =>
-					expect(
-						Number.parseFloat(
-							document.documentElement.style.getPropertyValue(
-								'--bottom-floating-clearance',
-							),
-						),
-					).toBeCloseTo(
-						window.innerHeight - box(one(canvasElement, '.app-dock')).top,
-						0,
-					),
-				)
-			const aside = one(canvasElement, 'pwa-install-banner .bottom-banner')
-			aside.hidden = true
-			await followsDock()
-			aside.hidden = false
-			await followsDock()
-			await settled(one(canvasElement, 'pwa-install-banner'))
-			await userEvent.click(one(canvasElement, '.artist-remove-btn'))
-			await waitFor(() =>
-				expect(
-					document.documentElement.classList.contains('vt-suppress-root'),
-				).toBe(false),
-			)
-			const snack = await waitFor(() =>
-				one(canvasElement, '.snack-item:popover-open'),
-			)
-			await settled(snack)
-			await expect(box(snack).bottom).toBeLessThanOrEqual(box(bar).top)
-			await userEvent.click(one(canvasElement, '.snack-action-btn'))
-			await waitFor(() =>
-				expect(canvasElement.querySelectorAll('.snack-item')).toHaveLength(0),
-			)
 		})
 	},
 } satisfies Story

@@ -5,7 +5,7 @@ import {
 } from '@aurelia/storybook'
 import { bindable, customElement, IEventAggregator, resolve } from 'aurelia'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
-import { defaultButtonLabel } from '../../../.storybook/bottom-banner'
+import { defaultButtonLabel } from '../../../.storybook/button-label'
 import {
 	composite,
 	contrast,

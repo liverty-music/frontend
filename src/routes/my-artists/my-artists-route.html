@@ -67,6 +67,7 @@
     if.bind="!isLoading && artists.length > 0 && view === 'list'"
     artists.bind="artists"
     editing.bind="editing"
+    prompt-card.bind="promptCard"
     hype-changed.trigger="onHypeInput($event.detail.artist, $event.detail.level)"
     unfollow-requested.trigger="unfollowArtist($event.detail.artist)"
   ></artist-hype-table>
@@ -95,12 +96,3 @@
   </button>
 </div>
 
-<!-- Signup prompt banner — non-dismissable; visible whenever the user is a guest.
-     Suppressed during edit so it doesn't compete with the Done bar for the
-     bottom band. Per spec the dismiss button is removed; visibility is
-     host-controlled by `showSignupBanner`. -->
-<signup-prompt-banner
-  visible.bind="showSignupBanner && !isAuthenticated && !editing"
-  message.bind="i18n.tr('myArtists.signupBanner.message')"
-  signup-requested.trigger="onSignupRequested()">
-</signup-prompt-banner>

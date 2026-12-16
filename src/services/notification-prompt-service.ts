@@ -4,6 +4,7 @@ import { Snack } from '../../shared/ui/snack-bar/snack'
 import type { PermissionRequestSource } from './analytics-events'
 import { INotificationManager } from './notification-manager'
 import { IPushService } from './push-service'
+import { IPwaInstallService } from './pwa-install-service'
 
 export const INotificationPromptService =
 	DI.createInterface<INotificationPromptService>(
@@ -22,11 +23,13 @@ export type NotificationPromptOutcome = NotificationPermission | 'failed'
  * - `offerable`: the browser can receive push, and notifications are
  *   undecided, or allowed while this browser is not registered (the offer
  *   then registers it without a browser prompt).
+ * - `install`: the browser cannot receive push until the app is on the home
+ *   screen (iOS and iPadOS in Safari) and the fan is offered installing; the
+ *   place of the offer says 「ホーム画面に追加」 and opens the 開演準備 guide.
  * - `settings`: notifications are blocked, or the browser cannot receive push
- *   (iOS Safari outside the home-screen app); the place of the offer links to
- *   Settings instead.
+ *   otherwise; the place of the offer links to Settings instead.
  */
-export type PushState = 'on' | 'offerable' | 'settings'
+export type PushState = 'on' | 'offerable' | 'install' | 'settings'
 
 /**
  * The app's own offer to turn on push notifications, shown before the
@@ -45,6 +48,7 @@ export class NotificationPromptService {
 	)
 	private readonly notificationManager = resolve(INotificationManager)
 	private readonly pushService = resolve(IPushService)
+	private readonly pwaInstall = resolve(IPwaInstallService)
 	private readonly ea = resolve(IEventAggregator)
 	private readonly i18n = resolve(I18N)
 
@@ -62,7 +66,11 @@ export class NotificationPromptService {
 
 	/** What push means for this browser now; see {@link PushState}. */
 	public async pushState(): Promise<PushState> {
-		if (!this.canReceivePush) return 'settings'
+		if (!this.canReceivePush) {
+			return this.pwaInstall.isIos && this.pwaInstall.isOfferedInstalling
+				? 'install'
+				: 'settings'
+		}
 		const permission = this.notificationManager.permission
 		if (permission === 'denied') return 'settings'
 		if (permission === 'default') return 'offerable'
@@ -74,6 +82,11 @@ export class NotificationPromptService {
 			this.logger.warn('Could not read the push subscription', err)
 			return 'offerable'
 		}
+	}
+
+	/** Open the 開演準備 guide from the place of a push offer (`install`). */
+	public startInstall(): Promise<void> {
+		return this.pwaInstall.startInstall('push_offer')
 	}
 
 	/**

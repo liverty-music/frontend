@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { StorageKeys } from '../constants/storage-keys'
 import {
 	ActionMenuService,
+	addToHomeScreenAction,
 	type MenuAction,
 	settingsAction,
 } from './action-menu-service'
@@ -99,6 +100,41 @@ describe('ActionMenuService', () => {
 			sut.setTrailing(settingsAction(() => {}))
 			sut.setTrailing(null)
 			expect(sut.actions.map((x) => x.id)).toEqual(['a'])
+		})
+
+		// @spec components/infrastructure/fan/web/global/action-menu "Add to home screen before Settings"
+		it('puts the install item directly before Settings, after every route set', () => {
+			sut.register({}, [action('a')])
+			sut.setTrailing([
+				addToHomeScreenAction(() => {}),
+				settingsAction(() => {}),
+			])
+			expect(sut.actions.map((x) => x.id)).toEqual([
+				'a',
+				'add-to-home-screen',
+				'settings',
+			])
+		})
+
+		// @spec components/infrastructure/fan/web/global/action-menu "No install item once installed"
+		it('drops the install item when the trailing items are set to Settings alone', () => {
+			sut.setTrailing([
+				addToHomeScreenAction(() => {}),
+				settingsAction(() => {}),
+			])
+			sut.setTrailing(settingsAction(() => {}))
+			expect(sut.actions.map((x) => x.id)).toEqual(['settings'])
+		})
+
+		it('addToHomeScreenAction is a labelled command with its own icon', () => {
+			const invoke = () => {}
+			expect(addToHomeScreenAction(invoke)).toEqual({
+				id: 'add-to-home-screen',
+				labelKey: 'actionMenu.addToHomeScreen',
+				icon: 'add-to-home',
+				kind: 'command',
+				invoke,
+			})
 		})
 
 		it('settingsAction is a labelled command with the settings icon', () => {
