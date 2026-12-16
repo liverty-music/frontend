@@ -516,6 +516,31 @@ export const OpenAndCloseByBinding = {
 	},
 } satisfies Story
 
+// A busy page: the main thread stalls for longer than the quiet period just
+// after the close scroll starts. The sheet still hides only once it has left.
+export const CloseOnAStalledPage = {
+	render: behaviour,
+	args: { open: false },
+	play: async ({ canvasElement }) => {
+		const dialog = dialogOf(canvasElement)
+		const hides = watchHide(canvasElement)
+		await open(canvasElement)
+
+		const area = scrollAreaOf(canvasElement)
+		const scrollTo = area.scrollTo.bind(area) as (...a: unknown[]) => void
+		area.scrollTo = ((...a: unknown[]) => {
+			scrollTo(...a)
+			const until = performance.now() + 1700
+			while (performance.now() < until);
+		}) as typeof area.scrollTo
+
+		vmOf(canvasElement).open = false
+		await waitFor(() => expect(dialog.matches(':popover-open')).toBe(false))
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "Basic open/close via bindable"
+		await expect(hides[0].visible).toBeLessThanOrEqual(0.1)
+	},
+} satisfies Story
+
 // The sheet's parts and how it is named: a popover="manual" dialog inside the
 // host, a scroll container of the window's height with the dismiss zone and the
 // body in it, and the backdrop on the popover itself. The dialog element gives

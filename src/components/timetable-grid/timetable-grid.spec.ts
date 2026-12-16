@@ -39,8 +39,8 @@ function makeConcert(overrides: Partial<Concert>): Concert {
 	}
 }
 
-/** The quiet period the code under test uses. */
-const QUIET_MS = JUMP_SETTLE_MS
+/** The quiet period the code under test uses, and the two frames after it. */
+const QUIET_MS = JUMP_SETTLE_MS + 50
 
 describe('TimetableGrid', () => {
 	let sut: TimetableGrid
@@ -440,6 +440,32 @@ describe('TimetableGrid', () => {
 				// @ts-expect-error -- the edge observer's callback
 				sut.onEdgesSeen([{ isIntersecting: true, target: sut.topEdge }])
 				expect(built(sut).length).toBeGreaterThan(after.length)
+			} finally {
+				vi.useRealTimers()
+			}
+		})
+
+		it('stays paused when a stalled page runs the timer before the scroll reports', () => {
+			vi.useFakeTimers()
+			try {
+				sut.topEdge = {} as HTMLElement
+				const { top } = openAt(
+					sut,
+					months(['2026-11', 30], ['2026-12', 31]),
+					'2026-11-14',
+				)
+				sut.jumpToMonth(1)
+				top.key = '2026-12-01'
+				const after = built(sut)
+
+				// The timer has expired; the scroll event comes with the next frame.
+				vi.advanceTimersByTime(JUMP_SETTLE_MS)
+				scrollEvent()
+				vi.advanceTimersByTime(100)
+				// @ts-expect-error -- the edge observer's callback
+				sut.onEdgesSeen([{ isIntersecting: true, target: sut.topEdge }])
+
+				expect(built(sut)).toEqual(after)
 			} finally {
 				vi.useRealTimers()
 			}
