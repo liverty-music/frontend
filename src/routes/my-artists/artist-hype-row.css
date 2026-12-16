@@ -4,7 +4,6 @@
 @layer block {
 	@scope (.artist-row) {
 		:scope {
-			--_white-10: oklch(100% 0 0deg / 10%);
 			--_danger: oklch(60% 0.2 25deg);
 
 			/* stylelint-disable-next-line no-unknown-custom-properties -- set inline by the template, per artist */
@@ -14,18 +13,18 @@
 
 			& td,
 			& th {
-				border-block: 1px solid var(--_white-10);
+				border-block: 1px solid var(--md-sys-color-outline-variant);
 				background: var(--md-sys-color-surface-container);
 			}
 
 			& th:first-child {
-				border-inline-start: 1px solid var(--_white-10);
+				border-inline-start: 1px solid var(--md-sys-color-outline-variant);
 				border-start-start-radius: var(--md-sys-shape-corner-large);
 				border-end-start-radius: var(--md-sys-shape-corner-large);
 			}
 
 			& td:last-child {
-				border-inline-end: 1px solid var(--_white-10);
+				border-inline-end: 1px solid var(--md-sys-color-outline-variant);
 				border-start-end-radius: var(--md-sys-shape-corner-large);
 				border-end-end-radius: var(--md-sys-shape-corner-large);
 			}

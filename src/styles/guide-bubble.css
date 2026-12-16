@@ -1,0 +1,17 @@
+/* The surface of a hint that rides inline with a screen's content, such as the
+   concert sheet's: it sits on its own container, so its text reads over a busy
+   page. A guide moment is a tutorial screen instead (tutorial-screen). */
+@layer block {
+	@scope (.guide-bubble) {
+		:scope {
+			padding: var(--space-xs) var(--space-s);
+			border: 1px solid var(--md-sys-color-tertiary);
+			border-radius: var(--md-sys-shape-corner-large);
+
+			color: var(--md-sys-color-on-surface);
+
+			background: var(--md-sys-color-surface-container-high);
+			box-shadow: var(--md-sys-elevation-level2);
+		}
+	}
+}

@@ -6,6 +6,7 @@ import { VitePWA } from 'vite-plugin-pwa'
 import { appIsolation } from './scripts/vite-plugin-app-isolation'
 import { csp } from './scripts/vite-plugin-csp'
 import { ossLicenses } from './scripts/vite-plugin-oss-licenses'
+import { validateDescriptorStub } from './scripts/vite-plugin-validate-descriptor'
 import { zoneNames } from './scripts/vite-plugin-zone-names'
 
 // Where the dev server proxies `/liverty_music` RPC calls. Defaults to the dev
@@ -159,6 +160,7 @@ export default defineConfig({
 		exclude: aureliaRuntimePackages,
 	},
 	plugins: [
+		validateDescriptorStub(),
 		aurelia({
 			// The development build of Aurelia (its checks and readable messages)
 			// everywhere except a production `vite build`, which sets NODE_ENV.

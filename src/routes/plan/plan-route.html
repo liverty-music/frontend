@@ -1,9 +1,10 @@
 <import from="./plan-route.css"></import>
 <import from="./plan-keep-picker.css"></import>
 <import from="../../components/plan-list/plan-list"></import>
+<import from="../../components/page-error/page-error"></import>
 
 <!-- The page title is owned by the shell-hosted <page-header> (data.titleKey). -->
-<main class="[ plan ] [ stack wrapper ]">
+<main class="[ plan ] [ stack page ]">
   <!-- A guest has no plan: invite them to sign in. -->
   <section if.bind="!auth.isAuthenticated" class="[ plan-guest ] [ stack ]" data-testid="plan-guest">
     <h2 t="settings.guestHero.heading" class="[ plan-heading ] [ md-typescale-title-large-emphasized ]"></h2>
@@ -17,10 +18,13 @@
   <template else>
     <state-placeholder if.bind="loadState === 'loading'" loading.bind="true" variant="item" rows="3" label.bind="'plan.loading' | t"></state-placeholder>
 
-    <section if.bind="loadState === 'error'" class="[ plan-error ] [ stack ]" role="alert" data-testid="plan-load-error">
-      <p t="plan.loadFailed"></p>
+    <page-error
+      if.bind="loadState === 'error'"
+      message.bind="'plan.loadFailed' | t"
+      data-testid="plan-load-error"
+    >
       <button type="button" busy-on-click.bind="() => load()" class="[ button ] [ state-layer ]" data-variant="outlined" t="plan.retry"></button>
-    </section>
+    </page-error>
 
     <template if.bind="loadState === 'ready' && plan">
       <!-- The plans -->

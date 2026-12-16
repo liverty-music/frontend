@@ -1,5 +1,5 @@
 <import from="./share-preview.css"></import>
-<import from="../inline-error/inline-error"></import>
+<import from="../page-error/page-error"></import>
 
 <bottom-sheet
   open.bind="isOpen"
@@ -28,11 +28,11 @@
 
     <p if.bind="state === 'empty'" class="[ share-preview-empty ] [ md-typescale-body-large ]">${emptyMessage}</p>
 
-    <inline-error
+    <page-error
       if.bind="state === 'failed'"
       message.bind="i18n.tr('sharePreview.failed')"
       retry-action.bind="() => make()"
-    ></inline-error>
+    ></page-error>
 
     <button
       if.bind="state !== 'empty'"

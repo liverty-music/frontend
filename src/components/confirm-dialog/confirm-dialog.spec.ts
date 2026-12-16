@@ -44,6 +44,17 @@ describe('confirm-dialog', () => {
 		for (const f of mounted.splice(0)) await f.stop(true)
 	})
 
+	// An open bottom sheet sets `inert` on every element outside itself except
+	// those marked `data-over-sheets`. The dialog is opened from inside a sheet
+	// (the concert sheet asks a guest to sign up), and an inert ancestor makes a
+	// modal dialog inside it inert too: its buttons cannot be pressed. Chromium
+	// 160 does so; Chromium 156 did not.
+	it('stays operable over an open bottom sheet', async () => {
+		const { vm } = await render()
+		const host = (vm.dialog as HTMLDialogElement).closest('confirm-dialog')
+		expect(host?.hasAttribute('data-over-sheets')).toBe(true)
+	})
+
 	it('names the dialog by its heading and describes it by its body', async () => {
 		const { dialog } = await render()
 		const heading = dialog.querySelector(

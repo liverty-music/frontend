@@ -2,15 +2,10 @@
 	@scope (checkout-route) {
 		:scope {
 			padding-block: var(--space-l);
-			padding-inline: var(--space-m);
 		}
 
 		.checkout {
 			--flow-space: var(--space-m);
-			--gutter: 0;
-			--wrapper-max: var(--page-max-inline-size);
-
-			inline-size: 100%;
 		}
 
 		.checkout-status {

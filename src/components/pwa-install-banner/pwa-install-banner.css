@@ -37,11 +37,7 @@
 
 			color: var(--color-white);
 
-			background: linear-gradient(
-				135deg,
-				var(--color-brand-primary),
-				var(--color-brand-secondary)
-			);
+			background: var(--gradient-brand);
 		}
 
 		.pwa-banner-sheet-action {

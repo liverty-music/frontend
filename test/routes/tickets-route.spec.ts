@@ -725,13 +725,44 @@ describe('TicketsRoute', () => {
 			expect(first?.userId).toBe(USER)
 			expect(first?.eventId).toBe(EVENT)
 			expect(first?.ticketIds).toEqual([ticketId(1), ticketId(2), ticketId(3)])
-			expect(sut.codeImage.startsWith('data:image/svg+xml,')).toBe(true)
+			// @spec components/infrastructure/fan/web/global/page-delivery "The entry code is shown once its encoder has loaded"
+			// The encoder loads when the code opens, so the image follows it.
+			await vi.waitFor(() =>
+				expect(sut.codeImage.startsWith('data:image/svg+xml,')).toBe(true),
+			)
 			const firstText = sut.session.text
 
 			await vi.advanceTimersByTimeAsync(15_000)
 			const second = await currentCode(sut)
 			expect(sut.session.text).not.toBe(firstText)
 			expect((second?.signTime ?? 0) - (first?.signTime ?? 0)).toBe(15)
+			sut.closeCode()
+		})
+
+		it('keeps the making text while the QR encoder cannot load, and tries again at the next code', async () => {
+			// @spec components/infrastructure/fan/web/global/page-delivery "The encoder cannot be loaded"
+			const encoder = '../../shared/lib/admission-code/qr-svg'
+			ticketClient.list.mockResolvedValue([protoTicket(1)])
+			vi.resetModules()
+			let attempted = false
+			vi.doMock(encoder, () => {
+				attempted = true
+				throw new Error('chunk missing')
+			})
+			const sut = await open()
+			sut.openCode(sut.groups[0])
+			await currentCode(sut)
+			await vi.waitFor(() => expect(attempted).toBe(true))
+			await vi.advanceTimersByTimeAsync(50)
+			expect(sut.codeImage).toBe('')
+			sut.closeCode()
+
+			vi.doUnmock(encoder)
+			vi.resetModules()
+			sut.openCode(sut.groups[0])
+			await vi.waitFor(() =>
+				expect(sut.codeImage.startsWith('data:image/svg+xml,')).toBe(true),
+			)
 			sut.closeCode()
 		})
 

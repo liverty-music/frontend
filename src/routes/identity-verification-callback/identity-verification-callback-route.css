@@ -9,7 +9,7 @@
 			align-items: center;
 			justify-content: center;
 
-			padding: var(--space-l);
+			padding-block: var(--space-l);
 		}
 
 		/* Loading cluster: indicator + text side by side. */

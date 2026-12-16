@@ -21,9 +21,13 @@ baselines as CI. A version bump of either font package changes the baselines.
   ```bash
   # regenerate after an intentional visual change, then commit the PNGs
   docker run --rm --user "$(id -u):$(id -g)" -v "$PWD":/work -w /work -e HOME=/tmp \
-    mcr.microsoft.com/playwright:v1.64.1-noble \
-    node_modules/.bin/vitest run --project=storybook --update
+    mcr.microsoft.com/playwright:v1.66.0-noble \
+    node_modules/.bin/vitest run --project=storybook --project=storybook-ja --update
   ```
+  `storybook-ja` owns the `<name>-ja` baselines of the stories tagged `japanese`; without it those stay
+  stale and the `storybook-test` job fails on them (frontend#1277, 2026-12-15). After the run, check all four
+  projects against the new files without `--update` (`--project=storybook --project=storybook-reduced-motion
+  --project=storybook-more-contrast --project=storybook-ja`).
   `--user` keeps the files the run writes (`node_modules/.vite`, `.cache`, the PNGs) owned by you;
   without it they are root's, and the next commit gate fails with EACCES (2026-11-21: 371 files).
 - The `storybook-test` CI job runs in that same image; on failure it uploads the Vitest HTML report

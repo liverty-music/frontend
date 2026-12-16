@@ -1,15 +1,19 @@
-<template class="[ lottery-entries-route ] [ flow ]">
+<template class="[ lottery-entries-route ] [ flow page ]">
+<import from="../../components/page-error/page-error"></import>
 
-	<state-placeholder class="wrapper" if.bind="step === 'loading'" loading.bind="true" variant="card" rows="1" label.bind="'lotteryEntries.loading' | t"></state-placeholder>
+	<state-placeholder if.bind="step === 'loading'" loading.bind="true" variant="card" rows="1" label.bind="'lotteryEntries.loading' | t"></state-placeholder>
 
 	<section class="[ lottery-entry-status-panel card ] [ flow wrapper ]" if.bind="step === 'empty'" data-testid="lottery-entry-status-empty">
 		<p class="[ lottery-entry-status-lead ] [ md-typescale-body-medium ]" t="lotteryEntries.empty"></p>
 	</section>
 
-	<section class="[ lottery-entry-status-panel card ] [ flow wrapper ]" if.bind="step === 'error'" data-testid="lottery-entry-status-error">
-		<p class="[ lottery-entry-status-error ] [ md-typescale-body-medium ]" t.bind="messageKey"></p>
-		<button type="button" class="[ button lottery-entry-status-action ] [ state-layer ]" click.trigger="load()" t="lotteryEntries.reload"></button>
-	</section>
+	<page-error
+		if.bind="step === 'error'"
+		message.bind="messageKey | t"
+		data-testid="lottery-entry-status-error"
+	>
+		<button type="button" class="[ button ] [ state-layer ]" click.trigger="load()" t="lotteryEntries.reload"></button>
+	</page-error>
 
 	<section class="[ lottery-entry-status-panel card ] [ flow wrapper ] [ content-arrive ]" if.bind="step === 'loaded'" data-testid="lottery-entry-status-entry">
 		<output class="[ lottery-entry-status-result ] [ md-typescale-headline-small ]" data-tone.bind="resultTone" t.bind="stateLabelKey"></output>

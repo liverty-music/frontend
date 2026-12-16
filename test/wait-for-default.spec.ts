@@ -1,0 +1,31 @@
+import { describe, expect, it, vi } from 'vitest'
+
+// test/setup.ts lifts `vi.waitFor`'s 1 s default to a failure deadline, because
+// specs wait on real dynamic imports whose cold transform can take longer.
+describe('vi.waitFor', () => {
+	it('waits for a condition that takes longer than 1 s', async () => {
+		let ready = false
+		setTimeout(() => {
+			ready = true
+		}, 1500)
+		await vi.waitFor(() => expect(ready).toBe(true))
+	})
+
+	it('keeps a timeout the call names', async () => {
+		await expect(
+			vi.waitFor(() => expect(false).toBe(true), { timeout: 50 }),
+		).rejects.toThrow()
+	})
+
+	it('reports its own unmet condition before the test times out', () => {
+		// The deadline sits below the unit projects' test timeout, so a wait that
+		// never holds fails with the condition, not "Test timed out".
+		expect(
+			(
+				globalThis as {
+					__vitest_worker__?: { config: { testTimeout: number } }
+				}
+			).__vitest_worker__?.config.testTimeout,
+		).toBeGreaterThan(20_000)
+	})
+})

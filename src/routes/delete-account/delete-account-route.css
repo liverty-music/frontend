@@ -4,9 +4,8 @@
 	@scope (delete-account-route) {
 		.delete-account {
 			--stack-gap: var(--space-s);
-			--wrapper-max: var(--page-max-inline-size);
 
-			padding: var(--space-m) var(--space-s);
+			padding-block: var(--space-m);
 		}
 
 		.delete-account-lead,
@@ -15,12 +14,10 @@
 			color: var(--md-sys-color-on-surface-variant);
 		}
 
-		.delete-account-error,
 		.delete-account-notice {
 			color: var(--color-error);
 		}
 
-		.delete-account-error,
 		.delete-account-blockers,
 		.delete-account-statements,
 		.delete-account-done {

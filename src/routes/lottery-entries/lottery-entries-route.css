@@ -8,7 +8,6 @@
 			gap: var(--space-m);
 
 			padding-block: var(--space-l);
-			padding-inline: var(--space-m);
 		}
 
 		/* The `card` block draws the panel. */
@@ -35,10 +34,6 @@
 			&[data-tone="positive"] {
 				color: var(--md-sys-color-tertiary);
 			}
-		}
-
-		.lottery-entry-status-error {
-			color: var(--color-error);
 		}
 
 		/* Layout only; the look comes from the shared `button` block. */

@@ -2,7 +2,6 @@
 	@scope (concert-sheet) {
 		:scope {
 			--_artist-color: oklch(100% 0 0deg / 80%);
-			--_border-light: oklch(100% 0 0deg / 20%);
 		}
 
 		/* The sections follow in the content's flow; each sets its step. */
@@ -41,7 +40,7 @@
 			--stack-gap: var(--space-xs);
 
 			padding-block-start: var(--space-s);
-			border-block-start: 1px solid var(--_border-light);
+			border-block-start: 1px solid var(--md-sys-color-outline-variant);
 		}
 
 		.journey-heading {

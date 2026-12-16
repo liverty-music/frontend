@@ -1,7 +1,6 @@
 import { I18N } from '@aurelia/i18n'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { computed, ILogger, resolve } from 'aurelia'
-import { admissionQrDataUrl } from '../../../shared/lib/admission-code/qr-svg'
 import { IScreenWakeLock } from '../../adapter/browser/screen-wake-lock'
 import { IConcertRpcClient } from '../../adapter/rpc/client/concert-client'
 import { IOrderRpcClient } from '../../adapter/rpc/client/order-client'
@@ -502,10 +501,28 @@ export class TicketsRoute {
 		return event ? performerNames(event) : ''
 	}
 
-	/** The QR image of the current code, or empty when none may be shown. */
+	/**
+	 * The QR encoder, loaded when the first code opens: the `qr` package is
+	 * about 6 kB of start-up JavaScript that a guest, or a fan with no ticket to
+	 * enter with, never uses.
+	 */
+	private qrDataUrl: ((text: string) => string) | null = null
+
+	/** The QR image of the current code, or empty while none may be shown or the encoder loads. */
 	public get codeImage(): string {
 		const text = this.session.text
-		return text ? admissionQrDataUrl(text) : ''
+		return text && this.qrDataUrl ? this.qrDataUrl(text) : ''
+	}
+
+	private loadQrEncoder(): void {
+		if (this.qrDataUrl) return
+		import('../../../shared/lib/admission-code/qr-svg')
+			.then((m) => {
+				this.qrDataUrl = m.admissionQrDataUrl
+			})
+			.catch((err) =>
+				this.logger.warn('QR encoder load failed', { error: err }),
+			)
 	}
 
 	public get isCodeOpen(): boolean {
@@ -517,6 +534,7 @@ export class TicketsRoute {
 		if (!this.canShowCode || !this.offersCode(group)) return
 		this.codeGroup = group
 		this.presented = presentedTickets(group)
+		this.loadQrEncoder()
 		void this.session.start(this.presentedIds())
 		void this.wakeLock.acquire()
 		document.addEventListener('visibilitychange', this.onVisibilityChange)

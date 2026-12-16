@@ -4,11 +4,6 @@
 	   loading placeholder is a date row too, so its lanes land on the stage
 	   header's columns and the swap to concerts moves nothing. */
 	@scope (.date-group) {
-		:scope {
-			--_border-light: oklch(100% 0 0deg / 10%);
-			--_border-faint: oklch(100% 0 0deg / 5%);
-		}
-
 		.skeleton-date {
 			display: block;
 			inline-size: 8ch;
@@ -34,7 +29,7 @@
 				content: "";
 				flex: 1;
 				block-size: 1px;
-				background: var(--_border-faint);
+				background: var(--md-sys-color-outline-variant);
 			}
 		}
 
@@ -45,7 +40,7 @@
 			grid-column: row;
 
 			padding: var(--space-2xs) var(--space-xs);
-			border-block-end: 1px solid var(--_border-light);
+			border-block-end: 1px solid var(--md-sys-color-outline-variant);
 
 			background: linear-gradient(
 				to right,
@@ -53,7 +48,7 @@
 				oklch(from var(--color-stage-near) l c h / 10%),
 				oklch(from var(--color-stage-away) l c h / 10%)
 			);
-			backdrop-filter: blur(4px);
+			backdrop-filter: blur(var(--blur-backdrop));
 
 			& time {
 				color: var(--color-brand-accent);

@@ -3,9 +3,10 @@
 <import from="../../components/concert-cover/concert-cover"></import>
 <import from="../../components/concert-performers/concert-performers"></import>
 <import from="../../components/concert-details/concert-details"></import>
+<import from="../../components/page-error/page-error"></import>
 
 <!-- Once loaded, the page's parts fade in over the skeleton's place. -->
-<article class="[ concert-page ] [ flow wrapper ]" data-state.bind="state" content-arrive-rows.class="state === 'ready'">
+<article class="[ concert-page ] [ flow page ]" data-state.bind="state" content-arrive-rows.class="state === 'ready'">
   <!-- Loading -->
   <state-placeholder if.bind="state === 'loading'" loading.bind="true" variant="card" rows="4" label.bind="'concert.loading' | t"></state-placeholder>
 
@@ -17,10 +18,13 @@
   </section>
 
   <!-- Any other failure: retry -->
-  <div if.bind="state === 'error'" class="[ state-placeholder ]" data-testid="event-error">
-    <p t="concert.error.body"></p>
+  <page-error
+    if.bind="state === 'error'"
+    message.bind="'concert.error.body' | t"
+    data-testid="event-error"
+  >
     <button type="button" class="[ button ] [ state-layer ]" click.trigger="retry()" t="concert.error.retry"></button>
-  </div>
+  </page-error>
 
   <template if.bind="state === 'ready' && event">
     <!-- Cover image, or the brand placeholder -->

@@ -352,6 +352,27 @@ export const DisclosureState = {
 	},
 } satisfies Story
 
+/**
+ * The panel is a `<dialog popover>`. Whether such a dialog is a Tab stop by
+ * itself is not settled (whatwg/html#12156): WebKit and Firefox make it one,
+ * Chromium does not. Without an explicit `tabindex="-1"`, Tab from the FAB
+ * stops on the dialog before it reaches the first item in WebKit. The Tab
+ * order itself is checked in WebKit by the e2e test "Focus stays on the action
+ * menu, and Tab reaches the panel" (e2e/functional/action-menu-arc.spec.ts);
+ * this story guards the attribute in the engine Storybook runs.
+ */
+export const PanelIsNotATabStop = {
+	render: () => launcher(),
+	play: async ({ canvasElement }) => {
+		await waitFor(() => {
+			if (!fab(canvasElement)) throw new Error('launcher not rendered yet')
+		})
+		const panel = canvasElement.querySelector('action-menu .fab-panel')
+		if (!panel) throw new Error('no panel')
+		await expect(panel.getAttribute('tabindex')).toBe('-1')
+	},
+} satisfies Story
+
 /** Escape closes the open arc. */
 export const EscapeClosesTheArc = {
 	render: () => launcher(),

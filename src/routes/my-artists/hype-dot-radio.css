@@ -52,7 +52,7 @@
 			}
 
 			&[data-active="true"][data-level="watch"] {
-				border: 1px solid oklch(100% 0 0deg / 10%);
+				border: 1px solid var(--md-sys-color-outline-variant);
 				background: var(--md-sys-color-surface);
 			}
 

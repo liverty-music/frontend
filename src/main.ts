@@ -1,5 +1,4 @@
 import './styles/main.css'
-import { chooseOnboardingStory } from './adapter/storage/onboarding-story-storage'
 import { registerSW } from 'virtual:pwa-register'
 import { I18N } from '@aurelia/i18n'
 import { RouterConfiguration } from '@aurelia/router'
@@ -7,11 +6,11 @@ import Aurelia, {
 	AppTask,
 	ConsoleSink,
 	IEventAggregator,
+	ILogger,
 	LoggerConfiguration,
 	LogLevel,
 	Registration,
 } from 'aurelia'
-import { onCLS, onINP, onLCP } from 'web-vitals/attribution'
 import { IEarlySnacks } from '../shared/ui/snack-bar/early-snacks'
 import type { SnackHandle } from '../shared/ui/snack-bar/snack'
 import { Snack } from '../shared/ui/snack-bar/snack'
@@ -25,6 +24,7 @@ import { IPushSubscriptionRpcClient } from './adapter/rpc/client/push-subscripti
 import { ITicketJourneyRpcClient } from './adapter/rpc/client/ticket-journey-client'
 import { IUserRpcClient } from './adapter/rpc/client/user-client'
 import { ILocalStorage } from './adapter/storage/local-storage'
+import { chooseOnboardingStory } from './adapter/storage/onboarding-story-storage'
 import { AppShell } from './app-shell'
 import { ActionMenu } from './components/action-menu/action-menu'
 import { ArtistFilterBar } from './components/artist-filter-bar/artist-filter-bar'
@@ -34,7 +34,6 @@ import { CelebrationOverlay } from './components/celebration-overlay/celebration
 import { ConcertSheet } from './components/concert-sheet/concert-sheet'
 import { HomeAreaSelector } from './components/home-area-selector/home-area-selector'
 import { HomeAreaSheet } from './components/home-area-sheet/home-area-sheet'
-import { InlineError } from './components/inline-error/inline-error'
 import { LegalDocument } from './components/legal-document/legal-document'
 import { ListItem } from './components/list-item/list-item'
 import { NotificationMockCard } from './components/notification-mock/notification-mock-card'
@@ -103,7 +102,6 @@ import { IHomeAreaPromptService } from './services/home-area-prompt-service'
 import { IIdentityVerificationService } from './services/identity-verification-service'
 import { INotificationManager } from './services/notification-manager'
 import { IOnboardingService } from './services/onboarding-service'
-import { initOtel } from './services/otel-init'
 import { OtelLogSink } from './services/otel-log-sink'
 import { IPromptCoordinator } from './services/prompt-coordinator'
 import { IPushService } from './services/push-service'
@@ -160,8 +158,13 @@ async function bootstrap(): Promise<void> {
 	const config = await loadAppConfig()
 	validateEnvironmentMatchesHost(config)
 
-	// Initialize OpenTelemetry with the runtime-resolved API base URL.
-	initOtel(config.apiBaseUrl)
+	// Initialize OpenTelemetry with the runtime-resolved API base URL. It loads
+	// beside the bootstrap, not before it: the SDK is about 12 kB of start-up
+	// JavaScript the first screen does not need. Requests sent before it is
+	// ready carry no traceparent and record no span; nothing else depends on it.
+	void import('./services/otel-init')
+		.then(({ initOtel }) => initOtel(config.apiBaseUrl))
+		.catch((err) => console.warn('OpenTelemetry did not start:', err))
 
 	const au = new Aurelia()
 
@@ -281,7 +284,6 @@ async function bootstrap(): Promise<void> {
 	au.register(ConcertCard)
 	au.register(ConcertSheet)
 	au.register(ActionMenu)
-	au.register(InlineError)
 	au.register(NotificationMockCard)
 	au.register(LegalDocument)
 	au.register(SignupPromptBanner)
@@ -321,7 +323,10 @@ async function bootstrap(): Promise<void> {
 
 	// Register performance observers. All three send to PostHog via the same
 	// IAnalyticsService that handles consent opt-out suppression internally.
-	registerPerfObservers(au.container.get(IAnalyticsService))
+	registerPerfObservers(
+		au.container.get(IAnalyticsService),
+		au.container.get(ILogger).scopeTo('PerfObservers'),
+	)
 	// Flush any SW update notification that arrived before bootstrap completed.
 	if (_pendingRefresh) {
 		_showUpdateSnack?.()
@@ -441,7 +446,10 @@ const LONG_FRAME_EVENTS_PER_PAGE = 20
  * IAnalyticsService handles consent opt-out suppression internally so
  * observers can always call capture() without extra gating here.
  */
-function registerPerfObservers(analytics: IAnalyticsServiceType): void {
+function registerPerfObservers(
+	analytics: IAnalyticsServiceType,
+	logger: ILogger,
+): void {
 	const route = (): string => window.location.pathname
 
 	// Core Web Vitals (web-vitals/attribution) — LCP, INP, CLS
@@ -461,9 +469,16 @@ function registerPerfObservers(analytics: IAnalyticsServiceType): void {
 			route: route(),
 		})
 	}
-	onLCP(sendVital)
-	onINP(sendVital)
-	onCLS(sendVital)
+	// web-vitals reads buffered entries, so loading it after the first screen
+	// loses no measurement (its README: "this library should be deferred until
+	// after other user-impacting code has loaded").
+	void import('web-vitals/attribution')
+		.then(({ onLCP, onINP, onCLS }) => {
+			onLCP(sendVital)
+			onINP(sendVital)
+			onCLS(sendVital)
+		})
+		.catch((err) => logger.warn('web-vitals did not start', { error: err }))
 
 	// Long Animation Frames — at most LONG_FRAME_EVENTS_PER_PAGE per page load.
 	const reportLongFrames = createLongFrameReporter(

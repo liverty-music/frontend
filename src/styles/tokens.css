@@ -86,6 +86,13 @@
 		--glow-progress-ready: 0 0 1.25rem
 			oklch(from var(--color-brand-primary) l c h / 55%);
 
+		/* The one brand gradient, magenta to blue: a brand fill or a brand line. */
+		--gradient-brand: linear-gradient(
+			135deg,
+			var(--color-brand-primary),
+			var(--color-brand-secondary)
+		);
+
 		/* The light of the onboarding progress: blue through magenta to lime.
 		   The progress ring draws it, and the ready link turns the same
 		   colours around its edge. */
@@ -95,6 +102,10 @@
 			var(--color-brand-primary) 60%,
 			var(--color-brand-accent)
 		);
+
+		/* The one blur of what lies behind a translucent surface: a sticky
+		   header, a floating control, a sheet's backdrop. */
+		--blur-backdrop: 8px;
 		--glow-beacon: 0 0 0 2px var(--color-brand-accent);
 
 		/* A tutorial's lit target: its glow, and the dim layer around it as one

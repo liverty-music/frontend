@@ -353,7 +353,9 @@ export class BottomSheet {
 	 *
 	 * An element marked `data-over-sheets` stays interactive: the app shell's
 	 * snack bar, whose snacks show above an open sheet and whose action (an
-	 * undo of what the fan just did in the sheet) must stay pressable.
+	 * undo of what the fan just did in the sheet) must stay pressable, and a
+	 * `<confirm-dialog>`, which is asked over the sheet and whose buttons would
+	 * otherwise be inert with it.
 	 *
 	 * Called by the tracker, which gives the screen to the sheet on top.
 	 */

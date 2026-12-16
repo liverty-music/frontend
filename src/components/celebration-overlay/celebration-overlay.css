@@ -4,7 +4,6 @@
 			/* Dark, blurred scrim: no text behind it can be read, while the
 			   timetable's card colors stay faintly visible through it. */
 			--_scrim: oklch(0% 0 0deg / 74%);
-			--_scrim-blur: 6px;
 		}
 
 		.celebration-overlay {
@@ -26,7 +25,7 @@
 			align-content: center;
 
 			background: var(--_scrim);
-			backdrop-filter: blur(var(--_scrim-blur));
+			backdrop-filter: blur(var(--blur-backdrop));
 
 			/* The scrim fades in and out with its text (M3 transitions, enter
 			   and exit). */

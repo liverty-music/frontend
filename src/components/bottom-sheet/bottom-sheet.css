@@ -32,7 +32,7 @@
 
 			&::backdrop {
 				background: var(--md-sys-color-scrim);
-				backdrop-filter: blur(4px);
+				backdrop-filter: blur(var(--blur-backdrop));
 
 				/* Fallback fade for engines without scroll-driven animations. */
 				transition: opacity var(--md-sys-motion-duration-medium4)

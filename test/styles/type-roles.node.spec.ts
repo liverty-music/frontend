@@ -29,11 +29,16 @@ describe('type roles', () => {
 			),
 			typeStyles(
 				'src/routes/new-lottery-entry/new-lottery-entry-route.html',
-				'lottery-entry-step-title',
+				'entry-step-title',
 			),
 			typeStyles(
 				'src/routes/new-resale-entry/new-resale-entry-route.html',
-				'resale-entry-step-title',
+				'entry-step-title',
+			),
+			// The count and personal details steps both entries share.
+			typeStyles(
+				'src/components/entry-form/entry-form.html',
+				'entry-step-title',
 			),
 		]
 		for (const screen of steps) expect(screen.length).toBeGreaterThan(0)

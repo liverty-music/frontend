@@ -462,8 +462,28 @@ jobs:
       # 5 to 10 times slower than on a laptop, and a different motion or
       # gesture story missed its wait or the 30 s timeout on about half of
       # the runs (liverty-music/frontend#1145).
+      # DEBUG=pw:browser makes Playwright print Chromium's own stderr and its exit,
+      # so a "Browser connection was closed" failure carries the browser's reason
+      # (a crash signal, a lost GPU or shared-memory error) instead of only the
+      # runner's side of it. Without it the job log cannot tell a page crash from
+      # a killed process (2026-12-15: several runs died that way, on
+      # page-help and share-preview stories that pass alone).
       - name: Run Storybook component tests
+        env:
+          DEBUG: pw:browser
         run: bun run vitest run --project=storybook --project=storybook-reduced-motion --project=storybook-more-contrast --project=storybook-ja --maxWorkers=2 --reporter=default --reporter=html --outputFile.html=./storybook-test-report/index.html
+
+      # A crash of the browser has three usual causes a log line cannot show:
+      # the 64 MB /dev/shm a container gets by default, the job's memory limit
+      # (an `oom_kill` count above 0), and the runner's load. Print all three.
+      - name: Report container limits on failure
+        if: failure()
+        run: |
+          df -h /dev/shm
+          cat /sys/fs/cgroup/memory.events /sys/fs/cgroup/memory.peak /sys/fs/cgroup/memory.max 2>/dev/null || true
+          free -m
+          nproc
+          uptime
 
       - name: Upload visual diff report on failure
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

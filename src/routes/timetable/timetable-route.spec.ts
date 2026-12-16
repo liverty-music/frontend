@@ -1820,7 +1820,7 @@ describe('TimetableRoute', () => {
 
 		const emptyGate = () =>
 			gateOf('state-placeholder:has([t="timetable.empty.title"])')
-		const errorGate = () => gateOf('inline-error')
+		const errorGate = () => gateOf('page-error')
 
 		// @spec components/infrastructure/fan/web/global/timetable-grid "Timetable displays empty state"
 		it('shows the empty state, and not the error state, when the load succeeds with no events', async () => {
@@ -1899,7 +1899,7 @@ describe('TimetableRoute', () => {
 			)
 			const retry = evaluate(
 				doc
-					.querySelector('inline-error')
+					.querySelector('page-error')
 					?.getAttribute('retry-action.bind') as string,
 			) as () => void
 			mockConcertService.listFollowed.mockResolvedValue([])
@@ -1951,7 +1951,7 @@ describe('TimetableRoute', () => {
 						),
 					)
 					.map((el) => el.localName),
-			).toEqual(['inline-error'])
+			).toEqual(['page-error'])
 			// The failure is logged for observability.
 			expect(scopedLogger.warn).toHaveBeenCalledWith(
 				'Timetable background refresh failed',

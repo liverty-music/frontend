@@ -1,9 +1,10 @@
 <import from="../../components/ticket-resale-notice/ticket-resale-notice"></import>
+<import from="../../components/page-error/page-error"></import>
 
-<template class="[ order-route ] [ flow ]">
+<template class="[ order-route ] [ flow page ]">
 
 	<!-- Loading -->
-	<state-placeholder class="wrapper" if.bind="step === 'loading'" loading.bind="true" variant="card" rows="1" label.bind="'order.loading' | t"></state-placeholder>
+	<state-placeholder if.bind="step === 'loading'" loading.bind="true" variant="card" rows="1" label.bind="'order.loading' | t"></state-placeholder>
 
 	<!-- Not found: non-revealing — order not the caller's or does not exist -->
 	<section
@@ -15,19 +16,13 @@
 	</section>
 
 	<!-- Error -->
-	<section
-		class="[ order-panel card ] [ flow wrapper ]"
+	<page-error
 		if.bind="step === 'error'"
+		heading.bind="'order.error.title' | t"
+		message.bind="error"
 	>
-		<h2 class="[ order-step-title ] [ md-typescale-title-large-emphasized ]" t="order.error.title"></h2>
-		<p class="[ order-error ] [ md-typescale-body-medium ]">${error}</p>
-		<button
-			type="button"
-			class="[ button order-action ] [ state-layer ]"
-			click.trigger="load()"
-			t="order.error.retry"
-		></button>
-	</section>
+		<button type="button" class="[ button ] [ state-layer ]" click.trigger="load()" t="order.error.retry"></button>
+	</page-error>
 
 	<!-- Loaded -->
 	<section

@@ -1,4 +1,4 @@
-import { bindable } from 'aurelia'
+import { bindable, INode, resolve } from 'aurelia'
 
 export type ConfirmTone = 'default' | 'danger'
 
@@ -13,6 +13,12 @@ let nextId = 0
  *
  * The caller awaits {@link ask}: `true` when the fan confirms, `false` on
  * Cancel, Escape or a tap on the backdrop.
+ *
+ * The dialog is asked over whatever is open, a bottom sheet included. An open
+ * sheet sets `inert` on the rest of the page, and a modal dialog inside an
+ * inert element is inert too, so the host marks itself `data-over-sheets`,
+ * which the sheet leaves alone. Every place that mounts the dialog gets this
+ * without remembering it.
  */
 export class ConfirmDialog {
 	@bindable public heading = ''
@@ -35,6 +41,12 @@ export class ConfirmDialog {
 	public cancelButton?: HTMLButtonElement
 
 	private settle: ((confirmed: boolean) => void) | null = null
+
+	private readonly host = resolve(INode) as HTMLElement
+
+	public binding(): void {
+		this.host.setAttribute('data-over-sheets', '')
+	}
 
 	public get cancelTestId(): string {
 		return `${this.testId}-cancel`

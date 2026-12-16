@@ -739,13 +739,13 @@ export const ActiveDotByLevel = {
 			levels.map((_, i) => dotOf(`artist-${i + 1}`).dataset.level),
 		).toEqual(levels)
 
-		// WATCH: a 1px border of white at 10%, no glow.
+		// WATCH: a 1px border in the outline-variant role, no glow.
 		const watch = dotOf('artist-1')
 		await expect(getComputedStyle(watch).boxShadow).toBe('none')
 		await expect(getComputedStyle(watch).borderTopWidth).toBe('1px')
 		await expect(getComputedStyle(watch).borderTopStyle).toBe('solid')
 		await expect(getComputedStyle(watch).borderTopColor).toBe(
-			resolveColor(watch, 'oklch(100% 0 0deg / 10%)'),
+			resolveColor(watch, 'var(--md-sys-color-outline-variant)'),
 		)
 		await expect(getComputedStyle(watch).animationName).toBe('none')
 

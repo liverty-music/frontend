@@ -1,13 +1,16 @@
 <import from="../../../shared/ui/circular-progress/circular-progress"></import>
+<import from="../../components/page-error/page-error"></import>
 
 <main class="[ passkeys-callback ] [ center ]">
   <output if.bind="!failure" class="[ passkeys-callback-loading ] [ md-typescale-body-large ] [ stack ]" role="status" aria-busy="true">
     <circular-progress label.bind="'passkeys.callback.verifying' | t"></circular-progress>
     <p t="passkeys.callback.verifying"></p>
   </output>
-  <section if.bind="failure" class="[ passkeys-callback-error ] [ stack ]" role="alert" data-testid="passkeys-callback-error">
-    <p if.bind="failure === 'otherAccount'" t="passkeys.callback.otherAccount"></p>
-    <p else t="passkeys.callback.failed"></p>
+  <page-error
+    if.bind="failure"
+    message.bind="(failure === 'otherAccount' ? 'passkeys.callback.otherAccount' : 'passkeys.callback.failed') | t"
+    data-testid="passkeys-callback-error"
+  >
     <a href="/settings" class="text-link" data-variant="standalone" t="passkeys.backToSettings"></a>
-  </section>
+  </page-error>
 </main>

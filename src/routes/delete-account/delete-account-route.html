@@ -1,7 +1,8 @@
 <import from="../../components/confirm-dialog/confirm-dialog"></import>
+<import from="../../components/page-error/page-error"></import>
 
 <!-- The page title is owned by the shell-hosted <page-header> (data.titleKey). -->
-<main class="[ delete-account ] [ stack wrapper ]">
+<main class="[ delete-account ] [ stack page ]">
   <!-- After deletion: the session is gone; only the way to Welcome remains. -->
   <section if.bind="deletionState === 'deleted'" class="[ delete-account-done ] [ stack ] [ content-arrive ]" role="status" data-testid="delete-account-deleted">
     <h2 t="deleteAccount.deleted.title" class="[ delete-account-heading ] [ md-typescale-title-large-emphasized ]"></h2>
@@ -16,17 +17,23 @@
 
     <p if.bind="deletionState === 'notDeleted'" role="alert" t="deleteAccount.notDeleted" class="delete-account-notice" data-testid="delete-account-not-deleted"></p>
 
-    <section if.bind="deletionState === 'failed'" class="[ delete-account-error ] [ stack ] [ content-arrive ]" role="alert" data-testid="delete-account-failed">
-      <p t="deleteAccount.deleteFailed"></p>
+    <page-error
+      if.bind="deletionState === 'failed'"
+      message.bind="'deleteAccount.deleteFailed' | t"
+      data-testid="delete-account-failed"
+    >
       <button type="button" busy-on-click.bind="() => retryDelete()" class="[ button ] [ state-layer ]" data-variant="outlined" t="deleteAccount.retry" data-testid="delete-account-retry-delete"></button>
-    </section>
+    </page-error>
 
     <state-placeholder if.bind="blockersState === 'loading'" loading.bind="true" variant="item" rows="3" label.bind="'deleteAccount.loading' | t"></state-placeholder>
 
-    <section if.bind="blockersState === 'error'" class="[ delete-account-error ] [ stack ] [ content-arrive ]" role="alert" data-testid="delete-account-load-error">
-      <p t="deleteAccount.loadFailed"></p>
+    <page-error
+      if.bind="blockersState === 'error'"
+      message.bind="'deleteAccount.loadFailed' | t"
+      data-testid="delete-account-load-error"
+    >
       <button type="button" busy-on-click.bind="() => loadBlockers()" class="[ button ] [ state-layer ]" data-variant="outlined" t="deleteAccount.retry" data-testid="delete-account-retry-load"></button>
-    </section>
+    </page-error>
 
     <!-- What blocks deletion, each kind with its count. -->
     <section if.bind="blockersState === 'ready' && blockers.length > 0" class="[ delete-account-blockers ] [ stack ] [ content-arrive ]" data-testid="delete-account-blockers">

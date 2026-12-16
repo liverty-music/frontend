@@ -8,7 +8,6 @@
 		}
 
 		.namesake-actions {
-			justify-content: flex-end;
 			padding-block-start: var(--space-xs);
 			padding-inline: var(--space-s);
 		}
