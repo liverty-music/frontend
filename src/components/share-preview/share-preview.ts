@@ -1,5 +1,5 @@
 import { I18N } from '@aurelia/i18n'
-import { IEventAggregator, ILogger, resolve } from 'aurelia'
+import { type Constructable, IEventAggregator, ILogger, resolve } from 'aurelia'
 import { Snack } from '../../../shared/ui/snack-bar/snack'
 import {
 	Events,
@@ -34,6 +34,14 @@ export interface SharePreviewContent {
 	itemCount: number
 	/** Said instead of images when there are none. */
 	emptyMessage?: string
+	/** Shown under `emptyMessage`: how the fan would get an image. */
+	emptyDemo?: SharePreviewDemo
+}
+
+/** A caller's own view, composed with its `model`. */
+export interface SharePreviewDemo {
+	component: Constructable
+	model: unknown
 }
 
 /** What a screen hands the preview to open it. */
@@ -45,8 +53,6 @@ export interface SharePreviewRequest {
 	hashtag: string
 	/** The address shared with the images, naming the campaign. */
 	address: string
-	/** How many images there will be: as many placeholders show meanwhile. */
-	imageCount: number
 	/** Read what to show. Run again when the fan retries. */
 	load(): Promise<SharePreviewContent>
 	/** The fan's share ended: report the caller's own usage event. */
@@ -86,8 +92,12 @@ export class SharePreview {
 	public heading = ''
 	public images: DrawnImage[] = []
 	public emptyMessage = ''
-	/** The placeholders shown while the images are made, one per image. */
-	public placeholders = 1
+	public emptyDemo: SharePreviewDemo | null = null
+	/**
+	 * The images being made: one placeholder each. 0 until what to show has been
+	 * read, and when there is nothing.
+	 */
+	public placeholders = 0
 
 	private request: SharePreviewRequest | null = null
 	private itemCount = 0
@@ -123,7 +133,6 @@ export class SharePreview {
 		this.release()
 		this.request = request
 		this.heading = request.heading
-		this.placeholders = request.imageCount
 		this.reported = false
 		this.isOpen = true
 		void this.make()
@@ -149,6 +158,7 @@ export class SharePreview {
 		const request = this.request
 		if (!request) return
 		const generation = ++this.generation
+		this.placeholders = 0
 		this.state = 'loading'
 		try {
 			const content = await request.load()
@@ -163,9 +173,11 @@ export class SharePreview {
 			}
 			if (content.images.length === 0) {
 				this.emptyMessage = content.emptyMessage ?? ''
+				this.emptyDemo = content.emptyDemo ?? null
 				this.state = 'empty'
 				return
 			}
+			this.placeholders = content.images.length
 			const blobs = await Promise.all(
 				content.images.map((image) => image.draw()),
 			)
@@ -222,7 +234,9 @@ export class SharePreview {
 	private release(): void {
 		for (const image of this.images) URL.revokeObjectURL(image.url)
 		this.images = []
+		this.placeholders = 0
 		this.emptyMessage = ''
+		this.emptyDemo = null
 		this.state = 'idle'
 	}
 }

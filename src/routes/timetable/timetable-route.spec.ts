@@ -2296,6 +2296,11 @@ describe('TimetableRoute', () => {
 			expect(content.images).toEqual([])
 			expect(content.itemCount).toBe(0)
 			expect(content.emptyMessage).toBe('lineupShare.empty')
+			// @spec components/infrastructure/fan/web/route/timetable "Sample of adding one"
+			expect(content.emptyDemo?.model).toMatchObject({
+				event: { id: 'concert-0' },
+				image: { lineup: { concerts: [{ paid: true, level: 'away' }] } },
+			})
 		})
 
 		it(`@spec ${ROUTE} "Only another year is marked"`, async () => {

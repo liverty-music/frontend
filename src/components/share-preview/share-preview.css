@@ -20,6 +20,12 @@
 			grid-template-columns: repeat(2, minmax(0, 13rem));
 		}
 
+		/* Lower than anything that can follow it. */
+		.share-preview-reading {
+			block-size: 3rem;
+			border-radius: var(--md-sys-shape-corner-small);
+		}
+
 		.share-preview-frame {
 			aspect-ratio: 4 / 5;
 			inline-size: 100%;

@@ -1,0 +1,98 @@
+/* The sample's press: a finger arrives at the lit notification button and
+   presses it. The button as it is before the press lies over the pressed one
+   and goes, and what stays is the pressed one. */
+@layer block {
+	@scope (.lineup-demo-press) {
+		:scope {
+			/* One round, as the poster's (lineup-demo.css). */
+			--_round: 4s;
+			--_rounds: 3;
+
+			display: grid;
+			grid-area: press;
+			grid-template-areas: "stack";
+		}
+
+		.journey-notify {
+			grid-area: stack;
+		}
+
+		.lineup-demo-before {
+			position: relative;
+			opacity: 0;
+			box-shadow: var(--glow-tutorial-lit);
+			animation: lineup-demo-before var(--_round) linear var(--_rounds) both;
+		}
+
+		/* The tutorial's finger pad. */
+		.lineup-demo-finger {
+			pointer-events: none;
+
+			/* Positioned, so it paints over the buttons in the same cell. */
+			position: relative;
+
+			grid-area: stack;
+			place-self: center;
+
+			aspect-ratio: 1;
+			inline-size: var(--md-sys-target-size);
+			border: var(--space-3xs) solid var(--md-sys-color-outline-variant);
+			border-radius: var(--md-sys-shape-corner-full);
+
+			opacity: 0;
+			background: var(--color-white);
+
+			animation: lineup-demo-finger var(--_round) ease-in-out var(--_rounds)
+				both;
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			.lineup-demo-before,
+			.lineup-demo-finger {
+				animation: none;
+			}
+		}
+
+		@keyframes lineup-demo-before {
+			0%,
+			40% {
+				opacity: 1;
+			}
+
+			44%,
+			100% {
+				opacity: 0;
+			}
+		}
+
+		@keyframes lineup-demo-finger {
+			0%,
+			10% {
+				translate: 200% 0;
+				opacity: 0;
+			}
+
+			30% {
+				translate: 0 0;
+				scale: 1;
+				opacity: 0.85;
+			}
+
+			40% {
+				scale: 0.8;
+				opacity: 0.85;
+			}
+
+			50% {
+				scale: 1;
+				opacity: 0.85;
+			}
+
+			62%,
+			100% {
+				translate: 200% 0;
+				opacity: 0;
+			}
+		}
+	}
+}

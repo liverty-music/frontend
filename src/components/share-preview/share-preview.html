@@ -8,8 +8,14 @@
   sheet-hidden.trigger="onHidden() & self"
 >
   <section class="[ share-preview-body ] [ stack ]" data-testid="share-preview" data-state.bind="state">
-    <!-- Placeholders of the images' own shape while they are made. -->
-    <div if.bind="state === 'loading'" class="share-preview-images" data-count.bind="placeholders" aria-busy="true">
+    <!-- Until what to show has been read, one low line: there may be no image,
+         and the sheet must not rise for one and drop back. -->
+    <div if.bind="state === 'loading' && placeholders === 0" class="[ share-preview-reading ] [ skeleton ]" aria-busy="true">
+      <span class="visually-hidden" t="sharePreview.making"></span>
+    </div>
+
+    <!-- Then placeholders of the images' own shape while they are made. -->
+    <div if.bind="state === 'loading' && placeholders > 0" class="share-preview-images" data-count.bind="placeholders" aria-busy="true">
       <span class="visually-hidden" t="sharePreview.making"></span>
       <div repeat.for="i of placeholders" class="[ share-preview-frame ] [ skeleton ]"></div>
     </div>
@@ -27,6 +33,7 @@
     </div>
 
     <p if.bind="state === 'empty'" class="[ share-preview-empty ] [ md-typescale-body-large ]">${emptyMessage}</p>
+    <au-compose if.bind="state === 'empty' && emptyDemo" component.bind="emptyDemo.component" model.bind="emptyDemo.model"></au-compose>
 
     <page-error
       if.bind="state === 'failed'"
@@ -35,7 +42,7 @@
     ></page-error>
 
     <button
-      if.bind="state !== 'empty'"
+      if.bind="state === 'ready' || state === 'failed' || placeholders > 0"
       type="button"
       class="[ button share-preview-share ] [ state-layer ]"
       disabled.bind="!canShare"
