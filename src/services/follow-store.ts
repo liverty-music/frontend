@@ -34,6 +34,7 @@ import { SignedOut } from './events/signed-out'
 import { IFollowPlanStore } from './follow-plan-store'
 import { DailyFollowCapError, FollowLimitReachedError } from './follow-refusal'
 import { IHapticService } from './haptic-service'
+import { IPromptCardService } from './prompt-card-service'
 
 export const IFollowStore = DI.createInterface<IFollowStore>(
 	'IFollowStore',
@@ -78,6 +79,7 @@ export class FollowStore {
 	private readonly logger = resolve(ILogger).scopeTo('FollowStore')
 	private readonly errorBoundary = resolve(IErrorBoundaryService)
 	private readonly authService = resolve(IAuthService)
+	private readonly promptCards = resolve(IPromptCardService)
 	private readonly rpcClient = resolve(IFollowRpcClient)
 	private readonly concertStore = resolve(IConcertStore)
 	private readonly storage = resolve(ILocalStorage)
@@ -191,6 +193,7 @@ export class FollowStore {
 			this.followGuest(artist)
 			// The follow set changed: the timetable rendered for it is stale.
 			this.concertStore.invalidateFollowerCache()
+			this.promptCards.rearm()
 			// A signed-in follow is reported by the server; a guest's is not.
 			this.analytics.capture(Events.ArtistFollowGuest, {
 				artist_id: artist.id,
@@ -213,6 +216,7 @@ export class FollowStore {
 			// below) never delivers a false "committed" pulse.
 			this.haptic.confirm()
 			this.concertStore.invalidateFollowerCache()
+			this.promptCards.rearm()
 			this.logger.info('Artist followed', {
 				followed: this.followedCount,
 			})
@@ -388,10 +392,12 @@ export class FollowStore {
 	public async setHype(artistId: string, hype: Hype): Promise<void> {
 		if (!this.authService.isAuthenticated) {
 			this.setHypeGuest(artistId, hype)
+			this.promptCards.rearm()
 			return
 		}
 		await this.rpcClient.setHype(artistId, hype)
 		this.recordHype(artistId, hype)
+		this.promptCards.rearm()
 		// Hype is rendered from the follower-scoped concert list, so a successful
 		// change must invalidate it (after the RPC succeeds) or the timetable would
 		// paint the old hype lane from cache for up to the stale window.

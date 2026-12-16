@@ -79,6 +79,11 @@
 			}
 		}
 
+		/* The prompt card spans the table's columns. */
+		.prompt-card-row > td {
+			grid-column: row;
+		}
+
 		/* The track line joins the dots across the four equal hype columns:
 		   drawn on each row's first dot, from its centre to the last dot's. */
 		.hype-col:first-of-type > .hype-label::before {

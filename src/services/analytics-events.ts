@@ -225,6 +225,7 @@ export type PermissionRequestSource =
 	| 'event_detail_sheet'
 	| 'settings'
 	| 'post_signup_dialog'
+	| 'launch_sheet'
 	| 'checkout'
 
 /** The fan answered the browser's push-permission request. */
@@ -234,15 +235,29 @@ export type NotificationPermissionResultProps = {
 	source: PermissionRequestSource
 }
 
-/** The install banner was shown. */
-export type PwaInstallBannerShownProps = {
-	/** `native`: the device's install request; `guide`: the manual guide. */
-	install_mode: 'native' | 'guide'
+/** A prompt card was shown, once per visit to the screen. */
+export type PromptCardShownProps = {
+	/** The card: `sign_up` asks a guest to sign up, `install` offers the home screen. */
+	kind: 'sign_up' | 'install'
+	screen: 'timetable' | 'my_artists'
 }
 
-/** The fan started the install from the banner. */
+/** The fan closed a prompt card. */
+export type PromptCardDismissedProps = PromptCardShownProps
+
+/** Where the fan started installing from. */
+export type PwaInstallPlacement =
+	| 'prompt_card'
+	| 'settings'
+	| 'action_menu'
+	| 'push_offer'
+	| 'post_signup'
+
+/** The fan started the install from an offer. */
 export type PwaInstallAnsweredProps = {
 	answer: 'accepted' | 'dismissed' | 'guide_opened'
+	/** The place the fan pressed the install offer in. */
+	placement: PwaInstallPlacement
 }
 
 /** The app was installed. */
@@ -534,7 +549,8 @@ export const Events = {
 	OnboardingTimetableReady: 'onboarding.timetable.ready',
 	GuestFollowsMerged: 'guest.follows.merged',
 	NotificationPermissionResult: 'notification.permission.result',
-	PwaInstallBannerShown: 'pwa.install.banner_shown',
+	PromptCardShown: 'prompt_card.shown',
+	PromptCardDismissed: 'prompt_card.dismissed',
 	PwaInstallAnswered: 'pwa.install.answered',
 	PwaInstalled: 'pwa.installed',
 	ConcertSourceClicked: 'concert.source.clicked',
@@ -589,7 +605,8 @@ export type EventPropsMap = {
 	'onboarding.timetable.ready': OnboardingTimetableReadyProps
 	'guest.follows.merged': GuestFollowsMergedProps
 	'notification.permission.result': NotificationPermissionResultProps
-	'pwa.install.banner_shown': PwaInstallBannerShownProps
+	'prompt_card.shown': PromptCardShownProps
+	'prompt_card.dismissed': PromptCardDismissedProps
 	'pwa.install.answered': PwaInstallAnsweredProps
 	'pwa.installed': PwaInstalledProps
 	'concert.source.clicked': ConcertSourceClickedProps

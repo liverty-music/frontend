@@ -20,6 +20,7 @@ import type { Artist } from './entities/artist'
 import { createRouteModules } from './route-modules'
 import { pathOf, type RouteName, titleKeyOf } from './route-specs'
 import {
+	addToHomeScreenAction,
 	IActionMenuService,
 	settingsAction,
 } from './services/action-menu-service'
@@ -34,7 +35,6 @@ import { IHomeAreaPromptService } from './services/home-area-prompt-service'
 import { INotificationStore } from './services/notification-store'
 import { IOnboardingService } from './services/onboarding-service'
 import { IPageHeaderSlot } from './services/page-header-slot'
-import { IPromptCoordinator } from './services/prompt-coordinator'
 import { IPwaInstallService } from './services/pwa-install-service'
 import { IScreenTransition } from './services/screen-transition'
 import { IShellRoute } from './services/shell-route'
@@ -458,6 +458,10 @@ export class AppShell {
 	private readonly settingsItem = settingsAction(() => {
 		void this.router.load('settings')
 	})
+	// Offered before Settings on the tab pages while the fan may install.
+	private readonly installItem = addToHomeScreenAction(() => {
+		void this.pwaInstall.startInstall('action_menu')
+	})
 	// Open bottom sheets, app-wide: the FAB steps aside while any is open.
 	public readonly sheets = resolve(IBottomSheetTracker)
 	private readonly errorBoundary = resolve(IErrorBoundaryService)
@@ -467,13 +471,11 @@ export class AppShell {
 	private readonly ea = resolve(IEventAggregator)
 	private readonly i18n = resolve(I18N)
 
-	// Eagerly construct PwaInstallService so its `beforeinstallprompt` listener
-	// is registered before any routing begins. AppShell activates ahead of the
-	// first navigation, so this captures the event Chrome fires during the
+	// Constructed here so its `beforeinstallprompt` listener is registered
+	// before any routing begins. AppShell activates ahead of the first
+	// navigation, so this captures the event Chrome fires during the
 	// `/auth/callback` page load — otherwise the prompt is silently lost.
-	// biome-ignore lint/correctness/noUnusedPrivateClassMembers: held only for its DI construction side-effect (listener registration)
-	private readonly _pwaInstall = resolve(IPwaInstallService)
-	private readonly promptCoordinator = resolve(IPromptCoordinator)
+	private readonly pwaInstall = resolve(IPwaInstallService)
 
 	private readonly subscriptions: IDisposable[] = []
 
@@ -562,16 +564,6 @@ export class AppShell {
 		}
 	}
 
-	// Suppresses the pwa-install-banner while the celebration overlay or the
-	// PostSignupDialog is on screen so they do not overlap (D7). Reactive
-	// because the coordinator flags are `@observable`.
-	public get isPostSignupSurfaceOpen(): boolean {
-		return (
-			this.promptCoordinator.isCelebrationOpen ||
-			this.promptCoordinator.isPostSignupSurfaceOpen
-		)
-	}
-
 	// The route the chrome follows: set while the next route loads, after its
 	// guards pass and before its page attaches (ShellRouteHook).
 	private readonly shellRoute = resolve(IShellRoute)
@@ -634,8 +626,21 @@ export class AppShell {
 		this.applySettingsItem()
 	}
 
+	@watch((vm: AppShell) => vm.pwaInstall.isOfferedInstalling)
+	protected isOfferedInstallingChanged(): void {
+		this.applySettingsItem()
+	}
+
 	private applySettingsItem(): void {
-		this.actionMenu.setTrailing(this.isTabRoute ? this.settingsItem : null)
+		if (!this.isTabRoute) {
+			this.actionMenu.setTrailing(null)
+			return
+		}
+		this.actionMenu.setTrailing(
+			this.pwaInstall.isOfferedInstalling
+				? [this.installItem, this.settingsItem]
+				: this.settingsItem,
+		)
 	}
 
 	private routeModulesPrefetched = false

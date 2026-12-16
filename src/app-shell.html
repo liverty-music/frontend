@@ -1,5 +1,4 @@
 <import from="./components/error-banner/error-banner"></import>
-<import from="./components/pwa-install-banner/pwa-install-banner"></import>
 <import from="../shared/ui/snack-bar/snack-bar"></import>
 <import from="./components/action-menu/action-menu"></import>
 <import from="./components/notification-bell/notification-bell"></import>
@@ -34,13 +33,12 @@
 
 <!-- Top-layer overlays: rendered via popover/dialog in browser top layer,
      DOM position is irrelevant. Placed outside viewport to avoid grid interference. -->
-<!-- Auth-gated (D5): guests already see signup-prompt-banner, so gating on
-     isAuthenticated keeps the two banners mutually exclusive. Shown once
-     onboarding is completed. Hidden (it slides out) while a post-signup surface
-     (celebration overlay / PostSignupDialog) occupies the bottom of the screen
-     to avoid overlap (D7). Single instance guaranteed by app-shell — safe to
-     use static ids inside. -->
-<pwa-install-banner if.bind="showNav && auth.isAuthenticated && onboarding.isCompleted" suppressed.bind="isPostSignupSurfaceOpen"></pwa-install-banner>
+<!-- The 開演準備 guide, opened by any offer of installing the app, and the
+     celebration of the first launch from the home screen. -->
+<import from="./components/stage-setup-guide/stage-setup-guide"></import>
+<import from="./components/launch-celebration/launch-celebration"></import>
+<stage-setup-guide></stage-setup-guide>
+<launch-celebration if.bind="showNav"></launch-celebration>
 <!-- Stays interactive while a bottom sheet is open: a snack's action (an undo
      of what the fan just did in the sheet) shows above the sheet. -->
 <snack-bar data-over-sheets></snack-bar>

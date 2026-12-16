@@ -1,7 +1,11 @@
 import { DI, ILogger, observable, resolve, watch } from 'aurelia'
 import { StorageKeys } from '../constants/storage-keys'
 import { Events, IAnalyticsService } from '../lib/analytics/analytics-service'
+import type { PwaInstallPlacement } from './analytics-events'
+import { IAuthService } from './auth-service'
 import { IOnboardingService } from './onboarding-service'
+
+export type { PwaInstallPlacement }
 
 export const IPwaInstallService = DI.createInterface<IPwaInstallService>(
 	'IPwaInstallService',
@@ -14,18 +18,18 @@ export class PwaInstallService {
 	private readonly logger = resolve(ILogger).scopeTo('PwaInstallService')
 	private readonly onboarding = resolve(IOnboardingService)
 	private readonly analytics = resolve(IAnalyticsService)
+	private readonly auth = resolve(IAuthService)
 
 	private deferredPrompt: BeforeInstallPromptEvent | null = null
-	private installed = false
+	@observable private installed = false
 
 	@observable public canShowFab = false
 
-	// Visibility predicate for the `pwa-install-banner`. Unlike `canShowFab`,
-	// this does not require the `beforeinstallprompt` event to have been
-	// captured and includes iOS Safari (guided install fallback). Kept as an
-	// explicit `@observable` (not a getter) so templates react when the private
-	// `installed` field flips via `appinstalled` or `confirmInstalled()`.
-	@observable public shouldShowInstallBanner = false
+	/**
+	 * The place whose 開演準備 guide is open, or null when none is. The guide
+	 * sheet in the shell opens while it is set.
+	 */
+	@observable public guidePlacement: PwaInstallPlacement | null = null
 
 	constructor() {
 		this.installed = this.detectInstalled()
@@ -34,15 +38,42 @@ export class PwaInstallService {
 		this.evaluateVisibility()
 	}
 
+	/**
+	 * Whether the fan is offered installing (OpenSpec global/home-screen-install,
+	 * "Who is offered installing"): signed in, onboarding completed, the app not
+	 * on the home screen yet, on a browser that can install it. Unlike
+	 * `canShowFab` it does not need `beforeinstallprompt` to have been captured
+	 * and includes iOS Safari, where the guide stands in for the browser's own
+	 * dialog. A getter over observed state, so an offer follows the app being
+	 * installed and onboarding completing without a reload.
+	 */
+	public get isOfferedInstalling(): boolean {
+		return (
+			!this.installed &&
+			this.onboarding.isCompleted &&
+			this.auth.isAuthenticated &&
+			(this.browserSupportsPwa || this.isIos)
+		)
+	}
+
 	private detectInstalled(): boolean {
 		if (localStorage.getItem(StorageKeys.pwaInstalled) === 'true') return true
+		return this.runsFromHomeScreen
+	}
+
+	/**
+	 * Whether this page was opened from the home screen icon: the browser
+	 * reports `navigator.standalone` (iOS Safari) or the `standalone` display
+	 * mode. A device flag of an earlier install does not count; it says the
+	 * app was added, not that this launch came from the icon.
+	 */
+	public get runsFromHomeScreen(): boolean {
 		if (
 			'standalone' in navigator &&
 			(navigator as { standalone?: boolean }).standalone === true
 		)
 			return true
-		if (window.matchMedia('(display-mode: standalone)').matches) return true
-		return false
+		return window.matchMedia('(display-mode: standalone)').matches
 	}
 
 	/** Whether the app runs from, or was recorded as added to, the home screen. */
@@ -96,7 +127,7 @@ export class PwaInstallService {
 		localStorage.setItem(StorageKeys.pwaInstalled, 'true')
 		this.deferredPrompt = null
 		this.canShowFab = false
-		this.shouldShowInstallBanner = false
+		this.guidePlacement = null
 	}
 
 	private evaluateVisibility(): void {
@@ -109,16 +140,6 @@ export class PwaInstallService {
 		if (this.canShowFab) {
 			this.logger.info('PWA install FAB ready to show')
 		}
-
-		this.updateBannerVisibility()
-	}
-
-	// Platform eligibility only. The onboarding gate is redundant: auth-callback
-	// always calls onboarding.finish() before redirecting, so isAuthenticated
-	// (enforced at the app-shell level) implies isCompleted.
-	private updateBannerVisibility(): void {
-		this.shouldShowInstallBanner =
-			!this.installed && (this.browserSupportsPwa || this.isIos)
 	}
 
 	// Explicit install confirmation, primarily for iOS where the `appinstalled`
@@ -148,14 +169,36 @@ export class PwaInstallService {
 
 		this.deferredPrompt = null
 		this.canShowFab = false
-
-		if (outcome === 'dismissed') {
-			// Chrome does not re-fire beforeinstallprompt immediately after
-			// cancellation, so evaluateVisibility() won't be called again.
-			// Re-assert banner visibility so it stays visible in guide mode.
-			this.updateBannerVisibility()
-		}
 		return outcome
+	}
+
+	/**
+	 * Start installing from an offer in `placement`: open the browser's own
+	 * install dialog when it has offered one, otherwise the guide. Reports the
+	 * fan's answer with the place it was started from. Every place that offers
+	 * installing calls this one method.
+	 */
+	public async startInstall(placement: PwaInstallPlacement): Promise<void> {
+		if (this.deferredPrompt) {
+			const answer = await this.install()
+			if (answer !== null) {
+				this.analytics.capture(Events.PwaInstallAnswered, {
+					answer,
+					placement,
+				})
+			}
+			return
+		}
+		this.guidePlacement = placement
+		this.analytics.capture(Events.PwaInstallAnswered, {
+			answer: 'guide_opened',
+			placement,
+		})
+	}
+
+	/** Close the guide without recording anything. */
+	public closeGuide(): void {
+		this.guidePlacement = null
 	}
 }
 

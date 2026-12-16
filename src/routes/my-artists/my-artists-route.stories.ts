@@ -25,7 +25,6 @@ import { IHistory } from '../../adapter/browser/history'
 import { artistColor } from '../../adapter/view/artist-color'
 import { HomeAreaSelector } from '../../components/home-area-selector/home-area-selector'
 import { PageHelp } from '../../components/page-help/page-help'
-import { SignupPromptBanner } from '../../components/signup-prompt-banner/signup-prompt-banner'
 import { StatePlaceholder } from '../../components/state-placeholder/state-placeholder'
 import { StorageKeys } from '../../constants/storage-keys'
 import type { FollowedArtist, Hype } from '../../entities/follow'
@@ -47,6 +46,7 @@ import {
 	IPageHeaderSlot,
 	PageHeaderSlot,
 } from '../../services/page-header-slot'
+import { IPwaInstallService } from '../../services/pwa-install-service'
 import { IUserStore } from '../../services/user-store'
 import { MyArtistsRoute } from './my-artists-route'
 
@@ -128,6 +128,12 @@ function items(
 		Registration.instance(INotificationPromptService, {
 			pushState: async () => 'on',
 		}),
+		// Nothing to install here: the card is the sign-up card or none.
+		Registration.instance(IPwaInstallService, {
+			isOfferedInstalling: false,
+			isIos: false,
+			startInstall: async () => {},
+		}),
 		Registration.instance(IErrorBoundaryService, {}),
 		Registration.instance(IAnalyticsService, {
 			capture: (name: string, props: unknown) => {
@@ -168,7 +174,6 @@ const register = [
 	PageHelp,
 	StatePlaceholder,
 	HomeAreaSelector,
-	SignupPromptBanner,
 	StoryDock,
 ]
 
@@ -953,11 +958,12 @@ export const EditModeAndUndoMotion = {
 /** Fakes a story changes while the route is on screen. */
 const guest = { isAuthenticated: false }
 
-const signupBanner = (root: HTMLElement) =>
-	root.querySelector('signup-prompt-banner aside') as HTMLElement
+/** The prompt card at the top of the list, or null. */
+const promptCard = (root: HTMLElement) =>
+	root.querySelector<HTMLElement>('.prompt-card-row .prompt-card')
 
-/** A guest after onboarding sees the signup banner; signing up takes it away. */
-export const GuestSignupBanner = {
+/** A guest after onboarding sees the sign-up card; signing up takes it away. */
+export const GuestSignUpCard = {
 	render: () => {
 		guest.isAuthenticated = false
 		return defineAureliaStory({
@@ -968,17 +974,20 @@ export const GuestSignupBanner = {
 	},
 	play: async ({ canvasElement }) => {
 		await rendered(canvasElement, 3)
-		// @spec components/infrastructure/fan/web/route/my-artists "Banner appears for guest user after onboarding"
-		await waitFor(() => expect(signupBanner(canvasElement).hidden).toBe(false))
-		// @spec components/infrastructure/fan/web/route/my-artists "Banner disappears after signup"
+		// @spec components/infrastructure/fan/web/global/prompt-card "One prompt card at the top of the list"
+		await waitFor(() => expect(promptCard(canvasElement)).not.toBeNull())
+		// The card is the first row of the list.
+		await expect(
+			canvasElement.querySelector('tbody tr:first-child .prompt-card'),
+		).not.toBeNull()
+		// @spec components/infrastructure/fan/web/global/prompt-card "Guest on My Artists during onboarding"
 		guest.isAuthenticated = true
-		await waitFor(() => expect(signupBanner(canvasElement).hidden).toBe(true))
-		await expect(signupBanner(canvasElement).inert).toBe(true)
+		await waitFor(() => expect(promptCard(canvasElement)).toBeNull())
 	},
 } satisfies Story
 
-/** A guest still onboarding sees the banner once the list has loaded. */
-export const GuestSignupBannerDuringOnboarding = {
+/** A guest still onboarding sees the card once the list has loaded. */
+export const GuestSignUpCardDuringOnboarding = {
 	render: () =>
 		defineAureliaStory({
 			template: frame(375, 600),
@@ -990,13 +999,13 @@ export const GuestSignupBannerDuringOnboarding = {
 		}),
 	play: async ({ canvasElement }) => {
 		await rendered(canvasElement, 3)
-		// @spec components/infrastructure/fan/web/route/my-artists "Banner appears for guest user during onboarding"
-		await waitFor(() => expect(signupBanner(canvasElement).hidden).toBe(false))
+		// @spec components/infrastructure/fan/web/global/prompt-card "Guest on My Artists during onboarding"
+		await waitFor(() => expect(promptCard(canvasElement)).not.toBeNull())
 	},
 } satisfies Story
 
-/** A signed-in fan is shown no signup banner. */
-export const SignedInHasNoSignupBanner = {
+/** A signed-in fan who cannot install is shown no card. */
+export const SignedInHasNoPromptCard = {
 	render: () =>
 		defineAureliaStory({
 			template: frame(375, 600),
@@ -1005,9 +1014,8 @@ export const SignedInHasNoSignupBanner = {
 		}),
 	play: async ({ canvasElement }) => {
 		await rendered(canvasElement, 3)
-		// @spec components/infrastructure/fan/web/route/my-artists "Banner not shown for authenticated users"
-		await expect(signupBanner(canvasElement).hidden).toBe(true)
-		await expect(signupBanner(canvasElement).inert).toBe(true)
+		// @spec components/infrastructure/fan/web/global/prompt-card "Signed-in fan with the app installed"
+		await expect(promptCard(canvasElement)).toBeNull()
 	},
 } satisfies Story
 

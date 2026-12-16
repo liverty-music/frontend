@@ -20,6 +20,17 @@ const mockIOnboardingService = DI.createInterface('IOnboardingService')
 const mockIAuthService = DI.createInterface('IAuthService')
 const mockIGuideService = DI.createInterface('IGuideService')
 const mockIFollowPlanStore = DI.createInterface('IFollowPlanStore')
+// Every container of this file resolves this stand-in by default; a test sets
+// `card` to the card the service would answer.
+const mockPromptCards = {
+	card: null as string | null,
+	cardFor: vi.fn((_screen: string) => mockPromptCards.card),
+}
+vi.mock('../../src/services/prompt-card-service', () => ({
+	IPromptCardService: DI.createInterface('IPromptCardService', (x) =>
+		x.instance(mockPromptCards),
+	),
+}))
 vi.mock('../../src/services/follow-plan-store', () => ({
 	IFollowPlanStore: mockIFollowPlanStore,
 }))
@@ -268,20 +279,16 @@ describe('MyArtistsRoute', () => {
 			resolveFetch([makeFollowedArtist('id-1', 'RADWIMPS')])
 		})
 
-		it('should show signup banner for unauthenticated user with completed onboarding', async () => {
-			mockAuth.isAuthenticated = false
+		// @spec components/infrastructure/fan/web/global/prompt-card "One prompt card at the top of the list"
+		it('shows the card the prompt card service picks for My Artists', () => {
+			mockPromptCards.card = 'sign_up'
 
-			await sut.loading()
+			expect(sut.promptCard).toBe('sign_up')
+			expect(mockPromptCards.cardFor).toHaveBeenCalledWith('my_artists')
 
-			expect(sut.showSignupBanner).toBe(true)
-		})
+			mockPromptCards.card = null
 
-		it('should not show signup banner for authenticated user', async () => {
-			mockAuth.isAuthenticated = true
-
-			await sut.loading()
-
-			expect(sut.showSignupBanner).toBe(false)
+			expect(sut.promptCard).toBeNull()
 		})
 	})
 
@@ -1189,7 +1196,7 @@ describe('MyArtistsRoute', () => {
 
 		// @spec components/infrastructure/fan/web/route/my-artists "Guest picks Home"
 		// @spec components/infrastructure/fan/web/global/notification-prompt "Guest"
-		// @spec components/infrastructure/fan/web/global/signup-prompt-banner "A guest changes a hype level on My Artists"
+		// @spec components/infrastructure/fan/web/route/my-artists "Guest user changes hype after onboarding completion"
 		it('shows a guest no hype snack', () => {
 			mockAuth.isAuthenticated = false
 

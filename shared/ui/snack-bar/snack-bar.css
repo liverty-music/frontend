@@ -20,13 +20,11 @@
 			--_bg-to: var(--md-sys-color-snack-info-to);
 
 			/* Material 3 snackbar placement: above the bottom navigation, rising
-			   from the bottom edge. --bottom-banner-height (published on :root by
-			   the fan app while a bottom banner shows) lifts it above the banner's
-			   CTA. The fan app's FAB stays sunk in the bar meanwhile. */
+			   from the bottom edge. The fan app's FAB stays sunk in the bar
+			   meanwhile. */
 			--_above-nav: calc(
 				var(--bottom-nav-height) +
 				env(safe-area-inset-bottom, 0px) +
-				var(--bottom-banner-height, 0px) +
 				var(--space-s)
 			);
 

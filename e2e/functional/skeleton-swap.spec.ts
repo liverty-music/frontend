@@ -72,7 +72,7 @@ async function prepare(page: Page): Promise<void> {
 				sources?: { node?: Node | null }[]
 			})[]) {
 				// A shift counts when everything it moved is in the timetable. Other
-				// surfaces (the guest sign-up banner settles on its own) are not this
+				// surfaces (the guest sign-up card settles on its own) are not this
 				// check's subject, even when one entry reports both.
 				const sources = e.sources ?? []
 				const inTimetable =

@@ -44,6 +44,9 @@ const mockConcertStore = {
 	invalidateFollowerCache: vi.fn(),
 }
 
+// A closed prompt card comes back when the fan follows or changes a hype level.
+const mockPromptCards = { rearm: vi.fn() }
+
 // FollowStore now hydrates the guest follow queue from the guest-storage adapter
 // on construction (FollowServiceClient is dissolved). Drive it via a mutable
 // seed array that loadFollows returns and saveFollows mirrors back.
@@ -118,6 +121,7 @@ vi.mock('aurelia', async (importOriginal) => {
 				IAuthService: mockAuth,
 				IFollowRpcClient: mockRpcClient,
 				IConcertStore: mockConcertStore,
+				IPromptCardService: mockPromptCards,
 				ILocalStorage: mockStorage,
 				IEventAggregator: mockEa,
 				IHapticService: mockHaptic,
@@ -210,6 +214,50 @@ describe('FollowStore', () => {
 			await expect(sut.follow(artist)).rejects.toThrow('network error')
 
 			expect(sut.followedArtists).toEqual([])
+		})
+	})
+
+	describe('re-arming the prompt cards', () => {
+		// @spec components/infrastructure/fan/web/global/prompt-card "Closed card comes back after a follow"
+		it('re-arms after a signed-in follow and not after a failed one', async () => {
+			mockRpcClient.follow.mockRejectedValueOnce(new Error('network error'))
+			await expect(sut.follow(makeArtist('a1', 'One'))).rejects.toThrow()
+			expect(mockPromptCards.rearm).not.toHaveBeenCalled()
+
+			await sut.follow(makeArtist('a1', 'One'))
+
+			expect(mockPromptCards.rearm).toHaveBeenCalledOnce()
+		})
+
+		// @spec components/infrastructure/fan/web/global/prompt-card "Closed card comes back after a follow"
+		it('re-arms after a guest follow', async () => {
+			mockAuth.isAuthenticated = false
+
+			await sut.follow(makeArtist('a1', 'One'))
+
+			expect(mockPromptCards.rearm).toHaveBeenCalledOnce()
+		})
+
+		// @spec components/infrastructure/fan/web/global/prompt-card "Closed card comes back after a hype change"
+		it('re-arms after a signed-in hype change and not after a failed one', async () => {
+			mockRpcClient.setHype.mockRejectedValueOnce(new Error('unavailable'))
+			await expect(sut.setHype('a1', 'nearby')).rejects.toThrow()
+			expect(mockPromptCards.rearm).not.toHaveBeenCalled()
+
+			await sut.setHype('a1', 'nearby')
+
+			expect(mockPromptCards.rearm).toHaveBeenCalledOnce()
+		})
+
+		// @spec components/infrastructure/fan/web/global/prompt-card "Closed card comes back after a hype change"
+		it('re-arms after a guest hype change', async () => {
+			mockAuth.isAuthenticated = false
+			guestSeed = [makeFollowedArtist('g1', 'One')]
+			sut = new FollowStore()
+
+			await sut.setHype('g1', 'away')
+
+			expect(mockPromptCards.rearm).toHaveBeenCalledOnce()
 		})
 	})
 

@@ -95,14 +95,14 @@ function hypeCalls(calls: RpcCall[]): [string, string][] {
 }
 
 /**
- * Sign up from the My Artists signup banner as a guest and wait until the app
+ * Sign up from the My Artists sign-up card as a guest and wait until the app
  * leaves the callback.
  */
 async function signUpFromMyArtists(page: Page): Promise<void> {
 	await mockIdentityProvider(page)
 	await page.goto('/my-artists')
 	await page
-		.locator('signup-prompt-banner .bottom-banner-action')
+		.locator('.prompt-card[data-kind="sign_up"] .prompt-card-action')
 		.click({ timeout: 20_000 })
 	await expect(page).toHaveURL(/\/timetable/, { timeout: 20_000 })
 }
@@ -234,7 +234,7 @@ test.describe('data merge on authentication', () => {
 		await mockIdentityProvider(page)
 		await page.goto('/my-artists')
 		await page
-			.locator('signup-prompt-banner .bottom-banner-action')
+			.locator('.prompt-card[data-kind="sign_up"] .prompt-card-action')
 			.click({ timeout: 20_000 })
 
 		// Until Create completes the sign-in callback screen shows the loading

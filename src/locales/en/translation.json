@@ -228,27 +228,32 @@
 		"action": "Turn on",
 		"allowed": "We'll notify you of new concerts. You can turn this off in Settings anytime.",
 		"blocked": "Notifications are blocked. You can change this in your browser settings.",
-		"failed": "Couldn't turn on notifications. Wait a moment and try again."
+		"failed": "Couldn't turn on notifications. Wait a moment and try again.",
+		"addToHomeScreen": "Add to home screen"
 	},
 	"pwa": {
 		"updateAvailable": "A new version is available",
 		"updateAction": "Update"
 	},
-	"pwaInstallBanner": {
-		"ariaLabel": "Install the app",
-		"label": "Get new show alerts!",
-		"cta": "Install",
-		"guideTitle": "Add to Home Screen",
-		"guideConfirm": "I've added it",
-		"iosStep1": "Tap the Share button (□↑) in Safari",
-		"iosStep2": "Select \"Add to Home Screen\"",
-		"iosStep3": "Tap \"Add\" to finish",
-		"chromeStep1": "Tap the browser menu (⋮)",
-		"chromeStep2": "Select \"Add to Home Screen\"",
-		"chromeStep3": "Tap \"Add\" to finish"
-	},
-	"signupBanner": {
-		"cta": "Sign Up"
+	"promptCard": {
+		"signUp": {
+			"label": "LIVE ALERT",
+			"title": "Get new concert alerts!",
+			"description": "Your alert account takes 30 seconds ✅",
+			"action": "Sign Up"
+		},
+		"installIos": {
+			"label": "GET READY",
+			"title": "Put it on your home screen for alerts",
+			"description": "On iPhone, alerts arrive once it's on your home screen",
+			"action": "Install"
+		},
+		"installOther": {
+			"label": "GET READY",
+			"title": "One tap to your timetable",
+			"description": "Keep it on your home screen and open it like an app",
+			"action": "Install"
+		}
 	},
 	"myArtists": {
 		"empty": {
@@ -259,9 +264,6 @@
 		"table": {
 			"artistCol": "Artist",
 			"removeCol": "Remove"
-		},
-		"signupBanner": {
-			"message": "Get new concert alerts!"
 		},
 		"edit": "Edit",
 		"done": "Done",
@@ -363,6 +365,8 @@
 		"homeCountry": "{{country}}",
 		"notSet": "Not set",
 		"pushNotifications": "Push Notifications",
+		"addToHomeScreen": "Add to home screen",
+		"addToHomeScreenHint": "Open it in one tap and get alerts more reliably",
 		"notAvailable": "Not available in this environment",
 		"soundEffects": "Sound Effects",
 		"soundEffectsHint": "On iOS, sound effects follow the device mute switch.",
@@ -683,21 +687,14 @@
 		"install": {
 			"title": "Your timetable, one tap away",
 			"body": "Keep it on your Home Screen and open it like an app.",
-			"add": "Add to Home Screen",
-			"step1": "Open the browser menu (⋮)",
-			"step2": "Choose \"Add to Home Screen\"",
-			"step3": "Tap \"Add\""
+			"add": "Add to Home Screen"
 		},
 		"ios": {
 			"body": "On iPhone, add the app to your Home Screen to receive notifications.",
-			"step1": "Tap the Share button",
-			"step2": "Choose \"Add to Home Screen\"",
-			"step3": "Open the app from the new icon"
+			"add": "Add to home screen"
 		},
 		"next": "Next",
-		"defer": "Later",
-		"gotIt": "Got it",
-		"close": "Close"
+		"defer": "Later"
 	},
 	"pageHelp": {
 		"sheetAriaLabel": "Page help",
@@ -1048,7 +1045,8 @@
 		"leftHanded": "Left-handed mode",
 		"leftHandedDesc": "Open the action menu toward your left hand",
 		"settings": "Settings",
-		"concertsFilter": "Change area and dates"
+		"concertsFilter": "Change area and dates",
+		"addToHomeScreen": "Add to home screen"
 	},
 	"newLotteryEntry": {
 		"loading": "Loading…",
@@ -1694,5 +1692,30 @@
 		"liveHouse": "The free LIVE HOUSE plan",
 		"hall": "The HALL plan",
 		"arena": "The ARENA plan"
+	},
+	"stageSetup": {
+		"title": "Stage setup",
+		"lead": "3 steps to showtime!",
+		"next": "Next",
+		"done": "Done",
+		"later": "Later",
+		"ios": {
+			"step1": "Tap the Share button □↑",
+			"step2": "Choose \"Add to Home Screen\"",
+			"step3": "Tap \"Add\" and you're ready!"
+		},
+		"other": {
+			"step1": "Tap the menu ⋮",
+			"step2": "Choose \"Add to Home screen\"",
+			"step3": "Tap \"Add\" and you're ready!"
+		}
+	},
+	"launch": {
+		"celebration": "Ready for showtime!",
+		"celebrationSub": "Now one tap from your home screen",
+		"hint": "Tap to continue",
+		"pushTitle": "We'll bring you new shows right away",
+		"pushEnable": "Turn on notifications",
+		"pushLater": "Later"
 	}
 }

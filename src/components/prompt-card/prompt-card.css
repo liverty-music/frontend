@@ -1,0 +1,60 @@
+@layer block {
+	@scope (prompt-card) {
+		/* The page's margins, which the list the card opens does not set. */
+		.prompt-card-gutter {
+			padding-block: var(--space-s) var(--space-2xs);
+			padding-inline: var(--space-s);
+		}
+
+		.prompt-card {
+			position: relative;
+
+			display: grid;
+			grid-template:
+				[row-start] "copy close" auto
+				"action action" auto
+				/ 1fr auto [row-end];
+			gap: var(--space-xs) var(--space-2xs);
+			align-items: start;
+
+			/* The 2 px brand line replaces the top of the outline. */
+			&::before {
+				content: "";
+
+				position: absolute;
+				inset-block-start: -1px;
+				inset-inline: 0;
+
+				block-size: 2px;
+				border-start-start-radius: var(--md-sys-shape-corner-medium);
+				border-start-end-radius: var(--md-sys-shape-corner-medium);
+
+				background: var(--gradient-brand);
+			}
+		}
+
+		.prompt-card-copy {
+			--stack-gap: var(--space-3xs);
+
+			grid-area: copy;
+			word-break: auto-phrase;
+		}
+
+		.prompt-card-label {
+			color: var(--color-brand-primary);
+		}
+
+		.prompt-card-description {
+			color: var(--md-sys-color-on-surface-variant);
+		}
+
+		.prompt-card-close {
+			grid-area: close;
+		}
+
+		.prompt-card-action {
+			grid-area: action;
+			justify-self: end;
+		}
+	}
+}

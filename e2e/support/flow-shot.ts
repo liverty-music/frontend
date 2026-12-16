@@ -15,7 +15,7 @@ export async function flowShot(
 		// A screen as it settles: wait, at most 2 s, for the motions that end
 		// (a dialog's fade-in, a sheet sliding up). Looping motions (a guide
 		// moment's glow) never end, and some screens keep a long one running
-		// (a banner's cue): past the limit the screen is shot as it is.
+		// (a looping cue): past the limit the screen is shot as it is.
 		await page
 			.waitForFunction(
 				() =>
