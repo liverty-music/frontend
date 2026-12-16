@@ -196,6 +196,7 @@ export const TapElsewhere: Story = {
 
 /** The bubble field: its inner edge glows and the line sits inside its top edge. */
 export const BubbleFieldEdge: Story = {
+	tags: ['reduced-motion'],
 	render: render(FIELD_TARGET, 'discovery.follow'),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement)
@@ -203,7 +204,25 @@ export const BubbleFieldEdge: Story = {
 		const line = await shownLine(canvasElement)
 
 		expect(field).toHaveAttribute('data-guide-active', 'inset')
-		expect(getComputedStyle(field).boxShadow).toContain('inset')
+		// The glow is a layer of its own along the inner edge…
+		expect(getComputedStyle(field, '::after').boxShadow).toContain('inset')
+		// …and it pulses by opacity alone: the field fills the screen, and a
+		// pulse of a shadow would paint all of it again on every frame.
+		const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+		const pulses = field
+			.getAnimations({ subtree: true })
+			.filter((a) => a.playState === 'running')
+		expect(pulses).toHaveLength(reduce ? 0 : 1)
+		for (const pulse of pulses) {
+			const props = (pulse.effect as KeyframeEffect)
+				.getKeyframes()
+				.flatMap((k) => Object.keys(k))
+				.filter(
+					(p) =>
+						!['offset', 'easing', 'composite', 'computedOffset'].includes(p),
+				)
+			expect(new Set(props)).toEqual(new Set(['opacity']))
+		}
 		expect(line).toHaveTextContent(
 			'気になるアーティストをタップしてフォローしよう！',
 		)

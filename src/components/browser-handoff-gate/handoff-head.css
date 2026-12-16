@@ -1,0 +1,35 @@
+/* stylelint-disable no-unknown-custom-properties -- the --_ colours are set on .handoff (browser-handoff-gate.css) */
+
+/* The arrowhead of the handoff pointer: a drawing of its own over the trail's
+   (browser-handoff-gate.html), so that its `transform` is composited. */
+@layer block {
+	@scope (browser-handoff-gate) {
+		/* It turns about its centre: (176.5, 16) of the 200 x 124 drawing. */
+		.handoff-pointer .handoff-head {
+			transform-origin: 88.25% 12.9%;
+			filter: drop-shadow(0 0 10px var(--_lime));
+			animation: handoff-hit 1.5s ease-out infinite;
+
+			& path {
+				fill: var(--_lime);
+				stroke: none;
+			}
+		}
+
+		@keyframes handoff-hit {
+			65% {
+				transform: none;
+			}
+
+			80% {
+				transform: translate(2px, -5px) scale(1.18);
+			}
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			.handoff-pointer .handoff-head {
+				animation: none;
+			}
+		}
+	}
+}

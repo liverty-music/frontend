@@ -178,14 +178,17 @@
 		}
 	}
 
+	/* The inset form's glow is a layer of its own (the target's ::after) whose
+	   opacity pulses: the field fills the screen, and a pulse of its own shadow
+	   would paint all of it again on every frame. */
 	@keyframes guide-pulse-inset {
 		0%,
 		100% {
-			box-shadow: var(--glow-guide-inset);
+			opacity: 1;
 		}
 
 		50% {
-			box-shadow: var(--glow-guide-inset-dim);
+			opacity: 0.55;
 		}
 	}
 }
@@ -253,8 +256,24 @@
 
 	/* stylelint-disable-next-line cube/data-attr-naming -- the inner-edge form of the same state */
 	[data-guide-active="inset"] {
+		position: relative;
+		box-shadow: none;
+		animation: none;
+	}
+
+	/* stylelint-disable-next-line cube/data-attr-naming -- the glow layer of the inset form */
+	[data-guide-active="inset"]::after {
+		pointer-events: none;
+		content: "";
+
+		position: absolute;
+		inset: 0;
+
+		border-radius: inherit;
+
 		box-shadow: var(--glow-guide-inset);
-		animation-name: guide-pulse-inset;
+
+		animation: guide-pulse-inset 1.6s ease-in-out infinite;
 	}
 
 	/* stylelint-disable-next-line cube/data-attr-naming -- the bell form of the same state: the ring also swings */
@@ -268,7 +287,8 @@
 	@media (prefers-reduced-motion: reduce) {
 		/* stylelint-disable-next-line cube/data-attr-naming -- the same state, steady */
 		[data-guide-active],
-		[data-guide-active="bell"] {
+		[data-guide-active="bell"],
+		[data-guide-active="inset"]::after {
 			animation: none;
 		}
 	}

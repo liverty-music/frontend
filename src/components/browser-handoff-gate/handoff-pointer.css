@@ -10,10 +10,18 @@
 			inset-block-start: 0;
 			inset-inline-end: 0;
 
-			overflow: visible;
-
 			inline-size: 12.5rem;
 			block-size: 7.75rem;
+
+			& svg {
+				position: absolute;
+				inset: 0;
+
+				overflow: visible;
+
+				inline-size: 100%;
+				block-size: 100%;
+			}
 
 			& path {
 				fill: none;
@@ -41,18 +49,6 @@
 
 				animation: handoff-spark 1.5s cubic-bezier(0.5, 0, 0.3, 1) infinite;
 			}
-
-			& .handoff-head {
-				transform-origin: center;
-				transform-box: fill-box;
-
-				filter: drop-shadow(0 0 10px var(--_lime));
-
-				fill: var(--_lime);
-				stroke: none;
-
-				animation: handoff-hit 1.5s ease-out infinite;
-			}
 		}
 
 		.handoff-stop-magenta {
@@ -77,19 +73,8 @@
 			}
 		}
 
-		@keyframes handoff-hit {
-			65% {
-				transform: none;
-			}
-
-			80% {
-				transform: translate(2px, -5px) scale(1.18);
-			}
-		}
-
 		@media (prefers-reduced-motion: reduce) {
-			.handoff-pointer .handoff-spark,
-			.handoff-pointer .handoff-head {
+			.handoff-pointer .handoff-spark {
 				animation: none;
 			}
 		}
