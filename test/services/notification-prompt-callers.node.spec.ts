@@ -17,7 +17,8 @@ function sources(dir: string): string[] {
 
 describe('where push is offered', () => {
 	// @spec components/infrastructure/fan/web/global/notification-prompt "No offer on other screens"
-	it('only My Artists, the event detail sheet and the post-signup sheet use the push offer', () => {
+	// @spec components/infrastructure/fan/web/global/notification-prompt "Offer after the first launch from the home screen"
+	it('only My Artists, the event detail sheet, the post-signup sheet and the launch sheet use the push offer', () => {
 		const callers = sources(SRC)
 			.filter((file) =>
 				/notification-prompt-service/.test(readFileSync(file, 'utf8')),
@@ -28,6 +29,7 @@ describe('where push is offered', () => {
 
 		expect(callers).toEqual([
 			'components/concert-sheet/concert-sheet.ts',
+			'components/launch-celebration/launch-celebration.ts',
 			'components/post-signup-dialog/post-signup-dialog.ts',
 			'routes/my-artists/my-artists-route.ts',
 		])

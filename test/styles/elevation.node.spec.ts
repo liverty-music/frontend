@@ -80,6 +80,8 @@ describe('elevation', () => {
 			'src/components/coach-mark/coach-mark.css',
 			// The home-area prompt's dim layer around the spot it leaves clear.
 			'src/components/home-area-prompt/home-area-prompt.css',
+			// The stage-setup guide's lights glow in their own role colour.
+			'src/components/stage-setup-guide/stage-lights.css',
 			// The matched card's glow in its artist's hue.
 			'src/components/timetable-grid/concert-card-spotlight.css',
 			// The hype tier glows in the artist's colour.

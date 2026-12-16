@@ -36,25 +36,23 @@
 			--_c: var(--md-sys-color-tertiary);
 		}
 
+		/* stylelint-disable declaration-property-value-allowed-list -- a light glows in its own role colour, set per light (home-screen-install "Going through the guide on iPhone"); a colour set per element cannot be a root token */
 		.stage-light[data-state="current"] {
-			--_glow: 0 0 0.75rem color-mix(in oklch, var(--_c) 70%, transparent);
-
 			opacity: 1;
 			background: color-mix(
 				in oklch,
 				var(--_c) 55%,
 				var(--md-sys-color-surface-container-high)
 			);
-			box-shadow: var(--_glow);
+			box-shadow: 0 0 0.75rem color-mix(in oklch, var(--_c) 70%, transparent);
 		}
 
 		.stage-light[data-state="on"] {
-			--_glow: 0 0 1rem color-mix(in oklch, var(--_c) 85%, transparent);
-
 			opacity: 1;
 			background: var(--_c);
-			box-shadow: var(--_glow);
+			box-shadow: 0 0 1rem color-mix(in oklch, var(--_c) 85%, transparent);
 		}
+		/* stylelint-enable declaration-property-value-allowed-list */
 
 		/* The flare: the light swells on the spatial spring as it is lit. */
 		.stage-light[data-flare="true"] {
