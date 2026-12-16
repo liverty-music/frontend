@@ -63,7 +63,7 @@
 
 			   Time-based, and started by the row entering view (a scroll-triggered
 			   animation), so it runs its full length however fast the fan scrolls.
-			   The row is the trigger: it activates once 60% of the row is in view,
+			   The row is the trigger: it activates once 40% of the row is in view,
 			   from either edge, and once the row has fully left it resets the
 			   animation, so the next entry deals the row in again from the
 			   start, however soon the fan scrolls back. The cards' motion, its
@@ -71,7 +71,7 @@
 			@media (prefers-reduced-motion: no-preference) {
 				:scope:not(.date-group-skeleton) {
 					/* biome-ignore lint/correctness/noUnknownProperty: scroll-triggered animations (Chromium 145+) are newer than Biome's property list */
-					timeline-trigger: --row view() entry 60% exit 40% / cover;
+					timeline-trigger: --row view() entry 40% exit 40% / cover;
 
 					/* biome-ignore lint/correctness/noUnknownProperty: scroll-triggered animations (Chromium 145+) are newer than Biome's property list */
 					trigger-scope: --row;
