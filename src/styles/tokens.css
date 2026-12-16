@@ -108,11 +108,11 @@
 		--blur-backdrop: 8px;
 		--glow-beacon: 0 0 0 2px var(--color-brand-accent);
 
-		/* A tutorial's lit target: its glow, and the dim layer around it as one
-		   shadow. */
+		/* A tutorial's lit target: its glow alone, and with the dim layer around
+		   it as one shadow. */
+		--glow-tutorial-lit: 0 0 24px 4px var(--color-brand-accent);
 		--glow-tutorial-target:
-			0 0 24px 4px var(--color-brand-accent),
-			0 0 0 100vmax var(--color-tutorial-scrim);
+			var(--glow-tutorial-lit), 0 0 0 100vmax var(--color-tutorial-scrim);
 
 		/* The edge of the tutorial's LED wall, standing off the screen. */
 		--glow-rig-frame:

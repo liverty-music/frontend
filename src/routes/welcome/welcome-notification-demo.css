@@ -38,7 +38,7 @@
 		.welcome-demo-target {
 			display: block;
 			border-radius: var(--md-sys-shape-corner-large);
-			box-shadow: var(--glow-tutorial-target);
+			box-shadow: var(--glow-tutorial-lit);
 		}
 
 		/* Entrance fires only once the demo scrolls into view (data-entered on
