@@ -1,4 +1,4 @@
-.PHONY: lint lint-ci-image lint-bun-version pre-commit pre-push lint-brand-vocabulary lint-boundaries lint-route-loading lint-no-style lint-no-class-ternary lint-no-data-interpolation lint-no-bind-ternary lint-no-div-popover lint-no-div-role-status lint-templates fix test check verify-bundle-isolation verify-reception-bundle check-event-catalog
+.PHONY: lint lint-installed-dependencies lint-ci-image lint-bun-version pre-commit pre-push lint-brand-vocabulary lint-boundaries lint-route-loading lint-no-style lint-no-class-ternary lint-no-data-interpolation lint-no-bind-ternary lint-no-div-popover lint-no-div-role-status lint-templates fix test check verify-bundle-isolation verify-reception-bundle check-event-catalog
 
 # Tools run from the project's own binaries (no `npx`: it costs about 0.5 s a call and
 # downloads what the lockfile did not install). `bun run` and `bun scripts/<name>.ts`
@@ -6,7 +6,7 @@
 export PATH := $(CURDIR)/node_modules/.bin:$(PATH)
 
 ## lint: biome lint + format check + stylelint + typecheck + brand-vocabulary + import-boundaries + route-loading + e2e-coverage (matches CI)
-lint: lint-ci-image lint-bun-version lint-brand-vocabulary lint-boundaries lint-route-loading lint-e2e-coverage
+lint: lint-installed-dependencies lint-ci-image lint-bun-version lint-brand-vocabulary lint-boundaries lint-route-loading lint-e2e-coverage
 	biome lint src admin organizer reception shared test e2e
 	biome format src admin organizer reception shared test e2e
 	bun run lint:css
@@ -31,6 +31,11 @@ pre-commit:
 ## pre-push: what the push hook runs before `git push`: the whole of `make check`
 ## (lint, unit tests, the bundle checks). E2E stays in CI.
 pre-push: check
+
+## lint-installed-dependencies: node_modules holds the versions package.json pins (a worktree
+## keeps its old install after main moves a pin; stories then render at the wrong scale)
+lint-installed-dependencies:
+	bun scripts/check-installed-dependencies.ts
 
 ## lint-ci-image: the CI image pins the Playwright and Bun versions the repository uses
 lint-ci-image:
