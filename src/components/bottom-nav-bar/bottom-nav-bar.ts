@@ -50,8 +50,12 @@ export class BottomNavBar {
 	// Built on the first tap of the Timetable tab, not with the bar.
 	private readonly timetable = resolve(lazy(ITimetableReadinessService))
 	private subscription: IDisposable | null = null
-	/** The latest tab tapped, so a slower earlier tap changes nothing. */
-	private tap = 0
+	private navigationStart: IDisposable | null = null
+	/**
+	 * Counts what the fan did: a tab tap, a navigation, an opened `auto`
+	 * popover (the action menu). A held tap acts only if nothing came after it.
+	 */
+	private moves = 0
 
 	/**
 	 * Route id of the tab section the displayed route belongs to, or empty.
@@ -68,6 +72,12 @@ export class BottomNavBar {
 			'au:router:navigation-end',
 			() => this.updateSection(),
 		)
+		this.navigationStart = this.routerEvents.subscribe(
+			'au:router:navigation-start',
+			() => this.moves++,
+		)
+		// `toggle` does not bubble; bottom sheets and snack bars are `manual`.
+		document.addEventListener('toggle', this.onToggle, true)
 		this.updateSection()
 		const model = this.routeContext.routeConfigContext.navigationModel
 		if (model === null) return
@@ -83,6 +93,20 @@ export class BottomNavBar {
 	public unbinding(): void {
 		this.subscription?.dispose()
 		this.subscription = null
+		this.navigationStart?.dispose()
+		this.navigationStart = null
+		document.removeEventListener('toggle', this.onToggle, true)
+	}
+
+	private readonly onToggle = (event: Event): void => {
+		const { target } = event
+		if (
+			(event as ToggleEvent).newState === 'open' &&
+			target instanceof Element &&
+			target.getAttribute('popover') === 'auto'
+		) {
+			this.moves++
+		}
 	}
 
 	/**
@@ -113,9 +137,9 @@ export class BottomNavBar {
 		}
 		event.preventDefault()
 		event.stopPropagation()
-		const tap = ++this.tap
+		const move = ++this.moves
 		if (tab.id === 'timetable' && !tab.isActive && !this.timetable().isReady) {
-			void this.holdTimetable(tab, tap)
+			void this.holdTimetable(tab, move)
 			return false
 		}
 		if (tab.isActive) {
@@ -132,11 +156,11 @@ export class BottomNavBar {
 	 */
 	private async holdTimetable(
 		tab: INavigationRoute,
-		tap: number,
+		move: number,
 	): Promise<void> {
 		const timetable = this.timetable()
 		await timetable.refresh()
-		if (tap !== this.tap) return
+		if (move !== this.moves) return
 		if (timetable.isReady) {
 			this.open(tab.path[0])
 			return

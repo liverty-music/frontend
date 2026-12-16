@@ -642,6 +642,54 @@ describe('app-shell', () => {
 			Reflect.deleteProperty(HTMLElement.prototype, 'hidePopover')
 		})
 
+		// @spec stories/complete-onboarding "The Timetable tab below 100% stays on Discovery"
+		it.each(['another screen', 'the action menu'])(
+			'leaves the fan who moved on to %s during the lookups alone',
+			async (moved) => {
+				Object.assign(fixture.container.get(IOnboardingService), {
+					isOnboarding: true,
+				})
+				let answer = (_: unknown[]) => {}
+				const listByArtist = vi.fn(
+					() =>
+						new Promise<unknown[]>((resolve) => {
+							answer = resolve
+						}),
+				)
+				Object.assign(fixture.container.get(IFollowStore), {
+					followedCount: 1,
+					followedArtists: [{ id: 'a' }],
+				})
+				Object.assign(fixture.container.get(IConcertStore), { listByArtist })
+				const published = vi.fn()
+				fixture.container.get(IEventAggregator).subscribe(Snack, published)
+				await go('settings')
+				host()
+					.querySelector<HTMLAnchorElement>('.nav-tab[data-nav="timetable"]')
+					?.click()
+				await vi.waitFor(() => expect(listByArtist).toHaveBeenCalled())
+
+				if (moved === 'another screen') {
+					await go('tickets')
+				} else {
+					const menu = document.createElement('dialog')
+					menu.setAttribute('popover', 'auto')
+					host().append(menu)
+					menu.dispatchEvent(
+						Object.assign(new Event('toggle'), { newState: 'open' }),
+					)
+					menu.remove()
+				}
+				const stayed = path()
+				answer([])
+				await tasksSettled()
+				await new Promise((resolve) => setTimeout(resolve))
+
+				expect(path()).toBe(stayed)
+				expect(published).not.toHaveBeenCalled()
+			},
+		)
+
 		// @spec stories/complete-onboarding "The Timetable tab opens at 100%"
 		it('opens the Timetable for an onboarding fan once it is ready', async () => {
 			Object.assign(fixture.container.get(IOnboardingService), {

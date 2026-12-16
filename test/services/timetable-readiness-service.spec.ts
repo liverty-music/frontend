@@ -46,6 +46,15 @@ describe('TimetableReadinessService', () => {
 		expect(listByArtist).toHaveBeenCalledTimes(3)
 	})
 
+	it('does not ask again about an artist it found no concert for', async () => {
+		const { service, listByArtist } = setup(['b'])
+
+		await service.refresh()
+		await service.refresh()
+
+		expect(listByArtist).toHaveBeenCalledTimes(3)
+	})
+
 	it('counts nothing for an artist without a concert or with a failed lookup', async () => {
 		const { service } = setup(['b'], ['c'])
 
