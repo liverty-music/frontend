@@ -26,6 +26,15 @@ describe('zoneName', () => {
 		)
 	})
 
+	it('@spec components/entity/area "English viewer"', () => {
+		expect(zoneName('Asia/Seoul', 'en')).toBe('Seoul')
+	})
+
+	it(`@spec components/entity/area "Japan's zone"`, () => {
+		expect(zoneName('Asia/Tokyo', 'ja')).toBe('日本')
+		expect(zoneName('Asia/Tokyo', 'en')).toBe('Japan')
+	})
+
 	it('names a zone CLDR does not list from its IANA name', () => {
 		expect(zoneName('Mars/Olympus_Mons', 'ja')).toBe('Olympus Mons')
 		expect(zoneName('Mars/Olympus_Mons', 'en')).toBe('Olympus Mons')

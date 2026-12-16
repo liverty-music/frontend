@@ -18,6 +18,7 @@ import {
 	type VenuePick,
 } from '../../../organizer/services/venue-client'
 import { ConsoleUi } from '../../../organizer/ui'
+import { areaLabel } from '../../../organizer/ui/venue-confirm/venue-confirm-model'
 import type {
 	VenueConfirm,
 	VenueConfirmation,
@@ -171,6 +172,20 @@ const select = (el: HTMLElement, label: string) => {
 
 const optionTexts = (s: HTMLSelectElement | null) =>
 	Array.from(s?.options ?? []).map((o) => o.textContent?.trim())
+
+describe('area names', () => {
+	it('@spec components/entity/area "Japanese name present"', () => {
+		expect(areaLabel(area('JP-13', 'Tokyo', '東京都'), 'ja')).toBe('東京都')
+	})
+
+	it('@spec components/entity/area "No Japanese name"', () => {
+		const unnamed = create(AreaSchema, {
+			code: { value: 'US-CA' },
+			nameEn: 'California',
+		})
+		expect(areaLabel(unnamed, 'ja')).toBe('California')
+	})
+})
 
 describe('venue confirmation', () => {
 	beforeEach(() => {
