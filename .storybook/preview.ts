@@ -17,6 +17,7 @@ import en from '../src/locales/en/translation.json'
 import ja from '../src/locales/ja/translation.json'
 import { expectFitsScreen } from './fits-screen'
 import { loadStoryFonts } from './fonts'
+import { releaseFocus } from './release-focus'
 import { applyStoryLanguage } from './story-language'
 
 // How long `waitFor` and `findBy*` wait before they fail. Testing Library's
@@ -62,9 +63,15 @@ export default definePreview({
 			}
 		}
 	},
-	// Every story, once it has run: nothing of it is cut off or past the
-	// screen's edge (`.storybook/fits-screen.ts`). Only while Vitest runs it.
-	afterEach: ({ parameters }) => expectFitsScreen(parameters),
+	// Every story, once it has run: it lets go of the focus, which must happen
+	// before the accessibility check or Chromium can crash
+	// (`.storybook/release-focus.ts`; this hook runs before the a11y addon's),
+	// and nothing of it is cut off or past the screen's edge
+	// (`.storybook/fits-screen.ts`). Only while Vitest runs it.
+	afterEach: ({ parameters }) => {
+		releaseFocus()
+		expectFitsScreen(parameters)
+	},
 	parameters: {
 		// Fail the run on any axe violation (design D3 / spec: "Accessibility checks
 		// run on component stories").
