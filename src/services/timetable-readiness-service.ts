@@ -26,9 +26,6 @@ export class TimetableReadinessService {
 		'TimetableReadinessService',
 	)
 
-	/** Followed artists a lookup found no concert to come for. */
-	private readonly none = new Set<string>()
-
 	/** From 0 to 1, as far as the concert lookups made so far say. */
 	public get readiness(): number {
 		return timetableReadiness(
@@ -54,11 +51,7 @@ export class TimetableReadinessService {
 		}
 		await Promise.all(
 			this.follows.followedArtists
-				.filter(
-					(a) =>
-						!this.concerts.artistsWithConcerts.has(a.id) &&
-						!this.none.has(a.id),
-				)
+				.filter((a) => !this.concerts.artistsWithConcerts.has(a.id))
 				.map((a) => this.lookUp(a.id)),
 		)
 	}
@@ -74,7 +67,6 @@ export class TimetableReadinessService {
 				isFromTodayInJapan(c.event?.localDate?.value),
 			)
 			if (upcoming) this.concerts.addArtistWithConcerts(artistId)
-			else this.none.add(artistId)
 			return upcoming
 		} catch (error) {
 			this.logger.warn('Concert search failed for artist', { artistId, error })
