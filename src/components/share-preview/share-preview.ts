@@ -1,5 +1,5 @@
 import { I18N } from '@aurelia/i18n'
-import { IEventAggregator, ILogger, resolve } from 'aurelia'
+import { type Constructable, IEventAggregator, ILogger, resolve } from 'aurelia'
 import { Snack } from '../../../shared/ui/snack-bar/snack'
 import {
 	Events,
@@ -34,6 +34,14 @@ export interface SharePreviewContent {
 	itemCount: number
 	/** Said instead of images when there are none. */
 	emptyMessage?: string
+	/** Shown under `emptyMessage`: how the fan would get an image. */
+	emptyDemo?: SharePreviewDemo
+}
+
+/** A caller's own view, composed with its `model`. */
+export interface SharePreviewDemo {
+	component: Constructable
+	model: unknown
 }
 
 /** What a screen hands the preview to open it. */
@@ -84,6 +92,7 @@ export class SharePreview {
 	public heading = ''
 	public images: DrawnImage[] = []
 	public emptyMessage = ''
+	public emptyDemo: SharePreviewDemo | null = null
 	/**
 	 * The images being made: one placeholder each. 0 until what to show has been
 	 * read, and when there is nothing.
@@ -164,6 +173,7 @@ export class SharePreview {
 			}
 			if (content.images.length === 0) {
 				this.emptyMessage = content.emptyMessage ?? ''
+				this.emptyDemo = content.emptyDemo ?? null
 				this.state = 'empty'
 				return
 			}
@@ -226,6 +236,7 @@ export class SharePreview {
 		this.images = []
 		this.placeholders = 0
 		this.emptyMessage = ''
+		this.emptyDemo = null
 		this.state = 'idle'
 	}
 }

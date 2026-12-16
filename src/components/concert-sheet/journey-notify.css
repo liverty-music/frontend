@@ -1,0 +1,20 @@
+/* The notification button of an event: the concert sheet's, and the sample of
+   it in the live lineup's empty preview. */
+@layer block {
+	@scope (.journey-notify) {
+		:scope {
+			inline-size: 100%;
+			min-block-size: var(--md-sys-target-size);
+		}
+
+		/* Tracking: the selected style, the canonical Tracking hue filled */
+		:scope[data-emphasis="selected"] {
+			--_node-fill: oklch(52% 0.14 var(--journey-hue-tracking));
+			--_node-on: oklch(98% 0.02 var(--journey-hue-tracking));
+
+			border-color: var(--_node-fill);
+			color: var(--_node-on);
+			background: var(--_node-fill);
+		}
+	}
+}

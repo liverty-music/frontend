@@ -33,6 +33,7 @@
     </div>
 
     <p if.bind="state === 'empty'" class="[ share-preview-empty ] [ md-typescale-body-large ]">${emptyMessage}</p>
+    <au-compose if.bind="state === 'empty' && emptyDemo" component.bind="emptyDemo.component" model.bind="emptyDemo.model"></au-compose>
 
     <page-error
       if.bind="state === 'failed'"
