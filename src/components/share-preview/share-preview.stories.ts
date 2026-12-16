@@ -81,7 +81,6 @@ const OpenerElement = CustomElement.define(
 
 function story(
 	heading: string,
-	imageCount: number,
 	load: () => Promise<SharePreviewContent>,
 ): Story['render'] {
 	return () =>
@@ -94,7 +93,6 @@ function story(
 					heading,
 					hashtag: '#2027年参戦予定',
 					address: 'https://liverty-music.app/welcome',
-					imageCount,
 					load,
 					report: () => {},
 				} satisfies SharePreviewRequest,
@@ -122,7 +120,7 @@ async function shown(root: HTMLElement, images: number): Promise<void> {
 }
 
 export const OneImage: Story = {
-	render: story('Tier 表をシェア', 1, async () => TIER),
+	render: story('Tier 表をシェア', async () => TIER),
 	play: async ({ canvasElement }) => {
 		await shown(canvasElement, 1)
 		await expect(
@@ -134,7 +132,7 @@ export const OneImage: Story = {
 }
 
 export const TwoImages: Story = {
-	render: story('参戦予定をシェア', 2, async () => LINEUP),
+	render: story('参戦予定をシェア', async () => LINEUP),
 	play: async ({ canvasElement }) => {
 		await shown(canvasElement, 2)
 		const [, second] = canvasElement.querySelectorAll<HTMLInputElement>(
@@ -146,7 +144,7 @@ export const TwoImages: Story = {
 }
 
 export const NoneSelected: Story = {
-	render: story('参戦予定をシェア', 2, async () => LINEUP),
+	render: story('参戦予定をシェア', async () => LINEUP),
 	play: async ({ canvasElement }) => {
 		await shown(canvasElement, 2)
 		const first = canvasElement.querySelector<HTMLInputElement>(
@@ -159,7 +157,13 @@ export const NoneSelected: Story = {
 }
 
 export const Drawing: Story = {
-	render: story('参戦予定をシェア', 2, () => new Promise(() => {})),
+	render: story('参戦予定をシェア', async () => ({
+		...LINEUP,
+		images: LINEUP.images.map((image) => ({
+			...image,
+			draw: () => new Promise<Blob>(() => {}),
+		})),
+	})),
 	play: async ({ canvasElement }) => {
 		await waitFor(() => expect(shareButton(canvasElement)).toBeDisabled())
 		await expect(
@@ -169,7 +173,7 @@ export const Drawing: Story = {
 }
 
 export const Failed: Story = {
-	render: story('参戦予定をシェア', 2, async () => {
+	render: story('参戦予定をシェア', async () => {
 		throw new Error('cannot be read')
 	}),
 	play: async ({ canvasElement }) => {
@@ -181,7 +185,7 @@ export const Failed: Story = {
 }
 
 export const Empty: Story = {
-	render: story('参戦予定をシェア', 2, async () => ({
+	render: story('参戦予定をシェア', async () => ({
 		images: [],
 		itemCount: 0,
 		emptyMessage:
@@ -192,6 +196,44 @@ export const Empty: Story = {
 			expect(canvasElement).toHaveTextContent('チケット販売の通知'),
 		)
 		await expect(shareButton(canvasElement)).toBeNull()
+	},
+}
+
+/** Lets a story decide when what to show has been read. */
+let readNothing: () => void = () => {}
+
+/**
+ * A fan with nothing to share: while it is read, the sheet is no taller than
+ * what it then says, so it never rises and drops back.
+ */
+export const NothingToShowNeverDrops: Story = {
+	render: story(
+		'参戦予定をシェア',
+		() =>
+			new Promise((resolve) => {
+				readNothing = () =>
+					resolve({
+						images: [],
+						itemCount: 0,
+						emptyMessage:
+							'2027年に行きたいライブを開いて、チケット販売の通知を受け取ろう。ここに並びます',
+					})
+			}),
+	),
+	play: async ({ canvasElement }) => {
+		const height = () =>
+			canvasElement.querySelector<HTMLElement>('.sheet-body')?.offsetHeight ?? 0
+		await waitFor(() =>
+			expect(
+				canvasElement.querySelector('[data-testid="share-preview"]'),
+			).toHaveAttribute('data-state', 'loading'),
+		)
+		const reading = height()
+		readNothing()
+		await waitFor(() =>
+			expect(canvasElement).toHaveTextContent('チケット販売の通知'),
+		)
+		await expect(height()).toBeGreaterThanOrEqual(reading)
 	},
 }
 
