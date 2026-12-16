@@ -5,7 +5,9 @@ import {
 } from '@aurelia/storybook'
 import { customElement, Registration, resolve } from 'aurelia'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
+import { nextPaint } from '../../../.storybook/motion'
 import { atEveryPhoneWidthAndLanguage } from '../../../.storybook/phone-widths'
+import { scrollEnded } from '../../../.storybook/scroll-ended'
 import { expectTargets } from '../../../.storybook/target-size'
 import { StorageKeys } from '../../constants/storage-keys'
 import { BusyOnClickCustomAttribute } from '../../custom-attributes/busy-on-click'
@@ -278,10 +280,13 @@ export const ScrollingDoesNotRepeatTheEvent = {
 			)
 		await expect(shown()).toHaveLength(1)
 		// @spec components/infrastructure/fan/web/global/prompt-card "Scrolling does not repeat the event"
-		scroller.scrollTop = 600
-		await waitFor(() => expect(scroller.scrollTop).toBeGreaterThan(300))
-		scroller.scrollTop = 0
-		await waitFor(() => expect(scroller.scrollTop).toBe(0))
+		await scrollEnded(scroller, () => {
+			scroller.scrollTop = 600
+		})
+		await scrollEnded(scroller, () => {
+			scroller.scrollTop = 0
+		})
+		await nextPaint()
 		await expect(shown()).toHaveLength(1)
 	},
 } satisfies Story
