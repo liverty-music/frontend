@@ -36,6 +36,11 @@
 				var(--md-sys-motion-easing-emphasized-decelerate) var(--_rounds) both;
 		}
 
+		.lineup-demo:not([data-ready])
+			:is(.lineup-demo-before, .lineup-demo-finger) {
+			animation-play-state: paused;
+		}
+
 		@media (prefers-reduced-motion: reduce) {
 			.lineup-demo-poster {
 				animation: none;

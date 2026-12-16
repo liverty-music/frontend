@@ -2,8 +2,9 @@
 <import from="./lineup-demo-press.css"></import>
 <import from="../../../components/concert-sheet/journey-notify.css"></import>
 
-<!-- A picture of the steps, which the message above says in words. -->
-<div class="lineup-demo" aria-hidden="true" inert data-testid="lineup-demo">
+<!-- A picture of the steps, which the message above says in words. It holds
+     still until the poster is drawn, so the press and the poster keep time. -->
+<div if.bind="!failed" class="lineup-demo" data-ready.bind="posterUrl || undefined" aria-hidden="true" inert data-testid="lineup-demo">
   <concert-card event.bind="event" lane="nearby" readonly.bind="true" show-venue-always.bind="true"></concert-card>
   <div class="lineup-demo-result">
     <img if.bind="posterUrl" class="lineup-demo-poster" src.bind="posterUrl" alt="" width="1080" height="1350">

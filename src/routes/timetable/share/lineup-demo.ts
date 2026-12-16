@@ -21,6 +21,8 @@ export class LineupDemo {
 	public event!: Concert
 	/** The poster's address, once it is drawn. */
 	public posterUrl = ''
+	/** The poster cannot be drawn: the sample goes, and the words remain. */
+	public failed = false
 
 	private image!: LineupImage
 	private gone = false
@@ -31,14 +33,20 @@ export class LineupDemo {
 		this.image = model.image
 	}
 
-	public async attached(): Promise<void> {
+	// Not awaited by the framework: the card and its button show at once.
+	public attached(): void {
 		this.gone = false
+		void this.draw()
+	}
+
+	private async draw(): Promise<void> {
 		try {
 			const { renderPoster } = await import('./lineup-image')
 			const blob = await renderPoster(this.image)
 			if (!this.gone) this.posterUrl = URL.createObjectURL(blob)
 		} catch (err) {
 			// The words above still say what to do.
+			this.failed = true
 			this.logger.warn('Drawing the sample poster failed', { error: err })
 		}
 	}

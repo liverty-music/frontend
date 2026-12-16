@@ -3,9 +3,16 @@ import {
 	type Meta,
 	type StoryObj,
 } from '@aurelia/storybook'
+import { bindable, CustomElement, Registration } from 'aurelia'
 import { expect, waitFor } from 'storybook/test'
 import { artistHue } from '../../../adapter/view/artist-color'
+import {
+	SharePreview,
+	type SharePreviewRequest,
+} from '../../../components/share-preview/share-preview'
 import type { Concert } from '../../../entities/concert'
+import { IAnalyticsService } from '../../../lib/analytics/analytics-service'
+import { IShareDevice } from '../../../lib/share/share-device'
 import { LineupDemo, type LineupDemoModel } from './lineup-demo'
 
 const EVENT: Concert = {
@@ -90,5 +97,69 @@ export const Sample: Story = {
 		await expect(opacity('.lineup-demo-before')).toBe('0')
 		await expect(opacity('.lineup-demo-finger')).toBe('0')
 		await expect(opacity('.lineup-demo-poster')).toBe('1')
+	},
+}
+
+/** Opens the preview as Timetable does with nothing marked. */
+class Opener {
+	@bindable public request!: SharePreviewRequest
+	public preview!: SharePreview
+
+	public attached(): void {
+		this.preview.open(this.request)
+	}
+}
+const OpenerElement = CustomElement.define(
+	{
+		name: 'lineup-demo-opener',
+		template: '<share-preview component.ref="preview"></share-preview>',
+		bindables: ['request'],
+		dependencies: [SharePreview],
+	},
+	Opener,
+)
+
+/** The sample where the fan sees it: under the words, in the sheet. */
+export const InThePreview: Story = {
+	render: () =>
+		defineAureliaStory({
+			template:
+				'<lineup-demo-opener request.bind="request"></lineup-demo-opener>',
+			props: {
+				request: {
+					kind: 'timetable',
+					heading: '参戦予定をシェア',
+					hashtag: '#2027年参戦予定',
+					address: 'https://liverty-music.app/welcome',
+					load: async () => ({
+						images: [],
+						itemCount: 0,
+						emptyMessage:
+							'2027年に行きたいライブを開いて、チケット販売の通知を受け取ろう。ここに並びます',
+						emptyDemo: { component: LineupDemo, model: MODEL },
+					}),
+					report: () => {},
+				} satisfies SharePreviewRequest,
+			},
+			register: [OpenerElement],
+			items: [
+				Registration.instance(IAnalyticsService, { capture: () => {} }),
+				Registration.instance(IShareDevice, {
+					navigator: { canShare: () => true, share: async () => {} },
+					download: () => {},
+				}),
+			],
+		}),
+	play: async ({ canvasElement }) => {
+		await waitFor(() =>
+			expect(
+				canvasElement.querySelector('.lineup-demo[data-ready]'),
+			).not.toBeNull(),
+		)
+		const sheet = canvasElement.querySelector<HTMLElement>('.sheet-body')
+		const demo = canvasElement.querySelector<HTMLElement>('.lineup-demo')
+		if (!sheet || !demo) throw new Error('the sample is not in the sheet')
+		await expect(demo.offsetWidth).toBeLessThanOrEqual(sheet.clientWidth)
+		await expect(sheet.scrollWidth).toBe(sheet.clientWidth)
 	},
 }
