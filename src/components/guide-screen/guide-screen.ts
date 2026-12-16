@@ -47,6 +47,9 @@ export class GuideScreen {
 
 	/** The whole line is on the wall: a screen may show the move it asks for. */
 	public shown(): void {
+		// The rig keeps running while the screen fades out: a line that ends
+		// after the moment has ended belongs to no moment.
+		if (this.moment === null) return
 		this.guide.lineShown = true
 	}
 

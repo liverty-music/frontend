@@ -46,6 +46,19 @@ describe(CAPABILITY, () => {
 	})
 
 	describe('One guide moment at a time, never over another interruption', () => {
+		it('starts a moment with its line not yet shown', () => {
+			const { sut } = setup()
+			sut.request('myArtists.tier')
+			// A late end of the previous moment's line, which the fade left running.
+			sut.lineShown = true
+			sut.dismiss('myArtists.tier', 'outside')
+			sut.lineShown = true
+
+			sut.request('myArtists.tier')
+
+			expect(sut.lineShown).toBe(false)
+		})
+
 		it('waits behind the home-area prompt and appears once it closes', () => {
 			// @spec components/infrastructure/fan/web/global/guide-moment "Home-area sheet open"
 			const { sut, prompts } = setup()

@@ -123,6 +123,7 @@ export class GuideService {
 
 	private show(id: GuideMoment): void {
 		this.pending = null
+		this.lineShown = false
 		this.current = id
 		this.shownAt = Date.now()
 		this.report(Events.GuideShown, id)

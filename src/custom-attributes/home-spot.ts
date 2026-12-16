@@ -4,7 +4,8 @@ import { IHomeAreaPromptService } from '../services/home-area-prompt-service'
 /**
  * Marks what the home area gives a meaning to, which the home-area prompt
  * leaves lit: `home-spot.bind="true"`. The element becomes the prompt's anchor,
- * `--home-spot`, and carries `data-home-spot`.
+ * `--home-spot` (named by `[data-home-spot]` in utilities.css), and carries
+ * `data-home-spot`.
  */
 @customAttribute('home-spot')
 export class HomeSpotCustomAttribute {
@@ -34,14 +35,12 @@ export class HomeSpotCustomAttribute {
 			return
 		}
 		this.element.setAttribute('data-home-spot', '')
-		this.element.style.setProperty('anchor-name', '--home-spot')
 		this.prompt.addSpot(this.element)
 	}
 
 	private remove(): void {
 		if (this.element.hasAttribute('data-home-spot')) {
 			this.element.removeAttribute('data-home-spot')
-			this.element.style.removeProperty('anchor-name')
 		}
 		this.prompt.removeSpot(this.element)
 	}

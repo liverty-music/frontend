@@ -191,4 +191,9 @@
 	[data-guide-anchor] {
 		anchor-name: --guide-target;
 	}
+
+	/* stylelint-disable-next-line cube/data-attr-naming -- set by the home-spot attribute: the anchor the home-area prompt's spot covers */
+	[data-home-spot] {
+		anchor-name: --home-spot;
+	}
 }

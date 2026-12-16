@@ -48,7 +48,7 @@ export class TutorialScreen {
 			void this.hide()
 			return
 		}
-		this.generation++
+		const generation = ++this.generation
 		this.placeWall()
 		const el = this.popoverEl
 		if (el) {
@@ -58,6 +58,16 @@ export class TutorialScreen {
 			el.showPopover?.()
 		}
 		// Set once the popover is open, so a status is announced.
+		if (this.shownText === this.text) {
+			// The same words shown again while they fade out: the rig keeps
+			// them, so it is taken out for one task and put back to say them
+			// from the start.
+			this.shownText = ''
+			setTimeout(() => {
+				if (generation === this.generation) this.shownText = this.text
+			})
+			return
+		}
 		this.shownText = this.text
 	}
 
