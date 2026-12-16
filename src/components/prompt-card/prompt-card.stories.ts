@@ -5,7 +5,9 @@ import {
 } from '@aurelia/storybook'
 import { customElement, Registration, resolve } from 'aurelia'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
+import { nextPaint } from '../../../.storybook/motion'
 import { atEveryPhoneWidthAndLanguage } from '../../../.storybook/phone-widths'
+import { scrollEnded } from '../../../.storybook/scroll-ended'
 import { expectTargets } from '../../../.storybook/target-size'
 import { StorageKeys } from '../../constants/storage-keys'
 import { BusyOnClickCustomAttribute } from '../../custom-attributes/busy-on-click'
@@ -224,6 +226,11 @@ export const Closing = {
 		await userEvent.click(canvas.getByRole('button', { name: '閉じる' }))
 		// @spec components/infrastructure/fan/web/global/prompt-card "Closing the card"
 		await expect(card.inert).toBe(true)
+		// @spec components/infrastructure/fan/web/global/prompt-card "Card shown and closed"
+		await expect(closeSpies.capture).toHaveBeenCalledWith('prompt_card.shown', {
+			kind: 'sign_up',
+			screen: 'timetable',
+		})
 		await expect(closeSpies.capture).toHaveBeenCalledWith(
 			'prompt_card.dismissed',
 			{ kind: 'sign_up', screen: 'timetable' },
@@ -231,10 +238,55 @@ export const Closing = {
 		await waitFor(() =>
 			expect(canvasElement.querySelector('prompt-card')).toBeNull(),
 		)
+		await expect(
+			closeSpies.capture.mock.calls.filter(
+				([name]) => name === 'prompt_card.shown',
+			),
+		).toHaveLength(1)
 		await expect(below.getBoundingClientRect().top).toBeLessThan(top)
 		// A closed card stays closed until the fan follows or changes a hype level.
 		await expect(localStorage.getItem(StorageKeys.promptCardsClosed)).toBe(
 			'["sign_up"]',
 		)
+	},
+} satisfies Story
+
+const scrollSpies = stand({ guest: true, ios: false })
+
+/**
+ * The card scrolls out of view and back in a list taller than its frame: the
+ * shown event was sent once, when the card was put on the screen.
+ */
+export const ScrollingDoesNotRepeatTheEvent = {
+	render: () => {
+		localStorage.removeItem(StorageKeys.promptCardsClosed)
+		return defineAureliaStory({
+			template: `<div data-testid="scroller" style="overflow-y: auto; block-size: 240px">
+				<prompt-card-host></prompt-card-host>
+				<div style="block-size: 900px"></div>
+			</div>`,
+			register: [PromptCardHost, BusyOnClickCustomAttribute],
+			items: scrollSpies.items,
+		})
+	},
+	play: async ({ canvasElement }) => {
+		const scroller = within(canvasElement).getByTestId('scroller')
+		await waitFor(() =>
+			expect(canvasElement.querySelector('.prompt-card')).not.toBeNull(),
+		)
+		const shown = () =>
+			scrollSpies.capture.mock.calls.filter(
+				([name]) => name === 'prompt_card.shown',
+			)
+		await expect(shown()).toHaveLength(1)
+		// @spec components/infrastructure/fan/web/global/prompt-card "Scrolling does not repeat the event"
+		await scrollEnded(scroller, () => {
+			scroller.scrollTop = 600
+		})
+		await scrollEnded(scroller, () => {
+			scroller.scrollTop = 0
+		})
+		await nextPaint()
+		await expect(shown()).toHaveLength(1)
 	},
 } satisfies Story

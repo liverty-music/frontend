@@ -124,6 +124,8 @@ export default defineConfig({
 				'e2e/functional/month-jump.spec.ts',
 				// Safari downloads Noto Sans JP: it draws no local() Noto.
 				'e2e/functional/local-noto.spec.ts',
+				// The iPhone's install guide: no PushManager outside the home screen.
+				'e2e/functional/stage-setup-flow.spec.ts',
 			],
 			// Only the tests whose outcome depends on the engine carry `@webkit`
 			// (the notch mask, the offset-path arc, the top layer, Safari's fonts
