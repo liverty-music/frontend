@@ -1,4 +1,5 @@
 import { bindable, INode, resolve } from 'aurelia'
+import { quietPeriod } from '../../lib/dom/quiet-period'
 import { IAnimationPreference } from '../../services/animation-preference'
 import { IBottomSheetTracker } from '../../services/bottom-sheet-tracker'
 
@@ -91,7 +92,7 @@ export class BottomSheet {
 	private previouslyFocused: HTMLElement | null = null
 
 	// Smooth scroll-to-closed watchers (settle detection).
-	private scrollFallbackTimer: ReturnType<typeof setTimeout> | undefined
+	private quietWait: { cancel(): void } | undefined
 	private scrollEndHandler: (() => void) | undefined
 	private scrollMovedHandler: (() => void) | undefined
 
@@ -248,15 +249,13 @@ export class BottomSheet {
 		const ended = (): void => {
 			if ((this.scrollArea?.scrollTop ?? 0) < 1) finish()
 		}
-		const quiet = (): void => {
-			clearTimeout(this.scrollFallbackTimer)
-			this.scrollFallbackTimer = setTimeout(finish, SCROLL_QUIET_MS)
-		}
+		const wait = quietPeriod(SCROLL_QUIET_MS, finish)
+		this.quietWait = wait
 		this.scrollEndHandler = ended
-		this.scrollMovedHandler = quiet
+		this.scrollMovedHandler = wait.restart
 		this.scrollArea.addEventListener('scrollend', ended)
-		this.scrollArea.addEventListener('scroll', quiet)
-		quiet()
+		this.scrollArea.addEventListener('scroll', wait.restart)
+		wait.restart()
 		try {
 			this.scrollArea.scrollTo({ top: 0, behavior: 'smooth' })
 		} catch {
@@ -462,10 +461,8 @@ export class BottomSheet {
 	}
 
 	private clearScrollWatch(): void {
-		if (this.scrollFallbackTimer) {
-			clearTimeout(this.scrollFallbackTimer)
-			this.scrollFallbackTimer = undefined
-		}
+		this.quietWait?.cancel()
+		this.quietWait = undefined
 		if (this.scrollEndHandler && this.scrollArea) {
 			this.scrollArea.removeEventListener('scrollend', this.scrollEndHandler)
 		}

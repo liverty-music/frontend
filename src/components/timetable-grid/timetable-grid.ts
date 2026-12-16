@@ -1,5 +1,6 @@
 import { bindable, INode, observable, resolve } from 'aurelia'
 import type { DateGroup, TimetableAnchor } from '../../entities/concert'
+import { quietPeriod } from '../../lib/dom/quiet-period'
 import type { PromptCardKind } from '../../services/prompt-card-service'
 import { IPromptCoordinator } from '../../services/prompt-coordinator'
 import { beamTimelineName } from './beam-name'
@@ -156,7 +157,6 @@ export class TimetableGrid {
 	private jumpArmed = false
 	private jumpTarget: HTMLElement | null = null
 	private jumpStep: 1 | -1 = 1
-	private jumpTimer: ReturnType<typeof setTimeout> | undefined
 
 	public binding(): void {
 		this.openWindow(this.initialAnchor?.dateKey ?? null)
@@ -290,17 +290,14 @@ export class TimetableGrid {
 		// short to scroll). Every `scroll` event restarts it, so a jump that
 		// outlasts it on a busy page is not cut short: a fixed timer from the
 		// start lifted the pause while the list was still moving.
-		const quiet = () => {
-			clearTimeout(this.jumpTimer)
-			this.jumpTimer = setTimeout(() => this.endJump?.(), JUMP_SETTLE_MS)
-		}
+		const wait = quietPeriod(JUMP_SETTLE_MS, () => this.endJump?.())
 		const scroller = this.scrollEl
-		scroller?.addEventListener('scroll', quiet)
-		quiet()
+		scroller?.addEventListener('scroll', wait.restart)
+		wait.restart()
 		this.endJump = () => {
 			cancelAnimationFrame(frame)
-			clearTimeout(this.jumpTimer)
-			scroller?.removeEventListener('scroll', quiet)
+			wait.cancel()
+			scroller?.removeEventListener('scroll', wait.restart)
 			this.endJump = null
 			this.jumpArmed = false
 			this.jumpTarget = null
