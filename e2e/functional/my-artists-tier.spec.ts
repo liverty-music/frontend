@@ -19,21 +19,35 @@ const ARTISTS = ['YOASOBI', 'Vaundy', 'King Gnu'].map((name, i) => ({
 	mbid: '',
 }))
 
-async function open(page: Page, address = '/my-artists'): Promise<void> {
-	await page.addInitScript((artists) => {
-		if (sessionStorage.getItem('__seeded')) return
-		sessionStorage.setItem('__seeded', '1')
-		localStorage.setItem('language', 'ja')
-		localStorage.setItem('pwa.installed', 'true')
-		localStorage.setItem('onboardingComplete', 'true')
-		localStorage.setItem('onboarding.celebrationShown', '1')
-		localStorage.setItem('onboarding.helpSeen:my-artists', '1')
-		localStorage.setItem('guest.home', 'JP-13')
-		localStorage.setItem(
-			'guest.followedArtists',
-			JSON.stringify(artists.map((artist) => ({ artist, hype: 'nearby' }))),
-		)
-	}, ARTISTS)
+async function open(
+	page: Page,
+	address = '/my-artists',
+	// Levels the fan chose: the Tier view's guide moment is over.
+	{ chosen = false } = {},
+): Promise<void> {
+	await page.addInitScript(
+		({ artists, chosen }) => {
+			if (sessionStorage.getItem('__seeded')) return
+			sessionStorage.setItem('__seeded', '1')
+			localStorage.setItem('language', 'ja')
+			localStorage.setItem('pwa.installed', 'true')
+			localStorage.setItem('onboardingComplete', 'true')
+			localStorage.setItem('onboarding.celebrationShown', '1')
+			localStorage.setItem('onboarding.helpSeen:my-artists', '1')
+			localStorage.setItem('guest.home', 'JP-13')
+			localStorage.setItem(
+				'guest.followedArtists',
+				JSON.stringify(
+					artists.map((artist) => ({
+						artist,
+						hype: 'nearby',
+						...(chosen && { hypeSetBy: 'fan' }),
+					})),
+				),
+			)
+		},
+		{ artists: ARTISTS, chosen },
+	)
 	await page.route('**/liverty_music.rpc.**', (route) =>
 		route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }),
 	)
@@ -107,4 +121,86 @@ test(`@spec ${CAPABILITY} "Keep an artist off the image"`, async ({ page }) => {
 	await expect(inRow(page, 'excluded')).toHaveText(['King Gnu'], {
 		timeout: 30_000,
 	})
+})
+
+const CARD = 'components/infrastructure/fan/web/global/prompt-card'
+
+/** The card sits in the list: inside the screen, above the first artist. */
+async function expectCardAboveRows(page: Page): Promise<void> {
+	await expect(async () => {
+		const card = await page.locator('.prompt-card').boundingBox()
+		const row = await page.locator('.artist-row').first().boundingBox()
+		if (!card || !row) throw new Error('no card or no row')
+		expect(card.x).toBeGreaterThanOrEqual(0)
+		expect(card.x + card.width).toBeLessThanOrEqual(375)
+		expect(card.width).toBeGreaterThan(row.width / 2)
+		expect(card.y + card.height).toBeLessThanOrEqual(row.y)
+	}).toPass()
+}
+
+test(`@spec ${CARD} "Guest on My Artists during onboarding"`, async ({
+	page,
+}) => {
+	// Through the Timetable first, as the app opens: its grid's stylesheets
+	// are then in the document.
+	await open(page, '/timetable', { chosen: true })
+	await page.locator('timetable-grid .prompt-card').waitFor({ timeout: 30_000 })
+	await page.locator('.nav-tab[data-nav="my-artists"]').click()
+
+	await expectCardAboveRows(page)
+
+	// The card is the list view's: it goes with the Tier view and comes back.
+	await page.getByTestId('my-artists-swap').click()
+	await expect(inRow(page, 'nearby')).toHaveCount(3)
+	await expect(page.locator('.prompt-card')).toHaveCount(0)
+	await page.getByTestId('my-artists-swap').click()
+	await expectCardAboveRows(page)
+})
+
+test(`@spec ${CAPABILITY} "Switching views" (nothing leaves the turning view)`, async ({
+	page,
+}) => {
+	// The elements each View Transition animates on their own.
+	await page.addInitScript(() => {
+		const seen: string[][] = []
+		;(window as unknown as { __lifted: string[][] }).__lifted = seen
+		const start = document.startViewTransition.bind(document)
+		document.startViewTransition = ((arg: ViewTransitionUpdateCallback) => {
+			const transition = start(arg)
+			void transition.ready.then(() => {
+				seen.push(
+					document
+						.getAnimations()
+						.map(
+							(a) =>
+								(a.effect as KeyframeEffect | null)?.pseudoElement?.match(
+									/::view-transition-group\((.+)\)/,
+								)?.[1] ?? '',
+						)
+						.filter(Boolean),
+				)
+			})
+			return transition
+		}) as typeof document.startViewTransition
+	})
+	await open(page, '/my-artists', { chosen: true })
+	await expect(page.locator('.artist-row')).toHaveCount(3, { timeout: 30_000 })
+	const lifted = () =>
+		page.evaluate(
+			() => (window as unknown as { __lifted: string[][] }).__lifted,
+		)
+
+	await page.getByTestId('my-artists-swap').click()
+	await expect.poll(async () => (await lifted()).length).toBe(1)
+	await expect(page.locator('main[data-revealing="true"]')).toHaveCount(0)
+	await page.getByTestId('my-artists-swap').click()
+	await expect.poll(async () => (await lifted()).length).toBe(2)
+
+	for (const names of await lifted()) {
+		expect(names).toContain('discovery-view')
+		expect(
+			names.filter((n) => /^(artist-|tier-)/.test(n)),
+			'named apart from the turning view',
+		).toEqual([])
+	}
 })
