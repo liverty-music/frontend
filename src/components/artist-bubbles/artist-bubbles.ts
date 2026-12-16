@@ -387,7 +387,13 @@ export class ArtistBubbles {
 		if (shown.some((a) => !a.isGhost)) {
 			this.artistsChanged(this.artists)
 		} else {
-			this.physics.addBubbles(shown.map((a) => toBubbleParams(a)))
+			// Ghosts that arrived while the engine loaded are the first field of the
+			// visit when none was drawn before.
+			this.physics.addBubbles(
+				shown.map((a) => toBubbleParams(a)),
+				{ entrance: !this.fieldDrawn },
+			)
+			if (shown.length > 0) this.fieldDrawn = true
 			this.requestFieldSprites()
 		}
 	}

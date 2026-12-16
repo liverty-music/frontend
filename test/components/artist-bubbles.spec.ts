@@ -233,6 +233,34 @@ describe('ArtistBubbles', () => {
 		})
 	})
 
+	describe('ghosts that arrive while the physics engine loads', () => {
+		it('bleed in, as the first field of the visit', async () => {
+			const ghosts = [1, 2, 3].map((i) => ({
+				id: `__ghost__${i}`,
+				name: '',
+				mbid: '',
+				isGhost: true as const,
+			}))
+			// No ghost is there when Discovery attaches; they arrive while the
+			// engine loads, when `artistsChanged` still ignores them.
+			vi.spyOn(sut as any, 'initPhysics').mockImplementation(async () => {
+				sut.artists = ghosts
+			})
+			const addBubblesSpy = vi.spyOn((sut as any).physics, 'addBubbles')
+
+			await sut.attached()
+
+			// @spec components/infrastructure/fan/web/route/discovery "Cold visit"
+			expect(addBubblesSpy).toHaveBeenLastCalledWith(
+				expect.arrayContaining([
+					expect.objectContaining({ artist: ghosts[0] }),
+				]),
+				{ entrance: true },
+			)
+			expect((sut as any).fieldDrawn).toBe(true)
+		})
+	})
+
 	describe('attached', () => {
 		it('should get 2D context from canvas', async () => {
 			await sut.attached()
