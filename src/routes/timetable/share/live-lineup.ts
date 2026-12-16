@@ -157,3 +157,44 @@ function concertDate({ date }: Concert): {
 		day: date.getDate(),
 	}
 }
+
+/**
+ * The concert the empty preview's sample presses: the soonest one of the
+ * lineup's year still to come with a followed performer, so it is one the fan
+ * can open and mark.
+ */
+export function sampleConcert(
+	groups: readonly DateGroup[],
+	follows: ReadonlyMap<string, Hype>,
+	now: Date = new Date(),
+): Concert | undefined {
+	const year = lineupYear(now)
+	return groups
+		.flatMap((group) => [...group.home, ...group.nearby, ...group.away])
+		.filter((concert) => {
+			const date = concertDate(concert)
+			return (
+				date.year === year &&
+				eventDateKey(date) >= todayAtVenue(concert.timeZone, now) &&
+				headliner(concert.performers, follows) !== undefined
+			)
+		})
+		.sort((a, b) => a.date.getTime() - b.date.getTime())[0]
+}
+
+/**
+ * The sample poster of `concert`: drawn as a concert the fan has paid for, at
+ * the Away level, so the artist's name is large enough to read on a small
+ * picture. A concert only tracked is drawn small, under the chasing ones.
+ */
+export function sampleLineup(
+	groups: readonly DateGroup[],
+	concert: Concert,
+	follows: ReadonlyMap<string, Hype>,
+): LiveLineup {
+	const lineup = liveLineup(groups, new Map([[concert.id, 'paid']]), follows)
+	return {
+		...lineup,
+		concerts: lineup.concerts.map((c) => ({ ...c, level: 'away' })),
+	}
+}

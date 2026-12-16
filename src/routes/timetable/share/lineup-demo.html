@@ -1,0 +1,16 @@
+<import from="./lineup-demo.css"></import>
+<import from="./lineup-demo-press.css"></import>
+<import from="../../../components/concert-sheet/journey-notify.css"></import>
+
+<!-- A picture of the steps, which the message above says in words. -->
+<div class="lineup-demo" aria-hidden="true" inert data-testid="lineup-demo">
+  <concert-card event.bind="event" lane="nearby" readonly.bind="true" show-venue-always.bind="true"></concert-card>
+  <div class="lineup-demo-result">
+    <img if.bind="posterUrl" class="lineup-demo-poster" src.bind="posterUrl" alt="" width="1080" height="1350">
+  </div>
+  <div class="lineup-demo-press">
+    <button type="button" tabindex="-1" class="[ button journey-notify ]" data-emphasis="selected" t="concertSheet.notify.active"></button>
+    <button type="button" tabindex="-1" class="[ button journey-notify ] [ lineup-demo-before ]" t="concertSheet.notify.start"></button>
+    <span class="lineup-demo-finger"></span>
+  </div>
+</div>

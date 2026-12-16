@@ -1,0 +1,59 @@
+/* The sample in the empty preview: the concert, the poster it then appears on
+   beside it, and the concert's button under both. What an element looks like without
+   its animation is the round's end, which is what stays, and all that reduced
+   motion shows. */
+@layer block {
+	@scope (lineup-demo) {
+		.lineup-demo {
+			--_round: 4s;
+			--_rounds: 3;
+
+			display: grid;
+			grid-template-areas:
+				"concert result"
+				"press press";
+			grid-template-columns: repeat(2, minmax(0, 11rem));
+			gap: var(--space-s);
+			justify-content: center;
+		}
+
+		concert-card {
+			display: grid;
+			grid-area: concert;
+		}
+
+		/* The poster's room is kept before it comes in, so nothing moves. */
+		.lineup-demo-result {
+			grid-area: result;
+			aspect-ratio: 4 / 5;
+		}
+
+		.lineup-demo-poster {
+			inline-size: 100%;
+			block-size: auto;
+			border-radius: var(--md-sys-shape-corner-small);
+			animation: lineup-demo-poster var(--_round)
+				var(--md-sys-motion-easing-emphasized-decelerate) var(--_rounds) both;
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			.lineup-demo-poster {
+				animation: none;
+			}
+		}
+
+		@keyframes lineup-demo-poster {
+			0%,
+			44% {
+				translate: 0 var(--space-m);
+				opacity: 0;
+			}
+
+			60%,
+			100% {
+				translate: 0 0;
+				opacity: 1;
+			}
+		}
+	}
+}
