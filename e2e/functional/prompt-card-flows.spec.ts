@@ -61,6 +61,12 @@ test(`@flow @spec ${CARD} "Closed card comes back after a hype change"`, async (
 
 	// @spec components/infrastructure/fan/web/global/prompt-card "Guest on the Timetable after onboarding"
 	await expect(card(page, 'sign_up')).toBeVisible({ timeout: 30_000 })
+	// The card is the first item of the list, above every date row.
+	await expect(
+		page.locator(
+			'[data-testid="concert-scroll"] > li:first-child .prompt-card',
+		),
+	).toHaveCount(1)
 	await flowShot(page, 'Timetable: the sign-up card opens the list')
 	await expectNothingDocked(page)
 
@@ -87,8 +93,12 @@ test(`@flow @spec ${CARD} "Closed card comes back after a hype change"`, async (
 	// @spec components/infrastructure/fan/web/global/prompt-card "Closed card comes back after a hype change"
 	await expect(card(page, 'sign_up')).toBeVisible()
 	await flowShot(page, 'My Artists: the card is back after a hype change')
+	// It is back on the Timetable too.
+	await page.goto('/timetable')
+	await expect(card(page, 'sign_up')).toBeVisible({ timeout: 30_000 })
 
-	// @spec components/infrastructure/fan/web/global/prompt-card "Sign up from the Timetable card"
+	// The card's action leaves for hosted login (the start source is checked in
+	// sign-up-or-sign-in.spec.ts).
 	let leftForLogin = false
 	await page.route(`${OIDC_AUTHORITY}/oauth/v2/authorize**`, (route) => {
 		leftForLogin = true

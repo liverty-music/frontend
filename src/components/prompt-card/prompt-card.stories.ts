@@ -225,6 +225,10 @@ export const Closing = {
 		// @spec components/infrastructure/fan/web/global/prompt-card "Closing the card"
 		await expect(card.inert).toBe(true)
 		// @spec components/infrastructure/fan/web/global/prompt-card "Card shown and closed"
+		await expect(closeSpies.capture).toHaveBeenCalledWith('prompt_card.shown', {
+			kind: 'sign_up',
+			screen: 'timetable',
+		})
 		await expect(closeSpies.capture).toHaveBeenCalledWith(
 			'prompt_card.dismissed',
 			{ kind: 'sign_up', screen: 'timetable' },
@@ -232,18 +236,52 @@ export const Closing = {
 		await waitFor(() =>
 			expect(canvasElement.querySelector('prompt-card')).toBeNull(),
 		)
-		// @spec components/infrastructure/fan/web/global/prompt-card "Scrolling does not repeat the event"
-		// The shown event belongs to the card being put on the screen, not to its
-		// scroll position: one for the visit, whatever happens after.
 		await expect(
 			closeSpies.capture.mock.calls.filter(
 				([name]) => name === 'prompt_card.shown',
-			).length,
-		).toBeLessThanOrEqual(1)
+			),
+		).toHaveLength(1)
 		await expect(below.getBoundingClientRect().top).toBeLessThan(top)
 		// A closed card stays closed until the fan follows or changes a hype level.
 		await expect(localStorage.getItem(StorageKeys.promptCardsClosed)).toBe(
 			'["sign_up"]',
 		)
+	},
+} satisfies Story
+
+const scrollSpies = stand({ guest: true, ios: false })
+
+/**
+ * The card scrolls out of view and back in a list taller than its frame: the
+ * shown event was sent once, when the card was put on the screen.
+ */
+export const ScrollingDoesNotRepeatTheEvent = {
+	render: () => {
+		localStorage.removeItem(StorageKeys.promptCardsClosed)
+		return defineAureliaStory({
+			template: `<div data-testid="scroller" style="overflow-y: auto; block-size: 240px">
+				<prompt-card-host></prompt-card-host>
+				<div style="block-size: 900px"></div>
+			</div>`,
+			register: [PromptCardHost, BusyOnClickCustomAttribute],
+			items: scrollSpies.items,
+		})
+	},
+	play: async ({ canvasElement }) => {
+		const scroller = within(canvasElement).getByTestId('scroller')
+		await waitFor(() =>
+			expect(canvasElement.querySelector('.prompt-card')).not.toBeNull(),
+		)
+		const shown = () =>
+			scrollSpies.capture.mock.calls.filter(
+				([name]) => name === 'prompt_card.shown',
+			)
+		await expect(shown()).toHaveLength(1)
+		// @spec components/infrastructure/fan/web/global/prompt-card "Scrolling does not repeat the event"
+		scroller.scrollTop = 600
+		await waitFor(() => expect(scroller.scrollTop).toBeGreaterThan(300))
+		scroller.scrollTop = 0
+		await waitFor(() => expect(scroller.scrollTop).toBe(0))
+		await expect(shown()).toHaveLength(1)
 	},
 } satisfies Story
