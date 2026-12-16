@@ -781,7 +781,9 @@ export class BubblePhysics {
 /**
  * Find the bubble whose center is closest to the given point,
  * among those whose hit radius contains the point.
- * Excludes ghost placeholders, fading-out bubbles and zero-scale bubbles.
+ * Excludes ghost placeholders, fading-out bubbles, zero-scale bubbles and
+ * bubbles of the first field that have not appeared yet (the entrance's turn
+ * has not come, or only its glow shows): the fan cannot see them to tap them.
  */
 export function findClosestBubble(
 	bubbles: readonly PhysicsBubble[],
@@ -793,6 +795,7 @@ export function findClosestBubble(
 
 	for (const bubble of bubbles) {
 		if (bubble.isFadingOut || bubble.artist.isGhost) continue
+		if (bubble.entrance && bubble.opacity <= 0.01) continue
 		const hitRadius = bubble.radius * bubble.scale
 		if (hitRadius <= 0) continue
 

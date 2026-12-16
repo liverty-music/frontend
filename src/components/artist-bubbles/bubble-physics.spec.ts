@@ -34,6 +34,18 @@ function mockBubble(
 }
 
 describe('findClosestBubble', () => {
+	it('skips a bubble of the first field that has not appeared yet', () => {
+		// @spec components/infrastructure/fan/web/route/discovery "Cold visit"
+		const waiting = mockBubble('A', 100, 100, 40)
+		waiting.entrance = { clock: -300 }
+		waiting.opacity = 0
+		expect(findClosestBubble([waiting], 100, 100)).toBeUndefined()
+		// Once its body shows, it can be tapped.
+		waiting.entrance = { clock: 400 }
+		waiting.opacity = 0.4
+		expect(findClosestBubble([waiting], 100, 100)?.artist.id).toBe('A')
+	})
+
 	it('returns the bubble when tap is inside its radius', () => {
 		const a = mockBubble('A', 100, 100, 40)
 		expect(findClosestBubble([a], 100, 100)?.artist.id).toBe('A')
