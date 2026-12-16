@@ -1,0 +1,37 @@
+/* The equalizer's three bars, drawn on the 24-unit grid the glyph was drawn
+   on as SVG: 4 wide, 12, 18 and 9 tall, their feet 3 units above the bottom.
+   They are boxes, not SVG shapes, so that a transform on them is composited
+   (an SVG shape's transform lays the page out again on every frame). */
+@layer block {
+	@scope (action-menu-glyph) {
+		.fab-equalizer {
+			position: relative;
+		}
+
+		.fab-bar {
+			position: absolute;
+			inset-block-end: 12.5%;
+			transform-origin: bottom;
+
+			inline-size: 16.6667%;
+			border-radius: var(--md-sys-shape-corner-full);
+
+			background-color: currentcolor;
+		}
+
+		.fab-bar:nth-child(1) {
+			inset-inline-start: 14.5833%;
+			block-size: 50%;
+		}
+
+		.fab-bar:nth-child(2) {
+			inset-inline-start: 41.6667%;
+			block-size: 75%;
+		}
+
+		.fab-bar:nth-child(3) {
+			inset-inline-start: 68.75%;
+			block-size: 37.5%;
+		}
+	}
+}

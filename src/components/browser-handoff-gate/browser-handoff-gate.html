@@ -2,6 +2,7 @@
 <import from="./handoff-lights.css"></import>
 <import from="./handoff-foil.css"></import>
 <import from="./handoff-pointer.css"></import>
+<import from="./handoff-head.css"></import>
 <import from="./handoff-menu-below.css"></import>
 <import from="./handoff-ticket.css"></import>
 <import from="./handoff-stub.css"></import>
@@ -26,7 +27,11 @@
          down at the app's bottom bar (handoff-menu-below.css). -->
     <template if.bind="!gate.opensBrowser">
       <span if.bind="gate.menuAt === 'top'" class="handoff-flare" aria-hidden="true"></span>
-      <svg class="handoff-pointer" viewBox="0 0 200 124" aria-hidden="true" data-testid="browser-handoff-pointer">
+      <!-- The arrowhead is a drawing of its own, over the trail's: it moves by
+           `transform`, which an SVG shape does not composite (the page would lay
+           out again on every frame), but an <svg> box does. -->
+      <span class="handoff-pointer" aria-hidden="true" data-testid="browser-handoff-pointer">
+      <svg class="handoff-art" viewBox="0 0 200 124">
         <defs>
           <linearGradient id="handoff-trail" gradientUnits="userSpaceOnUse" x1="20" y1="112" x2="176" y2="14">
             <stop offset="0" class="handoff-stop-magenta" stop-opacity="0"></stop>
@@ -38,8 +43,11 @@
         <path class="handoff-halo" d="M20 112C100 112 166 88 175 22"></path>
         <path class="handoff-trail" d="M20 112C100 112 166 88 175 22"></path>
         <path class="handoff-spark" pathLength="186" d="M20 112C100 112 166 88 175 22"></path>
-        <path class="handoff-head" d="M178 2l13 28-14-6-16 4z"></path>
       </svg>
+      <svg class="handoff-head" viewBox="0 0 200 124">
+        <path d="M178 2l13 28-14-6-16 4z"></path>
+      </svg>
+      </span>
     </template>
 
     <div class="handoff-hold">

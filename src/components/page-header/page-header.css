@@ -4,13 +4,21 @@
 			grid-area: header;
 		}
 
+		/* Material 3 small app bar: container height 64
+		   (md.comp.app-bar.small.container.height), the 48 px bell between
+		   8 px of block padding. The bottom line is drawn inside the 64 px
+		   (::after), not added under it. */
 		header {
+			position: relative;
+
 			display: flex;
 			gap: var(--space-3xs);
 			align-items: center;
 
-			padding: var(--space-xs);
-			border-block-end: 1px solid var(--md-sys-color-outline-variant);
+			box-sizing: border-box;
+			min-block-size: 64px;
+			padding-block: var(--space-2xs);
+			padding-inline: var(--space-xs);
 
 			background: linear-gradient(
 				to right,
@@ -21,6 +29,19 @@
 			/* Its own View Transition snapshot, so a tab switch fades the
 			   route area and not the header (global.css). */
 			view-transition-name: page-header;
+
+			&::after {
+				pointer-events: none;
+				content: "";
+
+				position: absolute;
+				inset-block-end: 0;
+				inset-inline: 0;
+
+				block-size: 1px;
+
+				background: var(--md-sys-color-outline-variant);
+			}
 
 			& h1 {
 				flex: 1;
@@ -38,13 +59,6 @@
 		   title and the bell. */
 		.page-header-trailing {
 			display: contents;
-		}
-
-		/* stylelint-disable-next-line media-feature-name-disallowed-list -- viewport width needed alongside height to isolate SE-class devices (375px) from wider phones; container queries cannot combine with @media height */
-		@media (height <= 700px) and (width < 390px) {
-			header {
-				padding-block: var(--space-2xs);
-			}
 		}
 	}
 }

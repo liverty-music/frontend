@@ -54,7 +54,7 @@
 							deal-in linear forwards reverse;
 						animation-timeline: view(), view();
 						animation-range:
-							entry var(--_lag) entry calc(60% + var(--_lag)),
+							entry var(--_lag) entry calc(40% + var(--_lag)),
 							exit 40% exit 100%;
 					}
 				}

@@ -34,6 +34,18 @@ function mockBubble(
 }
 
 describe('findClosestBubble', () => {
+	it('skips a bubble of the first field that has not appeared yet', () => {
+		// @spec components/infrastructure/fan/web/route/discovery "Cold visit"
+		const waiting = mockBubble('A', 100, 100, 40)
+		waiting.entrance = { clock: -300 }
+		waiting.opacity = 0
+		expect(findClosestBubble([waiting], 100, 100)).toBeUndefined()
+		// Once its body shows, it can be tapped.
+		waiting.entrance = { clock: 400 }
+		waiting.opacity = 0.4
+		expect(findClosestBubble([waiting], 100, 100)?.artist.id).toBe('A')
+	})
+
 	it('returns the bubble when tap is inside its radius', () => {
 		const a = mockBubble('A', 100, 100, 40)
 		expect(findClosestBubble([a], 100, 100)?.artist.id).toBe('A')
@@ -847,5 +859,108 @@ describe('fading bubbles stop colliding', () => {
 		for (let i = 0; i < 10; i++) physics.update(16)
 
 		expect(top?.body.position.y).toBeGreaterThan(restingY)
+	})
+})
+
+describe('the first bubble field bleeds in', () => {
+	const STEP = 16
+
+	/** Runs `ms` of real time in `STEP` ms frames. */
+	function run(physics: BubblePhysics, ms: number): void {
+		for (let t = 0; t < ms; t += STEP) physics.update(STEP, STEP)
+	}
+
+	// @spec components/infrastructure/fan/web/route/discovery "Cold visit"
+	it('holds every bubble back, unseen, then starts each within 650 ms of the first', async () => {
+		const physics = await mkPhysics()
+		physics.addBubbles(params(ids('b', 30)), { entrance: true })
+		const bubbles = physics.getBubbles()
+		expect(bubbles.every((b) => b.opacity === 0 || b.entrance)).toBe(true)
+
+		const startedAt = new Map<string, number>()
+		for (let t = 0; t <= 800; t += STEP) {
+			for (const b of bubbles) {
+				if (b.opacity > 0 && !startedAt.has(b.artist.id)) {
+					startedAt.set(b.artist.id, t)
+				}
+			}
+			physics.update(STEP, STEP)
+		}
+		expect(startedAt.size).toBe(30)
+		const starts = [...startedAt.values()]
+		// The body starts a glow lead after the bubble's turn.
+		expect(Math.max(...starts) - Math.min(...starts)).toBeLessThanOrEqual(
+			650 + STEP,
+		)
+		expect(new Set(starts).size).toBeGreaterThan(5)
+	})
+
+	// @spec components/infrastructure/fan/web/route/discovery "Cold visit"
+	it('ends with every bubble in place and fully shown', async () => {
+		const physics = await mkPhysics()
+		physics.addBubbles(params(ids('b', 30)), { entrance: true })
+		run(physics, 2200)
+		for (const b of physics.getBubbles()) {
+			expect([b.entrance, b.opacity, b.scale]).toEqual([undefined, 1, 1])
+		}
+	})
+
+	// @spec components/infrastructure/fan/web/route/discovery "Cold visit"
+	it('follows real time: slow frames take as long as fast ones', async () => {
+		const fast = await mkPhysics()
+		const slow = await mkPhysics()
+		fast.addBubbles(params(['a']), { entrance: true })
+		slow.addBubbles(params(['a']), { entrance: true })
+		for (let t = 0; t < 600; t += 10) fast.update(10, 10)
+		for (let t = 0; t < 600; t += 100) slow.update(32, 100)
+		const a = fast.getBubbles()[0]
+		const b = slow.getBubbles()[0]
+		expect(b.opacity).toBeCloseTo(a.opacity, 5)
+		expect(b.scale).toBeCloseTo(a.scale, 5)
+	})
+
+	// @spec components/infrastructure/fan/web/route/discovery "Re-entry"
+	it('shows cached bubbles in place with no entrance', async () => {
+		const physics = await mkPhysics()
+		physics.addBubbles(params(ids('b', 10)))
+		for (const b of physics.getBubbles()) {
+			expect([b.entrance, b.opacity, b.scale]).toEqual([undefined, 1, 1])
+		}
+	})
+
+	// @spec components/infrastructure/fan/web/route/discovery "Reduced motion"
+	it('only fades each bubble in under reduced motion, within 100 ms, none waiting', async () => {
+		const physics = await mkPhysics()
+		physics.reducedMotion = true
+		physics.addBubbles(params(ids('b', 10)), { entrance: true })
+		const frames = physics.getBubbles().map((b) => b.entrance?.frame)
+		expect(frames.every((f) => f === undefined || f.glow === 0)).toBe(true)
+		run(physics, 112)
+		for (const b of physics.getBubbles()) {
+			expect([b.entrance, b.opacity, b.scale]).toEqual([undefined, 1, 1])
+		}
+	})
+
+	it('keeps a ghost still bleeding in on its schedule when its artist arrives', async () => {
+		const physics = await mkPhysics()
+		physics.addBubbles(ghostParams(3), { entrance: true })
+		const before = physics.getBubbles().map((b) => b.entrance?.clock)
+		physics.reconcile(params(['a', 'b', 'c']))
+		const revealed = physics.getBubbles().filter((b) => !b.artist.isGhost)
+		expect(revealed).toHaveLength(3)
+		expect(revealed.map((b) => b.entrance?.clock)).toEqual(before)
+		expect(revealed.every((b) => b.revealInPlace !== true)).toBe(true)
+	})
+
+	it('fades a bubble out from what is shown when it leaves while entering', async () => {
+		const physics = await mkPhysics()
+		physics.addBubbles(params(['a']), { entrance: true })
+		run(physics, 500)
+		const a = physics.getBubbles()[0]
+		const shown = a.opacity
+		expect(shown).toBeGreaterThan(0)
+		physics.fadeOutBubble('a')
+		expect(a.entrance).toBeUndefined()
+		expect(a.fadeOutProgress).toBeCloseTo(1 - shown)
 	})
 })

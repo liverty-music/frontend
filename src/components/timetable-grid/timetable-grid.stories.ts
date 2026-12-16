@@ -2055,3 +2055,49 @@ export const ScrollingUpFromRestoredDate = {
 		await expect(builtKeys(canvasElement)).toContain(DEAL_GROUPS[0].dateKey)
 	},
 } satisfies Story
+
+/**
+ * Where a row's deal-in starts: once 40% of the row is in view, not before. A
+ * row below the list's bottom edge is scrolled in until a little under 40% of
+ * its height shows (its first card waits), then a little over (it starts).
+ * In a browser that can start an animation when an element comes into view.
+ */
+export const DealInStartsAtFortyPercent = {
+	render: () => highwayStory(DEAL_GROUPS),
+	play: async ({ canvasElement }) => {
+		if (!CSS.supports('timeline-trigger: --t view()')) return
+		const scroll = canvasElement.querySelector<HTMLElement>('.concert-scroll')
+		if (!scroll) throw new Error('concert-scroll not rendered')
+		await ready(canvasElement)
+
+		const box = scroll.getBoundingClientRect()
+		const row = [
+			...scroll.querySelectorAll<HTMLElement>('.date-group[data-date-key]'),
+		].find((g) => g.getBoundingClientRect().top >= box.bottom)
+		if (!row) throw new Error('no row below the list')
+		const height = row.getBoundingClientRect().height
+		const card = row.querySelector<HTMLElement>('concert-card')
+		if (!card) throw new Error('no card in the row')
+		const motion = () =>
+			card
+				.getAnimations()
+				.find((a) => (a as CSSAnimation).animationName === 'deal-in')
+
+		/** Scrolls until `visible` px of the row show above the bottom edge. */
+		const showPx = (visible: number) =>
+			scrollEnded(scroll, () =>
+				scroll.scrollBy({
+					top: row.getBoundingClientRect().top - (box.bottom - visible),
+					behavior: 'instant',
+				}),
+			)
+
+		// @spec components/infrastructure/fan/web/global/timetable-grid "The deal-in starts at 40% of the row"
+		await showPx(height * 0.4 - 16)
+		// A bounded absence check: a few paints in, the row has not started.
+		for (let i = 0; i < 5; i++) await nextPaint()
+		await expect(motion()?.playState).toBe('paused')
+		await showPx(height * 0.4 + 16)
+		await waitFor(() => expect(motion()?.playState).not.toBe('paused'))
+	},
+} satisfies Story

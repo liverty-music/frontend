@@ -19,9 +19,16 @@
 		}
 
 		:scope > span {
+			transform-origin: bottom;
+
+			/* The bars are as tall as they get and move by `scale` from the
+			   bottom: a change of height would lay the card out again on every
+			   frame, for as long as the card is up. */
+			scale: 1 0.2308;
+
 			flex: 1;
 
-			block-size: 3px;
+			block-size: 0.8125rem;
 			border-radius: var(--_bar-radius);
 
 			background: linear-gradient(
@@ -51,7 +58,7 @@
 
 		@keyframes tutorial-bar {
 			to {
-				block-size: 0.8125rem;
+				scale: 1 1;
 			}
 		}
 	}

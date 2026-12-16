@@ -79,6 +79,15 @@ export const Appearing = {
 		const bar = all(canvasElement, '.tutorial-equalizer > span')[0]
 		await expect(getComputedStyle(bar).animationName).toBe('tutorial-bar')
 		await expect(bar.getAnimations()[0].playState).toBe('running')
+		// It moves by `scale` alone: a change of height would lay the card out
+		// again on every frame.
+		const moved = (bar.getAnimations()[0].effect as KeyframeEffect)
+			.getKeyframes()
+			.flatMap((k) => Object.keys(k))
+			.filter(
+				(p) => !['offset', 'easing', 'composite', 'computedOffset'].includes(p),
+			)
+		await expect(new Set(moved)).toEqual(new Set(['scale']))
 		// @spec components/infrastructure/fan/web/global/guide-moment "Notes follow the characters"
 		await waitFor(() => expect(played.flourishes).toBe(1))
 		const sounding = ja.guide.myArtistsTier.replace(/[\s！]/g, '').length

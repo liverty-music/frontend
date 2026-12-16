@@ -1,0 +1,94 @@
+@layer block {
+	@scope (.nav-indicator) {
+		/* Material 3 active indicator (md.comp.nav-bar.item.vertical
+		   .active-indicator: 56 x 32, corner full) behind the icon only. Its
+		   fill (::before, so its scale leaves the icon alone) fades in and
+		   widens on the effects spring. Colour: bottom-nav-bar.css.
+
+		   The tab's hover, focus and press are drawn in this pill by ::after
+		   (Material 3 navigation bar, States: the state layer takes the
+		   indicator's shape, and the label gets none), on every tab, so an
+		   unselected one shows the layer without the fill. It repeats the
+		   shared `state-layer` overlay (shared/styles/state-layer.css) because
+		   that one draws over the element that is hovered, the whole tab, and
+		   the layer must sit in the pill while the whole tab is the touch
+		   target. The values are the shared ones: hover 8 %, focus and
+		   pressed 10 %, no scale. */
+		:scope {
+			position: relative;
+
+			display: grid;
+			place-items: center;
+
+			inline-size: 56px;
+			block-size: 32px;
+		}
+
+		:scope::before {
+			content: "";
+
+			position: absolute;
+			inset: 0;
+			scale: 0.5 1;
+
+			border-radius: var(--md-sys-shape-corner-full);
+
+			opacity: 0;
+
+			transition:
+				opacity var(--md-sys-motion-spring-effects-duration)
+				var(--md-sys-motion-spring-effects),
+				scale var(--md-sys-motion-spring-effects-duration)
+				var(--md-sys-motion-spring-effects);
+		}
+
+		:scope > svg-icon {
+			position: relative;
+		}
+
+		:scope::after {
+			pointer-events: none;
+			content: "";
+
+			position: absolute;
+			inset: 0;
+
+			border-radius: var(--md-sys-shape-corner-full);
+
+			opacity: 0;
+			background: currentcolor;
+
+			transition: opacity var(--md-sys-motion-duration-short2)
+				var(--md-sys-motion-easing-standard);
+		}
+
+		/* The selected tab's fill. */
+		.nav-tab[data-active="true"] > :scope::before {
+			scale: 1;
+			opacity: 1;
+		}
+
+		/* Hover, then focus, then press: the later rule wins on a pointer that
+		   hovers and presses at once. A touch screen keeps :hover on the last
+		   tab touched, so only a pointer that can hover draws the hover layer. */
+		.nav-tab:hover > :scope::after {
+			@media (hover: hover) {
+				opacity: var(--md-sys-state-hover-opacity);
+			}
+		}
+
+		.nav-tab:focus-visible > :scope::after {
+			opacity: var(--md-sys-state-focus-opacity);
+		}
+
+		.nav-tab:active > :scope::after {
+			opacity: var(--md-sys-state-pressed-opacity);
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			:scope::before {
+				scale: 1;
+			}
+		}
+	}
+}

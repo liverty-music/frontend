@@ -33,8 +33,9 @@ export const Default = {
 
 		// @spec components/infrastructure/fan/web/global/page-header "Visual consistency across routes"
 		// Every route renders this one component, so each shares what it sets:
-		// the headline-small title, the 12 px padding, the 10 % white
-		// border and the surface-container background (with its brand tint).
+		// the headline-small title, 8 px block padding in a 64 px bar, the
+		// outline-variant line inside it and the surface-container background
+		// (with its brand tint).
 		const header = canvasElement.querySelector(
 			'page-header header',
 		) as HTMLElement
@@ -51,8 +52,15 @@ export const Default = {
 			box.paddingBlockEnd,
 			box.paddingInlineStart,
 			box.paddingInlineEnd,
-		]).toEqual(['12px', '12px', '12px', '12px'])
-		await expect(box.borderBottomWidth).toBe('1px')
+		]).toEqual(['8px', '8px', '12px', '12px'])
+		// @spec components/infrastructure/fan/web/global/page-header "Header height"
+		await expect(header.getBoundingClientRect().height).toBe(64)
+		await expect(box.borderBottomWidth).toBe('0px')
+		const line = getComputedStyle(header, '::after')
+		await expect(line.height).toBe('1px')
+		await expect(line.backgroundColor).toBe(
+			resolveColor(header, 'var(--md-sys-color-outline-variant)'),
+		)
 		await expect(box.backgroundImage).toContain(
 			resolveColor(header, 'var(--md-sys-color-surface-container)'),
 		)
@@ -83,6 +91,10 @@ export const WithSlottedAction = {
 		await expect(
 			canvas.getByRole('button', { name: 'Filter' }),
 		).toBeInTheDocument()
+		// @spec components/infrastructure/fan/web/global/page-header "Header height"
+		// A 48 px control in the header (the bell is one) leaves it 64 px tall.
+		const header = canvasElement.querySelector('page-header header')
+		await expect(header?.getBoundingClientRect().height).toBe(64)
 	},
 } satisfies Story
 

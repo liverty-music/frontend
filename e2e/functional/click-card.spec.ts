@@ -14,8 +14,8 @@ test('clickCard opens the sheet of a card whose row has not dealt in', async ({
 }) => {
 	await openTimetable(page)
 
-	// Bring a row from below the view up until 55% of it shows: its card is
-	// partly visible, but the row's deal-in trigger (60%) has not fired.
+	// Bring a row from below the view up until 35% of it shows: its card is
+	// partly visible, but the row's deal-in trigger (40%) has not fired.
 	const dateKey = await page.evaluate(() => {
 		const scroll = document.querySelector(
 			'timetable-grid .concert-scroll',
@@ -26,7 +26,7 @@ test('clickCard opens the sheet of a card whose row has not dealt in', async ({
 		].find((g) => g.getBoundingClientRect().top > view.bottom) as HTMLElement
 		const box = row.getBoundingClientRect()
 		scroll.scrollBy({
-			top: box.top + box.height * 0.55 - view.bottom,
+			top: box.top + box.height * 0.35 - view.bottom,
 			behavior: 'instant',
 		})
 		return row.dataset.dateKey as string
