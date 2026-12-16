@@ -1,6 +1,13 @@
 import type Matter from 'matter-js'
 import type { Artist } from '../../entities/artist'
 import { MAX_BUBBLES } from '../../services/bubble-invariants'
+import {
+	type BubbleEntrance,
+	type EntranceFrame,
+	entranceDelays,
+	entranceFrame,
+	startEntrance,
+} from './bubble-entrance'
 import { easeOutBack } from './easing'
 
 /** A physics-enabled bubble wrapping an Artist with position and radius. */
@@ -20,6 +27,35 @@ export interface PhysicsBubble {
 	revealInPlace?: boolean
 	isFadingOut: boolean
 	fadeOutProgress: number
+	/**
+	 * The bleed-in of the first field of a visit while it runs (see
+	 * bubble-entrance.ts), absent otherwise. `frame` is how the bubble looks
+	 * this frame, for the canvas to draw the glow and the rise.
+	 */
+	entrance?: BubbleEntrance & { frame?: EntranceFrame }
+}
+
+/**
+ * Set a bubble's opacity and scale from its entrance clock, and end the
+ * entrance once it is over. The clock is advanced by the caller: the physics
+ * update, or the canvas for the placeholders drawn before the engine is up.
+ */
+export function applyEntrance(
+	bubble: PhysicsBubble,
+	reducedMotion: boolean,
+): void {
+	const entrance = bubble.entrance
+	if (!entrance) return
+	const frame = entranceFrame(entrance.clock, reducedMotion)
+	if (frame.done) {
+		bubble.entrance = undefined
+		bubble.opacity = 1
+		bubble.scale = 1
+		return
+	}
+	entrance.frame = frame
+	bubble.opacity = frame.opacity
+	bubble.scale = frame.scale
 }
 
 /** A ghost placeholder is drawn at this share of its opacity. */
@@ -54,6 +90,11 @@ export interface BubbleArtistParams {
 	radius: number
 	/** Where the body starts; a random spawn point when absent. */
 	position?: { x: number; y: number }
+	/**
+	 * The bleed-in this bubble is already in the middle of (a placeholder drawn
+	 * before the engine was up).
+	 */
+	entrance?: BubbleEntrance
 }
 
 /**
@@ -107,6 +148,8 @@ export class BubblePhysics {
 	private fadeOutPendingIds = new Set<string>()
 	private bottomWall: Matter.Body | null = null
 	private updatesSinceOverlapCheck = 0
+	/** Under reduced motion an entrance only fades, and no bubble waits. */
+	public reducedMotion = false
 
 	/**
 	 * Size the field to `width` × `height` with its floor at `floorY` px from
@@ -269,15 +312,25 @@ export class BubblePhysics {
 	 * counts only live (non-fading-out) bodies: bodies mid-fade-out are about to
 	 * be removed and MUST NOT block new members, otherwise a background refresh
 	 * that replaces the field silently shrinks it (real vs rendered divergence).
+	 *
+	 * With `opts.entrance` the new bubbles bleed in, in a scattered order
+	 * (bubble-entrance.ts), instead of appearing in one frame: this is for the
+	 * first field of a visit only. A bubble that arrives with an entrance of
+	 * its own (`params.entrance`) keeps that one.
 	 */
-	public addBubbles(params: BubbleArtistParams[]): number {
+	public addBubbles(
+		params: BubbleArtistParams[],
+		opts?: { entrance?: boolean },
+	): number {
 		// Never create bodyless bubbles: if init has not run yet (Matter/world not
 		// loaded — e.g. `attached()`/`artistsChanged` firing before the canvas has a
 		// non-zero layout), skip. The canvas re-paints once `init()` completes.
 		if (!this.Matter || !this.world) return 0
 		if (params.length > 0) this.wakeAll()
 		let dropped = 0
-		for (const { artist, radius, position } of params) {
+		const delays = entranceDelays(params.length, this.reducedMotion)
+		for (const [index, param] of params.entries()) {
+			const { artist, radius, position } = param
 			const id = artist.id
 			if (!id || this.bubbleMap.has(id)) continue
 			if (this.liveBubbleCount() >= MAX_BUBBLES) {
@@ -297,10 +350,14 @@ export class BubblePhysics {
 			})
 
 			this.Matter?.Composite.add(this.world, body)
-			// Instant appearance — ghost placeholders and cached re-entry bubbles
-			// must paint immediately with no delay. The pop-in animation is reserved
-			// for revealGhostBubbles (ghost→real swap) and spawnBubblesAt (tap flow).
-			this.bubbleMap.set(id, {
+			// Instant appearance — cached re-entry bubbles must paint immediately
+			// with no delay. The first field of a visit bleeds in (`entrance`); the
+			// pop-in animation is reserved for revealGhostBubbles (ghost→real swap)
+			// and spawnBubblesAt (tap flow).
+			const entrance =
+				param.entrance ??
+				(opts?.entrance ? startEntrance(delays[index]) : undefined)
+			const bubble: PhysicsBubble = {
 				body,
 				artist,
 				radius,
@@ -310,9 +367,17 @@ export class BubblePhysics {
 				spawnProgress: 1,
 				isFadingOut: false,
 				fadeOutProgress: 0,
-			})
+			}
+			if (entrance) this.enter(bubble, entrance)
+			this.bubbleMap.set(id, bubble)
 		}
 		return dropped
+	}
+
+	/** Start `bubble`'s entrance: unseen until its turn. */
+	private enter(bubble: PhysicsBubble, entrance: BubbleEntrance): void {
+		bubble.entrance = { clock: entrance.clock }
+		applyEntrance(bubble, this.reducedMotion)
 	}
 
 	/**
@@ -355,6 +420,8 @@ export class BubblePhysics {
 		opts?: {
 			placements?: ReadonlyMap<string, { x: number; y: number }>
 			keepGhosts?: boolean
+			/** The first field of the visit: new bubbles bleed in. */
+			entrance?: boolean
 		},
 	): number {
 		const paramsById = new Map<string, BubbleArtistParams>()
@@ -402,7 +469,7 @@ export class BubblePhysics {
 				instantParams.push(p)
 			}
 		}
-		return this.addBubbles(instantParams)
+		return this.addBubbles(instantParams, { entrance: opts?.entrance })
 	}
 
 	/**
@@ -488,6 +555,12 @@ export class BubblePhysics {
 		if (!bubble || bubble.isFadingOut) return
 		bubble.isFadingOut = true
 		bubble.fadeOutProgress = 0
+		if (bubble.entrance) {
+			// Leaving while it bleeds in: fade out from what is shown.
+			bubble.fadeOutProgress = 1 - bubble.opacity
+			bubble.entrance = undefined
+			bubble.scale = 1
+		}
 		// A fading bubble no longer pushes the others, and those it held up fall.
 		bubble.body.collisionFilter.mask = 0
 		this.wakeAll()
@@ -554,7 +627,10 @@ export class BubblePhysics {
 
 		for (const bubble of this.bubbleMap.values()) {
 			const id = bubble.artist.id
-			if (bubble.isSpawning) {
+			if (bubble.entrance) {
+				bubble.entrance.clock += animDelta
+				applyEntrance(bubble, this.reducedMotion)
+			} else if (bubble.isSpawning) {
 				if (bubble.revealInPlace) {
 					bubble.spawnProgress = Math.min(
 						1,
@@ -659,11 +735,15 @@ export class BubblePhysics {
 			// from the ghost's opacity: the name shows within a few frames instead
 			// of after a scale-from-zero pop.
 			bubble.artist = artist
-			bubble.isSpawning = true
-			bubble.revealInPlace = true
-			bubble.spawnProgress = 0
-			bubble.scale = 1
-			bubble.opacity = GHOST_OPACITY
+			// A ghost still bleeding in keeps its entrance: the artist arrives on
+			// the same schedule instead of popping in.
+			if (!bubble.entrance) {
+				bubble.isSpawning = true
+				bubble.revealInPlace = true
+				bubble.spawnProgress = 0
+				bubble.scale = 1
+				bubble.opacity = GHOST_OPACITY
+			}
 			this.bubbleMap.set(artist.id, bubble)
 		}
 		// Fade out any ghost bodies left over (more ghosts than real artists).

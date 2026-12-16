@@ -17,6 +17,12 @@ import { MAX_BUBBLES } from '../../services/bubble-invariants'
 import { IHapticService } from '../../services/haptic-service'
 import { AbsorptionAnimator } from './absorption-animator'
 import {
+	type EntranceFrame,
+	entranceDelays,
+	startEntrance,
+} from './bubble-entrance'
+import {
+	applyEntrance,
 	type BubbleArtistParams,
 	BubblePhysics,
 	GHOST_OPACITY,
@@ -122,6 +128,10 @@ export class ArtistBubbles {
 	// bubbles do not wait for the engine.
 	private physicsReady = false
 	private placeholders: PhysicsBubble[] = []
+	// Whether this visit has drawn its first field. The first one bleeds in;
+	// a cached field painted on re-entry, and bubbles that join a field already
+	// on screen, do not.
+	private fieldDrawn = false
 	private orbRenderer = new OrbRenderer()
 	private absorptionAnimator = new AbsorptionAnimator()
 	private tapEffects = new TapEffects()
@@ -238,7 +248,11 @@ export class ArtistBubbles {
 		const real = shown.filter((a) => !a.isGhost)
 		// An all-ghost field is the cold-visit placeholder: paint it as is.
 		if (real.length === 0 && shown.length > 0) {
-			this.physics.addBubbles(shown.map((a) => toBubbleParams(a)))
+			this.physics.addBubbles(
+				shown.map((a) => toBubbleParams(a)),
+				{ entrance: !this.fieldDrawn },
+			)
+			this.fieldDrawn = true
 			this.requestFieldSprites()
 			return
 		}
@@ -252,8 +266,10 @@ export class ArtistBubbles {
 			{
 				placements: this.placements,
 				keepGhosts: real.length < shown.length,
+				entrance: !this.fieldDrawn,
 			},
 		)
+		this.fieldDrawn = true
 		this.warnDropped(dropped)
 		this.requestFieldSprites()
 	}
@@ -327,10 +343,19 @@ export class ArtistBubbles {
 
 		// A cold visit's ghosts are drawn at once as static placeholders, and the
 		// frame loop starts now: the first bubbles need no physics engine.
-		this.placeholders = this.artists
+		const ghosts = this.artists
 			.slice(0, this.layout.displayCount)
 			.filter((a) => a.isGhost)
-			.map((a) => placeholderBubble(a, width, this.layout.floorY))
+		const reduced = this.animation.reducedMotion
+		const delays = entranceDelays(ghosts.length, reduced)
+		this.placeholders = ghosts.map((a, i) =>
+			placeholderBubble(a, width, this.layout.floorY, delays[i]),
+		)
+		// The first field of the visit is a cold visit's ghosts; a cached field of
+		// artists (re-entry) is painted in place, with no entrance.
+		if (ghosts.length > 0 || this.artists.some((a) => !a.isGhost)) {
+			this.fieldDrawn = true
+		}
 		this.lastTime = performance.now()
 		this.loopRestarted = true
 		this.animFrameId = requestAnimationFrame(this.loop)
@@ -353,6 +378,7 @@ export class ArtistBubbles {
 				artist: b.artist,
 				radius: b.radius,
 				position: b.body.position,
+				entrance: b.entrance,
 			})),
 		)
 		this.placeholders = []
@@ -477,6 +503,7 @@ export class ArtistBubbles {
 	/** Apply the reduced-motion preference to the visual micro-interactions. */
 	private applyReducedMotion(reduced: boolean): void {
 		this.orbRenderer.reducedMotion = reduced
+		this.physics.reducedMotion = reduced
 		this.tapEffects.reducedMotion = reduced
 		this.absorptionAnimator.elastic = !reduced
 		this.absorptionAnimator.reducedMotion = reduced
@@ -838,6 +865,14 @@ export class ArtistBubbles {
 		// Physics steps by the capped delta; the spawn and fade progress follow
 		// real elapsed time, so a name fades in on time even when frames are slow.
 		this.warnDropped(this.physics.update(delta, elapsed))
+		// The placeholders drawn before the engine is up bleed in on the same clock.
+		if (!this.physicsReady) {
+			for (const b of this.placeholders) {
+				if (!b.entrance) continue
+				b.entrance.clock += elapsed
+				applyEntrance(b, this.animation.reducedMotion)
+			}
+		}
 		this.orbRenderer.update(delta)
 		this.absorptionAnimator.update(delta)
 		this.tapEffects.update(delta)
@@ -958,13 +993,21 @@ export class ArtistBubbles {
 	private renderBubble(bubble: PhysicsBubble, focused: boolean): Drawn {
 		const { body, artist, radius, scale, opacity } = bubble
 		const x = body.position.x
-		const y = body.position.y
+		// A bubble bleeding in rises into place: drawn lower than its body.
+		const frame = bubble.entrance?.frame
+		const y = body.position.y + (frame?.rise ?? 0)
 		const r = radius * scale
 
-		if (r < 1 || opacity < 0.01) return 'nothing'
+		// The glow comes before the body, so it is drawn while the body is unseen.
+		const glowDrawn = frame ? this.drawGlow(bubble, frame, x, y) : false
+		// A glow is something on the screen: the first-ghosts mark does not wait
+		// for the first body of the bleed-in.
+		if (r < 1 || opacity < 0.01) return glowDrawn ? 'body' : 'nothing'
 
 		const ctx = this.ctx
-		const direct = scale >= 1
+		// A bubble bleeding in is drawn at once, before its sprite is ready, like
+		// one at full size: it must not wait for a sprite to be seen.
+		const direct = scale >= 1 || bubble.entrance !== undefined
 
 		// Ghost bubbles: translucent placeholder shown during loading — no label.
 		if (artist.isGhost) {
@@ -1018,6 +1061,32 @@ export class ArtistBubbles {
 
 		ctx.restore()
 		return drawn
+	}
+
+	/**
+	 * The glow of a bubble that is bleeding in, pasted from its baked sprite
+	 * with an alpha and a scale (no blur runs per frame). Skipped until the
+	 * sprite is painted, and while it has no glow. Returns whether it drew.
+	 */
+	private drawGlow(
+		bubble: PhysicsBubble,
+		frame: EntranceFrame,
+		x: number,
+		y: number,
+	): boolean {
+		const hue = bubble.artist.isGhost
+			? GHOST_HUE
+			: this.artistHue(bubble.artist)
+		const sprite = this.sprites.glow(bubble.radius, hue)
+		// Looked up even while it waits for its turn, so the sprite is requested
+		// ahead of the frame that needs it.
+		if (!sprite || frame.glow <= 0.01) return false
+		const ctx = this.ctx
+		ctx.save()
+		ctx.globalAlpha = frame.glow
+		this.drawSprite(sprite, x, y, frame.glowScale)
+		ctx.restore()
+		return true
 	}
 
 	/**
@@ -1128,8 +1197,9 @@ function placeholderBubble(
 	artist: Artist,
 	width: number,
 	floorY: number,
+	delay: number,
 ): PhysicsBubble {
-	return {
+	const bubble: PhysicsBubble = {
 		body: {
 			position: randomSpawnPoint(width, floorY),
 		} as PhysicsBubble['body'],
@@ -1141,8 +1211,15 @@ function placeholderBubble(
 		spawnProgress: 1,
 		isFadingOut: false,
 		fadeOutProgress: 0,
+		entrance: startEntrance(delay),
 	}
+	// Unseen until its turn, as the physics bubbles are.
+	applyEntrance(bubble, false)
+	return bubble
 }
+
+/** The glow of a ghost placeholder: the violet of its body. */
+const GHOST_HUE = 260
 
 /** Convert an Artist to physics bubble parameters with a random radius. */
 function toBubbleParams(artist: Artist): BubbleArtistParams {

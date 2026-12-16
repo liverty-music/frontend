@@ -120,6 +120,11 @@ export class BubbleSprites {
 		return this.lookup('body', radius, hue, '', hue)
 	}
 
+	/** The glow a bubble of `hue` bleeds in from, or null until painted. */
+	public glow(radius: number, hue: number): Sprite | null {
+		return this.lookup('glow', radius, hue, '', hue)
+	}
+
 	/** A ghost placeholder's body, or null until painted. */
 	public ghost(radius: number): Sprite | null {
 		return this.lookup('ghost', radius, '', '', 0)

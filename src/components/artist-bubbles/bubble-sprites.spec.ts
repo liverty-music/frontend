@@ -5,7 +5,7 @@ import {
 	SPRITE_CACHE_LIMIT,
 	type SpritePainters,
 } from './bubble-sprites'
-import type { SpriteRequest } from './sprite-paint'
+import { type SpriteRequest, spriteHalf } from './sprite-paint'
 import type { SpriteResult } from './sprite-worker'
 
 /** A worker double: records posted batches, answers when the test says so. */
@@ -94,6 +94,23 @@ describe('BubbleSprites with a worker', () => {
 		worker.answer(worker.posted[0])
 		expect(sut.label('YOASOBI', 40)).toMatchObject({ half: 40 })
 		expect(sut.body(40, 200)).not.toBeNull()
+	})
+
+	it('bakes a bubble glow once per colour and size, reaching past the body', () => {
+		const worker = new FakeWorker()
+		const sut = new BubbleSprites(painters(worker))
+		sut.start()
+
+		expect(sut.glow(40, 200)).toBeNull()
+		sut.glow(40, 200)
+		sut.glow(40, 90)
+		sut.flush()
+		expect(worker.posted[0].map((r) => r.kind)).toEqual(['glow', 'glow'])
+		worker.answer(worker.posted[0])
+		expect(sut.glow(40, 200)).not.toBeNull()
+		expect(sut.glow(40, 90)).not.toBeNull()
+		// The glow reaches 1.6 times the radius, like the body's rim.
+		expect(spriteHalf('glow', 40)).toBe(64)
 	})
 
 	it('asks for each sprite once while it is being painted', () => {

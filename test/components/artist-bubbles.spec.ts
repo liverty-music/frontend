@@ -218,12 +218,18 @@ describe('ArtistBubbles', () => {
 			const artists = [makeArtist('a1', 'Artist')]
 			sut.artistsChanged(artists)
 
-			expect(addBubblesSpy).toHaveBeenCalledWith([
-				expect.objectContaining({
-					artist: artists[0],
-					radius: expect.any(Number),
-				}),
-			])
+			// @spec components/infrastructure/fan/web/route/discovery "Cold visit"
+			// Artists arriving before any ghost is drawn are the first field of
+			// the visit: they bleed in.
+			expect(addBubblesSpy).toHaveBeenCalledWith(
+				[
+					expect.objectContaining({
+						artist: artists[0],
+						radius: expect.any(Number),
+					}),
+				],
+				{ entrance: true },
+			)
 		})
 	})
 
@@ -253,12 +259,18 @@ describe('ArtistBubbles', () => {
 
 			await sut.attached()
 
-			expect(addBubblesSpy).toHaveBeenCalledWith([
-				expect.objectContaining({
-					artist: sut.artists[0],
-					radius: expect.any(Number),
-				}),
-			])
+			// @spec components/infrastructure/fan/web/route/discovery "Re-entry"
+			// Artists already there when Discovery attaches are a cached field:
+			// shown in place, with no entrance.
+			expect(addBubblesSpy).toHaveBeenCalledWith(
+				[
+					expect.objectContaining({
+						artist: sut.artists[0],
+						radius: expect.any(Number),
+					}),
+				],
+				{ entrance: false },
+			)
 		})
 	})
 
@@ -739,6 +751,7 @@ describe('ArtistBubbles', () => {
 			expect(reconcileSpy).toHaveBeenCalledWith(expect.any(Array), {
 				placements,
 				keepGhosts: false,
+				entrance: true,
 			})
 		})
 
@@ -788,7 +801,8 @@ describe('ArtistBubbles', () => {
 			// The engine is still loading, yet a frame is scheduled and draws ghosts.
 			expect(frame).toBeDefined()
 			;(mockCtx.arc as ReturnType<typeof vi.fn>).mockClear()
-			frame?.(performance.now() + 16)
+			// The ghosts bleed in over about 1.7 s; once it is over they are all drawn.
+			frame?.(performance.now() + 2000)
 			expect(
 				(mockCtx.arc as ReturnType<typeof vi.fn>).mock.calls.length,
 			).toBeGreaterThanOrEqual(5)

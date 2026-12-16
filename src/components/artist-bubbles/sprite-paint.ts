@@ -197,6 +197,22 @@ export function paintBubbleBody(
 	)
 }
 
+/**
+ * A bubble's glow at its centre (0, 0): a soft radial falloff in the bubble's
+ * colour that reaches 1.6 times its radius.
+ */
+export function paintGlow(ctx: Paint2D, r: number, hue: number): void {
+	const reach = r * 1.6
+	const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, reach)
+	grad.addColorStop(0, `hsla(${hue}, 85%, 72%, 0.6)`)
+	grad.addColorStop(0.5, `hsla(${hue}, 75%, 60%, 0.25)`)
+	grad.addColorStop(1, `hsla(${hue}, 70%, 55%, 0)`)
+	ctx.fillStyle = grad
+	ctx.beginPath()
+	ctx.arc(0, 0, reach, 0, Math.PI * 2)
+	ctx.fill()
+}
+
 /** A ghost placeholder's body: a translucent violet gradient and rim. */
 export function paintGhostBody(
 	ctx: Paint2D,
@@ -266,8 +282,12 @@ export function paintLabel(
 
 // -- Sprites -------------------------------------------------------------------
 
-/** What a sprite shows: an artist body, a ghost body, or an artist name. */
-export type SpriteKind = 'body' | 'ghost' | 'label'
+/**
+ * What a sprite shows: an artist body, a ghost body, an artist name, or the
+ * glow a bubble bleeds in from (baked once per colour, then pasted with an
+ * alpha and a scale, so no blur filter runs per frame).
+ */
+export type SpriteKind = 'body' | 'ghost' | 'label' | 'glow'
 
 /** One sprite to paint, sent from the canvas to whoever paints it. */
 export interface SpriteRequest {
@@ -323,6 +343,9 @@ export function paintSprite(
 			break
 		case 'ghost':
 			paintGhostBody(ctx, 0, 0, req.radius)
+			break
+		case 'glow':
+			paintGlow(ctx, req.radius, req.hue)
 			break
 		case 'label':
 			paintLabel(
