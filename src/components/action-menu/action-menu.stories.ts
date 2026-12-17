@@ -86,6 +86,7 @@ const SIX_ACTIONS = [
 	INSTALL,
 	ACTIONS[3],
 ]
+const FIVE_ACTIONS = SIX_ACTIONS.filter((a) => a !== INSTALL)
 
 const meta = {
 	title: 'Components/ActionMenu',
@@ -231,12 +232,12 @@ export const OpenArc = {
 } satisfies Story
 
 /**
- * Six items, the longest menu: at phone widths, to either hand, every
+ * A menu of up to six items, the longest: at phone widths, to either hand, every
  * label is one line, runs into no other label or icon, and stays on screen.
  */
-function sixItems(handed: 'left' | 'right') {
+function longMenu(handed: 'left' | 'right', actions: typeof SIX_ACTIONS) {
 	return {
-		render: () => launcher(handed, SIX_ACTIONS),
+		render: () => launcher(handed, actions),
 		play: async ({ canvasElement }) => {
 			// @spec components/infrastructure/fan/web/global/action-menu "Every item shows icon and label"
 			// @spec components/infrastructure/fan/web/global/action-menu "Labels never overlap icons"
@@ -245,7 +246,7 @@ function sixItems(handed: 'left' | 'right') {
 					await openArc(canvasElement)
 					const list = items(canvasElement)
 					await expect(list.map((i) => i.dataset.actionId)).toEqual(
-						SIX_ACTIONS.map((a) => a.id),
+						actions.map((a) => a.id),
 					)
 					const boxes = list.map((item) => {
 						const label = item.querySelector<HTMLElement>('.fab-item-label')
@@ -287,8 +288,14 @@ function sixItems(handed: 'left' | 'right') {
 	} satisfies Story
 }
 
-export const OpenArcSixItems = sixItems('right')
-export const OpenArcSixItemsLeftHanded = sixItems('left')
+export const OpenArcSixItems = longMenu('right', SIX_ACTIONS)
+export const OpenArcSixItemsLeftHanded = longMenu('left', SIX_ACTIONS)
+// Every other length the Timetable's menu takes: with and without the share
+// item and the install item.
+export const OpenArcFiveItems = longMenu('right', FIVE_ACTIONS)
+export const OpenArcFiveItemsLeftHanded = longMenu('left', FIVE_ACTIONS)
+export const OpenArcFourItems = longMenu('right', ACTIONS)
+export const OpenArcThreeItems = longMenu('right', ACTIONS.slice(0, 3))
 
 /**
  * The arc's surfaces are translucent, so their icons and labels are measured

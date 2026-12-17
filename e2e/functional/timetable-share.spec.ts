@@ -253,7 +253,11 @@ for (const width of [320, 390]) {
 					if (other === item) continue
 					expect(intersects(item.label, other.icon)).toBe(false)
 					expect(intersects(item.label, other.label)).toBe(false)
-					expect(intersects(item.icon, other.icon)).toBe(false)
+					// The targets are circles 48 px across (their corners take no
+					// tap): apart when their centres are.
+					expect(
+						Math.hypot(item.icon.x - other.icon.x, item.icon.y - other.icon.y),
+					).toBeGreaterThanOrEqual(48)
 				}
 				for (const b of [item.icon, item.label]) {
 					expect(b.x).toBeGreaterThanOrEqual(16)
