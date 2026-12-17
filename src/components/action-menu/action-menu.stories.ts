@@ -204,19 +204,15 @@ export const OpenArc = {
 					await expect(c.y).toBeLessThan(previous.y)
 					await expect(c.x).toBeGreaterThan(previous.x)
 					previous = c
-					// The label sits on the left of its icon, or up and left of it.
+					// The label sits on the outer side: left of its icon, level or above.
 					const label = item.querySelector<HTMLElement>('.fab-item-label')
 					const icon = item.querySelector<HTMLElement>('svg-icon')
 					if (!label || !icon) throw new Error('item without icon or label')
 					await expect(label.checkVisibility()).toBe(true)
 					await expect(icon.checkVisibility()).toBe(true)
 					await expect(label.textContent?.trim()).toMatch(/\S/)
-					if (item.dataset.raised === 'true') {
-						await expect(box(label).right).toBeLessThan(c.x)
-						await expect(box(label).bottom).toBeLessThan(c.y)
-					} else {
-						await expect(box(label).right).toBeLessThanOrEqual(box(item).left)
-					}
+					await expect(box(label).right).toBeLessThan(c.x)
+					await expect(centre(label).y).toBeLessThanOrEqual(c.y)
 					// The item's own circle is what is tapped.
 					await expect(Math.round(box(item).width)).toBeGreaterThanOrEqual(48)
 					await expect(Math.round(box(item).height)).toBeGreaterThanOrEqual(48)
@@ -257,6 +253,24 @@ function longMenu(handed: 'left' | 'right', actions: typeof SIX_ACTIONS) {
 						if (!glyph) throw new Error('item without icon')
 						return { icon: box(item), label: box(label) }
 					})
+					// The labels turn with the arc: from one item to the next, a label's
+					// place around its icon moves a little, never jumps.
+					// @spec components/infrastructure/fan/web/global/action-menu "Labels turn gradually with the arc"
+					const places = boxes.map(({ icon, label }) => ({
+						x:
+							handed === 'left'
+								? label.left - (icon.x + icon.width / 2)
+								: icon.x + icon.width / 2 - label.right,
+						y: icon.y + icon.height / 2 - (label.y + label.height / 2),
+					}))
+					for (const [i, place] of places.entries()) {
+						if (i === 0) continue
+						const before = places[i - 1]
+						await expect(place.y).toBeGreaterThan(before.y)
+						await expect(
+							Math.hypot(place.x - before.x, place.y - before.y),
+						).toBeLessThanOrEqual(16)
+					}
 					const meet = (a: DOMRect, b: DOMRect) =>
 						a.left < b.right &&
 						b.left < a.right &&

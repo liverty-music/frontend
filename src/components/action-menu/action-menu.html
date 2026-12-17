@@ -46,11 +46,10 @@
       repeat.for="action of actionMenu.actions"
       key.bind="action.id"
       class="fab-list-item"
-      style="--i: ${$index}; --place: ${arc.places[$index].offset}"
+      style="--i: ${$index}; --place: ${arc.places[$index].offset}; --turn: ${arc.places[$index].turn}"
     >
       <action-menu-item
         action.bind="action"
-        raised.bind="arc.places[$index].raised"
         active.bind="isActive(action) & signal:'action-menu:state'"
         pressed.bind="(action.kind === 'toggle' ? isPressed(action) : null) & signal:'action-menu:state'"
         click.trigger="onAction(action)"
