@@ -117,9 +117,9 @@ test.describe('the action arc', () => {
 			expect(gap).toBeGreaterThanOrEqual(52)
 			expect(gap).toBeLessThanOrEqual(64)
 		}
-		// The last of the three leans well out to the side.
-		const last = centres[centres.length - 1]
-		expect((last.x - f.x) / (f.y - last.y)).toBeGreaterThan(0.3)
+		// The third item already leans well out to the side.
+		const third = centres[2]
+		expect((third.x - f.x) / (f.y - third.y)).toBeGreaterThan(0.3)
 		let previous = f
 		for (const item of items) {
 			const c = centre(item.icon)
