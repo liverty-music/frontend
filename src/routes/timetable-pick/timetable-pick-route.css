@@ -1,0 +1,80 @@
+/* The screen: its heading, the places for the stubs, the stack of tickets and
+   the two ways off the top one. Everything keeps to the ticket's width, which
+   follows the room left for it (--_scale, set by the view model). */
+@layer block {
+	@scope (timetable-pick-route) {
+		:scope {
+			display: grid;
+			min-block-size: 100%;
+		}
+
+		.pick {
+			--_column: calc(20rem * var(--_scale, 1));
+
+			/* A thrown ticket leaves the screen's side; a screen too short for a
+			   legible ticket scrolls instead. */
+			overflow-x: clip;
+			display: grid;
+			grid-template-rows: auto auto minmax(20rem, 1fr) auto;
+			gap: var(--space-s);
+			justify-items: center;
+
+			padding-block: var(--space-2xs) var(--space-s);
+			padding-inline: var(--space-s);
+		}
+
+		.pick-header {
+			display: grid;
+			grid-template-columns: auto minmax(0, 1fr) auto;
+			gap: var(--space-2xs);
+			place-items: center center;
+
+			inline-size: 100%;
+			max-inline-size: 26rem;
+		}
+
+		.pick-icon {
+			display: grid;
+			place-items: center;
+
+			inline-size: var(--md-sys-target-size);
+			block-size: var(--md-sys-target-size);
+			border-radius: var(--md-sys-shape-corner-full);
+		}
+
+		.pick-places {
+			display: grid;
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: var(--space-2xs);
+			inline-size: var(--_column);
+		}
+
+		.pick-place:nth-child(1) {
+			rotate: -3deg;
+		}
+
+		.pick-place:nth-child(2) {
+			rotate: 2deg;
+		}
+
+		.pick-place:nth-child(3) {
+			rotate: -1deg;
+		}
+
+		.pick-stub {
+			display: block;
+			inline-size: 100%;
+		}
+
+		.pick-empty {
+			display: grid;
+			place-items: center;
+
+			block-size: 3.5rem;
+			border: 1px dashed var(--md-sys-color-outline-variant);
+			border-radius: var(--md-sys-shape-corner-extra-small);
+
+			color: var(--md-sys-color-on-surface-variant);
+		}
+	}
+}

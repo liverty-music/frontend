@@ -6,6 +6,7 @@ import {
 	makeReverbImpulse,
 	playCheers,
 } from './celebration-sounds'
+import { type PaperSound, playPaperSound } from './paper-sounds'
 
 /** Hard cap on simultaneously sounding voices to bound CPU usage. */
 const MAX_VOICES = 16
@@ -117,6 +118,8 @@ export interface IAudioEngine {
 	playTutorialFlourish(): void
 	/** One short celebratory phrase (the post-signup celebration). */
 	playCelebration(): void
+	/** One movement of a paper ticket. */
+	playPaper(sound: PaperSound): void
 	setMuted(muted: boolean): void
 	/** Apply volume to the live output. Does NOT persist — call `persistVolume`. */
 	setVolume(volume: number): void
@@ -293,6 +296,11 @@ export class AudioEngine implements IAudioEngine {
 	public playCelebration(): void {
 		if (this._muted || !this.ctx || !this.master) return
 		playCheers(this.ensureCelebrationBus(this.ctx, this.master))
+	}
+
+	public playPaper(sound: PaperSound): void {
+		if (this._muted || !this.ctx || !this.master) return
+		playPaperSound(this.ctx, this.master, sound)
 	}
 
 	/**

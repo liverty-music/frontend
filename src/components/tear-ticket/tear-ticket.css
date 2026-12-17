@@ -1,0 +1,55 @@
+/* stylelint-disable no-unknown-custom-properties -- --artist-hue is set inline by the template; the inks are set by ticket-presets.css */
+
+/* A ticket the fan tears, drawn as the virtual ticket's front at a fixed
+   design size of 20rem x 34rem; the screen scales it to fit. */
+@layer block {
+	@scope (tear-ticket) {
+		:scope {
+			display: block;
+			inline-size: 20rem;
+			block-size: 34rem;
+		}
+
+		.tear-ticket-card {
+			--_paper: oklch(96% 0.03 var(--artist-hue));
+			--_ink: oklch(22% 0.04 var(--artist-hue));
+			--_ink-muted: oklch(50% 0.06 var(--artist-hue));
+			--_rule: oklch(22% 0.04 var(--artist-hue) / 18%);
+			--_accent: oklch(88% 0.16 95deg);
+			--_stub: 8.125rem;
+			--_notch: 0.7rem;
+
+			touch-action: none;
+			user-select: none;
+
+			position: relative;
+			transform-origin: 50% 130%;
+
+			block-size: 100%;
+
+			color: var(--_ink);
+
+			filter: drop-shadow(
+				0 0.875rem 1.375rem oklch(70% 0.2 var(--artist-hue) / 35%)
+			);
+		}
+
+		.tear-ticket-card[data-under] {
+			pointer-events: none;
+			translate: 0 0.75rem;
+			scale: 0.94;
+			filter: brightness(0.6);
+		}
+
+		.tear-ticket-card[data-settling] {
+			transition: transform var(--md-sys-motion-duration-medium4)
+				var(--md-sys-motion-easing-emphasized-decelerate);
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			.tear-ticket-card[data-settling] {
+				transition: none;
+			}
+		}
+	}
+}

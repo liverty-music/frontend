@@ -167,13 +167,28 @@ describe('festival poster', () => {
 	})
 
 	it('puts the concerts still chased in the band, three to a line', () => {
-		const concerts = Array.from({ length: 4 }, (_, i) =>
-			concert(`C${i}`, i + 1, { paid: false }),
-		)
-		const { band, lines } = posterLayout(concerts)
+		const concerts = [
+			concert('Paid', 1),
+			...Array.from({ length: 4 }, (_, i) =>
+				concert(`C${i}`, i + 2, { paid: false }),
+			),
+		]
+		const { band } = posterLayout(concerts)
 
-		expect(lines).toEqual([])
 		expect(band?.lines.map((l) => l.length)).toEqual([3, 1])
+		expect(draw(drawPoster, concerts).map((w) => w.text)).toContain(
+			'チケット狙い中',
+		)
+	})
+
+	// @spec components/infrastructure/fan/web/route/timetable "The live lineup images"
+	it('makes the line-up of the concerts still chased when none is paid', () => {
+		const concerts = [1, 2, 3].map((month) =>
+			concert(`C${month}`, month, { paid: false }),
+		)
+
+		expect(lines(concerts)).toEqual([['C1'], ['C2'], ['C3']])
+		expect(posterLayout(concerts).band).toBeUndefined()
 		expect(draw(drawPoster, concerts).map((w) => w.text)).toContain(
 			'チケット狙い中',
 		)

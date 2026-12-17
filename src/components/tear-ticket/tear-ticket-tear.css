@@ -1,0 +1,105 @@
+/* stylelint-disable no-unknown-custom-properties -- the inks and faces are set by tear-ticket.css and ticket-presets.css */
+
+/* The two parts of the torn ticket: the body and the stub it comes off,
+   notched at the perforation and left jagged by the tear. */
+@layer block {
+	@scope (tear-ticket) {
+		.tear-ticket-body,
+		.tear-ticket-stub {
+			position: absolute;
+			inset-inline: 0;
+			background: var(--_paper);
+		}
+
+		.tear-ticket-body {
+			inset-block: 0 var(--_stub);
+
+			/* Turns about its far corner as the perforation gives way. */
+			transform-origin: 100% 100%;
+
+			overflow: hidden;
+			display: flex;
+			flex-direction: column;
+
+			border-radius: var(--md-sys-shape-corner-large)
+				var(--md-sys-shape-corner-large) 0 0;
+
+			mask:
+				radial-gradient(var(--_notch) at 0 100%, transparent 97%, black) bottom
+				left / 51% 100% no-repeat,
+				radial-gradient(var(--_notch) at 100% 100%, transparent 97%, black)
+				bottom right / 51% 100% no-repeat;
+		}
+
+		/* The perforation, from notch to notch. */
+		.tear-ticket-body::after {
+			content: "";
+			position: absolute;
+			inset: auto var(--_notch) 0;
+			border-block-end: 2px dotted var(--_ink-muted);
+		}
+
+		.tear-ticket-stub {
+			cursor: grab;
+
+			inset-block-end: 0;
+
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) 7.5rem;
+			gap: 1rem;
+			align-items: center;
+
+			block-size: var(--_stub);
+			padding: 0.75rem 1.25rem;
+			border-radius: 0 0 var(--md-sys-shape-corner-large)
+				var(--md-sys-shape-corner-large);
+
+			mask:
+				radial-gradient(var(--_notch) at 0 0, transparent 97%, black) top left /
+				51% 100% no-repeat,
+				radial-gradient(var(--_notch) at 100% 0, transparent 97%, black) top
+				right / 51% 100% no-repeat;
+		}
+
+		/* Torn: both edges are left jagged. */
+		.tear-ticket-card[data-torn] .tear-ticket-body {
+			clip-path: polygon(
+				0 0,
+				100% 0,
+				100% calc(100% - 1px),
+				90% calc(100% - 5px),
+				80% 100%,
+				70% calc(100% - 3px),
+				60% calc(100% - 1px),
+				50% calc(100% - 6px),
+				40% 100%,
+				30% calc(100% - 4px),
+				20% calc(100% - 2px),
+				10% calc(100% - 5px),
+				0 calc(100% - 1px)
+			);
+		}
+
+		.tear-ticket-card[data-torn] .tear-ticket-stub {
+			clip-path: polygon(
+				0 1px,
+				10% 5px,
+				20% 0,
+				30% 3px,
+				40% 1px,
+				50% 6px,
+				60% 0,
+				70% 4px,
+				80% 2px,
+				90% 5px,
+				100% 1px,
+				100% 100%,
+				0 100%
+			);
+		}
+
+		.tear-ticket-card[data-torn] .tear-ticket-body::after {
+			display: none;
+		}
+	}
+}

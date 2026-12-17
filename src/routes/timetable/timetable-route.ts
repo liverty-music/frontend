@@ -59,15 +59,15 @@ import { IResumeRevalidator } from '../../services/resume-revalidator'
 import { ITicketJourneyStore } from '../../services/ticket-journey-store'
 import { IUserStore } from '../../services/user-store'
 import { CONCERT_QUERY_PARAM } from '../../util/concert-sheet-link'
-import { LineupDemo, type LineupDemoModel } from './share/lineup-demo'
 import type { LineupImage } from './share/lineup-image'
+import { lineupWords } from './share/lineup-words'
 import {
 	hasUpcomingConcert,
 	type LiveLineup,
 	lineupYear,
 	liveLineup,
-	sampleConcert,
-	sampleLineup,
+	pickCandidates,
+	STUB_COUNT,
 } from './share/live-lineup'
 
 export class TimetableRoute {
@@ -263,11 +263,16 @@ export class TimetableRoute {
 	}
 
 	/**
-	 * Open the share preview with the two live lineup images: the concerts of
-	 * the year the fan's Ticket Journeys mark, whatever the filters show
-	 * (timetable "Share an image of upcoming concerts").
+	 * Share the live lineup: with fewer than 3 concerts in it and some to offer,
+	 * the screen where the fan tears tickets; otherwise the share preview with
+	 * the two images of the concerts the fan's Ticket Journeys mark, whatever
+	 * the filters show (timetable "Share an image of upcoming concerts").
 	 */
 	public async openShare(): Promise<void> {
+		if (await this.offersPicking()) {
+			await this.router.load(pathOf('timetable-pick'))
+			return
+		}
 		// Without waiting when the preload got there first.
 		const preview = this.sharePreview.view ?? (await this.loadSharePreview())
 		if (!preview) {
@@ -288,26 +293,15 @@ export class TimetableRoute {
 				'timetable',
 			),
 			load: async () => {
-				const { lineup, sample } = await this.readLiveLineup()
-				const text: LineupImage['text'] = {
-					title: [tr('lineupShare.title1'), tr('lineupShare.title2')],
-					chasing: tr('lineupShare.chasing'),
-					more: (count) => tr('lineupShare.more', { count }),
-				}
+				const { lineup } = await this.readLiveLineup()
 				if (lineup.concerts.length === 0) {
 					return {
 						images: [],
 						itemCount: 0,
 						emptyMessage: tr('lineupShare.empty', { year: lineup.year }),
-						emptyDemo: sample && {
-							component: LineupDemo,
-							model: {
-								event: sample.event,
-								image: { lineup: sample.lineup, text },
-							} satisfies LineupDemoModel,
-						},
 					}
 				}
+				const text = lineupWords(this.i18n)
 				const image: LineupImage = { lineup, text }
 				// The drawing code is fetched when a fan first shares: it is not
 				// needed for the first screen.
@@ -348,14 +342,28 @@ export class TimetableRoute {
 	}
 
 	/**
-	 * The concerts of the live lineup images. Read here rather than taken from
-	 * the screen: Timetable's filters do not apply to them, and a failure to
-	 * read the Ticket Journeys, which the screen shrugs off, has to be said.
+	 * Whether the share action opens the screen for picking concerts. A read
+	 * that fails leaves it to the preview, which says so and offers a retry.
+	 */
+	private async offersPicking(): Promise<boolean> {
+		try {
+			const { lineup, offered } = await this.readLiveLineup()
+			return lineup.concerts.length + lineup.more < STUB_COUNT && offered > 0
+		} catch (err) {
+			this.logger.warn('Reading the live lineup failed', { error: err })
+			return false
+		}
+	}
+
+	/**
+	 * The concerts of the live lineup images, and how many could be added.
+	 * Read here rather than taken from the screen: Timetable's filters do not
+	 * apply to them, and a failure to read the Ticket Journeys, which the
+	 * screen shrugs off, has to be said.
 	 */
 	private async readLiveLineup(): Promise<{
 		lineup: LiveLineup
-		/** With nothing marked: the concert to show marking with. */
-		sample?: { event: Concert; lineup: LiveLineup }
+		offered: number
 	}> {
 		const [journeys, follows, groups] = await Promise.all([
 			this.journeyStore.load(),
@@ -364,16 +372,9 @@ export class TimetableRoute {
 		])
 		const dates = this.concertService.toDateGroups(groups, follows)
 		const hypes = new Map([...follows].map(([id, follow]) => [id, follow.hype]))
-		const lineup = liveLineup(dates, journeys, hypes)
-		const event =
-			lineup.concerts.length === 0 ? sampleConcert(dates, hypes) : undefined
-		if (!event) return { lineup }
 		return {
-			lineup,
-			sample: {
-				event,
-				lineup: sampleLineup(dates, event, hypes),
-			},
+			lineup: liveLineup(dates, journeys, hypes),
+			offered: pickCandidates(dates, journeys, hypes).length,
 		}
 	}
 

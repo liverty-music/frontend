@@ -97,7 +97,10 @@ const JOURNEYS = Array.from({ length: 5 }, (_, i) => ({
 		i < 3 ? 'TICKET_JOURNEY_STATUS_PAID' : 'TICKET_JOURNEY_STATUS_TRACKING',
 }))
 
-async function openTimetable(page: Page): Promise<void> {
+async function openTimetable(
+	page: Page,
+	journeys: unknown[] = JOURNEYS,
+): Promise<void> {
 	await seedSignedInFan(
 		page,
 		{ language: 'ja' },
@@ -109,7 +112,8 @@ async function openTimetable(page: Page): Promise<void> {
 				})),
 			},
 			'ConcertService/ListFollowed': concertWire(nineConcerts()),
-			'TicketJourneyService/List': { journeys: JOURNEYS },
+			'TicketJourneyService/List': { journeys },
+			'TicketJourneyService/SetStatus': {},
 		},
 	)
 	await openShell(page, '/timetable')
@@ -185,6 +189,44 @@ test(`@spec ${ROUTE} "Share the live lineup"`, { tag: '@flow' }, async ({
 		images: 'poster',
 		concert_count: 5,
 	})
+})
+
+test(`@spec ${ROUTE} "The third stub"`, { tag: '@flow' }, async ({ page }) => {
+	await page.addInitScript(() => {
+		navigator.canShare = () => true
+		navigator.share = async (data) => {
+			Object.assign(window, {
+				shared: (data?.files ?? []).map((file) => file.name),
+			})
+		}
+	})
+	await openTimetable(page, [])
+	await openArc(page)
+	await shareItem(page).click()
+
+	await expect(page).toHaveURL(/\/timetable\/pick$/)
+	const stubs = page.locator('.pick-stub')
+	const top = page.locator('tear-ticket .tear-ticket-card:not([data-under])')
+	await expect(top).toBeVisible()
+	await flowShot(page, 'Picking concerts: the stack of tickets')
+	for (let i = 1; i <= 2; i++) {
+		await top.locator('.tear-ticket-stub').click()
+		await expect(stubs).toHaveCount(i)
+	}
+	await top.locator('.tear-ticket-stub').click()
+
+	const share = page.getByTestId('pick-share')
+	await expect(share).toBeEnabled({ timeout: 15_000 })
+	await flowShot(page, 'Picking concerts: the poster')
+	await share.click()
+	await expect
+		.poll(() => page.evaluate(() => (window as { shared?: string[] }).shared))
+		.toEqual(['liverty-lineup-poster.png'])
+
+	// @spec components/infrastructure/fan/web/route/timetable "Going back"
+	await page.goBack()
+	await expect(page).toHaveURL(/\/timetable$/)
+	await expect(page.locator('concert-card').first()).toBeVisible()
 })
 
 test.describe('on a desktop browser without file sharing', () => {

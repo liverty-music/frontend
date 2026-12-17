@@ -1,0 +1,81 @@
+/* stylelint-disable no-unknown-custom-properties -- --_column is set on .pick (timetable-pick-route.css) */
+
+/* Under the stubs: the stack of tickets or the poster, and the actions. */
+@layer block {
+	@scope (timetable-pick-route) {
+		/* The tickets leave the screen's sides when thrown or torn. */
+		.pick-stage {
+			position: relative;
+			inline-size: 100%;
+			min-block-size: 0;
+		}
+
+		/* Drawn at 20rem x 34rem and scaled to the room, about its top. */
+		.pick-ticket {
+			position: absolute;
+			inset: 0 auto auto 50%;
+			transform-origin: top center;
+			translate: -50% 0;
+			scale: var(--_scale, 1);
+		}
+
+		.pick-loading {
+			position: absolute;
+			inset-block: 0;
+			inset-inline: calc((100% - var(--_column)) / 2);
+			border-radius: var(--md-sys-shape-corner-large);
+		}
+
+		.pick-nothing {
+			color: var(--md-sys-color-on-surface-variant);
+			text-align: center;
+		}
+
+		.pick[data-view="poster"] {
+			grid-template-rows: auto minmax(20rem, 1fr) auto;
+		}
+
+		.pick-poster {
+			display: grid;
+			grid-template-rows: minmax(0, 1fr);
+			place-items: center;
+			block-size: 100%;
+		}
+
+		.pick-poster-image {
+			aspect-ratio: 1080 / 1350;
+			max-inline-size: 100%;
+			max-block-size: 100%;
+			border-radius: var(--md-sys-shape-corner-medium);
+
+			object-fit: contain;
+		}
+
+		.pick-footer {
+			display: flex;
+			flex-wrap: wrap;
+			gap: var(--space-2xs) var(--space-s);
+			align-items: center;
+			justify-content: space-between;
+
+			inline-size: var(--_column);
+			min-block-size: var(--md-sys-target-size);
+		}
+
+		.pick[data-view="poster"] .pick-footer {
+			justify-content: center;
+		}
+
+		.pick-hint {
+			min-block-size: var(--md-sys-target-size);
+			padding-inline: var(--space-2xs);
+			border-radius: var(--md-sys-shape-corner-full);
+			color: var(--md-sys-color-on-surface-variant);
+		}
+
+		.pick-to-poster,
+		.pick-share {
+			flex: 1 0 100%;
+		}
+	}
+}

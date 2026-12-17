@@ -1,0 +1,72 @@
+<import from="./tear-ticket.css"></import>
+<import from="./tear-ticket-tear.css"></import>
+<import from="./tear-ticket-art.css"></import>
+<import from="./tear-ticket-facts.css"></import>
+<import from="./tear-ticket-stub.css"></import>
+<import from="../../routes/tickets/virtual-ticket/ticket-presets.css"></import>
+<import from="../../routes/tickets/virtual-ticket/ticket-presets-night.css"></import>
+
+<div
+	ref="card"
+	class="[ tear-ticket-card ]"
+	style="--artist-hue: ${face.hue}"
+	data-preset.bind="face.preset"
+	data-under.bind="under || null"
+	data-torn.bind="isTorn || null"
+	tabindex.bind="under ? -1 : 0"
+	role="group"
+	inert.bind="under"
+	aria-label.bind="`${face.artist} ${face.month}/${face.day} ${face.weekday} ${face.venue}`"
+	pointerdown.trigger="onPointerDown($event)"
+	pointermove.trigger="onPointerMove($event)"
+	pointerup.trigger="onPointerUp($event)"
+	pointercancel.trigger="onPointerUp($event)"
+	keydown.trigger="onKeyDown($event)"
+>
+	<div ref="body" class="tear-ticket-body">
+		<div class="tear-ticket-art">
+			<div class="tear-ticket-backdrop">
+				<img class="tear-ticket-image" src.bind="face.artUrl" alt="" draggable="false">
+			</div>
+			<p class="tear-ticket-marks" aria-hidden="true">
+				<span>LIVERTY MUSIC</span>
+				<span>ADMIT ONE</span>
+			</p>
+			<div class="tear-ticket-headline">
+				<p class="tear-ticket-title">${face.title}</p>
+				<p class="tear-ticket-artist">${face.artist}</p>
+			</div>
+		</div>
+		<dl class="tear-ticket-facts">
+			<div>
+				<dt t="tickets.event.venue"></dt>
+				<dd>${face.venue}</dd>
+			</div>
+			<div>
+				<dt><span t="timetablePick.date"></span> (${face.weekday})</dt>
+				<dd>${face.year}.${face.month}.${face.day}</dd>
+			</div>
+		</dl>
+		<span ref="skip" class="tear-ticket-skip" t="timetablePick.skip" aria-hidden="true"></span>
+	</div>
+	<div ref="stub" class="tear-ticket-stub">
+		<div class="tear-ticket-stub-text">
+			<p class="tear-ticket-stub-name">${face.artist}</p>
+			<p class="tear-ticket-stub-date">${face.month}/${face.day} (${face.weekday})</p>
+		</div>
+		<div class="tear-ticket-bars" aria-hidden="true"></div>
+		<svg ref="seal" class="tear-ticket-seal" viewBox="0 0 120 120" aria-hidden="true">
+			<defs>
+				<path id.bind="sealId" d="M60,60 m-45,0 a45,45 0 1,1 90,0 a45,45 0 1,1 -90,0"></path>
+			</defs>
+			<g fill="none" stroke="currentColor">
+				<circle cx="60" cy="60" r="56" stroke-width="5"></circle>
+				<circle cx="60" cy="60" r="35" stroke-width="1.6"></circle>
+			</g>
+			<text class="tear-ticket-seal-ring" fill="currentColor">
+				<textPath xlink:href.bind="`#${sealId}`">LIVERTY MUSIC · ${face.year}.${face.month}.${face.day} ·</textPath>
+			</text>
+			<text class="tear-ticket-seal-word" x="60" y="65" text-anchor="middle" fill="currentColor">Interest!</text>
+		</svg>
+	</div>
+</div>

@@ -201,8 +201,8 @@ export default {
 				},
 			},
 		},
-		// The virtual ticket and the entrance screen of in-app browsers draw
-		// printed tickets: they keep their own inks, faces and measures in every
+		// The virtual ticket, the ticket the fan tears and the entrance screen of
+		// in-app browsers draw printed tickets: they keep their own inks, faces and measures in every
 		// theme (each virtual-ticket design preset sets them). So their
 		// stylesheets may set type and literal colours and sizes; margins, focus
 		// outlines, z-index and the block length stay bound as everywhere else.
@@ -210,6 +210,8 @@ export default {
 			files: [
 				'src/routes/tickets/virtual-ticket/*.css',
 				'src/components/browser-handoff-gate/*.css',
+				'src/components/tear-ticket/*.css',
+				'src/components/tear-stub/*.css',
 			],
 			rules: {
 				'property-disallowed-list': [

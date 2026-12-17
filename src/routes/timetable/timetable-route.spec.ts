@@ -2213,13 +2213,13 @@ describe('TimetableRoute', () => {
 		}
 
 		/** What the share action asks the preview to show. */
-		function useShare(): SharePreviewRequest {
+		async function useShare(): Promise<SharePreviewRequest> {
 			const open = vi.fn<(request: SharePreviewRequest) => void>()
 			sut.sharePreview.view = { open } as unknown as SharePreview
 			sut.dateGroups = concertsFrom(nextWeek(), 1)
 			sut.attached()
 			offeredShare()?.invoke()
-			expect(open).toHaveBeenCalledOnce()
+			await vi.waitFor(() => expect(open).toHaveBeenCalledOnce())
 			return open.mock.calls[0][0]
 		}
 
@@ -2255,7 +2255,7 @@ describe('TimetableRoute', () => {
 
 		it(`@spec ${ROUTE} "Share the live lineup"`, async () => {
 			fanHas(concertsFrom(new Date(2027, 0, 10), 5), 5)
-			const request = useShare()
+			const request = await useShare()
 
 			// @spec stories/recommend-liverty-music-to-a-friend "Each share names what was shared"
 			expect(request.address).toBe(
@@ -2282,30 +2282,28 @@ describe('TimetableRoute', () => {
 
 		it('reads every concert of the fan, whatever the filters show', async () => {
 			fanHas(concertsFrom(new Date(2027, 0, 10), 3), 3)
-			const request = useShare()
+			const request = await useShare()
 			sut.filteredArtistIds = ['artist-0']
 
 			expect((await request.load()).itemCount).toBe(3)
 			expect(mockConcertService.listFollowed).toHaveBeenLastCalledWith()
 		})
 
-		it(`@spec ${ROUTE} "A fan has marked no concert"`, async () => {
-			fanHas(concertsFrom(new Date(2027, 0, 10), 3), 0)
-			const content = await useShare().load()
+		it(`@spec ${ROUTE} "Fewer than 3 concerts marked"`, async () => {
+			fanHas(concertsFrom(new Date(2027, 0, 10), 3), 1)
+			const open = vi.fn()
+			sut.sharePreview.view = { open } as unknown as SharePreview
+			mockRouter.load.mockClear()
 
-			expect(content.images).toEqual([])
-			expect(content.itemCount).toBe(0)
-			expect(content.emptyMessage).toBe('lineupShare.empty')
-			// @spec components/infrastructure/fan/web/route/timetable "Sample of adding one"
-			expect(content.emptyDemo?.model).toMatchObject({
-				event: { id: 'concert-0' },
-				image: { lineup: { concerts: [{ paid: true, level: 'away' }] } },
-			})
+			await sut.openShare()
+
+			expect(mockRouter.load).toHaveBeenCalledWith('timetable/pick')
+			expect(open).not.toHaveBeenCalled()
 		})
 
-		it(`@spec ${ROUTE} "Only another year is marked"`, async () => {
+		it(`@spec ${ROUTE} "Nothing left to offer"`, async () => {
 			fanHas(concertsFrom(new Date(2026, 11, 28), 2), 2)
-			const content = await useShare().load()
+			const content = await (await useShare()).load()
 
 			expect(content.images).toEqual([])
 			expect(mockI18n.tr).toHaveBeenCalledWith('lineupShare.empty', {
@@ -2316,7 +2314,7 @@ describe('TimetableRoute', () => {
 		it(`@spec ${ROUTE} "Ticket Journeys cannot be read"`, async () => {
 			fanHas(concertsFrom(new Date(2027, 0, 10), 2), 2)
 			mockJourneyStore.load.mockRejectedValue(new Error('unavailable'))
-			const request = useShare()
+			const request = await useShare()
 
 			// The preview says it failed and offers to try again.
 			await expect(request.load()).rejects.toThrow('unavailable')

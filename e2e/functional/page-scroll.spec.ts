@@ -26,6 +26,7 @@ const PAGES: Record<RouteName, string> = {
 	'sign-in-help': '/sign-in-help',
 	'verify-email': '/verify-email',
 	timetable: '/timetable',
+	'timetable-pick': '/timetable/pick',
 	concert: `/concerts/${ID}`,
 	checkout: `/concerts/${ID}/checkout`,
 	'new-lottery-entry': `/concerts/${ID}/lottery-entries/new`,

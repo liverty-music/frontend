@@ -1,0 +1,83 @@
+<import from="./timetable-pick-route.css"></import>
+<import from="./timetable-pick-poster.css"></import>
+<import from="../../components/tear-ticket/tear-ticket"></import>
+<import from="../../components/tear-stub/tear-stub"></import>
+<import from="../../components/page-error/page-error"></import>
+
+<div class="[ pick ]" data-view.bind="view" data-state.bind="state" pointerdown.capture="unlockSound()">
+	<header class="pick-header">
+		<button type="button" class="[ pick-icon ] [ state-layer ]" click.trigger="back()" aria-label.bind="'timetablePick.back' & t">
+			<svg-icon name="arrow-left" aria-hidden="true"></svg-icon>
+		</button>
+		<h1 class="md-typescale-title-large" t.bind="headingKey" t-params.bind="{ count: remaining }"></h1>
+		<button type="button" class="[ pick-icon ] [ state-layer ]" click.trigger="toggleSound()" aria-pressed.bind="!muted" aria-label.bind="'timetablePick.sound' & t">
+			<svg-icon name.bind="muted ? 'volume-off' : 'volume'" aria-hidden="true"></svg-icon>
+		</button>
+	</header>
+
+	<ol class="pick-places" show.bind="view === 'deck'">
+		<li class="pick-place" repeat.for="i of places">
+			<template if.bind="shown[i]">
+				<button if.bind="!shown[i].locked" type="button" class="pick-stub" click.trigger="putBack(shown[i])">
+					<tear-stub face.bind="shown[i].face"></tear-stub>
+					<span class="visually-hidden" t="timetablePick.putBack"></span>
+				</button>
+				<tear-stub else face.bind="shown[i].face"></tear-stub>
+			</template>
+			<span else class="[ pick-empty ] [ md-typescale-label-small ]" t="timetablePick.stub"></span>
+		</li>
+	</ol>
+
+	<div class="pick-stage">
+		<div if.bind="state === 'loading'" class="[ pick-loading ] [ skeleton ]" aria-busy="true">
+			<span class="visually-hidden" t="timetablePick.loading"></span>
+		</div>
+		<page-error
+			if.bind="state === 'failed'"
+			message.bind="i18n.tr('timetablePick.loadFailed')"
+			retry-action.bind="() => read()"
+		></page-error>
+
+		<template if.bind="state === 'ready' && view === 'deck'">
+			<p if.bind="queue.length === 0" class="[ pick-nothing ] [ md-typescale-body-large ]" t="timetablePick.nothing"></p>
+			<tear-ticket
+				repeat.for="ticket of deck; key: key"
+				class="pick-ticket"
+				face.bind="ticket.face"
+				under.bind="ticket !== queue[0]"
+				view-model.ref="ticket.view"
+				ticket-perforation.trigger="onPerforation()"
+				ticket-torn.trigger="onTorn(ticket)"
+				ticket-tossed.trigger="onTossed()"
+				ticket-gone.trigger="onGone(ticket, $event)"
+			></tear-ticket>
+		</template>
+
+		<div if.bind="view === 'poster'" class="pick-poster">
+			<img if.bind="posterUrl" class="pick-poster-image" src.bind="posterUrl" alt.bind="'timetablePick.posterAlt' & t" width="1080" height="1350">
+			<page-error
+				if.bind="posterFailed"
+				message.bind="i18n.tr('sharePreview.failed')"
+				retry-action.bind="() => draw()"
+			></page-error>
+			<div if.bind="!posterUrl && !posterFailed" class="[ pick-poster-image ] [ skeleton ]" aria-busy="true">
+				<span class="visually-hidden" t="timetablePick.drawing"></span>
+			</div>
+		</div>
+	</div>
+
+	<footer class="pick-footer">
+		<template if.bind="view === 'deck'">
+			<button type="button" class="[ pick-hint ] [ state-layer ] [ md-typescale-label-large ]" click.trigger="skipTop()" disabled.bind="queue.length === 0" t="timetablePick.skipButton"></button>
+			<button type="button" class="[ pick-hint ] [ state-layer ] [ md-typescale-label-large ]" click.trigger="tearTop()" disabled.bind="queue.length === 0" t="timetablePick.tearButton"></button>
+			<button if.bind="stubs.length >= places.length || (queue.length === 0 && stubs.length > 0)" type="button" class="[ button pick-to-poster ] [ state-layer ]" click.trigger="showPoster()" t="timetablePick.showPoster"></button>
+		</template>
+		<template else>
+			<button if.bind="queue.length > 0" type="button" class="[ pick-hint ] [ state-layer ] [ md-typescale-label-large ]" click.trigger="showDeck()" t="timetablePick.addMore"></button>
+			<button type="button" class="[ button pick-share ] [ state-layer ]" click.trigger="share()" disabled.bind="!posterUrl" data-testid="pick-share">
+				<svg-icon name="share" size="sm" aria-hidden="true"></svg-icon>
+				<span t="timetablePick.share"></span>
+			</button>
+		</template>
+	</footer>
+</div>

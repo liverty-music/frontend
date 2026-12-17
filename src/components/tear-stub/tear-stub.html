@@ -1,0 +1,8 @@
+<import from="./tear-stub.css"></import>
+<import from="../../routes/tickets/virtual-ticket/ticket-presets.css"></import>
+<import from="../../routes/tickets/virtual-ticket/ticket-presets-night.css"></import>
+
+<span class="[ tear-ticket-card ] [ tear-stub-paper ]" style="--artist-hue: ${face.hue}" data-preset.bind="face.preset">
+	<span class="tear-stub-artist">${face.artist}</span>
+	<span class="tear-stub-date">${face.month}/${face.day} (${face.weekday})</span>
+</span>

@@ -17,6 +17,12 @@ import {
 	todayAtVenue,
 } from '../../../lib/time-format/time-format'
 
+/**
+ * The stubs that make a poster: with fewer concerts in the live lineup, the
+ * share action offers tickets to tear.
+ */
+export const STUB_COUNT = 3
+
 /** The most concerts the images show. */
 export const LINEUP_LIMIT = 12
 
@@ -159,44 +165,76 @@ function concertDate({ date }: Concert): {
 }
 
 /**
- * The concert the empty preview's sample presses: the soonest one of the
- * lineup's year still to come with a followed performer, so it is one the fan
- * can open and mark. A first-party concert opens its own page, which has no
- * notification button.
+ * The concerts offered on the screen where the fan tears tickets: those of the
+ * lineup's year still to come, by a followed performer, with no Ticket Journey,
+ * and not first-party (those are bought on their own page). The ones matching
+ * the fan's hype come first, the soonest first, and each artist has one before
+ * any artist has a second.
  */
-export function sampleConcert(
+export function pickCandidates(
 	groups: readonly DateGroup[],
+	journeys: ReadonlyMap<string, JourneyStatus>,
 	follows: ReadonlyMap<string, Hype>,
 	now: Date = new Date(),
-): Concert | undefined {
+): PickCandidate[] {
 	const year = lineupYear(now)
-	return groups
-		.flatMap((group) => [...group.home, ...group.nearby, ...group.away])
-		.filter((concert) => {
+	const found = new Map<string, { concert: Concert; artist: Performer }>()
+	for (const group of groups) {
+		for (const concert of [...group.home, ...group.nearby, ...group.away]) {
+			if (concert.isFirstParty || journeys.has(concert.id)) continue
 			const date = concertDate(concert)
-			return (
-				!concert.isFirstParty &&
-				date.year === year &&
-				eventDateKey(date) >= todayAtVenue(concert.timeZone, now) &&
-				headliner(concert.performers, follows) !== undefined
-			)
+			if (date.year !== year) continue
+			if (eventDateKey(date) < todayAtVenue(concert.timeZone, now)) continue
+			const top = headliner(concert.performers, follows)
+			if (top) found.set(concert.id, { concert, artist: top.performer })
+		}
+	}
+	const taken = new Map<string, number>()
+	return [...found.values()]
+		.sort(
+			(a, b) =>
+				Number(b.concert.matched) - Number(a.concert.matched) ||
+				a.concert.date.getTime() - b.concert.date.getTime(),
+		)
+		.map((candidate) => {
+			const round = taken.get(candidate.artist.id) ?? 0
+			taken.set(candidate.artist.id, round + 1)
+			return { candidate, round }
 		})
-		.sort((a, b) => a.date.getTime() - b.date.getTime())[0]
+		.sort((a, b) => a.round - b.round)
+		.map(({ candidate }) => ({
+			concert: candidate.concert,
+			artist: candidate.artist.name,
+		}))
 }
 
-/**
- * The sample poster of `concert`: drawn as a concert the fan has paid for, at
- * the Away level, so the artist's name is large enough to read on a small
- * picture. A concert only tracked is drawn small, under the chasing ones.
- */
-export function sampleLineup(
+/** A concert offered on a ticket, under the artist it is listed by. */
+export interface PickCandidate {
+	concert: Concert
+	artist: string
+}
+
+/** The lineup's concerts the fan's Ticket Journeys already mark, by id. */
+export function markedConcerts(
 	groups: readonly DateGroup[],
-	concert: Concert,
+	journeys: ReadonlyMap<string, JourneyStatus>,
 	follows: ReadonlyMap<string, Hype>,
-): LiveLineup {
-	const lineup = liveLineup(groups, new Map([[concert.id, 'paid']]), follows)
-	return {
-		...lineup,
-		concerts: lineup.concerts.map((c) => ({ ...c, level: 'away' })),
+	now: Date = new Date(),
+): PickCandidate[] {
+	const year = lineupYear(now)
+	const found = new Map<string, PickCandidate>()
+	for (const group of groups) {
+		for (const concert of [...group.home, ...group.nearby, ...group.away]) {
+			const status = journeys.get(concert.id)
+			if (!status || !PLANNED.has(status)) continue
+			const date = concertDate(concert)
+			if (date.year !== year) continue
+			if (eventDateKey(date) < todayAtVenue(concert.timeZone, now)) continue
+			const top = headliner(concert.performers, follows)
+			if (top) found.set(concert.id, { concert, artist: top.performer.name })
+		}
 	}
+	return [...found.values()].sort(
+		(a, b) => a.concert.date.getTime() - b.concert.date.getTime(),
+	)
 }

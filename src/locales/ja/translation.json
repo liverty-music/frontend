@@ -515,7 +515,8 @@
 		"passkeysCallback": "Passkeys",
 		"notFound": "Page Not Found",
 		"plan": "Plan",
-		"legalCommercialTransactions": "Commercial Disclosure"
+		"legalCommercialTransactions": "Commercial Disclosure",
+		"timetablePick": "Pick Concerts"
 	},
 	"tickets": {
 		"loading": "読み込んでいます…",
@@ -1565,7 +1566,7 @@
 		"title2": "予定",
 		"chasing": "チケット狙い中",
 		"more": "ほか {{count}} 公演",
-		"empty": "{{year}}年に行きたいライブを開いて、チケット販売の通知を受け取ろう。ここに並びます"
+		"empty": "{{year}}年の参戦予定は、まだ空っぽ"
 	},
 	"confirmDialog": {
 		"cancel": "キャンセル"
@@ -1711,5 +1712,29 @@
 		"pushTitle": "新着ライブ、すぐ届けるね",
 		"pushEnable": "通知をオンにする",
 		"pushLater": "あとで"
+	},
+	"timetablePick": {
+		"back": "戻る",
+		"sound": "効果音",
+		"date": "公演日",
+		"skip": "見送り",
+		"skipButton": "← 見送る",
+		"tearButton": "ちぎって Interest! →",
+		"choose": "行きたい公演、どれ？",
+		"remaining": "あと {{count}} 枚",
+		"more": "もっと集める？",
+		"done": "できた！",
+		"stub": "半券",
+		"putBack": "の半券を戻す",
+		"showPoster": "ポスターを見る",
+		"share": "共有する",
+		"addMore": "もっと追加",
+		"posterAlt": "参戦予定ポスター",
+		"drawing": "ポスターを作っています",
+		"loading": "公演を読み込んでいます",
+		"nothing": "いま出せる公演はありません",
+		"loadFailed": "公演を読み込めませんでした",
+		"saveFailed": "保存できませんでした。もう一度ちぎってね",
+		"removeFailed": "半券を戻せませんでした"
 	}
 }
