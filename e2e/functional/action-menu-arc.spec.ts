@@ -109,6 +109,17 @@ test.describe('the action arc', () => {
 		const items = await itemBoxes(page)
 		expect(items.map((i) => i.id)).toEqual(TIMETABLE_ACTIONS)
 		const f = centre(await box(fab(page)))
+		// @spec components/infrastructure/fan/web/global/action-menu "Items sit close along a curved arc"
+		await settle(page, 'action-menu')
+		const centres = (await itemBoxes(page)).map((i) => centre(i.icon))
+		for (const [index, c] of centres.slice(1).entries()) {
+			const gap = Math.hypot(c.x - centres[index].x, c.y - centres[index].y)
+			expect(gap).toBeGreaterThanOrEqual(52)
+			expect(gap).toBeLessThanOrEqual(64)
+		}
+		// The last of the three leans well out to the side.
+		const last = centres[centres.length - 1]
+		expect((last.x - f.x) / (f.y - last.y)).toBeGreaterThan(0.3)
 		let previous = f
 		for (const item of items) {
 			const c = centre(item.icon)

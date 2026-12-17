@@ -16,7 +16,7 @@
      to be dialogs, not divs); the popover="auto" attribute governs behavior
      (light-dismiss + Esc), not modal dialog semantics, and role="group" keeps the
      disclosure contract. Each item is icon + text label (labels mandatory),
-     placed along the thumb arc by its index (--i) out of the count (--n);
+     placed along the thumb arc by its index (--i);
      toggle items carry aria-pressed, command/active items carry data-active.
      tabindex="-1" keeps the dialog itself out of the Tab order: WebKit and
      Firefox make a dialog[popover] a Tab stop and Chromium does not, so Tab
@@ -31,6 +31,7 @@
   role="group"
   class="fab-panel"
   data-handed.bind="actionMenu.handed"
+  data-crowded.bind="actionMenu.actions.length > 4"
   t="[aria-label]actionMenu.panelAriaLabel"
   toggle.trigger="onPanelToggle($event)"
 >
@@ -44,7 +45,7 @@
       repeat.for="action of actionMenu.actions"
       key.bind="action.id"
       class="fab-list-item"
-      style="--i: ${$index}; --n: ${actionMenu.actions.length}"
+      style="--i: ${$index}"
     >
       <action-menu-item
         action.bind="action"

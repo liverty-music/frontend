@@ -7,8 +7,8 @@
 			display: contents;
 		}
 
-		/* The fieldset only sizes the table; the table body is the one scroll
-		   container, so the header never scrolls and no row is drawn over it. */
+		/* The fieldset only sizes the list; .artists-scroll is its one scroll
+		   container. */
 		.artists-fieldset {
 			display: flex;
 			flex: 1;
@@ -16,8 +16,17 @@
 			min-block-size: 0;
 		}
 
+		/* The list is a view-transition group that holds the rows' and the
+		   header's groups and clips them (global.css), so a row animating out
+		   is drawn only inside the list. */
+		.artists-scroll {
+			overflow: hidden auto;
+			flex: 1;
+			min-block-size: 0;
+			view-transition-name: artist-rows;
+		}
+
 		/* ── Table ──
-		   A two-row grid: the header row, then the body, which alone scrolls.
 		   Header, body and every row share the table's five columns through
 		   subgrid, so each header label sits over its column of dots. */
 		.artists-table {
@@ -26,11 +35,6 @@
 				[row-start] auto [dots-start]
 				repeat(4, minmax(var(--md-sys-target-size), 1fr))
 				[dots-end row-end];
-			grid-template-rows: auto minmax(0, 1fr);
-			flex: 1;
-
-			min-block-size: 0;
-			padding-block-start: var(--space-2xs);
 			padding-inline: var(--space-xs);
 		}
 
@@ -42,46 +46,17 @@
 			grid-template-columns: subgrid;
 		}
 
-		/* The list is a view-transition group that holds the rows' groups and
-		   clips them (global.css), so a row animating out is drawn only inside
-		   the list, never over the header. */
 		tbody {
-			overflow: hidden auto;
 			row-gap: var(--space-3xs);
 			align-content: start;
 
 			/* The last row can be brought above the swap tile. */
 			padding-block: var(--space-3xs) var(--space-3xl);
-
-			view-transition-name: artist-rows;
 		}
 
 		/* Reserve scroll space so the last row clears the fixed Done bar. */
 		.artists-fieldset[data-editing="true"] tbody {
 			padding-block-end: var(--space-2xl);
-		}
-
-		.artists-thead-row th {
-			padding-block: var(--space-xs);
-		}
-
-		.hype-col-header {
-			display: flex;
-			flex-direction: column;
-			align-items: center;
-			justify-content: center;
-
-			color: var(--md-sys-color-on-surface-variant);
-			text-align: center;
-
-			& small {
-				display: block;
-			}
-		}
-
-		/* The prompt card spans the table's columns. */
-		.prompt-card-row > td {
-			grid-column: row;
 		}
 
 		/* The track line joins the dots across the four equal hype columns:

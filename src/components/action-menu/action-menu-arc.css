@@ -4,24 +4,34 @@
 	   look are action-menu.css and action-menu-item.css. */
 	@scope (action-menu) {
 		/* One arc from the FAB, sweeping up and then out to the right as a thumb
-		   does: a quarter of an ellipse 130px wide and 330px high. It keeps
-		   48px icons apart for six items and stays 16px or more inside a 320px
-		   screen. M3's FAB menu stacks its items in a column above the FAB; the
-		   arc is this app's (action-menu spec). */
+		   does: a quarter of an ellipse 170px wide and 210px high, its items
+		   60px apart along it. Five or six items do not fit on that one, so
+		   they take a taller quarter (130px by 320px), 56px apart. Both stay
+		   16px or more inside a 320px screen. M3's FAB menu stacks its items in
+		   a column above the FAB; the arc is this app's (action-menu spec). */
 		.fab-panel {
-			--_arc: path("M0 0 C 0 -182, 58 -330, 130 -330");
+			--_arc: path("M0 0 C 0 -116, 76 -210, 170 -210");
+			--_step: 20%;
 		}
 
 		/* Left-handed: the arc mirrors up and to the left; the FAB stays put. */
 		.fab-panel[data-handed="left"] {
-			--_arc: path("M0 0 C 0 -182, -58 -330, -130 -330");
+			--_arc: path("M0 0 C 0 -116, -76 -210, -170 -210");
+		}
+
+		.fab-panel[data-crowded="true"] {
+			--_arc: path("M0 0 C 0 -177, 58 -320, 130 -320");
+			--_step: 15.2%;
+		}
+
+		.fab-panel[data-crowded="true"][data-handed="left"] {
+			--_arc: path("M0 0 C 0 -177, -58 -320, -130 -320");
 		}
 
 		/* Each item travels from the FAB along the arc to its place with the
-		   spatial spring, fading in, closest to the FAB first. Up to four items
-		   take fixed steps along the arc; more share it evenly. */
+		   spatial spring, fading in, closest to the FAB first. */
 		.fab-list-item {
-			--_place: calc((var(--i) + 1) / max(var(--n), 4) * 92%);
+			--_place: calc((var(--i) + 1) * var(--_step));
 
 			position: absolute;
 			inset-block-start: 0;

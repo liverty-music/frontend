@@ -192,6 +192,18 @@ export const FitsEveryPhoneWidthAndLanguage = {
 			const close = host.querySelector<HTMLElement>('.prompt-card-close')
 			if (!title || !description || !action || !close)
 				throw new Error('no card')
+			// @spec components/infrastructure/fan/web/global/prompt-card "Card stays compact"
+			// The action stands beside the description, so from 360 px the card
+			// is its padding, the label, the title and two lines of text.
+			const card = host.querySelector<HTMLElement>(
+				'.prompt-card',
+			) as HTMLElement
+			await expect(card.offsetHeight).toBeLessThanOrEqual(
+				window.innerWidth >= 360 ? 124 : 176,
+			)
+			await expect(action.getBoundingClientRect().top).toBeLessThan(
+				description.getBoundingClientRect().bottom,
+			)
 			await expect(title.textContent).toBe(t.title)
 			await expect(description.textContent).toBe(t.description)
 			for (const el of [title, description]) {

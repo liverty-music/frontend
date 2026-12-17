@@ -6,16 +6,24 @@
 			padding-inline: var(--space-s);
 		}
 
+		/* A compact card: the close control beside the label and title, the
+		   action beside the description instead of on a row of its own. The empty
+		   row keeps the touch targets of the two buttons apart. */
 		.prompt-card {
+			--card-padding: var(--space-2xs) var(--space-s) var(--space-xs);
+
 			position: relative;
 
 			display: grid;
 			grid-template:
-				[row-start] "copy close" auto
-				"action action" auto
-				/ 1fr auto [row-end];
-			gap: var(--space-xs) var(--space-2xs);
-			align-items: start;
+				[row-start] "label label close" auto
+				"title title close" auto
+				". . ." var(--space-2xs)
+				"description action action" auto
+				/ 1fr auto var(--md-sys-target-size) [row-end];
+			column-gap: var(--space-2xs);
+
+			word-break: auto-phrase;
 
 			/* The 2 px brand line replaces the top of the outline. */
 			&::before {
@@ -33,28 +41,29 @@
 			}
 		}
 
-		.prompt-card-copy {
-			--stack-gap: var(--space-3xs);
-
-			grid-area: copy;
-			word-break: auto-phrase;
-		}
-
 		.prompt-card-label {
+			grid-area: label;
 			color: var(--color-brand-primary);
 		}
 
+		.prompt-card-title {
+			grid-area: title;
+		}
+
 		.prompt-card-description {
+			grid-area: description;
+			align-self: center;
 			color: var(--md-sys-color-on-surface-variant);
 		}
 
 		.prompt-card-close {
 			grid-area: close;
+			align-self: start;
 		}
 
 		.prompt-card-action {
 			grid-area: action;
-			justify-self: end;
+			place-self: center end;
 		}
 	}
 }
