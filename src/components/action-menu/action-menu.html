@@ -31,7 +31,7 @@
   role="group"
   class="fab-panel"
   data-handed.bind="actionMenu.handed"
-  style="--_arc: path('${arc.path}')"
+  style="--arc: ${arc.offsetPath}"
   beforetoggle.trigger="measure()"
   t="[aria-label]actionMenu.panelAriaLabel"
   toggle.trigger="onPanelToggle($event)"
@@ -46,7 +46,7 @@
       repeat.for="action of actionMenu.actions"
       key.bind="action.id"
       class="fab-list-item"
-      style="--i: ${$index}; --_place: ${arc.places[$index].distance}px"
+      style="--i: ${$index}; --place: ${arc.places[$index].offset}"
     >
       <action-menu-item
         action.bind="action"

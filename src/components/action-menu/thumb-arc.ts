@@ -30,9 +30,13 @@ const RAISE_LABEL_ABOVE = (35 * Math.PI) / 180
 export type ThumbArc = {
 	/** `path()` data from the FAB's centre. */
 	readonly path: string
+	/** The same as a CSS `offset-path` value. */
+	readonly offsetPath: string
 	readonly places: readonly {
 		/** Distance along the arc, in px. */
 		readonly distance: number
+		/** The same as a CSS `offset-distance` value. */
+		readonly offset: string
 		/** Whether the label sits diagonally above the icon. */
 		readonly raised: boolean
 	}[]
@@ -60,11 +64,17 @@ export function thumbArc(
 	const x = side * radius * (1 - Math.cos(bend))
 	const y = -radius * Math.sin(bend)
 	const r = radius.toFixed(1)
+	const path = `M0 0 A ${r} ${r} 0 0 ${handed === 'left' ? 0 : 1} ${x.toFixed(1)} ${y.toFixed(1)}`
 	return {
-		path: `M0 0 A ${r} ${r} 0 0 ${handed === 'left' ? 0 : 1} ${x.toFixed(1)} ${y.toFixed(1)}`,
+		path,
+		offsetPath: `path("${path}")`,
 		places: Array.from({ length: count }, (_, i) => {
 			const distance = LEAD + (i + 1) * STEP
-			return { distance, raised: distance / radius > RAISE_LABEL_ABOVE }
+			return {
+				distance,
+				offset: `${distance}px`,
+				raised: distance / radius > RAISE_LABEL_ABOVE,
+			}
 		}),
 	}
 }

@@ -1,10 +1,10 @@
-/* stylelint-disable no-unknown-custom-properties -- --_arc and each item's --i and --_place are set inline by the template */
+/* stylelint-disable no-unknown-custom-properties -- --arc and each item's --i and --place are set inline by the template */
 @layer block {
 	/* Where the action menu's items go: the thumb arc. The panel and the items'
 	   look are action-menu.css and action-menu-item.css. */
 	@scope (action-menu) {
 		/* The arc and each item's place on it come from thumb-arc.ts, set
-		   inline by the template as --_arc and --_place. M3's FAB menu stacks its
+		   inline by the template as --arc and --place. M3's FAB menu stacks its
 		   items in a column above the FAB; the arc is this app's (action-menu
 		   spec). */
 
@@ -14,7 +14,7 @@
 			position: absolute;
 			inset-block-start: 0;
 			inset-inline-start: 0;
-			offset-path: var(--_arc);
+			offset-path: var(--arc);
 			offset-distance: 0%;
 			offset-rotate: 0deg;
 
@@ -31,7 +31,7 @@
 		}
 
 		.fab-panel:popover-open .fab-list-item {
-			offset-distance: var(--_place);
+			offset-distance: var(--place);
 			opacity: 1;
 
 			@starting-style {
