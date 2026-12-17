@@ -406,6 +406,8 @@ export const RemoveWhileScrolled = {
 		}
 		const during = await capturePixels(thead, headerOnly)
 		for (const a of animations) a.finish()
+		// TEMPORARY, removed before merge: the difference shows only on CI.
+		if (during !== before) console.log(`HEADER-DUMP ${before} ${during}`)
 		await expect(during).toBe(before)
 		await expectLabelsUncovered(thead)
 	},
