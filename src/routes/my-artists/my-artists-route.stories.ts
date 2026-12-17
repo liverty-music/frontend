@@ -369,6 +369,10 @@ export const RemoveWhileScrolled = {
 		await waitFor(() =>
 			expect(canvasElement.querySelector('.artist-remove-btn')).not.toBeNull(),
 		)
+		// Entering edit mode is a view transition: until it ends, the header's
+		// old snapshot is still fading out over what is captured below.
+		await nextPaint()
+		await transitionsEnded(document.documentElement)
 		scroller.scrollTop = 300
 		await waitFor(() => expect(scroller.scrollTop).toBe(300))
 
@@ -406,8 +410,6 @@ export const RemoveWhileScrolled = {
 		}
 		const during = await capturePixels(thead, headerOnly)
 		for (const a of animations) a.finish()
-		// TEMPORARY, removed before merge: the difference shows only on CI.
-		if (during !== before) console.log(`HEADER-DUMP ${before} ${during}`)
 		await expect(during).toBe(before)
 		await expectLabelsUncovered(thead)
 	},
