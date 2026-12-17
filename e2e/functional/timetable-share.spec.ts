@@ -201,6 +201,16 @@ test(`@spec ${ROUTE} "The third stub"`, { tag: '@flow' }, async ({ page }) => {
 		}
 	})
 	await openTimetable(page, [])
+	// The server keeps what is saved, so the Timetable reads it back.
+	const saved: unknown[] = []
+	await page.route('**/*TicketJourneyService/SetStatus', async (route) => {
+		const { eventId, status } = route.request().postDataJSON()
+		saved.push({ userId: { value: FAN_SUB }, eventId, status })
+		await route.fulfill({ json: {} })
+	})
+	await page.route('**/*TicketJourneyService/List', (route) =>
+		route.fulfill({ json: { journeys: saved } }),
+	)
 	await openArc(page)
 	await shareItem(page).click()
 
@@ -224,9 +234,15 @@ test(`@spec ${ROUTE} "The third stub"`, { tag: '@flow' }, async ({ page }) => {
 		.toEqual(['liverty-lineup-poster.png'])
 
 	// @spec components/infrastructure/fan/web/route/timetable "Going back"
-	await page.goBack()
+	await page.locator('timetable-pick-route .pick-icon').first().click()
 	await expect(page).toHaveURL(/\/timetable$/)
+	// Went back in history: Back from here does not lead to the pick screen.
+	expect(await page.evaluate(() => window.navigation.canGoForward)).toBe(true)
 	await expect(page.locator('concert-card').first()).toBeVisible()
+	await expect(
+		page.locator('concert-card [data-journey-status="tracking"]'),
+	).toHaveCount(3)
+	expect(saved).toHaveLength(3)
 })
 
 test.describe('on a desktop browser without file sharing', () => {

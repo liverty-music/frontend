@@ -39,17 +39,18 @@
 		></page-error>
 
 		<template if.bind="state === 'ready' && view === 'deck'">
-			<p if.bind="queue.length === 0" class="[ pick-nothing ] [ md-typescale-body-large ]" t="timetablePick.nothing"></p>
+			<p if.bind="queue.length === 0 && !busy" class="[ pick-nothing ] [ md-typescale-body-large ]" t="timetablePick.nothing"></p>
 			<tear-ticket
 				repeat.for="ticket of deck; key: key"
 				class="pick-ticket"
 				face.bind="ticket.face"
 				under.bind="ticket !== queue[0]"
-				view-model.ref="ticket.view"
+				locked.bind="busy"
+				component.ref="ticket.view"
 				ticket-perforation.trigger="onPerforation()"
 				ticket-torn.trigger="onTorn(ticket)"
-				ticket-tossed.trigger="onTossed()"
-				ticket-gone.trigger="onGone(ticket, $event)"
+				ticket-tossed.trigger="onTossed(ticket)"
+				ticket-leaving.trigger="onLeaving(ticket, $event)"
 			></tear-ticket>
 		</template>
 
@@ -68,12 +69,12 @@
 
 	<footer class="pick-footer">
 		<template if.bind="view === 'deck'">
-			<button type="button" class="[ pick-hint ] [ state-layer ] [ md-typescale-label-large ]" click.trigger="skipTop()" disabled.bind="queue.length === 0" t="timetablePick.skipButton"></button>
-			<button type="button" class="[ pick-hint ] [ state-layer ] [ md-typescale-label-large ]" click.trigger="tearTop()" disabled.bind="queue.length === 0" t="timetablePick.tearButton"></button>
+			<button type="button" class="[ pick-hint ] [ state-layer ] [ md-typescale-label-large ]" click.trigger="skipTop()" disabled.bind="queue.length === 0" aria-disabled.bind="busy" t="timetablePick.skipButton"></button>
+			<button type="button" class="[ pick-hint ] [ state-layer ] [ md-typescale-label-large ]" click.trigger="tearTop()" disabled.bind="queue.length === 0" aria-disabled.bind="busy" t="timetablePick.tearButton"></button>
 			<button if.bind="stubs.length >= places.length || (queue.length === 0 && stubs.length > 0)" type="button" class="[ button pick-to-poster ] [ state-layer ]" click.trigger="showPoster()" t="timetablePick.showPoster"></button>
 		</template>
 		<template else>
-			<button if.bind="queue.length > 0" type="button" class="[ pick-hint ] [ state-layer ] [ md-typescale-label-large ]" click.trigger="showDeck()" t="timetablePick.addMore"></button>
+			<button type="button" class="[ pick-hint ] [ state-layer ] [ md-typescale-label-large ]" click.trigger="showDeck()" t="timetablePick.addMore"></button>
 			<button type="button" class="[ button pick-share ] [ state-layer ]" click.trigger="share()" disabled.bind="!posterUrl" data-testid="pick-share">
 				<svg-icon name="share" size="sm" aria-hidden="true"></svg-icon>
 				<span t="timetablePick.share"></span>

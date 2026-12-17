@@ -58,15 +58,25 @@ export class TimetablePickRoute {
 	/** The poster's address, once it is drawn. */
 	public posterUrl = ''
 	public posterFailed = false
+	/** A ticket is leaving the stack: the next one waits. */
+	public busy = false
 
 	private posterFile: File | null = null
 	private concertCount = 0
 	private dates: DateGroup[] = []
 	private hypes = new Map<string, Hype>()
+	/** The tickets torn, as against thrown away, by key. */
+	private readonly torn = new Set<number>()
+	/** The end of the last ticket's leaving. */
+	private exit: Promise<void> = Promise.resolve()
 	/** Saves and removals, one after another, so their order holds. */
 	private writes: Promise<void> = Promise.resolve()
 	private sequence = 0
 	private generation = 0
+	/** Which poster drawing is the latest: an earlier one is dropped. */
+	private drawing = 0
+	/** Concerts whose Tracking could not be saved: nothing to remove. */
+	private readonly unsaved = new Set<string>()
 	private sharing = false
 	private observer: ResizeObserver | null = null
 
@@ -152,8 +162,13 @@ export class TimetablePickRoute {
 		}
 	}
 
-	public back(): Promise<boolean> {
-		return Promise.resolve(this.router.load(pathOf('timetable')))
+	/** Back where the fan came from, so Back does not lead here again. */
+	public back(): void {
+		if (window.navigation.canGoBack) {
+			window.history.back()
+			return
+		}
+		void this.router.load(pathOf('timetable'), { historyStrategy: 'replace' })
 	}
 
 	/** A browser lets sound start only inside a tap. */
@@ -168,11 +183,11 @@ export class TimetablePickRoute {
 	}
 
 	public skipTop(): void {
-		void this.queue[0]?.view?.toss()
+		this.queue[0]?.view?.toss()
 	}
 
 	public tearTop(): void {
-		void this.queue[0]?.view?.tear()
+		this.queue[0]?.view?.tear()
 	}
 
 	public onPerforation(): void {
@@ -180,9 +195,12 @@ export class TimetablePickRoute {
 		this.haptics.pulse(7)
 	}
 
-	public onTossed(): void {
+	/** Thrown away: nothing is saved, and it comes round again. */
+	public onTossed(ticket: Ticket): void {
 		this.audio.playPaper('toss')
 		this.haptics.pulse(15)
+		this.busy = true
+		this.queue = [...this.without(ticket), this.ticket(ticket.face)]
 	}
 
 	/** The tear is made: save it while the stub flies to its place. */
@@ -194,37 +212,49 @@ export class TimetablePickRoute {
 			ticket.view.stubTarget =
 				this.host.querySelectorAll('.pick-place')[place] ?? null
 		}
+		this.busy = true
+		this.torn.add(ticket.key)
+		this.queue = this.without(ticket)
 		const { concertId } = ticket.face
 		this.write(
-			() => this.journeys.setStatus(concertId, 'tracking'),
+			async () => {
+				this.unsaved.delete(concertId)
+				try {
+					await this.journeys.setStatus(concertId, 'tracking')
+				} catch (err) {
+					this.unsaved.add(concertId)
+					throw err
+				}
+			},
 			() => this.restore(ticket.face),
 			'timetablePick.saveFailed',
 		)
 	}
 
-	public onGone(ticket: Ticket, event: CustomEvent<{ torn: boolean }>): void {
-		const rest = this.queue.filter((other) => other.key !== ticket.key)
-		// A save that failed while the ticket was in the air has already put a
-		// new ticket of the concert on the stack.
-		if (rest.length === this.queue.length) return
-		if (!event.detail.torn) {
-			this.queue = [...rest, this.ticket(ticket.face)]
-			this.audio.playPaper('slide')
-			return
-		}
-		this.queue = rest
-		this.stubs = [...this.stubs, { face: ticket.face, locked: false }]
-		this.audio.playPaper('place')
-		if (this.stubs.length === STUB_COUNT || rest.length === 0) this.showPoster()
+	/**
+	 * The ticket is on its way out. The stack changes again only once it has
+	 * gone: rc.2's `repeat.for` fails (AUR0814) on a change made while a row
+	 * is still leaving, and its DOM goes in the microtasks after the movement.
+	 */
+	public onLeaving(
+		ticket: Ticket,
+		event: CustomEvent<{ done: Promise<void> }>,
+	) {
+		this.exit = event.detail.done
+			.then(() => new Promise<void>((resolve) => setTimeout(resolve, 0)))
+			.then(() => this.landed(ticket))
 	}
 
 	/** Take back a stub torn on this screen: its ticket is on top again. */
 	public putBack(stub: Stub): void {
-		if (stub.locked) return
+		if (stub.locked || this.busy) return
 		this.restore(stub.face)
 		this.audio.playPaper('slide')
 		this.write(
-			() => this.journeys.delete(stub.face.concertId),
+			async () => {
+				if (this.unsaved.delete(stub.face.concertId)) return
+				await this.journeys.delete(stub.face.concertId)
+			},
 			() => {
 				this.queue = this.queue.filter(
 					(t) => t.face.concertId !== stub.face.concertId,
@@ -248,10 +278,10 @@ export class TimetablePickRoute {
 	/** Draw the poster of what is saved, before the tap that shares it. */
 	public async draw(): Promise<void> {
 		this.release()
-		const generation = this.generation
+		const drawing = this.drawing
 		try {
 			await this.writes
-			if (generation !== this.generation || this.view !== 'poster') return
+			if (drawing !== this.drawing) return
 			const lineup = liveLineup(
 				this.dates,
 				this.journeys.journeyMap,
@@ -262,7 +292,7 @@ export class TimetablePickRoute {
 				lineup,
 				text: lineupWords(this.i18n),
 			})
-			if (generation !== this.generation || this.view !== 'poster') return
+			if (drawing !== this.drawing) return
 			this.concertCount = lineup.concerts.length
 			this.posterFile = new File([blob], 'liverty-lineup-poster.png', {
 				type: 'image/png',
@@ -304,6 +334,23 @@ export class TimetablePickRoute {
 		}
 	}
 
+	private landed(ticket: Ticket): void {
+		this.busy = false
+		if (!this.torn.delete(ticket.key)) {
+			this.audio.playPaper('slide')
+			return
+		}
+		this.stubs = [...this.stubs, { face: ticket.face, locked: false }]
+		this.audio.playPaper('place')
+		if (this.stubs.length === STUB_COUNT || this.queue.length === 0) {
+			this.showPoster()
+		}
+	}
+
+	private without(ticket: Ticket): Ticket[] {
+		return this.queue.filter((other) => other.key !== ticket.key)
+	}
+
 	private ticket(face: PickFace): Ticket {
 		return { key: ++this.sequence, face }
 	}
@@ -328,6 +375,8 @@ export class TimetablePickRoute {
 				await save()
 			} catch (err) {
 				this.logger.warn('Saving a Ticket Journey failed', { error: err })
+				// The stack is not changed while a ticket is still leaving.
+				await this.exit
 				undo()
 				this.ea.publish(new Snack(this.i18n.tr(failureKey), 'error'))
 			}
@@ -347,6 +396,7 @@ export class TimetablePickRoute {
 	}
 
 	private release(): void {
+		this.drawing++
 		if (this.posterUrl) URL.revokeObjectURL(this.posterUrl)
 		this.posterUrl = ''
 		this.posterFile = null

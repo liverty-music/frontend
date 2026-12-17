@@ -6,6 +6,7 @@ import {
 } from '@aurelia/storybook'
 import { Registration } from 'aurelia'
 import { expect, userEvent, waitFor } from 'storybook/test'
+import { SnackBar } from '../../../shared/ui/snack-bar/snack-bar'
 import { PageError } from '../../components/page-error/page-error'
 import type { Concert, DateGroup, JourneyStatus } from '../../entities/concert'
 import { IAnalyticsService } from '../../lib/analytics/analytics-service'
@@ -81,7 +82,7 @@ function items({ count = 4, marked = 0, saveFails = 0 }: Setup = {}) {
 		),
 		load: async () => journeys.journeyMap,
 		setStatus: async (id: string, status: JourneyStatus) => {
-			log.push(`set ${id}`)
+			log.push(`set ${id} ${status}`)
 			if (failures-- > 0) throw new Error('unavailable')
 			journeys.journeyMap = new Map(journeys.journeyMap).set(id, status)
 		},
@@ -117,7 +118,11 @@ function items({ count = 4, marked = 0, saveFails = 0 }: Setup = {}) {
 			},
 			download: () => {},
 		}),
-		Registration.instance(IAnalyticsService, { capture: () => {} }),
+		Registration.instance(IAnalyticsService, {
+			capture: (_name: string, props: { concert_count?: number }) => {
+				log.push(`concerts ${props.concert_count}`)
+			},
+		}),
 		Registration.instance(IRouter, {
 			load: async (path: string) => {
 				log.push(`load ${path}`)
@@ -131,9 +136,9 @@ const render = (setup?: Setup) => () => {
 	log.length = 0
 	return defineAureliaStory({
 		template:
-			'<div style="block-size: 100dvh"><timetable-pick-route></timetable-pick-route></div>',
+			'<div style="block-size: 100dvh"><timetable-pick-route></timetable-pick-route></div><snack-bar></snack-bar>',
 		props: {},
-		register: [TimetablePickRoute, PageError],
+		register: [TimetablePickRoute, PageError, SnackBar],
 		items: items(setup),
 	})
 }
@@ -162,6 +167,13 @@ const top = (root: Element) =>
 const topArtist = (root: Element) =>
 	find(top(root), '.tear-ticket-artist').textContent
 const heading = (root: Element) => find(root, 'h1').textContent
+/** The ticket torn or thrown away has left, and the next may be handled. */
+const settled = (root: Element) =>
+	waitFor(() =>
+		expect(root.querySelectorAll('tear-ticket .tear-ticket-card')).toHaveLength(
+			2,
+		),
+	)
 
 export const Choosing: Story = {
 	render: render(),
@@ -178,13 +190,16 @@ export const TearAndSkip: Story = {
 		await waitFor(() => expect(topArtist(canvasElement)).toBe(ACTS[0][0]))
 		await userEvent.click(find(top(canvasElement), '.tear-ticket-stub'))
 		await waitFor(() => expect(topArtist(canvasElement)).toBe(ACTS[1][0]))
-		expect(log).toEqual(['set concert-0'])
-		expect(canvasElement.querySelectorAll('.pick-stub')).toHaveLength(1)
+		expect(log).toEqual(['set concert-0 tracking'])
+		await waitFor(() =>
+			expect(canvasElement.querySelectorAll('.pick-stub')).toHaveLength(1),
+		)
 
 		// Thrown away: nothing is saved, and the next one is on top.
+		await settled(canvasElement)
 		await userEvent.click(find(canvasElement, '.pick-hint'))
 		await waitFor(() => expect(topArtist(canvasElement)).toBe(ACTS[2][0]))
-		expect(log).toEqual(['set concert-0'])
+		expect(log).toEqual(['set concert-0 tracking'])
 	},
 }
 
@@ -201,7 +216,7 @@ export const PutBack: Story = {
 		await userEvent.click(find(canvasElement, '.pick-stub'))
 		await waitFor(() => expect(topArtist(canvasElement)).toBe(ACTS[0][0]))
 		await waitFor(() =>
-			expect(log).toEqual(['set concert-0', 'delete concert-0']),
+			expect(log).toEqual(['set concert-0 tracking', 'delete concert-0']),
 		)
 		expect(canvasElement.querySelectorAll('.pick-empty')).toHaveLength(3)
 	},
@@ -213,16 +228,22 @@ export const SavingFails: Story = {
 	play: async ({ canvasElement }) => {
 		await waitFor(() => expect(topArtist(canvasElement)).toBe(ACTS[0][0]))
 		await userEvent.click(find(top(canvasElement), '.tear-ticket-stub'))
-		await waitFor(() => expect(log).toEqual(['set concert-0']))
+		await waitFor(() => expect(log).toEqual(['set concert-0 tracking']))
 		await waitFor(() => {
 			expect(topArtist(canvasElement)).toBe(ACTS[0][0])
 			expect(canvasElement.querySelectorAll('.pick-empty')).toHaveLength(3)
 		})
+		await waitFor(() =>
+			expect(document.body.textContent).toContain('保存できませんでした'),
+		)
+		await settled(canvasElement)
 
 		// Torn again, and saved this time: the stub stays.
 		await userEvent.click(find(top(canvasElement), '.tear-ticket-stub'))
 		await waitFor(() => expect(topArtist(canvasElement)).toBe(ACTS[1][0]))
-		expect(canvasElement.querySelectorAll('.pick-stub')).toHaveLength(1)
+		await waitFor(() =>
+			expect(canvasElement.querySelectorAll('.pick-stub')).toHaveLength(1),
+		)
 	},
 }
 
@@ -243,6 +264,30 @@ export const ThirdStub: Story = {
 		expect(canvasElement.querySelector('img.pick-poster-image')).not.toBeNull()
 		await userEvent.click(share)
 		await waitFor(() => expect(log).toContain('share 1'))
+		// The poster holds the two marked earlier and the one torn.
+		expect(log).toContain('concerts 3')
+		// 「もっと追加」 returns to the stack.
+		await userEvent.click(find(canvasElement, '.pick-footer .pick-hint'))
+		await waitFor(() => expect(topArtist(canvasElement)).toBe(ACTS[3][0]))
+	},
+}
+
+// @spec components/infrastructure/fan/web/route/timetable "Put a stub back"
+export const PutBackTheLastTicket: Story = {
+	render: render({ count: 1 }),
+	play: async ({ canvasElement }) => {
+		await waitFor(() => expect(topArtist(canvasElement)).toBe(ACTS[0][0]))
+		await userEvent.click(find(top(canvasElement), '.tear-ticket-stub'))
+		// Nothing is left to offer, so the poster shows; the stack is still a
+		// tap away, with the stub to take back.
+		const more = await waitFor(() =>
+			find<HTMLElement>(canvasElement, '.pick[data-view="poster"] .pick-hint'),
+		)
+		await userEvent.click(more)
+		await userEvent.click(
+			await waitFor(() => find<HTMLElement>(canvasElement, '.pick-stub')),
+		)
+		await waitFor(() => expect(topArtist(canvasElement)).toBe(ACTS[0][0]))
 	},
 }
 

@@ -43,13 +43,16 @@ let seals = 0
  * elements and tells its parent what happened:
  *
  * - `ticket-perforation`: one perforation gave way.
- * - `ticket-torn` / `ticket-tossed`: the fan decided.
- * - `ticket-gone`: the movement ended; `detail.torn` says which.
+ * - `ticket-torn` / `ticket-tossed`: the fan decided. The parent stops listing
+ *   the ticket, and `detaching` plays the movement before Aurelia removes it.
+ * - `ticket-leaving`: the movement has started; `detail.done` ends with it.
  */
 export class TearTicket {
 	@bindable public face!: TearTicketFace
 	/** Lies under the top ticket: seen, not touched. */
 	@bindable public under = false
+	/** The ticket before this one is still leaving: not to be handled yet. */
+	@bindable public locked = false
 	/** Where a torn stub flies to. */
 	@bindable public stubTarget: Element | null = null
 
@@ -62,7 +65,8 @@ export class TearTicket {
 	public seal!: Element
 
 	public isTorn = false
-	private done = false
+	/** Torn or thrown: on its way out. */
+	public leaving = false
 	private start: {
 		x: number
 		y: number
@@ -76,15 +80,42 @@ export class TearTicket {
 	private readonly host = resolve(INode) as HTMLElement
 
 	/** The stub stays, the rest of the ticket is pulled away. */
-	public async tear(): Promise<void> {
-		if (this.done || this.under) return
-		this.done = this.isTorn = true
+	public tear(): void {
+		if (this.leaving || this.under || this.locked) return
+		this.leaving = this.isTorn = true
 		this.start = null
-		this.send('ticket-torn')
 		this.seal.setAttribute('data-shown', '')
+		this.send('ticket-torn')
+	}
+
+	/** The whole ticket is thrown away. */
+	public toss(): void {
+		if (this.leaving || this.under || this.locked) return
+		this.leaving = true
+		this.start = null
+		this.send('ticket-tossed')
+	}
+
+	/**
+	 * Plays the movement of a torn or thrown ticket. Aurelia removes the DOM
+	 * once the returned promise settles (docs.aurelia.io
+	 * developer-guides/animation/animation, "Return animation promises from
+	 * attaching and detaching").
+	 */
+	public detaching(): Promise<void> | undefined {
+		if (!this.leaving) return
+		const animations = this.isTorn ? this.pullAway() : [this.throwAway()]
+		const done = Promise.all(
+			animations.map((a) => a.finished.catch(() => {})),
+		).then(() => {})
+		this.send('ticket-leaving', { done })
+		return done
+	}
+
+	private pullAway(): Animation[] {
 		const from = this.body.style.transform || 'none'
 		this.card.style.transform = ''
-		const away = this.body.animate(
+		const body = this.body.animate(
 			[
 				{ transform: from },
 				{ transform: 'translate(150%, -60px) rotate(30deg)' },
@@ -95,25 +126,17 @@ export class TearTicket {
 				fill: 'forwards',
 			},
 		)
-		await Promise.all([away.finished, this.flyStub().finished])
-		this.send('ticket-gone', { torn: true })
+		return [body, this.flyStub()]
 	}
 
-	/** The whole ticket is thrown away. */
-	public async toss(): Promise<void> {
-		if (this.done || this.under) return
-		this.done = true
-		this.start = null
-		this.send('ticket-tossed')
-		const flight = this.card.animate(
+	private throwAway(): Animation {
+		return this.card.animate(
 			[
 				{ transform: this.card.style.transform || 'none' },
 				{ transform: `translate(-150%, ${this.dy}px) rotate(-28deg)` },
 			],
 			{ duration: this.duration(TOSS_MS), easing: 'ease-in', fill: 'forwards' },
 		)
-		await flight.finished
-		this.send('ticket-gone', { torn: false })
 	}
 
 	private flyStub(): Animation {
@@ -132,7 +155,7 @@ export class TearTicket {
 	}
 
 	public onPointerDown(event: PointerEvent): void {
-		if (this.done || this.under || !event.isPrimary) return
+		if (this.leaving || this.under || this.locked || !event.isPrimary) return
 		this.start = {
 			x: event.clientX,
 			y: event.clientY,
@@ -145,7 +168,7 @@ export class TearTicket {
 	}
 
 	public onPointerMove(event: PointerEvent): void {
-		if (!this.start || this.done) return
+		if (!this.start || this.leaving) return
 		const scale = this.scale()
 		this.dx = (event.clientX - this.start.x) / scale
 		this.dy = (event.clientY - this.start.y) / scale
@@ -165,12 +188,12 @@ export class TearTicket {
 			this.perforations = given
 			this.send('ticket-perforation')
 		}
-		if (pulled >= 1) void this.tear()
+		if (pulled >= 1) this.tear()
 	}
 
 	public onPointerUp(event: PointerEvent): void {
 		const start = this.start
-		if (!start || this.done) return
+		if (!start || this.leaving) return
 		this.start = null
 		const fast =
 			Math.abs(this.dx) / Math.max(1, event.timeStamp - start.time) >
@@ -181,15 +204,15 @@ export class TearTicket {
 			(this.dx < -this.card.offsetWidth * TOSS_AT ||
 				(fast && this.dx < -FLICK_TOSS_PX))
 		) {
-			void this.toss()
+			this.toss()
 			return
 		}
 		if (released && fast && this.dx > FLICK_TEAR_PX) {
-			void this.tear()
+			this.tear()
 			return
 		}
 		if (released && start.onStub && Math.hypot(this.dx, this.dy) < TAP_PX) {
-			void this.tear()
+			this.tear()
 			return
 		}
 		this.card.setAttribute('data-settling', '')
@@ -201,8 +224,8 @@ export class TearTicket {
 	}
 
 	public onKeyDown(event: KeyboardEvent): boolean {
-		if (event.key === 'ArrowRight') void this.tear()
-		else if (event.key === 'ArrowLeft') void this.toss()
+		if (event.key === 'ArrowRight') this.tear()
+		else if (event.key === 'ArrowLeft') this.toss()
 		else return true
 		return false
 	}
