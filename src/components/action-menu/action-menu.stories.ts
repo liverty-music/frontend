@@ -231,7 +231,7 @@ export const OpenArc = {
 } satisfies Story
 
 /**
- * Six items, the longest menu: on the narrowest phone, to either hand, every
+ * Six items, the longest menu: at phone widths, to either hand, every
  * label is one line, runs into no other label or icon, and stays on screen.
  */
 function sixItems(handed: 'left' | 'right') {
@@ -240,34 +240,49 @@ function sixItems(handed: 'left' | 'right') {
 		play: async ({ canvasElement }) => {
 			// @spec components/infrastructure/fan/web/global/action-menu "Every item shows icon and label"
 			// @spec components/infrastructure/fan/web/global/action-menu "Labels never overlap icons"
-			await atWidth(320, async () => {
-				await openArc(canvasElement)
-				const list = items(canvasElement)
-				await expect(list.map((i) => i.dataset.actionId)).toEqual(
-					SIX_ACTIONS.map((a) => a.id),
-				)
-				const boxes = list.map((item) => {
-					const label = item.querySelector<HTMLElement>('.fab-item-label')
-					if (!label) throw new Error('item without label')
-					return { icon: box(item), label: box(label) }
-				})
-				const meet = (a: DOMRect, b: DOMRect) =>
-					a.left < b.right &&
-					b.left < a.right &&
-					a.top < b.bottom &&
-					b.top < a.bottom
-				for (const [i, { label }] of boxes.entries()) {
-					await expect(label.left).toBeGreaterThanOrEqual(0)
-					await expect(label.right).toBeLessThanOrEqual(innerWidth)
-					// One line of label-large text and its padding.
-					await expect(label.height).toBeLessThan(40)
-					for (const [j, other] of boxes.entries()) {
-						if (i === j) continue
-						await expect(meet(label, other.icon)).toBe(false)
-						await expect(meet(label, other.label)).toBe(false)
+			for (const width of [320, 360, 390])
+				await atWidth(width, async () => {
+					await openArc(canvasElement)
+					const list = items(canvasElement)
+					await expect(list.map((i) => i.dataset.actionId)).toEqual(
+						SIX_ACTIONS.map((a) => a.id),
+					)
+					const boxes = list.map((item) => {
+						const label = item.querySelector<HTMLElement>('.fab-item-label')
+						if (!label) throw new Error('item without label')
+						return { icon: box(item), label: box(label) }
+					})
+					const meet = (a: DOMRect, b: DOMRect) =>
+						a.left < b.right &&
+						b.left < a.right &&
+						a.top < b.bottom &&
+						b.top < a.bottom
+					for (const [i, { label }] of boxes.entries()) {
+						await expect(label.left).toBeGreaterThanOrEqual(0)
+						await expect(label.right).toBeLessThanOrEqual(innerWidth)
+						// One line of label-large text and its padding.
+						await expect(label.height).toBeLessThan(40)
+						for (const [j, other] of boxes.entries()) {
+							if (i === j) continue
+							await expect(meet(label, other.icon)).toBe(false)
+							await expect(meet(label, other.label)).toBe(false)
+						}
 					}
-				}
-			})
+					// @spec components/infrastructure/fan/web/global/action-menu "Items sit close along a curved arc"
+					const launcherBox = box(fab(canvasElement) as HTMLElement)
+					for (const [i, { icon }] of boxes.entries()) {
+						const before = i === 0 ? launcherBox : boxes[i - 1].icon
+						const gap = Math.hypot(
+							icon.x + icon.width / 2 - before.x - before.width / 2,
+							icon.y + icon.height / 2 - before.y - before.height / 2,
+						)
+						// The first item also clears the FAB's focus ring.
+						await expect(gap).toBeLessThanOrEqual(i === 0 ? 64 : 56)
+						// Neighbouring 48 px targets do not meet.
+						if (i > 0) await expect(gap).toBeGreaterThanOrEqual(52)
+					}
+					await userEvent.click(fab(canvasElement) as HTMLElement)
+				})
 		},
 	} satisfies Story
 }
