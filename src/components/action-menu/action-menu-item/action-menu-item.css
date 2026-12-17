@@ -41,10 +41,14 @@
 		.fab-item-label {
 			position: absolute;
 			inset-block-start: calc(
-				50% - var(--_label-reach) * sin(var(--turn, 0rad))
+				50% -
+				var(--_label-reach) *
+				sin(var(--turn, 0rad))
 			);
 			inset-inline-end: calc(
-				50% + var(--_label-reach) * cos(var(--turn, 0rad))
+				50% +
+				var(--_label-reach) *
+				cos(var(--turn, 0rad))
 			);
 			translate: 0 calc(-50% - 50% * sin(var(--turn, 0rad)));
 
@@ -76,9 +80,8 @@
 		/* Left-handed: the arc curves up and to the left, and the label moves
 		   to the right of its icon. */
 		:where(.fab-panel[data-handed="left"]) :scope .fab-item-label {
-			inset-inline: calc(
-				50% + var(--_label-reach) * cos(var(--turn, 0rad))
-			) auto;
+			inset-inline: calc(50% + var(--_label-reach) * cos(var(--turn, 0rad)))
+				auto;
 		}
 	}
 }
