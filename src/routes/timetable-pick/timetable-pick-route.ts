@@ -65,8 +65,6 @@ export class TimetablePickRoute {
 	private hypes = new Map<string, Hype>()
 	/** Saves and removals, one after another, so their order holds. */
 	private writes: Promise<void> = Promise.resolve()
-	/** Concerts whose save failed while their ticket was still in the air. */
-	private readonly failed = new Set<string>()
 	private sequence = 0
 	private generation = 0
 	private sharing = false
@@ -199,24 +197,19 @@ export class TimetablePickRoute {
 		const { concertId } = ticket.face
 		this.write(
 			() => this.journeys.setStatus(concertId, 'tracking'),
-			() => {
-				this.failed.add(concertId)
-				this.restore(ticket.face)
-			},
+			() => this.restore(ticket.face),
 			'timetablePick.saveFailed',
 		)
 	}
 
 	public onGone(ticket: Ticket, event: CustomEvent<{ torn: boolean }>): void {
 		const rest = this.queue.filter((other) => other.key !== ticket.key)
+		// A save that failed while the ticket was in the air has already put a
+		// new ticket of the concert on the stack.
+		if (rest.length === this.queue.length) return
 		if (!event.detail.torn) {
 			this.queue = [...rest, this.ticket(ticket.face)]
 			this.audio.playPaper('slide')
-			return
-		}
-		// Saving failed already: the ticket stays on the stack.
-		if (this.failed.delete(ticket.face.concertId)) {
-			this.restore(ticket.face)
 			return
 		}
 		this.queue = rest

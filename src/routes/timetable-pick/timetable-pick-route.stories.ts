@@ -57,10 +57,12 @@ const log: string[] = []
 interface Setup {
 	count?: number
 	marked?: number
-	saveFails?: boolean
+	/** How many saves fail before they succeed. */
+	saveFails?: number
 }
 
-function items({ count = 4, marked = 0, saveFails = false }: Setup = {}) {
+function items({ count = 4, marked = 0, saveFails = 0 }: Setup = {}) {
+	let failures = saveFails
 	const list = concerts(count)
 	const groups: DateGroup[] = [
 		{
@@ -80,7 +82,7 @@ function items({ count = 4, marked = 0, saveFails = false }: Setup = {}) {
 		load: async () => journeys.journeyMap,
 		setStatus: async (id: string, status: JourneyStatus) => {
 			log.push(`set ${id}`)
-			if (saveFails) throw new Error('unavailable')
+			if (failures-- > 0) throw new Error('unavailable')
 			journeys.journeyMap = new Map(journeys.journeyMap).set(id, status)
 		},
 		delete: async (id: string) => {
@@ -207,7 +209,7 @@ export const PutBack: Story = {
 
 // @spec components/infrastructure/fan/web/route/timetable "Saving fails"
 export const SavingFails: Story = {
-	render: render({ saveFails: true }),
+	render: render({ saveFails: 1 }),
 	play: async ({ canvasElement }) => {
 		await waitFor(() => expect(topArtist(canvasElement)).toBe(ACTS[0][0]))
 		await userEvent.click(find(top(canvasElement), '.tear-ticket-stub'))
@@ -216,6 +218,11 @@ export const SavingFails: Story = {
 			expect(topArtist(canvasElement)).toBe(ACTS[0][0])
 			expect(canvasElement.querySelectorAll('.pick-empty')).toHaveLength(3)
 		})
+
+		// Torn again, and saved this time: the stub stays.
+		await userEvent.click(find(top(canvasElement), '.tear-ticket-stub'))
+		await waitFor(() => expect(topArtist(canvasElement)).toBe(ACTS[1][0]))
+		expect(canvasElement.querySelectorAll('.pick-stub')).toHaveLength(1)
 	},
 }
 
