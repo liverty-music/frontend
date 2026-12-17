@@ -1,32 +1,20 @@
-/* stylelint-disable no-unknown-custom-properties -- each item's --i and --n are set inline by the template */
+/* stylelint-disable no-unknown-custom-properties -- --arc and each item's --i and --place are set inline by the template */
 @layer block {
 	/* Where the action menu's items go: the thumb arc. The panel and the items'
 	   look are action-menu.css and action-menu-item.css. */
 	@scope (action-menu) {
-		/* One arc from the FAB, sweeping up and then out to the right as a thumb
-		   does: a quarter of an ellipse 130px wide and 330px high. It keeps
-		   48px icons apart for six items and stays 16px or more inside a 320px
-		   screen. M3's FAB menu stacks its items in a column above the FAB; the
-		   arc is this app's (action-menu spec). */
-		.fab-panel {
-			--_arc: path("M0 0 C 0 -182, 58 -330, 130 -330");
-		}
-
-		/* Left-handed: the arc mirrors up and to the left; the FAB stays put. */
-		.fab-panel[data-handed="left"] {
-			--_arc: path("M0 0 C 0 -182, -58 -330, -130 -330");
-		}
+		/* The arc and each item's place on it come from thumb-arc.ts, set
+		   inline by the template as --arc and --place. M3's FAB menu stacks its
+		   items in a column above the FAB; the arc is this app's (action-menu
+		   spec). */
 
 		/* Each item travels from the FAB along the arc to its place with the
-		   spatial spring, fading in, closest to the FAB first. Up to four items
-		   take fixed steps along the arc; more share it evenly. */
+		   spatial spring, fading in, closest to the FAB first. */
 		.fab-list-item {
-			--_place: calc((var(--i) + 1) / max(var(--n), 4) * 92%);
-
 			position: absolute;
 			inset-block-start: 0;
 			inset-inline-start: 0;
-			offset-path: var(--_arc);
+			offset-path: var(--arc);
 			offset-distance: 0%;
 			offset-rotate: 0deg;
 
@@ -43,7 +31,7 @@
 		}
 
 		.fab-panel:popover-open .fab-list-item {
-			offset-distance: var(--_place);
+			offset-distance: var(--place);
 			opacity: 1;
 
 			@starting-style {

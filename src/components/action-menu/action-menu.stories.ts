@@ -14,6 +14,7 @@ import {
 } from '../../../.storybook/contrast'
 import { pressKey } from '../../../.storybook/gestures'
 import { noGuide } from '../../../.storybook/guide'
+import { transitionsEnded } from '../../../.storybook/transitions-ended'
 import { atWidth } from '../../../.storybook/viewport'
 import {
 	IActionMenuService,
@@ -86,6 +87,7 @@ const SIX_ACTIONS = [
 	INSTALL,
 	ACTIONS[3],
 ]
+const FIVE_ACTIONS = SIX_ACTIONS.filter((a) => a !== INSTALL)
 
 const meta = {
 	title: 'Components/ActionMenu',
@@ -231,49 +233,100 @@ export const OpenArc = {
 } satisfies Story
 
 /**
- * Six items, the longest menu: on the narrowest phone, to either hand, every
+ * A menu of up to six items, the longest: at phone widths, to either hand, every
  * label is one line, runs into no other label or icon, and stays on screen.
  */
-function sixItems(handed: 'left' | 'right') {
+function longMenu(handed: 'left' | 'right', actions: typeof SIX_ACTIONS) {
 	return {
-		render: () => launcher(handed, SIX_ACTIONS),
+		render: () => launcher(handed, actions),
 		play: async ({ canvasElement }) => {
 			// @spec components/infrastructure/fan/web/global/action-menu "Every item shows icon and label"
 			// @spec components/infrastructure/fan/web/global/action-menu "Labels never overlap icons"
-			await atWidth(320, async () => {
-				await openArc(canvasElement)
-				const list = items(canvasElement)
-				await expect(list.map((i) => i.dataset.actionId)).toEqual(
-					SIX_ACTIONS.map((a) => a.id),
-				)
-				const boxes = list.map((item) => {
-					const label = item.querySelector<HTMLElement>('.fab-item-label')
-					if (!label) throw new Error('item without label')
-					return { icon: box(item), label: box(label) }
-				})
-				const meet = (a: DOMRect, b: DOMRect) =>
-					a.left < b.right &&
-					b.left < a.right &&
-					a.top < b.bottom &&
-					b.top < a.bottom
-				for (const [i, { label }] of boxes.entries()) {
-					await expect(label.left).toBeGreaterThanOrEqual(0)
-					await expect(label.right).toBeLessThanOrEqual(innerWidth)
-					// One line of label-large text and its padding.
-					await expect(label.height).toBeLessThan(40)
-					for (const [j, other] of boxes.entries()) {
-						if (i === j) continue
-						await expect(meet(label, other.icon)).toBe(false)
-						await expect(meet(label, other.label)).toBe(false)
+			for (const width of [320, 360, 390])
+				await atWidth(width, async () => {
+					await openArc(canvasElement)
+					const list = items(canvasElement)
+					await expect(list.map((i) => i.dataset.actionId)).toEqual(
+						actions.map((a) => a.id),
+					)
+					const boxes = list.map((item) => {
+						const label = item.querySelector<HTMLElement>('.fab-item-label')
+						if (!label) throw new Error('item without label')
+						// @spec components/infrastructure/fan/web/global/action-menu "Every item shows icon and label"
+						const glyph = item.querySelector('svg-icon svg')
+						if (!glyph) throw new Error('item without icon')
+						return { icon: box(item), label: box(label) }
+					})
+					const meet = (a: DOMRect, b: DOMRect) =>
+						a.left < b.right &&
+						b.left < a.right &&
+						a.top < b.bottom &&
+						b.top < a.bottom
+					for (const [i, { label }] of boxes.entries()) {
+						await expect(label.left).toBeGreaterThanOrEqual(0)
+						await expect(label.right).toBeLessThanOrEqual(innerWidth)
+						// One line of label-large text and its padding.
+						await expect(label.height).toBeLessThan(40)
+						for (const [j, other] of boxes.entries()) {
+							if (i === j) continue
+							await expect(meet(label, other.icon)).toBe(false)
+							await expect(meet(label, other.label)).toBe(false)
+						}
 					}
-				}
-			})
+					// @spec components/infrastructure/fan/web/global/action-menu "Items sit close along a curved arc"
+					const launcherBox = box(fab(canvasElement) as HTMLElement)
+					for (const [i, { icon }] of boxes.entries()) {
+						const before = i === 0 ? launcherBox : boxes[i - 1].icon
+						const gap = Math.hypot(
+							icon.x + icon.width / 2 - before.x - before.width / 2,
+							icon.y + icon.height / 2 - before.y - before.height / 2,
+						)
+						// The first item also clears the FAB's focus ring.
+						await expect(gap).toBeLessThanOrEqual(i === 0 ? 64 : 56)
+						// Neighbouring 48 px targets do not meet.
+						if (i > 0) await expect(gap).toBeGreaterThanOrEqual(52)
+					}
+					// The arc bends: its last item lies well out to the hand's side.
+					const last = boxes[boxes.length - 1].icon
+					const side = (last.x - launcherBox.x) * (handed === 'left' ? -1 : 1)
+					const rise = launcherBox.y - last.y
+					await expect(side / rise).toBeGreaterThan(0.38)
+					await userEvent.click(fab(canvasElement) as HTMLElement)
+				})
 		},
 	} satisfies Story
 }
 
-export const OpenArcSixItems = sixItems('right')
-export const OpenArcSixItemsLeftHanded = sixItems('left')
+export const OpenArcSixItems = longMenu('right', SIX_ACTIONS)
+export const OpenArcSixItemsLeftHanded = longMenu('left', SIX_ACTIONS)
+// Every other length the Timetable's menu takes: with and without the share
+// item and the install item.
+export const OpenArcFiveItems = longMenu('right', FIVE_ACTIONS)
+export const OpenArcFiveItemsLeftHanded = longMenu('left', FIVE_ACTIONS)
+export const OpenArcFourItems = longMenu('right', ACTIONS)
+export const OpenArcThreeItems = longMenu('right', ACTIONS.slice(0, 3))
+
+/** The screen narrows while the menu is open: every item stays on it. */
+export const NarrowsWhileOpen = {
+	render: () => launcher('right', SIX_ACTIONS),
+	play: async ({ canvasElement }) => {
+		await atWidth(390, async () => {
+			await openArc(canvasElement)
+			await atWidth(320, async () => {
+				// @spec components/infrastructure/fan/web/global/action-menu "Items sit close along a curved arc"
+				await waitFor(() => {
+					for (const item of items(canvasElement))
+						expect(box(item).right).toBeLessThanOrEqual(innerWidth - 15.5)
+				})
+				// Closed again before the window goes back to the story's width.
+				const button = fab(canvasElement) as HTMLButtonElement
+				await userEvent.click(button)
+				await expanded(button, 'false')
+				await transitionsEnded(canvasElement)
+			})
+		})
+	},
+} satisfies Story
 
 /**
  * The arc's surfaces are translucent, so their icons and labels are measured

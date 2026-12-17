@@ -1,0 +1,40 @@
+/* The hype table's header: the four hype levels, held at the top of the list.
+   The table itself is artist-hype-table.css. */
+@layer block {
+	@scope (artist-hype-table) {
+		/* The header stays at the top of the list once the card has scrolled
+		   away. The rows hold positioned elements that come later in the tree,
+		   so without a stack level they are painted over it. `order` cannot do
+		   this: it does not reorder positioned boxes. */
+		thead {
+			position: sticky;
+			/* stylelint-disable-next-line property-disallowed-list -- a sticky table header over later positioned rows; a thead cannot follow its tbody */
+			z-index: 1;
+			inset-block-start: 0;
+
+			background: var(--md-sys-color-surface);
+
+			view-transition-name: artist-head;
+
+			view-transition-group: nearest;
+		}
+
+		.artists-thead-row th {
+			padding-block: var(--space-xs);
+		}
+
+		.hype-col-header {
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			justify-content: center;
+
+			color: var(--md-sys-color-on-surface-variant);
+			text-align: center;
+
+			& small {
+				display: block;
+			}
+		}
+	}
+}

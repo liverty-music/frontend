@@ -10,7 +10,6 @@
 	"src/adapter/rpc/client/ticket-client.spec.ts",
 	"src/adapter/rpc/mapper/identity-verification-mapper.spec.ts",
 	"src/adapter/rpc/mapper/lottery-entry-mapper.spec.ts",
-	"src/components/action-menu/action-menu.spec.ts",
 	"src/components/artist-bubbles/artist-bubbles.spec.ts",
 	"src/components/artist-bubbles/bubble-sprites.spec.ts",
 	"src/components/artist-bubbles/field-layout.spec.ts",

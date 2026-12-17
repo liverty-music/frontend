@@ -92,6 +92,11 @@ test(`@flow @spec ${CARD} "Closed card comes back after a hype change"`, async (
 
 	// @spec components/infrastructure/fan/web/global/prompt-card "Closed card comes back after a hype change"
 	await expect(card(page, 'sign_up')).toBeVisible()
+	// @spec components/infrastructure/fan/web/global/prompt-card "Guest on My Artists during onboarding"
+	const box = await card(page, 'sign_up').boundingBox()
+	const header = await page.locator('[data-hype-header]').boundingBox()
+	if (!box || !header) throw new Error('no card or header')
+	expect(box.y + box.height).toBeLessThanOrEqual(header.y)
 	await flowShot(page, 'My Artists: the card is back after a hype change')
 	// It is back on the Timetable too.
 	await page.goto('/timetable')

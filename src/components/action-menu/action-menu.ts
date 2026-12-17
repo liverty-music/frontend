@@ -6,6 +6,7 @@ import {
 	type MenuAction,
 } from '../../services/action-menu-service'
 import { IGuideService } from '../../services/guide-service'
+import { type ThumbArc, thumbArc } from './thumb-arc'
 
 /**
  * Global thumb-zone action launcher. A single instance is mounted by the app
@@ -22,6 +23,8 @@ import { IGuideService } from '../../services/guide-service'
  */
 export class ActionMenu {
 	public readonly actionMenu = resolve(IActionMenuService)
+	public viewportWidth = 0
+
 	private readonly signaler = resolve(ISignaler)
 	private readonly routerEvents = resolve(IRouterEvents)
 	private readonly guide = resolve(IGuideService)
@@ -37,7 +40,12 @@ export class ActionMenu {
 	 */
 	private suppressRefocus = false
 
+	private readonly onResize = (): void => this.measure()
+
 	public attached(): void {
+		this.measure()
+		// The screen may turn while the panel is open.
+		window.addEventListener('resize', this.onResize)
 		// Promote the collapsed FAB into the top layer. showPopover throws if it
 		// is already shown (defensive re-entry) — ignore that.
 		try {
@@ -55,6 +63,7 @@ export class ActionMenu {
 	}
 
 	public detaching(): void {
+		window.removeEventListener('resize', this.onResize)
 		this.navigationSub?.dispose()
 		this.navigationSub = null
 		// The panel's `toggle` event is dispatched asynchronously, after the
@@ -75,6 +84,20 @@ export class ActionMenu {
 		} catch {
 			// Already hidden.
 		}
+	}
+
+	/** The items' places, for the menu's length, the hand and the screen. */
+	public get arc(): ThumbArc {
+		return thumbArc(
+			this.actionMenu.actions.length,
+			this.viewportWidth,
+			this.actionMenu.handed,
+		)
+	}
+
+	/** The screen's width, which the arc's bend depends on. */
+	public measure(): void {
+		this.viewportWidth = window.innerWidth
 	}
 
 	/** Keep `isOpen` and focus in sync with the panel's native open/close. */

@@ -232,8 +232,9 @@ async function rendered(canvasElement: HTMLElement, count: number) {
 		if (rows.length !== count) throw new Error('rows not rendered yet')
 		const thead = canvasElement.querySelector<HTMLElement>('thead')
 		const tbody = canvasElement.querySelector<HTMLElement>('tbody')
-		if (!thead || !tbody) throw new Error('no table')
-		return { thead, tbody, rows: [...rows] as HTMLElement[] }
+		const scroller = canvasElement.querySelector<HTMLElement>('.artists-scroll')
+		if (!thead || !tbody || !scroller) throw new Error('no table')
+		return { thead, tbody, scroller, rows: [...rows] as HTMLElement[] }
 	})
 }
 
@@ -292,7 +293,7 @@ export const FortyArtists = {
 			items: items(40),
 		}),
 	play: async ({ canvasElement }) => {
-		const { thead, tbody } = await rendered(canvasElement, 40)
+		const { thead, scroller } = await rendered(canvasElement, 40)
 		const table = canvasElement.querySelector<HTMLElement>('table')
 		if (!table) throw new Error('no table')
 
@@ -337,16 +338,16 @@ export const FortyArtists = {
 
 		// @spec components/infrastructure/fan/web/route/my-artists "Header remains visible during scroll"
 		const before = thead.getBoundingClientRect()
-		await scrollEnded(tbody, () => {
-			tbody.scrollTop = 300
+		await scrollEnded(scroller, () => {
+			scroller.scrollTop = 300
 		})
-		await expect(tbody.scrollTop).toBe(300)
+		await expect(scroller.scrollTop).toBe(300)
 		const after = thead.getBoundingClientRect()
 		await expect(after.top).toBe(before.top)
 		await expect(after.left).toBe(before.left)
 		await expectLabelsUncovered(thead)
 		await expect(thead.hasAttribute('data-hype-header')).toBe(true)
-		await expectScreenshot(table, 'my-artists-scrolled')
+		await expectScreenshot(scroller, 'my-artists-scrolled')
 	},
 } satisfies Story
 
@@ -362,17 +363,21 @@ export const RemoveWhileScrolled = {
 			items: items(40),
 		}),
 	play: async ({ canvasElement }) => {
-		const { thead, tbody } = await rendered(canvasElement, 40)
+		const { thead, scroller } = await rendered(canvasElement, 40)
 		const edit = await editAction()
 		edit.invoke()
 		await waitFor(() =>
 			expect(canvasElement.querySelector('.artist-remove-btn')).not.toBeNull(),
 		)
-		tbody.scrollTop = 300
-		await waitFor(() => expect(tbody.scrollTop).toBe(300))
+		// Entering edit mode is a view transition: until it ends, the header's
+		// old snapshot is still fading out over what is captured below.
+		await nextPaint()
+		await transitionsEnded(document.documentElement)
+		scroller.scrollTop = 300
+		await waitFor(() => expect(scroller.scrollTop).toBe(300))
 
 		// The first row whose top is inside the scrolled list.
-		const listTop = tbody.getBoundingClientRect().top
+		const listTop = thead.getBoundingClientRect().bottom
 		const row = [
 			...canvasElement.querySelectorAll<HTMLElement>('.artist-row'),
 		].find((r) => r.getBoundingClientRect().top >= listTop)
@@ -956,7 +961,7 @@ const guest = { isAuthenticated: false }
 
 /** The prompt card at the top of the list, or null. */
 const promptCard = (root: HTMLElement) =>
-	root.querySelector<HTMLElement>('.prompt-card-row .prompt-card')
+	root.querySelector<HTMLElement>('.artists-scroll > prompt-card .prompt-card')
 
 /** A guest after onboarding sees the sign-up card; signing up takes it away. */
 export const GuestSignUpCard = {
@@ -972,13 +977,40 @@ export const GuestSignUpCard = {
 		await rendered(canvasElement, 3)
 		// @spec components/infrastructure/fan/web/global/prompt-card "One prompt card at the top of the list"
 		await waitFor(() => expect(promptCard(canvasElement)).not.toBeNull())
-		// The card is the first row of the list.
-		await expect(
-			canvasElement.querySelector('tbody tr:first-child .prompt-card'),
-		).not.toBeNull()
+		// The card is the first item of the list, above the hype header.
+		const card = promptCard(canvasElement) as HTMLElement
+		const thead = canvasElement.querySelector<HTMLElement>('thead')
+		if (!thead) throw new Error('no header')
+		// @spec components/infrastructure/fan/web/global/prompt-card "Guest on My Artists during onboarding"
+		await expect(card.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+			thead.getBoundingClientRect().top,
+		)
 		// @spec components/infrastructure/fan/web/global/prompt-card "Guest on My Artists during onboarding"
 		guest.isAuthenticated = true
 		await waitFor(() => expect(promptCard(canvasElement)).toBeNull())
+	},
+} satisfies Story
+
+/** Scrolling takes the card away and leaves the header at the top. */
+export const GuestSignUpCardScrollsAway = {
+	render: () =>
+		defineAureliaStory({
+			template: frame(375, 600),
+			register,
+			items: items(40, { auth: { isAuthenticated: false } }),
+		}),
+	play: async ({ canvasElement }) => {
+		const { thead, scroller } = await rendered(canvasElement, 40)
+		await waitFor(() => expect(promptCard(canvasElement)).not.toBeNull())
+		const card = promptCard(canvasElement) as HTMLElement
+		await scrollEnded(scroller, () => {
+			scroller.scrollTop = 400
+		})
+		const top = scroller.getBoundingClientRect().top
+		// @spec components/infrastructure/fan/web/route/my-artists "Header takes the top once the card has scrolled away"
+		await expect(card.getBoundingClientRect().bottom).toBeLessThanOrEqual(top)
+		await expect(thead.getBoundingClientRect().top).toBeCloseTo(top, 0)
+		await expectLabelsUncovered(thead)
 	},
 } satisfies Story
 
