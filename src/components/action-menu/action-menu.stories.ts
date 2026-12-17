@@ -14,6 +14,7 @@ import {
 } from '../../../.storybook/contrast'
 import { pressKey } from '../../../.storybook/gestures'
 import { noGuide } from '../../../.storybook/guide'
+import { transitionsEnded } from '../../../.storybook/transitions-ended'
 import { atWidth } from '../../../.storybook/viewport'
 import {
 	IActionMenuService,
@@ -251,6 +252,9 @@ function longMenu(handed: 'left' | 'right', actions: typeof SIX_ACTIONS) {
 					const boxes = list.map((item) => {
 						const label = item.querySelector<HTMLElement>('.fab-item-label')
 						if (!label) throw new Error('item without label')
+						// @spec components/infrastructure/fan/web/global/action-menu "Every item shows icon and label"
+						const glyph = item.querySelector('svg-icon svg')
+						if (!glyph) throw new Error('item without icon')
 						return { icon: box(item), label: box(label) }
 					})
 					const meet = (a: DOMRect, b: DOMRect) =>
@@ -282,6 +286,11 @@ function longMenu(handed: 'left' | 'right', actions: typeof SIX_ACTIONS) {
 						// Neighbouring 48 px targets do not meet.
 						if (i > 0) await expect(gap).toBeGreaterThanOrEqual(52)
 					}
+					// The arc bends: its last item lies well out to the hand's side.
+					const last = boxes[boxes.length - 1].icon
+					const side = (last.x - launcherBox.x) * (handed === 'left' ? -1 : 1)
+					const rise = launcherBox.y - last.y
+					await expect(side / rise).toBeGreaterThan(0.38)
 					await userEvent.click(fab(canvasElement) as HTMLElement)
 				})
 		},
@@ -296,6 +305,28 @@ export const OpenArcFiveItems = longMenu('right', FIVE_ACTIONS)
 export const OpenArcFiveItemsLeftHanded = longMenu('left', FIVE_ACTIONS)
 export const OpenArcFourItems = longMenu('right', ACTIONS)
 export const OpenArcThreeItems = longMenu('right', ACTIONS.slice(0, 3))
+
+/** The screen narrows while the menu is open: every item stays on it. */
+export const NarrowsWhileOpen = {
+	render: () => launcher('right', SIX_ACTIONS),
+	play: async ({ canvasElement }) => {
+		await atWidth(390, async () => {
+			await openArc(canvasElement)
+			await atWidth(320, async () => {
+				// @spec components/infrastructure/fan/web/global/action-menu "Items sit close along a curved arc"
+				await waitFor(() => {
+					for (const item of items(canvasElement))
+						expect(box(item).right).toBeLessThanOrEqual(innerWidth - 15.5)
+				})
+				// Closed again before the window goes back to the story's width.
+				const button = fab(canvasElement) as HTMLButtonElement
+				await userEvent.click(button)
+				await expanded(button, 'false')
+				await transitionsEnded(canvasElement)
+			})
+		})
+	},
+} satisfies Story
 
 /**
  * The arc's surfaces are translucent, so their icons and labels are measured

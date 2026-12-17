@@ -40,8 +40,12 @@ export class ActionMenu {
 	 */
 	private suppressRefocus = false
 
+	private readonly onResize = (): void => this.measure()
+
 	public attached(): void {
 		this.measure()
+		// The screen may turn while the panel is open.
+		window.addEventListener('resize', this.onResize)
 		// Promote the collapsed FAB into the top layer. showPopover throws if it
 		// is already shown (defensive re-entry) — ignore that.
 		try {
@@ -59,6 +63,7 @@ export class ActionMenu {
 	}
 
 	public detaching(): void {
+		window.removeEventListener('resize', this.onResize)
 		this.navigationSub?.dispose()
 		this.navigationSub = null
 		// The panel's `toggle` event is dispatched asynchronously, after the
@@ -90,7 +95,7 @@ export class ActionMenu {
 		)
 	}
 
-	/** Before the panel shows: the screen may have turned since. */
+	/** The screen's width, which the arc's bend depends on. */
 	public measure(): void {
 		this.viewportWidth = window.innerWidth
 	}
