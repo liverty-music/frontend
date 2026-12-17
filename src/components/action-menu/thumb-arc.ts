@@ -24,8 +24,6 @@ const MIN_RADIUS = 124
 const MAX_REACH = 150
 /** Half an icon and the 16 px margin. */
 const EDGE = 24 + 16
-/** Above this angle items run side by side enough that a label goes up. */
-const RAISE_LABEL_ABOVE = (35 * Math.PI) / 180
 
 export type ThumbArc = {
 	/** `path()` data from the FAB's centre. */
@@ -37,8 +35,11 @@ export type ThumbArc = {
 		readonly distance: number
 		/** The same as a CSS `offset-distance` value. */
 		readonly offset: string
-		/** Whether the label sits diagonally above the icon. */
-		readonly raised: boolean
+		/**
+		 * How far the arc has turned here, as a CSS angle: the label sits that
+		 * far round its icon, from beside it towards above it.
+		 */
+		readonly turn: string
 	}[]
 }
 
@@ -73,7 +74,7 @@ export function thumbArc(
 			return {
 				distance,
 				offset: `${distance}px`,
-				raised: distance / radius > RAISE_LABEL_ABOVE,
+				turn: `${(distance / radius).toFixed(3)}rad`,
 			}
 		}),
 	}

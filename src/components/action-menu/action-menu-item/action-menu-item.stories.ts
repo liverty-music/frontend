@@ -72,12 +72,12 @@ export const Command = {
 } satisfies Story
 
 /** High on the arc: the label sits diagonally above the icon, on one line. */
-export const Raised = {
+export const Turned = {
 	render: () =>
 		defineAureliaStory({
 			template: `
-				<div style="padding-inline-start: 8rem; padding-block-start: 3rem">
-					<action-menu-item action.bind="action" raised.bind="true"></action-menu-item>
+				<div style="--turn: 56deg; padding-inline-start: 8rem; padding-block-start: 3rem">
+					<action-menu-item action.bind="action"></action-menu-item>
 				</div>
 			`,
 			props: { action: ACTION },

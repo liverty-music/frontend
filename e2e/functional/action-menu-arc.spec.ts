@@ -344,12 +344,9 @@ test.describe('handedness', () => {
 				const c = centre(item.icon)
 				expect(c.x).toBeLessThan(i === 0 ? f.x : centre(items[i - 1].icon).x)
 				expect(c.y).toBeLessThan(i === 0 ? f.y : centre(items[i - 1].icon).y)
-				// The label sits on the right of its icon, or up and right of it
-				// high on the arc.
-				const raised = item.label.y + item.label.height < c.y
-				expect(item.label.x).toBeGreaterThanOrEqual(
-					raised ? c.x : item.icon.x + item.icon.width,
-				)
+				// The label sits on the right of its icon, level with it or above.
+				expect(item.label.x).toBeGreaterThan(c.x)
+				expect(centre(item.label).y).toBeLessThanOrEqual(c.y + 0.5)
 				expect(item.label.x + item.label.width).toBeLessThanOrEqual(
 					viewport.width - 16,
 				)

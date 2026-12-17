@@ -4,12 +4,13 @@
 			--_item-size: 3rem;
 			--_label-gap: var(--space-3xs);
 
+			/* From the icon's centre to the near end of its label. */
+			--_label-reach: calc(var(--_item-size) / 2 + var(--_label-gap));
+
 			/* No box of its own: the arc places the item around it. */
 			display: contents;
 		}
 
-		/* The label sits on the outer side: left of the icon while the arc
-		   curves right. */
 		.fab-item {
 			isolation: isolate;
 			position: relative;
@@ -33,11 +34,19 @@
 			);
 		}
 
+		/* The label sits on the outer side of its icon, away from the arc's
+		   centre: beside it where the arc starts, and round towards above it as
+		   the arc turns (--turn, set on the item by action-menu; its end point
+		   goes round the icon and the label grows upward from it). */
 		.fab-item-label {
 			position: absolute;
-			inset-block-start: 50%;
-			inset-inline-end: calc(100% + var(--_label-gap));
-			translate: 0 -50%;
+			inset-block-start: calc(
+				50% - var(--_label-reach) * sin(var(--turn, 0rad))
+			);
+			inset-inline-end: calc(
+				50% + var(--_label-reach) * cos(var(--turn, 0rad))
+			);
+			translate: 0 calc(-50% - 50% * sin(var(--turn, 0rad)));
 
 			inline-size: max-content;
 			padding-block: var(--space-3xs);
@@ -67,23 +76,9 @@
 		/* Left-handed: the arc curves up and to the left, and the label moves
 		   to the right of its icon. */
 		:where(.fab-panel[data-handed="left"]) :scope .fab-item-label {
-			inset-inline: calc(100% + var(--_label-gap)) auto;
-		}
-
-		/* High on the arc the items run side by side more than they stack, so
-		   the label moves diagonally up and out from its icon. The label is
-		   inside the item, so it needs no anchor. */
-		.fab-item[data-raised="true"] .fab-item-label {
-			inset-block: auto calc(100% - var(--space-2xs));
-			inset-inline-end: calc(100% - var(--space-2xs));
-			translate: none;
-		}
-
-		:where(.fab-panel[data-handed="left"])
-			:scope
-			.fab-item[data-raised="true"]
-			.fab-item-label {
-			inset-inline: calc(100% - var(--space-2xs)) auto;
+			inset-inline: calc(
+				50% + var(--_label-reach) * cos(var(--turn, 0rad))
+			) auto;
 		}
 	}
 }
