@@ -1,0 +1,62 @@
+/* stylelint-disable no-unknown-custom-properties -- the inks and faces are set by tear-ticket.css and ticket-presets.css */
+
+/* The facts as ruled cells, and the 「見送り」 stamp. */
+@layer block {
+	@scope (tear-ticket) {
+		.tear-ticket-facts {
+			display: grid;
+			grid-template-columns: 1.25fr 1fr;
+			block-size: 5.5rem;
+		}
+
+		.tear-ticket-facts > div {
+			min-inline-size: 0;
+			padding: 0.875rem 1rem 0;
+			border-block-start: 1px solid var(--_rule);
+		}
+
+		.tear-ticket-facts > div + div {
+			border-inline-start: 1px solid var(--_rule);
+		}
+
+		.tear-ticket-facts dt {
+			font: 600 0.6875rem / 1 var(--md-ref-typeface-plain);
+
+			/* Some presets' muted ink is too faint for text this small. */
+			color: color-mix(in oklab, var(--_ink-muted), var(--_ink) 45%);
+			letter-spacing: 0.1em;
+		}
+
+		.tear-ticket-facts dd {
+			overflow: hidden;
+			display: -webkit-box;
+			-webkit-box-orient: vertical;
+			-webkit-line-clamp: 2;
+
+			padding-block-start: 0.375rem;
+
+			font: var(
+				--_value-font,
+				700 1.0625rem /
+				1.2 var(--md-ref-typeface-brand)
+			);
+		}
+
+		/* The 「見送り」 stamp that shows as the ticket is pulled away. */
+		.tear-ticket-skip {
+			position: absolute;
+			inset: 2.75rem 1rem auto auto;
+			rotate: 14deg;
+
+			padding-inline: 0.75rem;
+			border: 0.25rem solid oklch(45% 0.14 25deg);
+			border-radius: 0.5rem;
+
+			font: 700 1.875rem / 1.4 var(--md-ref-typeface-brand);
+			color: oklch(45% 0.14 25deg);
+
+			opacity: 0;
+			background: oklch(96% 0.01 25deg);
+		}
+	}
+}

@@ -104,6 +104,8 @@ export interface PosterAct {
 export interface PosterLayout {
 	/** What every height and font of the area is multiplied by; at most 1. */
 	factor: number
+	/** No concert is Paid: the lines hold the chased ones, in outline. */
+	chasing: boolean
 	/** The lines of Paid artists, top to bottom, with each name's baseline. */
 	lines: { acts: PosterAct[]; baseline: number }[]
 	/** The band of concerts still being chased, absent when there is none. */
@@ -113,7 +115,6 @@ export interface PosterLayout {
 function posterActs(concerts: readonly LineupConcert[]): PosterAct[] {
 	const acts = new Map<string, PosterAct>()
 	for (const c of concerts) {
-		if (!c.paid) continue
 		const act = acts.get(c.artist)
 		if (act) act.concerts.push(c)
 		else {
@@ -175,7 +176,11 @@ function fittingFactor(
 }
 
 export function posterLayout(concerts: readonly LineupConcert[]): PosterLayout {
-	const acts = posterActs(concerts)
+	const paid = concerts.filter((c) => c.paid)
+	// With no ticket yet, a band under an empty line-up would leave the poster
+	// bare: the chased concerts are the line-up.
+	const chasing = paid.length === 0 && concerts.length > 0
+	const acts = posterActs(chasing ? concerts : paid)
 	const lines = [
 		...chunk(
 			acts.filter((a) => a.level === 'away'),
@@ -189,10 +194,7 @@ export function posterLayout(concerts: readonly LineupConcert[]): PosterLayout {
 			2,
 		),
 	]
-	const chased = chunk(
-		concerts.filter((c) => !c.paid),
-		3,
-	)
+	const chased = chunk(chasing ? [] : concerts.filter((c) => !c.paid), 3)
 	const actsHeight = (f: number): number =>
 		lines.reduce((sum, line) => sum + actLineHeight(line, f), 0)
 	const total = (f: number): number =>
@@ -208,10 +210,11 @@ export function posterLayout(concerts: readonly LineupConcert[]): PosterLayout {
 		y += actLineHeight(line, factor)
 		return result
 	})
-	if (chased.length === 0) return { factor, lines: placed }
+	if (chased.length === 0) return { factor, chasing, lines: placed }
 	const top = POSTER_BOTTOM - bandHeight(chased.length, factor)
 	return {
 		factor,
+		chasing,
 		lines: placed,
 		band: {
 			top,
@@ -315,7 +318,7 @@ export function drawPoster(
 	image: LineupImage,
 ): void {
 	const { lineup, text } = image
-	const { factor, lines, band } = posterLayout(lineup.concerts)
+	const { factor, chasing, lines, band } = posterLayout(lineup.concerts)
 
 	drawStage(ctx, 77, ['#14052b', '#4a0f72', '#c31a77', '#ff7a3d'])
 	drawCrowd(ctx, 31, 1212)
@@ -330,7 +333,7 @@ export function drawPoster(
 				ctx,
 				lineup.year,
 				act,
-				true,
+				!chasing,
 				x,
 				baseline,
 				line.width,
@@ -340,6 +343,8 @@ export function drawPoster(
 			)
 		}
 	}
+
+	if (chasing) drawChasingLabel(ctx, text.chasing, POSTER_TOP - 14, 1)
 
 	if (band) {
 		ctx.fillStyle = '#1a0526cc'

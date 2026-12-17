@@ -517,7 +517,8 @@
 		"passkeysCallback": "Passkeys",
 		"notFound": "Page Not Found",
 		"plan": "Plan",
-		"legalCommercialTransactions": "Commercial Disclosure"
+		"legalCommercialTransactions": "Commercial Disclosure",
+		"timetablePick": "Pick Concerts"
 	},
 	"tickets": {
 		"loading": "Loading…",
@@ -1568,7 +1569,7 @@
 		"title2": "PLANS",
 		"chasing": "CHASING TICKETS",
 		"more": "+{{count}} more",
-		"empty": "Open a {{year}} concert you want to see and get its ticket alerts. It will show up here."
+		"empty": "No plans for {{year}} yet"
 	},
 	"confirmDialog": {
 		"cancel": "Cancel"
@@ -1714,5 +1715,29 @@
 		"pushTitle": "We'll bring you new shows right away",
 		"pushEnable": "Turn on notifications",
 		"pushLater": "Later"
+	},
+	"timetablePick": {
+		"back": "Back",
+		"sound": "Sound effects",
+		"date": "Date",
+		"skip": "Skip",
+		"skipButton": "← Skip",
+		"tearButton": "Tear: Interest! →",
+		"choose": "Which shows do you want?",
+		"remaining": "{{count}} to go",
+		"more": "Collect more?",
+		"done": "Done!",
+		"stub": "Stub",
+		"putBack": "Put back",
+		"showPoster": "See the poster",
+		"share": "Share",
+		"addMore": "Add more",
+		"posterAlt": "Poster of the concerts you plan to attend",
+		"drawing": "Making the poster",
+		"loading": "Loading concerts",
+		"nothing": "No concerts to show right now",
+		"loadFailed": "The concerts could not be loaded",
+		"saveFailed": "Could not save it. Tear it again",
+		"removeFailed": "Could not put the stub back"
 	}
 }

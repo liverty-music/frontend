@@ -22,6 +22,7 @@ export const ROUTE_SPECS = {
 	'sign-in-help': { spec: 'route/sign-in-help', path: 'sign-in-help' },
 	'verify-email': { spec: 'route/verify-email', path: 'verify-email' },
 	timetable: { spec: 'route/timetable', path: 'timetable' },
+	'timetable-pick': { spec: 'route/timetable', path: 'timetable/pick' },
 	concert: { spec: 'route/concert', path: 'concerts/:id' },
 	checkout: { spec: 'route/checkout', path: 'concerts/:id/checkout' },
 	'new-lottery-entry': {

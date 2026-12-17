@@ -1,0 +1,79 @@
+/* What is printed on the stub, and the seal a tear leaves on it. */
+@layer block {
+	@scope (tear-ticket) {
+		.tear-ticket-stub-text {
+			display: grid;
+			gap: 0.5rem;
+			min-inline-size: 0;
+		}
+
+		.tear-ticket-stub-name {
+			overflow: hidden;
+			display: -webkit-box;
+			-webkit-box-orient: vertical;
+			-webkit-line-clamp: 2;
+
+			font: var(
+				--_display-font,
+				900 2.125rem /
+				0.98 var(--md-ref-typeface-brand)
+			);
+			font-size: 1.125rem;
+			line-height: 1.2;
+			text-transform: var(--_display-case, uppercase);
+			overflow-wrap: anywhere;
+		}
+
+		.tear-ticket-stub-date {
+			font: var(--_value-font, 700 1rem / 1 var(--md-ref-typeface-plain));
+			font-size: 0.875rem;
+		}
+
+		.tear-ticket-bars {
+			block-size: 4rem;
+			border: 0.375rem solid oklch(100% 0 0deg);
+			border-radius: 2px;
+			background:
+				repeating-linear-gradient(
+					90deg,
+					oklch(15% 0 0deg) 0 2px,
+					transparent 2px 5px,
+					oklch(15% 0 0deg) 5px 6px,
+					transparent 6px 8px,
+					oklch(15% 0 0deg) 8px 11px,
+					transparent 11px 13px,
+					oklch(15% 0 0deg) 13px 14px,
+					transparent 14px 18px
+				),
+				oklch(100% 0 0deg);
+		}
+
+		/* The red seal a tear leaves on the stub. */
+		.tear-ticket-seal {
+			position: absolute;
+			inset: auto 1.25rem 0.375rem auto;
+			rotate: -14deg;
+
+			inline-size: 6rem;
+			block-size: 6rem;
+
+			/* stylelint-disable-next-line declaration-property-custom-property-allowed-list -- the preset's own ink, as on the admission stamp */
+			color: var(--stamp-color, oklch(48% 0.2 22deg));
+
+			opacity: 0;
+		}
+
+		.tear-ticket-seal[data-shown] {
+			opacity: 1;
+		}
+
+		.tear-ticket-seal-ring {
+			font: 400 0.6875rem var(--md-ref-typeface-brand);
+			letter-spacing: 2px;
+		}
+
+		.tear-ticket-seal-word {
+			font: 400 1rem var(--md-ref-typeface-brand);
+		}
+	}
+}

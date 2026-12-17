@@ -175,6 +175,20 @@ const routeTable = [
 		},
 	},
 	{
+		// Marking concerts by tearing their tickets, opened by Timetable's share
+		// action. It takes the whole screen and has its own back button.
+		...screen('timetable-pick'),
+		component: lazyRoute(
+			() => import('./routes/timetable-pick/timetable-pick-route'),
+		),
+		data: {
+			chrome: false,
+			needsHomeArea: true,
+			titleKey: titleKeyOf('timetable-pick'),
+			section: 'timetable',
+		},
+	},
+	{
 		// The public, shareable page of one first-party Concert. Guests open it
 		// from shared links, so it does not wait for auth readiness. It belongs
 		// to Timetable: the timetable's first-party cards open it.

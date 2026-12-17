@@ -1,0 +1,59 @@
+/* stylelint-disable no-unknown-custom-properties -- --artist-hue is set inline by the template; the inks are set by ticket-presets.css */
+
+/* A stub left by a torn ticket: the preset's paper with a jagged top edge. */
+@layer block {
+	@scope (tear-stub) {
+		:scope {
+			display: block;
+			min-inline-size: 0;
+			block-size: 3.5rem;
+		}
+
+		.tear-stub-paper {
+			--_paper: oklch(96% 0.03 var(--artist-hue));
+			--_ink: oklch(22% 0.04 var(--artist-hue));
+
+			overflow: hidden;
+			display: grid;
+			align-content: center;
+			justify-items: center;
+
+			block-size: 100%;
+			padding: 0.375rem 0.25rem 0.25rem;
+
+			color: var(--_ink);
+			text-align: center;
+
+			background: var(--_paper);
+			clip-path: polygon(
+				0 1px,
+				10% 5px,
+				20% 0,
+				30% 3px,
+				40% 1px,
+				50% 6px,
+				60% 0,
+				70% 4px,
+				80% 2px,
+				90% 5px,
+				100% 1px,
+				100% 100%,
+				0 100%
+			);
+		}
+
+		.tear-stub-artist {
+			overflow: hidden;
+
+			max-inline-size: 100%;
+
+			font: 700 0.75rem / 1.4 var(--md-ref-typeface-brand);
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+
+		.tear-stub-date {
+			font: 400 0.6875rem / 1.4 var(--md-ref-typeface-plain);
+		}
+	}
+}
