@@ -1,7 +1,7 @@
 import { I18N } from '@aurelia/i18n'
 import { IRouter } from '@aurelia/router'
 import { DI, IEventAggregator, INode, Registration } from 'aurelia'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { IAnalyticsService } from '../../lib/analytics/analytics-service'
 import { IShareDevice } from '../../lib/share/share-device'
 import { IAudioEngine } from '../../services/audio-engine'
@@ -13,20 +13,26 @@ import type { PickFace } from './pick-face'
 import { TimetablePickRoute } from './timetable-pick-route'
 
 const renders: ((blob: Blob) => void)[] = []
+const failures: ((err: Error) => void)[] = []
 vi.mock('../timetable/share/lineup-image', () => ({
-	renderPoster: () => new Promise<Blob>((resolve) => renders.push(resolve)),
+	renderPoster: () =>
+		new Promise<Blob>((resolve, reject) => {
+			renders.push(resolve)
+			failures.push(reject)
+		}),
 }))
 
 const face = { concertId: 'c1' } as PickFace
 
 function setup(
 	journeys: Partial<Record<'setStatus' | 'delete', unknown>> = {},
+	router: object = {},
 ) {
 	const container = DI.createContainer()
 	const fakes: [unknown, object][] = [
 		[INode, document.createElement('div')],
 		[I18N, { tr: (key: string) => key, getLocale: () => 'ja' }],
-		[IRouter, {}],
+		[IRouter, router],
 		[IConcertStore, {}],
 		[IFollowStore, {}],
 		[ITicketJourneyStore, { journeyMap: new Map(), ...journeys }],
@@ -43,9 +49,78 @@ function setup(
 }
 
 describe('TimetablePickRoute', () => {
+	beforeEach(() => {
+		renders.length = 0
+		failures.length = 0
+		vi.stubGlobal(
+			'URL',
+			Object.assign(class extends URL {}, {
+				createObjectURL: vi.fn(() => 'blob:1'),
+				revokeObjectURL: vi.fn(),
+			}),
+		)
+	})
+
+	afterEach(() => vi.unstubAllGlobals())
+
+	it('does not report the failure of an earlier drawing', async () => {
+		const route = setup()
+
+		route.showPoster()
+		await vi.waitFor(() => expect(failures).toHaveLength(1))
+		route.showDeck()
+		route.showPoster()
+		await vi.waitFor(() => expect(failures).toHaveLength(2))
+		failures[0](new Error('late'))
+		await new Promise((resolve) => setTimeout(resolve, 0))
+
+		expect(route.posterFailed).toBe(false)
+	})
+
+	it('adds no stub for a ticket that lands after the screen is left', async () => {
+		const route = setup({ setStatus: async () => {} })
+		let land = () => {}
+		const done = new Promise<void>((resolve) => {
+			land = resolve
+		})
+
+		route.onTorn({ key: 1, face })
+		route.onLeaving(
+			{ key: 1, face },
+			new CustomEvent('ticket-leaving', { detail: { done } }),
+		)
+		route.detaching()
+		land()
+		await route['exit']
+
+		expect(route.view).toBe('deck')
+		expect(route.stubs).toEqual([])
+	})
+
+	it.each([
+		['the timetable', 'https://app.test/timetable?x=1', 1, 0],
+		['another page', 'https://app.test/welcome', 0, 1],
+	])(
+		'goes back in history only when %s came before',
+		async (_, url, backs, loads) => {
+			const back = vi.fn()
+			const load = vi.fn()
+			vi.stubGlobal('history', { back })
+			vi.stubGlobal('navigation', {
+				canGoBack: true,
+				currentEntry: { index: 1 },
+				entries: () => [{ url }, { url: 'https://app.test/timetable/pick' }],
+			})
+			const route = setup({}, { load })
+
+			route.back()
+
+			expect(back).toHaveBeenCalledTimes(backs)
+			expect(load).toHaveBeenCalledTimes(loads)
+		},
+	)
+
 	it('keeps only the latest poster when an earlier one is drawn late', async () => {
-		const created = vi.fn(() => `blob:${created.mock.calls.length}`)
-		vi.stubGlobal('URL', { createObjectURL: created, revokeObjectURL: vi.fn() })
 		const route = setup()
 
 		route.showPoster()
@@ -58,8 +133,7 @@ describe('TimetablePickRoute', () => {
 		await vi.waitFor(() => expect(route.posterUrl).not.toBe(''))
 		await new Promise((resolve) => setTimeout(resolve, 0))
 
-		expect(created).toHaveBeenCalledTimes(1)
-		vi.unstubAllGlobals()
+		expect(URL.createObjectURL).toHaveBeenCalledTimes(1)
 	})
 
 	it('removes nothing when the stub is taken back before its save fails', async () => {

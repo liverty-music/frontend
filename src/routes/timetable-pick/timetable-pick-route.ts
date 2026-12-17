@@ -78,6 +78,7 @@ export class TimetablePickRoute {
 	/** Concerts whose Tracking could not be saved: nothing to remove. */
 	private readonly unsaved = new Set<string>()
 	private sharing = false
+	private detached = false
 	private observer: ResizeObserver | null = null
 
 	public readonly i18n = resolve(I18N)
@@ -128,6 +129,7 @@ export class TimetablePickRoute {
 	}
 
 	public detaching(): void {
+		this.detached = true
 		this.generation++
 		this.observer?.disconnect()
 		this.observer = null
@@ -164,7 +166,13 @@ export class TimetablePickRoute {
 
 	/** Back where the fan came from, so Back does not lead here again. */
 	public back(): void {
-		if (window.navigation.canGoBack) {
+		const { navigation } = window
+		const previous =
+			navigation.entries()[(navigation.currentEntry?.index ?? 0) - 1]
+		if (
+			previous?.url &&
+			new URL(previous.url).pathname === `/${pathOf('timetable')}`
+		) {
 			window.history.back()
 			return
 		}
@@ -301,6 +309,7 @@ export class TimetablePickRoute {
 			this.audio.playPaper('place')
 		} catch (err) {
 			this.logger.warn('Drawing the poster failed', { error: err })
+			if (drawing !== this.drawing) return
 			this.posterFailed = true
 		}
 	}
@@ -335,6 +344,7 @@ export class TimetablePickRoute {
 	}
 
 	private landed(ticket: Ticket): void {
+		if (this.detached) return
 		this.busy = false
 		if (!this.torn.delete(ticket.key)) {
 			this.audio.playPaper('slide')

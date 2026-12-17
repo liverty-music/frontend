@@ -11,7 +11,7 @@
 	class="[ tear-ticket-card ]"
 	style="--artist-hue: ${face.hue}"
 	data-preset.bind="face.preset"
-	data-under.bind="under && !leaving || null"
+	data-under.bind="under && !leaving || null" data-leaving.bind="leaving || null"
 	data-torn.bind="isTorn || null"
 	tabindex.bind="under ? -1 : 0"
 	role="group"

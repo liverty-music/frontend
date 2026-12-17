@@ -146,6 +146,11 @@ const render = (setup?: Setup) => () => {
 const meta = {
 	title: 'Routes/TimetablePick',
 	component: TimetablePickRoute,
+	// Aurelia 2.0.0-rc.2's `repeat.for` throws when it is disposed while a row is
+	// still leaving, so a story ends only once its tickets have left.
+	afterEach: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+		await settled(canvasElement)
+	},
 	globals: { viewport: { value: 'mobile2' } },
 	parameters: {
 		layout: 'fullscreen',
@@ -169,11 +174,7 @@ const topArtist = (root: Element) =>
 const heading = (root: Element) => find(root, 'h1').textContent
 /** The ticket torn or thrown away has left, and the next may be handled. */
 const settled = (root: Element) =>
-	waitFor(() =>
-		expect(root.querySelectorAll('tear-ticket .tear-ticket-card')).toHaveLength(
-			2,
-		),
-	)
+	waitFor(() => expect(root.querySelector('[data-leaving]')).toBeNull())
 
 export const Choosing: Story = {
 	render: render(),
