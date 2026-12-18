@@ -1,3 +1,5 @@
+import { randomFillSync } from 'node:crypto'
+import { crc32, deflateSync } from 'node:zlib'
 import { concertWire } from '../support/concert-wire'
 import { expect, type Page, test } from '../support/test'
 import { clickCard } from '../support/timetable'
@@ -44,14 +46,20 @@ const FOUR_WIDTHS = [640, 960, 1280, 1920]
 const ONE_PIXEL_PNG = Buffer.from(FANART_BG_URL.split(',')[1], 'base64')
 
 /** Serves the hero's copies and records every request for an artist image. */
-async function mockArtistImages(page: Page): Promise<string[]> {
+async function mockArtistImages(
+	page: Page,
+	delayMs = 0,
+	body: Buffer = ONE_PIXEL_PNG,
+): Promise<string[]> {
 	const requested: string[] = []
-	await page.route(`${CDN_HOST}/**`, (route) => {
+	await page.route(`${CDN_HOST}/**`, async (route) => {
 		requested.push(route.request().url())
+		// A slow network: the answer comes after `delayMs`.
+		if (delayMs > 0) await new Promise((done) => setTimeout(done, delayMs))
 		return route.fulfill({
 			status: 200,
 			contentType: 'image/png',
-			body: ONE_PIXEL_PNG,
+			body,
 		})
 	})
 	await page.route('https://assets.fanart.tv/**', (route) => {
@@ -397,6 +405,159 @@ test.describe('Event detail sheet hero image', () => {
 
 		const heroSection = page.locator('.sheet-hero')
 		await expect(heroSection).toHaveCount(0)
+	})
+})
+
+// ---------------------------------------------------------------------------
+// 5.2d: the hero image arrives gently
+// ---------------------------------------------------------------------------
+
+/**
+ * Records the hero image's opacity on every frame, from the moment the image
+ * is inserted (a mutation, before its load event), into `window.__heroOpacity`.
+ */
+async function watchHeroOpacity(page: Page): Promise<void> {
+	await page.evaluate(() => {
+		const w = window as unknown as { __heroOpacity: number[] }
+		w.__heroOpacity = []
+		const sample = () => {
+			const img = document.querySelector('.sheet-hero-img')
+			if (img) w.__heroOpacity.push(Number(getComputedStyle(img).opacity))
+		}
+		new MutationObserver(sample).observe(document.body, {
+			childList: true,
+			subtree: true,
+		})
+		const tick = () => {
+			sample()
+			requestAnimationFrame(tick)
+		}
+		requestAnimationFrame(tick)
+	})
+}
+
+/**
+ * An uncompressible RGB image of `width` x `height`: what a photo costs the
+ * browser to decode and upload, which a flat image does not.
+ */
+function noisePng(width: number, height: number): Buffer {
+	const rows = Buffer.alloc((width * 3 + 1) * height)
+	for (let y = 0; y < height; y++) {
+		randomFillSync(rows, y * (width * 3 + 1) + 1, width * 3)
+	}
+	const chunk = (type: string, data: Buffer) => {
+		const head = Buffer.alloc(4)
+		head.writeUInt32BE(data.length)
+		const body = Buffer.concat([Buffer.from(type), data])
+		const crc = Buffer.alloc(4)
+		crc.writeUInt32BE(crc32(body))
+		return Buffer.concat([head, body, crc])
+	}
+	const header = Buffer.alloc(13)
+	header.writeUInt32BE(width, 0)
+	header.writeUInt32BE(height, 4)
+	header.set([8, 2, 0, 0, 0], 8)
+	return Buffer.concat([
+		Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+		chunk('IHDR', header),
+		chunk('IDAT', deflateSync(rows, { level: 1 })),
+		chunk('IEND', Buffer.alloc(0)),
+	])
+}
+
+const heroOpacities = (page: Page) =>
+	page.evaluate(
+		() => (window as unknown as { __heroOpacity: number[] }).__heroOpacity,
+	)
+
+test.describe('Event detail sheet hero image arrival', () => {
+	test.beforeEach(async ({ page }) => {
+		await mockRpcRoutes(page)
+		await page.addInitScript(seedAuthenticatedState())
+	})
+
+	const openYoasobi = async (page: Page) => {
+		const yoasobi = page
+			.locator('[data-live-card]')
+			.filter({ has: page.locator('.artist-name', { hasText: 'YOASOBI' }) })
+			.first()
+		await clickCard(yoasobi)
+	}
+
+	// @spec components/infrastructure/fan/web/global/concert-sheet "Image fades in after decoding"
+	test('5.2d: the hero fades in over its skeleton when it arrives from a slow network', async ({
+		page,
+	}) => {
+		await mockArtistImages(page, 800)
+		await page.goto('/timetable')
+		await expect(page.locator('[data-live-card]').first()).toBeVisible({
+			timeout: 15_000,
+		})
+		await watchHeroOpacity(page)
+
+		await openYoasobi(page)
+		await expect(page.locator('.sheet-hero-img')).toHaveCSS('opacity', '1', {
+			timeout: 10_000,
+		})
+
+		const seen = await heroOpacities(page)
+		expect(seen[0]).toBe(0)
+		expect(seen.some((o) => o > 0.05 && o < 0.95)).toBe(true)
+	})
+
+	test('5.2f: the hero still fades in when a photo costs a slow phone its first frame', async ({
+		page,
+		context,
+	}) => {
+		await mockArtistImages(page, 300, noisePng(1280, 720))
+		const cdp = await context.newCDPSession(page)
+		await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 })
+		await page.goto('/timetable')
+		await expect(page.locator('[data-live-card]').first()).toBeVisible({
+			timeout: 30_000,
+		})
+		await watchHeroOpacity(page)
+
+		await openYoasobi(page)
+		await expect(page.locator('.sheet-hero-img')).toHaveCSS('opacity', '1', {
+			timeout: 30_000,
+		})
+
+		const seen = await heroOpacities(page)
+		console.log('hero opacities', JSON.stringify(seen))
+		expect(seen[0]).toBe(0)
+		expect(seen.some((o) => o > 0.05 && o < 0.95)).toBe(true)
+	})
+
+	// @spec components/infrastructure/fan/web/global/concert-sheet "Image fades in after decoding"
+	test('5.2e: the hero fades in when the browser already has the image', async ({
+		page,
+	}) => {
+		await mockArtistImages(page)
+		await page.goto('/timetable')
+		await expect(page.locator('[data-live-card]').first()).toBeVisible({
+			timeout: 15_000,
+		})
+		// The browser already has every width of the hero, decoded.
+		await page.evaluate(async (widths) => {
+			await Promise.all(
+				widths.map(async (width) => {
+					const image = new Image()
+					image.src = `https://cdn.liverty-music.app/cdn/artists/a1/10361/${width}.webp`
+					await image.decode()
+				}),
+			)
+		}, FOUR_WIDTHS)
+
+		await watchHeroOpacity(page)
+		await openYoasobi(page)
+		await expect(page.locator('.sheet-hero-img')).toHaveCSS('opacity', '1', {
+			timeout: 10_000,
+		})
+
+		const seen = await heroOpacities(page)
+		expect(seen[0]).toBe(0)
+		expect(seen.some((o) => o > 0.05 && o < 0.95)).toBe(true)
 	})
 })
 
