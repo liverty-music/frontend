@@ -287,6 +287,19 @@ function longMenu(handed: 'left' | 'right', actions: typeof SIX_ACTIONS) {
 							await expect(meet(label, other.label)).toBe(false)
 						}
 					}
+					// @spec components/infrastructure/fan/web/global/action-menu "Labels are one line, diagonal high on the arc"
+					// The last of six items is high on the arc: its label is up and
+					// out from its icon, not level with it.
+					if (actions.length === 6) {
+						const top = boxes[boxes.length - 1]
+						const middle = top.icon.y + top.icon.height / 2
+						await expect(top.label.bottom).toBeLessThan(middle)
+						const outer =
+							handed === 'left'
+								? top.label.left - (top.icon.x + top.icon.width / 2)
+								: top.icon.x + top.icon.width / 2 - top.label.right
+						await expect(outer).toBeGreaterThan(0)
+					}
 					// @spec components/infrastructure/fan/web/global/action-menu "Items sit close along a curved arc"
 					const launcherBox = box(fab(canvasElement) as HTMLElement)
 					for (const [i, { icon }] of boxes.entries()) {

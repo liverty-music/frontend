@@ -147,6 +147,7 @@ test(`@spec ${CARD} "The card stays in its own list"`, async ({ page }) => {
 
 	await expectCardAboveRows(page)
 
+	// @spec components/infrastructure/fan/web/global/prompt-card "No card in the Tier view"
 	// @spec components/infrastructure/fan/web/global/prompt-card "The card is back after the Tier view"
 	await page.getByTestId('my-artists-swap').click()
 	await expect(inRow(page, 'nearby')).toHaveCount(3)

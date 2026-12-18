@@ -2,7 +2,7 @@ import { I18N, I18nConfiguration } from '@aurelia/i18n'
 import { IRouter, RouterConfiguration } from '@aurelia/router'
 import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
-import { CustomElement, IEventAggregator, Registration } from 'aurelia'
+import { AppTask, CustomElement, IEventAggregator, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Snack } from '../shared/ui/snack-bar/snack'
 import { AppShell } from '../src/app-shell'
@@ -124,6 +124,10 @@ describe('app-shell', () => {
 		unreadCount?: number
 		/** Render with the app's Japanese catalog instead of bare keys. */
 		japanese?: boolean
+		/** Use the app's own PwaInstallService in place of the stub. */
+		realPwaInstall?: boolean
+		/** Called when the router starts a navigation, the first one included. */
+		onNavigationStart?: () => void
 	}
 
 	let notificationStore: {
@@ -217,11 +221,20 @@ describe('app-shell', () => {
 				Registration.instance(IFollowPlanStore, createMockFollowPlanStore()),
 				Registration.instance(IAnalyticsService, { capture: vi.fn() }),
 				Registration.instance(INotificationManager, { permission: 'granted' }),
-				Registration.instance(IPwaInstallService, {
-					canShowFab: false,
-					isIos: false,
-					isOfferedInstalling: true,
-					startInstall: vi.fn(async () => {}),
+				...(state.realPwaInstall
+					? []
+					: [
+							Registration.instance(IPwaInstallService, {
+								canShowFab: false,
+								isIos: false,
+								isOfferedInstalling: true,
+								startInstall: vi.fn(async () => {}),
+							}),
+						]),
+				AppTask.creating(IEventAggregator, (ea) => {
+					ea.subscribe('au:router:navigation-start', () =>
+						state.onNavigationStart?.(),
+					)
 				}),
 			],
 		)
@@ -1068,6 +1081,41 @@ describe('app-shell', () => {
 
 			expect(host().querySelector('stage-setup-guide')).not.toBeNull()
 			expect(host().querySelector('launch-celebration')).not.toBeNull()
+		})
+
+		// @spec components/infrastructure/fan/web/global/home-screen-install "Listener registered before auth-callback navigation"
+		it('listens for the install prompt before the first route transition', async () => {
+			await fixture.stop(true)
+			window.history.replaceState(null, '', '/')
+			const order: string[] = []
+			const listen = window.addEventListener.bind(window)
+			const spy = vi
+				.spyOn(window, 'addEventListener')
+				.mockImplementation((type, listener, options) => {
+					if (type === 'beforeinstallprompt') order.push('listener')
+					listen(type, listener, options)
+				})
+			fixture = await renderShell({
+				realPwaInstall: true,
+				onNavigationStart: () => order.push('navigation'),
+			})
+			spy.mockRestore()
+
+			await vi.waitFor(() => expect(order).toContain('navigation'))
+			expect(order[0]).toBe('listener')
+			router = fixture.container.get(IRouter)
+			await go('auth/callback')
+			expect(displayedRoute()).toBe('sign-in-callback-route')
+			// And a prompt fired on that route is kept: it opens on request.
+			const prompt = vi.fn(async () => {})
+			window.dispatchEvent(
+				Object.assign(new Event('beforeinstallprompt'), {
+					prompt,
+					userChoice: Promise.resolve({ outcome: 'accepted' }),
+				}),
+			)
+			await fixture.container.get(IPwaInstallService).install()
+			expect(prompt).toHaveBeenCalledOnce()
 		})
 	})
 })

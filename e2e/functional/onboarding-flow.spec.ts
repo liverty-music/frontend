@@ -565,6 +565,39 @@ test.describe('Onboarding flow (single-flag model)', () => {
 		await expect(page.locator('page-help .sheet-body')).toBeHidden()
 	})
 
+	// @spec stories/complete-onboarding "A link to the timetable below 100%"
+	test('A link to the timetable with no followed artist opens the timetable and its way to Discovery', async ({
+		page,
+	}) => {
+		// In onboarding, no follow and no home area: what a shared link or a
+		// notification opens before the fan has done anything.
+		await page.addInitScript(() => {
+			localStorage.setItem('onboardingComplete', 'false')
+			localStorage.setItem('onboarding.helpSeen:timetable', '1')
+		})
+		await page.goto('/timetable')
+
+		// The home-area prompt asks first; the empty state waits for it.
+		const area = page.getByRole('button', { name: 'Tokyo' }).first()
+		await expect(area).toBeVisible({ timeout: 30_000 })
+		await expect(page).toHaveURL(/\/timetable$/)
+		const emptyTitle = page.getByText('Their live shows will line up here')
+		await expect(emptyTitle).toHaveCount(0)
+
+		await area.click()
+
+		await expect(emptyTitle).toBeVisible({ timeout: 15_000 })
+		await expect(
+			page.getByText(
+				'Follow the artists you love on Discovery to fill your timetable.',
+			),
+		).toBeVisible()
+		await expect(page).toHaveURL(/\/timetable$/)
+
+		await page.getByRole('link', { name: 'Find Artists' }).click()
+		await expect(page).toHaveURL(/\/discovery$/)
+	})
+
 	// @spec stories/complete-onboarding "Completion latches after choosing the home area on arrival"
 	test('Guest choosing the home area on arrival sees the celebration with the counts and completes onboarding', async ({
 		page,

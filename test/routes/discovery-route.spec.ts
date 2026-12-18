@@ -351,9 +351,12 @@ describe('DiscoveryRoute', () => {
 			).mockResolvedValue([restored, makeArtist('s1', 'Similar')])
 
 			sut.loading()
+			// @spec components/infrastructure/fan/web/global/app-shell "Prelude state is set before first paint"
+			// Hydrated by the time the hook returns, ahead of the field's read.
+			expect(mockFollowClient.hydrate).toHaveBeenCalledWith([restored])
+			expect(mockArtistClient.listSimilar).not.toHaveBeenCalled()
 			await vi.runAllTimersAsync()
 
-			expect(mockFollowClient.hydrate).toHaveBeenCalledWith([restored])
 			expect(mockArtistClient.listSimilar).toHaveBeenCalledWith('g1', 50)
 			expect(sut.bubbleStore.field.map((a) => a.id)).not.toContain('g1')
 		})
