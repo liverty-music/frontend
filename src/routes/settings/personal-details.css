@@ -29,11 +29,5 @@
 		.settings-field-error {
 			color: var(--color-error);
 		}
-
-		/* The submit button sits at the end of the form; the `button` block owns
-		   its look. */
-		.settings-personal-details-save {
-			align-self: end;
-		}
 	}
 }

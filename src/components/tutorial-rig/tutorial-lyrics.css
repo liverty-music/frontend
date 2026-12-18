@@ -5,9 +5,10 @@
 			display: block;
 		}
 
+		/* A box of its own, so a line breaks between phrases; one wider than the
+		   wall wraps inside instead of running past it. */
 		.tutorial-word {
 			display: inline-block;
-			white-space: pre;
 		}
 
 		.tutorial-char {

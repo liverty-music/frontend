@@ -4,6 +4,7 @@ import {
 	type StoryObj,
 } from '@aurelia/storybook'
 import { expect, fn, userEvent, within } from 'storybook/test'
+import { resolveColor } from '../../../.storybook/contrast'
 import { atWidth } from '../../../.storybook/viewport'
 import { FollowQuotaCard } from './follow-quota-card'
 
@@ -41,17 +42,21 @@ const render: Story['render'] = (args) =>
 const cardOf = (canvasElement: HTMLElement) =>
 	canvasElement.querySelector('.follow-quota-card') as HTMLElement
 
-/** The state's colour is on the border, not the shared card's outline. */
-async function expectAccentBorder(card: HTMLElement, role: string) {
-	const probe = document.createElement('span')
-	probe.style.color = `color-mix(in oklch, var(${role}) 55%, transparent)`
-	card.append(probe)
-	const accent = getComputedStyle(probe).color
-	probe.remove()
-	await expect(getComputedStyle(card).borderTopColor).toBe(accent)
+/**
+ * The state's colour is on the ring. The border stays the shared outlined
+ * card's in both states (global/ui-primitives "One card style").
+ */
+async function expectStateColor(card: HTMLElement, role: string) {
+	const ring = card.querySelector('.follow-quota-ring') as HTMLElement
+	await expect(getComputedStyle(ring, '::after').backgroundColor).toBe(
+		resolveColor(card, `var(${role})`),
+	)
+	await expect(getComputedStyle(card).borderTopColor).toBe(
+		resolveColor(card, 'var(--md-sys-color-outline-variant)'),
+	)
 }
 
-/** Follows remain: a lime card whose button asks for the Plan screen. */
+/** Follows remain: a lime ring whose card's button asks for the Plan screen. */
 export const FollowsRemaining = {
 	render,
 	play: async ({ canvasElement, args }) => {
@@ -61,7 +66,8 @@ export const FollowsRemaining = {
 			'無料の LIVE HOUSE プランは30組まで',
 		)
 		await expect(card).toHaveAttribute('data-full', 'false')
-		await expectAccentBorder(card, '--md-sys-color-tertiary')
+		// @spec components/infrastructure/fan/web/global/ui-primitives "Cards on different screens"
+		await expectStateColor(card, '--md-sys-color-tertiary')
 		// 28 of 30 in use: the ring's mask stops there.
 		const ring = card.querySelector('.follow-quota-ring') as HTMLElement
 		await expect(getComputedStyle(ring, '::after').maskImage).toContain('93.33')
@@ -79,7 +85,7 @@ export const AtTheLimit = {
 		await expect(card.textContent).toContain('フォローできる上限に達しました')
 		await expect(card.textContent).toContain('プランを大きくすると')
 		await expect(card).toHaveAttribute('data-full', 'true')
-		await expectAccentBorder(card, '--md-sys-color-primary')
+		await expectStateColor(card, '--md-sys-color-primary')
 	},
 } satisfies Story
 

@@ -1,3 +1,4 @@
+import { Code, ConnectError } from '@connectrpc/connect'
 import { DI, IEventAggregator, Registration } from 'aurelia'
 import {
 	afterEach,
@@ -26,6 +27,7 @@ const mockIFollowPlanStore = DI.createInterface('IFollowPlanStore')
 const mockPromptCards = {
 	card: null as string | null,
 	cardFor: vi.fn((_screen: string) => mockPromptCards.card),
+	endVisit: vi.fn(),
 }
 vi.mock('../../src/services/prompt-card-service', () => ({
 	IPromptCardService: DI.createInterface('IPromptCardService', (x) =>
@@ -277,6 +279,80 @@ describe('MyArtistsRoute', () => {
 
 			expect(sut.promptCard).toBeNull()
 		})
+
+		// @spec components/infrastructure/fan/web/global/app-shell "Prelude state is set before first paint"
+		it('sets the prelude state before it reads the follows, with the signal created before any await', () => {
+			mockPromptCards.card = 'sign_up'
+			let atRead: unknown
+			mockFollowService.listFollowed.mockImplementation(
+				(signal: AbortSignal) => {
+					atRead = {
+						isLoading: sut.isLoading,
+						view: sut.view,
+						promptCard: sut.promptCard,
+						signal: signal instanceof AbortSignal,
+					}
+					return new Promise(() => {})
+				},
+			)
+
+			// Not awaited: all of it has happened by the time the hook returns,
+			// which is before the router attaches the view.
+			void sut.loading(undefined, {
+				queryParams: new URLSearchParams('view=tier'),
+			} as never)
+
+			expect(atRead).toEqual({
+				isLoading: true,
+				view: 'tier',
+				promptCard: 'sign_up',
+				signal: true,
+			})
+			expect(sut.isLoading).toBe(true)
+		})
+
+		// @spec components/infrastructure/fan/web/global/app-shell "Re-entrant load aborts the prior request first"
+		it.each([
+			[
+				'answers',
+				(first: PromiseWithResolvers<unknown[]>) =>
+					first.resolve([makeFollowedArtist('old', 'Old')]),
+			],
+			[
+				'fails as canceled',
+				(first: PromiseWithResolvers<unknown[]>) =>
+					first.reject(new ConnectError('canceled', Code.Canceled)),
+			],
+		])(
+			'aborts the earlier read, and keeps loading when it %s late',
+			async (_name, settleFirst) => {
+				const first = Promise.withResolvers<unknown[]>()
+				const second = Promise.withResolvers<unknown[]>()
+				mockFollowService.listFollowed
+					.mockReturnValueOnce(first.promise)
+					.mockReturnValueOnce(second.promise)
+
+				const earlier = sut.loadArtists()
+				const later = sut.loadArtists()
+
+				const signals = mockFollowService.listFollowed.mock.calls.map(
+					([signal]) => signal as AbortSignal,
+				)
+				expect(signals.map((s) => s.aborted)).toEqual([true, false])
+
+				settleFirst(first)
+				await earlier
+
+				expect(sut.artists).toEqual([])
+				expect(sut.isLoading).toBe(true)
+
+				second.resolve([makeFollowedArtist('new', 'New')])
+				await later
+
+				expect(sut.artists.map((a) => a.artist.id)).toEqual(['new'])
+				expect(sut.isLoading).toBe(false)
+			},
+		)
 	})
 
 	const SPEC = 'components/infrastructure/fan/web/route/my-artists'

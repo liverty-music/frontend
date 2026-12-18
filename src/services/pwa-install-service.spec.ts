@@ -438,6 +438,7 @@ describe('PwaInstallService', () => {
 		})
 
 		// @spec components/infrastructure/fan/web/global/home-screen-install "Installing is reported"
+		// @spec components/infrastructure/fan/web/global/home-screen-install "Browser install prompt"
 		it('opens the browser dialog and reports the answer with the place', async () => {
 			const sut = new PwaInstallService()
 			const event = makeBeforeInstallPromptEvent()
@@ -463,6 +464,19 @@ describe('PwaInstallService', () => {
 			expect(fakeAnalytics.capture).toHaveBeenCalledWith(
 				Events.PwaInstallAnswered,
 				{ answer: 'guide_opened', placement: 'settings' },
+			)
+		})
+
+		// @spec components/infrastructure/fan/web/global/home-screen-install "Install from the checkout completion screen"
+		it('opens the guide from the checkout and names it in the answer', async () => {
+			const sut = new PwaInstallService()
+
+			await sut.startInstall('checkout')
+
+			expect(sut.guidePlacement).toBe('checkout')
+			expect(fakeAnalytics.capture).toHaveBeenCalledWith(
+				Events.PwaInstallAnswered,
+				{ answer: 'guide_opened', placement: 'checkout' },
 			)
 		})
 

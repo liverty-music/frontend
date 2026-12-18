@@ -76,6 +76,29 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
+/**
+ * The card's action is the shared filled button at its standard size: the
+ * primary fill, the 40px standard size, 12px corners and the label-large weight.
+ */
+async function expectFilledAction(root: HTMLElement): Promise<void> {
+	const action = root.querySelector<HTMLElement>('.prompt-card-action')
+	if (!action) throw new Error('no action')
+	const probe = document.createElement('span')
+	probe.className = 'md-typescale-label-large'
+	probe.style.backgroundColor = 'var(--md-sys-color-primary)'
+	root.append(probe)
+	const { backgroundColor, fontWeight } = getComputedStyle(probe)
+	probe.remove()
+	const style = getComputedStyle(action)
+	await expect(action.classList).toContain('button')
+	await expect(style.backgroundColor).toBe(backgroundColor)
+	// The standard size is a 40px minimum: Japanese labels, with the taller
+	// line height, make the box a little taller than that.
+	await expect(style.minBlockSize).toBe('40px')
+	await expect(style.borderTopLeftRadius).toBe('12px')
+	await expect(style.fontWeight).toBe(fontWeight)
+}
+
 function render(spies: ReturnType<typeof stand>): Story['render'] {
 	return () => {
 		// The closed cards are kept on the device: each story starts with none.
@@ -106,6 +129,8 @@ export const SignUp = {
 		)
 		await expect(canvas.getByRole('button', { name: 'Sign Up' })).toBeVisible()
 		await expect(canvas.getByRole('button', { name: '閉じる' })).toBeVisible()
+		// @spec components/infrastructure/fan/web/global/ui-primitives "Filled button on a prompt card"
+		await expectFilledAction(canvasElement)
 		// @spec components/infrastructure/fan/web/global/prompt-card "The prompt card's presentation"
 		const before = getComputedStyle(card, '::before')
 		await expect(before.height).toBe('2px')
@@ -150,6 +175,8 @@ export const InstallOnAndroid = {
 		// @spec components/infrastructure/fan/web/global/prompt-card "Install card on Android"
 		await expect(card?.textContent).toContain('ワンタップでタイムテーブルへ')
 		await expect(card?.textContent).not.toContain('通知')
+		// @spec components/infrastructure/fan/web/global/ui-primitives "Filled button on a prompt card"
+		await expectFilledAction(canvasElement)
 		androidSpies.startInstall.mockClear()
 		// @spec components/infrastructure/fan/web/global/prompt-card "Install from the card on Android"
 		await userEvent.click(
@@ -219,6 +246,39 @@ export const FitsEveryPhoneWidthAndLanguage = {
 	},
 } satisfies Story
 
+/**
+ * Read while the card is leaving under reduced motion: the only motion is an
+ * opacity fade of at most 100 ms, the card is still drawn while it fades (no
+ * box around it cuts it off), and the row below is already in its place.
+ */
+async function expectFadesInPlaceWhileRowsAreUp(
+	host: HTMLElement,
+	below: HTMLElement,
+): Promise<void> {
+	const card = host.querySelector<HTMLElement>('.prompt-card')
+	if (!card) throw new Error('the card has already gone')
+	const animations = host.getAnimations({ subtree: true }) as CSSTransition[]
+	await expect(animations.map((a) => a.transitionProperty)).toEqual(['opacity'])
+	await expect(
+		Number(animations[0].effect?.getComputedTiming().endTime),
+	).toBeLessThanOrEqual(100)
+	// Held half-way, so that what is read does not depend on the machine.
+	animations[0].pause()
+	animations[0].currentTime = 50
+	const drawn = card.getBoundingClientRect()
+	for (let el = card.parentElement; el && el !== host.parentElement; ) {
+		const box = el.getBoundingClientRect()
+		if (getComputedStyle(el).overflowY !== 'visible') {
+			await expect(box.bottom).toBeGreaterThanOrEqual(drawn.bottom)
+		}
+		el = el.parentElement
+	}
+	// Its space has closed: the row below starts where the card's box did.
+	await expect(below.getBoundingClientRect().top).toBeLessThan(drawn.bottom)
+	await expect(host.getBoundingClientRect().height).toBe(0)
+	animations[0].play()
+}
+
 const closeSpies = stand({ guest: true, ios: false })
 
 /**
@@ -235,9 +295,15 @@ export const Closing = {
 		const top = below.getBoundingClientRect().top
 		const card = canvasElement.querySelector<HTMLElement>('prompt-card')
 		if (!card) throw new Error('no card')
-		await userEvent.click(canvas.getByRole('button', { name: '閉じる' }))
+		// A plain click: what follows is read while the card is still leaving.
+		canvas.getByRole('button', { name: '閉じる' }).click()
 		// @spec components/infrastructure/fan/web/global/prompt-card "Closing the card"
-		await expect(card.inert).toBe(true)
+		await waitFor(() => expect(card.inert).toBe(true))
+		if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			// @spec components/infrastructure/fan/web/global/prompt-card "Closing under reduced motion"
+			await expectFadesInPlaceWhileRowsAreUp(card, below)
+		}
+		const settled = below.getBoundingClientRect().top
 		// @spec components/infrastructure/fan/web/global/prompt-card "Card shown and closed"
 		await expect(closeSpies.capture).toHaveBeenCalledWith('prompt_card.shown', {
 			kind: 'sign_up',
@@ -256,6 +322,10 @@ export const Closing = {
 			),
 		).toHaveLength(1)
 		await expect(below.getBoundingClientRect().top).toBeLessThan(top)
+		if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			// The row below was already there while the card faded.
+			await expect(below.getBoundingClientRect().top).toBe(settled)
+		}
 		// A closed card stays closed until the fan follows or changes a hype level.
 		await expect(localStorage.getItem(StorageKeys.promptCardsClosed)).toBe(
 			'["sign_up"]',

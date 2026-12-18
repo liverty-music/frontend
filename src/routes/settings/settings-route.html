@@ -476,13 +476,15 @@
       />
     </label>
     <p id="settings-phone-error" if.bind="phoneInvalid" class="[ field-error ] [ md-typescale-body-medium ]" role="alert"><svg-icon name="warning" size="sm" aria-hidden="true"></svg-icon><span t="settings.personalDetails.phoneInvalid"></span></p>
-    <button
-      type="submit"
-      disabled.bind="!personalDetailsChanged"
-      t="settings.personalDetails.save"
-      class="[ button settings-personal-details-save ] [ state-layer ]"
-      data-testid="settings-personal-details-save"
-    ></button>
+    <div class="[ sheet-actions ]">
+    	<button
+	      type="submit"
+	      disabled.bind="!personalDetailsChanged"
+	      t="settings.personalDetails.save"
+	      class="[ button settings-personal-details-save ] [ state-layer ]"
+	      data-testid="settings-personal-details-save"
+	    ></button>
+    </div>
   </form>
   <confirm-dialog
     component.ref="personalDetailsConfirm"

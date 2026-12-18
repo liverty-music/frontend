@@ -1,5 +1,6 @@
 import { bindable, INode, resolve } from 'aurelia'
 import type { TicketPreset } from '../../routes/tickets/virtual-ticket/ticket-presets'
+import { IAnimationPreference } from '../../services/animation-preference'
 
 /** What one ticket shows. */
 export interface TearTicketFace {
@@ -78,6 +79,7 @@ export class TearTicket {
 	private perforations = 0
 
 	private readonly host = resolve(INode) as HTMLElement
+	private readonly animation = resolve(IAnimationPreference)
 
 	/** The stub stays, the rest of the ticket is pulled away. */
 	public tear(): void {
@@ -237,7 +239,7 @@ export class TearTicket {
 	}
 
 	private duration(ms: number): number {
-		return matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : ms
+		return this.animation.reducedMotion ? 0 : ms
 	}
 
 	private send(type: string, detail?: unknown): void {

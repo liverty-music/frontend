@@ -142,3 +142,46 @@ export const OutsideTap = {
 		await gone(canvasElement)
 	},
 } satisfies Story
+
+/** The spans of the wall that draw `word`, one per character. */
+function charsOf(screen: HTMLElement, word: string): HTMLElement[] {
+	const chars = [...screen.querySelectorAll<HTMLElement>('.tutorial-char')]
+	const start = chars
+		.map((c) => c.textContent)
+		.join('')
+		.indexOf(word)
+	if (start < 0) throw new Error(`${word} is not on the wall`)
+	return chars.slice(start, start + word.length)
+}
+
+/** The rows the characters are laid out on, whatever their entry motion. */
+const rows = (chars: HTMLElement[]): number =>
+	new Set(chars.map((c) => c.offsetTop)).size
+
+/**
+ * A line too long for the wall wraps between phrases. Walked through the widths
+ * of small phones, so the wrap point passes over each word of the message.
+ */
+export const JapaneseWrap = {
+	render,
+	args: { message: SPOKEN },
+	globals: { viewport: { value: 'mobile1' } },
+	play: async ({ canvasElement }) => {
+		// @spec components/infrastructure/fan/web/global/coach-mark "Japanese message breaks at phrase boundaries"
+		const screen = await shown(canvasElement)
+		const rig = one(screen, 'tutorial-rig')
+		const everything = () => [
+			...screen.querySelectorAll<HTMLElement>('.tutorial-char'),
+		]
+		const split: string[] = []
+		for (let width = 320; width >= 240; width -= 8) {
+			rig.style.maxInlineSize = `${width}px`
+			// It wraps onto two lines or more.
+			await expect(rows(everything())).toBeGreaterThan(1)
+			for (const word of ['カード', 'タップ', 'チケット', '会場', 'チェック']) {
+				if (rows(charsOf(screen, word)) > 1) split.push(`${word} at ${width}`)
+			}
+		}
+		await expect(split).toEqual([])
+	},
+} satisfies Story

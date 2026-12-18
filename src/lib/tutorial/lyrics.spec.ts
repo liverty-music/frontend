@@ -8,8 +8,12 @@ const words = (text: string): string[][] =>
 
 describe('tutorial lyrics', () => {
 	it('keeps a Latin word together and a mark with the character before it', () => {
-		expect(words('遠征！AWAY へ！')).toEqual([
-			['遠', '征！', 'AWAY', ' ', 'へ！'],
+		expect(words('遠征！AWAY へ！')).toEqual([['遠征！', 'AWAY', ' ', 'へ！']])
+	})
+
+	it('keeps a word whole with the particles and endings that follow it', () => {
+		expect(words('カードをタップして、チケットや会場をチェック')).toEqual([
+			['カードを', 'タップして、', 'チケットや', '会場を', 'チェック'],
 		])
 	})
 

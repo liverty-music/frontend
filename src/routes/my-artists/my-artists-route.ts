@@ -214,12 +214,13 @@ export class MyArtistsRoute {
 	public async loadArtists(): Promise<void> {
 		this.abortController?.abort()
 		this.abortController = new AbortController()
+		const { signal } = this.abortController
 		this.isLoading = true
 
 		try {
-			const followed = await this.followStore.listFollowed(
-				this.abortController.signal,
-			)
+			const followed = await this.followStore.listFollowed(signal)
+			// A later load owns the screen: this answer is stale.
+			if (signal.aborted) return
 			this.artists = followed.map((fa) => ({
 				...fa,
 				color: artistColor(fa.artist.name),
@@ -231,11 +232,11 @@ export class MyArtistsRoute {
 			// Behind the home-area prompt the moment waits until it has closed.
 			this.requestTierMoment()
 		} catch (err) {
-			if ((err as Error).name !== 'AbortError') {
-				this.logger.error('Failed to load followed artists', { error: err })
-			}
+			// An aborted read fails as a canceled ConnectError or an AbortError.
+			if (signal.aborted) return
+			this.logger.error('Failed to load followed artists', { error: err })
 		} finally {
-			this.isLoading = false
+			if (!signal.aborted) this.isLoading = false
 		}
 	}
 
@@ -424,6 +425,7 @@ export class MyArtistsRoute {
 
 	public detaching(): void {
 		this.left = true
+		this.promptCards.endVisit('my_artists')
 		this.guide.dismiss('myArtists.tier', 'route_leave')
 		this.fabDisposer?.()
 		this.fabDisposer = null

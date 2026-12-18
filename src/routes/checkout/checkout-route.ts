@@ -55,8 +55,8 @@ import { IUserStore } from '../../services/user-store'
 import {
 	type ConcertPageConcert,
 	eventFromConcert,
-	formatEventDate,
 	eventTimesText,
+	formatEventDate,
 	formatSaleStart,
 } from '../concert/concert-page'
 import {
@@ -436,7 +436,7 @@ export class CheckoutRoute implements IRouteViewModel {
 	}
 
 	public get canInstallApp(): boolean {
-		return this.pwaInstall.canShowInstallOption
+		return this.pwaInstall.isOfferedInstalling
 	}
 
 	// ── Step 1: count and hold ────────────────────────────────────────────────
@@ -867,7 +867,7 @@ export class CheckoutRoute implements IRouteViewModel {
 	}
 
 	public async installApp(): Promise<void> {
-		await this.pwaInstall.install()
+		await this.pwaInstall.startInstall('checkout')
 	}
 
 	// ── Countdown ─────────────────────────────────────────────────────────────
