@@ -1882,7 +1882,7 @@ describe('DiscoveryRoute', () => {
 		it('keeps the other screens from loading until the cold reveal is over', async () => {
 			navigationAt(window.location.href)
 			sut.loading()
-			await vi.runAllTimersAsync()
+			await vi.advanceTimersByTimeAsync(1000)
 
 			expect(await startUpOpen()).toBe(false)
 			revealAll([120, 900, 1500])
@@ -1892,10 +1892,33 @@ describe('DiscoveryRoute', () => {
 		it('lets the other screens load when the cold visit is left before its reveal', async () => {
 			navigationAt(window.location.href)
 			sut.loading()
-			await vi.runAllTimersAsync()
+			await vi.advanceTimersByTimeAsync(1000)
 			expect(await startUpOpen()).toBe(false)
 
 			sut.detaching()
+
+			expect(await startUpOpen()).toBe(true)
+		})
+
+		it('lets the other screens load when the field cannot be read', async () => {
+			navigationAt(window.location.href)
+			;(mockArtistClient.listTop as ReturnType<typeof vi.fn>).mockRejectedValue(
+				new Error('offline'),
+			)
+
+			sut.loading()
+			await vi.runAllTimersAsync()
+
+			expect(await startUpOpen()).toBe(true)
+		})
+
+		it('lets the other screens load when a reveal never ends, after the ceiling', async () => {
+			navigationAt(window.location.href)
+			sut.loading()
+			await vi.advanceTimersByTimeAsync(1000)
+			expect(await startUpOpen()).toBe(false)
+
+			await vi.advanceTimersByTimeAsync(10_000)
 
 			expect(await startUpOpen()).toBe(true)
 		})

@@ -326,7 +326,9 @@ export class DiscoveryRoute {
 				: null
 		// The entrance is on its frame budget: other work waits for the reveal.
 		this.releaseStartUp?.()
-		this.releaseStartUp = this.revealTiming ? this.startUp.hold() : null
+		this.releaseStartUp = this.revealTiming
+			? this.startUp.hold(REVEAL_HOLD_MS)
+			: null
 		void this.refreshField()
 		// Read the plan ahead, so a bubble tap can check the limit at once.
 		void this.followStore.atLimit()
@@ -363,6 +365,8 @@ export class DiscoveryRoute {
 			await this.bubbleStore.reenter()
 		} catch (err) {
 			this.logger.error('Failed to refresh discovery field', err)
+			// No field will be drawn: nothing is left to protect.
+			this.endReveal()
 			this.ea.publish(new Snack(this.i18n.tr('discovery.loadFailed'), 'error'))
 		}
 	}
@@ -790,3 +794,8 @@ export class DiscoveryRoute {
 		)
 	}
 }
+/**
+ * How long a cold reveal holds the other screens' imports at most (StartUpGate):
+ * the reveal normally ends within a few seconds of the page loading.
+ */
+const REVEAL_HOLD_MS = 10_000
