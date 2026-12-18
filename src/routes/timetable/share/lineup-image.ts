@@ -82,6 +82,15 @@ const POSTER_NAME_PX: Record<LineupLevel, number> = {
 /** An AWAY artist has a line to itself; the others stand two to a line. */
 const AWAY_LINE = { height: 216, baseline: 128, caption: 34, width: 960 }
 const SHARED_LINE = { height: 118, baseline: 42, caption: 25, width: 480 }
+/** At most this many artists count as few, and the stack grows up to this factor. */
+const SPARSE_ACTS = 4
+/** Up to the factor that gives a Nearby name the size of an AWAY one. */
+const SPARSE_GROWTH = 2.4
+/** A few artists stand above the crowd, whose raised arms start near 1150. */
+const SPARSE_TOP = 400
+/** With the chasing label above, whose yellow pill ends at y 381. */
+const SPARSE_TOP_CHASING = 450
+const SPARSE_BOTTOM = 1130
 /** The band of concerts still being chased, three to a line. */
 const BAND = {
 	height: 148,
@@ -102,9 +111,9 @@ export interface PosterAct {
 }
 
 export interface PosterLayout {
-	/** What every height and font of the area is multiplied by; at most 1. */
+	/** What every height and font of the area is multiplied by; at most 1, or 2.4 for a few artists. */
 	factor: number
-	/** No concert is Paid: the lines hold the chased ones, in outline. */
+	/** No concert is Paid: the lines hold the chased ones. */
 	chasing: boolean
 	/** The lines of Paid artists, top to bottom, with each name's baseline. */
 	lines: { acts: PosterAct[]; baseline: number }[]
@@ -159,14 +168,15 @@ function bandHeight(lines: number, factor: number): number {
 	)
 }
 
-/** The largest factor, at most 1, at which `height` fits in `room`. */
+/** The largest factor, at most `max`, at which `height` fits in `room`. */
 function fittingFactor(
 	height: (factor: number) => number,
 	room: number,
+	max = 1,
 ): number {
-	if (height(1) <= room) return 1
+	if (height(max) <= room) return max
 	let low = 0
-	let high = 1
+	let high = max
 	for (let i = 0; i < 20; i++) {
 		const middle = (low + high) / 2
 		if (height(middle) <= room) low = middle
@@ -181,29 +191,51 @@ export function posterLayout(concerts: readonly LineupConcert[]): PosterLayout {
 	// bare: the chased concerts are the line-up.
 	const chasing = paid.length === 0 && concerts.length > 0
 	const acts = posterActs(chasing ? concerts : paid)
-	const lines = [
-		...chunk(
-			acts.filter((a) => a.level === 'away'),
-			1,
-		),
-		...chunk(
-			[
-				...acts.filter((a) => a.level === 'nearby'),
-				...acts.filter((a) => a.level === 'home'),
-			],
-			2,
-		),
-	]
 	const chased = chunk(chasing ? [] : concerts.filter((c) => !c.paid), 3)
+	// A few artists leave the area bare at the samples' sizes: each then has a
+	// line of its own and the whole stack grows, names keeping their order of
+	// size, until it fills the area.
+	const ordered = [
+		...acts.filter((a) => a.level === 'away'),
+		...acts.filter((a) => a.level === 'nearby'),
+		...acts.filter((a) => a.level === 'home'),
+	]
+	const alone = chunk(ordered, 1)
+	// The chasing label stands above the first name and needs the room too.
+	const sparseTop = chasing ? SPARSE_TOP_CHASING : SPARSE_TOP
+	const sparseRoom = SPARSE_BOTTOM - sparseTop
+	// Few artists with room for them at the samples' sizes: growing them never
+	// leaves them smaller than the standard layout would, which shrinks them to
+	// the whole area only when more artists make it needed.
+	const sparse =
+		acts.length <= SPARSE_ACTS &&
+		chased.length === 0 &&
+		alone.reduce((sum, line) => sum + actLineHeight(line, 1), 0) <= sparseRoom
+	const lines = sparse
+		? alone
+		: [
+				...chunk(
+					acts.filter((a) => a.level === 'away'),
+					1,
+				),
+				...chunk(
+					[
+						...acts.filter((a) => a.level === 'nearby'),
+						...acts.filter((a) => a.level === 'home'),
+					],
+					2,
+				),
+			]
 	const actsHeight = (f: number): number =>
 		lines.reduce((sum, line) => sum + actLineHeight(line, f), 0)
 	const total = (f: number): number =>
 		actsHeight(f) + bandHeight(chased.length, f)
-	const room = POSTER_BOTTOM - POSTER_TOP
-	const factor = fittingFactor(total, room)
+	const areaTop = sparse ? sparseTop : POSTER_TOP
+	const room = (sparse ? SPARSE_BOTTOM : POSTER_BOTTOM) - areaTop
+	const factor = fittingFactor(total, room, sparse ? SPARSE_GROWTH : 1)
 
 	// The band stands at the bottom; the artists are centred in what is left.
-	let y = POSTER_TOP + Math.max(0, room - total(factor)) / 2
+	let y = areaTop + Math.max(0, room - total(factor)) / 2
 	const placed = lines.map((line) => {
 		const { baseline } = line[0].level === 'away' ? AWAY_LINE : SHARED_LINE
 		const result = { acts: line, baseline: y + baseline * factor }
@@ -259,13 +291,13 @@ function drawTitle(
 
 /**
  * One name and its date lines, centred on `x`: lit when the fan has the
- * ticket, in outline while it is still being chased.
+ * ticket, and the same for one still being chased: the images draw every
+ * concert in one style.
  */
 function drawAct(
 	ctx: CanvasRenderingContext2D,
 	year: number,
 	act: { artist: string; hue: number; concerts: readonly LineupConcert[] },
-	paid: boolean,
 	x: number,
 	baseline: number,
 	width: number,
@@ -283,19 +315,12 @@ function drawAct(
 		MIN_FITTED_NAME_PX,
 	)
 	ctx.textAlign = 'center'
-	if (paid) {
-		ctx.save()
-		ctx.shadowColor = `hsl(${act.hue} 100% 55%)`
-		ctx.shadowBlur = 40
-		ctx.fillStyle = `hsl(${act.hue} 100% 87%)`
-		ctx.fillText(name, x, baseline)
-		ctx.restore()
-	} else {
-		ctx.lineWidth = 2.5 * Math.max(0.6, factor)
-		ctx.strokeStyle = '#fff'
-		ctx.lineJoin = 'round'
-		ctx.strokeText(name, x, baseline)
-	}
+	ctx.save()
+	ctx.shadowColor = `hsl(${act.hue} 100% 55%)`
+	ctx.shadowBlur = 40
+	ctx.fillStyle = `hsl(${act.hue} 100% 87%)`
+	ctx.fillText(name, x, baseline)
+	ctx.restore()
 	const px = captionPx(caption, factor)
 	for (const [i, c] of act.concerts.entries()) {
 		const [date, weekday] = dateLabel(year, c)
@@ -328,15 +353,16 @@ export function drawPoster(
 	for (const { acts, baseline } of lines) {
 		for (const [i, act] of acts.entries()) {
 			const line = act.level === 'away' ? AWAY_LINE : SHARED_LINE
+			// An artist alone on a line has the whole width, as an AWAY one has.
+			const width = acts.length === 1 ? AWAY_LINE.width : line.width
 			const x = acts.length === 1 ? IMAGE_WIDTH / 2 : i === 0 ? 280 : 800
 			drawAct(
 				ctx,
 				lineup.year,
 				act,
-				!chasing,
 				x,
 				baseline,
-				line.width,
+				width,
 				POSTER_NAME_PX[act.level],
 				line.caption,
 				factor,
@@ -360,7 +386,6 @@ export function drawPoster(
 					ctx,
 					lineup.year,
 					{ artist: c.artist, hue: c.hue, concerts: [c] },
-					false,
 					first + j * BAND.spacing,
 					band.baselines[i],
 					BAND.width,
@@ -514,18 +539,8 @@ function drawCard(
 	fill.addColorStop(1, `hsl(${concert.hue + 45} 75% 27%)`)
 	ctx.beginPath()
 	ctx.roundRect(x, y, COLUMN_WIDTH, height, 12)
-	if (concert.paid) {
-		ctx.fillStyle = fill
-		ctx.fill()
-	} else {
-		ctx.fillStyle = '#12052ab0'
-		ctx.fill()
-		ctx.setLineDash([10, 8])
-		ctx.lineWidth = 3
-		ctx.strokeStyle = `hsl(${concert.hue} 100% 78%)`
-		ctx.stroke()
-		ctx.setLineDash([])
-	}
+	ctx.fillStyle = fill
+	ctx.fill()
 
 	const upper = concert.artist.toUpperCase()
 	const name = fitText(

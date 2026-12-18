@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { recordingCanvas } from '../../../../test/helpers/recording-canvas'
 import type {
 	Concert,
@@ -141,8 +141,10 @@ describe('festival poster', () => {
 				concert('Near', 2, { level: 'nearby' }),
 				concert('Away', 3),
 				concert('Away2', 4),
+				concert('Away3', 5),
+				concert('Away4', 6),
 			]),
-		).toEqual([['Away'], ['Away2'], ['Near', 'Home']])
+		).toEqual([['Away'], ['Away2'], ['Away3'], ['Away4'], ['Near', 'Home']])
 	})
 
 	it('draws a name larger the higher the hype level', () => {
@@ -192,6 +194,99 @@ describe('festival poster', () => {
 		expect(draw(drawPoster, concerts).map((w) => w.text)).toContain(
 			'チケット狙い中',
 		)
+	})
+
+	// @spec components/infrastructure/fan/web/route/timetable "Every concert has one style"
+	it('draws the names of the concerts still chased as it draws the paid ones', () => {
+		const concerts = [
+			concert('P', 1, { level: 'nearby' }),
+			concert('C1', 2, { paid: false, level: 'nearby' }),
+			concert('C2', 3, { paid: false, level: 'nearby' }),
+			concert('C3', 4, { paid: false, level: 'nearby' }),
+			concert('C4', 5, { paid: false, level: 'nearby' }),
+		]
+
+		const names = draw(drawPoster, concerts).filter((w) =>
+			/^(P|C\d)$/.test(w.text),
+		)
+
+		expect(names).toHaveLength(5)
+		for (const name of names) {
+			expect(name.outline).toBe(false)
+			expect(name.glow).toBe(40)
+		}
+	})
+
+	// @spec components/infrastructure/fan/web/route/timetable "Every concert has one style"
+	it('draws a card of a concert still chased as one of a paid concert', () => {
+		const { ctx } = recordingCanvas()
+		const dashes = vi.fn()
+		ctx.setLineDash = dashes
+		const lineup: LiveLineup = {
+			year: 2027,
+			concerts: [concert('A', 1, { paid: false })],
+			more: 0,
+		}
+
+		drawTimetableGrid(ctx, { lineup, text: TEXT })
+
+		expect(dashes).not.toHaveBeenCalled()
+	})
+
+	// @spec components/infrastructure/fan/web/route/timetable "A poster of few artists fills its area"
+	it('puts each of a few artists on a line of its own and grows them to fill the area', () => {
+		const concerts = [1, 2, 3].map((month) =>
+			concert(`C${month}`, month, { level: 'nearby' }),
+		)
+
+		const layout = posterLayout(concerts)
+		const names = draw(drawPoster, concerts).filter((w) => /^C\d$/.test(w.text))
+
+		expect(layout.lines.map((l) => l.acts.length)).toEqual([1, 1, 1])
+		expect(layout.factor).toBeGreaterThan(1)
+		expect(layout.factor).toBeLessThanOrEqual(2.4)
+		// Larger than the Nearby size, in one column down the middle.
+		for (const name of names) {
+			expect(name.px).toBeGreaterThan(70)
+			expect(name.x).toBe(540)
+		}
+		// The three lines fill most of the area, and end above the crowd.
+		const last = layout.lines.at(-1)?.baseline ?? 0
+		const first = layout.lines[0].baseline
+		expect(last - first).toBeGreaterThan(300)
+		expect(last).toBeLessThan(1130)
+	})
+
+	it('keeps the chasing label clear of the first name of a few artists', () => {
+		const concerts = ['星野源', 'あいみょん', '緑黄色社会'].map((name, i) =>
+			concert(name, i + 1, { paid: false, level: 'nearby' }),
+		)
+
+		const first = draw(drawPoster, concerts).find((w) => w.text === '星野源')
+
+		// The label ends at y 381; the name's glyphs rise about one font size
+		// above their baseline.
+		expect((first?.y ?? 0) - (first?.px ?? 0)).toBeGreaterThanOrEqual(381)
+	})
+
+	it('never shrinks the names of four artists below the sizes of five', () => {
+		const four = Array.from({ length: 4 }, (_, i) => concert(`A${i}`, i + 1))
+		const five = [...four, concert('A4', 5)]
+
+		expect(posterLayout(four).factor).toBeGreaterThanOrEqual(
+			posterLayout(five).factor,
+		)
+	})
+
+	it('keeps the sample layout for five or more artists', () => {
+		const concerts = Array.from({ length: 6 }, (_, i) =>
+			concert(`A${i}`, i + 1, { level: i < 3 ? 'away' : 'nearby' }),
+		)
+
+		const layout = posterLayout(concerts)
+
+		expect(layout.factor).toBeLessThanOrEqual(1)
+		expect(layout.lines.map((l) => l.acts.length)).toEqual([1, 1, 1, 2, 1])
 	})
 
 	it('draws no band when every ticket is paid', () => {
