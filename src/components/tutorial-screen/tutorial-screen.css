@@ -44,6 +44,14 @@
 			justify-content: start;
 		}
 
+		/* The wall ends where the lit target begins; what does not fit in the
+		   room above runs off the top (the screen clips it). */
+		:scope[data-place="above"] {
+			justify-content: end;
+			/* stylelint-disable-next-line no-unknown-custom-properties -- set inline by the tutorial's template: the room under the wall, in px */
+			padding-block: 0 var(--_clearance);
+		}
+
 		@media (prefers-reduced-motion: reduce) {
 			:scope {
 				transition: none;

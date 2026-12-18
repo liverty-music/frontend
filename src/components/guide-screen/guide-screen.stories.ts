@@ -209,7 +209,10 @@ export const Escape: Story = {
 	},
 }
 
-/** The bubble field fills the screen: the wall stands along its top edge. */
+/**
+ * The bubble field fills the screen below the header and the search bar: the
+ * wall hangs above it, over the header, and covers none of its bubbles.
+ */
 export const BubbleField: Story = {
 	render: render(FIELD_TARGET, 'discovery.follow'),
 	play: async ({ canvasElement }) => {
@@ -219,9 +222,11 @@ export const BubbleField: Story = {
 			.getBoundingClientRect()
 		const spot = part(screen, '.tutorial-spot')
 		expect(spot.getBoundingClientRect().top).toBeCloseTo(field.top, 0)
-		expect(screen.dataset.place).toBe('start')
-		expect(
-			part(screen, '.tutorial-wall').getBoundingClientRect().top,
-		).toBeLessThan(field.top + field.height / 3)
+		// @spec components/infrastructure/fan/web/global/guide-moment "The words do not cover the target"
+		await waitFor(() =>
+			expect(
+				part(screen, '.tutorial-wall').getBoundingClientRect().bottom,
+			).toBeLessThanOrEqual(field.top),
+		)
 	},
 }

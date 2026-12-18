@@ -1231,6 +1231,17 @@ export const OnlyWatchArtists = {
 			expect(rowNames(canvasElement, 'excluded')).toHaveLength(3),
 		)
 		await expect(button.disabled).toBe(true)
+
+		// @spec components/infrastructure/fan/web/route/my-artists "The Tier view"
+		// One label names the row and says what it does; nothing more is said under it.
+		const row = canvasElement.querySelector('[data-tier-row="excluded"]')
+		await expect(
+			row?.querySelector('.tier-row-name')?.textContent?.trim(),
+		).toBe('画像に載せない')
+		await expect(row?.querySelector('.tier-row-desc')).toBeNull()
+		await expect(
+			canvasElement.querySelector('tier-view')?.textContent,
+		).not.toContain('Hype はそのまま')
 	},
 } satisfies Story
 

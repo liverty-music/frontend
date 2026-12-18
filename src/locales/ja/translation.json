@@ -33,10 +33,8 @@
 			"loginHint": "アカウントをお持ちの方はログイン",
 			"cantSignIn": "ログインできない場合"
 		},
-		"guestFriendly": "アカウント不要・30秒で体験",
 		"shareNote": {
-			"tier": "あなただけの遠征 Tier 表を作ろう！",
-			"timetable": "あなただけのタイムテーブルを作ろう！"
+			"tier": "あなただけの遠征 Tier 表を作ろう！"
 		},
 		"preview": {
 			"label": "あなただけのタイムテーブルに！"
@@ -275,15 +273,14 @@
 			"toList": "リスト"
 		},
 		"tier": {
-			"excluded": "載せない",
-			"excludedDesc": "画像に載せない (Hype はそのまま)",
+			"excluded": "画像に載せない",
 			"share": "この Tier 表を Share",
 			"emptyRow": "ここにドロップ",
 			"select": "{{name}} を選ぶ。移動先の段をタップしてね",
 			"moveTo": "{{row}} へ移動",
 			"moved": "{{name}} を {{row}} に移したよ",
 			"kept": "{{name}} を画像に載せないようにしたよ",
-			"moveToExcluded": "「載せない」へ移動",
+			"moveToExcluded": "「画像に載せない」へ移動",
 			"loadFailed": "Tier 表を読み込めなかったよ。もう一度試してね"
 		}
 	},
@@ -732,7 +729,7 @@
 			"flames": "炎 {{count}} つ",
 			"tip": "遠征してでも見たいアーティストは Away に設定してみましょう！",
 			"shareSectionTitle": "Tier 表をシェア",
-			"shareDesc": "下のタイルで一覧と Tier 表を切り替えられるよ。Tier 表で AWAY・NEARBY・HOME の間を動かすと Hype も変わるよ。「載せない」に入れた組は、Hype はそのままで画像から外れるよ。ページの上の Share ボタンで Tier 表の画像が作れるよ！",
+			"shareDesc": "下のタイルで一覧と Tier 表を切り替えられるよ。Tier 表で AWAY・NEARBY・HOME の間を動かすと Hype も変わるよ。「画像に載せない」に入れた組は、Hype はそのままで画像から外れるよ。ページの上の Share ボタンで Tier 表の画像が作れるよ！",
 			"unfollowSectionTitle": "フォロー解除",
 			"editModeTip": "画面下中央のアクションメニューで「編集」を選ぶと、各行に削除ボタンが表示され、フォローを解除できます。",
 			"limitSignedIn": "フォロー中のアーティストは、プランの上限にカウントされるよ。もっと大きいプランは、設定の「プラン」で見られるよ。",

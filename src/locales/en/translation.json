@@ -33,10 +33,8 @@
 			"loginHint": "Already have an account? Log in",
 			"cantSignIn": "Can't sign in?"
 		},
-		"guestFriendly": "No account needed · 30 seconds to try",
 		"shareNote": {
-			"tier": "Make your very own travel tier list!",
-			"timetable": "Make your very own timetable!"
+			"tier": "Make your very own travel tier list!"
 		},
 		"preview": {
 			"label": "Your personal timetable."
@@ -275,15 +273,14 @@
 			"toList": "List"
 		},
 		"tier": {
-			"excluded": "Off the image",
-			"excludedDesc": "Kept off the image (Hype stays)",
+			"excluded": "Keep off the image",
 			"share": "Share this tier list",
 			"emptyRow": "Drop here",
 			"select": "{{name}} selected. Tap a row to move it",
 			"moveTo": "Move to {{row}}",
 			"moved": "Moved {{name}} to {{row}}",
 			"kept": "{{name}} is kept off the image",
-			"moveToExcluded": "Move off the image",
+			"moveToExcluded": "Move to “Keep off the image”",
 			"loadFailed": "Couldn't load the Tier view. Try again"
 		}
 	},
@@ -735,7 +732,7 @@
 			"flames_other": "{{count}} flames",
 			"tip": "Set artists you'd travel for to Away to never miss them!",
 			"shareSectionTitle": "Sharing Your Tier List",
-			"shareDesc": "The tile at the bottom switches between the list and the Tier view. Moving an artist between AWAY, NEARBY and HOME there changes their Hype. Artists in “Off the image” are left out of the image and keep their Hype. The Share button at the top of the page makes your tier list image!",
+			"shareDesc": "The tile at the bottom switches between the list and the Tier view. Moving an artist between AWAY, NEARBY and HOME there changes their Hype. Artists in “Keep off the image” are left out of the image and keep their Hype. The Share button at the top of the page makes your tier list image!",
 			"unfollowSectionTitle": "Unfollowing",
 			"editModeTip": "Choose Edit in the action menu at the bottom centre to show a remove button on each row and unfollow artists.",
 			"limitSignedIn": "Everyone you follow counts toward your plan’s follow limit. The bigger plans are under Plan in Settings.",

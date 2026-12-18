@@ -49,8 +49,9 @@
           <span else>${row.name}</span>
         </h3>
         <p
+          if.bind="row.key !== 'excluded'"
           class="[ tier-row-desc ] [ md-typescale-label-small ]"
-          t="${row.key === 'excluded' ? 'myArtists.tier.excludedDesc' : 'pageHelp.myArtists.' + row.key + 'Desc'}"
+          t="${'pageHelp.myArtists.' + row.key + 'Desc'}"
         ></p>
       </header>
 

@@ -71,10 +71,10 @@ describe('welcome-cta', () => {
 			)
 		})
 
-		it('shows it to a friend from a Timetable image', async () => {
+		it(`@spec ${SPEC} "From a Timetable share"`, async () => {
 			expect(
 				await openAt('?utm_source=share&utm_campaign=timetable'),
-			).not.toBeNull()
+			).toBeNull()
 		})
 
 		it.each([
