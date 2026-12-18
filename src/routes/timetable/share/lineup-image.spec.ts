@@ -257,6 +257,27 @@ describe('festival poster', () => {
 		expect(last).toBeLessThan(1130)
 	})
 
+	it('keeps the chasing label clear of the first name of a few artists', () => {
+		const concerts = ['星野源', 'あいみょん', '緑黄色社会'].map((name, i) =>
+			concert(name, i + 1, { paid: false, level: 'nearby' }),
+		)
+
+		const first = draw(drawPoster, concerts).find((w) => w.text === '星野源')
+
+		// The label ends at y 381; the name's glyphs rise about one font size
+		// above their baseline.
+		expect((first?.y ?? 0) - (first?.px ?? 0)).toBeGreaterThanOrEqual(381)
+	})
+
+	it('never shrinks the names of four artists below the sizes of five', () => {
+		const four = Array.from({ length: 4 }, (_, i) => concert(`A${i}`, i + 1))
+		const five = [...four, concert('A4', 5)]
+
+		expect(posterLayout(four).factor).toBeGreaterThanOrEqual(
+			posterLayout(five).factor,
+		)
+	})
+
 	it('keeps the sample layout for five or more artists', () => {
 		const concerts = Array.from({ length: 6 }, (_, i) =>
 			concert(`A${i}`, i + 1, { level: i < 3 ? 'away' : 'nearby' }),

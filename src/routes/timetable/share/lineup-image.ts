@@ -88,6 +88,8 @@ const SPARSE_ACTS = 4
 const SPARSE_GROWTH = 2.4
 /** A few artists stand above the crowd, whose raised arms start near 1150. */
 const SPARSE_TOP = 400
+/** With the chasing label above, whose yellow pill ends at y 381. */
+const SPARSE_TOP_CHASING = 450
 const SPARSE_BOTTOM = 1130
 /** The band of concerts still being chased, three to a line. */
 const BAND = {
@@ -193,14 +195,24 @@ export function posterLayout(concerts: readonly LineupConcert[]): PosterLayout {
 	// A few artists leave the area bare at the samples' sizes: each then has a
 	// line of its own and the whole stack grows, names keeping their order of
 	// size, until it fills the area.
-	const sparse = acts.length <= SPARSE_ACTS && chased.length === 0
 	const ordered = [
 		...acts.filter((a) => a.level === 'away'),
 		...acts.filter((a) => a.level === 'nearby'),
 		...acts.filter((a) => a.level === 'home'),
 	]
+	const alone = chunk(ordered, 1)
+	// The chasing label stands above the first name and needs the room too.
+	const sparseTop = chasing ? SPARSE_TOP_CHASING : SPARSE_TOP
+	const sparseRoom = SPARSE_BOTTOM - sparseTop
+	// Few artists with room for them at the samples' sizes: growing them never
+	// leaves them smaller than the standard layout would, which shrinks them to
+	// the whole area only when more artists make it needed.
+	const sparse =
+		acts.length <= SPARSE_ACTS &&
+		chased.length === 0 &&
+		alone.reduce((sum, line) => sum + actLineHeight(line, 1), 0) <= sparseRoom
 	const lines = sparse
-		? chunk(ordered, 1)
+		? alone
 		: [
 				...chunk(
 					acts.filter((a) => a.level === 'away'),
@@ -218,7 +230,7 @@ export function posterLayout(concerts: readonly LineupConcert[]): PosterLayout {
 		lines.reduce((sum, line) => sum + actLineHeight(line, f), 0)
 	const total = (f: number): number =>
 		actsHeight(f) + bandHeight(chased.length, f)
-	const areaTop = sparse ? SPARSE_TOP : POSTER_TOP
+	const areaTop = sparse ? sparseTop : POSTER_TOP
 	const room = (sparse ? SPARSE_BOTTOM : POSTER_BOTTOM) - areaTop
 	const factor = fittingFactor(total, room, sparse ? SPARSE_GROWTH : 1)
 

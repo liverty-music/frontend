@@ -45,7 +45,10 @@ export function recordingCanvas(): {
 			if (key === 'restore') {
 				return () => {
 					const before = saved.pop()
-					if (before) Object.assign(state, before)
+					if (!before) return
+					// What the drawing set after `save` goes back to its default.
+					for (const key of Object.keys(state)) delete state[key]
+					Object.assign(state, before)
 				}
 			}
 			if (key === 'measureText') {
