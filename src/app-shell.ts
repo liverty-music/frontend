@@ -752,10 +752,8 @@ export class AppShell {
 					// The first screen's start-up comes first: its entrance has a
 					// frame budget the imports below would break (StartUpGate).
 					const ready = () => this.startUp.whenOpen()
-					void ready().then(() => {
-						prefetchRouteModules(ready)
-						void this.loadFollowLimitSheet()
-					})
+					void ready().then(() => prefetchRouteModules(ready))
+					void this.loadFollowLimitSheet()
 				}
 				const node = this.router.routeTree.root.children[0]
 				const name = node?.path ?? 'unknown'

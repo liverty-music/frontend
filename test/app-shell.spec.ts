@@ -10,6 +10,7 @@ import { BottomNavBar } from '../src/components/bottom-nav-bar/bottom-nav-bar'
 import { NotificationBell } from '../src/components/notification-bell/notification-bell'
 import { PageHeader } from '../src/components/page-header/page-header'
 import { SvgIcon } from '../src/components/svg-icon/svg-icon'
+import type { Artist } from '../src/entities/artist'
 import { ShellRouteHook } from '../src/hooks/shell-route-hook'
 import { IAnalyticsService } from '../src/lib/analytics/analytics-service'
 import ja from '../src/locales/ja/translation.json'
@@ -20,6 +21,7 @@ import { IBottomSheetTracker } from '../src/services/bottom-sheet-tracker'
 import { IConcertStore } from '../src/services/concert-store'
 import { IErrorBoundaryService } from '../src/services/error-boundary-service'
 import { IFollowPlanStore } from '../src/services/follow-plan-store'
+import { FollowLimitReached } from '../src/services/follow-refusal'
 import { IFollowStore } from '../src/services/follow-store'
 import { INotificationManager } from '../src/services/notification-manager'
 import { INotificationStore } from '../src/services/notification-store'
@@ -240,7 +242,7 @@ describe('app-shell', () => {
 					)
 				}),
 				AppTask.creating(IStartUpGate, (gate) => {
-					state.holdStartUp?.(gate.hold())
+					state.holdStartUp?.(gate.hold(60_000))
 				}),
 			],
 		)
@@ -1122,6 +1124,36 @@ describe('app-shell', () => {
 			)
 			await fixture.container.get(IPwaInstallService).install()
 			expect(prompt).toHaveBeenCalledOnce()
+		})
+
+		describe('follow-limit sheet', () => {
+			it('opens for a refusal that came before the sheet was loaded', async () => {
+				await go('discovery')
+				const shell = fixture.component as unknown as {
+					followLimitSheetView: unknown
+				}
+				await vi.waitFor(() =>
+					expect(shell.followLimitSheetView).not.toBeNull(),
+				)
+				// The sheet is not there yet, as when the fan is refused at once.
+				shell.followLimitSheetView = null
+				await tasksSettled()
+				expect(host().querySelector('follow-limit-sheet')).toBeNull()
+
+				fixture.container
+					.get(IEventAggregator)
+					.publish(
+						new FollowLimitReached({ id: 'a1', name: 'Artist' } as Artist),
+					)
+
+				const sheetOpen = () => {
+					const element = host().querySelector('follow-limit-sheet')
+					return element
+						? (CustomElement.for(element).viewModel as { open: boolean }).open
+						: false
+				}
+				await vi.waitFor(() => expect(sheetOpen()).toBe(true))
+			})
 		})
 
 		describe('start-up work', () => {
