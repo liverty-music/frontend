@@ -81,4 +81,31 @@ describe('createRouteModules', () => {
 		expect(loads.every((l) => l.mock.calls.length === 1)).toBe(true)
 		expect(onOpenFailure).not.toHaveBeenCalled()
 	})
+
+	it('holds the next import back while the screen on show is not ready', async () => {
+		const idle: (() => void)[] = []
+		const { lazyRoute, prefetch } = createRouteModules((cb) => {
+			idle.push(cb)
+		}, vi.fn())
+		const loads = [
+			vi.fn(async () => module('a')),
+			vi.fn(async () => module('b')),
+		]
+		for (const load of loads) lazyRoute(load)
+		let open: () => void = () => {}
+		const gate = new Promise<void>((resolve) => {
+			open = resolve
+		})
+
+		prefetch(() => gate)
+		idle.shift()?.()
+		await Promise.resolve()
+		await Promise.resolve()
+		expect(loads[0]).not.toHaveBeenCalled()
+
+		open()
+		await gate
+		await Promise.resolve()
+		expect(loads[0]).toHaveBeenCalledOnce()
+	})
 })

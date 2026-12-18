@@ -23,6 +23,7 @@ import type {
 	ArtistBubbles,
 	FieldMeasured,
 } from '../../components/artist-bubbles/artist-bubbles'
+import { ENTRANCE_TOTAL_MS } from '../../components/artist-bubbles/bubble-entrance'
 import { preloadPhysics } from '../../components/artist-bubbles/bubble-physics'
 import type { RevealMark } from '../../components/artist-bubbles/reveal-marks'
 import {
@@ -142,6 +143,9 @@ export class DiscoveryRoute {
 	private revealTiming: RevealTiming | null = null
 	// Held while the cold visit's reveal runs (StartUpGate).
 	private releaseStartUp: (() => void) | null = null
+	// When the first ghost was drawn, and the timer that ends the hold after the entrance.
+	private ghostsAt = 0
+	private entranceTimer: ReturnType<typeof setTimeout> | undefined
 
 	// Controllers
 	public readonly search = new SearchController(
@@ -461,9 +465,25 @@ export class DiscoveryRoute {
 		this.artistBubbles?.pause()
 	}
 
+	/**
+	 * Every name is shown, but the bubbles go on fading and settling until the
+	 * last one has finished: the work stays held until then (discovery spec
+	 * "Frame budget holds" covers the whole entrance).
+	 */
+	private endRevealAfterEntrance(): void {
+		this.revealTiming = null
+		const left = this.ghostsAt + ENTRANCE_TOTAL_MS - performance.now()
+		if (left <= 0) {
+			this.endReveal()
+			return
+		}
+		this.entranceTimer = setTimeout(() => this.endReveal(), left)
+	}
+
 	/** The reveal of this visit is over, or no longer measured: let the held work go. */
 	private endReveal(): void {
 		this.revealTiming = null
+		clearTimeout(this.entranceTimer)
 		this.releaseStartUp?.()
 		this.releaseStartUp = null
 	}
@@ -645,6 +665,7 @@ export class DiscoveryRoute {
 	public onRevealMark(
 		event: CustomEvent<{ mark: RevealMark; time: number }>,
 	): void {
+		if (event.detail.mark === 'ghosts') this.ghostsAt = event.detail.time
 		if (event.detail.mark === 'first-name') {
 			this.firstNameShown = true
 			this.requestFieldMoment()
@@ -654,7 +675,7 @@ export class DiscoveryRoute {
 			event.detail.time,
 		)
 		if (!timings) return
-		this.endReveal()
+		this.endRevealAfterEntrance()
 		const load = this.bubbleStore.lastInitialLoad
 		if (!load) return
 		this.analytics.capture(Events.DiscoveryReveal, {

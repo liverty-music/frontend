@@ -1125,7 +1125,6 @@ describe('app-shell', () => {
 		})
 
 		describe('start-up work', () => {
-			// @spec components/infrastructure/fan/web/route/discovery "Frame budget holds"
 			it('imports the other screens only once the first screen has settled', async () => {
 				await fixture.stop(true)
 				window.history.replaceState(null, '', '/')

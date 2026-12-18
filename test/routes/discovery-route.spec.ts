@@ -5,6 +5,7 @@ import { CustomElement, DI, IEventAggregator, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Snack } from '../../shared/ui/snack-bar/snack'
 import { IHistory } from '../../src/adapter/browser/history'
+import { ENTRANCE_TOTAL_MS } from '../../src/components/artist-bubbles/bubble-entrance'
 import { OnboardingProgress } from '../../src/components/onboarding-progress/onboarding-progress'
 import { SvgIcon } from '../../src/components/svg-icon/svg-icon'
 import { IAppConfig } from '../../src/config/app-config'
@@ -1878,7 +1879,6 @@ describe('DiscoveryRoute', () => {
 			return open
 		}
 
-		// @spec components/infrastructure/fan/web/route/discovery "Frame budget holds"
 		it('keeps the other screens from loading until the cold reveal is over', async () => {
 			navigationAt(window.location.href)
 			sut.loading()
@@ -1886,6 +1886,9 @@ describe('DiscoveryRoute', () => {
 
 			expect(await startUpOpen()).toBe(false)
 			revealAll([120, 900, 1500])
+			// Every name is shown, but the bubbles are still settling.
+			expect(await startUpOpen()).toBe(false)
+			await vi.advanceTimersByTimeAsync(ENTRANCE_TOTAL_MS)
 			expect(await startUpOpen()).toBe(true)
 		})
 

@@ -751,8 +751,9 @@ export class AppShell {
 					this.routeModulesPrefetched = true
 					// The first screen's start-up comes first: its entrance has a
 					// frame budget the imports below would break (StartUpGate).
-					void this.startUp.whenOpen().then(() => {
-						prefetchRouteModules()
+					const ready = () => this.startUp.whenOpen()
+					void ready().then(() => {
+						prefetchRouteModules(ready)
 						void this.loadFollowLimitSheet()
 					})
 				}
