@@ -535,8 +535,9 @@ export class AppShell {
 
 	/**
 	 * The follow-limit sheet's component: not part of the start-up download,
-	 * fetched once the first screen is up so it is in the view before a follow
-	 * is refused. Once there the sheet hears the refusals itself.
+	 * fetched once the first screen's start-up is over (StartUpGate), or at the
+	 * first refusal if that comes sooner. Once there the sheet hears the
+	 * refusals itself.
 	 */
 	@observable public followLimitSheetView: unknown = null
 	/** The artist of a refusal that came before the sheet did. */
@@ -752,8 +753,10 @@ export class AppShell {
 					// The first screen's start-up comes first: its entrance has a
 					// frame budget the imports below would break (StartUpGate).
 					const ready = () => this.startUp.whenOpen()
-					void ready().then(() => prefetchRouteModules(ready))
-					void this.loadFollowLimitSheet()
+					void ready().then(() => {
+						prefetchRouteModules(ready)
+						void this.loadFollowLimitSheet()
+					})
 				}
 				const node = this.router.routeTree.root.children[0]
 				const name = node?.path ?? 'unknown'

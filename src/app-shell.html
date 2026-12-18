@@ -49,8 +49,8 @@
 <au-compose if.bind="homeAreaPromptView" component.bind="homeAreaPromptView"></au-compose>
 <error-banner></error-banner>
 <!-- Opens when a follow control is refused at the plan's follow limit
-     (FollowLimitReached), wherever the control is. Loaded after the first
-     screen. -->
+     (FollowLimitReached), wherever the control is. Loaded once the first
+     screen's start-up is over, or at the first refusal. -->
 <au-compose
   if.bind="followLimitSheetView"
   component.bind="followLimitSheetView"
