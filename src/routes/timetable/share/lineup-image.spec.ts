@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { recordingCanvas } from '../../../../test/helpers/recording-canvas'
 import type {
 	Concert,
@@ -192,6 +192,43 @@ describe('festival poster', () => {
 		expect(draw(drawPoster, concerts).map((w) => w.text)).toContain(
 			'チケット狙い中',
 		)
+	})
+
+	// @spec components/infrastructure/fan/web/route/timetable "Every concert has one style"
+	it('draws the names of the concerts still chased as it draws the paid ones', () => {
+		const concerts = [
+			concert('P', 1, { level: 'nearby' }),
+			concert('C1', 2, { paid: false, level: 'nearby' }),
+			concert('C2', 3, { paid: false, level: 'nearby' }),
+			concert('C3', 4, { paid: false, level: 'nearby' }),
+			concert('C4', 5, { paid: false, level: 'nearby' }),
+		]
+
+		const names = draw(drawPoster, concerts).filter((w) =>
+			/^(P|C\d)$/.test(w.text),
+		)
+
+		expect(names).toHaveLength(5)
+		for (const name of names) {
+			expect(name.outline).toBe(false)
+			expect(name.glow).toBe(40)
+		}
+	})
+
+	// @spec components/infrastructure/fan/web/route/timetable "Every concert has one style"
+	it('draws a card of a concert still chased as one of a paid concert', () => {
+		const { ctx } = recordingCanvas()
+		const dashes = vi.fn()
+		ctx.setLineDash = dashes
+		const lineup: LiveLineup = {
+			year: 2027,
+			concerts: [concert('A', 1, { paid: false })],
+			more: 0,
+		}
+
+		drawTimetableGrid(ctx, { lineup, text: TEXT })
+
+		expect(dashes).not.toHaveBeenCalled()
 	})
 
 	it('draws no band when every ticket is paid', () => {

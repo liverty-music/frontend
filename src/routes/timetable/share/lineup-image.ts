@@ -104,7 +104,7 @@ export interface PosterAct {
 export interface PosterLayout {
 	/** What every height and font of the area is multiplied by; at most 1. */
 	factor: number
-	/** No concert is Paid: the lines hold the chased ones, in outline. */
+	/** No concert is Paid: the lines hold the chased ones. */
 	chasing: boolean
 	/** The lines of Paid artists, top to bottom, with each name's baseline. */
 	lines: { acts: PosterAct[]; baseline: number }[]
@@ -259,13 +259,13 @@ function drawTitle(
 
 /**
  * One name and its date lines, centred on `x`: lit when the fan has the
- * ticket, in outline while it is still being chased.
+ * ticket, and the same for one still being chased: the images draw every
+ * concert in one style.
  */
 function drawAct(
 	ctx: CanvasRenderingContext2D,
 	year: number,
 	act: { artist: string; hue: number; concerts: readonly LineupConcert[] },
-	paid: boolean,
 	x: number,
 	baseline: number,
 	width: number,
@@ -283,19 +283,12 @@ function drawAct(
 		MIN_FITTED_NAME_PX,
 	)
 	ctx.textAlign = 'center'
-	if (paid) {
-		ctx.save()
-		ctx.shadowColor = `hsl(${act.hue} 100% 55%)`
-		ctx.shadowBlur = 40
-		ctx.fillStyle = `hsl(${act.hue} 100% 87%)`
-		ctx.fillText(name, x, baseline)
-		ctx.restore()
-	} else {
-		ctx.lineWidth = 2.5 * Math.max(0.6, factor)
-		ctx.strokeStyle = '#fff'
-		ctx.lineJoin = 'round'
-		ctx.strokeText(name, x, baseline)
-	}
+	ctx.save()
+	ctx.shadowColor = `hsl(${act.hue} 100% 55%)`
+	ctx.shadowBlur = 40
+	ctx.fillStyle = `hsl(${act.hue} 100% 87%)`
+	ctx.fillText(name, x, baseline)
+	ctx.restore()
 	const px = captionPx(caption, factor)
 	for (const [i, c] of act.concerts.entries()) {
 		const [date, weekday] = dateLabel(year, c)
@@ -333,7 +326,6 @@ export function drawPoster(
 				ctx,
 				lineup.year,
 				act,
-				!chasing,
 				x,
 				baseline,
 				line.width,
@@ -360,7 +352,6 @@ export function drawPoster(
 					ctx,
 					lineup.year,
 					{ artist: c.artist, hue: c.hue, concerts: [c] },
-					false,
 					first + j * BAND.spacing,
 					band.baselines[i],
 					BAND.width,
@@ -514,18 +505,8 @@ function drawCard(
 	fill.addColorStop(1, `hsl(${concert.hue + 45} 75% 27%)`)
 	ctx.beginPath()
 	ctx.roundRect(x, y, COLUMN_WIDTH, height, 12)
-	if (concert.paid) {
-		ctx.fillStyle = fill
-		ctx.fill()
-	} else {
-		ctx.fillStyle = '#12052ab0'
-		ctx.fill()
-		ctx.setLineDash([10, 8])
-		ctx.lineWidth = 3
-		ctx.strokeStyle = `hsl(${concert.hue} 100% 78%)`
-		ctx.stroke()
-		ctx.setLineDash([])
-	}
+	ctx.fillStyle = fill
+	ctx.fill()
 
 	const upper = concert.artist.toUpperCase()
 	const name = fitText(

@@ -10,6 +10,10 @@ export interface Written {
 	/** The font size in px. */
 	px: number
 	font: string
+	/** Drawn as an outline (`strokeText`) and not filled (`fillText`). */
+	outline: boolean
+	/** The glow's blur in px at the moment of drawing; 0 when none. */
+	glow: number
 }
 
 export function recordingCanvas(): {
@@ -19,13 +23,31 @@ export function recordingCanvas(): {
 	const written: Written[] = []
 	const state: Record<string, unknown> = { font: '10px sans-serif' }
 	const size = () => Number(/([\d.]+)px/.exec(String(state.font))?.[1] ?? 10)
-	const write = (text: string, x: number, y: number) => {
-		written.push({ text, x, y, px: size(), font: String(state.font) })
+	const write = (outline: boolean) => (text: string, x: number, y: number) => {
+		written.push({
+			text,
+			x,
+			y,
+			px: size(),
+			font: String(state.font),
+			outline,
+			glow: Number(state.shadowBlur ?? 0),
+		})
 	}
+	// `save` and `restore` keep what the drawing sets, so a glow ends with it.
+	const saved: Record<string, unknown>[] = []
 	const ctx = new Proxy(state, {
 		get(target, key: string) {
 			if (key in target) return target[key]
-			if (key === 'fillText' || key === 'strokeText') return write
+			if (key === 'fillText') return write(false)
+			if (key === 'strokeText') return write(true)
+			if (key === 'save') return () => saved.push({ ...state })
+			if (key === 'restore') {
+				return () => {
+					const before = saved.pop()
+					if (before) Object.assign(state, before)
+				}
+			}
 			if (key === 'measureText') {
 				return (text: string) => ({ width: [...text].length * size() * 0.6 })
 			}
