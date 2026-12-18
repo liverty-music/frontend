@@ -28,13 +28,19 @@ export class TutorialScreen {
 	private generation = 0
 	private isAttached = false
 
+	/** The wall follows the screen's height: a turned phone, an open keyboard. */
+	private readonly onResize = (): void => this.placeWall()
+
 	public attached(): void {
 		this.isAttached = true
+		window.addEventListener('resize', this.onResize)
+		this.placeWall()
 		this.render()
 	}
 
 	public detaching(): void | Promise<void> {
 		this.isAttached = false
+		window.removeEventListener('resize', this.onResize)
 		return this.hide()
 	}
 
@@ -43,6 +49,10 @@ export class TutorialScreen {
 	}
 
 	public targetChanged(): void {
+		this.placeWall()
+	}
+
+	public variantChanged(): void {
 		this.placeWall()
 	}
 

@@ -2,14 +2,13 @@ import { expect, type Page, test } from '../support/test'
 
 /**
  * What Welcome says, read off the rendered page: its hero and its actions, with
- * one line more for a friend who came from a shared image. The backend answers
+ * one line more for a friend who came from a shared tier list. The backend answers
  * nothing, so the page shows its buttons without the demo.
  */
 
 test.describe.configure({ timeout: 60_000 })
 test.use({ viewport: { width: 390, height: 844 }, locale: 'ja-JP' })
 
-const TIMETABLE_NOTE = 'あなただけのタイムテーブルを作ろう！'
 const TIER_NOTE = 'あなただけの遠征 Tier 表を作ろう！'
 
 /** Everything Welcome shows, in reading order, without whitespace. */
@@ -37,7 +36,6 @@ test('@spec components/infrastructure/fan/web/route/welcome "Only existing capab
 		'Liverty Music が追う。あなたは行くだけ。',
 		// The language choice, with its name for a screen reader.
 		'Language日本語EN',
-		'アカウント不要・30秒で体験',
 	]
 	const actions = [
 		'アーティストをフォローする',
@@ -49,7 +47,7 @@ test('@spec components/infrastructure/fan/web/route/welcome "Only existing capab
 	expect(await textAt(page, '/welcome')).toBe(joined(...hero, ...actions))
 	expect(
 		await textAt(page, '/welcome?utm_source=share&utm_campaign=timetable'),
-	).toBe(joined(...hero, TIMETABLE_NOTE, ...actions))
+	).toBe(joined(...hero, ...actions))
 	expect(
 		await textAt(page, '/welcome?utm_source=share&utm_campaign=tier'),
 	).toBe(joined(...hero, TIER_NOTE, ...actions))
