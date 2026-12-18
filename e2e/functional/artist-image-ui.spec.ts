@@ -508,23 +508,29 @@ test.describe('Event detail sheet hero image arrival', () => {
 	test('5.2f: the hero still fades in when a photo costs a slow phone its first frame', async ({
 		page,
 		context,
-	}) => {
+	}, testInfo) => {
+		// The photo decodes and uploads at 6x CPU throttling: well over the default 30 s on a loaded runner.
+		test.setTimeout(90_000)
 		await mockArtistImages(page, 300, noisePng(1280, 720))
-		const cdp = await context.newCDPSession(page)
-		await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 })
 		await page.goto('/timetable')
 		await expect(page.locator('[data-live-card]').first()).toBeVisible({
 			timeout: 30_000,
 		})
 		await watchHeroOpacity(page)
+		// Slow only what is under test: opening the sheet and the photo.
+		const cdp = await context.newCDPSession(page)
+		await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 })
 
 		await openYoasobi(page)
 		await expect(page.locator('.sheet-hero-img')).toHaveCSS('opacity', '1', {
-			timeout: 30_000,
+			timeout: 60_000,
 		})
 
 		const seen = await heroOpacities(page)
-		console.log('hero opacities', JSON.stringify(seen))
+		await testInfo.attach('hero-opacities', {
+			body: JSON.stringify(seen),
+			contentType: 'application/json',
+		})
 		expect(seen[0]).toBe(0)
 		expect(seen.some((o) => o > 0.05 && o < 0.95)).toBe(true)
 	})
@@ -533,7 +539,7 @@ test.describe('Event detail sheet hero image arrival', () => {
 	test('5.2e: the hero fades in when the browser already has the image', async ({
 		page,
 	}) => {
-		await mockArtistImages(page)
+		const requested = await mockArtistImages(page)
 		await page.goto('/timetable')
 		await expect(page.locator('[data-live-card]').first()).toBeVisible({
 			timeout: 15_000,
@@ -548,6 +554,8 @@ test.describe('Event detail sheet hero image arrival', () => {
 				}),
 			)
 		}, FOUR_WIDTHS)
+		const warmedRequests = requested.length
+		expect(warmedRequests).toBe(FOUR_WIDTHS.length)
 
 		await watchHeroOpacity(page)
 		await openYoasobi(page)
@@ -555,6 +563,9 @@ test.describe('Event detail sheet hero image arrival', () => {
 			timeout: 10_000,
 		})
 
+		// The sheet's image came from what the browser holds: no request for it
+		// reached the network (the mocked CDN saw only the warm-up).
+		expect(requested).toHaveLength(warmedRequests)
 		const seen = await heroOpacities(page)
 		expect(seen[0]).toBe(0)
 		expect(seen.some((o) => o > 0.05 && o < 0.95)).toBe(true)
