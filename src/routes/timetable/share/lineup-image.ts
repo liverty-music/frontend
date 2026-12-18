@@ -82,6 +82,13 @@ const POSTER_NAME_PX: Record<LineupLevel, number> = {
 /** An AWAY artist has a line to itself; the others stand two to a line. */
 const AWAY_LINE = { height: 216, baseline: 128, caption: 34, width: 960 }
 const SHARED_LINE = { height: 118, baseline: 42, caption: 25, width: 480 }
+/** At most this many artists count as few, and the stack grows up to this factor. */
+const SPARSE_ACTS = 4
+/** Up to the factor that gives a Nearby name the size of an AWAY one. */
+const SPARSE_GROWTH = 2.4
+/** A few artists stand above the crowd, whose raised arms start near 1150. */
+const SPARSE_TOP = 400
+const SPARSE_BOTTOM = 1130
 /** The band of concerts still being chased, three to a line. */
 const BAND = {
 	height: 148,
@@ -102,7 +109,7 @@ export interface PosterAct {
 }
 
 export interface PosterLayout {
-	/** What every height and font of the area is multiplied by; at most 1. */
+	/** What every height and font of the area is multiplied by; at most 1, or 2.4 for a few artists. */
 	factor: number
 	/** No concert is Paid: the lines hold the chased ones. */
 	chasing: boolean
@@ -159,14 +166,15 @@ function bandHeight(lines: number, factor: number): number {
 	)
 }
 
-/** The largest factor, at most 1, at which `height` fits in `room`. */
+/** The largest factor, at most `max`, at which `height` fits in `room`. */
 function fittingFactor(
 	height: (factor: number) => number,
 	room: number,
+	max = 1,
 ): number {
-	if (height(1) <= room) return 1
+	if (height(max) <= room) return max
 	let low = 0
-	let high = 1
+	let high = max
 	for (let i = 0; i < 20; i++) {
 		const middle = (low + high) / 2
 		if (height(middle) <= room) low = middle
@@ -181,29 +189,41 @@ export function posterLayout(concerts: readonly LineupConcert[]): PosterLayout {
 	// bare: the chased concerts are the line-up.
 	const chasing = paid.length === 0 && concerts.length > 0
 	const acts = posterActs(chasing ? concerts : paid)
-	const lines = [
-		...chunk(
-			acts.filter((a) => a.level === 'away'),
-			1,
-		),
-		...chunk(
-			[
-				...acts.filter((a) => a.level === 'nearby'),
-				...acts.filter((a) => a.level === 'home'),
-			],
-			2,
-		),
-	]
 	const chased = chunk(chasing ? [] : concerts.filter((c) => !c.paid), 3)
+	// A few artists leave the area bare at the samples' sizes: each then has a
+	// line of its own and the whole stack grows, names keeping their order of
+	// size, until it fills the area.
+	const sparse = acts.length <= SPARSE_ACTS && chased.length === 0
+	const ordered = [
+		...acts.filter((a) => a.level === 'away'),
+		...acts.filter((a) => a.level === 'nearby'),
+		...acts.filter((a) => a.level === 'home'),
+	]
+	const lines = sparse
+		? chunk(ordered, 1)
+		: [
+				...chunk(
+					acts.filter((a) => a.level === 'away'),
+					1,
+				),
+				...chunk(
+					[
+						...acts.filter((a) => a.level === 'nearby'),
+						...acts.filter((a) => a.level === 'home'),
+					],
+					2,
+				),
+			]
 	const actsHeight = (f: number): number =>
 		lines.reduce((sum, line) => sum + actLineHeight(line, f), 0)
 	const total = (f: number): number =>
 		actsHeight(f) + bandHeight(chased.length, f)
-	const room = POSTER_BOTTOM - POSTER_TOP
-	const factor = fittingFactor(total, room)
+	const areaTop = sparse ? SPARSE_TOP : POSTER_TOP
+	const room = (sparse ? SPARSE_BOTTOM : POSTER_BOTTOM) - areaTop
+	const factor = fittingFactor(total, room, sparse ? SPARSE_GROWTH : 1)
 
 	// The band stands at the bottom; the artists are centred in what is left.
-	let y = POSTER_TOP + Math.max(0, room - total(factor)) / 2
+	let y = areaTop + Math.max(0, room - total(factor)) / 2
 	const placed = lines.map((line) => {
 		const { baseline } = line[0].level === 'away' ? AWAY_LINE : SHARED_LINE
 		const result = { acts: line, baseline: y + baseline * factor }
@@ -321,6 +341,8 @@ export function drawPoster(
 	for (const { acts, baseline } of lines) {
 		for (const [i, act] of acts.entries()) {
 			const line = act.level === 'away' ? AWAY_LINE : SHARED_LINE
+			// An artist alone on a line has the whole width, as an AWAY one has.
+			const width = acts.length === 1 ? AWAY_LINE.width : line.width
 			const x = acts.length === 1 ? IMAGE_WIDTH / 2 : i === 0 ? 280 : 800
 			drawAct(
 				ctx,
@@ -328,7 +350,7 @@ export function drawPoster(
 				act,
 				x,
 				baseline,
-				line.width,
+				width,
 				POSTER_NAME_PX[act.level],
 				line.caption,
 				factor,
