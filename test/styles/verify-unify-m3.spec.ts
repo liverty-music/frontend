@@ -29,7 +29,6 @@ describe('a bottom sheet draws its actions with the shared stack', () => {
 		],
 	]) {
 		it(file, () => {
-			// @spec components/infrastructure/fan/web/global/ui-primitives "A sheet's actions are stacked at its full width"
 			const button = template(file).querySelector(action)
 			expect(button?.parentElement?.className).toContain('sheet-actions')
 		})
@@ -42,7 +41,6 @@ describe('the sign-in return pages', () => {
 		'src/routes/passkeys-callback/passkeys-callback-route.css',
 	]) {
 		it(`${file} keeps the 16px page gutter`, () => {
-			// @spec components/infrastructure/fan/web/global/ui-primitives "A page on a phone"
 			expect(read(file)).toContain('padding-inline: var(--space-s);')
 		})
 	}

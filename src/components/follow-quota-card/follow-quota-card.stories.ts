@@ -66,7 +66,6 @@ export const FollowsRemaining = {
 			'無料の LIVE HOUSE プランは30組まで',
 		)
 		await expect(card).toHaveAttribute('data-full', 'false')
-		// @spec components/infrastructure/fan/web/global/ui-primitives "Cards on different screens"
 		await expectStateColor(card, '--md-sys-color-tertiary')
 		// 28 of 30 in use: the ring's mask stops there.
 		const ring = card.querySelector('.follow-quota-ring') as HTMLElement
