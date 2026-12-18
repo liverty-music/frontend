@@ -30,11 +30,6 @@ import {
  */
 const KNOWN_GAPS: KnownGap[] = [
 	{
-		spec: 'e2e/pwa/pwa-install-prompt.spec.ts',
-		reason:
-			'`beforeinstallprompt` fires only once Chromium install heuristics are satisfied; headless CI never satisfies them and Playwright cannot synthesise the event.',
-	},
-	{
 		spec: 'e2e/pwa/pwa-settings.spec.ts',
 		reason:
 			'Needs `storageState` from a real OIDC login with an ESC-held credential; CI cannot obtain it and `.auth/` is gitignored.',

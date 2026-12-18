@@ -252,6 +252,7 @@ export type PwaInstallPlacement =
 	| 'action_menu'
 	| 'push_offer'
 	| 'post_signup'
+	| 'checkout'
 
 /** The fan started the install from an offer. */
 export type PwaInstallAnsweredProps = {

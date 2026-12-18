@@ -53,7 +53,6 @@ named control.
 
 | Spec | Why it cannot run in CI | Named control | Dependencies left unverified |
 |---|---|---|---|
-| `e2e/pwa/pwa-install-prompt.spec.ts` | The banner is behind `auth.isAuthenticated` in `app-shell.html`, and CI cannot produce a `storageState` (same obstacle as `pwa-settings.spec.ts`). The spec is ALSO stale — see below. | `e2e/pwa/pwa-manifest.spec.ts` for what `vite-plugin-pwa` generates, and `src/services/pwa-install-service.spec.ts` for the banner logic itself. | Nothing that a dependency upgrade changes. The uncovered part is the end-to-end path from event to rendered banner, which is our own code. |
 | `e2e/prod/complete-onboarding.guest.spec.ts` | Story `complete-onboarding` against **production** (`playwright.prod.config.mjs`): a new guest follows real Artists found by search, whose concerts only production has. | `e2e/functional/onboarding-flow.spec.ts` (the same flow against RPC mocks), `test/components/onboarding-progress.fixture.spec.ts`, `src/routes/timetable/timetable-route.spec.ts` (celebration and latch). | None: it exercises our own code end to end in production. |
 | `e2e/prod/complete-onboarding.authenticated.spec.ts` | The sign-up payoff (celebration, then the post-signup sheet) for the prod E2E test user: needs `.auth/storageState.prod.json` from `bun run auth:capture:password:prod`. | `src/routes/timetable/timetable-route.spec.ts` (celebration then dialog), `test/routes/sign-in-callback-route.spec.ts` (scheduling after a sign-up), the post-signup dialog's unit tests and stories. | The browser's own permission and install prompts are not answered in headless Chromium. |
 | `e2e/prod/open-a-shared-event-link.guest.spec.ts` | Story `open-a-shared-event-link` against **production** (`playwright.prod.config.mjs`). Needs a test Organizer's Event ids (`E2E_EVENT_*_ID`), which only exist in prod. | `test/routes/concert-route*.spec.ts` (page behaviour), backend `internal/adapter/linkpreview` tests (preview tags), and the Caddy check recorded in the change's design D4. | None: it exercises our own code end to end in production. |
@@ -82,42 +81,17 @@ Both gaps are recorded against the `authenticated` project and the
 `playwright.pwa.config.mjs` `testIgnore` respectively, at the point of
 exclusion, as the capability requires.
 
-## The install-prompt reason was wrong, twice
-
-Recorded because the wrong reason sat in `playwright.pwa.config.mjs` as a
-`testIgnore` comment for as long as the spec was excluded, and two people
-(the same one, twice) read it and moved on.
-
-**It said Playwright cannot synthesise `beforeinstallprompt`.** Every one of
-that spec's tests dispatches the event itself with `page.evaluate`. It never
-waits for Chromium's install heuristics, and it never needed to. Chromium
-exposes `BeforeInstallPromptEvent` in headless mode out of the box — measured
-with and without `--enable-features=WebAppInstallation`, `true` in all three
-configurations.
-
-**The spec had also rotted while unrun.** It seeds `pwa.sessionCount` and
-asserts on `pwa.installPromptDismissed`. No code reads or writes either key
-any more (session counting moved to `ui.sessionCount`; the one-time cleanup
-that deleted them was itself removed with the storage-name change of OpenSpec
-`referral-attribution`), and the session-count gate the spec is written around no
-longer exists in `PwaInstallService` at all. Run today it is 3 passed, 3
-failed, and the three failures are the spec describing a version of the app
-that has not existed for some time.
-
-**The real obstacle is the auth gate**, which is the same one
-`pwa-settings.spec.ts` has. That is worth knowing because it is the obstacle
-that would have to be removed, and no amount of work on install heuristics
-would have touched it.
-
-This is the second exclusion reason in this file to survive review while being
-false — `pwa-offline-cache.spec.ts` was the first. Both were inherited rather
-than measured. An exclusion comment is a claim about the world, and it decays
-at the same rate as the code it sits beside.
-
 ## Gaps that were closed
 
 Recorded so the reasoning is not re-litigated, and so a stale exclusion reason
 is not re-inherited.
+
+**The install-prompt spec** (`e2e/functional/pwa-install-prompt.spec.ts`) was
+excluded for reasons that were no longer true: Playwright dispatches
+`beforeinstallprompt` itself, the spec had been rewritten for the current
+install offers, and it seeds a signed-in fan through `e2e/support/fan-shell`, so
+it needs no `storageState`. It runs in the `functional` project. Read an
+exclusion comment as a claim to check, not as a fact.
 
 - **`e2e/pwa/pwa-offline-cache.spec.ts`** was excluded as "Requires Service
   Worker + offline — not available in CI headless". That reason was wrong:

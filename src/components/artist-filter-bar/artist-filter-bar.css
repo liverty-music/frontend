@@ -91,11 +91,5 @@
 				--_hue: var(--journey-hue-lost);
 			}
 		}
-
-		/* ── Confirm button row ── */
-		.confirm-row {
-			display: flex;
-			justify-content: flex-end;
-		}
 	}
 }

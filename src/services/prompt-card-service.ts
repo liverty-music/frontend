@@ -43,6 +43,9 @@ export class PromptCardService {
 	@observable public closed: ReadonlySet<PromptCardKind> =
 		loadClosedPromptCards()
 
+	/** The screens whose card has been reported as shown on this visit. */
+	private readonly reported = new Set<PromptCardScreen>()
+
 	/**
 	 * The card `screen` shows now, or null. Read it from a getter of the route
 	 * (not through a template call) so the binding follows what it reads.
@@ -54,6 +57,22 @@ export class PromptCardService {
 		if (this.prompts.isPostSignupSurfaceOpen) return null
 		const kind = this.wantedKind(screen)
 		return kind !== null && !this.closed.has(kind) ? kind : null
+	}
+
+	/**
+	 * Whether the card `screen` now puts up is the first of this visit, which
+	 * is the one that is reported: the list and the Tier view remove and put
+	 * back the same card (OpenSpec "Prompt cards are reported").
+	 */
+	public claimShown(screen: PromptCardScreen): boolean {
+		if (this.reported.has(screen)) return false
+		this.reported.add(screen)
+		return true
+	}
+
+	/** The fan left `screen`: the next card it shows is reported again. */
+	public endVisit(screen: PromptCardScreen): void {
+		this.reported.delete(screen)
 	}
 
 	/** The fan closed `kind`: keep it closed until {@link rearm}. */

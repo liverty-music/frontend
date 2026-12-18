@@ -40,8 +40,12 @@
 				transition: none;
 			}
 
+			/* The duration tokens are 0 ms under reduced motion, so the fade
+			   takes the reduced-fade one. The frame does not clip: the card fades
+			   where it was while its row has already closed. */
 			.prompt-card-frame {
-				transition: opacity var(--md-sys-motion-duration-short2) linear;
+				overflow: visible;
+				transition: opacity var(--md-sys-motion-duration-reduced-fade) linear;
 			}
 
 			:scope[data-leaving] .prompt-card-frame {

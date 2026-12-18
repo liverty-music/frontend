@@ -57,8 +57,9 @@ export class PromptCard {
 		delete this.host.dataset.leaving
 	}
 
-	/** One shown event for each time the card is put on the screen. */
+	/** One shown event for each visit to the screen. */
 	public attached(): void {
+		if (!this.cards.claimShown(this.screen)) return
 		this.analytics.capture(Events.PromptCardShown, {
 			kind: this.kind,
 			screen: this.screen,

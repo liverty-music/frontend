@@ -121,3 +121,25 @@ export const NoTitleYet = {
 		)
 	},
 } satisfies Story
+
+/** More contrast (run in `storybook-more-contrast`): the line turns opaque. */
+export const HigherContrast = {
+	tags: ['more-contrast'],
+	play: async ({ canvasElement }) => {
+		const header = canvasElement.querySelector(
+			'page-header header',
+		) as HTMLElement
+		const more = matchMedia('(prefers-contrast: more)').matches
+		// @spec components/infrastructure/fan/web/global/page-header "Higher contrast"
+		await expect(getComputedStyle(header, '::after').backgroundColor).toBe(
+			resolveColor(
+				header,
+				more ? 'oklch(72% 0.02 275deg)' : 'var(--md-sys-color-outline-variant)',
+			),
+		)
+		await expect(
+			resolveColor(header, 'var(--md-sys-color-outline-variant)') ===
+				resolveColor(header, 'oklch(72% 0.02 275deg)'),
+		).toBe(more)
+	},
+} satisfies Story

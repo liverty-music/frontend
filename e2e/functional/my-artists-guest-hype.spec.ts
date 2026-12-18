@@ -82,6 +82,35 @@ const activeLevel = (page: Page, row: number) =>
 const onboardingFlag = (page: Page) =>
 	page.evaluate(() => localStorage.getItem('onboardingComplete'))
 
+test('@spec stories/set-hype-for-an-artist "Guest changes a hype level"', async ({
+	page,
+}) => {
+	await open(page, 'true')
+	const rows = page.locator('[data-artist-rows] .artist-row')
+	const card = page.locator('.prompt-card[data-kind="sign_up"]')
+	await expect(card).toBeVisible()
+	// Every request to the server from here on.
+	const requests: string[] = []
+	page.on('request', (request) => {
+		if (request.url().includes('liverty_music.rpc.'))
+			requests.push(request.url())
+	})
+
+	await rows.nth(0).locator('.hype-label').nth(3).click()
+
+	await expect(activeLevel(page, 0)).toHaveAttribute('data-level', 'away')
+	await expect.poll(async () => (await stored(page))[A.id]).toBe('away')
+	await expect(card).toBeVisible()
+	const box = await card.boundingBox()
+	const header = await page.locator('[data-hype-header]').boundingBox()
+	if (!box || !header) throw new Error('no card or header')
+	expect(box.y + box.height).toBeLessThanOrEqual(header.y)
+	// A save would be sent at once, so a short window is enough.
+	// biome-ignore lint/suspicious/noPlaywrightWaitForTimeout: an absence check; a request that is not made has no event to wait for
+	await page.waitForTimeout(500)
+	expect(requests).toEqual([])
+})
+
 test(`@spec ${CAPABILITY} "Guest user changes hype during onboarding"`, async ({
 	page,
 }) => {

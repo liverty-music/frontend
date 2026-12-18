@@ -53,6 +53,16 @@ test(`@spec ${NAV} "Navigation shown during onboarding (discover, timetable, my-
 	).not.toBe('none')
 })
 
+test(`@spec ${NAV} "Tap anywhere in the tab"`, async ({ page }) => {
+	await seedSignedInFan(page)
+	await openShell(page, '/timetable')
+	const discover = page.locator('.nav-tab[data-nav="discovery"]')
+	// The label, below the icon's pill, is part of the tab's target.
+	await discover.locator('.nav-label').click()
+	await page.waitForURL('**/discovery')
+	await expect(discover).toHaveAttribute('data-active', 'true')
+})
+
 test(`@spec ${NAV} "Timetable icon data attribute for coach mark targeting"`, async ({
 	page,
 }) => {

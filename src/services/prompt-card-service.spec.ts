@@ -178,4 +178,16 @@ describe('PromptCardService', () => {
 			expect(new PromptCardService().cardFor('timetable')).toBe('sign_up')
 		})
 	})
+
+	// @spec components/infrastructure/fan/web/global/prompt-card "Scrolling does not repeat the event"
+	it('claims the shown event once per visit to each screen', () => {
+		const sut = new PromptCardService()
+
+		expect(sut.claimShown('my_artists')).toBe(true)
+		// The Tier view and back puts the card up again on the same visit.
+		expect(sut.claimShown('my_artists')).toBe(false)
+		expect(sut.claimShown('timetable')).toBe(true)
+		sut.endVisit('my_artists')
+		expect(sut.claimShown('my_artists')).toBe(true)
+	})
 })

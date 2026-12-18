@@ -125,6 +125,7 @@ vi.mock('aurelia', async (importOriginal) => {
 				ILocalStorage: mockStorage,
 				IAnalyticsService: mockAnalytics,
 				IGuideService: mockGuide,
+				IPromptCardService: { cardFor: () => null, endVisit: () => {} },
 			}
 			const tokenAny = token as { friendlyName?: string }
 			return map[tokenAny.friendlyName ?? ''] ?? {}

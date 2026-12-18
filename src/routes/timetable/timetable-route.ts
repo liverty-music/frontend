@@ -630,6 +630,9 @@ export class TimetableRoute {
 		if (cachedDateGroups !== null && !this.needsRegion) {
 			this.pendingCachedGroups = cachedDateGroups
 			this.freshGroupsLanded = false
+			// An aborted cold load leaves its flag behind, and the refresh below
+			// would skip while it is set.
+			this.isLoading = false
 			// Already attached (a same-instance reload, e.g. the date filter) — there
 			// is no upcoming activation to reflect on, so do it now.
 			if (this.isAttached) this.reflectCachedGroups()
@@ -649,20 +652,24 @@ export class TimetableRoute {
 
 		let succeeded = false
 		try {
-			this.dateGroups = await this.loadTimetableEvents(signal)
+			const groups = await this.loadTimetableEvents(signal)
+			// A later load owns the screen: this answer is stale.
+			if (signal.aborted) return
+			this.dateGroups = groups
 			this.loadError = null
 			this.logger.info('Timetable loaded', {
 				groups: this.dateGroups.length,
 			})
 			succeeded = true
 		} catch (err) {
-			if ((err as Error).name === 'AbortError') return
+			// An aborted read fails as a canceled ConnectError or an AbortError.
+			if (signal.aborted) return
 			this.logger.error('Failed to load timetable', { error: err })
 			if (this.dateGroups.length === 0) {
 				this.loadError = err
 			}
 		} finally {
-			this.isLoading = false
+			if (!signal.aborted) this.isLoading = false
 		}
 
 		// Flip AFTER isLoading clears so the gated handler never evaluates the
@@ -1263,6 +1270,7 @@ export class TimetableRoute {
 
 	public detaching(): void {
 		this.isAttached = false
+		this.promptCards.endVisit('timetable')
 		// Drop any cache reflection that never ran, so it cannot write into a
 		// torn-down route (mirrors the abortController discipline below).
 		this.pendingCachedGroups = null

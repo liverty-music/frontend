@@ -5,8 +5,8 @@
 		}
 
 		/* Ring and text side by side, the action below at the end: the three
-		   in one row leave the text too narrow on a phone. The accent says
-		   which of the two states the card is in, lime while follows remain
+		   in one row leave the text too narrow on a phone. The ring's accent
+		   says which of the two states the card is in, lime while follows remain
 		   and magenta at the limit (the agreed mockup of change
 		   cap-follows-with-fan-plans). */
 		.follow-quota-card {
@@ -16,12 +16,6 @@
 			grid-template-columns: [row-start] auto 1fr [row-end];
 			gap: var(--space-2xs) var(--space-xs);
 			align-items: center;
-		}
-
-		/* With the attribute, to outrank the shared card's border: at equal
-		   specificity the nearer scope, `.card`, wins. */
-		.follow-quota-card[data-full] {
-			border-color: color-mix(in oklch, var(--_accent) 55%, transparent);
 		}
 
 		.follow-quota-card[data-full="true"] {

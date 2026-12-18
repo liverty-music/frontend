@@ -1032,6 +1032,31 @@ export const GuestSignUpCardDuringOnboarding = {
 	},
 } satisfies Story
 
+/** A guest who follows no artist: the empty state, and no prompt card. */
+export const GuestWithNoFollowedArtist = {
+	render: () =>
+		defineAureliaStory({
+			template: frame(375, 600),
+			register,
+			items: items(0, { auth: { isAuthenticated: false } }),
+		}),
+	play: async ({ canvasElement }) => {
+		const host = canvasElement.querySelector('my-artists-route') as Element
+		const route = CustomElement.for<MyArtistsRoute>(host).viewModel
+		await route.loading()
+		// @spec components/infrastructure/fan/web/global/prompt-card "My Artists with no followed artist"
+		await waitFor(() =>
+			expect(canvasElement.textContent).toContain(
+				'フォロー中のアーティストはいません',
+			),
+		)
+		// A guest is offered the sign-up card; an empty list has nowhere for it.
+		await expect(route.promptCard).toBe('sign_up')
+		await nextPaint()
+		await expect(canvasElement.querySelector('prompt-card')).toBeNull()
+	},
+} satisfies Story
+
 /** A signed-in fan who cannot install is shown no card. */
 export const SignedInHasNoPromptCard = {
 	render: () =>

@@ -495,7 +495,9 @@ export const SnackSinksTheFab = {
 
 			const first = await openSnack(canvasElement)
 			// @spec components/infrastructure/fan/web/global/action-menu "A snack bar opens"
+			// @spec components/infrastructure/fan/web/global/bottom-nav-bar "action menu sunk under a snack bar"
 			const f = await expectSunk(canvasElement)
+			await expect(nav(canvasElement).dataset.notch).toBe('true')
 			const snack = box(one(canvasElement, '.snack-item'))
 			await expect(intersects(f, snack)).toBe(false)
 			// @spec components/infrastructure/fan/web/global/snack-bar "No floating control"

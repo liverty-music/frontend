@@ -143,7 +143,7 @@ const mockUserStore: { current: unknown; currentLanguage: string } = {
 }
 const mockPush = { create: vi.fn() }
 const mockNotifications = { permission: 'default' }
-const mockPwa = { canShowInstallOption: false, install: vi.fn() }
+const mockPwa = { isOfferedInstalling: false, startInstall: vi.fn() }
 const mockIdentityVerifications = { get: vi.fn() }
 const mockRouter = { load: vi.fn() }
 
@@ -178,10 +178,10 @@ vi.mock('aurelia', async (importOriginal) => {
 })
 
 import { routeNodeWithQuery } from '../../../test/helpers/route-node'
-import { Events } from '../../lib/analytics/analytics-service'
-import { CheckoutRoute } from './checkout-route'
 import { tokyoTimeOfDay } from '../../../test/helpers/tokyo-time'
 import { useViewerZone } from '../../../test/helpers/viewer-zone'
+import { Events } from '../../lib/analytics/analytics-service'
+import { CheckoutRoute } from './checkout-route'
 
 const flush = () => new Promise((r) => setTimeout(r, 0))
 
@@ -808,6 +808,19 @@ describe('CheckoutRoute', () => {
 	})
 
 	describe('outcome', () => {
+		it('offers installing to a fan who is offered it, naming the checkout', async () => {
+			// @spec components/infrastructure/fan/web/global/home-screen-install "Install from the checkout completion screen"
+			const sut = await toConfirm()
+			await sut.placeOrder()
+			expect(sut.canInstallApp).toBe(false)
+
+			mockPwa.isOfferedInstalling = true
+			expect(sut.canInstallApp).toBe(true)
+			await sut.installApp()
+			expect(mockPwa.startInstall).toHaveBeenCalledWith('checkout')
+			mockPwa.isOfferedInstalling = false
+		})
+
 		it('shows the completion with the tickets, the total and a link to Tickets', async () => {
 			// @spec components/infrastructure/fan/web/route/checkout "Purchase placed"
 			const sut = await toConfirm()

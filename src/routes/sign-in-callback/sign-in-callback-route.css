@@ -2,7 +2,7 @@
 	@scope (sign-in-callback-route) {
 		.callback-layout {
 			block-size: 100%;
-			padding-inline: var(--space-m);
+			padding-inline: var(--space-s);
 			text-align: center;
 		}
 

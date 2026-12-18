@@ -1,4 +1,5 @@
 import { IRouter } from '@aurelia/router'
+import { Code, ConnectError } from '@connectrpc/connect'
 import { DI, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { StorageKeys } from '../../src/constants/storage-keys'
@@ -187,6 +188,7 @@ describe('TimetableRoute', () => {
 			Registration.instance(mockILocalStorage, mockStorage),
 			Registration.instance(mockIHistory, mockHistory),
 			Registration.instance(mockIPromptCardService, {
+				endVisit: vi.fn(),
 				cardFor: vi.fn((screen: string) =>
 					mockAuth.isAuthenticated ? null : `sign_up@${screen}`,
 				),
@@ -272,6 +274,79 @@ describe('TimetableRoute', () => {
 			// the spinner is showing.
 			expect(sut.needsRegion).toBe(false)
 			expect(sut.isLoading).toBe(true)
+		})
+	})
+
+	// ---- re-entrant loadData() ----
+
+	describe('a load started while another is in flight', () => {
+		beforeEach(() => {
+			mockUserStore.needsHome = false
+			sut = buildSut()
+			sut.needsRegion = false
+		})
+
+		/** A date group no other read returns. */
+		const groups = (date: string) =>
+			[{ dateKey: date, home: [], nearby: [], away: [] }] as never
+
+		// @spec components/infrastructure/fan/web/global/app-shell "Re-entrant load aborts the prior request first"
+		it.each([
+			[
+				'answers',
+				(first: PromiseWithResolvers<unknown[]>) => first.resolve([{}]),
+			],
+			[
+				'fails as canceled',
+				(first: PromiseWithResolvers<unknown[]>) =>
+					first.reject(new ConnectError('canceled', Code.Canceled)),
+			],
+		])(
+			'aborts the earlier read, and ignores it when it %s late',
+			async (_name, settleFirst) => {
+				const first = Promise.withResolvers<unknown[]>()
+				const second = Promise.withResolvers<unknown[]>()
+				mockConcert.listFollowed
+					.mockReturnValueOnce(first.promise)
+					.mockReturnValueOnce(second.promise)
+				mockConcert.toDateGroups.mockReturnValue(groups('stale'))
+
+				const earlier = sut.loadData()
+				const later = sut.loadData()
+
+				const signals = mockConcert.listFollowed.mock.calls.map(
+					([, signal]) => signal as AbortSignal,
+				)
+				expect(signals.map((s) => s.aborted)).toEqual([true, false])
+
+				settleFirst(first)
+				await earlier
+
+				expect(sut.dateGroups).toEqual([])
+				expect(sut.loadError).toBeNull()
+				expect(sut.isLoading).toBe(true)
+
+				mockConcert.toDateGroups.mockReturnValue(groups('fresh'))
+				second.resolve([{}])
+				await later
+
+				expect(sut.dateGroups).toEqual(groups('fresh'))
+				expect(sut.isLoading).toBe(false)
+			},
+		)
+
+		it('does not stay loading when the later load paints from the cache', async () => {
+			const first = Promise.withResolvers<unknown[]>()
+			mockConcert.listFollowed.mockReturnValue(first.promise)
+			const earlier = sut.loadData()
+			mockConcert.peekDateGroups.mockReturnValue(groups('cached'))
+			mockConcert.listFollowed.mockResolvedValue([])
+
+			await sut.loadData()
+			first.resolve([])
+			await earlier
+
+			expect(sut.isLoading).toBe(false)
 		})
 	})
 
