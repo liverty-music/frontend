@@ -23,6 +23,7 @@ import type {
 	ArtistBubbles,
 	FieldMeasured,
 } from '../../components/artist-bubbles/artist-bubbles'
+import { ENTRANCE_TOTAL_MS } from '../../components/artist-bubbles/bubble-entrance'
 import { preloadPhysics } from '../../components/artist-bubbles/bubble-physics'
 import type { RevealMark } from '../../components/artist-bubbles/reveal-marks'
 import {
@@ -54,6 +55,7 @@ import { IGuideService } from '../../services/guide-service'
 import { IOnboardingService } from '../../services/onboarding-service'
 import { IPageHeaderSlot } from '../../services/page-header-slot'
 import { IResumeRevalidator } from '../../services/resume-revalidator'
+import { IStartUpGate } from '../../services/start-up-gate'
 import { ITimetableReadinessService } from '../../services/timetable-readiness-service'
 import { IUserStore } from '../../services/user-store'
 import { IViewTransitionService } from '../../services/view-transition-service'
@@ -77,6 +79,7 @@ export class DiscoveryRoute {
 	private readonly userStore = resolve(IUserStore)
 	private readonly guide = resolve(IGuideService)
 	private readonly transitions = resolve(IViewTransitionService)
+	private readonly startUp = resolve(IStartUpGate)
 	/** Where the onboarding progress goes: the page header, before the bell. */
 	public readonly headerSlot = resolve(IPageHeaderSlot)
 	private readonly logger = resolve(ILogger).scopeTo('DiscoveryRoute')
@@ -138,6 +141,11 @@ export class DiscoveryRoute {
 	// Cold-load reveal timing of this visit; null on a re-entry, once sent,
 	// once the bubble field was paused, and after leaving the route.
 	private revealTiming: RevealTiming | null = null
+	// Held while the cold visit's reveal runs (StartUpGate).
+	private releaseStartUp: (() => void) | null = null
+	// When the first ghost was drawn, and the timer that ends the hold after the entrance.
+	private ghostsAt = 0
+	private entranceTimer: ReturnType<typeof setTimeout> | undefined
 
 	// Controllers
 	public readonly search = new SearchController(
@@ -320,6 +328,11 @@ export class DiscoveryRoute {
 			cold && this.bubblesShown && !document.hidden
 				? new RevealTiming(entry, entry === 'page_load' ? 0 : openedAt)
 				: null
+		// The entrance is on its frame budget: other work waits for the reveal.
+		this.releaseStartUp?.()
+		this.releaseStartUp = this.revealTiming
+			? this.startUp.hold(REVEAL_HOLD_MS)
+			: null
 		void this.refreshField()
 		// Read the plan ahead, so a bubble tap can check the limit at once.
 		void this.followStore.atLimit()
@@ -356,6 +369,8 @@ export class DiscoveryRoute {
 			await this.bubbleStore.reenter()
 		} catch (err) {
 			this.logger.error('Failed to refresh discovery field', err)
+			// No field will be drawn: nothing is left to protect.
+			this.endReveal()
 			this.ea.publish(new Snack(this.i18n.tr('discovery.loadFailed'), 'error'))
 		}
 	}
@@ -408,7 +423,7 @@ export class DiscoveryRoute {
 	public detaching(): void {
 		this.guide.dismiss('discovery.follow', 'route_leave')
 		this.guide.dismiss('discovery.swap', 'route_leave')
-		this.revealTiming = null
+		this.endReveal()
 		this.abortController.abort()
 		document.removeEventListener('visibilitychange', this.onVisibilityChange)
 		this.resumeRevalidator.unregister(this.revalidate)
@@ -446,8 +461,31 @@ export class DiscoveryRoute {
 	 * reveal timing is dropped: the paused time would count as time to reveal.
 	 */
 	private pauseField(): void {
-		this.revealTiming = null
+		this.endReveal()
 		this.artistBubbles?.pause()
+	}
+
+	/**
+	 * Every name is shown, but the bubbles go on fading and settling until the
+	 * last one has finished: the work stays held until then (discovery spec
+	 * "Frame budget holds" covers the whole entrance).
+	 */
+	private endRevealAfterEntrance(): void {
+		this.revealTiming = null
+		const left = this.ghostsAt + ENTRANCE_TOTAL_MS - performance.now()
+		if (left <= 0) {
+			this.endReveal()
+			return
+		}
+		this.entranceTimer = setTimeout(() => this.endReveal(), left)
+	}
+
+	/** The reveal of this visit is over, or no longer measured: let the held work go. */
+	private endReveal(): void {
+		this.revealTiming = null
+		clearTimeout(this.entranceTimer)
+		this.releaseStartUp?.()
+		this.releaseStartUp = null
 	}
 
 	/** Whether the bubble field is on screen: the bubbles, outside search. */
@@ -627,6 +665,7 @@ export class DiscoveryRoute {
 	public onRevealMark(
 		event: CustomEvent<{ mark: RevealMark; time: number }>,
 	): void {
+		if (event.detail.mark === 'ghosts') this.ghostsAt = event.detail.time
 		if (event.detail.mark === 'first-name') {
 			this.firstNameShown = true
 			this.requestFieldMoment()
@@ -636,7 +675,7 @@ export class DiscoveryRoute {
 			event.detail.time,
 		)
 		if (!timings) return
-		this.revealTiming = null
+		this.endRevealAfterEntrance()
 		const load = this.bubbleStore.lastInitialLoad
 		if (!load) return
 		this.analytics.capture(Events.DiscoveryReveal, {
@@ -776,3 +815,8 @@ export class DiscoveryRoute {
 		)
 	}
 }
+/**
+ * How long a cold reveal holds the other screens' imports at most (StartUpGate):
+ * the reveal normally ends within a few seconds of the page loading.
+ */
+const REVEAL_HOLD_MS = 10_000

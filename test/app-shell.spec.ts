@@ -10,6 +10,7 @@ import { BottomNavBar } from '../src/components/bottom-nav-bar/bottom-nav-bar'
 import { NotificationBell } from '../src/components/notification-bell/notification-bell'
 import { PageHeader } from '../src/components/page-header/page-header'
 import { SvgIcon } from '../src/components/svg-icon/svg-icon'
+import type { Artist } from '../src/entities/artist'
 import { ShellRouteHook } from '../src/hooks/shell-route-hook'
 import { IAnalyticsService } from '../src/lib/analytics/analytics-service'
 import ja from '../src/locales/ja/translation.json'
@@ -20,6 +21,7 @@ import { IBottomSheetTracker } from '../src/services/bottom-sheet-tracker'
 import { IConcertStore } from '../src/services/concert-store'
 import { IErrorBoundaryService } from '../src/services/error-boundary-service'
 import { IFollowPlanStore } from '../src/services/follow-plan-store'
+import { FollowLimitReached } from '../src/services/follow-refusal'
 import { IFollowStore } from '../src/services/follow-store'
 import { INotificationManager } from '../src/services/notification-manager'
 import { INotificationStore } from '../src/services/notification-store'
@@ -27,6 +29,7 @@ import { IOnboardingService } from '../src/services/onboarding-service'
 import { IPushService } from '../src/services/push-service'
 import { IPwaInstallService } from '../src/services/pwa-install-service'
 import { IShellRoute } from '../src/services/shell-route'
+import { IStartUpGate } from '../src/services/start-up-gate'
 import { IUserStore } from '../src/services/user-store'
 import {
 	createMockFollowPlanStore,
@@ -128,6 +131,8 @@ describe('app-shell', () => {
 		realPwaInstall?: boolean
 		/** Called when the router starts a navigation, the first one included. */
 		onNavigationStart?: () => void
+		/** Hold the start-up gate from before the first navigation, as Discovery does. */
+		holdStartUp?: (release: () => void) => void
 	}
 
 	let notificationStore: {
@@ -235,6 +240,9 @@ describe('app-shell', () => {
 					ea.subscribe('au:router:navigation-start', () =>
 						state.onNavigationStart?.(),
 					)
+				}),
+				AppTask.creating(IStartUpGate, (gate) => {
+					state.holdStartUp?.(gate.hold(60_000))
 				}),
 			],
 		)
@@ -1116,6 +1124,70 @@ describe('app-shell', () => {
 			)
 			await fixture.container.get(IPwaInstallService).install()
 			expect(prompt).toHaveBeenCalledOnce()
+		})
+
+		describe('follow-limit sheet', () => {
+			it('opens for a refusal that came before the sheet was loaded', async () => {
+				await go('discovery')
+				const shell = fixture.component as unknown as {
+					followLimitSheetView: unknown
+				}
+				await vi.waitFor(() =>
+					expect(shell.followLimitSheetView).not.toBeNull(),
+				)
+				// The sheet is not there yet, as when the fan is refused at once.
+				shell.followLimitSheetView = null
+				await tasksSettled()
+				expect(host().querySelector('follow-limit-sheet')).toBeNull()
+
+				fixture.container
+					.get(IEventAggregator)
+					.publish(
+						new FollowLimitReached({ id: 'a1', name: 'Artist' } as Artist),
+					)
+
+				const sheetOpen = () => {
+					const element = host().querySelector('follow-limit-sheet')
+					return element
+						? (CustomElement.for(element).viewModel as { open: boolean }).open
+						: false
+				}
+				await vi.waitFor(() => expect(sheetOpen()).toBe(true))
+			})
+		})
+
+		describe('start-up work', () => {
+			it('imports the other screens only once the first screen has settled', async () => {
+				await fixture.stop(true)
+				window.history.replaceState(null, '', '/')
+				// The route prefetch asks for an idle moment with this timeout.
+				const prefetchAsks = () =>
+					idle.mock.calls.filter(([, options]) => options?.timeout === 5000)
+				const idle = vi.fn((callback: IdleRequestCallback) => {
+					setTimeout(
+						() => callback({ didTimeout: true, timeRemaining: () => 0 }),
+						0,
+					)
+					return 1
+				})
+				vi.stubGlobal('requestIdleCallback', idle)
+				let release: (() => void) | undefined
+				fixture = await renderShell({ holdStartUp: (r) => (release = r) })
+				router = fixture.container.get(IRouter)
+				await go('discovery')
+
+				expect(prefetchAsks()).toHaveLength(0)
+				// The follow-limit sheet is not held: Discovery can need it at once.
+				await vi.waitFor(() =>
+					expect(
+						(fixture.component as unknown as { followLimitSheetView: unknown })
+							.followLimitSheetView,
+					).not.toBeNull(),
+				)
+				release?.()
+				await vi.waitFor(() => expect(prefetchAsks()).not.toHaveLength(0))
+				vi.unstubAllGlobals()
+			})
 		})
 	})
 })

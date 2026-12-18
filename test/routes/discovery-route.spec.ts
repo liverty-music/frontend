@@ -5,6 +5,7 @@ import { CustomElement, DI, IEventAggregator, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Snack } from '../../shared/ui/snack-bar/snack'
 import { IHistory } from '../../src/adapter/browser/history'
+import { ENTRANCE_TOTAL_MS } from '../../src/components/artist-bubbles/bubble-entrance'
 import { OnboardingProgress } from '../../src/components/onboarding-progress/onboarding-progress'
 import { SvgIcon } from '../../src/components/svg-icon/svg-icon'
 import { IAppConfig } from '../../src/config/app-config'
@@ -26,6 +27,7 @@ import {
 	FollowLimitReached,
 	FollowLimitReachedError,
 } from '../../src/services/follow-refusal'
+import type { StartUpGate } from '../../src/services/start-up-gate'
 import { createTestContainer } from '../helpers/create-container'
 import { createMockAppConfig } from '../helpers/mock-app-config'
 import { createMockErrorBoundary } from '../helpers/mock-error-boundary'
@@ -1865,6 +1867,77 @@ describe('DiscoveryRoute', () => {
 			sut.onRevealMark(revealMark('first-name', times[1]))
 			sut.onRevealMark(revealMark('all-names', times[2]))
 		}
+
+		/** Whether the shell's start-up work may run: no screen holds the gate. */
+		async function startUpOpen(): Promise<boolean> {
+			const gate = (sut as unknown as { startUp: StartUpGate }).startUp
+			let open = false
+			void gate.whenOpen().then(() => {
+				open = true
+			})
+			await Promise.resolve()
+			return open
+		}
+
+		it('keeps the other screens from loading until the cold reveal is over', async () => {
+			navigationAt(window.location.href)
+			sut.loading()
+			await vi.advanceTimersByTimeAsync(1000)
+
+			expect(await startUpOpen()).toBe(false)
+			revealAll([120, 900, 1500])
+			// Every name is shown, but the bubbles are still settling.
+			expect(await startUpOpen()).toBe(false)
+			await vi.advanceTimersByTimeAsync(ENTRANCE_TOTAL_MS)
+			expect(await startUpOpen()).toBe(true)
+		})
+
+		it('lets the other screens load when the cold visit is left before its reveal', async () => {
+			navigationAt(window.location.href)
+			sut.loading()
+			await vi.advanceTimersByTimeAsync(1000)
+			expect(await startUpOpen()).toBe(false)
+
+			sut.detaching()
+
+			expect(await startUpOpen()).toBe(true)
+		})
+
+		it('lets the other screens load when the field cannot be read', async () => {
+			navigationAt(window.location.href)
+			;(mockArtistClient.listTop as ReturnType<typeof vi.fn>).mockRejectedValue(
+				new Error('offline'),
+			)
+
+			sut.loading()
+			await vi.runAllTimersAsync()
+
+			expect(await startUpOpen()).toBe(true)
+		})
+
+		it('lets the other screens load when a reveal never ends, after the ceiling', async () => {
+			navigationAt(window.location.href)
+			sut.loading()
+			await vi.advanceTimersByTimeAsync(1000)
+			expect(await startUpOpen()).toBe(false)
+
+			await vi.advanceTimersByTimeAsync(10_000)
+
+			expect(await startUpOpen()).toBe(true)
+		})
+
+		it('holds nothing on a re-entry, which draws its field in place', async () => {
+			navigationAt(window.location.href)
+			sut.loading()
+			await vi.runAllTimersAsync()
+			revealAll([120, 900, 1500])
+			sut.detaching()
+
+			sut.loading()
+			await vi.runAllTimersAsync()
+
+			expect(await startUpOpen()).toBe(true)
+		})
 
 		// @spec components/infrastructure/fan/web/route/discovery "Cold visit with followed artists"
 		it('sends one event with the seed-similar path, seed count, entry and timings', async () => {

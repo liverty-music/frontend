@@ -27,6 +27,8 @@ export const ENTRANCE_REDUCED_FADE_MS = 100
 const GLOW_PEAK_MS = 220
 /** The glow is gone by this time. */
 const GLOW_END_MS = ENTRANCE_GLOW_LEAD_MS + ENTRANCE_SETTLE_MS
+/** From the first bubble starting to the last one being in place and still. */
+export const ENTRANCE_TOTAL_MS = ENTRANCE_SPREAD_MS + GLOW_END_MS
 
 /**
  * A bubble's entrance clock, in ms since it started. Negative while it waits

@@ -38,6 +38,7 @@ import { IPageHeaderSlot } from './services/page-header-slot'
 import { IPwaInstallService } from './services/pwa-install-service'
 import { IScreenTransition } from './services/screen-transition'
 import { IShellRoute } from './services/shell-route'
+import { IStartUpGate } from './services/start-up-gate'
 import {
 	NOTIFICATION_OPENED_MESSAGE,
 	NOTIFICATION_QUERY_PARAM,
@@ -579,6 +580,7 @@ export class AppShell {
 	// The route the chrome follows: set while the next route loads, after its
 	// guards pass and before its page attaches (ShellRouteHook).
 	private readonly shellRoute = resolve(IShellRoute)
+	private readonly startUp = resolve(IStartUpGate)
 	private readonly handoff = resolve(IBrowserHandoffService)
 
 	/** The displayed route's data, updated at navigation-end. */
@@ -747,7 +749,12 @@ export class AppShell {
 				if (!this.routeModulesPrefetched) {
 					// The first route is on screen: import the others when idle.
 					this.routeModulesPrefetched = true
-					prefetchRouteModules()
+					// The first screen's start-up comes first: its entrance has a
+					// frame budget the imports below would break (StartUpGate).
+					const ready = () => this.startUp.whenOpen()
+					void ready().then(() => prefetchRouteModules(ready))
+					// Not held: Discovery itself can refuse a follow at the limit, and the
+					// sheet is one small chunk (7 KB; the screens held are 25 to 120 KB).
 					void this.loadFollowLimitSheet()
 				}
 				const node = this.router.routeTree.root.children[0]

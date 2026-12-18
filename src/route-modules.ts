@@ -30,7 +30,7 @@ const whenIdle: IdleScheduler = (callback) => {
  * (frames of 63-153 ms at 4x CPU throttling; design D10 of
  * `smooth-discovery-and-faster-start-up`). `lazyRoute` defers the import to
  * the route's first navigation through a navigation strategy, and `prefetch`
- * imports the deferred modules one per idle moment once the first route is on
+ * imports the deferred modules one per idle moment (each when `ready` allows) once the first route is on
  * screen, so a later switch finds its module loaded. The router keeps a
  * navigation-strategy route out of its navigation model, so bottom-navigation
  * tabs keep their `import()`.
@@ -44,7 +44,7 @@ export function createRouteModules(
 	onOpenFailure: () => void = reloadForMissingFiles,
 ): {
 	lazyRoute: (load: () => Promise<RouteModule>) => NavigationStrategy
-	prefetch: () => void
+	prefetch: (ready?: () => Promise<void>) => void
 } {
 	const loaders: (() => Promise<RouteModule>)[] = []
 	return {
@@ -66,16 +66,20 @@ export function createRouteModules(
 				}),
 			)
 		},
-		prefetch() {
+		prefetch(ready = () => Promise.resolve()) {
 			const pending = [...loaders]
 			const next = (): void => {
-				const load = pending.shift()
-				if (!load) return
-				// A failure is left to the route's own navigation.
-				load().then(
-					() => idle(next),
-					() => idle(next),
-				)
+				// Each import waits for `ready`: a screen that started its entrance
+				// after the queue did (Welcome, then Discovery) holds the rest back.
+				void ready().then(() => {
+					const load = pending.shift()
+					if (!load) return
+					// A failure is left to the route's own navigation.
+					load().then(
+						() => idle(next),
+						() => idle(next),
+					)
+				})
 			}
 			idle(next)
 		},
