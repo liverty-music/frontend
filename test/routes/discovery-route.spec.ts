@@ -26,6 +26,7 @@ import {
 	FollowLimitReached,
 	FollowLimitReachedError,
 } from '../../src/services/follow-refusal'
+import type { StartUpGate } from '../../src/services/start-up-gate'
 import { createTestContainer } from '../helpers/create-container'
 import { createMockAppConfig } from '../helpers/mock-app-config'
 import { createMockErrorBoundary } from '../helpers/mock-error-boundary'
@@ -1865,6 +1866,52 @@ describe('DiscoveryRoute', () => {
 			sut.onRevealMark(revealMark('first-name', times[1]))
 			sut.onRevealMark(revealMark('all-names', times[2]))
 		}
+
+		/** Whether the shell's start-up work may run: no screen holds the gate. */
+		async function startUpOpen(): Promise<boolean> {
+			const gate = (sut as unknown as { startUp: StartUpGate }).startUp
+			let open = false
+			void gate.whenOpen().then(() => {
+				open = true
+			})
+			await Promise.resolve()
+			return open
+		}
+
+		// @spec components/infrastructure/fan/web/route/discovery "Frame budget holds"
+		it('keeps the other screens from loading until the cold reveal is over', async () => {
+			navigationAt(window.location.href)
+			sut.loading()
+			await vi.runAllTimersAsync()
+
+			expect(await startUpOpen()).toBe(false)
+			revealAll([120, 900, 1500])
+			expect(await startUpOpen()).toBe(true)
+		})
+
+		it('lets the other screens load when the cold visit is left before its reveal', async () => {
+			navigationAt(window.location.href)
+			sut.loading()
+			await vi.runAllTimersAsync()
+			expect(await startUpOpen()).toBe(false)
+
+			sut.detaching()
+
+			expect(await startUpOpen()).toBe(true)
+		})
+
+		it('holds nothing on a re-entry, which draws its field in place', async () => {
+			navigationAt(window.location.href)
+			sut.loading()
+			await vi.runAllTimersAsync()
+			revealAll([120, 900, 1500])
+			sut.detaching()
+
+			sut.loading()
+			await vi.runAllTimersAsync()
+
+			expect(await startUpOpen()).toBe(true)
+		})
 
 		// @spec components/infrastructure/fan/web/route/discovery "Cold visit with followed artists"
 		it('sends one event with the seed-similar path, seed count, entry and timings', async () => {

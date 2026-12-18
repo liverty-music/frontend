@@ -27,6 +27,7 @@ import { IOnboardingService } from '../src/services/onboarding-service'
 import { IPushService } from '../src/services/push-service'
 import { IPwaInstallService } from '../src/services/pwa-install-service'
 import { IShellRoute } from '../src/services/shell-route'
+import { IStartUpGate } from '../src/services/start-up-gate'
 import { IUserStore } from '../src/services/user-store'
 import {
 	createMockFollowPlanStore,
@@ -128,6 +129,8 @@ describe('app-shell', () => {
 		realPwaInstall?: boolean
 		/** Called when the router starts a navigation, the first one included. */
 		onNavigationStart?: () => void
+		/** Hold the start-up gate from before the first navigation, as Discovery does. */
+		holdStartUp?: (release: () => void) => void
 	}
 
 	let notificationStore: {
@@ -235,6 +238,9 @@ describe('app-shell', () => {
 					ea.subscribe('au:router:navigation-start', () =>
 						state.onNavigationStart?.(),
 					)
+				}),
+				AppTask.creating(IStartUpGate, (gate) => {
+					state.holdStartUp?.(gate.hold())
 				}),
 			],
 		)
@@ -1116,6 +1122,34 @@ describe('app-shell', () => {
 			)
 			await fixture.container.get(IPwaInstallService).install()
 			expect(prompt).toHaveBeenCalledOnce()
+		})
+
+		describe('start-up work', () => {
+			// @spec components/infrastructure/fan/web/route/discovery "Frame budget holds"
+			it('imports the other screens only once the first screen has settled', async () => {
+				await fixture.stop(true)
+				window.history.replaceState(null, '', '/')
+				// The route prefetch asks for an idle moment with this timeout.
+				const prefetchAsks = () =>
+					idle.mock.calls.filter(([, options]) => options?.timeout === 5000)
+				const idle = vi.fn((callback: IdleRequestCallback) => {
+					setTimeout(
+						() => callback({ didTimeout: true, timeRemaining: () => 0 }),
+						0,
+					)
+					return 1
+				})
+				vi.stubGlobal('requestIdleCallback', idle)
+				let release: (() => void) | undefined
+				fixture = await renderShell({ holdStartUp: (r) => (release = r) })
+				router = fixture.container.get(IRouter)
+				await go('discovery')
+
+				expect(prefetchAsks()).toHaveLength(0)
+				release?.()
+				await vi.waitFor(() => expect(prefetchAsks()).not.toHaveLength(0))
+				vi.unstubAllGlobals()
+			})
 		})
 	})
 })
