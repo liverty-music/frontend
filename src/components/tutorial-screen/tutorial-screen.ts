@@ -3,7 +3,8 @@ import { animationsFinished } from '../../lib/dom/animations-finished'
 
 /**
  * The tutorial over a screen: the target stays lit, the rest dims, and the
- * words stand on the LED wall in the half of the screen the target is not in.
+ * words stand on the LED wall in the half of the screen the target is not in;
+ * above a target that fills the screen, so no part of the wall lies over it.
  * A manual popover, so it is above the page, a sheet and the action menu
  * without a z-index. Only the wall takes taps: a tap on the dimmed area reaches
  * the page.
@@ -16,12 +17,14 @@ export class TutorialScreen {
 	@bindable public anchor = ''
 	/** The lit element, which decides where the wall stands. */
 	@bindable public target: Element | null = null
-	/** `inside` for a target that fills the screen. */
+	/** `inside` for a target that fills the screen: the wall hangs above it. */
 	@bindable public variant: 'around' | 'inside' = 'around'
 
 	public popoverEl?: HTMLElement
 	public shownText = ''
-	public place: 'start' | 'end' = 'end'
+	public place: 'start' | 'end' | 'above' = 'end'
+	/** Room under the wall, in px, for `above`: the wall ends at the target's top. */
+	public clearance = 0
 	private generation = 0
 	private isAttached = false
 
@@ -85,7 +88,15 @@ export class TutorialScreen {
 
 	private placeWall(): void {
 		const rect = this.target?.getBoundingClientRect()
+		if (this.variant === 'inside') {
+			// A target that fills the screen leaves no half free: the wall ends
+			// where the target begins and runs off the top if it is taller than
+			// the room above, never over the target.
+			this.place = 'above'
+			this.clearance = rect ? Math.max(0, window.innerHeight - rect.top) : 0
+			return
+		}
 		const isLow = !!rect && rect.top + rect.height / 2 > window.innerHeight / 2
-		this.place = isLow || this.variant === 'inside' ? 'start' : 'end'
+		this.place = isLow ? 'start' : 'end'
 	}
 }

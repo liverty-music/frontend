@@ -4,7 +4,7 @@
 
 <!-- An <output> (role="status"), not a <dialog>: showing a dialog popover moves
      focus into it, and a guide must leave focus where the fan is. -->
-<output ref="popoverEl" popover="manual" class="tutorial-screen" data-place.bind="place">
+<output ref="popoverEl" popover="manual" class="tutorial-screen" data-place.bind="place" css="--_clearance: ${clearance}px">
   <span if.bind="shownText" class="tutorial-spot" data-variant.bind="variant" css="--_anchor: ${anchor}" aria-hidden="true"></span>
   <tutorial-rig if.bind="shownText" text.bind="shownText" text-id.bind="textId"></tutorial-rig>
 </output>

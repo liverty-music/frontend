@@ -26,7 +26,7 @@ interface RowView {
 
 /**
  * The Tier view of My Artists: the followed artists in the rows AWAY, NEARBY
- * and HOME, and 「載せない」 for those kept off the tier list image. An artist
+ * and HOME, and 「画像に載せない」 for those kept off the tier list image. An artist
  * moves by dragging it onto a row, or by tapping it and then the row (WCAG
  * 2.5.7: no move needs a dragging movement). The route owns what a move means
  * and tells the view nothing back: it reads the `tier-move` event.

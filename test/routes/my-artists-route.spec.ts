@@ -544,7 +544,21 @@ describe('MyArtistsRoute', () => {
 
 			share('completed')
 
-			expect(mockRouter.load).toHaveBeenCalledWith('timetable')
+			// The share ends where the friend made the list; the Timetable is
+			// one tap away on the bottom navigation.
+			expect(mockRouter.load).not.toHaveBeenCalled()
+		})
+
+		it('stays on the Tier view after a download on that story', () => {
+			onboarding.followsTierStory = true
+
+			sut.onTierShared({
+				outcome: 'downloaded',
+				artistCount: 1,
+				excludedCount: 0,
+			})
+
+			expect(mockRouter.load).not.toHaveBeenCalled()
 		})
 
 		it(`@spec ${STORY} "The friend leaves the share"`, () => {

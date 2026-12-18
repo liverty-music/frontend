@@ -29,7 +29,6 @@ import {
 	Events,
 	IAnalyticsService,
 } from '../../lib/analytics/analytics-service'
-import { pathOf } from '../../route-specs'
 import {
 	helpAction,
 	IActionMenuService,
@@ -158,11 +157,9 @@ export class MyArtistsRoute {
 			artist_count: detail.artistCount,
 			excluded_count: detail.excludedCount,
 		})
-		// The tier list story goes on to the Timetable once the list is shared
-		// or saved; a cancelled share leaves the fan here.
-		if (detail.outcome !== 'cancelled' && this.onboarding.followsTierStory) {
-			void this.router.load(pathOf('timetable'))
-		}
+		// The fan stays here whatever the outcome, on the tier list story too:
+		// onboarding forces no navigation, and the Timetable is on the bottom
+		// navigation.
 	}
 
 	/** Get the artist ID string for template bindings. */
@@ -669,7 +666,7 @@ export class MyArtistsRoute {
 
 	/**
 	 * An artist was moved to a row. A level row sets the level (and brings the
-	 * artist back onto the image); 「載せない」 keeps the artist off the image and
+	 * artist back onto the image); 「画像に載せない」 keeps the artist off the image and
 	 * leaves its level. Either way the first move ends the guide moment.
 	 */
 	public onTierMove(artist: MyArtist, row: TierRowKey): void {

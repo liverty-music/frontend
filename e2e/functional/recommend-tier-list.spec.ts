@@ -1,5 +1,6 @@
 import { concertWire } from '../support/concert-wire'
 import { fakeId } from '../support/fake-id'
+import { tapTab } from '../support/fan-shell'
 import { flowShot } from '../support/flow-shot'
 import { enableAnalytics, named, recordPostHog } from '../support/posthog'
 import { expect, type Page, test } from '../support/test'
@@ -274,7 +275,9 @@ test(`@spec ${STORY} "The friend makes a tier list first"`, {
 			localStorage.setItem(`onboarding.helpSeen:${screen}`, '1')
 		}
 		navigator.canShare = () => true
-		navigator.share = async () => {}
+		navigator.share = async () => {
+			;(window as { shareEnded?: boolean }).shareEnded = true
+		}
 	})
 	await mockBackend(page)
 
@@ -303,8 +306,19 @@ test(`@spec ${STORY} "The friend makes a tier list first"`, {
 	await expect(page.getByTestId('tier-share')).toBeEnabled({ timeout: 15_000 })
 	await page.getByTestId('tier-share').click()
 
+	// The friend stays on the Tier view, as after closing the share.
+	await expect
+		.poll(() =>
+			page.evaluate(() => (window as { shareEnded?: boolean }).shareEnded),
+		)
+		.toBe(true)
+	await expect(page).toHaveURL(/\/my-artists\?view=tier$/)
+	await expect(page.getByTestId('tier-share')).toBeEnabled()
+	await flowShot(page, 'Tier view: after the friend shared the tier list')
+
+	// The Timetable is one tap away, and is the screen that asks for the home area.
+	await tapTab(page, 'timetable')
 	await expect(page).toHaveURL(/\/timetable/)
-	// The Timetable is the screen that asks for the home area.
 	await expect(page.locator('.home-area-prompt-dialog')).toBeVisible()
-	await flowShot(page, 'Timetable: after the friend shared the tier list')
+	await flowShot(page, 'Timetable: the home area is asked')
 })
