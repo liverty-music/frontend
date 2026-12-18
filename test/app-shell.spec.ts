@@ -1177,19 +1177,15 @@ describe('app-shell', () => {
 				await go('discovery')
 
 				expect(prefetchAsks()).toHaveLength(0)
-				// Nor is the follow-limit sheet's module: it waits for the gate too.
-				expect(
-					(fixture.component as unknown as { followLimitSheetView: unknown })
-						.followLimitSheetView,
-				).toBeNull()
-				release?.()
-				await vi.waitFor(() => expect(prefetchAsks()).not.toHaveLength(0))
+				// The follow-limit sheet is not held: Discovery can need it at once.
 				await vi.waitFor(() =>
 					expect(
 						(fixture.component as unknown as { followLimitSheetView: unknown })
 							.followLimitSheetView,
 					).not.toBeNull(),
 				)
+				release?.()
+				await vi.waitFor(() => expect(prefetchAsks()).not.toHaveLength(0))
 				vi.unstubAllGlobals()
 			})
 		})

@@ -59,14 +59,6 @@ async function tapABubble(page: Page): Promise<void> {
 			for (let x = 30; x < field.width - 20; x += 50) {
 				if (await sheet.isVisible()) return
 				await page.touchscreen.tap(field.x + x, field.y + y)
-				// A refusal that comes before the sheet's module has loaded opens the
-				// sheet a moment later: give it that moment, or the next tap lands on
-				// the sheet's backdrop and closes it.
-				const opened = await sheet
-					.waitFor({ state: 'visible', timeout: 500 })
-					.then(() => true)
-					.catch(() => false)
-				if (opened) return
 			}
 		}
 		expect(await sheet.isVisible()).toBe(true)
