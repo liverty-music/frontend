@@ -1,5 +1,7 @@
 // @vitest-environment node
 
+import * as fs from 'node:fs'
+import * as path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
 	checkBannedWords,
@@ -135,6 +137,7 @@ describe('validate (end-to-end pipeline)', () => {
 })
 
 describe('checkBannedWords', () => {
+	// @spec components/infrastructure/fan/web/global/i18n "The lint rejects a deprecated term"
 	it.each(['推し', '地元'])('names the key that holds %s', (word) => {
 		const errors = checkBannedWords(
 			{ tierShare: { title1: `${word}のためなら` }, list: [{ label: word }] },
@@ -150,5 +153,37 @@ describe('checkBannedWords', () => {
 		expect(
 			checkBannedWords({ a: '好きなアーティストのためなら', n: 1 }, 'x'),
 		).toEqual([])
+	})
+})
+
+describe('the shipped copy', () => {
+	const root = path.join(import.meta.dirname, '../..')
+	const read = (file: string): unknown =>
+		JSON.parse(fs.readFileSync(path.join(root, file), 'utf-8'))
+
+	// @spec components/infrastructure/fan/web/global/i18n "推し is deprecated in favor of entity-grounded vocabulary"
+	it('has no 推し in the Japanese translation or the web app manifest', () => {
+		for (const [file, name] of [
+			['src/locales/ja/translation.json', 'ja/translation.json'],
+			['public/manifest.webmanifest', 'manifest.webmanifest'],
+		] as const) {
+			const found = checkBannedWords(read(file), name).filter((e) =>
+				e.includes('"推し"'),
+			)
+			expect(found).toEqual([])
+		}
+	})
+
+	// @spec components/infrastructure/fan/web/global/i18n "地元 is deprecated in favor of HOME"
+	it('has no 地元 in the Japanese translation or the web app manifest', () => {
+		for (const [file, name] of [
+			['src/locales/ja/translation.json', 'ja/translation.json'],
+			['public/manifest.webmanifest', 'manifest.webmanifest'],
+		] as const) {
+			const found = checkBannedWords(read(file), name).filter((e) =>
+				e.includes('"地元"'),
+			)
+			expect(found).toEqual([])
+		}
 	})
 })
