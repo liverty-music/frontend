@@ -51,7 +51,7 @@
         "@fontsource/righteous": "5.3.1",
         "@js-temporal/polyfill": "0.5.1",
         "@playwright/test": "1.66.0",
-        "@posthog/rollup-plugin": "1.8.0",
+        "@posthog/rollup-plugin": "1.8.1",
         "@storybook/addon-a11y": "11.0.5",
         "@storybook/addon-docs": "11.0.5",
         "@storybook/addon-vitest": "11.0.5",
@@ -646,7 +646,7 @@
 
     "@posthog/plugin-utils": ["@posthog/plugin-utils@2.2.1", "", { "dependencies": { "cross-spawn": "^7.0.6", "hog": "^1.0.0" } }, "sha512-bWLDfZr+epfl9xYOmYehCqP+r7enD/IcMmL2vpnGRfpX3Q9mBi9Zsp9SzTrhRAKWOHHV6gh3CfrtCvTMQOV7jA=="],
 
-    "@posthog/rollup-plugin": ["@posthog/rollup-plugin@1.8.0", "", { "dependencies": { "@posthog/plugin-utils": "^2.2.0", "hog": "^1.0.0", "magic-string": "^0.30.17" }, "peerDependencies": { "rollup": ">= 4.0.0" } }, "sha512-3gdu1ecltr9hfFVkj+tL360D7rOL9TNTzamSeEiNUg9nAc8VcqAWNvNGnZuqOE8HQSfXbCDjHMhOtebd0+9mMQ=="],
+    "@posthog/rollup-plugin": ["@posthog/rollup-plugin@1.8.1", "", { "dependencies": { "@posthog/plugin-utils": "^2.2.1", "hog": "^1.0.0", "magic-string": "^0.30.17" }, "peerDependencies": { "rollup": ">= 4.0.0" } }, "sha512-l3y4b8vAtSRTnDsFwmbbomk2k+8Tp8J8weMZ1/f7JxE51PNb+yTz7CTU4MZJvd49+2/bspwL6qIGUDjussNmDg=="],
 
     "@posthog/types": ["@posthog/types@1.429.0", "", {}, "sha512-PjlCxurkPXpBjozGGR560r7qEfFXGQqYd5f2JHTH0Y5u9YCa6BJjSHQ1kt983pdBk27z/HLpSpxx3F4nvRmkSw=="],
 
