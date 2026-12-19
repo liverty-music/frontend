@@ -501,6 +501,7 @@ export const SnackSinksTheFab = {
 			const snack = box(one(canvasElement, '.snack-item'))
 			await expect(intersects(f, snack)).toBe(false)
 			// @spec components/infrastructure/fan/web/global/snack-bar "No floating control"
+			// @spec components/infrastructure/fan/web/global/snack-bar "No banner is visible"
 			const gap = box(nav(canvasElement)).top - snack.bottom
 			await expect(Math.abs(gap - spaceS)).toBeLessThan(1)
 			await expect(gap).toBeGreaterThanOrEqual(16)

@@ -199,6 +199,7 @@ afterEach(() => {
 describe('adding to the calendar starts tracking', () => {
 	// @spec components/infrastructure/fan/web/global/concert-sheet "Calendar add from the sheet"
 	// @spec stories/track-ticket-journey "Adding a concert to the calendar starts tracking it"
+	// @spec stories/track-ticket-journey "Calendar add starts tracking and the fan hears about the sale"
 	it('starts tracking at once and shows the undo snack when the fan comes back', async () => {
 		const { fixture, sheet, journeyStore, rpc, snacks, calendarLink } =
 			await render()

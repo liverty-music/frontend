@@ -287,6 +287,10 @@ test.describe('a guest request for ticket sale notifications survives sign-up', 
 		const calls = await mockBackend(page, journeys)
 		await mockIdentityProvider(page)
 		await page.goto('/timetable')
+		// The guest sees the sign-up prompt, and the button still starts sign-up.
+		await expect(page.locator('.prompt-card[data-kind="sign_up"]')).toBeVisible(
+			{ timeout: 30_000 },
+		)
 		await openSheet(page)
 		await expect(
 			sheet(page).getByTestId('sheet-notify-guide').locator('tutorial-rig'),
@@ -295,6 +299,7 @@ test.describe('a guest request for ticket sale notifications survives sign-up', 
 
 		// @spec components/infrastructure/fan/web/global/concert-sheet "Guest presses the button"
 		// @spec stories/sign-up-or-sign-in "Sign-up from the notification button"
+		// @spec components/infrastructure/fan/web/global/prompt-card "The concert sheet's notification button"
 		await pressNotifyAndChoose(page, 'Sign Up', 'The sign-up dialog')
 
 		// Back from sign-up on the same concert's sheet, tracking it.

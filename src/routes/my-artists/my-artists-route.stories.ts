@@ -1233,6 +1233,7 @@ export const OnlyWatchArtists = {
 		await expect(button.disabled).toBe(true)
 
 		// @spec components/infrastructure/fan/web/route/my-artists "The Tier view"
+		// @spec components/infrastructure/fan/web/route/my-artists "The kept-off row has one label"
 		// One label names the row and says what it does; nothing more is said under it.
 		const row = canvasElement.querySelector('[data-tier-row="excluded"]')
 		await expect(
