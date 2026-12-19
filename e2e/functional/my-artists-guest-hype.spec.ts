@@ -82,7 +82,7 @@ const activeLevel = (page: Page, row: number) =>
 const onboardingFlag = (page: Page) =>
 	page.evaluate(() => localStorage.getItem('onboardingComplete'))
 
-test('@spec stories/set-hype-for-an-artist "Guest changes a hype level"', async ({
+test('@spec stories/set-hype-for-an-artist "Guest changes a hype level" @spec components/infrastructure/fan/web/global/signup-prompt-banner "A guest changes a hype level on My Artists"', async ({
 	page,
 }) => {
 	await open(page, 'true')
@@ -101,6 +101,9 @@ test('@spec stories/set-hype-for-an-artist "Guest changes a hype level"', async 
 	await expect(activeLevel(page, 0)).toHaveAttribute('data-level', 'away')
 	await expect.poll(async () => (await stored(page))[A.id]).toBe('away')
 	await expect(card).toBeVisible()
+	// The card is the one prompt to sign up: no snack offers it as well.
+	await expect(page.locator('.snack-item')).toHaveCount(0)
+	await expect(page.getByRole('button', { name: 'Sign Up' })).toHaveCount(1)
 	const box = await card.boundingBox()
 	const header = await page.locator('[data-hype-header]').boundingBox()
 	if (!box || !header) throw new Error('no card or header')

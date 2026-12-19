@@ -1,4 +1,5 @@
 import { fakeId } from '../support/fake-id'
+import { box, intersects, publishSnack, settle } from '../support/fan-shell'
 import { flowShot } from '../support/flow-shot'
 import { expect, type Page, test } from '../support/test'
 
@@ -12,6 +13,7 @@ test.describe.configure({ timeout: 90_000 })
 test.use({ viewport: { width: 375, height: 812 }, locale: 'ja-JP' })
 
 const CAPABILITY = 'components/infrastructure/fan/web/route/my-artists'
+const SNACK_BAR = 'components/infrastructure/fan/web/global/snack-bar'
 
 const ARTISTS = ['YOASOBI', 'Vaundy', 'King Gnu'].map((name, i) => ({
 	id: fakeId(`tier-view-${i}`),
@@ -106,9 +108,46 @@ test(`@spec ${CAPABILITY} "Sharing without moving"`, async ({ page }) => {
 		'Vaundy',
 		'King Gnu',
 	])
+||||||| parent of 519b9126 (test: carry the snack bar, sign-up prompt and install dialog scenarios)
+
+test(`@spec $SNACK_BAR"My Artists' swap tile stays in place"`, async ({
+	page,
+}) => {
+	await open(page)
+	await expect(page.locator('.artist-row')).toHaveCount(3, { timeout: 30_000 })
+	const tile = page.getByTestId('my-artists-swap')
+	await expect(tile).toBeVisible()
+	await settle(page, 'my-artists-route')
+	const before = await box(tile)
+
+	await publishSnack(page, 'Saved', 60_000)
+	const snack = page.locator('.snack-item:popover-open')
+	await expect(snack).toBeVisible()
+	await settle(page, 'snack-bar')
+
+	// One space-3xs step above the tile, and the tile has not moved.
+	const after = await box(tile)
+	const s = await box(snack)
+	const step = await page.evaluate(() => {
+		const probe = document.createElement('div')
+		probe.style.blockSize = 'var(--space-3xs)'
+		document.body.append(probe)
+		const px = probe.getBoundingClientRect().height
+		probe.remove()
+		return px
+	})
+	expect(step).toBeGreaterThan(0)
+	expect(after.x).toBeCloseTo(before.x, 0)
+	expect(after.y).toBeCloseTo(before.y, 0)
+	expect(after.y - (s.y + s.height)).toBeCloseTo(step, 0)
+	expect(intersects(after, s)).toBe(false)
+
+	// Still tappable under the open snack bar.
+	await tile.click()
+	await expect(page).toHaveURL(/\/my-artists\?view=tier$/)
 })
 
-test(`@spec ${CAPABILITY} "Move to AWAY by tapping"`, async ({ page }) => {
+test(`@spec $CAPABILITY"Move to AWAY by tapping"`, async ({ page }) => {
 	await open(page, '/my-artists?view=tier')
 
 	await page.getByRole('button', { name: 'Vaundy' }).click()
@@ -126,7 +165,7 @@ test(`@spec ${CAPABILITY} "Move to AWAY by tapping"`, async ({ page }) => {
 	expect(stored[1]).toMatchObject({ hype: 'away', hypeSetBy: 'fan' })
 })
 
-test(`@spec ${CAPABILITY} "Keep an artist off the image"`, async ({ page }) => {
+test(`@spec $CAPABILITY"Keep an artist off the image"`, async ({ page }) => {
 	await open(page, '/my-artists?view=tier')
 	await expect(inRow(page, 'nearby')).toHaveCount(3, { timeout: 30_000 })
 
@@ -170,7 +209,7 @@ async function expectCardAboveRows(page: Page): Promise<void> {
 	}).toPass()
 }
 
-test(`@spec ${CARD} "The card stays in its own list"`, async ({ page }) => {
+test(`@spec $CARD"The card stays in its own list"`, async ({ page }) => {
 	// Through the Timetable first, as the app opens: its grid's stylesheets
 	// are then in the document.
 	await open(page, '/timetable', { chosen: true })
@@ -188,7 +227,7 @@ test(`@spec ${CARD} "The card stays in its own list"`, async ({ page }) => {
 	await expectCardAboveRows(page)
 })
 
-test(`@spec ${CAPABILITY} "Nothing leaves the turning view"`, async ({
+test(`@spec $CAPABILITY"Nothing leaves the turning view"`, async ({
 	page,
 }) => {
 	// The elements each View Transition animates on their own.
