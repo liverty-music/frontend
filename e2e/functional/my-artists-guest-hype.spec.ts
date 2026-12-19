@@ -82,7 +82,7 @@ const activeLevel = (page: Page, row: number) =>
 const onboardingFlag = (page: Page) =>
 	page.evaluate(() => localStorage.getItem('onboardingComplete'))
 
-test('@spec stories/set-hype-for-an-artist "Guest changes a hype level" @spec components/infrastructure/fan/web/global/signup-prompt-banner "A guest changes a hype level on My Artists"', async ({
+test('@spec stories/set-hype-for-an-artist "Guest changes a hype level" @spec components/infrastructure/fan/web/global/prompt-card "A guest changes a hype level on My Artists"', async ({
 	page,
 }) => {
 	await open(page, 'true')
