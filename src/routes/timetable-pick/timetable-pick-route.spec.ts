@@ -1,10 +1,12 @@
 import { I18N } from '@aurelia/i18n'
 import { IRouter } from '@aurelia/router'
-import { DI, IEventAggregator, INode, Registration } from 'aurelia'
+import { DI, IEventAggregator, ILogger, INode, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ITicketJourneyRpcClient } from '../../adapter/rpc/client/ticket-journey-client'
 import { IAnalyticsService } from '../../lib/analytics/analytics-service'
 import { IShareDevice } from '../../lib/share/share-device'
 import { IAudioEngine } from '../../services/audio-engine'
+import { IAuthService } from '../../services/auth-service'
 import { IConcertStore } from '../../services/concert-store'
 import { IFollowStore } from '../../services/follow-store'
 import { IHapticService } from '../../services/haptic-service'
@@ -156,5 +158,53 @@ describe('TimetablePickRoute', () => {
 		expect(remove).not.toHaveBeenCalled()
 		expect(route.stubs).toEqual([])
 		expect(route.queue.map((t) => t.face.concertId)).toEqual(['c1'])
+	})
+
+	// @spec stories/track-ticket-journey "A torn ticket is tracked everywhere"
+	// @spec stories/track-ticket-journey "The stub is taken back"
+	it('writes a torn ticket to the store the Timetable and the concert sheet read, and takes it out again', async () => {
+		// The real store: it is the one owner of journeys the other screens read.
+		const rpc = {
+			list: vi.fn(async () => new Map()),
+			setStatus: vi.fn(async () => {}),
+			delete: vi.fn(async () => {}),
+			inferTracking: vi.fn(async () => true),
+		}
+		const container = DI.createContainer()
+		const fakes: [unknown, object][] = [
+			[INode, document.createElement('div')],
+			[I18N, { tr: (key: string) => key, getLocale: () => 'ja' }],
+			[IRouter, {}],
+			[IConcertStore, {}],
+			[IFollowStore, {}],
+			[ITicketJourneyRpcClient, rpc],
+			[IAuthService, { isAuthenticated: true }],
+			[ILogger, { scopeTo: () => ({ info() {}, warn() {}, error() {} }) }],
+			[IAudioEngine, { playPaper: () => {} }],
+			[IHapticService, { pulse: () => {} }],
+			[IShareDevice, {}],
+			[IAnalyticsService, {}],
+			[
+				IEventAggregator,
+				{ publish: () => {}, subscribe: () => ({ dispose() {} }) },
+			],
+		]
+		for (const [key, value] of fakes) {
+			container.register(Registration.instance(key as never, value))
+		}
+		const store = container.get(ITicketJourneyStore)
+		const route = container.invoke(TimetablePickRoute)
+
+		route.onTorn({ key: 1, face })
+		await route['writes']
+
+		expect(store.statusFor('c1')).toBe('tracking')
+
+		route.stubs = [{ face, locked: false }]
+		route.busy = false
+		route.putBack(route.stubs[0])
+		await route['writes']
+
+		expect(store.statusFor('c1')).toBeUndefined()
 	})
 })

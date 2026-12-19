@@ -76,6 +76,38 @@ test(`@spec ${CAPABILITY} "Switching views"`, { tag: '@flow' }, async ({
 	await flowShot(page, 'My Artists: the Tier view')
 })
 
+test(`@spec ${CAPABILITY} "Sharing without moving"`, async ({ page }) => {
+	await page.addInitScript(() => {
+		navigator.canShare = () => true
+		navigator.share = async (data) => {
+			;(window as { shared?: { files: number } }).shared = {
+				files: data?.files?.length ?? 0,
+			}
+		}
+	})
+	await open(page, '/my-artists?view=tier')
+	// The moment lights the AWAY and NEARBY rows.
+	await expect(page.locator('.tier-guide-area[data-guide-active]')).toBeVisible(
+		{ timeout: 30_000 },
+	)
+
+	await expect(page.getByTestId('tier-share')).toBeEnabled({ timeout: 15_000 })
+	await page.getByTestId('tier-share').click()
+
+	// The moment closes, and the share sheet got the image of all three under NEARBY.
+	await expect(page.locator('[data-guide-active]')).toHaveCount(0)
+	await expect
+		.poll(() =>
+			page.evaluate(() => (window as { shared?: { files: number } }).shared),
+		)
+		.toEqual({ files: 1 })
+	await expect(inRow(page, 'nearby')).toHaveText([
+		'YOASOBI',
+		'Vaundy',
+		'King Gnu',
+	])
+})
+
 test(`@spec ${CAPABILITY} "Move to AWAY by tapping"`, async ({ page }) => {
 	await open(page, '/my-artists?view=tier')
 
