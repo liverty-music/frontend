@@ -74,7 +74,9 @@ describe('web app manifest: install dialog', () => {
 		expect(manifest.description.length).toBeLessThanOrEqual(324)
 	})
 
-	it('says what the spec sets, in the order of the screens', () => {
+	// What Chrome's own install dialog renders from this manifest is visible only
+	// in Chrome for Android; the words and the order it is given are asserted here.
+	it(`@spec ${CAPABILITY} "Installing from the install banner on an Android phone" says what the spec sets, in the order of the screens`, () => {
 		expect(manifest.description).toBe(DESCRIPTION)
 		expect(manifest.screenshots.map((s) => s.label)).toEqual(LABELS)
 	})
