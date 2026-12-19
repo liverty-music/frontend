@@ -108,9 +108,9 @@ test(`@spec ${CAPABILITY} "Sharing without moving"`, async ({ page }) => {
 		'Vaundy',
 		'King Gnu',
 	])
-||||||| parent of 519b9126 (test: carry the snack bar, sign-up prompt and install dialog scenarios)
+})
 
-test(`@spec $SNACK_BAR"My Artists' swap tile stays in place"`, async ({
+test(`@spec ${SNACK_BAR} "My Artists' swap tile stays in place"`, async ({
 	page,
 }) => {
 	await open(page)
@@ -147,7 +147,7 @@ test(`@spec $SNACK_BAR"My Artists' swap tile stays in place"`, async ({
 	await expect(page).toHaveURL(/\/my-artists\?view=tier$/)
 })
 
-test(`@spec $CAPABILITY"Move to AWAY by tapping"`, async ({ page }) => {
+test(`@spec ${CAPABILITY} "Move to AWAY by tapping"`, async ({ page }) => {
 	await open(page, '/my-artists?view=tier')
 
 	await page.getByRole('button', { name: 'Vaundy' }).click()
@@ -165,7 +165,7 @@ test(`@spec $CAPABILITY"Move to AWAY by tapping"`, async ({ page }) => {
 	expect(stored[1]).toMatchObject({ hype: 'away', hypeSetBy: 'fan' })
 })
 
-test(`@spec $CAPABILITY"Keep an artist off the image"`, async ({ page }) => {
+test(`@spec ${CAPABILITY} "Keep an artist off the image"`, async ({ page }) => {
 	await open(page, '/my-artists?view=tier')
 	await expect(inRow(page, 'nearby')).toHaveCount(3, { timeout: 30_000 })
 
@@ -209,7 +209,7 @@ async function expectCardAboveRows(page: Page): Promise<void> {
 	}).toPass()
 }
 
-test(`@spec $CARD"The card stays in its own list"`, async ({ page }) => {
+test(`@spec ${CARD} "The card stays in its own list"`, async ({ page }) => {
 	// Through the Timetable first, as the app opens: its grid's stylesheets
 	// are then in the document.
 	await open(page, '/timetable', { chosen: true })
@@ -227,7 +227,7 @@ test(`@spec $CARD"The card stays in its own list"`, async ({ page }) => {
 	await expectCardAboveRows(page)
 })
 
-test(`@spec $CAPABILITY"Nothing leaves the turning view"`, async ({
+test(`@spec ${CAPABILITY} "Nothing leaves the turning view"`, async ({
 	page,
 }) => {
 	// The elements each View Transition animates on their own.
