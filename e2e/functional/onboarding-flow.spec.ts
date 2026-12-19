@@ -299,6 +299,41 @@ test.describe('Onboarding flow (single-flag model)', () => {
 		).toBeAttached({ timeout: 5000 })
 	})
 
+	test('@spec components/infrastructure/fan/web/route/welcome "Returning guest opens the app"', async ({
+		page,
+	}) => {
+		const follows = JSON.stringify([
+			{
+				artist: {
+					id: '00000000-0000-4000-8000-a10000000001',
+					name: 'Artist 1',
+					mbid: '',
+				},
+				hype: 'watch',
+			},
+		])
+		await page.addInitScript((entries) => {
+			if (sessionStorage.getItem('__seeded')) return
+			sessionStorage.setItem('__seeded', '1')
+			localStorage.setItem('onboardingComplete', 'true')
+			localStorage.setItem('guest.followedArtists', entries)
+		}, follows)
+		await page.goto('/')
+
+		// Not sent on to the Timetable: the welcome page is shown at /welcome.
+		await expect(page).toHaveURL(/\/welcome$/)
+		await expect(page.getByTestId('welcome-see-preview')).toBeVisible({
+			timeout: 10_000,
+		})
+		// The guest's data is kept.
+		expect(
+			await page.evaluate(() => ({
+				done: localStorage.getItem('onboardingComplete'),
+				follows: localStorage.getItem('guest.followedArtists'),
+			})),
+		).toEqual({ done: 'true', follows })
+	})
+
 	test('The guided demo sits at or below the fold on initial load', async ({
 		page,
 	}) => {
