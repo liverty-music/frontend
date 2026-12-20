@@ -22,9 +22,7 @@ async function textAt(page: Page, address: string): Promise<string> {
 
 const joined = (...parts: string[]) => parts.join('').replace(/\s/g, '')
 
-// The same three reads show no line about whether an account is needed beside
-// the actions: the expected text holds only the hero, the tier note and the actions.
-test('@spec components/infrastructure/fan/web/route/welcome "Only existing capabilities are advertised" @spec components/infrastructure/fan/web/route/welcome "Guest-friendly copy shown alongside preview"', async ({
+test('@spec components/infrastructure/fan/web/route/welcome "Only existing capabilities are advertised"', async ({
 	page,
 }) => {
 	await page.addInitScript(() => localStorage.setItem('language', 'ja'))
