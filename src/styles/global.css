@@ -187,6 +187,80 @@
 			var(--md-sys-motion-duration-medium2) both discovery-flip-in;
 	}
 
+	/* A full-screen sheet opening from a card and closing back into it
+	   (`bottom-sheet`): Material 3's container transform (Styles > Motion >
+	   Transitions). One element at a time carries the name, the card and then the
+	   sheet, so the box grows from the first to the second: 500 ms to open, 400 ms
+	   to close. The content fades out, and only then the other's fades in, so the
+	   two are never both opaque; the box keeps the sheet's colour between them.
+	   The sheet is in the top layer, but its group takes the card's place among
+	   the snapshots, under the header and the navigation bar, until it is raised. */
+	:where([data-sheet-container]) {
+		view-transition-name: sheet-container;
+	}
+
+	/* The card's place stays empty while its sheet is open. */
+	:where([data-sheet-origin]) {
+		visibility: hidden;
+	}
+
+	::view-transition-group(sheet-container) {
+		/* stylelint-disable-next-line property-disallowed-list -- the snapshots of a View Transition are ordered by z-index alone: there is no DOM order or top layer to use */
+		z-index: 1;
+		animation-duration: var(--md-sys-motion-duration-long2);
+		animation-timing-function: var(--md-sys-motion-easing-standard);
+	}
+
+	:root[data-sheet-transform="close"]::view-transition-group(sheet-container) {
+		animation-duration: var(--md-sys-motion-duration-medium4);
+	}
+
+	::view-transition-image-pair(sheet-container) {
+		overflow: clip;
+		background: var(--md-sys-color-surface-container);
+		animation: sheet-corners var(--md-sys-motion-duration-long2)
+			var(--md-sys-motion-easing-standard);
+	}
+
+	:root[data-sheet-transform="close"]::view-transition-image-pair(
+		sheet-container
+	) {
+		animation: sheet-corners var(--md-sys-motion-duration-medium4)
+			var(--md-sys-motion-easing-standard) reverse both;
+	}
+
+	::view-transition-old(sheet-container) {
+		animation: var(--md-sys-motion-duration-short3)
+			var(--md-sys-motion-easing-standard-accelerate) both fade-out;
+	}
+
+	::view-transition-new(sheet-container) {
+		animation: var(--md-sys-motion-spring-effects-slow-duration)
+			var(--md-sys-motion-spring-effects-slow)
+			var(--md-sys-motion-duration-short3) both fade-in;
+	}
+
+	/* Closing is 100 ms shorter, so the first fade is 50 ms shorter and the
+	   second starts with it. */
+	:root[data-sheet-transform="close"]::view-transition-old(sheet-container) {
+		animation-duration: var(--md-sys-motion-duration-short2);
+	}
+
+	:root[data-sheet-transform="close"]::view-transition-new(sheet-container) {
+		animation-delay: var(--md-sys-motion-duration-short2);
+	}
+
+	/* The page is usable again as soon as the sheet starts to close. */
+	:root[data-sheet-transform="close"]::view-transition {
+		pointer-events: none;
+	}
+
+	@keyframes sheet-corners {
+		from {
+			border-radius: var(--md-sys-shape-corner-large);
+		}
+	}
+
 	/* My Artists: the rows' groups nest inside the list's group, which clips
 	   them like the list's scroll box does, so rows scrolled under the header
 	   stay hidden while one row animates out. Nested groups (CSS View
@@ -216,6 +290,7 @@
 	/* stylelint-disable cube/prefer-where-in-reset -- view transition pseudo-elements cannot be wrapped in :where() */
 	@media (prefers-reduced-motion: reduce) {
 		:root::view-transition-group(*),
+		:root::view-transition-image-pair(*),
 		:root::view-transition-old(*),
 		:root::view-transition-new(*) {
 			animation: none;
@@ -237,6 +312,19 @@
 		:root::view-transition-new(discovery-view) {
 			animation: calc(var(--md-sys-motion-duration-reduced-fade) / 2) linear
 				calc(var(--md-sys-motion-duration-reduced-fade) / 2) both fade-in;
+		}
+
+		/* A full-screen sheet fades out where it is; it fades in with the entry
+		   fade every sheet has (bottom-sheet.css). */
+		:root[data-sheet-transform="close"]::view-transition-old(sheet-container) {
+			animation: var(--md-sys-motion-duration-reduced-fade) linear both fade-out;
+		}
+
+		:root[data-sheet-transform="close"]::view-transition-image-pair(
+			sheet-container
+		) {
+			background: transparent;
+			animation: none;
 		}
 	}
 	/* stylelint-enable cube/prefer-where-in-reset */

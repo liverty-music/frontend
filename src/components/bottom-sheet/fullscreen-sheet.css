@@ -1,0 +1,35 @@
+/* A sheet that covers the whole screen (`fullscreen`). It keeps the bottom
+   sheet's scroll-snap dismiss; only its size, its corners and what lies behind
+   it differ. The zone above it stays as the scroll range of a pull down, but
+   it is clear and off screen while the sheet is at rest. */
+@layer block {
+	@scope (.sheet-popover[data-fullscreen="true"]) {
+		/* Nothing is dimmed: at rest the sheet hides the page, and a pull shows
+		   the page the sheet is leaving. */
+		:scope::backdrop {
+			background: transparent;
+			backdrop-filter: none;
+		}
+
+		/* The dynamic viewport, not the small one: with the address bar away the
+		   small one would leave a strip of the page showing. */
+		.scroll-area,
+		.dismiss-zone {
+			block-size: 100dvh;
+		}
+
+		.scroll-area > sheet-surface > .sheet-body {
+			--wrapper-max: 100%;
+
+			block-size: 100dvh;
+			max-block-size: none;
+			border-radius: 0;
+			box-shadow: none;
+		}
+
+		/* The container transform moves it (global.css), so it has no entrance. */
+		:scope[data-grows] .sheet-body {
+			animation: none;
+		}
+	}
+}

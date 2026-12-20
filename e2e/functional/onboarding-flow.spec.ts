@@ -423,6 +423,7 @@ test.describe('Onboarding flow (single-flag model)', () => {
 		await expect(page.locator('coach-mark tutorial-rig')).toHaveCount(0)
 	})
 
+	// @spec components/infrastructure/fan/web/route/welcome "Too few artists with concerts"
 	// @spec components/infrastructure/fan/web/route/welcome "Timetable absent without preview data"
 	test('Timetable preview is hidden when no concert data; hero CTAs fall back inline', async ({
 		page,

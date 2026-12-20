@@ -141,6 +141,7 @@
 	},
 	"concertSheet": {
 		"ariaLabel": "Event details",
+		"close": "Close",
 		"openInGoogleMaps": "Open in Google Maps",
 		"ticketSection": "Tickets",
 		"notify": {

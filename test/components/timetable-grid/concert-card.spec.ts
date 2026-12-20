@@ -106,6 +106,7 @@ describe('ConcertCard', () => {
 
 		it('should dispatch event-selected custom event with bubbling', () => {
 			component.event = liveEvent
+			component.card = document.createElement('div')
 
 			const eventSpy = vi.fn()
 			mockElement.addEventListener('event-selected', eventSpy)
@@ -115,6 +116,8 @@ describe('ConcertCard', () => {
 			expect(eventSpy).toHaveBeenCalled()
 			const customEvent = eventSpy.mock.calls[0][0] as CustomEvent
 			expect(customEvent.detail.event).toBe(liveEvent)
+			// The box a concert sheet grows from.
+			expect(customEvent.detail.card).toBe(component.card)
 			expect(customEvent.bubbles).toBe(true)
 		})
 

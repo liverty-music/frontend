@@ -16,6 +16,7 @@ import type { ConcertSheet } from '../../components/concert-sheet/concert-sheet'
 import type { PageHelp } from '../../components/page-help/page-help'
 import { LazySharePreview } from '../../components/share-preview/lazy-share-preview'
 import type { SharePreview } from '../../components/share-preview/share-preview'
+import type { ConcertSelectedDetail } from '../../components/timetable-grid/concert-card'
 import type { TimetableGrid } from '../../components/timetable-grid/timetable-grid'
 import { StorageKeys } from '../../constants/storage-keys'
 import type { Artist, CountedArtist } from '../../entities/artist'
@@ -1231,7 +1232,7 @@ export class TimetableRoute {
 		this.openPostSignupDialog()
 	}
 
-	public onEventSelected(event: CustomEvent<{ event: Concert }>): void {
+	public onEventSelected(event: CustomEvent<ConcertSelectedDetail>): void {
 		// A first-party concert opens its public concert page instead of the
 		// sheet. Leaving the route saves the timetable anchor (unloading), so
 		// the back control returns to the date the fan left.
@@ -1242,7 +1243,12 @@ export class TimetableRoute {
 		// Tag the source as the timetable so concert.detail.viewed events from
 		// the timetable concert list are attributable to that surface in PostHog.
 		// The timetable shows followed artists only, so no follow action.
-		this.detailSheet?.open(event.detail.event, 'timetable', false)
+		this.detailSheet?.open(
+			event.detail.event,
+			'timetable',
+			false,
+			event.detail.card,
+		)
 	}
 
 	private async openConcertPage(
