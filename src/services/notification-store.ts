@@ -33,8 +33,16 @@ export class NotificationStore {
 	@observable public notifications: readonly Notification[] = []
 	@observable public state: NotificationListState = 'loading'
 
+	/**
+	 * How many times new notifications have arrived while the app was open: a
+	 * refresh after the first one raised the unread count with a notification the
+	 * list did not hold. Undoing a failed `markRead` raises the count too, and is
+	 * no arrival.
+	 */
+	@observable public arrivals = 0
+
 	/** Whether a list has been read for the signed-in fan. */
-	@observable private listed = false
+	private listed = false
 
 	private listing: AbortController | null = null
 
@@ -42,12 +50,8 @@ export class NotificationStore {
 		this.ea.subscribe(SignedOut, () => this.clear())
 	}
 
-	/**
-	 * How many of the listed notifications the fan has not read; null until the
-	 * first list has been read, when the number is not known.
-	 */
-	public get unreadCount(): number | null {
-		if (!this.listed) return null
+	/** How many of the listed notifications the fan has not read. */
+	public get unreadCount(): number {
 		return this.notifications.filter((n) => !n.readTime).length
 	}
 
@@ -65,14 +69,25 @@ export class NotificationStore {
 		try {
 			const notifications = await this.rpcClient.list(listing.signal)
 			if (listing.signal.aborted) return
+			const arrived = this.listed && this.bringsNew(notifications)
 			this.notifications = notifications
 			this.listed = true
 			this.state = 'ready'
+			if (arrived) this.arrivals++
 		} catch (err) {
 			if (listing.signal.aborted) return
 			this.logger.warn('Notification list refresh failed', { error: err })
 			this.state = 'error'
 		}
+	}
+
+	/** Whether this list has more unread notifications, one of them not seen yet. */
+	private bringsNew(list: readonly Notification[]): boolean {
+		const known = new Set(this.notifications.map((n) => n.id))
+		const unread = list.filter((n) => !n.readTime)
+		return (
+			unread.length > this.unreadCount && unread.some((n) => !known.has(n.id))
+		)
 	}
 
 	/**

@@ -116,11 +116,18 @@ export const Arrives = {
 	render: () =>
 		defineAureliaStory({
 			template: `
-				<notification-bell unread-count.bind="count"></notification-bell>
+				<notification-bell unread-count.bind="count" arrivals.bind="arrivals"></notification-bell>
 				<button type="button" id="to-1" click.trigger="count = 1">1</button>
-				<button type="button" id="to-2" click.trigger="count = 2">2</button>
+				<button type="button" id="to-2" click.trigger="arrive()">2</button>
 			`,
-			props: { count: null },
+			props: {
+				count: 0,
+				arrivals: 4,
+				arrive() {
+					this.count = 2
+					this.arrivals++
+				},
+			},
 			register: [NotificationBell],
 		}),
 	play: async ({ canvasElement }) => {
