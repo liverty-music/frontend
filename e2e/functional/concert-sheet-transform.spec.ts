@@ -204,15 +204,20 @@ async function pullDown(
 			type,
 			touchPoints: y === undefined ? [] : [{ x: 195, y }],
 		})
+	const frame = () =>
+		page.evaluate(() => new Promise((r) => requestAnimationFrame(r)))
 	const steps = 20
 	// Chromium keeps the first 15 px of a touch for telling a tap from a drag.
 	const travel = distance + 15
 	await touch('touchStart', 32)
 	for (let i = 1; i <= steps; i++) {
 		await touch('touchMove', Math.round(32 + (travel * i) / steps))
-		await page.evaluate(() => new Promise((r) => requestAnimationFrame(r)))
+		await frame()
 	}
 	await held?.()
+	// The finger rests before it leaves. Released while still moving, it flicks
+	// the sheet, and a flick closes it from a shorter way too.
+	for (let i = 0; i < 8; i++) await frame()
 	await touch('touchEnd')
 }
 
@@ -420,6 +425,29 @@ test.describe('by touch', () => {
 		await expect(page).not.toHaveURL(/[?&]concert=/)
 		await flowShot(page, 'Back on the Timetable, the card in its place')
 	})
+})
+
+test('a swipe while the sheet still grows leaves it open and in place', async ({
+	page,
+}) => {
+	await recordTransforms(page)
+	await openTimetable(page)
+	await clickCard(firstCard(page))
+	await page.waitForFunction(
+		() =>
+			document.documentElement.dataset.sheetTransform === 'open' &&
+			document.querySelector('concert-sheet :popover-open') !== null,
+	)
+	await pullDown(page, 500)
+	await settled(page)
+	await expect
+		.poll(async () => Math.round((await boxOf(sheetBody(page))).y))
+		.toBe(0)
+
+	// The next one closes it as usual.
+	await pullDown(page, 400)
+	await expect(sheetBody(page)).toBeHidden()
+	await expect(page).not.toHaveURL(/[?&]concert=/)
 })
 
 test(`@spec ${TIMETABLE} "Dismiss sheet with the close button or Escape"`, async ({

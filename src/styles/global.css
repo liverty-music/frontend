@@ -250,7 +250,10 @@
 		animation-delay: var(--md-sys-motion-duration-short2);
 	}
 
-	/* The page is usable again as soon as the sheet starts to close. */
+	/* The page is usable again as soon as the sheet starts to close. While it
+	   opens, the page takes no touch: an element in a View Transition does not
+	   respond to hit-testing (CSS View Transitions 1), so with this rule a swipe
+	   would pass by the sheet and scroll it off the screen without closing it. */
 	:root[data-sheet-transform="close"]::view-transition {
 		pointer-events: none;
 	}
