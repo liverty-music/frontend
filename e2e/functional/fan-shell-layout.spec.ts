@@ -63,7 +63,7 @@ test(`@spec ${NAV} "Tap anywhere in the tab"`, async ({ page }) => {
 	await expect(discover).toHaveAttribute('data-active', 'true')
 })
 
-test(`@spec ${NAV} "Timetable icon data attribute for coach mark targeting"`, async ({
+test(`@spec ${NAV} "Navigation tabs carry their route names"`, async ({
 	page,
 }) => {
 	await seedGuest(page, { onboarded: true, home: true })

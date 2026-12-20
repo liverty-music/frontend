@@ -670,7 +670,7 @@ test.describe('Onboarding flow (single-flag model)', () => {
 			.toBe('true')
 	})
 
-	// @spec components/infrastructure/fan/web/global/celebration-overlay "Celebration plays after the home-area sheet closes"
+	// @spec components/infrastructure/fan/web/global/celebration-overlay "Celebration plays after the home-area prompt closes"
 	test('The celebration opens only once the home-area prompt has closed', async ({
 		page,
 	}) => {
