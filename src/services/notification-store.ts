@@ -96,15 +96,19 @@ export class NotificationStore {
 	 * the notification's link.
 	 */
 	public async markRead(id: string): Promise<void> {
-		const before = this.notifications
-		this.notifications = before.map((n) =>
-			n.id === id && !n.readTime ? { ...n, readTime: new Date() } : n,
+		const readTime = new Date()
+		this.notifications = this.notifications.map((n) =>
+			n.id === id && !n.readTime ? { ...n, readTime } : n,
 		)
 		try {
 			await this.rpcClient.markRead(id)
 		} catch (err) {
 			this.logger.warn('Marking a notification read failed', { error: err })
-			this.notifications = before
+			// Only this mark is undone, on the list as it is now: a refresh or a
+			// sign-out may have replaced it meanwhile.
+			this.notifications = this.notifications.map((n) =>
+				n.readTime === readTime ? { ...n, readTime: undefined } : n,
+			)
 			return
 		}
 		await this.refresh()
