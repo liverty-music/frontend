@@ -1,4 +1,5 @@
 import { fakeId } from '../support/fake-id'
+import { box, intersects, publishSnack, settle } from '../support/fan-shell'
 import { flowShot } from '../support/flow-shot'
 import { expect, type Page, test } from '../support/test'
 
@@ -12,6 +13,7 @@ test.describe.configure({ timeout: 90_000 })
 test.use({ viewport: { width: 375, height: 812 }, locale: 'ja-JP' })
 
 const CAPABILITY = 'components/infrastructure/fan/web/route/my-artists'
+const SNACK_BAR = 'components/infrastructure/fan/web/global/snack-bar'
 
 const ARTISTS = ['YOASOBI', 'Vaundy', 'King Gnu'].map((name, i) => ({
 	id: fakeId(`tier-view-${i}`),
@@ -74,6 +76,75 @@ test(`@spec ${CAPABILITY} "Switching views"`, { tag: '@flow' }, async ({
 	])
 	expect(await page.evaluate(() => history.length)).toBe(length)
 	await flowShot(page, 'My Artists: the Tier view')
+})
+
+test(`@spec ${CAPABILITY} "Sharing without moving"`, async ({ page }) => {
+	await page.addInitScript(() => {
+		navigator.canShare = () => true
+		navigator.share = async (data) => {
+			;(window as { shared?: { files: number } }).shared = {
+				files: data?.files?.length ?? 0,
+			}
+		}
+	})
+	await open(page, '/my-artists?view=tier')
+	// The moment lights the AWAY and NEARBY rows.
+	await expect(page.locator('.tier-guide-area[data-guide-active]')).toBeVisible(
+		{ timeout: 30_000 },
+	)
+
+	await expect(page.getByTestId('tier-share')).toBeEnabled({ timeout: 15_000 })
+	await page.getByTestId('tier-share').click()
+
+	// The moment closes, and the share sheet got the image of all three under NEARBY.
+	await expect(page.locator('[data-guide-active]')).toHaveCount(0)
+	await expect
+		.poll(() =>
+			page.evaluate(() => (window as { shared?: { files: number } }).shared),
+		)
+		.toEqual({ files: 1 })
+	await expect(inRow(page, 'nearby')).toHaveText([
+		'YOASOBI',
+		'Vaundy',
+		'King Gnu',
+	])
+})
+
+test(`@spec ${SNACK_BAR} "My Artists' swap tile stays in place"`, async ({
+	page,
+}) => {
+	await open(page)
+	await expect(page.locator('.artist-row')).toHaveCount(3, { timeout: 30_000 })
+	const tile = page.getByTestId('my-artists-swap')
+	await expect(tile).toBeVisible()
+	await settle(page, 'my-artists-route')
+	const before = await box(tile)
+
+	await publishSnack(page, 'Saved', 60_000)
+	const snack = page.locator('.snack-item:popover-open')
+	await expect(snack).toBeVisible()
+	await settle(page, 'snack-bar')
+
+	// One space-3xs step above the tile, and the tile has not moved.
+	const after = await box(tile)
+	const s = await box(snack)
+	const step = await page.evaluate(() => {
+		const probe = document.createElement('div')
+		probe.style.blockSize = 'var(--space-3xs)'
+		document.body.append(probe)
+		const px = probe.getBoundingClientRect().height
+		probe.remove()
+		return px
+	})
+	expect(step).toBeGreaterThan(0)
+	expect(after.x).toBeCloseTo(before.x, 0)
+	expect(after.y).toBeCloseTo(before.y, 0)
+	expect(after.y - (s.y + s.height)).toBeCloseTo(step, 0)
+	expect(intersects(after, s)).toBe(false)
+
+	// Still tappable under the open snack bar.
+	await tile.click()
+	await expect(page).toHaveURL(/\/my-artists\?view=tier$/)
 })
 
 test(`@spec ${CAPABILITY} "Move to AWAY by tapping"`, async ({ page }) => {

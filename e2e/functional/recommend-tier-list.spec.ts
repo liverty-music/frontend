@@ -265,6 +265,7 @@ test(`@spec ${STORY} "The friend starts"`, { tag: '@flow' }, async ({
 		.toContain('tier')
 })
 
+// @spec stories/complete-onboarding "A friend on the tier list story reaches the Timetable by the bottom navigation"
 test(`@spec ${STORY} "The friend makes a tier list first"`, {
 	tag: '@flow',
 }, async ({ page }) => {
@@ -319,6 +320,14 @@ test(`@spec ${STORY} "The friend makes a tier list first"`, {
 	// The Timetable is one tap away, and is the screen that asks for the home area.
 	await tapTab(page, 'timetable')
 	await expect(page).toHaveURL(/\/timetable/)
-	await expect(page.locator('.home-area-prompt-dialog')).toBeVisible()
+	const prompt = page.locator('.home-area-prompt-dialog')
+	await expect(prompt).toBeVisible()
 	await flowShot(page, 'Timetable: the home area is asked')
+
+	// The friend chooses a home, and onboarding is complete.
+	await prompt.getByRole('button', { name: /^東京/ }).click()
+	await expect(prompt).toBeHidden()
+	await expect
+		.poll(() => page.evaluate(() => localStorage.getItem('onboardingComplete')))
+		.toBe('true')
 })

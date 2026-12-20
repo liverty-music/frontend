@@ -204,6 +204,62 @@ export const TearAndSkip: Story = {
 	},
 }
 
+/**
+ * The top ticket is pulled by a finger: a pointer goes down on its card, moves
+ * `by` px along x and, when it should, lifts.
+ */
+function pull(root: Element, by: number, release: boolean): void {
+	const card = top(root)
+	// A synthetic pointer has no capture to take.
+	card.setPointerCapture = () => {}
+	const at = { x: 120, y: 200 }
+	const send = (type: string, x: number) =>
+		card.dispatchEvent(
+			new PointerEvent(type, {
+				bubbles: true,
+				pointerId: 7,
+				isPrimary: true,
+				clientX: x,
+				clientY: at.y,
+			}),
+		)
+	send('pointerdown', at.x)
+	send('pointermove', at.x + by)
+	if (release) send('pointerup', at.x + by)
+}
+
+// @spec components/infrastructure/fan/web/route/timetable "Tear a ticket"
+export const PullToTear: Story = {
+	render: render(),
+	play: async ({ canvasElement }) => {
+		await waitFor(() => expect(topArtist(canvasElement)).toBe(ACTS[0][0]))
+
+		// Far to the right, past the tear, with no need to lift the finger.
+		pull(canvasElement, 400, false)
+
+		await waitFor(() => expect(topArtist(canvasElement)).toBe(ACTS[1][0]))
+		expect(log).toEqual(['set concert-0 tracking'])
+		await waitFor(() =>
+			expect(canvasElement.querySelectorAll('.pick-stub')).toHaveLength(1),
+		)
+	},
+}
+
+// @spec components/infrastructure/fan/web/route/timetable "Throw a ticket away"
+export const PullToThrow: Story = {
+	render: render(),
+	play: async ({ canvasElement }) => {
+		await waitFor(() => expect(topArtist(canvasElement)).toBe(ACTS[0][0]))
+
+		pull(canvasElement, -300, true)
+
+		await waitFor(() => expect(topArtist(canvasElement)).toBe(ACTS[1][0]))
+		// Nothing is saved, and no stub is added.
+		expect(log).toEqual([])
+		expect(canvasElement.querySelectorAll('.pick-stub')).toHaveLength(0)
+	},
+}
+
 // @spec components/infrastructure/fan/web/route/timetable "Put a stub back"
 export const PutBack: Story = {
 	render: render(),
