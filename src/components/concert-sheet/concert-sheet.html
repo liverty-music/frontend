@@ -14,166 +14,148 @@
   <bottom-sheet
     open.bind="isOpen"
     dismissable="true"
-    fullscreen.bind="true"
-    origin.bind="card"
     owns-history.bind="manageHistory"
     sheet-closed.trigger="onSheetClosed()"
     t="[aria-label]concertSheet.ariaLabel"
   >
-    <div class="sheet-screen">
-      <!-- The bar of a full-screen Material 3 dialog: the close button is its
-           only control. It stays while the content scrolls under it. -->
-      <div class="sheet-top-bar">
-        <button
-          type="button"
-          class="[ icon-button ] [ state-layer ]"
-          data-testid="concert-sheet-close"
-          t="[aria-label]concertSheet.close"
-          click.trigger="close()"
-        >
-          <svg-icon name="x" size="lg"></svg-icon>
-        </button>
-      </div>
+    <div if.bind="event" class="[ sheet-content ] [ flow ]">
+      <!-- Hero image: the artist's own copies, in the widths the screen can choose from -->
+      <div
+        as-element="concert-sheet-hero"
+        if.bind="heroSources && heroSources.src !== failedHeroUrl"
+        class="sheet-hero"
+        role="presentation"
+        src.bind="heroSources.src"
+        srcset.bind="heroSources.srcset"
+        hero-failed.trigger="onHeroFailed()"
+      ></div>
 
-      <div if.bind="event" class="[ sheet-content ] [ flow ]">
-        <!-- Hero image: the artist's own copies, in the widths the screen can choose from -->
+      <!-- The event title is the heading; the artist is under it. In the
+           Concerts view a signed-in fan's follow action sits on the right of
+           the artist's name, seen without scrolling; a long name wraps while
+           the button keeps its size. -->
+      <header class="[ sheet-header ] [ flow ]">
+        <h2 class="[ sheet-event-title ] [ md-typescale-headline-small ]">${event.title}</h2>
+        <div class="sheet-artist-row">
+          <p class="[ sheet-artist-name ] [ md-typescale-title-medium ]">${event.artistName}</p>
+          <div
+            as-element="concert-follow-cta"
+            if.bind="showFollowAction"
+            class="sheet-follow"
+            data-testid="discovery-concerts-follow"
+            followed.bind="isFollowed"
+            updating.bind="followUpdating"
+            follow.trigger="follow()"
+          ></div>
+        </div>
+      </header>
+
+      <!-- Date and times with the add-to-calendar link, then the venue with
+           its map link: the shared concert details. -->
+      <concert-details
+        class="sheet-details"
+        date-key.bind="dateKey"
+        date-label.bind="event.date | date:'long'"
+        open-time-label.bind="event.openTime ?? ''"
+        start-time-label.bind="event.startTime"
+        zone-label.bind="zoneText"
+        venue-name.bind="event.venueName"
+        prefecture.bind="event.locationLabel"
+        maps-url.bind="googleMapsUrl"
+        calendar-url.bind="calendarUrl"
+        calendar-opened.trigger="onCalendarOpened()"
+      ></concert-details>
+
+      <!-- Out-of-range notice: the fan's hype level does not match the concert -->
+      <section
+        as-element="out-of-range-notice"
+        if.bind="outOfRange"
+        class="[ sheet-out-of-range card ] [ stack ]"
+        data-testid="out-of-range"
+        notice.bind="outOfRange"
+        updating.bind="hypeUpdating"
+        push-action.bind="pushAction"
+        widen.trigger="widenHype()"
+      ></section>
+
+      <!-- Optional inline hint (landing page only). A real coach-mark overlay
+           can't point into this top-layer dialog, so the guidance rides inline,
+           right above the actions it describes. -->
+      <p
+        as-element="concert-sheet-hint"
+        if.bind="actionsHint"
+        class="[ sheet-actions-hint ] [ guide-bubble ] [ md-typescale-body-medium ]"
+        role="note"
+        text.bind="actionsHint"
+      ></p>
+
+      <!-- Ticket section: the notification button, the other four statuses,
+           the push line and the official site button -->
+      <section class="[ sheet-tickets ] [ stack ]" data-testid="sheet-journey" aria-labelledby="ticket-section-heading">
+        <h3 id="ticket-section-heading" class="[ journey-heading ] [ md-typescale-title-small ]" t="concertSheet.ticketSection"></h3>
+
+        <button
+          if.bind="showNotifyButton"
+          type="button"
+          class="[ button journey-notify ] [ state-layer ]"
+          data-testid="journey-notify-btn"
+          data-journey-status="tracking"
+          data-emphasis.bind="notifyEmphasis"
+          data-variant.bind="notifyVariant"
+          aria-pressed.bind="status === 'tracking' ? 'true' : 'false'"
+          disabled.bind="journeyUpdating"
+          click.trigger="onNotifyPressed()"
+          guide-target="sheet.notify"
+          t.bind="notifyLabelKey"
+        ></button>
+
         <div
-          as-element="concert-sheet-hero"
-          if.bind="heroSources && heroSources.src !== failedHeroUrl"
-          class="sheet-hero"
-          role="presentation"
-          src.bind="heroSources.src"
-          srcset.bind="heroSources.srcset"
-          hero-failed.trigger="onHeroFailed()"
+          as-element="journey-status-row"
+          if.bind="isAuthenticated"
+          class="[ journey-row ] [ cluster ]"
+          role="group"
+          aria-labelledby="ticket-section-heading"
+          aria-busy.bind="journeyUpdating"
+          statuses.bind="rowStatuses"
+          status.bind="status"
+          disabled.bind="journeyUpdating"
+          status-pressed.trigger="onStatusPressed($event.detail)"
         ></div>
 
-        <!-- The event title is the heading; the artist is under it. In the
-             Concerts view a signed-in fan's follow action sits on the right of
-             the artist's name, seen without scrolling; a long name wraps while
-             the button keeps its size. -->
-        <header class="[ sheet-header ] [ flow ]">
-          <h2 class="[ sheet-event-title ] [ md-typescale-headline-small ]">${event.title}</h2>
-          <div class="sheet-artist-row">
-            <p class="[ sheet-artist-name ] [ md-typescale-title-medium ]">${event.artistName}</p>
-            <div
-              as-element="concert-follow-cta"
-              if.bind="showFollowAction"
-              class="sheet-follow"
-              data-testid="discovery-concerts-follow"
-              followed.bind="isFollowed"
-              updating.bind="followUpdating"
-              follow.trigger="follow()"
-            ></div>
-          </div>
-        </header>
-
-        <!-- Date and times with the add-to-calendar link, then the venue with
-             its map link: the shared concert details. -->
-        <concert-details
-          class="sheet-details"
-          date-key.bind="dateKey"
-          date-label.bind="event.date | date:'long'"
-          open-time-label.bind="event.openTime ?? ''"
-          start-time-label.bind="event.startTime"
-          zone-label.bind="zoneText"
-          venue-name.bind="event.venueName"
-          prefecture.bind="event.locationLabel"
-          maps-url.bind="googleMapsUrl"
-          calendar-url.bind="calendarUrl"
-          calendar-opened.trigger="onCalendarOpened()"
-        ></concert-details>
-
-        <!-- Out-of-range notice: the fan's hype level does not match the concert -->
-        <section
-          as-element="out-of-range-notice"
-          if.bind="outOfRange"
-          class="[ sheet-out-of-range card ] [ stack ]"
-          data-testid="out-of-range"
-          notice.bind="outOfRange"
-          updating.bind="hypeUpdating"
-          push-action.bind="pushAction"
-          widen.trigger="widenHype()"
-        ></section>
-
-        <!-- Optional inline hint (landing page only). A real coach-mark overlay
-             can't point into this top-layer dialog, so the guidance rides inline,
-             right above the actions it describes. -->
-        <p
-          as-element="concert-sheet-hint"
-          if.bind="actionsHint"
-          class="[ sheet-actions-hint ] [ guide-bubble ] [ md-typescale-body-medium ]"
-          role="note"
-          text.bind="actionsHint"
-        ></p>
-
-        <!-- Ticket section: the notification button, the other four statuses,
-             the push line and the official site button -->
-        <section class="[ sheet-tickets ] [ stack ]" data-testid="sheet-journey" aria-labelledby="ticket-section-heading">
-          <h3 id="ticket-section-heading" class="[ journey-heading ] [ md-typescale-title-small ]" t="concertSheet.ticketSection"></h3>
-
+        <p if.bind="pushLine" class="[ push-line ] [ cluster ] [ md-typescale-body-medium ]" data-testid="push-line">
+          <span t.bind="pushLine.key"></span>
           <button
-            if.bind="showNotifyButton"
+            if.bind="pushLine.offer && pushAction"
             type="button"
-            class="[ button journey-notify ] [ state-layer ]"
-            data-testid="journey-notify-btn"
-            data-journey-status="tracking"
-            data-emphasis.bind="notifyEmphasis"
-            data-variant.bind="notifyVariant"
-            aria-pressed.bind="status === 'tracking' ? 'true' : 'false'"
-            disabled.bind="journeyUpdating"
-            click.trigger="onNotifyPressed()"
-            guide-target="sheet.notify"
-            t.bind="notifyLabelKey"
-          ></button>
-
-          <div
-            as-element="journey-status-row"
-            if.bind="isAuthenticated"
-            class="[ journey-row ] [ cluster ]"
-            role="group"
-            aria-labelledby="ticket-section-heading"
-            aria-busy.bind="journeyUpdating"
-            statuses.bind="rowStatuses"
-            status.bind="status"
-            disabled.bind="journeyUpdating"
-            status-pressed.trigger="onStatusPressed($event.detail)"
-          ></div>
-
-          <p if.bind="pushLine" class="[ push-line ] [ cluster ] [ md-typescale-body-medium ]" data-testid="push-line">
-            <span t.bind="pushLine.key"></span>
-            <button
-              if.bind="pushLine.offer && pushAction"
-              type="button"
-              class="[ button push-action ] [ state-layer ]"
-              data-variant="outlined"
-              click.trigger="pushAction.callback()"
-            >${pushAction.label}</button>
-          </p>
-
-          <a
-            href.bind="event.sourceUrl"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="[ button official-site ] [ state-layer ]"
+            class="[ button push-action ] [ state-layer ]"
             data-variant="outlined"
-            click.trigger="onSourceOpened()"
-          >
-            <svg-icon name="link" size="md"></svg-icon>
-            <span t="concertSheet.viewOfficialInfo"></span>
-          </a>
-        </section>
+            click.trigger="pushAction.callback()"
+          >${pushAction.label}</button>
+        </p>
 
-      </div>
+        <a
+          href.bind="event.sourceUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="[ button official-site ] [ state-layer ]"
+          data-variant="outlined"
+          click.trigger="onSourceOpened()"
+        >
+          <svg-icon name="link" size="md"></svg-icon>
+          <span t="concertSheet.viewOfficialInfo"></span>
+        </a>
+      </section>
+
     </div>
     <!-- The notification button's guide moment, over the sheet. -->
-    <tutorial-screen
-      if.bind="notifyMomentShown"
-      data-testid="sheet-notify-guide"
-      text.bind="'guide.sheetNotify' | t"
-      anchor="--guide-target"
-      target.bind="guideTarget"
-    ></tutorial-screen>
-  </bottom-sheet>
+  <tutorial-screen
+    if.bind="notifyMomentShown"
+    data-testid="sheet-notify-guide"
+    text.bind="'guide.sheetNotify' | t"
+    anchor="--guide-target"
+    target.bind="guideTarget"
+  ></tutorial-screen>
+</bottom-sheet>
 
   <!-- A guest's press of the notification button: notifications need an
        account. A modal dialog over the sheet; 「あとで」 takes focus first. -->

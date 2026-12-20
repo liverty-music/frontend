@@ -293,18 +293,14 @@ test.describe('Normal detail sheet dismiss', () => {
 	test('swipe down closes sheet', async ({ page }) => {
 		await openDetailSheet(page)
 		await expect(page).toHaveURL(/[?&]concert=/)
-		// The page takes no touch while the sheet grows out of its card; wait until
-		// the transform is over.
-		await page.waitForFunction(
-			() => document.documentElement.dataset.sheetTransform === undefined,
-		)
+		// The sheet slides up by scrolling; wait until it has come to rest.
 		const sheetBody = page.locator('concert-sheet .sheet-body')
 		await expect(sheetBody).toBeInViewport({ ratio: 1 })
 
 		// The sheet closes by scrolling to the dismiss zone above it, so the
 		// swipe must be a touch scroll: a mouse drag does not scroll, and
 		// Chromium's synthesized scroll gesture did not scroll the sheet either.
-		// Drag a finger from the top bar to the bottom of the screen.
+		// Drag a finger from the handle to the bottom of the screen.
 		const box = await sheetBody.boundingBox()
 		const viewport = page.viewportSize()
 		if (!box || !viewport) throw new Error('the sheet or the page has no size')

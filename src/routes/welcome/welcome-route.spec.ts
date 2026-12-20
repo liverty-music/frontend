@@ -46,11 +46,7 @@ vi.mock('aurelia', async (importOriginal) => {
 })
 
 import { resolve, runTasks } from 'aurelia'
-import type { ConcertSelectedDetail } from '../../components/timetable-grid/concert-card'
 import { WelcomeRoute } from './welcome-route'
-
-/** The box of the card the visitor taps. */
-const card = document.createElement('div')
 
 function makeEvent(id: string): Concert {
 	return { id, artistName: 'A', artistId: id } as Concert
@@ -142,9 +138,9 @@ describe('WelcomeRoute — guided demo state machine', () => {
 			sut.onNotificationTap()
 			await endExit() // exit → timetable, coach timer running
 			const event = new CustomEvent('event-selected', {
-				detail: { event: makeEvent('c1'), card },
+				detail: { event: makeEvent('c1') },
 			})
-			sut.onEventSelected(event as CustomEvent<ConcertSelectedDetail>)
+			sut.onEventSelected(event as CustomEvent<{ event: Concert }>)
 			await vi.advanceTimersByTimeAsync(5000)
 			expect(sut.coachActive).toBe(false)
 		} finally {
@@ -158,14 +154,13 @@ describe('WelcomeRoute — guided demo state machine', () => {
 		sut.detailSheet = { open } as any
 		sut.coachActive = true
 		const event = new CustomEvent('event-selected', {
-			detail: { event: makeEvent('c1'), card },
+			detail: { event: makeEvent('c1') },
 		})
-		sut.onEventSelected(event as CustomEvent<ConcertSelectedDetail>)
+		sut.onEventSelected(event as CustomEvent<{ event: Concert }>)
 		expect(open).toHaveBeenCalledWith(
 			expect.objectContaining({ id: 'c1' }),
 			'page',
 			false,
-			card,
 		)
 		expect(sut.coachActive).toBe(false)
 	})

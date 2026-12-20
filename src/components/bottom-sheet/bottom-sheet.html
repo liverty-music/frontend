@@ -1,5 +1,4 @@
 <import from="./sheet-surface/sheet-surface"></import>
-<import from="./fullscreen-sheet.css"></import>
 
 <!-- Non-modal popover host: a native <dialog> shown via showPopover() (NOT
      showModal()) for Top-Layer promotion and the ::backdrop WITHOUT a modal's
@@ -11,13 +10,11 @@
   class="sheet-popover"
   popover="manual"
   aria-modal="true"
-  data-fullscreen.bind="fullscreen"
 >
   <div
     ref="scrollArea"
     class="scroll-area"
     data-dismissable.bind="dismissable"
-    touchend.trigger="onTouchEnd()"
   >
     <!-- Dismiss zone (always in DOM; CSS controls snap behavior via data-dismissable).
          Tap-outside: clicking the dimmed area closes a dismissable sheet. -->
@@ -33,7 +30,6 @@
       heading.bind="heading"
       heading-id.bind="headingId"
       dismissable.bind="dismissable"
-      handle.bind="!fullscreen"
       sheet-dismiss-request.trigger="onDismissZoneClick()"
       body.from-view="sheetBody"
     >

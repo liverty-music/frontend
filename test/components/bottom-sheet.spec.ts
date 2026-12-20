@@ -8,7 +8,6 @@ function makePopover() {
 		showPopover: vi.fn(),
 		hidePopover: vi.fn(),
 		setAttribute: vi.fn(),
-		toggleAttribute: vi.fn(),
 		querySelectorAll: vi.fn(() => [] as unknown as NodeListOf<HTMLElement>),
 	}
 }
