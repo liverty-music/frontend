@@ -159,7 +159,16 @@ describe('NotificationsRoute', () => {
 
 		expect(
 			host.querySelector('[data-testid="notifications-empty"]')?.textContent,
-		).toBe('通知はまだありません。')
+		).toBe('まだ通知はないよ。新しいライブが見つかったらすぐ知らせるね')
+	})
+
+	// @spec components/infrastructure/fan/web/global/i18n "Empty notifications in English"
+	it('says it in English too', async () => {
+		const { host } = await render({ notifications: [] }, 'en')
+
+		expect(
+			host.querySelector('[data-testid="notifications-empty"]')?.textContent,
+		).toBe("Nothing yet. We'll ping you the moment a new show turns up")
 	})
 
 	it('offers a retry when the list cannot be loaded', async () => {

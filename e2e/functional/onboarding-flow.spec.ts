@@ -617,16 +617,14 @@ test.describe('Onboarding flow (single-flag model)', () => {
 		const area = page.getByRole('button', { name: 'Tokyo' }).first()
 		await expect(area).toBeVisible({ timeout: 30_000 })
 		await expect(page).toHaveURL(/\/timetable$/)
-		const emptyTitle = page.getByText('Their live shows will line up here')
+		const emptyTitle = page.getByText('Your timetable is warming up…')
 		await expect(emptyTitle).toHaveCount(0)
 
 		await area.click()
 
 		await expect(emptyTitle).toBeVisible({ timeout: 15_000 })
 		await expect(
-			page.getByText(
-				'Follow the artists you love on Discovery to fill your timetable.',
-			),
+			page.getByText('Follow your favourites and their shows gather here'),
 		).toBeVisible()
 		await expect(page).toHaveURL(/\/timetable$/)
 

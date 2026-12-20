@@ -16,7 +16,7 @@ import { expectAriaTree } from '../../../.storybook/aria'
 import { resolveColor } from '../../../.storybook/contrast'
 import { hoverPointer } from '../../../.storybook/gestures'
 import { noGuide } from '../../../.storybook/guide'
-import { nextPaint } from '../../../.storybook/motion'
+import { nextPaint, seekMotion } from '../../../.storybook/motion'
 import { capturePixels, expectScreenshot } from '../../../.storybook/screenshot'
 import { scrollEnded } from '../../../.storybook/scroll-ended'
 import { expectTargets } from '../../../.storybook/target-size'
@@ -663,6 +663,65 @@ export const PickingHypeLevels = {
 } satisfies Story
 
 /**
+ * Raising a level sends a burst of the artist's colour out from the chosen dot,
+ * gone within 600 ms, with the row where it was. Lowering sends none, nor does
+ * raising under reduced motion.
+ */
+export const RaisingFlashes = {
+	tags: ['reduced-motion'],
+	render: () =>
+		defineAureliaStory({
+			template: frame(375, 400),
+			register,
+			items: items(2),
+		}),
+	play: async ({ canvasElement }) => {
+		await rendered(canvasElement, 2)
+		const { row, labelOf, active } = hypeRow(canvasElement, 'artist-2')
+		const burst = () => row.querySelector<HTMLElement>('.hype-burst')
+		const place = () => row.getBoundingClientRect().toJSON()
+		const before = place()
+		await expect(active()).toBe('home')
+
+		await userEvent.click(labelOf('away'))
+		await expect(active()).toBe('away')
+		if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			// @spec components/infrastructure/fan/web/route/my-artists "Reduced motion"
+			await expect(burst()).toBeNull()
+			return
+		}
+		// @spec components/infrastructure/fan/web/route/my-artists "Raising to Away"
+		const el = burst() as HTMLElement
+		await expect(labelOf('away').contains(el)).toBe(true)
+		const [animation] = el.getAnimations()
+		await expect(
+			animation.effect?.getComputedTiming().endTime,
+		).toBeLessThanOrEqual(600)
+		await seekMotion([animation], 0.3)
+		const middle = (box: DOMRect) => [
+			box.left + box.width / 2,
+			box.top + box.height / 2,
+		]
+		const [x, y] = middle(el.getBoundingClientRect())
+		const [cx, cy] = middle(labelOf('away').getBoundingClientRect())
+		await expect(x).toBeCloseTo(cx, 0)
+		await expect(y).toBeCloseTo(cy, 0)
+		await expect(getComputedStyle(el).backgroundImage).toContain(
+			resolveColor(el, 'var(--_dot-color)'),
+		)
+		await expect(place()).toEqual(before)
+		animation.finish()
+		await waitFor(() => expect(burst()).toBeNull())
+		await expect(place()).toEqual(before)
+
+		// @spec components/infrastructure/fan/web/route/my-artists "Lowering"
+		await userEvent.click(labelOf('nearby'))
+		await expect(active()).toBe('nearby')
+		await expect(burst()).toBeNull()
+	},
+} satisfies Story
+
+/**
  * The active dot's pulse follows the system preference. The story runs in
  * both Storybook projects (see MotionFollowsSystemPreference in the
  * TimetableGrid stories) and asserts the presentation of the one in use.
@@ -1034,9 +1093,10 @@ export const GuestSignUpCardDuringOnboarding = {
 
 /** A guest who follows no artist: the empty state, and no prompt card. */
 export const GuestWithNoFollowedArtist = {
+	globals: { viewport: { value: 'mobile1' } },
 	render: () =>
 		defineAureliaStory({
-			template: frame(375, 600),
+			template: frame(320, 600),
 			register,
 			items: items(0, { auth: { isAuthenticated: false } }),
 		}),
@@ -1046,10 +1106,15 @@ export const GuestWithNoFollowedArtist = {
 		await route.loading()
 		// @spec components/infrastructure/fan/web/global/prompt-card "My Artists with no followed artist"
 		await waitFor(() =>
-			expect(canvasElement.textContent).toContain(
-				'フォロー中のアーティストはいません',
-			),
+			expect(canvasElement.textContent).toContain('まだ誰もフォローしてないね'),
 		)
+		// @spec components/infrastructure/fan/web/global/i18n "Empty My Artists in Japanese"
+		await expect(canvasElement.textContent).toContain(
+			'好きなアーティストを探して、ここに並べよう！',
+		)
+		await expect(
+			canvasElement.querySelector('[data-testid="discover-link"]'),
+		).toHaveTextContent('アーティストを探す')
 		// A guest is offered the sign-up card; an empty list has nowhere for it.
 		await expect(route.promptCard).toBe('sign_up')
 		await nextPaint()
