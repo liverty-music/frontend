@@ -48,7 +48,7 @@
 	<!-- Loaded: tickets grouped by event, nearest first -->
 	<div class="[ tickets-list ] [ flow wrapper ] [ content-arrive-rows ]" if.bind="step === 'loaded'">
 		<ticket-event
-			repeat.for="group of groups"
+			repeat.for="group of groups; key.bind: group.eventId"
 			event.bind="group.event"
 			heading-id.bind="'tickets-event-' + group.eventId"
 			rows.bind="rows(group)"
