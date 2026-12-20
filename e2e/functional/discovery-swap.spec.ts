@@ -315,11 +315,14 @@ test.describe('Discovery swap tile', () => {
 				const name = (selector: string) =>
 					getComputedStyle(document.querySelector(selector) as Element)
 						.viewTransitionName
-				names.push({
-					view: name('.discovery-layout'),
-					tile: name('.swap-tile-slot'),
+				// The browser calls back right after it has taken the old frame.
+				return start(() => {
+					names.push({
+						view: name('.discovery-layout'),
+						tile: name('.swap-tile-slot'),
+					})
+					return (callback as ViewTransitionUpdateCallback)()
 				})
-				return start(callback)
 			}
 			;(window as unknown as { swapNames: typeof names }).swapNames = names
 		})
