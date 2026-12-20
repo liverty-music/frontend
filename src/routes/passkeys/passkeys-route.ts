@@ -1,7 +1,8 @@
 import { I18N } from '@aurelia/i18n'
 import type { NavigationInstruction } from '@aurelia/router'
+import { tasksSettled } from '@aurelia/runtime'
 import { ConnectError } from '@connectrpc/connect'
-import { IEventAggregator, ILogger, resolve, runTasks } from 'aurelia'
+import { IEventAggregator, ILogger, resolve } from 'aurelia'
 import { Snack } from '../../../shared/ui/snack-bar/snack'
 import { IDocumentLocation } from '../../adapter/browser/document-location'
 import { IPasskeyRpcClient } from '../../adapter/rpc/client/passkey-client'
@@ -245,7 +246,7 @@ export class PasskeysRoute {
 		} finally {
 			this.removing = false
 		}
-		this.focusAfterRemoval()
+		await this.focusAfterRemoval()
 	}
 
 	/**
@@ -253,8 +254,8 @@ export class PasskeysRoute {
 	 * so focus would fall to the document. It goes to the next passkey's remove
 	 * button, or to the page when none can be removed.
 	 */
-	private focusAfterRemoval(): void {
-		runTasks()
+	private async focusAfterRemoval(): Promise<void> {
+		await tasksSettled()
 		const next = this.page?.querySelector<HTMLElement>(
 			'[data-testid="passkeys-remove"]:not(:disabled)',
 		)

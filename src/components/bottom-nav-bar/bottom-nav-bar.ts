@@ -5,13 +5,13 @@ import {
 	IRouter,
 	IRouterEvents,
 } from '@aurelia/router'
+import { tasksSettled } from '@aurelia/runtime'
 import {
 	type IDisposable,
 	IEventAggregator,
 	ILogger,
 	lazy,
 	resolve,
-	runTasks,
 } from 'aurelia'
 import { Snack } from '../../../shared/ui/snack-bar/snack'
 import type { ShellRouteData } from '../../app-shell'
@@ -206,7 +206,7 @@ export class BottomNavBar {
 				this.logger.error('Tab switch failed', { path, error })
 			}
 			settled?.()
-			runTasks()
+			await tasksSettled()
 		})
 	}
 

@@ -101,6 +101,8 @@ General Aurelia 2 guidance comes from the `aurelia` skill (web-frontend plugin) 
   response to a custom event it dispatches. An event may report that an exit has started and when
   it ends, as `snack-leaving` does in `shared/ui/snack-bar/` for Aurelia rc.2's `repeat.for`, but it
   does not trigger the removal.
+- Wait for queued DOM writes with `await tasksSettled()` (`@aurelia/runtime`), not `runTasks()`: the
+  synchronous flush throws after 100 ms, which a slow phone reaches, and drops the writes still queued.
 - Components register by convention (matching `.ts` + `.html` pair); `@customElement` only to
   set a name or an imported template (cf. `src/components/icons/`). Template dependencies use
   `<import from="...">`.

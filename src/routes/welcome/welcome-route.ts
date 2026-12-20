@@ -4,14 +4,8 @@ import {
 	type IRouteViewModel,
 	type NavigationInstruction,
 } from '@aurelia/router'
-import {
-	IEventAggregator,
-	ILogger,
-	INode,
-	observable,
-	resolve,
-	runTasks,
-} from 'aurelia'
+import { tasksSettled } from '@aurelia/runtime'
+import { IEventAggregator, ILogger, INode, observable, resolve } from 'aurelia'
 import { Snack } from '../../../shared/ui/snack-bar/snack'
 import { ILocalStorage } from '../../adapter/storage/local-storage'
 import { takePasskeyReturn } from '../../adapter/storage/passkey-return-storage'
@@ -143,13 +137,9 @@ export class WelcomeRoute implements IRouteViewModel {
 	 */
 	protected dateGroupsChanged(): void {
 		if (this.dateGroups.length === 0) return
-		// `runTasks()` flushes Aurelia's render queue so the `if.bind` section and
-		// its `ref="demoEl"` exist before we query them — a bare microtask can run
-		// before that flush, leaving demoEl undefined and the demo never armed.
-		queueMicrotask(() => {
-			runTasks()
-			this.setupDemoTrigger()
-		})
+		// The `if.bind` section and its `ref="demoEl"` exist once Aurelia's queue
+		// has run; a bare microtask can come before that.
+		void tasksSettled().then(() => this.setupDemoTrigger())
 	}
 
 	/**
@@ -225,27 +215,24 @@ export class WelcomeRoute implements IRouteViewModel {
 			'.welcome-demo-notification',
 		)
 		this.demoExiting = true
-		// The exit starts with the attribute this writes.
-		runTasks()
 		const exit = ++this.exitGeneration
-		void (
-			notification ? animationsFinished(notification) : Promise.resolve()
-		).then(() => {
-			if (exit !== this.exitGeneration) return
-			this.demoExiting = false
-			this.demoPhase = 'timetable'
-			this.activateCoachAfterRender()
-		})
+		// The exit starts with the attribute this writes.
+		void tasksSettled()
+			.then(() => notification && animationsFinished(notification))
+			.then(() => {
+				if (exit !== this.exitGeneration) return
+				this.demoExiting = false
+				this.demoPhase = 'timetable'
+				this.activateCoachAfterRender()
+			})
 	}
 
 	/**
 	 * After the timetable renders, wait `COACH_DELAY_MS` before showing the
-	 * coach-mark. `runTasks()` flushes the queued DOM writes so its target query
-	 * resolves; the delay gives a self-directed visitor time to tap a card first
+	 * coach-mark: it gives a self-directed visitor time to tap a card first
 	 * (which cancels the coach via `onEventSelected`).
 	 */
 	private activateCoachAfterRender(): void {
-		queueMicrotask(() => runTasks())
 		this.clearCoachTimer()
 		this.coachTimer = setTimeout(() => {
 			this.coachActive = true
