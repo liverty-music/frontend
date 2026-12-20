@@ -62,7 +62,7 @@ describe('NotificationStore', () => {
 		await store.refresh()
 
 		expect(rpc.list).not.toHaveBeenCalled()
-		expect(store.unreadCount).toBe(0)
+		expect(store.unreadCount).toBeNull()
 	})
 
 	it('keeps the previous list when a refresh fails', async () => {
@@ -131,6 +131,17 @@ describe('NotificationStore', () => {
 		ea.publish(new SignedOut())
 
 		expect(store.notifications).toEqual([])
-		expect(store.unreadCount).toBe(0)
+		expect(store.unreadCount).toBeNull()
+	})
+
+	it('knows no unread count until the first list has been read', async () => {
+		const { store } = build()
+		rpc.list.mockRejectedValueOnce(new Error('network'))
+
+		await store.refresh()
+		expect(store.unreadCount).toBeNull()
+
+		await store.refresh()
+		expect(store.unreadCount).toBe(1)
 	})
 })

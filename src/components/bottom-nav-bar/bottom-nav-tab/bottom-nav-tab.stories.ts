@@ -3,12 +3,13 @@ import {
 	type Meta,
 	type StoryObj,
 } from '@aurelia/storybook'
-import { expect } from 'storybook/test'
+import { expect, waitFor } from 'storybook/test'
 import {
 	hoverPointer,
 	pressAndHold,
 	releasePointer,
 } from '../../../../.storybook/gestures'
+import { pausableAnimations, seekMotion } from '../../../../.storybook/motion'
 import { transitionsEnded } from '../../../../.storybook/transitions-ended'
 import { BottomNavTab } from './bottom-nav-tab'
 
@@ -132,5 +133,63 @@ export const StateLayerOnHover = {
 			await transitionsEnded(link)
 			await expect(layerOpacity(canvasElement)).toBeCloseTo(0.08, 2)
 		}
+	},
+} satisfies Story
+
+const iconOf = (root: HTMLElement) =>
+	root.querySelector('svg-icon') as HTMLElement
+
+/**
+ * The fan taps the tab: its icon fills and hops about 4 px, and the tab keeps
+ * its size. Under reduced motion it fills where it is.
+ */
+export const HopsWhenSelected = {
+	tags: ['reduced-motion'],
+	render: () =>
+		defineAureliaStory({
+			template: `
+				<nav style="display: grid; grid-template-columns: 90px; block-size: 64px">
+					<bottom-nav-tab tab.bind="tab" active.bind="active" just-selected.bind="active"></bottom-nav-tab>
+				</nav>
+				<button type="button" id="select" click.trigger="active = true">選ぶ</button>
+			`,
+			props: { tab: TAB, active: false },
+			register: [BottomNavTab],
+		}),
+	play: async ({ canvasElement }) => {
+		const link = tab(canvasElement)
+		const icon = iconOf(canvasElement)
+		const at = () => icon.getBoundingClientRect().top
+		const rest = at()
+		const size = link.getBoundingClientRect()
+		await expect(icon.querySelector('path[fill="currentColor"]')).toBeNull()
+		canvasElement.querySelector<HTMLElement>('#select')?.click()
+		await waitFor(() =>
+			expect(icon.querySelector('path[fill="currentColor"]')).not.toBeNull(),
+		)
+		const hop = icon
+			.getAnimations()
+			.filter((a) => (a as CSSAnimation).animationName === 'icon-hop')
+
+		// @spec components/infrastructure/fan/web/global/bottom-nav-bar "Reduced motion"
+		if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			await expect(pausableAnimations(icon)).toHaveLength(0)
+			await expect(at()).toBe(rest)
+			return
+		}
+		// @spec components/infrastructure/fan/web/global/bottom-nav-bar "Selecting My Artists"
+		await expect(hop).toHaveLength(1)
+		await expect(hop[0].effect?.getComputedTiming().endTime).toBe(350)
+		const tops: number[] = []
+		for (const progress of [0, 0.2, 0.4, 0.7, 0.999]) {
+			await seekMotion(hop, progress)
+			tops.push(rest - at())
+			await expect(link.getBoundingClientRect()).toEqual(size)
+		}
+		await expect(tops[0]).toBeCloseTo(0, 1)
+		await expect(Math.max(...tops)).toBeGreaterThanOrEqual(4)
+		await expect(Math.max(...tops)).toBeLessThan(6)
+		await expect(tops[4]).toBeCloseTo(0, 0)
+		hop[0].finish()
 	},
 } satisfies Story

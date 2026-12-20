@@ -1,5 +1,6 @@
 <import from="./bottom-nav-tab.css"></import>
 <import from="./nav-indicator.css"></import>
+<import from="./nav-icon-hop.css"></import>
 
 <a
   href.bind="tab.path[0]"
@@ -8,7 +9,7 @@
   data-active.bind="active"
 >
   <span class="nav-indicator">
-    <svg-icon name.bind="tab.data.icon" size="lg" class="nav-icon"></svg-icon>
+    <svg-icon name.bind="iconName" size="lg" class="nav-icon" data-hop.bind="active && justSelected"></svg-icon>
   </span>
   <span class="[ nav-label ] [ md-typescale-label-medium ]" md-typescale-label-medium-emphasized.class="active" t.bind="tab.data.labelKey"></span>
 </a>

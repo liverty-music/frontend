@@ -1,0 +1,52 @@
+/* The burst of light a raised hype level sends out from its dot, in the
+   artist's colour. An element of its own rather than a pseudo-element of the
+   dot, whose opacity (HOME) and pulse (NEARBY, AWAY) would change it. It is as
+   large as the dot's 48 px cell, so it stays inside the row, and it takes no
+   space. */
+@layer block {
+	@scope (.hype-burst) {
+		:scope {
+			--_color: var(--_dot-color, oklch(70% 0.15 60deg));
+
+			pointer-events: none;
+
+			position: absolute;
+			inset-block-start: 50%;
+			inset-inline-start: 50%;
+			translate: -50% -50%;
+
+			inline-size: 48px;
+			block-size: 48px;
+			border-radius: var(--md-sys-shape-corner-full);
+
+			opacity: 0;
+			background: radial-gradient(
+				circle,
+				var(--_color) 20%,
+				oklch(from var(--_color) l c h / 30%) 50%,
+				var(--_color) 62%,
+				transparent 72%
+			);
+
+			/* 500 ms: the scale and the fade, with no overshoot on either. */
+			animation: hype-burst var(--md-sys-motion-spring-spatial-duration)
+				var(--md-sys-motion-spring-effects);
+		}
+
+		@keyframes hype-burst {
+			0% {
+				scale: 0.2;
+				opacity: 1;
+			}
+
+			50% {
+				opacity: 0.7;
+			}
+
+			100% {
+				scale: 1;
+				opacity: 0;
+			}
+		}
+	}
+}

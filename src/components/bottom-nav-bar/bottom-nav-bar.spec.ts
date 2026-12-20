@@ -101,7 +101,8 @@ describe('BottomNavBar', () => {
 		const icon = CustomElement.for<SvgIcon>(
 			first.querySelector('svg-icon') as HTMLElement,
 		)
-		expect(icon.viewModel.name).toBe('home')
+		// The tab of the displayed route is selected: the filled form.
+		expect(icon.viewModel.name).toBe('home-filled')
 		expect(first.querySelector('.nav-label')?.textContent).toBe('nav.a')
 	})
 
@@ -126,6 +127,48 @@ describe('BottomNavBar', () => {
 			'false',
 			'false',
 		])
+	})
+
+	describe('the hop of the selected icon', () => {
+		const icons = () =>
+			tabs().map((t) => t.querySelector('svg-icon') as HTMLElement)
+		const hops = () => icons().map((i) => i.dataset.hop === 'true')
+		const names = () =>
+			icons().map((i) => CustomElement.for<SvgIcon>(i).viewModel.name)
+
+		// @spec components/infrastructure/fan/web/global/bottom-nav-bar "Opening the app"
+		it('shows the first tab filled, without a hop', () => {
+			expect(names()).toEqual(['home-filled', 'settings'])
+			expect(hops()).toEqual([false, false])
+		})
+
+		// @spec components/infrastructure/fan/web/global/bottom-nav-bar "Selecting My Artists"
+		it('fills the tapped tab and hops it once', async () => {
+			;(tabs()[1] as HTMLElement).click()
+			await vi.waitFor(() => expect(hops()).toEqual([false, true]))
+			expect(names()).toEqual(['home', 'settings-filled'])
+
+			icons()[1].dispatchEvent(new Event('animationend', { bubbles: true }))
+			await tasksSettled()
+			expect(hops()).toEqual([false, false])
+		})
+
+		it('does not hop for a route the fan reached without the tab', async () => {
+			await router.load('b')
+			await tasksSettled()
+			expect(names()).toEqual(['home', 'settings-filled'])
+			expect(hops()).toEqual([false, false])
+		})
+
+		it('does not hop later for a tap whose route failed to load', async () => {
+			vi.spyOn(router, 'load').mockRejectedValueOnce(new Error('load failed'))
+			;(tabs()[1] as HTMLElement).click()
+			await new Promise((r) => setTimeout(r, 0))
+			await router.load('b')
+			await tasksSettled()
+			expect(names()).toEqual(['home', 'settings-filled'])
+			expect(hops()).toEqual([false, false])
+		})
 	})
 
 	describe('a tab switch inside a View Transition', () => {

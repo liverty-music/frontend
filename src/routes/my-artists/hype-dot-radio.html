@@ -1,5 +1,6 @@
 <import from="./hype-dot-radio.css"></import>
 <import from="./hype-dot-halo.css"></import>
+<import from="./hype-burst.css"></import>
 
 <input
   ref="radio"
@@ -9,6 +10,7 @@
   model.bind="level"
 >
 <span class="[ visually-hidden ]">${accessibleName}</span>
+<span if.bind="burst" class="hype-burst" data-testid="hype-burst" aria-hidden="true" animationend.trigger="onBurstEnd()"></span>
 <span
   class="hype-dot"
   data-active.bind="active"

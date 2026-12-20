@@ -33,14 +33,21 @@ export class NotificationStore {
 	@observable public notifications: readonly Notification[] = []
 	@observable public state: NotificationListState = 'loading'
 
+	/** Whether a list has been read for the signed-in fan. */
+	@observable private listed = false
+
 	private listing: AbortController | null = null
 
 	constructor() {
 		this.ea.subscribe(SignedOut, () => this.clear())
 	}
 
-	/** How many of the listed notifications the fan has not read. */
-	public get unreadCount(): number {
+	/**
+	 * How many of the listed notifications the fan has not read; null until the
+	 * first list has been read, when the number is not known.
+	 */
+	public get unreadCount(): number | null {
+		if (!this.listed) return null
 		return this.notifications.filter((n) => !n.readTime).length
 	}
 
@@ -59,6 +66,7 @@ export class NotificationStore {
 			const notifications = await this.rpcClient.list(listing.signal)
 			if (listing.signal.aborted) return
 			this.notifications = notifications
+			this.listed = true
 			this.state = 'ready'
 		} catch (err) {
 			if (listing.signal.aborted) return
@@ -92,6 +100,7 @@ export class NotificationStore {
 		this.listing?.abort()
 		this.listing = null
 		this.notifications = []
+		this.listed = false
 		this.state = 'loading'
 	}
 }
