@@ -187,21 +187,25 @@ export class BottomNavBar {
 	/** Open the tab the fan tapped; one already highlighted does not hop. */
 	private openTapped(tab: INavigationRoute): void {
 		if (tab.id !== this.section) this.justSelected = tab.id ?? ''
-		this.open(tab.path[0])
+		this.open(tab.path[0], () => {
+			// Failed, redirected or overtaken by another navigation: the tab was
+			// not selected, so reaching it later some other way must not hop.
+			if (!tab.isActive && this.justSelected === tab.id) this.justSelected = ''
+		})
 	}
 
 	public onHopEnd(): void {
 		this.justSelected = ''
 	}
 
-	private open(path: string): void {
+	private open(path: string, settled?: () => void): void {
 		this.screenTransition.switchTab(async () => {
 			try {
 				await this.router.load(path)
 			} catch (error) {
-				this.justSelected = ''
 				this.logger.error('Tab switch failed', { path, error })
 			}
+			settled?.()
 			runTasks()
 		})
 	}

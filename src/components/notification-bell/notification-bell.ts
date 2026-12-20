@@ -1,4 +1,5 @@
-import { bindable } from 'aurelia'
+import { bindable, queueTask } from 'aurelia'
+import { animationsFinished } from '../../lib/dom/animations-finished'
 
 /**
  * The bell in the shell header: opens the notification center. While anything
@@ -14,6 +15,12 @@ export class NotificationBell {
 	/** True while the bell swings and the badge pops in. */
 	public ringing = false
 
+	/** The bell and its badge, set by `ref` in the template. */
+	public icon?: HTMLElement
+
+	/** Counts the rings, so an earlier one does not end a later one. */
+	private rings = 0
+
 	/** The count the bell last showed, null before its first one. */
 	private shown: number | null = null
 
@@ -27,18 +34,24 @@ export class NotificationBell {
 	 */
 	public unreadCountChanged(count: number | null): void {
 		if (count !== null && this.shown !== null) {
-			this.ringing = count > this.shown
+			if (count > this.shown) this.ring()
+			else this.ringing = false
 		}
 		this.shown = count
 	}
 
-	/** The swing outlasts the pop, so the badge's end must not cut it short. */
-	public onAnimationEnd(event: AnimationEvent): void {
-		const icon = event.currentTarget as HTMLElement
-		const moving = icon
-			.getAnimations({ subtree: true })
-			.some((a) => a.playState === 'running')
-		if (!moving) this.ringing = false
+	/**
+	 * Swing and pop until both motions have ended, or were cut short because the
+	 * header went off screen: nothing is left to play when it comes back.
+	 */
+	private ring(): void {
+		const ring = ++this.rings
+		this.ringing = true
+		// Queued, so the template has drawn the ring before its motions are read.
+		queueTask(async () => {
+			if (this.icon) await animationsFinished(this.icon, { subtree: true })
+			if (ring === this.rings) this.ringing = false
+		})
 	}
 
 	/**

@@ -160,8 +160,20 @@ describe('BottomNavBar', () => {
 			expect(hops()).toEqual([false, false])
 		})
 
-		it('does not hop later for a tap whose route failed to load', async () => {
-			vi.spyOn(router, 'load').mockRejectedValueOnce(new Error('load failed'))
+		it.each([
+			[
+				'failed to load',
+				() =>
+					vi
+						.spyOn(router, 'load')
+						.mockRejectedValueOnce(new Error('load failed')),
+			],
+			[
+				'was redirected or cancelled',
+				() => vi.spyOn(router, 'load').mockResolvedValueOnce(false),
+			],
+		])('does not hop later for a tap whose route %s', async (_, arrange) => {
+			arrange()
 			;(tabs()[1] as HTMLElement).click()
 			await new Promise((r) => setTimeout(r, 0))
 			await router.load('b')

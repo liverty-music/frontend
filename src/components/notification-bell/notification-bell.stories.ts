@@ -174,5 +174,14 @@ export const Arrives = {
 
 		await to(1)
 		await expect(motions(canvasElement)).toHaveLength(0)
+
+		// Hidden in the middle of it: the motion is over, not left to play later.
+		await to(2)
+		await expect(bellIcon(canvasElement).dataset.ring).toBe('true')
+		canvasElement.style.display = 'none'
+		await waitFor(() =>
+			expect(bellIcon(canvasElement).dataset.ring).not.toBe('true'),
+		)
+		canvasElement.style.display = ''
 	},
 } satisfies Story
