@@ -130,7 +130,7 @@ describe('BottomNavBar (fixture, app route table)', () => {
 		expect(activeTabs()).toEqual(['timetable'])
 	})
 
-	// @spec components/infrastructure/fan/web/global/bottom-nav-bar "Timetable icon data attribute for coach mark targeting"
+	// @spec components/infrastructure/fan/web/global/bottom-nav-bar "Navigation tabs carry their route names"
 	it('names each tab by its route in data-nav', () => {
 		const navs = tabs().map((t) => t.getAttribute('data-nav'))
 		expect(navs[0]).toBe('timetable')

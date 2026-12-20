@@ -1202,7 +1202,7 @@ describe('TimetableRoute', () => {
 			expect(sheetListeners.size).toBe(0)
 		})
 
-		// @spec components/infrastructure/fan/web/global/celebration-overlay "Celebration plays after the home-area sheet closes"
+		// @spec components/infrastructure/fan/web/global/celebration-overlay "Celebration plays after the home-area prompt closes"
 		it('waits for the home-area prompt to close before it celebrates', async () => {
 			mockAuth.isAuthenticated = false
 			mockOnboarding.isOnboarding = true

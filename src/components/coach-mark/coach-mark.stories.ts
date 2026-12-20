@@ -167,7 +167,7 @@ export const JapaneseWrap = {
 	args: { message: SPOKEN },
 	globals: { viewport: { value: 'mobile1' } },
 	play: async ({ canvasElement }) => {
-		// @spec components/infrastructure/fan/web/global/coach-mark "Japanese message breaks at phrase boundaries"
+		// @spec components/infrastructure/fan/web/global/guide-moment "Japanese message breaks at phrase boundaries"
 		const screen = await shown(canvasElement)
 		const rig = one(screen, 'tutorial-rig')
 		const everything = () => [
