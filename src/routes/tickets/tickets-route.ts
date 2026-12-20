@@ -30,6 +30,7 @@ import {
 import { IAnimationPreference } from '../../services/animation-preference'
 import { IAuthService } from '../../services/auth-service'
 import {
+	type DeviceCheck,
 	type DeviceReadiness,
 	ITicketWallet,
 } from '../../services/ticket-wallet'
@@ -133,7 +134,7 @@ export class TicketsRoute {
 	// ── List state ───────────────────────────────────────────────────────────
 	public step: TicketsViewStep = 'loading'
 	public groups: WalletEventGroup[] = []
-	/** True while the list shown is the saved one (no connection). */
+	/** True when the last read failed and the list shown is the saved one. */
 	public offline = false
 	/** When the saved list was loaded, when `offline`. */
 	public saveTime: Date | null = null
@@ -208,8 +209,11 @@ export class TicketsRoute {
 	}
 
 	/**
-	 * Show the saved list at once, then read the live list. A live read saves
-	 * the list and checks the entry device; a failed one keeps the saved list.
+	 * Show the saved list at once, with what the last check said of this device,
+	 * then read the live list and check the entry device. Their results are
+	 * shown together, so nothing is inserted above the list after it. A live
+	 * read saves the list; a failed one keeps the saved list and says that there
+	 * is no connection, which a read still under way does not.
 	 */
 	public async load(): Promise<void> {
 		this.abortController?.abort()
@@ -228,20 +232,35 @@ export class TicketsRoute {
 		const stored = await this.wallet.loadSnapshot<WalletSnapshot>()
 		const saved = stored ? restoreSnapshot(stored) : undefined
 		if (signal.aborted) return
-		if (saved && this.step !== 'loaded') this.showSnapshot(saved)
+		if (saved && this.step !== 'loaded') {
+			const { readiness } = await this.wallet.checkDevice(false)
+			if (signal.aborted) return
+			// Never checked is not yet a lack of connection: the check follows.
+			if (readiness !== 'needs-connection') this.device = readiness
+			this.showSnapshot(saved)
+		}
 
 		let live: WalletEventGroup[]
+		let check: DeviceCheck
 		try {
-			const [groups] = await Promise.all([
-				this.readLive(saved, signal),
+			const [tickets] = await Promise.all([
+				this.ticketClient.list(signal),
 				this.readListings(signal),
 			])
-			live = groups
+			// The check can register this device, so it waits for a read that shows
+			// there is a connection.
+			;[live, check] = await Promise.all([
+				this.readEvents(tickets.map(ticketViewFromProto), saved, signal).then(
+					(groups) => this.readStocks(groups, saved, signal),
+				),
+				this.wallet.checkDevice(true, signal),
+			])
 		} catch (err) {
 			if (signal.aborted) return
 			this.logger.warn('Tickets read failed', { error: err })
 			if (saved) {
 				this.showSnapshot(saved)
+				this.offline = true
 				this.cheerOnTheDay()
 			} else {
 				this.step = 'error'
@@ -253,30 +272,22 @@ export class TicketsRoute {
 		}
 		if (signal.aborted) return
 		this.groups = live
-		const withStocks = await this.readStocks(live, saved, signal)
-		if (signal.aborted) return
-		this.groups = withStocks
+		this.device = check.readiness
+		this.movedToThisDevice = check.replacedOtherKey
 		this.offline = false
 		this.saveTime = null
 		this.savedPersonalDetails = saved?.personalDetails ?? null
 		this.step = live.length === 0 ? 'empty' : 'loaded'
 		this.saveSnapshot()
 		this.cheerOnTheDay()
-
-		const check = await this.wallet.checkDevice(true, signal)
-		if (signal.aborted) return
-		this.device = check.readiness
-		this.movedToThisDevice = check.replacedOtherKey
 	}
 
-	/** The live list, with event details (falling back to saved ones). */
-	private async readLive(
+	/** The tickets by event, with event details (falling back to saved ones). */
+	private async readEvents(
+		tickets: TicketView[],
 		saved: WalletSnapshot | undefined,
 		signal: AbortSignal,
 	): Promise<WalletEventGroup[]> {
-		const tickets = (await this.ticketClient.list(signal)).map(
-			ticketViewFromProto,
-		)
 		const savedEvents = new Map(
 			(saved?.groups ?? []).flatMap((g) =>
 				g.event ? [[g.eventId, g.event] as const] : [],
@@ -387,7 +398,6 @@ export class TicketsRoute {
 	private showSnapshot(saved: WalletSnapshot): void {
 		this.groups = [...saved.groups]
 		this.listings = [...(saved.listings ?? [])]
-		this.offline = true
 		this.saveTime = saved.saveTime
 		this.savedPersonalDetails = saved?.personalDetails ?? null
 		this.step = saved.groups.length === 0 ? 'empty' : 'loaded'

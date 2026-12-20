@@ -127,6 +127,12 @@ describe('TimetableGrid', () => {
 			expect(sut.scrollAnchor).toEqual({ dateKey: '2026-07-18', offset: 60 })
 		})
 
+		it('counts back from the first group while the prompt card above it shows', () => {
+			withScroller({ scrollTop: 0 }, 100, [group('2026-07-15', 245, 600)])
+
+			expect(sut.scrollAnchor).toEqual({ dateKey: '2026-07-15', offset: -145 })
+		})
+
 		it('restores by scrolling the named group into view, not by arithmetic', () => {
 			// The browser resolves where the group is; only then is the fan's offset
 			// into it applied.

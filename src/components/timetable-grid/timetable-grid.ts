@@ -502,7 +502,8 @@ export class TimetableGrid {
 			if (box.bottom > edge + 0.5) {
 				const dateKey = group.dataset.dateKey
 				if (dateKey === undefined) return null
-				return { dateKey, offset: Math.max(0, edge - box.top) }
+				// Negative while the prompt card above the first date shows.
+				return { dateKey, offset: edge - box.top }
 			}
 		}
 		return null

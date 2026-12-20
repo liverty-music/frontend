@@ -117,6 +117,9 @@ export function isHypeMatched(hype: HypeLevel, lane: LaneType): boolean {
 export interface TimetableAnchor {
 	/** `dateKey` of the group that was at the top edge. */
 	dateKey: string
-	/** How far the fan had scrolled into that group, in pixels. */
+	/**
+	 * How far the fan had scrolled into that group, in pixels; negative when
+	 * what comes before it (the prompt card) still showed above it.
+	 */
 	offset: number
 }
