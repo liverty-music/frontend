@@ -167,3 +167,31 @@ test(`@spec ${SHELL} "Route change from inside a page"`, async ({ page }) => {
 	// Out 150 ms, then in 300 ms: 450 ms in all.
 	expect(root.reduce((sum, a) => sum + a.duration, 0)).toBeLessThanOrEqual(500)
 })
+
+test('@spec components/infrastructure/fan/web/global/bottom-nav-bar "Selecting My Artists"', async ({
+	page,
+}) => {
+	await page.addInitScript(() => {
+		const hops: string[] = []
+		;(window as unknown as { __hops: string[] }).__hops = hops
+		document.addEventListener('animationstart', (event) => {
+			if (event.animationName !== 'icon-hop') return
+			const tab = (event.target as Element).closest('.nav-tab')
+			hops.push(tab?.getAttribute('data-nav') ?? '')
+		})
+	})
+	const hops = () =>
+		page.evaluate(() => (window as unknown as { __hops: string[] }).__hops)
+	await seedSignedInFan(page)
+	await openShell(page, '/timetable')
+	// The app's start selects a tab without a tap: filled, and still.
+	expect(await hops()).toEqual([])
+
+	await tapTab(page, 'my-artists')
+	await expect.poll(hops).toEqual(['my-artists'])
+
+	// Back to the tab before it: no tap, no hop.
+	await page.goBack()
+	await expect(page).not.toHaveURL(/my-artists/)
+	expect(await hops()).toEqual(['my-artists'])
+})
