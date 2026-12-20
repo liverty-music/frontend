@@ -138,6 +138,8 @@ export class ConcertSheet {
 	@bindable public actionsHint?: string
 
 	public isOpen = false
+	/** The card the sheet grows from and shrinks back into; null without one. */
+	public card: HTMLElement | null = null
 	/** The guest's sign-up dialog of the notification button. */
 	public signUpDialog?: ConfirmDialog
 	public journeyUpdating = false
@@ -414,10 +416,15 @@ export class ConcertSheet {
 		}
 	}
 
+	/**
+	 * Show `event`. `card` is the box of the card the fan chose, which the sheet
+	 * grows from; a sheet opened from a link has none.
+	 */
 	public open(
 		event: Concert,
 		source: EventSource = 'page',
 		isConcertsView = false,
+		card: HTMLElement | null = null,
 	): void {
 		this.event = event
 		// A hero that failed for an earlier event is tried again for this one.
@@ -426,6 +433,8 @@ export class ConcertSheet {
 		this.followedHere = false
 		if (this.widened?.eventId !== event.id) this.widened = null
 		const alreadyOpen = this.isOpen
+		// Before `isOpen`: the bottom sheet reads it as it opens.
+		if (!alreadyOpen) this.card = card
 		this.isOpen = true
 
 		if (this.manageHistory) {

@@ -17,6 +17,8 @@
       text.bind="hypeTiers[level].label"
       artist-name.bind="artist.artist.name"
       active.bind="level === artist.hype"
+      burst.bind="level === burst"
+      burst-ended.trigger="burst = null"
       change.trigger="hypeChanged(level)"
     ></label>
   </td>

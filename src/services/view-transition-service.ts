@@ -1,4 +1,5 @@
-import { DI, runTasks } from 'aurelia'
+import { tasksSettled } from '@aurelia/runtime'
+import { DI } from 'aurelia'
 
 export const IViewTransitionService =
 	DI.createInterface<IViewTransitionService>('IViewTransitionService', (x) =>
@@ -39,18 +40,17 @@ export class ViewTransitionService {
 		}
 		const root = document.documentElement
 		root.classList.add('vt-suppress-root')
-		if (marks) {
-			marks.set()
-			// The marks are bound in templates: the old snapshot needs them.
-			runTasks()
-		}
-		// The browser suspends rAF while it snapshots, so Aurelia's queued writes
-		// (attribute bindings such as `data-editing.bind`) are flushed here,
-		// inside the callback, and nothing is returned: a promise settled on a
-		// frame would time the transition out.
-		const transition = document.startViewTransition(() => {
+		// The browser takes the old snapshot at its next frame; marks bound in
+		// templates are written before that, in a microtask.
+		marks?.set()
+		// The new snapshot waits for Aurelia's queued writes (attribute bindings
+		// such as `data-editing.bind`). `runTasks()` would make them at once, but
+		// it throws when they take over 100 ms, as on a slow phone, and drops the
+		// rest of them. The queue needs no frame, which the browser holds back
+		// while it snapshots.
+		const transition = document.startViewTransition(async () => {
 			change()
-			runTasks()
+			await tasksSettled()
 		})
 		this.latest = transition
 		// The browser can skip the transition and reject `ready`; the edit is

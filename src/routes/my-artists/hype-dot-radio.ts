@@ -1,4 +1,4 @@
-import { bindable } from 'aurelia'
+import { bindable, INode, resolve } from 'aurelia'
 import type { Hype } from '../../entities/follow'
 
 /**
@@ -22,6 +22,14 @@ export class HypeDotRadio {
 	}
 	/** Whether this is the artist's current level. */
 	@bindable public active = false
+	/** Whether a burst of the artist's colour spreads from the dot now. */
+	@bindable public burst = false
+
+	private readonly element = resolve(INode) as HTMLElement
+
+	public onBurstEnd(): void {
+		this.element.dispatchEvent(new CustomEvent('burst-ended'))
+	}
 
 	/** The radio input, set by `ref` in the template. */
 	public radio?: HTMLInputElement

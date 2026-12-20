@@ -161,6 +161,7 @@ import type {
 	SharePreviewRequest,
 } from '../../components/share-preview/share-preview'
 import { todayCalendarDate } from '../../lib/plain-date'
+import ja from '../../locales/ja/translation.json'
 import { ResumeRevalidator } from '../../services/resume-revalidator'
 import { TimetableRoute } from './timetable-route'
 import timetableTemplate from './timetable-route.html?raw'
@@ -1574,9 +1575,26 @@ describe('TimetableRoute', () => {
 			await sut.loadData()
 
 			expect(sut.showCelebration).toBe(false)
-			// The empty state guides instead: the load settled with no groups.
+			// The empty state guides instead: the load settled with no groups, and
+			// the empty state of a fan who follows someone is the one that shows.
 			expect(sut.hasSettled).toBe(true)
 			expect(sut.dateGroups).toEqual([])
+			const title = [
+				...new DOMParser()
+					.parseFromString(`<body>${timetableTemplate}</body>`, 'text/html')
+					.querySelectorAll('state-placeholder[if\\.bind]'),
+			]
+				.filter((el) =>
+					new Function(
+						`with (this) { return (${el.getAttribute('if.bind')}) }`,
+					).call(sut),
+				)
+				.map((el) => el.querySelector('.state-placeholder-title'))
+				.map((el) => el?.getAttribute('t'))
+			expect(title).toEqual(['timetable.empty.title'])
+			expect(ja.timetable.empty.title).toBe(
+				'新しいライブが見つかったら、すぐここに並べるね',
+			)
 		})
 
 		// @spec components/infrastructure/fan/web/global/celebration-overlay "No follows"

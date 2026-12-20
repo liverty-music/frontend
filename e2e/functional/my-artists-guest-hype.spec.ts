@@ -147,3 +147,43 @@ test(`@spec ${CAPABILITY} "Guest user changes hype after onboarding completion"`
 	await expect(page.locator('dialog[open]')).toHaveCount(0)
 	await expect(page.locator('.prompt-card[data-kind="sign_up"]')).toBeVisible()
 })
+
+test(`@spec ${CAPABILITY} "Raising brings back a closed prompt card"`, async ({
+	page,
+}) => {
+	await open(page, 'true')
+	const card = page.locator('.prompt-card[data-kind="sign_up"]')
+	await card.getByRole('button', { name: '閉じる' }).click()
+	await expect(card).toHaveCount(0)
+	// Hold the burst where it starts, so its place can be read at leisure.
+	await page.addStyleTag({
+		content: '.hype-burst { animation-play-state: paused !important; }',
+	})
+
+	const away = page
+		.locator('[data-artist-rows] .artist-row')
+		.nth(0)
+		.locator('.hype-label')
+		.nth(3)
+	const before = await away.boundingBox()
+	await away.click()
+
+	// The card is back above the list, and the row has moved down for it.
+	await expect(card).toBeVisible()
+	await expect(away.locator('.hype-burst')).toHaveCount(1)
+	const middle = (box: {
+		x: number
+		y: number
+		width: number
+		height: number
+	}) => [box.x + box.width / 2, box.y + box.height / 2].map(Math.round)
+	await expect(async () => {
+		const [dot, burst] = [
+			await away.boundingBox(),
+			await away.locator('.hype-burst').boundingBox(),
+		]
+		if (!before || !dot || !burst) throw new Error('no box')
+		expect(dot.y).toBeGreaterThan(before.y)
+		expect(middle(burst)).toEqual(middle(dot))
+	}).toPass()
+})

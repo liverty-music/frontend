@@ -33,6 +33,7 @@ function makePopover() {
 		showPopover: vi.fn(),
 		hidePopover: vi.fn(),
 		setAttribute: vi.fn(),
+		toggleAttribute: vi.fn(),
 		removeAttribute: vi.fn(),
 		querySelectorAll: vi.fn(() => [] as unknown as NodeListOf<HTMLElement>),
 	}
@@ -261,7 +262,6 @@ describe('BottomSheet', () => {
 
 	describe('tap-outside dismiss', () => {
 		it('closes a dismissable sheet on dismiss-zone click and emits sheet-closed', () => {
-			// @spec components/infrastructure/fan/web/route/timetable "Dismiss sheet by tapping outside it or pressing Escape"
 			openAndSettle()
 			sut.dismissable = true
 
@@ -372,6 +372,49 @@ describe('BottomSheet', () => {
 		})
 	})
 
+	describe('a full-screen sheet pulled down', () => {
+		/** The scroll range is one screen; `pulled` px of it are used up. */
+		function openAndPull(pulled: number): void {
+			openAndSettle()
+			Object.assign(scrollArea, {
+				scrollHeight: 1600,
+				clientHeight: 800,
+				scrollTop: 800 - pulled,
+			})
+			sut.onTouchEnd()
+		}
+
+		beforeEach(() => {
+			sut.fullscreen = true
+		})
+
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "Swipe down still closes it"
+		it.each([
+			[60, false],
+			[100, false],
+			[101, true],
+			[400, true],
+		])('let go after %i px closes it: %s', (pulled, closes) => {
+			openAndPull(pulled)
+
+			expect(scrollArea.scrollTo).toHaveBeenCalledTimes(closes ? 1 : 0)
+		})
+
+		it('stays when it cannot be dismissed', () => {
+			sut.dismissable = false
+			openAndPull(400)
+
+			expect(scrollArea.scrollTo).not.toHaveBeenCalled()
+		})
+
+		it('leaves a sheet of the usual height to its scroll snap', () => {
+			sut.fullscreen = false
+			openAndPull(400)
+
+			expect(scrollArea.scrollTo).not.toHaveBeenCalled()
+		})
+	})
+
 	describe('escape key', () => {
 		// Access the private document-level keydown handler under test.
 		const fireKeydown = (s: BottomSheet, e: KeyboardEvent): void => {
@@ -379,7 +422,7 @@ describe('BottomSheet', () => {
 		}
 
 		it('dismisses a dismissable sheet on Escape', () => {
-			// @spec components/infrastructure/fan/web/route/timetable "Dismiss sheet by tapping outside it or pressing Escape"
+			// @spec components/infrastructure/fan/web/route/timetable "Dismiss sheet with the close button or Escape"
 			openAndSettle()
 			sut.dismissable = true
 			const e = {

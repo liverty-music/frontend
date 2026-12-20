@@ -21,6 +21,7 @@ import { IUserStore } from '../../services/user-store'
 import { currentLanguage } from '../../util/change-locale'
 import type { ConcertSheet } from '../concert-sheet/concert-sheet'
 import type { HomeAreaSheet } from '../home-area-sheet/home-area-sheet'
+import type { ConcertSelectedDetail } from '../timetable-grid/concert-card'
 import type { AreaFilterRow, AreaFilterSheet } from './area-filter-sheet'
 import {
 	type DatePresetId,
@@ -322,13 +323,18 @@ export class DiscoveryConcerts {
 	 * A first-party concert opens its public concert page; a discovered one
 	 * opens the detail sheet with the follow action.
 	 */
-	public onEventSelected(event: CustomEvent<{ event: Concert }>): void {
+	public onEventSelected(event: CustomEvent<ConcertSelectedDetail>): void {
 		const concert = event.detail.event
 		if (concert.isFirstParty) {
 			void this.router.load(`/concerts/${concert.id}`)
 			return
 		}
-		this.detailSheet?.open(concert, 'discovery_concerts', true)
+		this.detailSheet?.open(
+			concert,
+			'discovery_concerts',
+			true,
+			event.detail.card,
+		)
 	}
 
 	/**

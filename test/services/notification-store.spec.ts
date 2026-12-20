@@ -133,4 +133,99 @@ describe('NotificationStore', () => {
 		expect(store.notifications).toEqual([])
 		expect(store.unreadCount).toBe(0)
 	})
+
+	it('keeps the list empty when a mark fails after the sign-out', async () => {
+		const { store, ea } = build()
+		await store.refresh()
+		let refuse!: (err: Error) => void
+		rpc.markRead.mockReturnValueOnce(
+			new Promise((_, reject) => {
+				refuse = reject
+			}),
+		)
+		const marking = store.markRead('a')
+		ea.publish(new SignedOut())
+		refuse(new Error('network'))
+		await marking
+		expect(store.notifications).toEqual([])
+	})
+
+	describe('arrivals', () => {
+		/** The arrivals counted after the store has read each of `lists` in turn. */
+		async function arrivals(...lists: Notification[][]): Promise<number[]> {
+			const { store } = build()
+			const counted: number[] = []
+			for (const list of lists) {
+				rpc.list.mockResolvedValueOnce(list)
+				await store.refresh()
+				counted.push(store.arrivals)
+			}
+			return counted
+		}
+		const a = notification('a')
+		const b = notification('b')
+
+		// @spec components/infrastructure/fan/web/global/page-header "A new notification while the app is open"
+		it('counts a refresh that brings a new unread notification', async () => {
+			expect(await arrivals([a], [b, a])).toEqual([0, 1])
+			expect(await arrivals([], [a], [b, a])).toEqual([0, 1, 2])
+		})
+
+		// @spec components/infrastructure/fan/web/global/page-header "Opening the app with unread notifications"
+		it('does not count the first list', async () => {
+			expect(await arrivals([a, b])).toEqual([0])
+		})
+
+		// @spec components/infrastructure/fan/web/global/page-header "No change"
+		it('does not count a list whose unread count stays or falls', async () => {
+			expect(await arrivals([a], [a])).toEqual([0, 0])
+			expect(await arrivals([a, b], [a])).toEqual([0, 0])
+			expect(await arrivals([a], [b, notification('a', true)])).toEqual([0, 0])
+		})
+
+		it('does not count a notification that is unread again', async () => {
+			const { store } = build()
+			rpc.list.mockResolvedValue([a])
+			await store.refresh()
+			rpc.markRead.mockRejectedValueOnce(new Error('network'))
+			await store.markRead('a')
+			expect(store.unreadCount).toBe(1)
+			expect(store.arrivals).toBe(0)
+
+			// The server answers with a list from before the fan read it.
+			await store.markRead('a')
+			expect(store.unreadCount).toBe(1)
+			expect(store.arrivals).toBe(0)
+		})
+
+		it('counts a notification once when a mark fails after it arrived', async () => {
+			const { store } = build()
+			rpc.list.mockResolvedValueOnce([a])
+			await store.refresh()
+			let refuse!: (err: Error) => void
+			rpc.markRead.mockReturnValueOnce(
+				new Promise((_, reject) => {
+					refuse = reject
+				}),
+			)
+			const marking = store.markRead('a')
+			rpc.list.mockResolvedValue([b, a])
+			await store.refresh()
+			refuse(new Error('network'))
+			await marking
+			expect(store.notifications).toEqual([b, a])
+
+			await store.refresh()
+			expect(store.arrivals).toBe(1)
+		})
+
+		it('starts over after a sign-out', async () => {
+			const { store, ea } = build()
+			await store.refresh()
+			ea.publish(new SignedOut())
+			rpc.list.mockResolvedValueOnce([a, b])
+			await store.refresh()
+			expect(store.arrivals).toBe(0)
+		})
+	})
 })

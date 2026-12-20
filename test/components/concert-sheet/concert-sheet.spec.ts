@@ -242,7 +242,7 @@ describe('ConcertSheet', () => {
 
 	describe('onSheetClosed', () => {
 		it('should close and call replaceState when bottom-sheet fires sheet-closed', () => {
-			// @spec components/infrastructure/fan/web/route/timetable "Dismiss sheet by tapping outside it or pressing Escape"
+			// @spec components/infrastructure/fan/web/route/timetable "Dismiss sheet with the close button or Escape"
 			// @spec components/infrastructure/fan/web/route/timetable "Dismiss sheet via swipe down"
 			sut.open(makeEvent())
 

@@ -1,13 +1,41 @@
 @layer block {
 	@scope (concert-sheet) {
 		:scope {
+			--_safe-area-top: env(safe-area-inset-top);
+			--_safe-area-bottom: env(safe-area-inset-bottom);
 			--_artist-color: oklch(100% 0 0deg / 80%);
 		}
 
-		/* The sections follow in the content's flow; each sets its step. */
+		/* The bar, then the content, which scrolls by itself under it. */
+		.sheet-screen {
+			display: grid;
+			grid-template-rows: auto minmax(0, 1fr);
+			block-size: 100%;
+		}
+
+		/* As tall as the page header (Material 3 small app bar, 64 px), below the
+		   status bar; the close icon is 16 px from the edge. */
+		.sheet-top-bar {
+			display: flex;
+			align-items: center;
+
+			box-sizing: content-box;
+			min-block-size: 64px;
+			padding-block-start: var(--_safe-area-top);
+			padding-inline: var(--space-3xs);
+		}
+
+		/* The sections follow in the content's flow; each sets its step. On a wide
+		   window they keep a readable column in the middle. */
 		.sheet-content {
-			padding-block-end: var(--space-l);
-			padding-inline: var(--space-m);
+			--_column: 40rem;
+
+			overflow-y: auto;
+			padding-block-end: calc(var(--space-l) + var(--_safe-area-bottom));
+			padding-inline: calc(
+				max(0px, (100% - var(--_column)) / 2) +
+				var(--space-m)
+			);
 		}
 
 		.sheet-header {

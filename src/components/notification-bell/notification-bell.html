@@ -7,7 +7,7 @@
 	t="[aria-label,title]notifications.bell"
 	t-params.bind="{ count: badgeText }"
 >
-	<span class="notification-bell-icon">
+	<span ref="icon" class="notification-bell-icon" data-ring.bind="ringing">
 		<svg-icon name.bind="iconName" size="lg" data-testid="notification-bell-icon"></svg-icon>
 		<small if.bind="unreadCount > 0" class="[ notification-bell-badge ] [ md-typescale-label-small ]" data-testid="notification-bell-badge" aria-hidden="true">${badgeText}</small>
 	</span>

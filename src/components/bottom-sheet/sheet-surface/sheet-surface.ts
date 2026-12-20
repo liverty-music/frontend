@@ -15,6 +15,8 @@ export class SheetSurface {
 	@bindable public body?: HTMLElement
 	/** Whether the fan may close the sheet: the handle is then a button. */
 	@bindable public dismissable = true
+	/** Whether the drag handle shows; a full-screen sheet has a top bar instead. */
+	@bindable public handle = true
 
 	private readonly host = resolve(INode) as HTMLElement
 

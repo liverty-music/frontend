@@ -19,6 +19,7 @@
   <notification-bell
     if.bind="auth.isAuthenticated"
     unread-count.bind="notifications.unreadCount"
+    arrivals.bind="notifications.arrivals"
     click.trigger="openNotifications()"
   ></notification-bell>
 </page-header>

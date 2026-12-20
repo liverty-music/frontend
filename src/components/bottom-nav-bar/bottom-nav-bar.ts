@@ -5,13 +5,13 @@ import {
 	IRouter,
 	IRouterEvents,
 } from '@aurelia/router'
+import { tasksSettled } from '@aurelia/runtime'
 import {
 	type IDisposable,
 	IEventAggregator,
 	ILogger,
 	lazy,
 	resolve,
-	runTasks,
 } from 'aurelia'
 import { Snack } from '../../../shared/ui/snack-bar/snack'
 import type { ShellRouteData } from '../../app-shell'
@@ -63,6 +63,12 @@ export class BottomNavBar {
 	 * cancelled or fails never touches the highlight.
 	 */
 	public section = ''
+
+	/**
+	 * Route id of the tab the fan has just tapped to open, or empty. Its icon
+	 * hops once the route shows; a route reached another way sets none.
+	 */
+	public justSelected = ''
 
 	/** Tab routes, available once the lazily-imported route configs resolve. */
 	public tabs: readonly INavigationRoute[] = []
@@ -146,7 +152,7 @@ export class BottomNavBar {
 			void this.router.load(tab.path[0])
 			return false
 		}
-		this.open(tab.path[0])
+		this.openTapped(tab)
 		return false
 	}
 
@@ -162,7 +168,7 @@ export class BottomNavBar {
 		await timetable.refresh()
 		if (move !== this.moves) return
 		if (timetable.isReady) {
-			this.open(tab.path[0])
+			this.openTapped(tab)
 			return
 		}
 		const discovery = this.tabs.find((t) => t.id === 'discovery')
@@ -178,14 +184,29 @@ export class BottomNavBar {
 		)
 	}
 
-	private open(path: string): void {
+	/** Open the tab the fan tapped; one already highlighted does not hop. */
+	private openTapped(tab: INavigationRoute): void {
+		if (tab.id !== this.section) this.justSelected = tab.id ?? ''
+		this.open(tab.path[0], () => {
+			// Failed, redirected or overtaken by another navigation: the tab was
+			// not selected, so reaching it later some other way must not hop.
+			if (!tab.isActive && this.justSelected === tab.id) this.justSelected = ''
+		})
+	}
+
+	public onHopEnd(): void {
+		this.justSelected = ''
+	}
+
+	private open(path: string, settled?: () => void): void {
 		this.screenTransition.switchTab(async () => {
 			try {
 				await this.router.load(path)
 			} catch (error) {
 				this.logger.error('Tab switch failed', { path, error })
 			}
-			runTasks()
+			settled?.()
+			await tasksSettled()
 		})
 	}
 

@@ -848,10 +848,13 @@ describe('TimetableRoute', () => {
 	})
 
 	describe('event selection', () => {
+		const tappedCard = document.createElement('div')
+
 		function selected(isFirstParty: boolean) {
 			return new CustomEvent('event-selected', {
 				detail: {
 					event: { id: 'ev-1', artistId: 'a1', isFirstParty },
+					card: tappedCard,
 				},
 			}) as unknown as Parameters<typeof sut.onEventSelected>[0]
 		}
@@ -869,6 +872,7 @@ describe('TimetableRoute', () => {
 				expect.objectContaining({ id: 'ev-1' }),
 				'timetable',
 				false,
+				tappedCard,
 			)
 			expect(mockRouter.load).not.toHaveBeenCalled()
 		})

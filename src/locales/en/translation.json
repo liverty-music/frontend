@@ -141,6 +141,7 @@
 	},
 	"concertSheet": {
 		"ariaLabel": "Event details",
+		"close": "Close",
 		"openInGoogleMaps": "Open in Google Maps",
 		"ticketSection": "Tickets",
 		"notify": {
@@ -205,13 +206,13 @@
 		},
 		"loading": "Loading events…",
 		"empty": {
-			"title": "New shows will appear here as soon as we find them",
-			"subtitle": "Follow more artists to fill out your timetable.",
+			"title": "New shows land here the moment we find them",
+			"subtitle": "Follow more artists and your timetable fills up",
 			"discoverLink": "Discover Artists"
 		},
 		"guestEmpty": {
-			"title": "Their live shows will line up here",
-			"subtitle": "Follow the artists you love on Discovery to fill your timetable.",
+			"title": "Your timetable is warming up…",
+			"subtitle": "Follow your favourites and their shows gather here",
 			"cta": "Find Artists"
 		},
 		"concertsCta": "Find concerts",
@@ -252,8 +253,8 @@
 	},
 	"myArtists": {
 		"empty": {
-			"title": "No artists followed yet",
-			"subtitle": "Discover and follow artists to see them here.",
+			"title": "No one followed yet",
+			"subtitle": "Find your favourites and line them up here!",
 			"discoverButton": "Discover Artists"
 		},
 		"table": {
@@ -476,7 +477,7 @@
 		"loading": "Loading…",
 		"error": "Could not load your notifications.",
 		"retry": "Try again",
-		"empty": "No notifications yet.",
+		"empty": "Nothing yet. We'll ping you the moment a new show turns up",
 		"unread": "Unread",
 		"justNow": "Just now",
 		"minutesAgo_one": "{{count}} minute ago",
@@ -1023,8 +1024,8 @@
 			"hintTooLong": "You can pick up to {{days}} days"
 		},
 		"empty": {
-			"title": "No concerts found for this area and dates",
-			"subtitle": "Try a wider date range or a different area."
+			"title": "No shows in this area and period…",
+			"subtitle": "Try a longer period or another area!"
 		},
 		"follow": {
 			"action": "Follow",

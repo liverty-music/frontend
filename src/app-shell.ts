@@ -65,6 +65,7 @@ export interface ShellRouteData {
 	chrome?: boolean
 	header?: boolean
 	titleKey?: string
+	/** svg-icon's name; the selected tab shows its `<icon>-filled` form. */
 	icon?: string
 	labelKey?: string
 	section?: string

@@ -41,16 +41,19 @@ vi.mock('../../src/services/follow-store', () => ({
 	IFollowStore: mockIFollowStore,
 }))
 
-vi.mock('../../src/constants/preview-artists', () => ({
-	getPreviewArtistIds: () => ['a1', 'a2'],
-	getPreviewArtistNameMap: () =>
-		new Map([
-			['a1', 'Artist A'],
-			['a2', 'Artist B'],
-		]),
-	PREVIEW_MIN_ARTISTS_WITH_CONCERTS: 1,
-	__resetPreviewArtistsForTests: () => {},
-}))
+// The curated artists come from the runtime configuration; the limits are the
+// app's own.
+vi.mock('../../src/constants/preview-artists', async (importOriginal) => {
+	const ids = ['a1', 'a2', 'a3', 'a4', 'a5', 'a6']
+	return {
+		...(await importOriginal<
+			typeof import('../../src/constants/preview-artists')
+		>()),
+		getPreviewArtistIds: () => ids,
+		getPreviewArtistNameMap: () =>
+			new Map(ids.map((id) => [id, `Artist ${id}`])),
+	}
+})
 
 // The shared language-change utility, spied but kept real, so a test can tell
 // the route delegates to it.
@@ -142,6 +145,81 @@ describe('WelcomeRoute', () => {
 	})
 
 	describe('the timetable preview', () => {
+		const load = () =>
+			(sut as unknown as { loadPreviewData(): Promise<void> }).loadPreviewData()
+
+		type Lanes = Record<'home' | 'nearby' | 'away', { artistId: string }[]>
+
+		/** One date row; each lane lists its concerts' artist ids. */
+		const row = (
+			home: string[],
+			nearby: string[] = [],
+			away: string[] = [],
+		): Lanes => ({
+			home: home.map((artistId) => ({ artistId })),
+			nearby: nearby.map((artistId) => ({ artistId })),
+			away: away.map((artistId) => ({ artistId })),
+		})
+
+		/** `n` concerts, shared out among the six curated artists. */
+		const concerts = (n: number) =>
+			Array.from({ length: n }, (_, i) => `a${(i % 6) + 1}`)
+
+		// @spec components/infrastructure/fan/web/route/welcome "Live concerts from Tokyo"
+		it('asks for the curated artists as seen from Tokyo and shows every lane', async () => {
+			const rows = [row(['a1', 'a2'], ['a3'], ['a4', 'a5'])]
+			mockConcert.toDateGroups.mockReturnValue(rows)
+
+			await load()
+
+			expect(mockConcert.listByArtists).toHaveBeenCalledExactlyOnceWith(
+				['a1', 'a2', 'a3', 'a4', 'a5', 'a6'],
+				'JP',
+				'JP-13',
+				expect.any(AbortSignal),
+			)
+			expect(sut.dateGroups).toEqual(rows)
+		})
+
+		// @spec components/infrastructure/fan/web/route/welcome "The rows stop at 30 concerts"
+		it('adds no row once the rows hold 30 concerts', async () => {
+			const rows = [12, 14, 9, 5].map((n) => row(concerts(n)))
+			mockConcert.toDateGroups.mockReturnValue(rows)
+
+			await load()
+
+			expect(sut.dateGroups).toEqual(rows.slice(0, 3))
+		})
+
+		// @spec components/infrastructure/fan/web/route/welcome "Too few artists with concerts"
+		it.each([
+			[4, 0],
+			[5, 1],
+		])(
+			'with concerts of %i curated artists shows %i rows',
+			async (artists, shown) => {
+				mockConcert.toDateGroups.mockReturnValue([
+					row(concerts(6).slice(0, artists)),
+				])
+
+				await load()
+
+				expect(sut.dateGroups).toHaveLength(shown)
+			},
+		)
+
+		// @spec components/infrastructure/fan/web/route/welcome "Unresolved performers are left out"
+		it('leaves out a concert whose performer could not be resolved', async () => {
+			mockConcert.toDateGroups.mockReturnValue([
+				row(['']),
+				row(['a1', ''], ['', 'a2'], ['a3', 'a4', 'a5', '']),
+			])
+
+			await load()
+
+			expect(sut.dateGroups).toEqual([row(['a1'], ['a2'], ['a3', 'a4', 'a5'])])
+		})
+
 		// @spec components/infrastructure/fan/web/route/welcome "No past concert in the demo"
 		it('leaves out concerts before today in Japan', async () => {
 			vi.useFakeTimers({ toFake: ['Date'] })
@@ -154,9 +232,7 @@ describe('WelcomeRoute', () => {
 			const next = on(2027, 2, 17)
 			mockConcert.listByArtists.mockResolvedValue([past, today, next])
 
-			await (
-				sut as unknown as { loadPreviewData(): Promise<void> }
-			).loadPreviewData()
+			await load()
 			vi.useRealTimers()
 
 			expect(mockConcert.toDateGroups.mock.calls[0][0]).toEqual([today, next])

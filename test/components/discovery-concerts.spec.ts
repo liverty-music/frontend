@@ -72,9 +72,15 @@ function rangeEvent(
 	>[0]
 }
 
+/** The box of the card the fan taps. */
+const tappedCard = document.createElement('div')
+
 function selected(isFirstParty: boolean) {
 	return new CustomEvent('event-selected', {
-		detail: { event: { id: 'ev-1', artistId: 'a1', isFirstParty } },
+		detail: {
+			event: { id: 'ev-1', artistId: 'a1', isFirstParty },
+			card: tappedCard,
+		},
 	}) as unknown as Parameters<
 		InstanceType<typeof DiscoveryConcerts>['onEventSelected']
 	>[0]
@@ -611,6 +617,7 @@ describe('DiscoveryConcerts', () => {
 				expect.objectContaining({ id: 'ev-1' }),
 				'discovery_concerts',
 				true,
+				tappedCard,
 			)
 			expect(mockRouter.load).not.toHaveBeenCalled()
 		})

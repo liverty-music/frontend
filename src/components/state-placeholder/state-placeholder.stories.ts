@@ -148,6 +148,43 @@ export const WithTitleAndAction = {
 	},
 } satisfies Story
 
+/**
+ * The empty screens of the Timetable, for a fan and for a guest, and of
+ * Discovery's Concerts view, with the app's own copy on a 320 px phone. My
+ * Artists and Notifications show theirs in their route stories.
+ */
+export const EmptyScreens = {
+	globals: { viewport: { value: 'mobile1' } },
+	render: () =>
+		defineAureliaStory({
+			template: `
+				<state-placeholder repeat.for="screen of screens" icon="clock">
+					<p t.bind="screen + '.title'" class="[ state-placeholder-title ] [ md-typescale-title-large ]"></p>
+					<p t.bind="screen + '.subtitle'" class="md-typescale-body-medium"></p>
+				</state-placeholder>
+			`,
+			props: {
+				screens: [
+					'timetable.empty',
+					'timetable.guestEmpty',
+					'discoveryConcerts.empty',
+				],
+			},
+			register: [StatePlaceholder],
+		}),
+	play: async ({ canvasElement }) => {
+		const texts = [...canvasElement.querySelectorAll('p')]
+		await expect(texts.map((p) => p.textContent)).toEqual([
+			'新しいライブが見つかったら、すぐここに並べるね',
+			'フォローを増やすと、タイムテーブルがもっとにぎやかになるよ',
+			'タイムテーブル、準備中…',
+			'好きなアーティストをフォローすると、ここにライブが集まってくるよ',
+			'このエリア・期間には、ライブが見つからなかった…',
+			'期間を広げるか、別のエリアで探してみて！',
+		])
+	},
+} satisfies Story
+
 // Without an icon, only the projected content renders.
 export const NoIcon = {
 	render: (args) =>

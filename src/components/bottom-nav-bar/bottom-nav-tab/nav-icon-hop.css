@@ -1,0 +1,18 @@
+/* The icon of the tab the fan has just tapped hops 4 px up and settles, on
+   Material 3's fast spatial spring. A translation, because a press scales
+   nothing (app-shell "Press is acknowledged by a state layer and shape
+   morph"). Under reduced motion the duration is 0 ms: the icon only fills. */
+@layer block {
+	@scope (.nav-icon) {
+		:scope[data-hop="true"] {
+			animation: icon-hop var(--md-sys-motion-spring-spatial-fast-duration)
+				var(--md-sys-motion-spring-spatial-fast);
+		}
+
+		@keyframes icon-hop {
+			40% {
+				translate: 0 -4px;
+			}
+		}
+	}
+}

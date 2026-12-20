@@ -38,5 +38,55 @@
 
 			background: var(--_badge-fill);
 		}
+
+		/* A notification arrived: the bell swings from its top like a struck
+		   bell and dies out, on Material 3's slow spatial spring, and the badge
+		   pops in on the fast one. */
+		.notification-bell-icon[data-ring="true"] > svg-icon {
+			transform-origin: top;
+			animation: bell-swing var(--md-sys-motion-spring-spatial-slow-duration)
+				var(--md-sys-motion-spring-spatial-slow);
+		}
+
+		.notification-bell-icon[data-ring="true"] > .notification-bell-badge {
+			animation: badge-pop var(--md-sys-motion-spring-spatial-fast-duration)
+				var(--md-sys-motion-spring-spatial-fast);
+		}
+
+		/* The bell stays still and the badge fades in. */
+		@media (prefers-reduced-motion: reduce) {
+			.notification-bell-icon[data-ring="true"] > svg-icon {
+				animation: none;
+			}
+
+			.notification-bell-icon[data-ring="true"] > .notification-bell-badge {
+				animation: fade-from-clear var(--md-sys-motion-duration-reduced-fade)
+					linear;
+			}
+		}
+
+		@keyframes bell-swing {
+			20% {
+				rotate: 14deg;
+			}
+
+			45% {
+				rotate: -14deg;
+			}
+
+			65% {
+				rotate: 8deg;
+			}
+
+			82% {
+				rotate: -4deg;
+			}
+		}
+
+		@keyframes badge-pop {
+			from {
+				scale: 0;
+			}
+		}
 	}
 }

@@ -5,17 +5,17 @@ import { ViewTransitionService } from './view-transition-service'
 const root = document.documentElement
 
 /** A View Transition whose `finished` the test settles by hand. */
-function fakeTransition(change: () => void) {
+function fakeTransition(change: () => void | Promise<void>) {
 	let finish!: () => void
 	const finished = new Promise<void>((resolve) => {
 		finish = resolve
 	})
-	change()
+	const updateCallbackDone = Promise.resolve(change())
 	return {
 		transition: {
 			ready: Promise.resolve(),
 			finished,
-			updateCallbackDone: Promise.resolve(),
+			updateCallbackDone,
 		},
 		finish,
 	}
@@ -83,21 +83,24 @@ describe('ViewTransitionService', () => {
 		expect(root.classList).not.toContain('vt-suppress-root')
 	})
 
-	it("flushes Aurelia's queued writes inside the transition's callback", async () => {
-		let flushed = false
+	it("ends its edit once Aurelia's queued writes are done, however slow", async () => {
 		Object.assign(document, {
-			startViewTransition: (change: () => void) => {
-				const { transition } = fakeTransition(change)
-				// The callback has returned: its queued writes must be done.
-				expect(flushed).toBe(true)
-				return transition
-			},
+			startViewTransition: (change: () => void) =>
+				fakeTransition(change).transition,
 		})
+		const written: string[] = []
 		await transitions.run(() => {
 			queueTask(() => {
-				flushed = true
+				// Over the 100 ms a synchronous flush allows, with more to write.
+				const until = performance.now() + 120
+				while (performance.now() < until);
+				written.push('slow')
+			})
+			queueTask(() => {
+				written.push('rest')
 			})
 		})
+		expect(written).toEqual(['slow', 'rest'])
 	})
 
 	it('marks what moves before the old snapshot and unmarks it at the end', async () => {

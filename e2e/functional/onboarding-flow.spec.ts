@@ -423,6 +423,7 @@ test.describe('Onboarding flow (single-flag model)', () => {
 		await expect(page.locator('coach-mark tutorial-rig')).toHaveCount(0)
 	})
 
+	// @spec components/infrastructure/fan/web/route/welcome "Too few artists with concerts"
 	// @spec components/infrastructure/fan/web/route/welcome "Timetable absent without preview data"
 	test('Timetable preview is hidden when no concert data; hero CTAs fall back inline', async ({
 		page,
@@ -616,16 +617,14 @@ test.describe('Onboarding flow (single-flag model)', () => {
 		const area = page.getByRole('button', { name: 'Tokyo' }).first()
 		await expect(area).toBeVisible({ timeout: 30_000 })
 		await expect(page).toHaveURL(/\/timetable$/)
-		const emptyTitle = page.getByText('Their live shows will line up here')
+		const emptyTitle = page.getByText('Your timetable is warming up…')
 		await expect(emptyTitle).toHaveCount(0)
 
 		await area.click()
 
 		await expect(emptyTitle).toBeVisible({ timeout: 15_000 })
 		await expect(
-			page.getByText(
-				'Follow the artists you love on Discovery to fill your timetable.',
-			),
+			page.getByText('Follow your favourites and their shows gather here'),
 		).toBeVisible()
 		await expect(page).toHaveURL(/\/timetable$/)
 

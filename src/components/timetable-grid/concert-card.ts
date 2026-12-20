@@ -6,11 +6,21 @@ import {
 } from '../../entities/ticket-journey'
 import { beamTimelineName } from './beam-name'
 
+/** Detail of the `event-selected` event. */
+export interface ConcertSelectedDetail {
+	event: Concert
+	/** The box of the card that was chosen. */
+	card: HTMLElement | null
+}
+
 export class ConcertCard {
 	@bindable public event!: Concert
 	@bindable public lane: LaneType = 'home'
 
 	private readonly element = resolve(INode) as HTMLElement
+
+	/** The card's box, set by `ref`: what a concert sheet grows from. */
+	public card: HTMLElement | null = null
 
 	/**
 	 * Canonical label/icon/hue for the concert's journey status, if any. A
@@ -53,8 +63,8 @@ export class ConcertCard {
 	public onClick(): void {
 		if (this.readonly) return
 		this.element.dispatchEvent(
-			new CustomEvent('event-selected', {
-				detail: { event: this.event },
+			new CustomEvent<ConcertSelectedDetail>('event-selected', {
+				detail: { event: this.event, card: this.card },
 				bubbles: true,
 			}),
 		)
