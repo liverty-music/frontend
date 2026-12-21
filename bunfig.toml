@@ -1,0 +1,15 @@
+# `bun test` for the unit specs. `vitest.config.ts` stays the source of the
+# coverage run (CI's `make test`) and of the Storybook projects. See
+# test/bun/preload.ts for what the preload takes over from Vite.
+[test]
+# Specs import `describe`, `it`, `expect` and `vi` from "vitest"; Bun serves
+# that module itself.
+globals = "vitest"
+environment = "jsdom"
+preload = ["./test/bun/preload.ts", "./test/setup.ts"]
+# Above the 20 s deadline test/setup.ts gives `vi.waitFor`, as testTimeout and
+# hookTimeout are in vitest.config.ts.
+timeout = 30000
+# The Playwright specs and the specs of other worktrees under .claude/ are not
+# unit specs (vitest.config.ts excludes them the same way).
+pathIgnorePatterns = [".claude/**", "e2e/**", "tmp/**", "node_modules/**"]
