@@ -4,12 +4,7 @@ import type { CivilDate, EventWhen } from '../../i18n/format'
 import type { StatusTone } from '../status-badge/status-badge'
 
 export type DataCellKind =
-	| 'text'
-	| 'count'
-	| 'yen'
-	| 'datetime'
-	| 'date'
-	| 'status'
+	'text' | 'count' | 'yen' | 'datetime' | 'date' | 'status'
 
 /** Text of a cell: shown as is (a title, a venue) or from the catalog. */
 export type CellText = string | CatalogText

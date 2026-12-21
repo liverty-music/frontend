@@ -2,11 +2,7 @@ import { bindable } from 'aurelia'
 import type { ConsoleIconName } from '../console-icon/console-icon'
 
 export type ConsoleButtonVariant =
-	| 'filled'
-	| 'tonal'
-	| 'outlined'
-	| 'text'
-	| 'danger'
+	'filled' | 'tonal' | 'outlined' | 'text' | 'danger'
 
 /**
  * M3 common button. `filled` is the page's one primary action and the only

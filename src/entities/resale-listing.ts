@@ -10,12 +10,7 @@ import {
  * @source proto/liverty_music/entity/v1/resale_listing.proto — ResaleListingStatus
  */
 export type ResaleListingStatus =
-	| 'listed'
-	| 'sold'
-	| 'withdrawn'
-	| 'cancelled'
-	| 'expired'
-	| 'unknown'
+	'listed' | 'sold' | 'withdrawn' | 'cancelled' | 'expired' | 'unknown'
 
 /**
  * A fan's offer of one of their tickets for official resale at face value.

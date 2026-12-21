@@ -29,11 +29,7 @@ export type BlockersState = 'loading' | 'ready' | 'error'
  * sign-in or the call did not delete the account, or it is deleted.
  */
 export type DeletionState =
-	| 'idle'
-	| 'deleting'
-	| 'notDeleted'
-	| 'failed'
-	| 'deleted'
+	'idle' | 'deleting' | 'notDeleted' | 'failed' | 'deleted'
 
 /** The catalog key of each blocker kind's line ("… {{count}} 枚"). */
 const BLOCKER_KEYS: Record<DeletionBlockerKind, string> = {

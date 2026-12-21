@@ -28,11 +28,7 @@ export type OrderViewStep = 'loading' | 'notfound' | 'error' | 'loaded'
  *   - `failed`    — ORDER_STATUS_FAILED (issuance failed, refunded automatically)
  */
 export type OrderStatusKind =
-	| 'paid'
-	| 'refunded'
-	| 'pending'
-	| 'void'
-	| 'unknown'
+	'paid' | 'refunded' | 'pending' | 'void' | 'unknown'
 
 /**
  * Plain view model for the order's payment details. Proto objects are mapped

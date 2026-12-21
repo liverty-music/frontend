@@ -5,12 +5,7 @@
  * @source proto/liverty_music/entity/v1/checkout.proto — CheckoutStatus
  */
 export type CheckoutStatus =
-	| 'held'
-	| 'committed'
-	| 'completed'
-	| 'expired'
-	| 'released'
-	| 'unknown'
+	'held' | 'committed' | 'completed' | 'expired' | 'released' | 'unknown'
 
 /**
  * One fan's first-come checkout of a TicketStock: the tickets it holds for 15

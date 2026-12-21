@@ -4,12 +4,7 @@
  * and coloured (ticket-presets.css, by the same name).
  */
 export type TicketPreset =
-	| 'default'
-	| 'rock'
-	| 'pop'
-	| 'jazz'
-	| 'classic'
-	| 'electronic'
+	'default' | 'rock' | 'pop' | 'jazz' | 'classic' | 'electronic'
 
 /** A colour as red, green and blue in 0..1. */
 type Rgb = readonly [number, number, number]
