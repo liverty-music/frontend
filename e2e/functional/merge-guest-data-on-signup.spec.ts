@@ -27,7 +27,6 @@ const USER_ID = '00000000-0000-4000-8000-c00000000001'
 
 const A = { id: fakeId('merge-artist-a'), name: 'Artist A', mbid: '' }
 const B = { id: fakeId('merge-artist-b'), name: 'Artist B', mbid: '' }
-const C = { id: fakeId('merge-artist-c'), name: 'Artist C', mbid: '' }
 
 type Hype = 'watch' | 'home' | 'nearby' | 'away'
 type Entry = { artist: typeof A; hype?: Hype }

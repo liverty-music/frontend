@@ -12,12 +12,7 @@
  * @source proto/liverty_music/entity/v1/resale_entry.proto — ResaleEntryState
  */
 export type ResaleEntryState =
-	| 'entered'
-	| 'won'
-	| 'lost'
-	| 'lapsed'
-	| 'withdrawn'
-	| 'unknown'
+	'entered' | 'won' | 'lost' | 'lapsed' | 'withdrawn' | 'unknown'
 
 /**
  * A fan's application for official resale (公式リセール) tickets of one

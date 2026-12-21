@@ -30,11 +30,7 @@ export interface SearchControllerCallbacks {
  * - `failed`: any other failure
  */
 export type SearchPhase =
-	| 'idle'
-	| 'waiting'
-	| 'searching'
-	| 'answered'
-	| 'failed'
+	'idle' | 'waiting' | 'searching' | 'answered' | 'failed'
 
 /** A single half-width Latin letter or digit matches too many artists. */
 const TOO_BROAD = /^[A-Za-z0-9]$/

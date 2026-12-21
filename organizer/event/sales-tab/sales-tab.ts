@@ -33,10 +33,7 @@ import type { DataRow } from '../../ui/data-list/data-list'
 import { IEventPage } from '../event-page'
 
 export type SalesPrerequisite =
-	| 'notPublished'
-	| 'noStartTime'
-	| 'noStock'
-	| 'businessDetails'
+	'notPublished' | 'noStartTime' | 'noStock' | 'businessDetails'
 
 /** How often a countdown and a sale's state are recomputed. */
 export const REFRESH_MS = 60_000

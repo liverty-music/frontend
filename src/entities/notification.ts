@@ -8,12 +8,7 @@
  * - `other`: a type this build does not know yet.
  */
 export type NotificationKind =
-	| 'win'
-	| 'sale'
-	| 'concerts'
-	| 'lost'
-	| 'cancelled'
-	| 'other'
+	'win' | 'sale' | 'concerts' | 'lost' | 'cancelled' | 'other'
 
 /**
  * One notification sent to the signed-in fan, as the notification center shows

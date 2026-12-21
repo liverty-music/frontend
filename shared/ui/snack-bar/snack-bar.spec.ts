@@ -11,7 +11,7 @@ const fakeEa = {
 }
 
 /** What was published before the bar attached. */
-let kept: unknown[] = []
+const kept: unknown[] = []
 const fakeEarlySnacks = { take: vi.fn(() => kept.splice(0)) }
 
 vi.mock('aurelia', async (importOriginal) => {

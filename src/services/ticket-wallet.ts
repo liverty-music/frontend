@@ -30,10 +30,7 @@ const KEY_ALGORITHM: EcKeyGenParams = { name: 'ECDSA', namedCurve: 'P-256' }
  *   device was ever checked.
  */
 export type DeviceReadiness =
-	| 'ready'
-	| 'other-device'
-	| 'needs-connection'
-	| 'failed'
+	'ready' | 'other-device' | 'needs-connection' | 'failed'
 
 export interface DeviceCheck {
 	readonly readiness: DeviceReadiness

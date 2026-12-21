@@ -13,12 +13,7 @@ import { IUserRpcClient } from '../../adapter/rpc/client/user-client'
  * - `failed`: the server could not be reached; the fan can try again.
  */
 export type VerifyEmailState =
-	| 'ready'
-	| 'verifying'
-	| 'verified'
-	| 'invalid'
-	| 'tooMany'
-	| 'failed'
+	'ready' | 'verifying' | 'verified' | 'invalid' | 'tooMany' | 'failed'
 
 /**
  * The email verification screen (`/verify-email?user=…&code=…`), opened from

@@ -91,11 +91,7 @@ export type TicketPurchaseInitiatedProps = TicketChoiceProps & {
 
 /** Coarse price band of one ticket in yen, 税込. */
 export type PriceBucket =
-	| 'free'
-	| 'under_3000'
-	| '3000_5999'
-	| '6000_9999'
-	| '10000_plus'
+	'free' | 'under_3000' | '3000_5999' | '6000_9999' | '10000_plus'
 
 export function priceBucket(yen: number): PriceBucket {
 	if (yen <= 0) return 'free'

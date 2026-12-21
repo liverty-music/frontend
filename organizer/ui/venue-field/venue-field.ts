@@ -21,11 +21,7 @@ export type VenueSearch = (
 ) => Promise<VenuePick[]>
 
 export type VenueSearchState =
-	| 'idle'
-	| 'searching'
-	| 'results'
-	| 'none'
-	| 'unavailable'
+	'idle' | 'searching' | 'results' | 'none' | 'unavailable'
 
 /** How long the field waits after the last keystroke before it searches. */
 export const SEARCH_DELAY_MS = 500

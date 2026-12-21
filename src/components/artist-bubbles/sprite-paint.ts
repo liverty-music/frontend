@@ -4,8 +4,7 @@
 
 /** A 2D context on a page canvas or on an OffscreenCanvas. */
 export type Paint2D =
-	| CanvasRenderingContext2D
-	| OffscreenCanvasRenderingContext2D
+	CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
 
 // Font size labels are measured at before scaling to the size tried.
 export const LABEL_REF_SIZE = 100

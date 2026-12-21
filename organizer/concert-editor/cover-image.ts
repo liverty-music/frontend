@@ -17,8 +17,7 @@ export const MAX_IMAGE_BYTES = 10 * 1024 * 1024
 
 /** A failed validation carries user-facing copy; a pass carries nothing. */
 export type CoverImageValidation =
-	| { readonly ok: true }
-	| { readonly ok: false; readonly messageKey: string }
+	{ readonly ok: true } | { readonly ok: false; readonly messageKey: string }
 
 /** Validates a picked file's content type and size against the accepted bounds. */
 export function validateCoverImage(file: {

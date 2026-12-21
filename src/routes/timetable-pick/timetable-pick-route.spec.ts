@@ -93,6 +93,7 @@ describe('TimetablePickRoute', () => {
 		)
 		route.detaching()
 		land()
+		// biome-ignore lint/complexity/useLiteralKeys: `exit` is private, and only bracket access passes the type check
 		await route['exit']
 
 		expect(route.view).toBe('deck')
@@ -153,6 +154,7 @@ describe('TimetablePickRoute', () => {
 		route.stubs = [{ face, locked: false }]
 		route.busy = false
 		route.putBack(route.stubs[0])
+		// biome-ignore lint/complexity/useLiteralKeys: `writes` is private, and only bracket access passes the type check
 		await route['writes']
 
 		expect(remove).not.toHaveBeenCalled()
@@ -196,6 +198,7 @@ describe('TimetablePickRoute', () => {
 		const route = container.invoke(TimetablePickRoute)
 
 		route.onTorn({ key: 1, face })
+		// biome-ignore lint/complexity/useLiteralKeys: `writes` is private, and only bracket access passes the type check
 		await route['writes']
 
 		expect(store.statusFor('c1')).toBe('tracking')
@@ -203,6 +206,7 @@ describe('TimetablePickRoute', () => {
 		route.stubs = [{ face, locked: false }]
 		route.busy = false
 		route.putBack(route.stubs[0])
+		// biome-ignore lint/complexity/useLiteralKeys: `writes` is private, and only bracket access passes the type check
 		await route['writes']
 
 		expect(store.statusFor('c1')).toBeUndefined()

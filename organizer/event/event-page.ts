@@ -30,11 +30,7 @@ export function businessDetailsComplete(
 
 /** Why no sale of an event can be saved yet; each is one notice. */
 export type SaleBlock =
-	| 'cancelled'
-	| 'notPublished'
-	| 'noStartTime'
-	| 'noStock'
-	| 'businessDetails'
+	'cancelled' | 'notPublished' | 'noStartTime' | 'noStock' | 'businessDetails'
 
 /**
  * The reasons, in the order the sale editors show them, that a sale of the

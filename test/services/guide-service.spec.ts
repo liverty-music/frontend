@@ -72,7 +72,7 @@ describe(CAPABILITY, () => {
 			expect(sut.current).toBe('myArtists.tier')
 		})
 
-		it('waits behind the home-area prompt and appears once it closes', () => {
+		it('waits behind an open sheet, appears once it closes, and does not come back', () => {
 			// @spec components/infrastructure/fan/web/global/guide-moment "Home-area prompt open"
 			const { sut, sheets } = setup()
 			const sheet = {}

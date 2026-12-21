@@ -285,8 +285,6 @@ export const ColorRoles = {
 } satisfies Story
 
 // ── Page frame (global `.page` composition) ──────────────────────────────────
-const PAGE = 'components/infrastructure/fan/web/global/ui-primitives'
-
 const framed = (width: string, attrs = '') =>
 	defineAureliaStory({
 		// Padding percentages resolve against the containing block, as in the app,
