@@ -113,62 +113,51 @@ function canvasAgainstField(
 
 /**
  * The first artist bubble (no placeholder): its id and its centre in page
- * coordinates, once it holds still. The bubbles move for about a second
- * after they appear (measured: up to 15 px in 100 ms, the first 0.9 s), and a
- * tap at a position read while they move can land beside the bubble. In the
- * page, on each frame, the bubble's position is read; 12 frames in a row within
- * half a pixel of each other say the field has settled.
+ * coordinates, once the physics reports it asleep (at rest). The bubbles move
+ * for about a second after they appear (measured: up to 15 px in 100 ms during
+ * the first 0.9 s), and a tap at a position read while they move can land
+ * beside the bubble.
  */
-function restingBubble(
+async function restingBubble(
 	page: Page,
 ): Promise<{ id: string; x: number; y: number }> {
-	return page.evaluate(
-		() =>
-			new Promise<{ id: string; x: number; y: number }>((resolve, reject) => {
-				const el = document.querySelector('artist-bubbles') as HTMLElement & {
-					$au: Record<string, { viewModel: unknown }>
+	const read = () =>
+		page.evaluate(() => {
+			const el = document.querySelector('artist-bubbles') as HTMLElement & {
+				$au: Record<string, { viewModel: unknown }>
+			}
+			const vm = el.$au['au:resource:custom-element'].viewModel as {
+				physics: {
+					getBubbles(): {
+						artist: { id: string }
+						body: { position: { x: number; y: number }; isSleeping: boolean }
+					}[]
 				}
-				const vm = el.$au['au:resource:custom-element'].viewModel as {
-					physics: {
-						getBubbles(): {
-							artist: { id: string }
-							body: { position: { x: number; y: number } }
-						}[]
-					}
-					canvas: HTMLCanvasElement
-				}
-				const read = () => {
-					const canvas = vm.canvas.getBoundingClientRect()
-					const b = vm.physics
-						.getBubbles()
-						.find((x) => !x.artist.id.startsWith('__ghost__'))
-					if (!b) return null
-					return {
-						id: b.artist.id,
-						x: canvas.x + b.body.position.x,
-						y: canvas.y + b.body.position.y,
-					}
-				}
-				let last = read()
-				let still = 0
-				let frames = 0
-				const step = () => {
-					const now = read()
-					const moved =
-						!now ||
-						!last ||
-						now.id !== last.id ||
-						Math.hypot(now.x - last.x, now.y - last.y) >= 0.5
-					still = moved ? 0 : still + 1
-					last = now
-					if (now && still >= 12) return resolve(now)
-					if (++frames > 1800)
-						return reject(new Error('the bubbles never settled'))
-					requestAnimationFrame(step)
-				}
-				requestAnimationFrame(step)
-			}),
-	)
+				canvas: HTMLCanvasElement
+			}
+			const canvas = vm.canvas.getBoundingClientRect()
+			const b = vm.physics
+				.getBubbles()
+				.find((x) => !x.artist.id.startsWith('__ghost__'))
+			if (!b?.body.isSleeping) return null
+			return {
+				id: b.artist.id,
+				x: canvas.x + b.body.position.x,
+				y: canvas.y + b.body.position.y,
+			}
+		})
+	let bubble: { id: string; x: number; y: number } | null = null
+	await expect
+		.poll(
+			async () => {
+				bubble = await read()
+				return bubble !== null
+			},
+			{ message: 'the first bubble never fell asleep', timeout: 30_000 },
+		)
+		.toBe(true)
+	if (!bubble) throw new Error('the first bubble never fell asleep')
+	return bubble
 }
 
 test.describe('Discovery search bar', () => {
