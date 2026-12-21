@@ -38,7 +38,7 @@ node ./node_modules/typescript/bin/tsc --noEmit -p e2e
 # projects). A change to the test setup or the dependencies can break any spec,
 # so it runs the whole suite.
 unit=(scripts/bun-test.sh --pass-with-no-tests)
-if grep -qE '^(bunfig\.toml|vitest\.config\.ts|test/setup[^/]*\.ts|test/bun/|package\.json|bun\.lock|tsconfig[^/]*\.json)$' <<<"$changed"; then
+if grep -qE '^(bunfig\.toml|vitest\.config\.ts|test/setup[^/]*\.ts|test/bun/.+|scripts/bun-test\.sh|package\.json|bun\.lock|tsconfig[^/]*\.json)$' <<<"$changed"; then
 	exec "${unit[@]}"
 fi
 
