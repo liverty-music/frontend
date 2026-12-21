@@ -85,6 +85,18 @@ export default defineConfig({
 		exclude: aureliaRuntimePackages,
 	},
 	plugins: [
+		// `virtual:pwa-register` is a module of the production build
+		// (`scripts/bun-plugins.ts`). The dev server and the unit specs register no
+		// service worker, so they get a function that does nothing.
+		{
+			name: 'pwa-register-stub',
+			resolveId: (id) =>
+				id === 'virtual:pwa-register' ? '\0virtual:pwa-register' : undefined,
+			load: (id) =>
+				id === '\0virtual:pwa-register'
+					? 'export const registerSW = () => async () => {}'
+					: undefined,
+		},
 		aurelia({
 			// The development build of Aurelia (its checks and readable messages)
 			// everywhere except a production `vite build`, which sets NODE_ENV.

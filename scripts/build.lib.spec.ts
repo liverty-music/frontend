@@ -7,10 +7,12 @@ import {
 	workerScripts,
 } from './build.lib'
 
+const SPEC = 'components/infrastructure/fan/web/global/service-worker'
+
 describe('leakedSource', () => {
 	const map = '/repo/dist/assets/index-abc.js.map'
 
-	it('finds an admin source in a fan chunk', () => {
+	it(`@spec ${SPEC} "The fan app is built"`, () => {
 		expect(
 			leakedSource('/repo', map, ['../../src/a.ts', '../../admin/x.ts']),
 		).toBe('/repo/admin/x.ts')
