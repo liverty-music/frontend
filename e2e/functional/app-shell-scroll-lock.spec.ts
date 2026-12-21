@@ -142,6 +142,9 @@ test.describe('App shell scroll lock (guest)', () => {
 			return {
 				html: read(document.documentElement),
 				body: read(document.body),
+				// `block-size: 100%` on both: a definite height equal to the viewport's.
+				htmlHeight: document.documentElement.getBoundingClientRect().height,
+				bodyHeight: document.body.getBoundingClientRect().height,
 				shellHeight: shell?.getBoundingClientRect().height ?? null,
 				viewportHeight: window.innerHeight,
 				// 0 when the root is not taller than the viewport, so it is no scroll source.
@@ -154,6 +157,8 @@ test.describe('App shell scroll lock (guest)', () => {
 		expect(root.body.overflowY).toBe('hidden')
 		// `body` has no `min-block-size: 100dvh` (a computed `0px` or `auto`).
 		expect(['0px', 'auto']).toContain(root.body.minBlockSize)
+		expect(root.htmlHeight).toBe(root.viewportHeight)
+		expect(root.bodyHeight).toBe(root.viewportHeight)
 		// The shell grid is the one owner of the height: as tall as the viewport.
 		expect(root.shellHeight).toBe(root.viewportHeight)
 		expect(root.range).toBe(0)
@@ -213,19 +218,23 @@ test.describe('App shell scroll lock (guest)', () => {
 	}) => {
 		await openTimetable(page)
 
-		const contained = await page.evaluate(() => {
-			const el = document.querySelector('[data-testid="concert-scroll"]')
-			if (!el) return null
-			// To its bottom boundary, then a further scroll that cannot move it.
-			el.scrollTo({ top: el.scrollHeight, behavior: 'instant' })
-			return {
-				overscroll: getComputedStyle(el).overscrollBehaviorY,
-				documentScrollTop:
-					document.scrollingElement?.scrollTop ?? window.scrollY,
-			}
-		})
-		expect(contained?.overscroll).toBe('contain')
-		expect(contained?.documentScrollTop).toBe(0)
+		const scroller = page.locator('[data-testid="concert-scroll"]')
+		await scroller.evaluate((el) =>
+			el.scrollTo({ top: el.scrollHeight, behavior: 'instant' }),
+		)
+		// A wheel past the bottom boundary, the way a gesture overscrolls.
+		const box = await scroller.boundingBox()
+		if (!box) throw new Error('the list has no box')
+		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+		await page.mouse.wheel(0, 400)
+		const contained = await scroller.evaluate((el) => ({
+			overscroll: getComputedStyle(el).overscrollBehaviorY,
+			atBottom: el.scrollTop + el.clientHeight >= el.scrollHeight - 1,
+			documentScrollTop: document.scrollingElement?.scrollTop ?? window.scrollY,
+		}))
+		expect(contained.atBottom).toBe(true)
+		expect(contained.overscroll).toBe('contain')
+		expect(contained.documentScrollTop).toBe(0)
 	})
 
 	// The 8 dates × 3 concerts of `proximityPayload` overflow the 600px viewport.
