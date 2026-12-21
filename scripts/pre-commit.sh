@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # The checks the commit hook runs (`make pre-commit`): the lint of `make lint`
-# and the Vitest specs named after the changed files. CI runs `make lint` and
-# `make test` on the whole tree, so a spec that breaks through an indirect
-# import is caught there.
+# and the unit specs named after the changed files, run by `bun test`. CI runs
+# `make lint`, `make test` (Vitest, with coverage) and `bun run test` on the
+# whole tree, so a spec that breaks through an indirect import is caught there.
 #
-# The whole unit suite took about 160 s on every commit, most of it Vitest
-# transforming and importing every spec; `vitest --changed` was slower still,
-# because it walks the import graph of every spec (measured 2026-11-12).
+# The whole unit suite took about 160 s on every commit under Vitest, most of
+# it transforming and importing every spec; `vitest --changed` was slower
+# still, because it walks the import graph of every spec (measured
+# 2026-11-12). `bun test` runs the same 390 spec files in about 0.6 to 0.7 of
+# Vitest's time (liverty-music/frontend#1242, 2026-12-21).
 set -euo pipefail
 
 # The project's own binaries, as in the Makefile (no `npx`).
@@ -32,16 +34,16 @@ bun run --silent lint:css
 node ./node_modules/typescript/bin/tsc --noEmit
 node ./node_modules/typescript/bin/tsc --noEmit -p e2e
 
-# Tests: the projects of `make test` (`unit`, `unit-node`, `scripts`). A
-# change to the test setup or the dependencies can break any spec, so it runs
-# the whole suite.
-vitest=(vitest run --project=unit --project=unit-node --project=scripts --passWithNoTests)
-if grep -qE '^(vitest\.config\.ts|test/setup[^/]*\.ts|package\.json|bun\.lock|tsconfig[^/]*\.json)$' <<<"$changed"; then
-	exec "${vitest[@]}"
+# Tests: the specs of `make test` (the `unit`, `unit-node` and `scripts`
+# projects). A change to the test setup or the dependencies can break any spec,
+# so it runs the whole suite.
+unit=(scripts/bun-test.sh --pass-with-no-tests)
+if grep -qE '^(bunfig\.toml|vitest\.config\.ts|test/setup[^/]*\.ts|test/bun/.+|scripts/bun-test\.sh|package\.json|bun\.lock|tsconfig[^/]*\.json)$' <<<"$changed"; then
+	exec "${unit[@]}"
 fi
 
 # Otherwise the specs whose path contains the name of a changed source file:
-# Vitest filters match a substring of the spec path, so `artist-mapper` selects
+# `bun test` filters match a substring of the spec path, so `artist-mapper` selects
 # both src/**/artist-mapper.spec.ts and test/**/artist-mapper.spec.ts. A
 # component's .ts, .html and .css share one name, and scripts/<name>.lib.ts is
 # tested by scripts/<name>.spec.ts.
@@ -51,4 +53,4 @@ if [ -z "$names" ]; then
 	exit 0
 fi
 # shellcheck disable=SC2086 # one filter per name
-exec "${vitest[@]}" $names
+exec "${unit[@]}" $names

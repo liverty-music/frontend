@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 
 // test/setup.ts lifts `vi.waitFor`'s 1 s default to a failure deadline, because
@@ -19,13 +21,20 @@ describe('vi.waitFor', () => {
 
 	it('reports its own unmet condition before the test times out', () => {
 		// The deadline sits below the unit projects' test timeout, so a wait that
-		// never holds fails with the condition, not "Test timed out".
-		expect(
-			(
-				globalThis as {
-					__vitest_worker__?: { config: { testTimeout: number } }
-				}
-			).__vitest_worker__?.config.testTimeout,
-		).toBeGreaterThan(20_000)
+		// never holds fails with the condition, not "Test timed out". Vitest
+		// carries the timeout in its worker config; `bun test` reads it from
+		// bunfig.toml.
+		const vitestTimeout = (
+			globalThis as {
+				__vitest_worker__?: { config: { testTimeout: number } }
+			}
+		).__vitest_worker__?.config.testTimeout
+		const bunTimeout = () =>
+			Number(
+				/^timeout\s*=\s*(\d+)/m.exec(
+					readFileSync(join(process.cwd(), 'bunfig.toml'), 'utf8'),
+				)?.[1],
+			)
+		expect(vitestTimeout ?? bunTimeout()).toBeGreaterThan(20_000)
 	})
 })
