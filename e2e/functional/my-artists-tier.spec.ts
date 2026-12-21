@@ -31,7 +31,7 @@ async function open(
 	page: Page,
 	address = '/my-artists',
 	// Levels the fan chose: the Tier view's guide moment is over.
-	{ chosen = false } = {},
+	{ chosen = false, artists = ARTISTS } = {},
 ): Promise<void> {
 	await page.addInitScript(
 		({ artists, chosen }) => {
@@ -54,13 +54,21 @@ async function open(
 				),
 			)
 		},
-		{ artists: ARTISTS, chosen },
+		{ artists, chosen },
 	)
 	await page.route('**/liverty_music.rpc.**', (route) =>
 		route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }),
 	)
 	await page.goto(address)
 }
+
+/** `count` artists, each with a name of 2 to 12 characters. */
+const crowd = (count: number) =>
+	Array.from({ length: count }, (_, i) => ({
+		id: fakeId(`tier-crowd-${i}`),
+		name: `${'Ab'.repeat(1 + (i % 6))}${i}`.slice(0, 12),
+		mbid: '',
+	}))
 
 const inRow = (page: Page, row: string) =>
 	page.locator(`tier-view [data-tier-row="${row}"] .tier-artist-name`)
@@ -94,15 +102,21 @@ test(`@spec ${CAPABILITY} "Sharing without moving"`, async ({ page }) => {
 		}
 	})
 	await open(page, '/my-artists?view=tier')
-	// The moment lights the AWAY and NEARBY rows.
+	// The moment lights the AWAY and NEARBY rows, in edit mode.
 	await expect(page.locator('.tier-guide-area[data-guide-active]')).toBeVisible(
 		{ timeout: 30_000 },
 	)
+	await expect(page.locator('.edit-action-bar')).toBeVisible()
+	await expect(page.getByTestId('tier-share')).toHaveCount(0)
 
+	// Done ends the moment and edit mode together, and Share is shown.
+	await page.locator('.edit-action-bar').getByRole('button').click()
+	await expect(page.locator('[data-guide-active]')).toHaveCount(0)
+	await expect(page.locator('.edit-action-bar')).toHaveCount(0)
 	await expect(page.getByTestId('tier-share')).toBeEnabled({ timeout: 15_000 })
 	await page.getByTestId('tier-share').click()
 
-	// The moment closes, and the share sheet got the image of all three under NEARBY.
+	// The share sheet got the share sheet got the image of all three under NEARBY.
 	await expect(page.locator('[data-guide-active]')).toHaveCount(0)
 	await expect
 		.poll(() =>
@@ -154,7 +168,7 @@ test(`@spec ${SNACK_BAR} "My Artists' swap tile stays in place"`, async ({
 })
 
 test(`@spec ${CAPABILITY} "Move to AWAY by tapping"`, async ({ page }) => {
-	await open(page, '/my-artists?view=tier')
+	await open(page, '/my-artists?view=tier', { chosen: true })
 	await expect(inRow(page, 'nearby')).toHaveCount(3, { timeout: 30_000 })
 
 	// @spec components/infrastructure/fan/web/route/my-artists "Tapping a card outside edit mode"
@@ -189,7 +203,7 @@ test(`@spec ${CAPABILITY} "Move to AWAY by tapping"`, async ({ page }) => {
 })
 
 test(`@spec ${CAPABILITY} "Keep an artist off the image"`, async ({ page }) => {
-	await open(page, '/my-artists?view=tier')
+	await open(page, '/my-artists?view=tier', { chosen: true })
 	await expect(inRow(page, 'nearby')).toHaveCount(3, { timeout: 30_000 })
 
 	// Dragged with a mouse onto the last row, which becomes a drop target.
@@ -303,4 +317,124 @@ test(`@spec ${CAPABILITY} "Nothing leaves the turning view"`, async ({
 			'named apart from the turning view',
 		).toEqual([])
 	}
+})
+
+test.describe('with many artists', () => {
+	test.use({ viewport: { width: 360, height: 640 } })
+
+	test(`@spec ${CAPABILITY} "A row of 30 artists is shorter"`, async ({
+		page,
+	}) => {
+		await open(page, '/my-artists?view=tier', {
+			artists: crowd(30),
+			chosen: true,
+		})
+		await expect(inRow(page, 'nearby')).toHaveCount(30, { timeout: 30_000 })
+
+		const row = await page.locator('[data-tier-row="nearby"]').boundingBox()
+		expect(row?.height).toBeLessThan(890)
+	})
+
+	/** Drag the last card of NEARBY with the mouse as far as the first move. */
+	async function lift(page: Page): Promise<{ x: number; y: number }> {
+		await enterEditMode(page)
+		const view = page.locator('tier-view')
+		await view.evaluate((el) => {
+			el.scrollTop = el.scrollHeight
+		})
+		const last = page.locator('[data-tier-row="nearby"] .tier-artist').last()
+		await last.scrollIntoViewIfNeeded()
+		const box = await last.boundingBox()
+		if (!box) throw new Error('not on screen')
+		const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+		await page.mouse.move(at.x, at.y)
+		await page.mouse.down()
+		await page.mouse.move(at.x + 12, at.y - 12, { steps: 3 })
+		await expect(page.locator('tier-view[data-moving]')).toHaveCount(1)
+		await expect
+			.poll(() => page.evaluate(() => document.getAnimations().length))
+			.toBe(0)
+		return at
+	}
+
+	test(`@spec ${CAPABILITY} "A row out of view is reached"`, async ({
+		page,
+	}) => {
+		await open(page, '/my-artists?view=tier', {
+			artists: crowd(60),
+			chosen: true,
+		})
+		await expect(inRow(page, 'nearby')).toHaveCount(60, { timeout: 30_000 })
+		await lift(page)
+
+		// All four rows are on the screen at once as drop targets.
+		const view = await page.locator('tier-view').boundingBox()
+		for (const row of ['away', 'nearby', 'home', 'excluded']) {
+			const band = await page
+				.locator(`[data-tier-row="${row}"] .tier-band`)
+				.boundingBox()
+			expect(band?.y).toBeGreaterThanOrEqual((view?.y ?? 0) - 1)
+			expect((band?.y ?? 0) + (band?.height ?? 0)).toBeLessThanOrEqual(
+				(view?.y ?? 0) + (view?.height ?? 0) + 1,
+			)
+		}
+		const away = await page
+			.locator('[data-tier-row="away"] .tier-band')
+			.boundingBox()
+		if (!away) throw new Error('no drop target')
+		await page.mouse.move(away.x + away.width / 2, away.y + away.height / 2, {
+			steps: 6,
+		})
+		await page.mouse.up()
+
+		await expect(
+			page.locator('[data-tier-row="away"] .tier-artist'),
+		).toHaveCount(1)
+		await expect(inRow(page, 'nearby')).toHaveCount(59)
+	})
+
+	test(`@spec ${CAPABILITY} "Dropping nowhere"`, async ({ page }) => {
+		await open(page, '/my-artists?view=tier', {
+			artists: crowd(60),
+			chosen: true,
+		})
+		await expect(inRow(page, 'nearby')).toHaveCount(60, { timeout: 30_000 })
+		await enterEditMode(page)
+		const view = page.locator('tier-view')
+		await view.evaluate((el) => {
+			el.scrollTop = 400
+		})
+		const before = await view.evaluate((el) => el.scrollTop)
+		const card = page.locator('[data-tier-row="nearby"] .tier-artist').nth(20)
+		await card.scrollIntoViewIfNeeded()
+		const scrolled = await view.evaluate((el) => el.scrollTop)
+		const box = await card.boundingBox()
+		if (!box) throw new Error('not on screen')
+		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+		await page.mouse.down()
+		await page.mouse.move(box.x + 30, box.y - 10, { steps: 3 })
+		await expect(page.locator('tier-view[data-moving]')).toHaveCount(1)
+		// Over the page's header, outside every row.
+		await page.mouse.move(180, 20, { steps: 6 })
+		await page.mouse.up()
+
+		await expect(page.locator('tier-view[data-moving]')).toHaveCount(0)
+		await expect(inRow(page, 'nearby')).toHaveCount(60)
+		expect(await view.evaluate((el) => el.scrollTop)).toBe(scrolled)
+		expect(before).toBeGreaterThan(0)
+	})
+})
+
+test(`@spec ${CAPABILITY} "Share after a move"`, async ({ page }) => {
+	await open(page, '/my-artists?view=tier', { chosen: true })
+	await expect(inRow(page, 'nearby')).toHaveCount(3, { timeout: 30_000 })
+	await enterEditMode(page)
+
+	await page.getByRole('button', { name: 'Vaundy' }).click()
+	await page.getByTestId('tier-move-away').click()
+	await expect(inRow(page, 'away')).toHaveText(['Vaundy'])
+	await page.locator('.edit-action-bar').getByRole('button').click()
+
+	await expect(page.getByTestId('tier-share')).toBeVisible()
+	await expect(page.getByTestId('tier-share')).toBeEnabled({ timeout: 15_000 })
 })

@@ -398,6 +398,49 @@ describe('MyArtistsRoute', () => {
 			expect(mockGuide.acted).toHaveBeenCalledWith('myArtists.tier')
 		})
 
+		it(`@spec ${SPEC} "Sharing without moving"`, async () => {
+			mockAuth.isAuthenticated = false
+			await open()
+			sut.attached()
+			const moment = (shown: boolean) =>
+				(
+					sut as unknown as { tierMomentChanged(shown: boolean): void }
+				).tierMomentChanged(shown)
+
+			// The moment puts the view in edit mode.
+			moment(true)
+			expect(sut.editing).toBe(true)
+
+			// Done ends the moment and edit mode together.
+			mockGuide.dismiss.mockClear()
+			sut.toggleEditing()
+			expect(mockGuide.dismiss).toHaveBeenCalledWith(
+				'myArtists.tier',
+				'other_tap',
+			)
+			await vi.waitFor(() => expect(sut.editing).toBe(false))
+			sut.detaching()
+		})
+
+		it('ends the edit mode it opened when the moment ends, not one the fan opened', async () => {
+			await open()
+			sut.attached()
+			const moment = (shown: boolean) =>
+				(
+					sut as unknown as { tierMomentChanged(shown: boolean): void }
+				).tierMomentChanged(shown)
+
+			moment(true)
+			moment(false)
+			expect(sut.editing).toBe(false)
+
+			sut.editing = true
+			moment(true)
+			moment(false)
+			expect(sut.editing).toBe(true)
+			sut.detaching()
+		})
+
 		it(`@spec ${SPEC} "A fan who set a level before"`, async () => {
 			mockFollowService.listFollowed.mockResolvedValue([
 				makeFollowedArtist('id-1', 'RADWIMPS'),

@@ -46,7 +46,10 @@
 			grid-template-columns: [full] minmax(0, 1fr);
 			gap: var(--space-2xs);
 
-			min-block-size: var(--_rest-height, 0);
+			/* The kept height is empty room below the rows, not between them. */
+			align-content: start;
+
+			min-block-size: var(--_rest-height, auto);
 		}
 
 		/* The move button and the body share one cell, the body on top. */

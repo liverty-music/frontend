@@ -244,6 +244,8 @@ export class MyArtistsRoute {
 		this.refreshMenuActions()
 		// Opened on the Tier view by the device's choice: the address names it.
 		if (this.view === 'tier') this.writeViewAddress()
+		// The moment may have been shown before the screen was bound.
+		if (this.guide.current === 'myArtists.tier') this.tierMomentChanged(true)
 	}
 
 	// --- Swap between the list and the Tier view ---
