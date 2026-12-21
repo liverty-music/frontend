@@ -40,7 +40,7 @@ import {
 	writeFileSync,
 } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { leakedSource } from './build.lib'
+import { leakedSource, stripSourceMapReference } from './build.lib'
 import { viteEquivalents } from './bun-plugins'
 
 const root = resolve(import.meta.dir, '..')
@@ -169,7 +169,7 @@ async function handleSourceMaps(): Promise<void> {
 		if (file.endsWith('.map')) rmSync(file)
 		else if (file.endsWith('.js')) {
 			const code = readFileSync(file, 'utf8')
-			const stripped = code.replace(/\n?\/\/# sourceMappingURL=.*\n?$/m, '')
+			const stripped = stripSourceMapReference(code)
 			if (stripped !== code) writeFileSync(file, stripped)
 		}
 	}
