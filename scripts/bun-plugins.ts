@@ -35,8 +35,15 @@ const virtualModules: Record<string, VirtualModulePlugin> = {
 /** A stylesheet with its `@import`s resolved, as one string. */
 async function bundledStylesheet(path: string): Promise<string> {
 	const result = await Bun.build({ entrypoints: [path], minify: true })
-	if (!result.success || result.outputs.length === 0) {
+	if (!result.success) {
 		throw new Error(`Cannot bundle ${path}: ${result.logs.join('\n')}`)
+	}
+	// A `url()` the stylesheet follows becomes a second output, which a string
+	// cannot carry: fail instead of shipping a path that 404s.
+	if (result.outputs.length !== 1) {
+		throw new Error(
+			`${path} is bundled with ${result.outputs.length - 1} asset(s); a ?inline stylesheet cannot reference files`,
+		)
 	}
 	return await result.outputs[0].text()
 }
