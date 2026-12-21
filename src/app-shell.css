@@ -11,6 +11,16 @@
 		   the column past the viewport and scroll the whole page horizontally.
 		   Capping the column min at 0 keeps every route within the viewport. */
 		:scope {
+			/* Out of the document's scrolling, so nothing that scrolls the document
+			   moves the shell. In a browser tab a screen change (View Transition)
+			   gives the document about 141 px of scroll range, because the
+			   snapshot area includes the address bar, and `overflow: hidden` on
+			   the root stops the fan from scrolling it but not a script. The
+			   height stays `100dvh`: the shell is the one owner of it. */
+			position: fixed;
+			inset-block-start: 0;
+			inset-inline: 0;
+
 			display: grid;
 			grid-template:
 				"header" auto
@@ -18,6 +28,7 @@
 				"dock" auto
 				"nav" auto
 				/ minmax(0, 1fr);
+
 			block-size: 100dvh;
 		}
 

@@ -234,11 +234,11 @@ export class TimetableGrid {
 			el.scrollTo({ top: 0, behavior: 'instant' })
 		} else {
 			const below = groups[Math.min(at + WINDOW_CONTEXT, groups.length - 1)]
-			below.scrollIntoView({ block: 'start', behavior: 'instant' })
+			this.scrollGroupToTop(el, below, 'instant')
 		}
 		this.jumpTarget = groups[at]
 		this.jumpStep = step
-		groups[at].scrollIntoView({ block: 'start', inline: 'nearest' })
+		this.scrollGroupToTop(el, groups[at], 'auto')
 	}
 
 	/** A scroll of the timetable ended (`scrollend` on the scroll container). */
@@ -524,20 +524,35 @@ export class TimetableGrid {
 		)
 		if (!group) return
 
-		// `scrollIntoView` rather than arithmetic on `scrollTop`: the browser
-		// resolves where the group is, and only built groups are laid out.
 		// Instant whatever the stylesheet says: the list scrolls smoothly
 		// (`scroll-behavior`), but a restore must not move what the fan sees,
 		// and the offset below has to add to the final position, not to one
 		// part-way through an animation.
-		group.scrollIntoView({
-			block: 'start',
-			inline: 'nearest',
-			behavior: 'instant',
-		})
+		this.scrollGroupToTop(el, group, 'instant')
 		if (group.dataset.dateKey === anchor.dateKey) {
 			el.scrollBy({ top: anchor.offset, behavior: 'instant' })
 		}
+	}
+
+	/**
+	 * Bring `group` to the top edge of the scroll container `el`, moving only
+	 * that container. `scrollIntoView` scrolls every scrollable ancestor, and
+	 * during a screen change in a browser tab the document has extra scroll
+	 * range (the View Transition's snapshot area includes the address bar), so
+	 * it scrolled the document and moved the whole shell. The offset is the
+	 * group's distance from the container's top edge, which only built groups
+	 * have (they are laid out).
+	 */
+	private scrollGroupToTop(
+		el: HTMLElement,
+		group: HTMLElement,
+		behavior: ScrollBehavior,
+	): void {
+		const top =
+			group.getBoundingClientRect().top -
+			el.getBoundingClientRect().top +
+			el.scrollTop
+		el.scrollTo({ top, behavior })
 	}
 
 	private get scrollEl(): HTMLElement | null {

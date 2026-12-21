@@ -462,6 +462,13 @@ async function settle(page: Page): Promise<void> {
  * Axe violations present on main when this check was added (2026-10-13), each
  * with the work that removes it. Any other violation fails the check, and so
  * does an entry here that no longer occurs: delete the entry with the fix.
+ *
+ * `landmark-one-main` is not listed although the fan screens that have no
+ * <main> (/welcome, /legal/*) still lack one: `app-shell` is `position: fixed`
+ * and covers the viewport, which axe reads as an open modal (axe-core
+ * `isModalOpen`, 75% of the viewport at a fixed or absolute position), and for
+ * a modal its `page-has-main` check passes (`passForModal`). The rule is blind
+ * on every fan screen until axe stops doing that.
  */
 const KNOWN_VIOLATIONS: Array<{
 	screen: string
@@ -472,11 +479,6 @@ const KNOWN_VIOLATIONS: Array<{
 }> = [
 	...['fan /legal/terms', 'fan /legal/privacy', 'fan /legal/licenses'].flatMap(
 		(screen) => [
-			{
-				screen,
-				rule: 'landmark-one-main',
-				reason: 'The fan app shell puts the route outlet in no <main>.',
-			},
 			{
 				screen,
 				rule: 'region',
@@ -490,11 +492,6 @@ const KNOWN_VIOLATIONS: Array<{
 		reason:
 			'The legal route host scrolls but holds no focusable element and has no tabindex.',
 	})),
-	{
-		screen: 'fan /welcome',
-		rule: 'landmark-one-main',
-		reason: 'The welcome route (no chrome) has no <main>.',
-	},
 ]
 
 async function expectNoAxeViolations(
