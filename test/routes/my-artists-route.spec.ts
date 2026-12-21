@@ -422,6 +422,23 @@ describe('MyArtistsRoute', () => {
 			sut.detaching()
 		})
 
+		it('Done ends edit mode once even when ending the moment ends it too', async () => {
+			await open()
+			sut.attached()
+			const moment = (shown: boolean) =>
+				(
+					sut as unknown as { tierMomentChanged(shown: boolean): void }
+				).tierMomentChanged(shown)
+			moment(true)
+			// The watcher runs as soon as the moment ends.
+			mockGuide.dismiss.mockImplementationOnce(() => moment(false))
+
+			sut.toggleEditing()
+
+			await vi.waitFor(() => expect(sut.editing).toBe(false))
+			sut.detaching()
+		})
+
 		it('ends the edit mode it opened when the moment ends, not one the fan opened', async () => {
 			await open()
 			sut.attached()

@@ -447,10 +447,13 @@ export class MyArtistsRoute {
 	}
 
 	public toggleEditing(): void {
+		// Decided before the guide moment ends: ending it may end edit mode itself
+		// (`tierMomentChanged`), and flipping afterwards would turn it back on.
+		const next = !this.editing
 		// Done ends the Tier view's guide moment together with edit mode.
-		if (this.editing) this.guide.dismiss('myArtists.tier', 'other_tap')
+		if (!next) this.guide.dismiss('myArtists.tier', 'other_tap')
 		void this.transitions.run(() => {
-			this.editing = !this.editing
+			this.editing = next
 		})
 	}
 
