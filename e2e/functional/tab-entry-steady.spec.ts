@@ -56,6 +56,9 @@ const watchTickets = (page: Page) =>
 const seen = (page: Page) =>
 	page.evaluate(() => (window as unknown as { seen: () => Seen }).seen())
 
+// One test per device, run by the loop below:
+// @spec components/infrastructure/fan/web/route/tickets "Back on the Tickets tab with a connection" (the entry device)
+// @spec components/infrastructure/fan/web/route/tickets "Back on the Tickets tab on another device" (another device)
 for (const device of ['the entry device', 'another device'] as const) {
 	test(`the Tickets tab on ${device} stays in place while the live list is read`, async ({
 		page,
@@ -102,6 +105,7 @@ for (const device of ['the entry device', 'another device'] as const) {
 	})
 }
 
+// @spec components/infrastructure/fan/web/route/timetable "Left at the top under the install card"
 test('the Timetable left at its top, under the prompt card, opens there again', async ({
 	page,
 }) => {

@@ -2007,6 +2007,33 @@ describe('TicketsRoute', () => {
 			expect(sut.step).not.toBe('loaded')
 		})
 
+		it('shows the saved list during the read and says it is the earlier one only once the read fails', async () => {
+			// @spec components/infrastructure/fan/web/route/tickets "The read fails"
+			ticketClient.list.mockResolvedValueOnce([protoTicket(1)])
+			const first = await open()
+			first.detaching()
+
+			const list = deferred<Ticket[]>()
+			ticketClient.list.mockReturnValueOnce(list.promise)
+			concertClient.get.mockRejectedValue(offlineError())
+			const sut = build()
+			const loading = sut.load()
+			await vi.waitFor(() => expect(ticketClient.list).toHaveBeenCalledTimes(2))
+
+			// The read is under way: the saved list shows, and nothing says the
+			// fan has no connection yet.
+			expect(sut.step).toBe('loaded')
+			expect(sut.groups[0].tickets.map((t) => t.id)).toEqual([ticketId(1)])
+			expect(sut.offline).toBe(false)
+
+			list.reject(offlineError())
+			await loading
+
+			expect(sut.offline).toBe(true)
+			expect(sut.saveTime).toBeInstanceOf(Date)
+			expect(sut.groups[0].tickets.map((t) => t.id)).toEqual([ticketId(1)])
+		})
+
 		it('drops a failed read that settles after the screen was left', async () => {
 			const list = deferred<Ticket[]>()
 			ticketClient.list.mockReturnValueOnce(list.promise)
