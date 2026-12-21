@@ -132,7 +132,7 @@ describe('the halo', () => {
 })
 
 describe('artist-palette.css', () => {
-	// @spec components/infrastructure/fan/web/global/design-tokens "One artist, one set of colours"
+	// The stylesheet the templates read is the one the table generates.
 	it('equals what artistPaletteCss() generates', () => {
 		const committed = readFileSync(
 			join(__dirname, '../../styles/artist-palette.css'),

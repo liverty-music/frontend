@@ -34,7 +34,6 @@ function recorder() {
 }
 
 describe('drawHaloText', () => {
-	// @spec components/infrastructure/fan/web/global/design-tokens "Images use the same colours"
 	it('draws two tight passes, one soft pass, then the plain white fill', () => {
 		const { ctx, passes } = recorder()
 		drawHaloText(ctx, 'Ado', 10, 20, 20, 210)

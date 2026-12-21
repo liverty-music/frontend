@@ -11,12 +11,11 @@ import { expect, test } from '../support/test'
 
 test.describe.configure({ timeout: 60_000 })
 
-const CAPABILITY = 'components/infrastructure/fan/web/global/design-tokens'
 const COLOUR = 'oklch(75% 0.3 210)'
 const EXPECTED = [0, 214, 255]
 const TOLERANCE = 2
 
-test(`@spec ${CAPABILITY} "Images use the same colours"`, {
+test('an out-of-gamut oklch() canvas pixel matches in both engines', {
 	tag: '@webkit',
 }, async ({ page }) => {
 	await page.goto('/')
