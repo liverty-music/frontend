@@ -89,3 +89,4 @@ storybook-static/
 
 # Claude Code worktrees (claude --worktree / EnterWorktree)
 .claude/worktrees/
+.bun-build/

@@ -1,4 +1,4 @@
-.PHONY: lint lint-installed-dependencies lint-ci-image lint-bun-version pre-commit pre-push lint-brand-vocabulary lint-boundaries lint-route-loading lint-no-style lint-no-class-ternary lint-no-data-interpolation lint-no-bind-ternary lint-no-div-popover lint-no-div-role-status lint-templates fix test check verify-bundle-isolation verify-reception-bundle check-event-catalog
+.PHONY: verify-bun-build lint lint-installed-dependencies lint-ci-image lint-bun-version pre-commit pre-push lint-brand-vocabulary lint-boundaries lint-route-loading lint-no-style lint-no-class-ternary lint-no-data-interpolation lint-no-bind-ternary lint-no-div-popover lint-no-div-role-status lint-templates fix test check verify-bundle-isolation verify-reception-bundle check-event-catalog
 
 # Tools run from the project's own binaries (no `npx`: it costs about 0.5 s a call and
 # downloads what the lockfile did not install). `bun run` and `bun scripts/<name>.ts`
@@ -126,5 +126,14 @@ verify-bundle-isolation:
 verify-reception-bundle:
 	bun run build:reception
 	bun run verify:reception-bundle
+
+## verify-bun-build: the Bun build (scripts/build.ts) writes dist/ in the shape the
+## verifiers expect: no admin or organizer code in the fan entry's graph, and every
+## route chunk holds its template. Production still builds with Vite until task 4.4
+## of OpenSpec `adopt-bun-in-frontend-toolchain` switches it.
+verify-bun-build:
+	bun run build:bun
+	bun run verify:bundle-isolation
+	bun run verify:build-templates
 
 check: lint lint-templates test verify-bundle-isolation verify-reception-bundle
