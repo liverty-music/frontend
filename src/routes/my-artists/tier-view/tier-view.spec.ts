@@ -195,7 +195,7 @@ describe('moving an artist in the Tier view', () => {
 		return card
 	}
 
-	it('Escape during a drag does not select the card the click then reaches', () => {
+	it('Escape during a drag does not select the card the click then reaches', async () => {
 		const { sut } = editing()
 		sut.attached()
 		const card = inDocument()
@@ -203,9 +203,15 @@ describe('moving an artist in the Tier view', () => {
 		sut.moved(pointer(card, 1, 40, 40))
 
 		document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+		// The finger is lifted later: the click comes after a task has passed.
+		await new Promise((resolve) => setTimeout(resolve, 20))
+		sut.released(pointer(card, 1, 40, 40))
 		sut.clicked(sut.artists[0])
 
 		expect(sut.selected).toBeUndefined()
+		// The next tap selects as usual.
+		sut.clicked(sut.artists[0])
+		expect(sut.selected?.artist.name).toBe('Vaundy')
 		sut.detaching()
 	})
 

@@ -190,6 +190,8 @@ export class TierView {
 		// A second finger does not take over the artist the first one holds.
 		if (!this.editing || event.button !== 0 || this.press) return
 		this.stopDemo()
+		// A new press means the click of the escaped drag never came.
+		this.escapedDrag = false
 		const card = event.currentTarget as HTMLElement | null
 		this.press = {
 			artist,
@@ -269,9 +271,15 @@ export class TierView {
 	}
 
 	private suppressClick = false
+	/** Escape ended a drag whose finger is still down: its click is still to come. */
+	private escapedDrag = false
 
 	/** The artist button's click: a selection, unless a drag just ended. */
 	public clicked(artist: MyArtist): void {
+		if (this.escapedDrag) {
+			this.escapedDrag = false
+			return
+		}
 		if (!this.editing || this.suppressClick) return
 		this.toggle(artist)
 	}
@@ -363,7 +371,7 @@ export class TierView {
 	private readonly keydown = (event: KeyboardEvent): void => {
 		if (event.key !== 'Escape' || !this.moveStarted) return
 		// The click that follows the release of a dragged card must not select it.
-		if (this.press?.dragging) this.holdClick()
+		if (this.press?.dragging) this.escapedDrag = true
 		this.release()
 		this.selectedId = ''
 		this.status = ''
