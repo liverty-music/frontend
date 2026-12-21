@@ -84,13 +84,13 @@ describe('sprite worker message contract', () => {
 		expect(posts.map((p) => p.results.length)).toEqual([4, 4, 2])
 		const results = posts.flatMap((p) => p.results)
 		expect(results.map((r) => r.key)).toEqual(requests.map((r) => r.key))
-		expect(results.every((r) => r.gen === 3 && r.half === 40)).toBe(true)
+		expect(results.every((r) => r.gen === 3 && r.half === 56)).toBe(true)
 		for (const p of posts) {
 			expect(p.transfer).toEqual(p.results.map((r) => r.bitmap))
 		}
 	})
 
-	it('sizes a body sprite to hold the rim blur, and a label sprite to the circle, at the device pixel ratio', () => {
+	it('sizes a body sprite to hold the rim blur, and a label sprite to hold its halo, at the device pixel ratio', () => {
 		paintSprites(
 			[request(0, { kind: 'body', key: 'body|40|200', hue: 200 }), request(1)],
 			() => {},
@@ -99,10 +99,10 @@ describe('sprite worker message contract', () => {
 		// created[0] is the 1×1 measuring canvas.
 		expect(created.slice(1).map((c) => c.width)).toEqual([
 			Math.ceil(40 * 1.6 * 2 * 2),
-			40 * 2 * 2,
+			Math.ceil(40 * 1.4 * 2 * 2),
 		])
 		const label = created[2].ctx
-		expect(label.setTransform).toHaveBeenCalledWith(2, 0, 0, 2, 80, 80)
+		expect(label.setTransform).toHaveBeenCalledWith(2, 0, 0, 2, 112, 112)
 		expect(label.fillText).toHaveBeenCalledWith('Artist 1', 0, 0, 64)
 	})
 

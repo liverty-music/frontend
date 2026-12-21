@@ -1,5 +1,6 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { recordingCanvas } from '../../../../test/helpers/recording-canvas'
+import { defineStageTokens } from '../../../../test/helpers/stage-tokens'
 import type { Hype } from '../../../entities/follow'
 import {
 	drawTierImage,
@@ -34,6 +35,8 @@ function draw(artists: TierImageArtist[]) {
 	drawTierImage(ctx, { artists, text: TEXT })
 	return written
 }
+
+beforeAll(defineStageTokens)
 
 describe('tier list image', () => {
 	it(`@spec ${SPEC} "Rows follow the hype levels"`, () => {

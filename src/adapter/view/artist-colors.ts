@@ -63,6 +63,12 @@ export const ARTIST_COLORS = {
 	// The live lineup poster's glowing names.
 	'poster-name': spec(90, 0.1),
 	'poster-glow': spec(65, 0.28),
+	// A Discovery bubble: the body's radial stops from the lit core to the rim,
+	// at the card fill's lightness and chroma around the middle, and its glow.
+	'bubble-core': spec(88, 0.18, 0, 90),
+	'bubble-mid': spec(75, 0.3, 0, 80),
+	'bubble-edge': spec(58, 0.26, 20, 60),
+	'bubble-glow': spec(80, 0.3, 0, 60),
 	// The virtual ticket and the tear tickets.
 	'ticket-paper': spec(96, 0.03),
 	'ticket-ink': spec(22, 0.04),
@@ -87,11 +93,19 @@ function round(value: number): number {
 	return Math.round(value * 1000) / 1000
 }
 
-/** An `oklch()` string for a use at a hue, for canvas painters. */
-export function artistColor(use: ArtistColorUse, hue: number): string {
+/**
+ * An `oklch()` string for a use at a hue, for canvas painters. A painter that
+ * fades a colour passes `alpha` (0 to 1), which replaces the table's.
+ */
+export function artistColor(
+	use: ArtistColorUse,
+	hue: number,
+	alpha?: number,
+): string {
 	const { l, c, dh, a } = ARTIST_COLORS[use]
-	const alpha = a === undefined ? '' : ` / ${a}%`
-	return `oklch(${l}% ${c} ${round(wrap(hue + dh))}${alpha})`
+	const percent = alpha === undefined ? a : round(alpha * 100)
+	const alphaPart = percent === undefined ? '' : ` / ${percent}%`
+	return `oklch(${l}% ${c} ${round(wrap(hue + dh))}${alphaPart})`
 }
 
 /**

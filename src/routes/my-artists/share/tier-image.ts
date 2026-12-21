@@ -7,6 +7,14 @@
 import { artistTileColors } from '../../../adapter/view/artist-color'
 import type { Hype } from '../../../entities/follow'
 import {
+	INK,
+	PANEL,
+	readStageColors,
+	SKY_TIER,
+	TITLE_ACCENT,
+	TITLE_GLOW,
+} from '../../../lib/share/share-palette'
+import {
 	drawBrand,
 	drawCrowd,
 	drawStage,
@@ -47,10 +55,10 @@ export interface TierImage {
 /** The most artists the image shows. */
 export const TIER_ARTIST_LIMIT = 30
 
-const LEVELS: readonly [TierLevel, string, string][] = [
-	['away', 'AWAY', '#ff4fd0'],
-	['nearby', 'NEARBY', '#2fe0ea'],
-	['home', 'HOME', '#ffb04d'],
+const LEVELS: readonly [TierLevel, string][] = [
+	['away', 'AWAY'],
+	['nearby', 'NEARBY'],
+	['home', 'HOME'],
 ]
 
 const ROWS_TOP = 360
@@ -144,13 +152,14 @@ export function drawTierImage(
 ): void {
 	const { text } = image
 	const { rows, more } = tierLayout(image.artists)
+	const stage = readStageColors()
 
-	drawStage(ctx, 93, ['#14052b', '#33106b', '#7d1487', '#e0386f'])
+	drawStage(ctx, 93, SKY_TIER)
 	drawCrowd(ctx, 12, 1215)
 	drawBrand(ctx)
 
 	ctx.save()
-	ctx.shadowColor = '#ff3d9a'
+	ctx.shadowColor = TITLE_GLOW
 	ctx.shadowBlur = 40
 	const titleWidth = IMAGE_WIDTH - 104
 	const first = fitText(
@@ -172,13 +181,13 @@ export function drawTierImage(
 		(px) => jp(900, px),
 		48,
 	)
-	ctx.fillStyle = '#ffe14d'
+	ctx.fillStyle = TITLE_ACCENT
 	ctx.fillText(second, 52, 306)
 	ctx.restore()
 
 	for (const [i, row] of rows.entries()) {
-		const [, label, color] = LEVELS[i]
-		drawRow(ctx, row, label, text.captions[row.level], color)
+		const [level, label] = LEVELS[i]
+		drawRow(ctx, row, label, text.captions[row.level], stage[level])
 	}
 
 	if (more > 0) {
@@ -205,7 +214,7 @@ function drawRow(
 		ctx.beginPath()
 		ctx.roundRect(44, y, IMAGE_WIDTH - 88, height, 18)
 	}
-	ctx.fillStyle = '#12052ac8'
+	ctx.fillStyle = PANEL
 	box()
 	ctx.fill()
 	ctx.save()
@@ -218,15 +227,7 @@ function drawRow(
 	// A row that gave up height draws its level's name smaller to match.
 	const scale = Math.min(1, height / SAMPLE_ROW_HEIGHT)
 	const middle = y + height / 2
-	say(
-		ctx,
-		label,
-		169,
-		middle + 11 * scale,
-		latin(70 * scale),
-		'#12052a',
-		'center',
-	)
+	say(ctx, label, 169, middle + 11 * scale, latin(70 * scale), INK, 'center')
 	const meaning = fitText(
 		ctx,
 		caption,
@@ -235,7 +236,7 @@ function drawRow(
 		(px) => jp(900, px),
 		18,
 	)
-	ctx.fillStyle = '#12052a'
+	ctx.fillStyle = INK
 	ctx.textAlign = 'center'
 	ctx.fillText(meaning, 169, middle + 61 * scale)
 
