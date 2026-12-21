@@ -221,9 +221,8 @@ export default defineConfig({
 		// composition remains covered by the functional/smoke e2e projects.
 		// Layer 5: PWA — service worker tests.
 		// These live in `playwright.pwa.config.mjs`, NOT here: they must run
-		// against a production build (`vite preview`), because vite-plugin-pwa
-		// disables the service worker in dev. Running them against this config's
-		// dev server would verify nothing. See that file for the known gap.
+		// against a production build (`vite preview`), because only the build emits a service worker.
+		// Running them against this config's dev server would verify nothing. See that file for the known gap.
 		// Authenticated E2E (non-visual).
 		//
 		// NOT RUN IN CI, and cannot be: `storageState` is produced by
@@ -256,7 +255,7 @@ export default defineConfig({
 	webServer: preview
 		? {
 				/* The app built into `dist/` by
-       `NODE_ENV=development bun run vite build` (run it first; CI builds once per
+       `NODE_ENV=development bun scripts/build.ts` (run it first; CI builds once per
        job). `NODE_ENV=development` keeps `import.meta.env.DEV` true in the
        bundle (`--mode development` alone leaves NODE_ENV=production), so
        dev-only hooks such as `?devPreview=1` stay and the service worker stays

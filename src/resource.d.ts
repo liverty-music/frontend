@@ -25,7 +25,8 @@ declare module '*.wasm?url' {
 	export default url
 }
 
-// Virtual module provided by vite-plugin-pwa at build time. Declares the
+// Virtual module of the Bun build (`scripts/bun-plugins.ts`: the client of
+// vite-plugin-pwa for the `prompt` mode). Declares the
 // registerSW function so TypeScript can resolve the `virtual:pwa-register` import.
 declare module 'virtual:pwa-register' {
 	export function registerSW(options?: {

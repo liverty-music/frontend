@@ -111,34 +111,53 @@ function canvasAgainstField(
 	})
 }
 
-/** The first artist bubble (no placeholder): its id and its centre in page coordinates. */
-function firstBubble(
+/**
+ * The first artist bubble (no placeholder): its id and its centre in page
+ * coordinates, once the physics reports it asleep (at rest). The bubbles move
+ * for about a second after they appear (measured: up to 15 px in 100 ms during
+ * the first 0.9 s), and a tap at a position read while they move can land
+ * beside the bubble.
+ */
+async function restingBubble(
 	page: Page,
 ): Promise<{ id: string; x: number; y: number }> {
-	return page.evaluate(() => {
-		const el = document.querySelector('artist-bubbles') as HTMLElement & {
-			$au: Record<string, { viewModel: unknown }>
-		}
-		const vm = el.$au['au:resource:custom-element'].viewModel as {
-			physics: {
-				getBubbles(): {
-					artist: { id: string }
-					body: { position: { x: number; y: number } }
-				}[]
+	const read = () =>
+		page.evaluate(() => {
+			const el = document.querySelector('artist-bubbles') as HTMLElement & {
+				$au: Record<string, { viewModel: unknown }>
 			}
-			canvas: HTMLCanvasElement
-		}
-		const canvas = vm.canvas.getBoundingClientRect()
-		const b = vm.physics
-			.getBubbles()
-			.find((x) => !x.artist.id.startsWith('__ghost__'))
-		if (!b) throw new Error('no artist bubble yet')
-		return {
-			id: b.artist.id,
-			x: canvas.x + b.body.position.x,
-			y: canvas.y + b.body.position.y,
-		}
-	})
+			const vm = el.$au['au:resource:custom-element'].viewModel as {
+				physics: {
+					getBubbles(): {
+						artist: { id: string }
+						body: { position: { x: number; y: number }; isSleeping: boolean }
+					}[]
+				}
+				canvas: HTMLCanvasElement
+			}
+			const canvas = vm.canvas.getBoundingClientRect()
+			const b = vm.physics
+				.getBubbles()
+				.find((x) => !x.artist.id.startsWith('__ghost__'))
+			if (!b?.body.isSleeping) return null
+			return {
+				id: b.artist.id,
+				x: canvas.x + b.body.position.x,
+				y: canvas.y + b.body.position.y,
+			}
+		})
+	let bubble: { id: string; x: number; y: number } | null = null
+	await expect
+		.poll(
+			async () => {
+				bubble = await read()
+				return bubble !== null
+			},
+			{ message: 'the first bubble never fell asleep', timeout: 30_000 },
+		)
+		.toBe(true)
+	if (!bubble) throw new Error('the first bubble never fell asleep')
+	return bubble
 }
 
 test.describe('Discovery search bar', () => {
@@ -208,7 +227,7 @@ test.describe('Discovery search bar', () => {
 
 		// A tap follows a bubble's artist and brings in similar artists, so
 		// the field is no longer the top artists alone.
-		const tapped = await firstBubble(page)
+		const tapped = await restingBubble(page)
 		await page.mouse.click(tapped.x, tapped.y)
 		await expect
 			.poll(async () => (await bubbleIds(page)).some(isSimilar), {

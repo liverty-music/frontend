@@ -1,6 +1,6 @@
 /**
  * The production build with `Bun.build`, the counterpart of `vite build` for
- * `index.html`, `admin.html` and `organizer.html` (`bun run build:bun`; OpenSpec
+ * `index.html`, `admin.html` and `organizer.html` (`bun run build`; OpenSpec
  * change `adopt-bun-in-frontend-toolchain`, tasks 4.2 to 4.4). It writes `dist/`
  * in the shape the verifiers expect:
  *   - one build per entry, so each app's chunks stay in its own directory:
@@ -39,8 +39,12 @@ import {
 	rmSync,
 	writeFileSync,
 } from 'node:fs'
-import { join, resolve } from 'node:path'
-import { leakedSource, stripSourceMapReference } from './build.lib'
+import { basename, dirname, join, resolve } from 'node:path'
+import {
+	leakedSource,
+	stripSourceMapReference,
+	workerScripts,
+} from './build.lib'
 import { viteEquivalents } from './bun-plugins'
 
 const root = resolve(import.meta.dir, '..')
@@ -105,6 +109,8 @@ rmSync(dist, { recursive: true, force: true })
 rmSync(stage, { recursive: true, force: true })
 mkdirSync(stage, { recursive: true })
 
+const workerUrls = await buildWorkers()
+
 for (const { name, chunks } of apps) {
 	const result = await Bun.build({
 		entrypoints: [stageEntry(name)],
@@ -120,7 +126,7 @@ for (const { name, chunks } of apps) {
 		},
 		sourcemap: 'external',
 		define: metaEnv(),
-		plugins: [viteEquivalents({ mode: 'build' })],
+		plugins: [viteEquivalents({ mode: 'build', workerUrls })],
 	})
 	if (!result.success) {
 		for (const log of result.logs) console.error(String(log.message))
@@ -151,6 +157,46 @@ await handleSourceMaps()
 cpSync(join(root, 'public'), dist, { recursive: true })
 await buildServiceWorker()
 rmSync(stage, { recursive: true, force: true })
+
+/**
+ * Builds each worker script the app names with
+ * `new Worker(new URL('./x.ts', import.meta.url))` as an entry of its own, so
+ * the page can load it (see `workerScripts`). Returns each script's public URL.
+ */
+async function buildWorkers(): Promise<Map<string, string>> {
+	const urls = new Map<string, string>()
+	const sources = ['src', 'shared', 'admin', 'organizer'].flatMap((dir) =>
+		filesUnder(join(root, dir)).filter((file) => /\.ts$/.test(file)),
+	)
+	const scripts = new Set(
+		sources.flatMap((file) =>
+			workerScripts(readFileSync(file, 'utf8'), dirname(file)),
+		),
+	)
+	for (const script of scripts) {
+		const result = await Bun.build({
+			entrypoints: [script],
+			outdir: dist,
+			root: dirname(script),
+			target: 'browser',
+			format: 'esm',
+			minify: true,
+			sourcemap: 'external',
+			define: metaEnv(),
+			naming: 'assets/[name]-[hash].[ext]',
+			plugins: [viteEquivalents({ mode: 'build' })],
+		})
+		if (!result.success) {
+			for (const log of result.logs) console.error(String(log.message))
+			process.exit(1)
+		}
+		const entry = result.outputs.find((output) => output.kind === 'entry-point')
+		if (!entry) throw new Error(`No output for the worker ${script}`)
+		urls.set(script, `/assets/${basename(entry.path)}`)
+		console.log(`[build] worker ${basename(script)}: ${basename(entry.path)}`)
+	}
+	return urls
+}
 
 /**
  * Uploads the source maps to PostHog Error Tracking and deletes them when the
