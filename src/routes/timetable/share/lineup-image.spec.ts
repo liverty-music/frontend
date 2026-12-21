@@ -1,5 +1,6 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { recordingCanvas } from '../../../../test/helpers/recording-canvas'
+import { defineStageTokens } from '../../../../test/helpers/stage-tokens'
 import type {
 	Concert,
 	DateGroup,
@@ -46,6 +47,8 @@ function draw(painter: typeof drawPoster, concerts: LineupConcert[], more = 0) {
 	painter(ctx, { lineup, text: TEXT })
 	return written
 }
+
+beforeAll(defineStageTokens)
 
 describe('festival timetable', () => {
 	it(`@spec ${SPEC} "The column does not tell where the fan lives"`, () => {

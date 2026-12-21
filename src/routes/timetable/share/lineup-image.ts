@@ -6,6 +6,18 @@
  * in the area by one factor. They are drawn from a {@link LiveLineup} and
  * words only, so nothing else of the fan's account can be in them.
  */
+
+import {
+	HAIRLINE,
+	INK,
+	INK_ON_ACCENT,
+	POSTER_BAND,
+	readStageColors,
+	SKY_POSTER,
+	SKY_TIMETABLE,
+	TITLE_ACCENT,
+	TITLE_GLOW,
+} from '../../../lib/share/share-palette'
 import {
 	drawBrand,
 	drawCrowd,
@@ -266,7 +278,7 @@ function drawTitle(
 	{ lineup, text }: LineupImage,
 ): void {
 	ctx.save()
-	ctx.shadowColor = '#ff3d9a'
+	ctx.shadowColor = TITLE_GLOW
 	ctx.shadowBlur = 50
 	say(ctx, String(lineup.year), 52, 296, latin(206), '#fff')
 	ctx.restore()
@@ -278,7 +290,7 @@ function drawTitle(
 	// The count of what was left out stands at the end of the second line.
 	const room = lineup.more > 0 ? 330 : 510
 	const second = fitText(ctx, text.title[1], room, 90, face, 40)
-	ctx.fillStyle = '#ffe14d'
+	ctx.fillStyle = TITLE_ACCENT
 	ctx.fillText(second, 510, 294)
 	if (lineup.more > 0) {
 		const more = fitText(ctx, text.more(lineup.more), 160, 34, face, 18)
@@ -345,7 +357,7 @@ export function drawPoster(
 	const { lineup, text } = image
 	const { factor, chasing, lines, band } = posterLayout(lineup.concerts)
 
-	drawStage(ctx, 77, ['#14052b', '#4a0f72', '#c31a77', '#ff7a3d'])
+	drawStage(ctx, 77, SKY_POSTER)
 	drawCrowd(ctx, 31, 1212)
 	drawBrand(ctx)
 	drawTitle(ctx, image)
@@ -373,7 +385,7 @@ export function drawPoster(
 	if (chasing) drawChasingLabel(ctx, text.chasing, POSTER_TOP - 14, 1)
 
 	if (band) {
-		ctx.fillStyle = '#1a0526cc'
+		ctx.fillStyle = POSTER_BAND
 		ctx.beginPath()
 		const rectTop = band.top + 10 * factor
 		ctx.roundRect(30, rectTop, IMAGE_WIDTH - 60, POSTER_BOTTOM - rectTop, 16)
@@ -410,7 +422,7 @@ function drawChasingLabel(
 	ctx.font = jp(900, px)
 	const width = Math.max(220 * factor, ctx.measureText(label).width + 40)
 	const top = edge - height / 2
-	ctx.fillStyle = '#ffe14d'
+	ctx.fillStyle = TITLE_ACCENT
 	ctx.beginPath()
 	ctx.roundRect((IMAGE_WIDTH - width) / 2, top, width, height, height / 2)
 	ctx.fill()
@@ -420,17 +432,17 @@ function drawChasingLabel(
 		IMAGE_WIDTH / 2,
 		top + height / 2 + px * 0.36,
 		jp(900, px),
-		'#3a0b3f',
+		INK_ON_ACCENT,
 		'center',
 	)
 }
 
 // ---- Festival timetable ----
 
-const STAGES: readonly [LineupLevel, string, string][] = [
-	['away', 'AWAY STAGE', '#ff4fd0'],
-	['nearby', 'NEARBY STAGE', '#2fe0ea'],
-	['home', 'HOME STAGE', '#ffb04d'],
+const STAGES: readonly [LineupLevel, string][] = [
+	['away', 'AWAY STAGE'],
+	['nearby', 'NEARBY STAGE'],
+	['home', 'HOME STAGE'],
 ]
 const GRID_TOP = 446
 const GRID_BOTTOM = 1310
@@ -501,14 +513,15 @@ export function drawTimetableGrid(
 	const { lineup } = image
 	const { factor, months } = gridLayout(lineup.concerts)
 
-	drawStage(ctx, 41, ['#0b0724', '#1c0f52', '#5a1280', '#a3136f'])
+	drawStage(ctx, 41, SKY_TIMETABLE)
+	const stage = readStageColors()
 	drawBrand(ctx)
 	drawTitle(ctx, image)
-	for (const [i, [, name, color]] of STAGES.entries()) {
+	for (const [i, [level, name]] of STAGES.entries()) {
 		const x = columnX(i)
-		ctx.fillStyle = color
+		ctx.fillStyle = stage[level]
 		ctx.fillRect(x, 372, COLUMN_WIDTH, 58)
-		say(ctx, name, x + COLUMN_WIDTH / 2, 415, latin(34), '#12052a', 'center')
+		say(ctx, name, x + COLUMN_WIDTH / 2, 415, latin(34), INK, 'center')
 	}
 
 	for (const row of months) {
@@ -520,7 +533,7 @@ export function drawTimetableGrid(
 			latin(Math.max(MIN_CAPTION_PX, 40 * factor)),
 			'#fff',
 		)
-		ctx.fillStyle = '#ffffff30'
+		ctx.fillStyle = HAIRLINE
 		ctx.fillRect(42, row.y - 6 * factor, IMAGE_WIDTH - 84, 2)
 		for (const card of row.cards) drawCard(ctx, lineup.year, card, factor)
 	}

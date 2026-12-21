@@ -7,6 +7,7 @@
  */
 // The display face of the images' Latin text.
 import '@fontsource/anton/400.css'
+import { CROWD } from './share-palette'
 
 export const IMAGE_WIDTH = 1080
 export const IMAGE_HEIGHT = 1350
@@ -133,9 +134,9 @@ export function drawCrowd(
 ): void {
 	const r = random(seed)
 	const rows: [y: number, size: number, color: string][] = [
-		[top, 30, '#3a0b3f'],
-		[top + 45, 40, '#22072c'],
-		[top + 100, 54, '#0d0314'],
+		[top, 30, CROWD[0]],
+		[top + 45, 40, CROWD[1]],
+		[top + 100, 54, CROWD[2]],
 	]
 	for (const [y, size, color] of rows) {
 		ctx.fillStyle = color
