@@ -66,6 +66,12 @@ jobs:
       - name: Build and check the reception app
         run: make verify-reception-bundle
 
+      # The Bun build (scripts/build.ts), checked as the Vite build is, until the
+      # production images switch to it (OpenSpec `adopt-bun-in-frontend-toolchain`,
+      # task 4.4).
+      - name: Build with Bun and check the output
+        run: make verify-bun-build
+
   test:
     name: Test
     runs-on: ubuntu-latest
