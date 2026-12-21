@@ -2,6 +2,7 @@ import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import { DI, ILogger, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { hostContent } from '../helpers/host-content'
 import { createMockLogger } from '../helpers/mock-logger'
 
 const { CoachMark } = await import('../../src/components/coach-mark/coach-mark')
@@ -469,7 +470,7 @@ describe('Where a coach mark is rendered', () => {
 
 	it('Welcome points it at the first card of its own demo timetable, never at another surface', () => {
 		const selector = new DOMParser()
-			.parseFromString(templates[WELCOME], 'text/html')
+			.parseFromString(hostContent(templates[WELCOME]), 'text/html')
 			.querySelector('coach-mark')
 			?.getAttribute('target-selector')
 		expect(selector).toBeDefined()
