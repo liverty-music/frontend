@@ -12,6 +12,17 @@
  *   - `public/` copied as it is, and the references to it in the entry HTML kept
  *     as written (`/manifest.webmanifest`).
  *
+ * After the bundles it does what `vite.config.ts` has plugins for:
+ *   - `define`s the `import.meta.env` constants Vite replaces (Bun leaves them,
+ *     and `import.meta.env` is undefined in a browser);
+ *   - fails when a fan chunk holds an admin or organizer source (`appIsolation`,
+ *     read from the source maps, which Bun does not report per chunk);
+ *   - with `POSTHOG_SOURCEMAP_API_KEY`, adds chunk IDs and uploads the source
+ *     maps to PostHog Error Tracking with `hog`, then deletes them; without it,
+ *     deletes them at once, so the image holds none;
+ *   - builds `src/sw.ts` and injects the precache manifest with `workbox-build`
+ *     (`VitePWA` `injectManifest`).
+ *
  * Bun 1.5.0 resolves the root-absolute URLs of an entry HTML against the file
  * system (`Could not resolve: "/favicon.ico"`), and a plugin's `onResolve` does
  * not see them. So each entry is staged in `.bun-build/` first: references to
@@ -23,12 +34,15 @@ import {
 	cpSync,
 	existsSync,
 	mkdirSync,
+	readdirSync,
 	readFileSync,
 	rmSync,
 	writeFileSync,
 } from 'node:fs'
 import { join, resolve } from 'node:path'
+
 import { viteEquivalents } from './bun-plugins'
+import { leakedSource } from './build.lib'
 
 const root = resolve(import.meta.dir, '..')
 const dist = join(root, 'dist')
@@ -59,6 +73,35 @@ function stageEntry(name: string): string {
 	return file
 }
 
+/**
+ * The values Vite gives `import.meta.env` in a build: `DEV` follows `NODE_ENV`
+ * (the e2e preview build sets `development` to keep the `DEV` code), `MODE` is
+ * the same name, and a `VITE_` variable is its value or `undefined`.
+ */
+function metaEnv(): Record<string, string> {
+	const development = process.env.NODE_ENV === 'development'
+	const define: Record<string, string> = {
+		'import.meta.env.DEV': String(development),
+		'import.meta.env.PROD': String(!development),
+		'import.meta.env.MODE': JSON.stringify(
+			development ? 'development' : 'production',
+		),
+	}
+	for (const name of ['VITE_DEV_API_TARGET', 'VITE_DATE_ENGINE']) {
+		const value = process.env[name]
+		define[`import.meta.env.${name}`] =
+			value === undefined ? 'undefined' : JSON.stringify(value)
+	}
+	return define
+}
+
+/** The files under `directory`, recursively. */
+function filesUnder(directory: string): string[] {
+	return readdirSync(directory, { withFileTypes: true, recursive: true })
+		.filter((entry) => entry.isFile())
+		.map((entry) => join(entry.parentPath, entry.name))
+}
+
 rmSync(dist, { recursive: true, force: true })
 rmSync(stage, { recursive: true, force: true })
 mkdirSync(stage, { recursive: true })
@@ -76,6 +119,8 @@ for (const { name, chunks } of apps) {
 			chunk: `${chunks}/[name]-[hash].[ext]`,
 			asset: `${chunks}/[name]-[hash].[ext]`,
 		},
+		sourcemap: 'external',
+		define: metaEnv(),
 		plugins: [viteEquivalents({ stylesheets: 'bundle' })],
 	})
 	if (!result.success) {
@@ -87,8 +132,122 @@ for (const { name, chunks } of apps) {
 		htmlFile,
 		readFileSync(htmlFile, 'utf8').replaceAll(PUBLIC_MARK, ''),
 	)
+	if (name === 'index') {
+		for (const output of result.outputs) {
+			if (output.kind !== 'sourcemap') continue
+			const { sources } = JSON.parse(await output.text()) as {
+				sources: string[]
+			}
+			const leaked = leakedSource(root, output.path, sources)
+			if (leaked) {
+				console.error(`[build] ${output.path} holds ${leaked}`)
+				process.exit(1)
+			}
+		}
+	}
 	console.log(`[build] ${name}: ${result.outputs.length} files`)
 }
 
+await handleSourceMaps()
 cpSync(join(root, 'public'), dist, { recursive: true })
+await buildServiceWorker()
 rmSync(stage, { recursive: true, force: true })
+
+/**
+ * Uploads the source maps to PostHog Error Tracking and deletes them when the
+ * image build mounts the key (OpenSpec `capture-client-errors`, design D7), and
+ * deletes them at once otherwise. The commit SHA names the release, which keeps
+ * the bundle env-agnostic. A failed upload fails the build. It runs before the
+ * precache manifest, since the chunk IDs change the files' content.
+ */
+async function handleSourceMaps(): Promise<void> {
+	const key = process.env.POSTHOG_SOURCEMAP_API_KEY
+	const assets = join(dist, 'assets')
+	if (!key) {
+		for (const file of filesUnder(assets)) {
+			if (file.endsWith('.map')) rmSync(file)
+			else if (file.endsWith('.js')) {
+				writeFileSync(
+					file,
+					readFileSync(file, 'utf8').replace(
+						/\n?\/\/# sourceMappingURL=.*\n?$/,
+						'',
+					),
+				)
+			}
+		}
+		return
+	}
+	// The key goes through the environment, never an argument.
+	const env = {
+		...process.env,
+		HOG_PERSONAL_API_KEY: key,
+		HOG_PROJECT_ID: '190464',
+		HOG_HOST: 'https://eu.posthog.com',
+	}
+	const hog = join(root, 'node_modules/.bin/hog')
+	const release = [
+		'--release-name',
+		'liverty-music-frontend',
+		...(process.env.GIT_SHA ? ['--release-version', process.env.GIT_SHA] : []),
+	]
+	for (const args of [
+		['error-tracking', 'inject', ...release, assets],
+		['error-tracking', 'upload', ...release, '--delete-after', assets],
+	]) {
+		const run = Bun.spawn([hog, ...args], {
+			env,
+			stdout: 'inherit',
+			stderr: 'inherit',
+		})
+		if ((await run.exited) !== 0) {
+			console.error(`[build] hog ${args[1]} failed`)
+			process.exit(1)
+		}
+	}
+}
+
+/**
+ * Builds `src/sw.ts` to `dist/sw.js` and injects the precache manifest into it,
+ * scoped to the fan entry: the admin and organizer entries ship no service
+ * worker and must never enter its precache (OpenSpec `add-admin-console`,
+ * design "Risks"). Their chunks are under `assets/admin/` and
+ * `assets/organizer/`, and each entry's HTML and entry chunk are named for the
+ * app, so a few globs leave both graphs out.
+ */
+async function buildServiceWorker(): Promise<void> {
+	const result = await Bun.build({
+		entrypoints: [join(root, 'src/sw.ts')],
+		outdir: stage,
+		naming: 'sw.js',
+		target: 'browser',
+		format: 'iife',
+		minify: true,
+		define: metaEnv(),
+	})
+	if (!result.success) {
+		for (const log of result.logs) console.error(String(log.message))
+		process.exit(1)
+	}
+	// Imported here, not at the top: with `workbox-build` loaded first, the
+	// `Bun.build` of the organizer entry never returned (Bun 1.5.0).
+	const { injectManifest } = await import('workbox-build')
+	const { count, size, warnings } = await injectManifest({
+		swSrc: join(stage, 'sw.js'),
+		swDest: join(dist, 'sw.js'),
+		globDirectory: dist,
+		globPatterns: ['**/*.{js,css,html}'],
+		globIgnores: [
+			'**/admin.html',
+			'**/admin/**',
+			'assets/admin-*.js',
+			'assets/admin-*.css',
+			'**/organizer.html',
+			'**/organizer/**',
+			'assets/organizer-*.js',
+			'assets/organizer-*.css',
+		],
+	})
+	for (const warning of warnings) console.warn(`[build] ${warning}`)
+	console.log(`[build] sw.js: ${count} precached files, ${size} bytes`)
+}

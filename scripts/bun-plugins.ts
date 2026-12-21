@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { createRequire } from 'node:module'
+import { dirname, join, resolve } from 'node:path'
 import { preprocess } from '@aurelia/plugin-conventions'
 import type { BunPlugin } from 'bun'
 import { ossLicenses } from './vite-plugin-oss-licenses'
@@ -16,8 +17,9 @@ import { zoneNames } from './vite-plugin-zone-names'
  *     objects the Vite build uses;
  *   - `plain-date-engine` resolves to the native-Date engine (`resolve.alias`);
  *   - `?raw` and `?inline` imports return the file text;
- *   - `virtual:pwa-register` (VitePWA's module) is an inert stand-in until the
- *     service worker is ported (task 4.3).
+ *   - `virtual:pwa-register` is VitePWA's own client (`registerType: 'prompt'`,
+ *     the worker at `/sw.js`) in the build, and an inert stand-in in the unit
+ *     specs, which have no service worker.
  * `stylesheets` says what a stylesheet import becomes: `'stub'` an empty module
  * (the unit specs have no use for CSS), `'bundle'` leaves it to Bun.
  */
@@ -30,6 +32,24 @@ type VirtualModulePlugin = {
 const virtualModules: Record<string, VirtualModulePlugin> = {
 	'virtual:zone-names': zoneNames() as unknown as VirtualModulePlugin,
 	'virtual:oss-licenses': ossLicenses() as unknown as VirtualModulePlugin,
+}
+
+/**
+ * VitePWA's `virtual:pwa-register` for `registerType: 'prompt'` and the
+ * `vite.config.ts` values (`/sw.js`, scope `/`, classic worker): the client the
+ * plugin ships, with the placeholders it fills in at build time.
+ */
+function pwaRegisterClient(): string {
+	// The package's `exports` do not list the client file, so it is read by path.
+	const pluginRoot = dirname(
+		createRequire(import.meta.url).resolve('vite-plugin-pwa/package.json'),
+	)
+	return readFileSync(join(pluginRoot, 'dist/client/build/register.js'), 'utf8')
+		.replaceAll('__SW_AUTO_UPDATE__', 'false')
+		.replaceAll('__SW_SELF_DESTROYING__', 'false')
+		.replaceAll('__SW__', '/sw.js')
+		.replaceAll('__SCOPE__', '/')
+		.replaceAll('__TYPE__', 'classic')
 }
 
 /** A stylesheet with its `@import`s resolved, as one string. */
@@ -71,12 +91,20 @@ export function viteEquivalents(options: {
 				namespace: 'pwa',
 			}))
 			build.onLoad({ filter: /.*/, namespace: 'pwa' }, () => ({
-				contents: 'export const registerSW = () => async () => {}',
+				contents:
+					options.stylesheets === 'bundle'
+						? pwaRegisterClient()
+						: 'export const registerSW = () => async () => {}',
 				loader: 'js',
 			}))
 
+			// `VITE_DATE_ENGINE=temporal` selects the Temporal engine of the
+			// differential-equivalence build only (`vite.config.ts`).
 			build.onResolve({ filter: /^plain-date-engine$/ }, () => ({
-				path: resolve(root, 'src/lib/plain-date/date-impl.ts'),
+				path: resolve(
+					root,
+					`src/lib/plain-date/${process.env.VITE_DATE_ENGINE === 'temporal' ? 'temporal' : 'date'}-impl.ts`,
+				),
 			}))
 
 			build.onResolve({ filter: /\?(raw|inline)$/ }, (args) => ({
