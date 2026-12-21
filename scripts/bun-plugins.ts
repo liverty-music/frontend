@@ -32,6 +32,15 @@ const virtualModules: Record<string, VirtualModulePlugin> = {
 	'virtual:oss-licenses': ossLicenses() as unknown as VirtualModulePlugin,
 }
 
+/** A stylesheet with its `@import`s resolved, as one string. */
+async function bundledStylesheet(path: string): Promise<string> {
+	const result = await Bun.build({ entrypoints: [path], minify: true })
+	if (!result.success || result.outputs.length === 0) {
+		throw new Error(`Cannot bundle ${path}: ${result.logs.join('\n')}`)
+	}
+	return await result.outputs[0].text()
+}
+
 export function viteEquivalents(options: {
 	stylesheets: 'stub' | 'bundle'
 }): BunPlugin {
@@ -68,12 +77,25 @@ export function viteEquivalents(options: {
 					args.importer ? resolve(args.importer, '..') : root,
 					args.path.replace(/\?(raw|inline)$/, ''),
 				),
-				namespace: 'raw',
+				namespace: args.path.endsWith('?inline') ? 'inline' : 'raw',
 			}))
 			build.onLoad({ filter: /.*/, namespace: 'raw' }, (args) => ({
 				contents: `export default ${JSON.stringify(readFileSync(args.path, 'utf8'))}`,
 				loader: 'js',
 			}))
+			// `?inline` is the stylesheet after the CSS pipeline, `@import`s
+			// resolved, as a string (a shadow root cannot resolve an `@import`
+			// of a constructed sheet). In the unit specs the file text will do.
+			build.onLoad({ filter: /.*/, namespace: 'inline' }, async (args) => {
+				const css =
+					options.stylesheets === 'bundle'
+						? await bundledStylesheet(args.path)
+						: readFileSync(args.path, 'utf8')
+				return {
+					contents: `export default ${JSON.stringify(css)}`,
+					loader: 'js',
+				}
+			})
 			if (options.stylesheets === 'stub') {
 				build.onLoad({ filter: /\.css$/ }, () => ({
 					contents: 'export default ""',

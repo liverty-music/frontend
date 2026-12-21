@@ -135,5 +135,8 @@ verify-bun-build:
 	bun run build:bun
 	bun run verify:bundle-isolation
 	bun run verify:build-templates
+	# The consoles hand a `?inline` stylesheet to their shadow roots, which cannot
+	# resolve an @import: the build must have inlined them.
+	! grep -rlE '@import[ ]*(url\(|")' dist/assets/admin dist/assets/organizer --include='*.js'
 
 check: lint lint-templates test verify-bundle-isolation verify-reception-bundle
