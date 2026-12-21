@@ -23,6 +23,7 @@ const SPEC = 'components/infrastructure/fan/web/global/share-preview'
 const BottomSheetStub = CustomElement.define(
 	{
 		name: 'bottom-sheet',
+		// biome-ignore lint/suspicious/noTemplateCurlyInString: Aurelia's interpolation for the element's template, not a JS template literal
 		template: '<div><h2>${heading}</h2><au-slot></au-slot></div>',
 		bindables: ['open', 'heading'],
 	},

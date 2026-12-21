@@ -4,7 +4,6 @@ import {
 	ORG,
 	type RpcLog,
 	type RpcMocks,
-	SERIES,
 } from '../support/organizer'
 import {
 	type ConcertSpec,

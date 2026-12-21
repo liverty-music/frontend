@@ -987,7 +987,6 @@ describe('TicketsRoute', () => {
 			await vi.advanceTimersByTimeAsync(ADMISSION_POLL_MS)
 		}
 
-		const STAGE = 'components/infrastructure/fan/web/route/tickets'
 		const text = (el: Element | null) => el?.textContent?.trim()
 		const confetti = (host: Element) => host.querySelectorAll('.confetti')
 

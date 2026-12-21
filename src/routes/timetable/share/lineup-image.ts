@@ -498,7 +498,7 @@ export function drawTimetableGrid(
 	ctx: CanvasRenderingContext2D,
 	image: LineupImage,
 ): void {
-	const { lineup, text } = image
+	const { lineup } = image
 	const { factor, months } = gridLayout(lineup.concerts)
 
 	drawStage(ctx, 41, ['#0b0724', '#1c0f52', '#5a1280', '#a3136f'])
