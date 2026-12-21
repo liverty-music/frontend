@@ -217,6 +217,43 @@ describe('app-config', () => {
 		})
 	})
 
+	describe('ad tag ids', () => {
+		const prod = { ...validConfig, environment: 'prod' }
+		const ids = {
+			googleAdsTagId: 'AW-1',
+			googleAdsSignUpConversionLabel: 'label',
+		}
+
+		it.each(Object.keys(ids))(
+			'fails the fan app start in prod without %s',
+			async (field) => {
+				mockFetchJson({ ...prod, ...ids, [field]: undefined })
+
+				await expect(loadAppConfig({ requireAdIds: true })).rejects.toThrow(
+					field,
+				)
+			},
+		)
+
+		it('reads both ids', async () => {
+			mockFetchJson({ ...prod, ...ids })
+
+			expect(await loadAppConfig({ requireAdIds: true })).toMatchObject(ids)
+		})
+
+		it('does not require them outside prod', async () => {
+			mockFetchJson(validConfig)
+
+			await expect(loadAppConfig({ requireAdIds: true })).resolves.toBeDefined()
+		})
+
+		it('does not require them of the consoles, which run no ad tag', async () => {
+			mockFetchJson(prod)
+
+			await expect(loadAppConfig()).resolves.toBeDefined()
+		})
+	})
+
 	describe('getAppConfig', () => {
 		it('throws before loadAppConfig completes', () => {
 			expect(() => getAppConfig()).toThrow(

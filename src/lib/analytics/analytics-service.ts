@@ -30,6 +30,7 @@ import {
 import { AuthStarted } from '../../services/events/auth-started'
 import { SignedOut } from '../../services/events/signed-out'
 import { isInstalledApp } from '../../util/is-installed-app'
+import { IAdMeasurementService } from '../ads/ad-measurement-service'
 import { ConsentChanged } from '../consent/consent-changed'
 import { IConsentService } from '../consent/consent-service'
 import { filterAnalyticsEvent } from './error-report-filter'
@@ -211,6 +212,7 @@ export class AnalyticsService implements IAnalyticsService {
 	// The visit's earliest unreported arrival, once the SDK has taken it. A
 	// `reset()` between two accounts clears what the SDK was given of it.
 	private arrival: LandingVisit | null = null
+	private readonly ads = resolve(IAdMeasurementService)
 	private readonly ea = resolve(IEventAggregator)
 	private readonly routerEvents = resolve(IRouterEvents)
 
@@ -523,7 +525,8 @@ export class AnalyticsService implements IAnalyticsService {
 	private scheduleInit(): void {
 		if (this.initStarted) return
 		this.initStarted = true
-		if (!this.isEnabled()) {
+		// The ad tag loads in the same gate, with or without a PostHog key.
+		if (!this.isEnabled() && !this.ads.configured) {
 			return
 		}
 		const win = globalThis as typeof globalThis & {
@@ -533,7 +536,8 @@ export class AnalyticsService implements IAnalyticsService {
 			) => unknown
 		}
 		const run = (): void => {
-			void this.init()
+			this.ads.open()
+			if (this.isEnabled()) void this.init()
 		}
 		const whenIdle = (): void => {
 			if (typeof win.requestIdleCallback === 'function') {

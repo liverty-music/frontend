@@ -154,7 +154,7 @@ async function bootstrap(): Promise<void> {
 	) {
 		callbackLoading?.removeAttribute('hidden')
 	}
-	const config = await loadAppConfig()
+	const config = await loadAppConfig({ requireAdIds: true })
 	validateEnvironmentMatchesHost(config)
 
 	// Initialize OpenTelemetry with the runtime-resolved API base URL. It loads
