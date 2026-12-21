@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest'
+import { otherAppUrls, precachedUrls } from './verify-precache.lib'
+
+describe('precachedUrls', () => {
+	it('reads the manifest workbox-build injects', () => {
+		const sw =
+			'x([{"revision":"a","url":"index.html"},{"revision":null,"url":"assets/index-abc.js"}])'
+		expect(precachedUrls(sw)).toEqual(['index.html', 'assets/index-abc.js'])
+	})
+})
+
+describe('otherAppUrls', () => {
+	it('flags both apps, their HTML, directories and entry chunks', () => {
+		expect(
+			otherAppUrls([
+				'admin.html',
+				'organizer.html',
+				'assets/admin/x-1.js',
+				'assets/organizer/y-1.css',
+				'assets/admin-abc.js',
+				'assets/organizer-abc.css',
+			]),
+		).toHaveLength(6)
+	})
+
+	it('passes the fan app, including names that merely contain the words', () => {
+		expect(
+			otherAppUrls([
+				'index.html',
+				'assets/index-abc.js',
+				'assets/administrator-route-abc.js',
+				'assets/organizers-route-abc.js',
+			]),
+		).toEqual([])
+	})
+})

@@ -135,6 +135,9 @@ verify-bun-build:
 	bun run build:bun
 	bun run verify:bundle-isolation
 	bun run verify:build-templates
+	bun run verify:precache
+	# Vite replaces `import.meta.env`; Bun leaves it, and it is undefined in a browser.
+	! grep -rlF 'import.meta.env' dist --include='*.js'
 	# The consoles hand a `?inline` stylesheet to their shadow roots, which cannot
 	# resolve an @import: the build must have inlined them. The directories exist
 	# (so grep's status 2 cannot read as a pass) and the organizer's shared

@@ -7,4 +7,4 @@
 import { plugin } from 'bun'
 import { viteEquivalents } from '../../scripts/bun-plugins'
 
-plugin(viteEquivalents({ stylesheets: 'stub' }))
+plugin(viteEquivalents({ mode: 'test' }))
