@@ -1,4 +1,4 @@
-.PHONY: verify-bun-build lint lint-installed-dependencies lint-ci-image lint-bun-version pre-commit pre-push lint-brand-vocabulary lint-boundaries lint-route-loading lint-no-style lint-no-class-ternary lint-no-data-interpolation lint-no-bind-ternary lint-no-div-popover lint-no-div-role-status lint-templates fix test check verify-bundle-isolation verify-reception-bundle check-event-catalog
+.PHONY: lint lint-installed-dependencies lint-ci-image lint-bun-version pre-commit pre-push lint-brand-vocabulary lint-boundaries lint-route-loading lint-no-style lint-no-class-ternary lint-no-data-interpolation lint-no-bind-ternary lint-no-div-popover lint-no-div-role-status lint-templates fix test check verify-bundle-isolation verify-reception-bundle check-event-catalog
 
 # Tools run from the project's own binaries (no `npx`: it costs about 0.5 s a call and
 # downloads what the lockfile did not install). `bun run` and `bun scripts/<name>.ts`
@@ -105,14 +105,31 @@ lint-no-div-role-status:
 ## lint-templates: all template lint rules
 lint-templates: lint-no-style lint-no-class-ternary lint-no-data-interpolation lint-no-bind-ternary lint-no-div-popover lint-no-div-role-status
 
-## verify-bundle-isolation: build then assert the consumer entry graph
-## contains no admin-origin chunk (OpenSpec `add-admin-console`, design D2) and
-## no Temporal polyfill (OpenSpec `introduce-swappable-plain-date-lib`, D5).
+## verify-bundle-isolation: build (scripts/build.ts), then assert the consumer
+## entry graph contains no admin-origin chunk (OpenSpec `add-admin-console`,
+## design D2) and no Temporal polyfill (OpenSpec `introduce-swappable-plain-date-lib`,
+## D5), every route chunk holds its template, the service worker precaches no
+## admin or organizer file, and the output has none of what Bun leaves that Vite
+## replaced or resolved.
 verify-bundle-isolation:
 	bun run build
 	bun run verify:bundle-isolation
+	bun run verify:build-templates
+	bun run verify:precache
 	bun run verify:bundle-size
 	bun run verify:no-temporal-polyfill
+	# Vite replaces `import.meta.env`; Bun leaves it, and it is undefined in a browser.
+	! grep -rlF 'import.meta.env' dist --include='*.js'
+	# Vite bundles `new URL('./x.ts', import.meta.url)` (a worker); Bun leaves the
+	# source path, which the page then requests and never gets.
+	! grep -rlE "new URL\(['\"][^'\"]*\.ts['\"]" dist --include='*.js'
+	# The consoles hand a `?inline` stylesheet to their shadow roots, which cannot
+	# resolve an @import: the build must have inlined them. The directories exist
+	# (so grep's status 2 cannot read as a pass) and the organizer's shared
+	# stylesheet is in them.
+	test -d dist/assets/admin -a -d dist/assets/organizer
+	! grep -rlE '@import[ ]*(url\(|\\?")' dist/assets/admin dist/assets/organizer --include='*.js'
+	grep -rlE '@layer reset' dist/assets/organizer --include='*.js' >/dev/null
 
 ## check: full local pre-commit check.
 ## Mirrors CI's fast lanes (Lint + Test). Playwright suites (smoke / e2e /
@@ -126,24 +143,5 @@ verify-bundle-isolation:
 verify-reception-bundle:
 	bun run build:reception
 	bun run verify:reception-bundle
-
-## verify-bun-build: the Bun build (scripts/build.ts) writes dist/ in the shape the
-## verifiers expect: no admin or organizer code in the fan entry's graph, and every
-## route chunk holds its template. Production still builds with Vite until task 4.4
-## of OpenSpec `adopt-bun-in-frontend-toolchain` switches it.
-verify-bun-build:
-	bun run build:bun
-	bun run verify:bundle-isolation
-	bun run verify:build-templates
-	bun run verify:precache
-	# Vite replaces `import.meta.env`; Bun leaves it, and it is undefined in a browser.
-	! grep -rlF 'import.meta.env' dist --include='*.js'
-	# The consoles hand a `?inline` stylesheet to their shadow roots, which cannot
-	# resolve an @import: the build must have inlined them. The directories exist
-	# (so grep's status 2 cannot read as a pass) and the organizer's shared
-	# stylesheet is in them.
-	test -d dist/assets/admin -a -d dist/assets/organizer
-	! grep -rlE '@import[ ]*(url\(|\\?")' dist/assets/admin dist/assets/organizer --include='*.js'
-	grep -rlE '@layer reset' dist/assets/organizer --include='*.js' >/dev/null
 
 check: lint lint-templates test verify-bundle-isolation verify-reception-bundle

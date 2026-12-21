@@ -66,11 +66,9 @@ jobs:
       - name: Build and check the reception app
         run: make verify-reception-bundle
 
-      # The Bun build (scripts/build.ts), checked as the Vite build is, until the
-      # production images switch to it (OpenSpec `adopt-bun-in-frontend-toolchain`,
-      # task 4.4).
-      - name: Build with Bun and check the output
-        run: make verify-bun-build
+      # The production build (scripts/build.ts) and the checks on its output.
+      - name: Build and check the bundle
+        run: make verify-bundle-isolation
 
   test:
     name: Test
@@ -237,7 +235,7 @@ jobs:
       # `NODE_ENV=development` keeps `import.meta.env.DEV` true, so dev-only
       # hooks stay and the service worker is not registered.
       - name: Build the app
-        run: NODE_ENV=development bun run vite build
+        run: NODE_ENV=development bun scripts/build.ts
 
       - name: Run smoke tests
         run: bun run playwright test --project=smoke
@@ -316,7 +314,7 @@ jobs:
       # `NODE_ENV=development` keeps `import.meta.env.DEV` true, so dev-only
       # hooks stay and the service worker is not registered.
       - name: Build the app
-        run: NODE_ENV=development bun run vite build
+        run: NODE_ENV=development bun scripts/build.ts
 
       # Only `functional`: the WebKit and typeface projects run in the `smoke`
       # job. A shard is a contiguous slice of the test list, so with them here
@@ -387,8 +385,8 @@ jobs:
         run: bun run verify:bundle-size
 
       # PWA / service-worker specs run from their own config against a
-      # production build (`vite preview`). vite-plugin-pwa disables the service
-      # worker in dev, so running these against the dev server verifies
+      # production build (`vite preview`). The dev server has no service
+      # worker, so running these against the dev server verifies
       # nothing — which is why the offline-cache spec sat excluded from CI with
       # a stale reason. They belong in this job: it already runs against a
       # production build, and in the e2e job's second shard they made it the

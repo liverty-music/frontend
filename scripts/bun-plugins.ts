@@ -3,6 +3,7 @@ import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { preprocess } from '@aurelia/plugin-conventions'
 import type { BunPlugin } from 'bun'
+import { inlineDefaultCssImports, rewriteWorkerUrls } from './build.lib'
 import { ossLicenses } from './vite-plugin-oss-licenses'
 import { STUB_SOURCE } from './vite-plugin-validate-descriptor'
 import { zoneNames } from './vite-plugin-zone-names'
@@ -55,6 +56,20 @@ function pwaRegisterClient(): string {
 		.replaceAll('__TYPE__', 'classic')
 }
 
+/** The source with the worker scripts it names replaced by their own builds. */
+function rewriteWorkers(
+	source: string,
+	path: string,
+	options: { mode: 'test' | 'build'; workerUrls?: ReadonlyMap<string, string> },
+): string {
+	if (options.mode !== 'build') return source
+	return rewriteWorkerUrls(source, dirname(path), (script) => {
+		const url = options.workerUrls?.get(script)
+		if (!url) throw new Error(`${path} names ${script}, which was not built`)
+		return url
+	})
+}
+
 /** A stylesheet with its `@import`s resolved, as one string. */
 async function bundledStylesheet(path: string): Promise<string> {
 	const result = await Bun.build({ entrypoints: [path], minify: true })
@@ -73,6 +88,8 @@ async function bundledStylesheet(path: string): Promise<string> {
 
 export function viteEquivalents(options: {
 	mode: 'test' | 'build'
+	/** The public URL of each worker script's own build (`mode: 'build'`). */
+	workerUrls?: ReadonlyMap<string, string>
 }): BunPlugin {
 	return {
 		name: 'vite-equivalents',
@@ -162,12 +179,21 @@ export function viteEquivalents(options: {
 				// The build's staged entry HTML (scripts/build.ts) is a page, not a template.
 				if (!existsSync(args.path) || args.path.includes('/.bun-build/'))
 					return undefined
-				const source = readFileSync(args.path, 'utf8')
+				const source = rewriteWorkers(
+					readFileSync(args.path, 'utf8'),
+					args.path,
+					options,
+				)
 				const result = preprocess(
 					{ path: args.path, contents: source },
 					{ stringModuleWrap: (id: string) => id },
 				)
-				return { contents: result?.code ?? source, loader: 'ts' }
+				const code = result?.code ?? source
+				return {
+					contents:
+						options.mode === 'build' ? inlineDefaultCssImports(code) : code,
+					loader: 'ts',
+				}
 			})
 		},
 	}

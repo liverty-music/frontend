@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 
 /**
- * Rendered checks against the PRODUCTION build (`vite build` + `vite preview`).
+ * Rendered checks against the PRODUCTION build (`bun run build` + `vite preview`).
  *
  * The functional suites run on the Vite dev server, which injects CSS in
  * import order. Only the production build splits CSS shared between entries

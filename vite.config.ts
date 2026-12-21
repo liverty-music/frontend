@@ -1,12 +1,8 @@
 import { fileURLToPath } from 'node:url'
 import aurelia from '@aurelia/vite-plugin'
-import posthog from '@posthog/rollup-plugin'
 import { defineConfig, loadEnv } from 'vite'
-import { VitePWA } from 'vite-plugin-pwa'
-import { appIsolation } from './scripts/vite-plugin-app-isolation'
 import { csp } from './scripts/vite-plugin-csp'
 import { ossLicenses } from './scripts/vite-plugin-oss-licenses'
-import { validateDescriptorStub } from './scripts/vite-plugin-validate-descriptor'
 import { zoneNames } from './scripts/vite-plugin-zone-names'
 
 // Where the dev server proxies `/liverty_music` RPC calls. Defaults to the dev
@@ -34,28 +30,6 @@ const plainDateEngine =
 const plainDateEnginePath = fileURLToPath(
 	new URL(`./src/lib/plain-date/${plainDateEngine}.ts`, import.meta.url),
 )
-
-// Source maps for PostHog Error Tracking, uploaded only by the image build,
-// which mounts the key (OpenSpec `capture-client-errors`, design D7). Local
-// and PR builds have no key and are unchanged. The maps are emitted hidden and
-// deleted after upload, so the served image contains none; the commit SHA
-// names the release, which keeps the bundle env-agnostic. A failed upload
-// fails the build.
-const posthogSourcemapApiKey = process.env.POSTHOG_SOURCEMAP_API_KEY
-const posthogSourcemaps = posthogSourcemapApiKey
-	? [
-			posthog({
-				personalApiKey: posthogSourcemapApiKey,
-				host: 'https://eu.posthog.com',
-				projectId: '190464',
-				sourcemaps: {
-					releaseName: 'liverty-music-frontend',
-					releaseVersion: process.env.GIT_SHA,
-					deleteAfterUpload: true,
-				},
-			}),
-		]
-	: []
 
 /** The Aurelia packages the apps load, kept to one copy (see `optimizeDeps`). */
 const aureliaRuntimePackages = [
@@ -89,55 +63,6 @@ export default defineConfig({
 			},
 		},
 	},
-	build: {
-		rollupOptions: {
-			// Three HTML entry points → three independent Rollup chunk graphs. The
-			// consumer (`main`) graph never references admin- or organizer-only
-			// modules, so the fan-facing bundle does not grow (design D2; verified
-			// post-build by scripts/verify-bundle-isolation.ts). A single
-			// `bun run build` emits all entries into dist/.
-			input: {
-				main: fileURLToPath(new URL('./index.html', import.meta.url)),
-				admin: fileURLToPath(new URL('./admin.html', import.meta.url)),
-				organizer: fileURLToPath(new URL('./organizer.html', import.meta.url)),
-			},
-			output: {
-				// Route admin- / organizer-EXCLUSIVE chunks/assets into
-				// `assets/admin/` and `assets/organizer/` so the consumer SW precache
-				// (and any name-based tooling) can exclude each whole graph with a
-				// single glob. Chunks shared by MULTIPLE entries (e.g. the OIDC
-				// AuthService / config loader from shared/) stay in `assets/` — the
-				// consumer already loads them, so they belong in its precache.
-				chunkFileNames: (chunkInfo) => {
-					const ids = (chunkInfo.moduleIds ?? []).map((id) =>
-						id.replace(/\\/g, '/'),
-					)
-					const holds = (root: string) =>
-						ids.some((id) => id.includes(`/${root}/`))
-					// A chunk holding ANY admin or organizer module is that app's: the
-					// consumer never imports their code (lint:boundaries), and Rollup
-					// groups modules by the entries that load them, so the generated
-					// schemas and shared/ modules in such a chunk are loaded by that
-					// app alone.
-					if (holds('admin')) return 'assets/admin/[name]-[hash].js'
-					if (holds('organizer')) return 'assets/organizer/[name]-[hash].js'
-					return 'assets/[name]-[hash].js'
-				},
-				assetFileNames: (assetInfo) => {
-					const src = (assetInfo.originalFileNames ?? [])
-						.join('|')
-						.replace(/\\/g, '/')
-					if (/(^|\/)admin\//.test(src)) {
-						return 'assets/admin/[name]-[hash][extname]'
-					}
-					if (/(^|\/)organizer\//.test(src)) {
-						return 'assets/organizer/[name]-[hash][extname]'
-					}
-					return 'assets/[name]-[hash][extname]'
-				},
-			},
-		},
-	},
 	esbuild: {
 		target: 'es2024',
 	},
@@ -160,7 +85,6 @@ export default defineConfig({
 		exclude: aureliaRuntimePackages,
 	},
 	plugins: [
-		validateDescriptorStub(),
 		aurelia({
 			// The development build of Aurelia (its checks and readable messages)
 			// everywhere except a production `vite build`, which sets NODE_ENV.
@@ -187,44 +111,6 @@ export default defineConfig({
 		}),
 		csp(),
 		zoneNames(),
-		appIsolation(),
 		ossLicenses(),
-		VitePWA({
-			registerType: 'prompt',
-			strategies: 'injectManifest',
-			srcDir: 'src',
-			filename: 'sw.ts',
-			injectManifest: {
-				// The SW build follows `build.sourcemap` by default, which the
-				// PostHog plugin sets to `hidden`; its map is outside the plugin's
-				// delete-after-upload and the SW sends no error reports, so it would
-				// only ship a stray `sw.js.map`.
-				sourcemap: false,
-				// Scope the precache manifest to the consumer entry. The admin and
-				// organizer entries ship NO service worker and must never enter the
-				// consumer SW precache (design "Risks" — PWA over-precaching). All
-				// admin/organizer-exclusive output lands in `assets/admin/` /
-				// `assets/organizer/` (see the rollupOptions.output filename
-				// functions above) plus each entry HTML and its `admin-*` /
-				// `organizer-*` entry chunk, so a single glob set excludes both
-				// graphs. Shared chunks the consumer also loads stay in `assets/` and
-				// remain precached, as intended.
-				globIgnores: [
-					'**/admin.html',
-					'**/admin/**',
-					'assets/admin-*.js',
-					'assets/admin-*.css',
-					'**/organizer.html',
-					'**/organizer/**',
-					'assets/organizer-*.js',
-					'assets/organizer-*.css',
-				],
-			},
-			manifest: false, // Use public/manifest.json directly
-			devOptions: {
-				enabled: false,
-			},
-		}),
-		...posthogSourcemaps,
 	],
 })

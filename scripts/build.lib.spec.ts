@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { leakedSource, stripSourceMapReference } from './build.lib'
+import {
+	inlineDefaultCssImports,
+	leakedSource,
+	rewriteWorkerUrls,
+	stripSourceMapReference,
+	workerScripts,
+} from './build.lib'
 
 describe('leakedSource', () => {
 	const map = '/repo/dist/assets/index-abc.js.map'
@@ -42,5 +48,49 @@ describe('stripSourceMapReference', () => {
 		expect(stripSourceMapReference(code)).toBe(
 			'var s="//# sourceMappingURL=x";\nb();\n',
 		)
+	})
+})
+
+describe('worker scripts', () => {
+	const code = `new Worker(new URL('./sprite-worker.ts', import.meta.url), { type: 'module' })`
+
+	it('finds the script a Worker names, as an absolute path', () => {
+		expect(workerScripts(code, '/repo/src/a')).toEqual([
+			'/repo/src/a/sprite-worker.ts',
+		])
+	})
+
+	it('names the file the build wrote instead', () => {
+		expect(
+			rewriteWorkerUrls(code, '/repo/src/a', (script) => {
+				expect(script).toBe('/repo/src/a/sprite-worker.ts')
+				return '/assets/sprite-worker-abc.js'
+			}),
+		).toBe(
+			`new Worker(new URL("/assets/sprite-worker-abc.js", location.origin), { type: 'module' })`,
+		)
+	})
+
+	it('leaves a URL of an absolute address or another file type alone', () => {
+		const other = `new URL('https://x.test/a.ts', import.meta.url); new URL('./a.json', import.meta.url)`
+		expect(workerScripts(other, '/r')).toEqual([])
+		expect(rewriteWorkerUrls(other, '/r', () => 'x')).toBe(other)
+	})
+})
+
+describe('inlineDefaultCssImports', () => {
+	it('turns a default import of a stylesheet into its inline string', () => {
+		expect(
+			inlineDefaultCssImports(
+				'import d0 from "./a.css";\nimport d3 from \'../b/c.css\';',
+			),
+		).toBe(
+			'import d0 from "./a.css?inline";\nimport d3 from \'../b/c.css?inline\';',
+		)
+	})
+
+	it('leaves a side-effect import and an already inline one alone', () => {
+		const code = 'import "./a.css";\nimport d from "./b.css?inline";'
+		expect(inlineDefaultCssImports(code)).toBe(code)
 	})
 })
