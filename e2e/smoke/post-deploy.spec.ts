@@ -127,7 +127,7 @@ test.describe('post-deploy smoke', () => {
 		request,
 	}) => {
 		const page = await request.get(new URL('/', SMOKE_BASE_URL).toString())
-		const entry = /\/assets\/main-[\w-]+\.js/.exec(await page.text())?.[0]
+		const entry = /\/assets\/index-[\w-]+\.js/.exec(await page.text())?.[0]
 		expect(entry, 'the entry script in the page').toBeTruthy()
 
 		const res = await request.get(

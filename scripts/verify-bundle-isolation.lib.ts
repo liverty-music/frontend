@@ -65,7 +65,7 @@ export function checkBundleIsolation(distDir: string): IsolationResult {
 	}
 
 	const html = readFileSync(entryHtml, 'utf-8')
-	// Entry scripts referenced from index.html, e.g. assets/main-xxx.js.
+	// Entry scripts referenced from index.html, e.g. assets/index-xxx.js.
 	const seeds = new Set<string>()
 	for (const m of html.matchAll(
 		/(?:src|href)="\/?(assets\/[A-Za-z0-9_./-]+\.js)"/g,
