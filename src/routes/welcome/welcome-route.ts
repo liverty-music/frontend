@@ -11,7 +11,6 @@ import { ILocalStorage } from '../../adapter/storage/local-storage'
 import { takePasskeyReturn } from '../../adapter/storage/passkey-return-storage'
 import { artistHue } from '../../adapter/view/artist-color'
 import type { ConcertSheet } from '../../components/concert-sheet/concert-sheet'
-import type { ConcertSelectedDetail } from '../../components/timetable-grid/concert-card'
 import {
 	getPreviewArtistIds,
 	getPreviewArtistNameMap,
@@ -240,10 +239,10 @@ export class WelcomeRoute implements IRouteViewModel {
 	}
 
 	/** A concert card was activated → open the product's real detail sheet. */
-	public onEventSelected(event: CustomEvent<ConcertSelectedDetail>): void {
+	public onEventSelected(event: CustomEvent<{ event: Concert }>): void {
 		this.clearCoachTimer()
 		this.coachActive = false
-		this.detailSheet?.open(event.detail.event, 'page', false, event.detail.card)
+		this.detailSheet?.open(event.detail.event, 'page', false)
 	}
 
 	/** Coach-mark tapped: it forwards the tap to the card (which opens the sheet). */

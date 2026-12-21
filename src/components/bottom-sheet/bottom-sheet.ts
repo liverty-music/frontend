@@ -2,7 +2,6 @@ import { bindable, INode, resolve } from 'aurelia'
 import { quietPeriod } from '../../lib/dom/quiet-period'
 import { IAnimationPreference } from '../../services/animation-preference'
 import { IBottomSheetTracker } from '../../services/bottom-sheet-tracker'
-import { IViewTransitionService } from '../../services/view-transition-service'
 
 /**
  * How long a dismiss scroll may stay silent (no `scroll` event) before the
@@ -12,12 +11,6 @@ import { IViewTransitionService } from '../../services/view-transition-service'
  * a short one while the sheet is still moving.
  */
 const SCROLL_QUIET_MS = 1500
-
-/**
- * How far a full-screen sheet must be pulled down for letting go to close it.
- * Its scroll snap alone would ask for half the screen.
- */
-const FULLSCREEN_PULL_PX = 100
 
 /**
  * Bottom-sheet primitive built on the web.dev `navigation-drawer` pattern
@@ -40,13 +33,6 @@ export class BottomSheet {
 	// The consumer keeps a history entry for this sheet, and going back over it
 	// closes the sheet: the sheet then watches for no close request of its own.
 	@bindable public ownsHistory = false
-	// The sheet covers the whole screen, with no handle and no dimmed area; its
-	// consumer puts a bar with a close button at the top of the content.
-	@bindable public fullscreen = false
-	// The element a full-screen sheet opens from (a card). The sheet grows from
-	// its box and shrinks back into it, and its place stays empty meanwhile. Set
-	// it before `open`; null when the sheet opens from nothing on screen.
-	@bindable public origin: HTMLElement | null = null
 
 	// Unique per instance, so two sheets on one screen never share the id the
 	// dialog's aria-labelledby points at.
@@ -57,23 +43,12 @@ export class BottomSheet {
 	// App-wide record of open sheets; the shell hides the FAB while any is open.
 	private readonly tracker = resolve(IBottomSheetTracker)
 	private readonly animation = resolve(IAnimationPreference)
-	private readonly transitions = resolve(IViewTransitionService)
 	private popoverEl!: HTMLElement
 	private scrollArea!: HTMLElement
 	private sheetBody!: HTMLElement
 
 	// True while the popover is shown; guards double show/close.
 	private showing = false
-
-	// The element whose place this showing of the sheet keeps empty.
-	private opener: HTMLElement | null = null
-
-	// Numbers the transforms, so one that a later transform skipped does not
-	// clear the later one's marks when it ends.
-	private transforms = 0
-
-	// The element that carries the transform's transition name right now.
-	private container: HTMLElement | null = null
 
 	// True once the sheet has settled on .sheet-body. Suppresses dismiss signals
 	// during the open transition so the initial re-snap cannot auto-close it.
@@ -156,7 +131,6 @@ export class BottomSheet {
 		this.removeKeydown()
 		this.tracker.releaseScreen(this)
 		this.hide()
-		this.fillOrigin()
 		this.showing = false
 		this.tracker.closed(this)
 	}
@@ -165,19 +139,6 @@ export class BottomSheet {
 	public onDismissZoneClick(): void {
 		if (!this.dismissable) return
 		this.startDismiss(false)
-	}
-
-	/**
-	 * The finger left a full-screen sheet: pulled down far enough, it closes.
-	 * The pull is the scroll away from the sheet's resting place at the bottom of
-	 * the scroll range; scrolling the content inside the sheet does not move it.
-	 */
-	public onTouchEnd(): void {
-		if (!this.fullscreen || !this.dismissable || !this.settled) return
-		const { scrollHeight, clientHeight, scrollTop } = this.scrollArea
-		if (scrollHeight - clientHeight - scrollTop > FULLSCREEN_PULL_PX) {
-			this.startDismiss(false)
-		}
 	}
 
 	/**
@@ -222,28 +183,9 @@ export class BottomSheet {
 		}
 	}
 
-	/** Open the sheet: out of its origin when that is on screen, else from below. */
+	/** Show the popover and set up focus-trap, background inert, and observers. */
 	private show(): void {
 		if (!this.popoverEl || this.showing) return
-		const origin = this.fullscreen && onScreen(this.origin) ? this.origin : null
-		if (!origin || this.animation.reducedMotion) {
-			this.reveal(origin, false)
-			return
-		}
-		this.transform('open', origin, () => {
-			// Closed again before the browser took the old snapshot.
-			if (!this.open || this.showing) return null
-			this.reveal(origin, true)
-			return this.sheetBody
-		})
-	}
-
-	/**
-	 * Show the popover and set up focus-trap, background inert, and observers.
-	 * `origin` leaves its place; `grows` says the transform moves the sheet, so
-	 * it has no entrance of its own.
-	 */
-	private reveal(origin: HTMLElement | null, grows: boolean): void {
 		try {
 			this.settled = false
 			this.userInteracted = false
@@ -253,11 +195,8 @@ export class BottomSheet {
 			// reading the active element afterwards would remember the dialog.
 			this.previouslyFocused =
 				(document.activeElement as HTMLElement | null) ?? null
-			this.popoverEl.toggleAttribute('data-grows', grows)
 			this.popoverEl.showPopover()
 			this.showing = true
-			this.opener = origin
-			origin?.setAttribute('data-sheet-origin', '')
 			this.tracker.opened(this)
 			this.tracker.takeScreen(this)
 			this.armObserver()
@@ -270,8 +209,7 @@ export class BottomSheet {
 	}
 
 	/**
-	 * Begin a dismiss: a full-screen sheet shrinks back into its origin when that
-	 * is on screen. Any other scrolls to the top (dismiss zone) snap stop, and the
+	 * Begin a dismiss: scroll to the top (dismiss zone) snap stop. The
 	 * IntersectionObserver (or the settle watcher) hides the popover once the
 	 * body is off-screen.
 	 */
@@ -282,56 +220,7 @@ export class BottomSheet {
 		// Lift inert as the close begins so the background is interactive during
 		// the dismiss scroll (removes the prior during-close operation lock).
 		this.tracker.releaseScreen(this)
-		const origin = onScreen(this.opener) ? this.opener : null
-		const reduced = this.animation.reducedMotion
-		if (this.fullscreen && (origin || reduced)) {
-			// Under reduced motion the sheet fades out where it is.
-			this.transform('close', this.sheetBody, () => {
-				this.finalizeClose()
-				return reduced ? null : origin
-			})
-			return
-		}
 		this.scrollToClosed()
-	}
-
-	/**
-	 * Material 3's container transform, as a View Transition: `from` before the
-	 * change and the element `change` returns after it share one transition name
-	 * (`data-sheet-container`), so the browser moves one box from the first to the
-	 * second. The motion is in global.css, per direction.
-	 */
-	private transform(
-		direction: 'open' | 'close',
-		from: HTMLElement,
-		change: () => HTMLElement | null,
-	): void {
-		const root = document.documentElement
-		const mine = ++this.transforms
-		void this.transitions.run(() => this.nameContainer(change()), {
-			set: () => {
-				root.dataset.sheetTransform = direction
-				this.nameContainer(from)
-			},
-			clear: () => {
-				if (mine !== this.transforms) return
-				this.nameContainer(null)
-				delete root.dataset.sheetTransform
-			},
-		})
-	}
-
-	/** Give the transition name to `el` alone. */
-	private nameContainer(el: HTMLElement | null): void {
-		this.container?.removeAttribute('data-sheet-container')
-		el?.setAttribute('data-sheet-container', '')
-		this.container = el
-	}
-
-	/** Show the origin again, in the place the sheet left empty. */
-	private fillOrigin(): void {
-		this.opener?.removeAttribute('data-sheet-origin')
-		this.opener = null
 	}
 
 	private scrollToClosed(): void {
@@ -390,8 +279,6 @@ export class BottomSheet {
 		const emit = !this.programmaticClose
 		this.programmaticClose = false
 		this.hide()
-		// Before the focus returns to it: a hidden element takes none.
-		this.fillOrigin()
 		this.tracker.closed(this)
 		this.restoreFocus()
 		if (this.open) {
@@ -620,18 +507,4 @@ export class BottomSheet {
 			this.popoverEl.setAttribute('aria-label', label)
 		}
 	}
-}
-
-/** Whether any part of `el` is in the viewport. */
-function onScreen(el: HTMLElement | null): el is HTMLElement {
-	if (!el?.isConnected) return false
-	const { top, right, bottom, left, width, height } = el.getBoundingClientRect()
-	return (
-		width > 0 &&
-		height > 0 &&
-		bottom > 0 &&
-		right > 0 &&
-		top < window.innerHeight &&
-		left < window.innerWidth
-	)
 }
