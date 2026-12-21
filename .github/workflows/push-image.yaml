@@ -385,9 +385,9 @@ jobs:
           set -euo pipefail
           name=$(crane export "${DEV_AR_IMAGE}@${DIGEST}" - \
             | tar -xOf - srv/index.html \
-            | grep -oE 'assets/main-[A-Za-z0-9_-]+\.js' | head -1 || true)
+            | grep -oE 'assets/index-[A-Za-z0-9_-]+\.js' | head -1 || true)
           if [ -z "$name" ]; then
-            echo "::error::No assets/main-*.js entry script in srv/index.html of ${DEV_AR_IMAGE}@${DIGEST}"
+            echo "::error::No assets/index-*.js entry script in srv/index.html of ${DEV_AR_IMAGE}@${DIGEST}"
             exit 1
           fi
           echo "Fan image serves $name"
@@ -816,9 +816,9 @@ jobs:
           set -euo pipefail
           name=$(crane export "${DEV_AR_IMAGE}@${DIGEST}" - \
             | tar -xOf - srv/organizer.html \
-            | grep -oE 'assets/organizer-[A-Za-z0-9_-]+\.js' | head -1 || true)
+            | grep -oE 'assets/organizer/organizer-[A-Za-z0-9_-]+\.js' | head -1 || true)
           if [ -z "$name" ]; then
-            echo "::error::No assets/organizer-*.js entry script in srv/organizer.html of ${DEV_AR_IMAGE}@${DIGEST}"
+            echo "::error::No assets/organizer/organizer-*.js entry script in srv/organizer.html of ${DEV_AR_IMAGE}@${DIGEST}"
             exit 1
           fi
           echo "Organizer image serves $name"
@@ -1251,15 +1251,15 @@ jobs:
           rolled_out() {
             local i
             for i in $(seq 1 10); do
-              [ "$(served "$FAN_URL" 'assets/main-[A-Za-z0-9_-]+\.js')" = "$EXPECTED_FAN" ] || return 1
-              [ "$(served "$ORGANIZER_URL" 'assets/organizer-[A-Za-z0-9_-]+\.js')" = "$EXPECTED_ORGANIZER" ] || return 1
+              [ "$(served "$FAN_URL" 'assets/index-[A-Za-z0-9_-]+\.js')" = "$EXPECTED_FAN" ] || return 1
+              [ "$(served "$ORGANIZER_URL" 'assets/organizer/organizer-[A-Za-z0-9_-]+\.js')" = "$EXPECTED_ORGANIZER" ] || return 1
               curl -sSf --max-time 20 -o /dev/null -w '%{content_type}' "$FAN_URL/$EXPECTED_FAN" 2>/dev/null | grep -q javascript || return 1
               sleep 1
             done
           }
           for attempt in $(seq 1 60); do
-            live_fan=$(served "$FAN_URL" 'assets/main-[A-Za-z0-9_-]+\.js')
-            live_organizer=$(served "$ORGANIZER_URL" 'assets/organizer-[A-Za-z0-9_-]+\.js')
+            live_fan=$(served "$FAN_URL" 'assets/index-[A-Za-z0-9_-]+\.js')
+            live_organizer=$(served "$ORGANIZER_URL" 'assets/organizer/organizer-[A-Za-z0-9_-]+\.js')
             if [ "$live_fan" = "$EXPECTED_FAN" ] && [ "$live_organizer" = "$EXPECTED_ORGANIZER" ] && rolled_out; then
               echo "Release served by every pod after about $((attempt * 20))s"
               exit 0
