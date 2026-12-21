@@ -82,6 +82,8 @@ export class TierView {
 	private savedScroll = 0
 	/** The artist whose move just took effect, to bring into view. */
 	private revealId = ''
+	/** The row the artist moved from, which is not where to reveal it. */
+	private revealFrom: TierRowKey | '' = ''
 
 	public get rows(): RowView[] {
 		const grouped = groupByTierRow(
@@ -135,6 +137,7 @@ export class TierView {
 	// --- Tap, then tap a row ---
 
 	public toggle(artist: MyArtist): void {
+		this.stopDemo()
 		if (this.selectedId === artist.artist.id) {
 			this.selectedId = ''
 			this.status = ''
@@ -184,7 +187,8 @@ export class TierView {
 	 * the finger goes.
 	 */
 	public pressed(event: PointerEvent, artist: MyArtist): void {
-		if (!this.editing || event.button !== 0) return
+		// A second finger does not take over the artist the first one holds.
+		if (!this.editing || event.button !== 0 || this.press) return
 		this.stopDemo()
 		const card = event.currentTarget as HTMLElement | null
 		this.press = {
@@ -230,10 +234,7 @@ export class TierView {
 		this.release()
 		if (!wasDragging) return
 		// A drag ends in a click on the artist; it must not also select it.
-		this.suppressClick = true
-		setTimeout(() => {
-			this.suppressClick = false
-		}, 0)
+		this.holdClick()
 		if (dropped && this.rowOf(artist) !== dropped) this.emit(artist, dropped)
 		else this.endMove(true)
 	}
@@ -273,6 +274,13 @@ export class TierView {
 	public clicked(artist: MyArtist): void {
 		if (!this.editing || this.suppressClick) return
 		this.toggle(artist)
+	}
+
+	private holdClick(): void {
+		this.suppressClick = true
+		setTimeout(() => {
+			this.suppressClick = false
+		}, 0)
 	}
 
 	private release(): void {
@@ -328,16 +336,34 @@ export class TierView {
 		this.element.toggleAttribute('data-moving', false)
 		if (restoreScroll) {
 			this.element.scrollTop = this.savedScroll
+			// The rows keep their height until they have opened again, so the
+			// scroll position is not clamped meanwhile.
+			void this.rowsOpened()
 		} else {
-			this.element
-				.querySelector<HTMLElement>('.tier-rows')
-				?.style.removeProperty('--_rest-height')
+			this.clearRest()
 		}
+	}
+
+	private clearRest(): void {
+		this.element
+			.querySelector<HTMLElement>('.tier-rows')
+			?.style.removeProperty('--_rest-height')
+	}
+
+	private async rowsOpened(): Promise<void> {
+		await Promise.all(
+			(this.element.getAnimations?.({ subtree: true }) ?? []).map((a) =>
+				a.finished.catch(() => undefined),
+			),
+		)
+		if (!this.moveStarted) this.clearRest()
 	}
 
 	/** Escape lets the artist go. */
 	private readonly keydown = (event: KeyboardEvent): void => {
 		if (event.key !== 'Escape' || !this.moveStarted) return
+		// The click that follows the release of a dragged card must not select it.
+		if (this.press?.dragging) this.holdClick()
 		this.release()
 		this.selectedId = ''
 		this.status = ''
@@ -346,7 +372,7 @@ export class TierView {
 
 	public attached(): void {
 		this.element.toggleAttribute('data-editing', this.editing)
-		this.element.addEventListener('keydown', this.keydown)
+		document.addEventListener('keydown', this.keydown)
 	}
 
 	/** Leaving edit mode lets go of any artist. */
@@ -461,14 +487,15 @@ export class TierView {
 	public detaching(): void {
 		this.stopDemo()
 		this.release()
-		this.element.removeEventListener('keydown', this.keydown)
+		document.removeEventListener('keydown', this.keydown)
 		this.endMove(true)
 	}
 
 	/** After a move took effect, the artist is brought into view in its new row. */
 	@watch((vm: TierView) => vm.revealedRow)
 	protected revealedRowChanged(row: TierRowKey | ''): void {
-		if (!row || !this.revealId) return
+		// The first change is the old row being read before the move is applied.
+		if (!row || !this.revealId || row === this.revealFrom) return
 		const id = this.revealId
 		this.revealId = ''
 		queueTask(() => {
@@ -481,6 +508,7 @@ export class TierView {
 
 	private emit(artist: MyArtist, row: TierRowKey): void {
 		this.revealId = artist.artist.id
+		this.revealFrom = this.rowOf(artist)
 		this.endMove(false)
 		this.element.dispatchEvent(
 			new CustomEvent<TierMoveDetail>('tier-move', {

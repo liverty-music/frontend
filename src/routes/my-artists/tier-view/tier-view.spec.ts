@@ -179,6 +179,112 @@ describe('moving an artist in the Tier view', () => {
 		expect(moved).not.toHaveBeenCalled()
 	})
 
+	/** A pointer event on a card that is in the document. */
+	const pointer = (card: HTMLElement, id: number, x: number, y: number) =>
+		({
+			button: 0,
+			pointerId: id,
+			clientX: x,
+			clientY: y,
+			currentTarget: card,
+		}) as unknown as PointerEvent
+	const inDocument = () => {
+		const card = document.createElement('button')
+		document.body.append(card)
+		document.elementFromPoint = () => null
+		return card
+	}
+
+	it('Escape during a drag does not select the card the click then reaches', () => {
+		const { sut } = editing()
+		sut.attached()
+		const card = inDocument()
+		sut.pressed(pointer(card, 1, 10, 10), sut.artists[0])
+		sut.moved(pointer(card, 1, 40, 40))
+
+		document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+		sut.clicked(sut.artists[0])
+
+		expect(sut.selected).toBeUndefined()
+		sut.detaching()
+	})
+
+	it('Escape reaches a move whose card has lost the focus', () => {
+		const { sut, element } = editing()
+		sut.attached()
+		sut.clicked(sut.artists[0])
+
+		document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+
+		expect(sut.selected).toBeUndefined()
+		expect(element.hasAttribute('data-moving')).toBe(false)
+		sut.detaching()
+	})
+
+	it('a keyboard activation stops the demonstration', async () => {
+		const { sut, animate, cancel, demo } = view(false)
+		sut.artists = [artist('Vaundy', 'nearby')]
+		sut.editing = true
+		demo()
+		await vi.waitFor(() => expect(animate).toHaveBeenCalledOnce())
+
+		sut.clicked(sut.artists[0])
+
+		expect(cancel).toHaveBeenCalledOnce()
+	})
+
+	it('a second finger does not take over the card the first one holds', () => {
+		const { sut, element } = editing()
+		const card = inDocument()
+		sut.pressed(pointer(card, 1, 10, 10), sut.artists[0])
+
+		sut.pressed(pointer(card, 2, 90, 90), sut.artists[1])
+		sut.moved(pointer(card, 1, 40, 40))
+
+		expect(element.hasAttribute('data-moving')).toBe(true)
+		expect(sut.movingRow).toBe('nearby')
+		sut.released(pointer(card, 1, 40, 40))
+		expect(element.hasAttribute('data-moving')).toBe(false)
+	})
+
+	it('the rows give up the height they kept once a move has ended without a change', async () => {
+		const { sut, element } = editing()
+		const rows = document.createElement('div')
+		rows.className = 'tier-rows'
+		element.append(rows)
+		sut.clicked(sut.artists[0])
+		rows.style.setProperty('--_rest-height', '900px')
+
+		sut.clicked(sut.artists[0])
+
+		await vi.waitFor(() =>
+			expect(rows.style.getPropertyValue('--_rest-height')).toBe(''),
+		)
+	})
+
+	it('the artist is brought into view in the row it moved to, not the one it left', async () => {
+		const { sut, element } = editing()
+		const scrolled = vi.fn()
+		const target = element.querySelector('button') as HTMLElement
+		target.dataset.tierArtist = 'Vaundy'
+		target.scrollIntoView = scrolled
+		sut.clicked(sut.artists[0])
+		sut.moveSelectedTo('away')
+		const reveal = (row: string) =>
+			(
+				sut as unknown as { revealedRowChanged(row: string): void }
+			).revealedRowChanged(row)
+
+		// The view reads the old row first, while the browser takes its snapshot.
+		reveal('nearby')
+		await tasksSettled()
+		expect(scrolled).not.toHaveBeenCalled()
+
+		reveal('away')
+		await tasksSettled()
+		expect(scrolled).toHaveBeenCalledOnce()
+	})
+
 	it('finds the row of an artist by its id, not by its identity', () => {
 		const { sut } = editing()
 
