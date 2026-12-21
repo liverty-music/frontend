@@ -4,6 +4,7 @@ import { dirname, join, resolve } from 'node:path'
 import { preprocess } from '@aurelia/plugin-conventions'
 import type { BunPlugin } from 'bun'
 import { ossLicenses } from './vite-plugin-oss-licenses'
+import { STUB_SOURCE } from './vite-plugin-validate-descriptor'
 import { zoneNames } from './vite-plugin-zone-names'
 
 /**
@@ -20,8 +21,10 @@ import { zoneNames } from './vite-plugin-zone-names'
  *   - `virtual:pwa-register` is VitePWA's own client (`registerType: 'prompt'`,
  *     the worker at `/sw.js`) in the build, and an inert stand-in in the unit
  *     specs, which have no service worker.
- * `stylesheets` says what a stylesheet import becomes: `'stub'` an empty module
- * (the unit specs have no use for CSS), `'bundle'` leaves it to Bun.
+ * `mode` says where the plugin runs: `'test'` turns a stylesheet import into an
+ * empty module (the unit specs have no use for CSS); `'build'` leaves
+ * stylesheets to Bun and also applies what Vite applies to a production build
+ * only (`validateDescriptorStub`).
  */
 const root = resolve(import.meta.dir, '..')
 const appSource = /\/(src|admin|organizer|reception|shared)\/[^?]*\.(ts|html)$/
@@ -69,7 +72,7 @@ async function bundledStylesheet(path: string): Promise<string> {
 }
 
 export function viteEquivalents(options: {
-	stylesheets: 'stub' | 'bundle'
+	mode: 'test' | 'build'
 }): BunPlugin {
 	return {
 		name: 'vite-equivalents',
@@ -92,11 +95,28 @@ export function viteEquivalents(options: {
 			}))
 			build.onLoad({ filter: /.*/, namespace: 'pwa' }, () => ({
 				contents:
-					options.stylesheets === 'bundle'
+					options.mode === 'build'
 						? pwaRegisterClient()
 						: 'export const registerSW = () => async () => {}',
 				loader: 'js',
 			}))
+
+			// The descriptor stub of `vite-plugin-validate-descriptor.ts`, which
+			// keeps `buf/validate/validate_pb.js` (15 kB with brotli) out of the
+			// start-up JavaScript: a production build only, as in Vite.
+			if (options.mode === 'build') {
+				build.onResolve(
+					{ filter: /buf\/validate\/validate_pb\.js$/ },
+					(args) =>
+						/liverty-music_schema/.test(args.importer)
+							? { path: 'validate-descriptor-stub', namespace: 'validate-stub' }
+							: undefined,
+				)
+				build.onLoad({ filter: /.*/, namespace: 'validate-stub' }, () => ({
+					contents: STUB_SOURCE,
+					loader: 'js',
+				}))
+			}
 
 			// `VITE_DATE_ENGINE=temporal` selects the Temporal engine of the
 			// differential-equivalence build only (`vite.config.ts`).
@@ -123,7 +143,7 @@ export function viteEquivalents(options: {
 			// of a constructed sheet). In the unit specs the file text will do.
 			build.onLoad({ filter: /.*/, namespace: 'inline' }, async (args) => {
 				const css =
-					options.stylesheets === 'bundle'
+					options.mode === 'build'
 						? await bundledStylesheet(args.path)
 						: readFileSync(args.path, 'utf8')
 				return {
@@ -131,7 +151,7 @@ export function viteEquivalents(options: {
 					loader: 'js',
 				}
 			})
-			if (options.stylesheets === 'stub') {
+			if (options.mode === 'test') {
 				build.onLoad({ filter: /\.css$/ }, () => ({
 					contents: 'export default ""',
 					loader: 'js',

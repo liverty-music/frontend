@@ -120,7 +120,7 @@ for (const { name, chunks } of apps) {
 		},
 		sourcemap: 'external',
 		define: metaEnv(),
-		plugins: [viteEquivalents({ stylesheets: 'bundle' })],
+		plugins: [viteEquivalents({ mode: 'build' })],
 	})
 	if (!result.success) {
 		for (const log of result.logs) console.error(String(log.message))
@@ -162,21 +162,20 @@ rmSync(stage, { recursive: true, force: true })
 async function handleSourceMaps(): Promise<void> {
 	const key = process.env.POSTHOG_SOURCEMAP_API_KEY
 	const assets = join(dist, 'assets')
-	if (!key) {
-		for (const file of filesUnder(assets)) {
-			if (file.endsWith('.map')) rmSync(file)
-			else if (file.endsWith('.js')) {
-				writeFileSync(
-					file,
-					readFileSync(file, 'utf8').replace(
-						/\n?\/\/# sourceMappingURL=.*\n?$/,
-						'',
-					),
-				)
-			}
+	if (key) await uploadSourceMaps(assets, key)
+	// Whatever hog left: the maps themselves (all of them, without a key) and the
+	// `sourceMappingURL` comment, which Vite's hidden maps never wrote.
+	for (const file of filesUnder(assets)) {
+		if (file.endsWith('.map')) rmSync(file)
+		else if (file.endsWith('.js')) {
+			const code = readFileSync(file, 'utf8')
+			const stripped = code.replace(/\n?\/\/# sourceMappingURL=.*\n?$/m, '')
+			if (stripped !== code) writeFileSync(file, stripped)
 		}
-		return
 	}
+}
+
+async function uploadSourceMaps(assets: string, key: string): Promise<void> {
 	// The key goes through the environment, never an argument.
 	const env = {
 		...process.env,
