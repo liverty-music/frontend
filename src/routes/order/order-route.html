@@ -1,7 +1,7 @@
 <import from="../../components/ticket-resale-notice/ticket-resale-notice"></import>
 <import from="../../components/page-error/page-error"></import>
 
-<template class="[ order-route ] [ flow page ]">
+<template role="main" class="[ order-route ] [ flow page ]">
 
 	<!-- Loading -->
 	<state-placeholder if.bind="step === 'loading'" loading.bind="true" variant="card" rows="1" label.bind="'order.loading' | t"></state-placeholder>

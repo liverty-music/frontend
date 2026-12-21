@@ -6,7 +6,7 @@
 <import from="../../components/page-error/page-error"></import>
 
 <!-- Once loaded, the page's parts fade in over the skeleton's place. -->
-<article class="[ concert-page ] [ flow page ]" data-state.bind="state" content-arrive-rows.class="state === 'ready'">
+<main class="[ concert-page ] [ flow page ]" data-state.bind="state" content-arrive-rows.class="state === 'ready'">
   <!-- Loading -->
   <state-placeholder if.bind="state === 'loading'" loading.bind="true" variant="card" rows="4" label.bind="'concert.loading' | t"></state-placeholder>
 
@@ -177,4 +177,4 @@
       </ul>
     </section>
   </template>
-</article>
+</main>

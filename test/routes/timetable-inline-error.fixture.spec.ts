@@ -7,7 +7,10 @@ import { describe, expect, it, vi } from 'vitest'
 import { PageError } from '../../src/components/page-error/page-error'
 import en from '../../src/locales/en/translation.json'
 import ja from '../../src/locales/ja/translation.json'
-import timetableTemplate from '../../src/routes/timetable/timetable-route.html?raw'
+import timetableRaw from '../../src/routes/timetable/timetable-route.html?raw'
+import { hostContent } from '../helpers/host-content'
+
+const timetableTemplate = hostContent(timetableRaw)
 
 /**
  * The timetable's own error block for the timetable, taken from its template

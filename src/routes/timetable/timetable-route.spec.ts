@@ -156,6 +156,7 @@ vi.mock('@aurelia/runtime-html', async (importOriginal) => {
 })
 
 import { queueTask, runTasks } from 'aurelia'
+import { hostContent } from '../../../test/helpers/host-content'
 import type {
 	SharePreview,
 	SharePreviewRequest,
@@ -164,7 +165,9 @@ import { todayCalendarDate } from '../../lib/plain-date'
 import ja from '../../locales/ja/translation.json'
 import { ResumeRevalidator } from '../../services/resume-revalidator'
 import { TimetableRoute } from './timetable-route'
-import timetableTemplate from './timetable-route.html?raw'
+import timetableRaw from './timetable-route.html?raw'
+
+const timetableTemplate = hostContent(timetableRaw)
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 

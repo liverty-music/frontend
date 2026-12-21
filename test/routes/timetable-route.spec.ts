@@ -9,6 +9,7 @@ import {
 	settingsAction,
 } from '../../src/services/action-menu-service'
 import { createTestContainer } from '../helpers/create-container'
+import { hostContent } from '../helpers/host-content'
 import { createMockAnalytics } from '../helpers/mock-analytics'
 import { createMockHistory } from '../helpers/mock-history'
 import { createMockLocalStorage } from '../helpers/mock-local-storage'
@@ -597,7 +598,7 @@ describe('TimetableRoute', () => {
 				'../../src/routes/timetable/timetable-route.html?raw'
 			)
 			const doc = new DOMParser().parseFromString(
-				`<body>${html}</body>`,
+				`<body>${hostContent(html)}</body>`,
 				'text/html',
 			)
 			expect(
@@ -664,7 +665,7 @@ describe('TimetableRoute', () => {
 				'../../src/routes/timetable/timetable-route.html?raw'
 			)
 			const doc = new DOMParser().parseFromString(
-				`<body>${html}</body>`,
+				`<body>${hostContent(html)}</body>`,
 				'text/html',
 			)
 			return [...doc.querySelectorAll('state-placeholder')].map((p) => ({
@@ -762,7 +763,7 @@ describe('TimetableRoute', () => {
 				'../../src/routes/timetable/timetable-route.html?raw'
 			)
 			const doc = new DOMParser().parseFromString(
-				`<body>${html}</body>`,
+				`<body>${hostContent(html)}</body>`,
 				'text/html',
 			)
 			const nearby = [

@@ -4,7 +4,7 @@
 <import from="../../components/tear-stub/tear-stub"></import>
 <import from="../../components/page-error/page-error"></import>
 
-<div class="[ pick ]" data-view.bind="view" data-state.bind="state" pointerdown.capture="unlockSound()">
+<main class="[ pick ]" data-view.bind="view" data-state.bind="state" pointerdown.capture="unlockSound()">
 	<header class="pick-header">
 		<button type="button" class="[ pick-icon ] [ state-layer ]" click.trigger="back()" aria-label.bind="'timetablePick.back' & t">
 			<svg-icon name="arrow-left" aria-hidden="true"></svg-icon>
@@ -81,4 +81,4 @@
 			</button>
 		</template>
 	</footer>
-</div>
+</main>
