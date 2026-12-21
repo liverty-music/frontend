@@ -1,13 +1,14 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import { recordingCanvas } from '../../../../test/helpers/recording-canvas'
 import { defineStageTokens } from '../../../../test/helpers/stage-tokens'
 import type { Hype } from '../../../entities/follow'
 import {
 	drawTierImage,
+	tierLayout as layoutOf,
+	measureNames,
 	TIER_ARTIST_LIMIT,
 	type TierImageArtist,
 	type TierImageText,
-	tierLayout,
 } from './tier-image'
 
 const SPEC = 'components/infrastructure/fan/web/route/my-artists'
@@ -38,8 +39,13 @@ function draw(artists: TierImageArtist[]) {
 
 beforeAll(defineStageTokens)
 
+/** The layout, measured as the recording canvas measures: 0.6 of the size per character. */
+const tierLayout = (artists: TierImageArtist[]) =>
+	layoutOf(artists, measureNames(recordingCanvas().ctx))
+const names = (written: { text: string }[]) => written.map((w) => w.text)
+
 describe('tier list image', () => {
-	it(`@spec ${SPEC} "Rows follow the hype levels"`, () => {
+	it(`@spec ${SPEC} "Rows follow the Tier view"`, () => {
 		const artists = [
 			artist('Vaundy', 'away'),
 			artist('King Gnu', 'nearby'),
@@ -53,7 +59,7 @@ describe('tier list image', () => {
 			['nearby', ['King Gnu']],
 			['home', ['sumika']],
 		])
-		const written = draw(artists).map((w) => w.text)
+		const written = names(draw(artists))
 		expect(written).toContain('VAUNDY')
 		expect(written).not.toContain('ADO')
 	})
@@ -64,7 +70,7 @@ describe('tier list image', () => {
 
 		expect(rows[1].artists).toHaveLength(TIER_ARTIST_LIMIT)
 		expect(more).toBe(4)
-		expect(draw(artists).map((w) => w.text)).toContain('ほか 4 組')
+		expect(names(draw(artists))).toContain('ほか 4 組')
 	})
 
 	it('takes the shown artists from AWAY first, then NEARBY, then HOME', () => {
@@ -78,27 +84,44 @@ describe('tier list image', () => {
 		expect(more).toBe(15)
 	})
 
-	it(`@spec ${SPEC} "A lone card is not stretched"`, () => {
-		const widths = (artists: TierImageArtist[]): number[] => {
-			const { ctx } = recordingCanvas()
-			const roundRect = vi.fn()
-			ctx.roundRect = roundRect
-			drawTierImage(ctx, { artists, text: TEXT })
-			// Every box but the three rows' is a card.
-			return roundRect.mock.calls.map((c) => c[2]).filter((w) => w < 500)
+	it(`@spec ${SPEC} "Cards follow their names"`, () => {
+		const { rows, cardHeight } = tierLayout([
+			artist('Ado', 'nearby'),
+			artist('ずっと真夜中でいいのに。', 'nearby'),
+		])
+		const [ado, zutomayo] = rows[1].cards
+
+		expect(zutomayo.width).toBeGreaterThan(ado.width)
+		// Every card is as tall as the others, and the cards keep the Tier view's order.
+		expect(cardHeight).toBeGreaterThan(0)
+		expect(ado.x).toBeLessThan(zutomayo.x)
+		expect(ado.y).toBe(zutomayo.y)
+	})
+
+	it('places the cards onto further lines when the next does not fit', () => {
+		const { rows } = tierLayout(many(20, 'nearby'))
+		const lines = new Set(rows[1].cards.map((c) => c.y))
+
+		expect(lines.size).toBeGreaterThan(1)
+		const row = rows[1]
+		for (const line of lines) {
+			const ofLine = row.cards.filter((c) => c.y === line)
+			for (const [i, card] of ofLine.entries()) {
+				if (i > 0) {
+					expect(card.x).toBeGreaterThanOrEqual(
+						ofLine[i - 1].x + ofLine[i - 1].width,
+					)
+				}
+				expect(card.x + card.width).toBeLessThanOrEqual(1080 - 44)
+			}
 		}
-
-		const lone = widths(many(1, 'nearby'))
-		const pair = widths(many(2, 'nearby'))
-
-		expect(new Set(lone)).toEqual(new Set(pair))
 	})
 
 	it('keeps the rows equal while every name fits', () => {
 		const { rows } = tierLayout([
-			...many(10, 'away'),
-			...many(10, 'nearby'),
-			...many(10, 'home'),
+			...many(5, 'away'),
+			...many(5, 'nearby'),
+			...many(5, 'home'),
 		])
 
 		expect(rows.map((r) => r.height)).toEqual([288, 288, 288])
@@ -124,27 +147,55 @@ describe('tier list image', () => {
 		[10, 10, 10],
 		[19, 10, 1],
 	])(
-		'draws no name under 24px with %i, %i and %i artists',
+		'draws every name no smaller than 24px and inside its row with %i, %i and %i artists',
 		(away, nearby, home) => {
-			const names = [
+			const artists = [
 				...many(away, 'away', 'W'),
 				...many(nearby, 'nearby', 'N'),
 				...many(home, 'home', 'H'),
 			]
-			const drawn = draw(names).filter((w) => /^[WNH]\d/.test(w.text))
+			const { rows, nameSize, cardHeight } = tierLayout(artists)
 
-			expect(drawn).toHaveLength(names.length)
+			expect(nameSize).toBeGreaterThanOrEqual(24)
+			for (const row of rows) {
+				for (const card of row.cards) {
+					expect(card.y + cardHeight).toBeLessThanOrEqual(row.y + row.height)
+				}
+			}
+			const drawn = draw(artists).filter((w) => /^[WNH]\d/.test(w.text))
+			expect(new Set(names(drawn)).size).toBe(artists.length)
 			expect(Math.min(...drawn.map((w) => w.px))).toBeGreaterThanOrEqual(24)
 		},
 	)
 
-	it('cuts a name too wide at 24px', () => {
-		const long = 'A'.repeat(80)
-		const written = draw([artist(long, 'away'), ...many(20, 'away')])
-		const cut = written.find((w) => w.text.startsWith('AAAA'))
+	it('keeps 30 names of eight letters inside the three rows', () => {
+		const artists = Array.from({ length: 30 }, (_, i) =>
+			artist(`ARTIST${String(i).padStart(2, '0')}`, 'nearby'),
+		)
+		const { rows } = tierLayout(artists)
 
-		expect(cut?.text.endsWith('…')).toBe(true)
-		expect(cut?.px).toBe(24)
+		expect(rows[2].y + rows[2].height).toBe(1256)
+	})
+
+	it('cuts a name too wide for its row with …, at 24px at the least', () => {
+		const long = 'A'.repeat(80)
+		const { rows } = tierLayout([artist(long, 'away'), ...many(20, 'away')])
+		const cut = rows[0].cards[0]
+
+		expect(cut.text.endsWith('…')).toBe(true)
+		expect(cut.width).toBeLessThanOrEqual(1080 - 88 - 36)
+		const written = draw([artist(long, 'away'), ...many(20, 'away')])
+		const drawn = written.find((w) => w.text.startsWith('AAAA'))
+		expect(drawn?.px).toBeGreaterThanOrEqual(24)
+	})
+
+	it('draws the names in white with the halo, on the card fill', () => {
+		const written = draw([artist('Vaundy', 'away')]).filter(
+			(w) => w.text === 'VAUNDY',
+		)
+
+		// Two tight passes, one soft pass and the fill.
+		expect(written).toHaveLength(4)
 	})
 
 	it(`@spec ${SPEC} "Nothing below the rows"`, () => {
@@ -153,7 +204,7 @@ describe('tier list image', () => {
 			...many(3, 'nearby', 'N'),
 			...many(2, 'home', 'H'),
 		]
-		const written = draw(artists).map((w) => w.text)
+		const written = names(draw(artists))
 
 		expect(written).toEqual(
 			expect.arrayContaining(['好きなアーティストのためなら', 'どこまで行く?']),
