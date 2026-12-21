@@ -128,37 +128,58 @@ async function openTimetable(page: Page): Promise<void> {
 }
 
 test.describe('App shell scroll lock (guest)', () => {
-	test(`@spec ${APP_SHELL} "Bottom nav and header stay pinned after a pull-to-refresh gesture"`, async ({
+	// The three scenarios of the requirement "Document root is a non-scrolling
+	// frame" that concern the root and the inner scroll container, one test each.
+	test(`@spec ${APP_SHELL} "Root elements do not scroll"`, async ({ page }) => {
+		await openTimetable(page)
+
+		const root = await page.evaluate(() => {
+			const read = (el: Element) => {
+				const s = getComputedStyle(el)
+				return { overflowY: s.overflowY, minBlockSize: s.minBlockSize }
+			}
+			const shell = document.querySelector('app-shell')
+			return {
+				html: read(document.documentElement),
+				body: read(document.body),
+				// `block-size: 100%` on both: a definite height equal to the viewport's.
+				htmlHeight: document.documentElement.getBoundingClientRect().height,
+				bodyHeight: document.body.getBoundingClientRect().height,
+				shellHeight: shell?.getBoundingClientRect().height ?? null,
+				viewportHeight: window.innerHeight,
+				// 0 when the root is not taller than the viewport, so it is no scroll source.
+				range:
+					document.documentElement.scrollHeight -
+					document.documentElement.clientHeight,
+			}
+		})
+		expect(root.html.overflowY).toBe('hidden')
+		expect(root.body.overflowY).toBe('hidden')
+		// `body` has no `min-block-size: 100dvh` (a computed `0px` or `auto`).
+		expect(['0px', 'auto']).toContain(root.body.minBlockSize)
+		expect(root.htmlHeight).toBe(root.viewportHeight)
+		expect(root.bodyHeight).toBe(root.viewportHeight)
+		// The shell grid is the one owner of the height: as tall as the viewport.
+		expect(root.shellHeight).toBe(root.viewportHeight)
+		expect(root.range).toBe(0)
+	})
+
+	test(`@spec ${APP_SHELL} "Overscroll gesture does not chain to the document"`, async ({
 		page,
 	}) => {
 		await openTimetable(page)
 
-		// 1) The document root is locked: overflow hidden + overscroll-behavior none
-		//    on both html and body. This is the mechanism that neutralizes the
-		//    native pull-to-refresh gesture.
-		const rootStyles = await page.evaluate(() => {
-			const read = (el: Element) => {
-				const s = getComputedStyle(el)
-				return { overflowY: s.overflowY, overscroll: s.overscrollBehaviorY }
-			}
-			return {
-				html: read(document.documentElement),
-				body: read(document.body),
-			}
-		})
-		expect(rootStyles.html.overflowY).toBe('hidden')
-		expect(rootStyles.body.overflowY).toBe('hidden')
-		expect(rootStyles.html.overscroll).toBe('none')
-		expect(rootStyles.body.overscroll).toBe('none')
+		// Playwright cannot fire a native pull-to-refresh, so this asserts the
+		// mechanism that neutralizes it: no overscroll behavior on the root, a
+		// document that does not scroll even when scripted to, and the chrome
+		// pinned.
+		const overscroll = await page.evaluate(() => ({
+			html: getComputedStyle(document.documentElement).overscrollBehaviorY,
+			body: getComputedStyle(document.body).overscrollBehaviorY,
+		}))
+		expect(overscroll.html).toBe('none')
+		expect(overscroll.body).toBe('none')
 
-		// 2) The inner scroll container contains its overscroll.
-		const innerOverscroll = await page.evaluate(() => {
-			const el = document.querySelector('[data-testid="concert-scroll"]')
-			return el ? getComputedStyle(el).overscrollBehaviorY : null
-		})
-		expect(innerOverscroll).toBe('contain')
-
-		// Capture shell chrome positions before attempting to scroll the document.
 		const header = page.locator('page-header header').first()
 		const nav = page.locator('bottom-nav-bar').first()
 		await expect(header).toBeVisible()
@@ -169,32 +190,51 @@ test.describe('App shell scroll lock (guest)', () => {
 		expect(navBefore).not.toBeNull()
 		if (!headerBefore || !navBefore) return
 
-		// 3) The document does not scroll even when scripted to — the shell can
-		//    never shift the way the overscroll gesture used to shift it.
 		const scrollTop = await page.evaluate(() => {
 			window.scrollTo(0, 1000)
 			return document.scrollingElement?.scrollTop ?? window.scrollY
 		})
 		expect(scrollTop).toBe(0)
 
-		// 4) Header stays pinned at the top and the nav stays pinned at the
-		//    bottom — they remain simultaneously visible, never mutually exclusive.
+		// Header at the top edge and nav at the bottom edge, both still visible.
 		const headerAfter = await header.boundingBox()
 		const navAfter = await nav.boundingBox()
 		expect(headerAfter).not.toBeNull()
 		expect(navAfter).not.toBeNull()
 		if (!headerAfter || !navAfter) return
-
 		expect(headerAfter.y).toBeCloseTo(headerBefore.y, 0)
 		expect(navAfter.y).toBeCloseTo(navBefore.y, 0)
-		// Header pinned at the top edge; nav pinned at the bottom edge.
-		const viewport = page.viewportSize()
 		expect(headerAfter.y).toBeLessThanOrEqual(1)
+		const viewport = page.viewportSize()
 		if (viewport) {
 			expect(navAfter.y + navAfter.height).toBeGreaterThanOrEqual(
 				viewport.height - 1,
 			)
 		}
+	})
+
+	test(`@spec ${APP_SHELL} "Inner scroll container contains its overscroll"`, async ({
+		page,
+	}) => {
+		await openTimetable(page)
+
+		const scroller = page.locator('[data-testid="concert-scroll"]')
+		await scroller.evaluate((el) =>
+			el.scrollTo({ top: el.scrollHeight, behavior: 'instant' }),
+		)
+		// A wheel past the bottom boundary, the way a gesture overscrolls.
+		const box = await scroller.boundingBox()
+		if (!box) throw new Error('the list has no box')
+		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+		await page.mouse.wheel(0, 400)
+		const contained = await scroller.evaluate((el) => ({
+			overscroll: getComputedStyle(el).overscrollBehaviorY,
+			atBottom: el.scrollTop + el.clientHeight >= el.scrollHeight - 1,
+			documentScrollTop: document.scrollingElement?.scrollTop ?? window.scrollY,
+		}))
+		expect(contained.atBottom).toBe(true)
+		expect(contained.overscroll).toBe('contain')
+		expect(contained.documentScrollTop).toBe(0)
 	})
 
 	// The 8 dates × 3 concerts of `proximityPayload` overflow the 600px viewport.
