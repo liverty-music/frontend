@@ -4,21 +4,19 @@
  * into a document needs the wrapper's content, because the content of a
  * `<template>` element is inert there and `querySelector` does not reach it.
  *
- * Only a root wrapper is removed: nothing but imports and comments may come
- * before it, so a template with no wrapper, whose own `<template if.bind>`
- * elements are content, is returned as it is.
+ * The root wrapper is the `<template>` tag at the start of a line (the
+ * templates indent every other element), and its closing tag is the last
+ * `</template>` at the start of a line. A template with no such wrapper is
+ * returned as it is.
  */
 export function hostContent(html: string): string {
-	const open = /<template\b[^>]*>/.exec(html)
-	const close = html.lastIndexOf('</template>')
-	if (!open || close < open.index) return html
-	const before = html
-		.slice(0, open.index)
-		.replace(/<import[^>]*><\/import>|<!--[\s\S]*?-->/g, '')
-	if (before.trim() !== '') return html
+	const open = /^<template\b[^>]*>/m.exec(html)
+	const closes = [...html.matchAll(/^<\/template>/gm)]
+	const close = closes.at(-1)
+	if (!open || !close || close.index < open.index) return html
 	return (
 		html.slice(0, open.index) +
-		html.slice(open.index + open[0].length, close) +
-		html.slice(close + '</template>'.length)
+		html.slice(open.index + open[0].length, close.index) +
+		html.slice(close.index + close[0].length)
 	)
 }
