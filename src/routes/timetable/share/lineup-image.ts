@@ -7,6 +7,8 @@
  * words only, so nothing else of the fan's account can be in them.
  */
 
+import { artistColor } from '../../../adapter/view/artist-colors'
+import { drawHaloText } from '../../../lib/share/halo-text'
 import {
 	HAIRLINE,
 	INK,
@@ -328,9 +330,9 @@ function drawAct(
 	)
 	ctx.textAlign = 'center'
 	ctx.save()
-	ctx.shadowColor = `hsl(${act.hue} 100% 55%)`
+	ctx.shadowColor = artistColor('poster-glow', act.hue)
 	ctx.shadowBlur = 40
-	ctx.fillStyle = `hsl(${act.hue} 100% 87%)`
+	ctx.fillStyle = artistColor('poster-name', act.hue)
 	ctx.fillText(name, x, baseline)
 	ctx.restore()
 	const px = captionPx(caption, factor)
@@ -548,8 +550,8 @@ function drawCard(
 	const x = columnX(column)
 	const height = CARD_HEIGHT * factor
 	const fill = ctx.createLinearGradient(x, y, x + COLUMN_WIDTH, y + height)
-	fill.addColorStop(0, `hsl(${concert.hue} 75% 40%)`)
-	fill.addColorStop(1, `hsl(${concert.hue + 45} 75% 27%)`)
+	fill.addColorStop(0, artistColor('card-fill-from', concert.hue))
+	fill.addColorStop(1, artistColor('card-fill-to', concert.hue))
 	ctx.beginPath()
 	ctx.roundRect(x, y, COLUMN_WIDTH, height, 12)
 	ctx.fillStyle = fill
@@ -564,9 +566,8 @@ function drawCard(
 		(px) => nameFace(upper, px),
 		MIN_FITTED_NAME_PX,
 	)
-	ctx.fillStyle = '#fff'
 	ctx.textAlign = 'left'
-	ctx.fillText(name, x + 16, y + 54 * factor)
+	drawHaloText(ctx, name, x + 16, y + 54 * factor, concert.hue)
 
 	const [date, weekday] = dateLabel(year, concert)
 	const line = shrinkText(
@@ -575,7 +576,7 @@ function drawCard(
 		COLUMN_WIDTH - 28,
 		captionPx(22, factor),
 	)
-	ctx.fillText(line, x + 16, y + 86 * factor)
+	drawHaloText(ctx, line, x + 16, y + 86 * factor, concert.hue)
 }
 
 /** As {@link fitText} for a caption, in steps of 1 px as the sample takes. */

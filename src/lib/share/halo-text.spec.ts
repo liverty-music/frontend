@@ -16,6 +16,7 @@ function recorder() {
 		shadowOffsetX: 1,
 		shadowOffsetY: 1,
 		fillStyle: '',
+		font: '',
 	}
 	const ctx = {
 		...state,
@@ -36,7 +37,8 @@ function recorder() {
 describe('drawHaloText', () => {
 	it('draws two tight passes, one soft pass, then the plain white fill', () => {
 		const { ctx, passes } = recorder()
-		drawHaloText(ctx, 'Ado', 10, 20, 20, 210)
+		ctx.font = '700 20px sans-serif'
+		drawHaloText(ctx, 'Ado', 10, 20, 210)
 
 		expect(passes).toHaveLength(4)
 		expect(passes.map((p) => p.shadowBlur)).toEqual([3.2, 3.2, 16, 0])

@@ -8,16 +8,26 @@ import { artistColor } from '../../adapter/view/artist-colors'
  * Canvas `shadowBlur` is twice the standard deviation where CSS blur is the
  * radius, so each blur is doubled here (design.md decision 6).
  *
- * Set `ctx.font`, `textAlign` and `textBaseline` before the call. The shadow
- * and fill settings are restored afterwards.
+ * Set `ctx.font`, `textAlign` and `textBaseline` before the call; the font
+ * size is read from `ctx.font` unless given. The shadow and fill settings are
+ * restored afterwards.
  */
+/** The size in px of the context's current font. */
+export function fontPx(
+	ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
+): number {
+	const px = /([\d.]+)px/.exec(ctx.font)?.[1]
+	if (px === undefined) throw new Error(`No pixel size in the font ${ctx.font}`)
+	return Number(px)
+}
+
 export function drawHaloText(
 	ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
 	text: string,
 	x: number,
 	y: number,
-	fontSize: number,
 	hue: number,
+	fontSize: number = fontPx(ctx),
 	maxWidth?: number,
 ): void {
 	const draw = () => {
