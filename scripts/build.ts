@@ -40,9 +40,8 @@ import {
 	writeFileSync,
 } from 'node:fs'
 import { join, resolve } from 'node:path'
-
-import { viteEquivalents } from './bun-plugins'
 import { leakedSource } from './build.lib'
+import { viteEquivalents } from './bun-plugins'
 
 const root = resolve(import.meta.dir, '..')
 const dist = join(root, 'dist')
