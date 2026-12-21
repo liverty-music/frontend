@@ -483,12 +483,6 @@ const KNOWN_VIOLATIONS: Array<{
 		reason:
 			'The legal route host scrolls but holds no focusable element and has no tabindex.',
 	})),
-	{
-		screen: 'fan /welcome',
-		rule: 'landmark-banner-is-top-level',
-		reason:
-			'The welcome route has no single root element, so its host carries role="main" and axe counts the hero <header> inside it as a banner. Chromium\'s accessibility tree gives that <header> no banner role (measured 2026-12-21); axe-core 4.14.1 ignores role="main" ancestors for it. Gone when axe reads them.',
-	},
 ]
 
 async function expectNoAxeViolations(
