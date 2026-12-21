@@ -3,9 +3,12 @@
 @layer block {
 	@scope (tier-view) {
 		/* The view scrolls in the screen's height; its end can be brought above
-		   the swap tile. */
+		   the swap tile. Scroll anchoring stays off: the rows change height
+		   while an artist is moved, and the browser must not move the scroll
+		   position the Tier view restores (tier-view.ts, `endMove`). */
 		:scope {
 			overflow: hidden auto;
+			overflow-anchor: none;
 			display: grid;
 			flex: 1;
 			gap: var(--space-s);
@@ -14,6 +17,11 @@
 			min-block-size: 0;
 			padding: var(--space-s);
 			padding-block-end: var(--space-3xl);
+		}
+
+		/* In edit mode the swap tile is gone, and so is its room. */
+		:scope[data-editing] {
+			padding-block-end: var(--space-s);
 		}
 
 		.tier-title {
@@ -26,6 +34,8 @@
 			color: var(--md-sys-color-tertiary);
 		}
 
+		/* The rows keep the height they had before an artist was moved
+		   (`--_rest-height`), so the scroll position can come back. */
 		.tier-rows {
 			display: grid;
 			grid-template-areas:
@@ -35,6 +45,11 @@
 				"excluded";
 			grid-template-columns: [full] minmax(0, 1fr);
 			gap: var(--space-2xs);
+
+			/* The kept height is empty room below the rows, not between them. */
+			align-content: start;
+
+			min-block-size: var(--_rest-height, auto);
 		}
 
 		/* The move button and the body share one cell, the body on top. */
@@ -47,9 +62,8 @@
 			grid-template-areas: "stack";
 		}
 
-		/* An artist being dragged, or carried by the guide's finger, leaves its
-		   row. */
-		.tier-row:has([data-dragging="true"], .tier-finger) {
+		/* A card carried by the guide's finger leaves its row. */
+		.tier-row:has(.tier-finger) {
 			overflow: visible;
 		}
 
@@ -72,20 +86,14 @@
 			background: transparent;
 		}
 
-		.tier-row[data-over="true"] {
-			border-color: var(--md-sys-color-primary);
-			background: var(--md-sys-color-surface-container-high);
-		}
-
 		.tier-row-move {
 			grid-area: stack;
 			border-radius: inherit;
 		}
 
-		/* With an artist selected, the rows it can move to say so. */
-		.tier-row:has(> .tier-row-move) {
-			border-color: var(--md-sys-color-primary);
-			border-style: dashed;
+		/* In edit mode a finger on a card moves the card, not the page. */
+		:scope[data-editing] .tier-artist {
+			touch-action: none;
 		}
 	}
 }

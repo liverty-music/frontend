@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 import { FAN_EMAIL, FAN_SUB, type FanRpcAnswer, mockFanRpc } from './fan-auth'
 
 /**
@@ -157,4 +157,14 @@ export async function openConcertsFilters(
 	const period = page.getByTestId('nearby-period-row')
 	await area.waitFor({ state: 'visible' })
 	return { area, period }
+}
+
+/** Edit mode of the view on screen, from the action menu's Edit action. */
+export async function enterEditMode(page: Page): Promise<void> {
+	await fab(page).click()
+	await page.locator('action-menu .fab-item[data-action-id="edit"]').click()
+	await expect(page.locator('.edit-action-bar')).toBeVisible()
+	// The View Transition of the change is over: while it runs the page under
+	// the pointer is its snapshot, and nothing can be pressed.
+	await expect(page.locator('html.vt-suppress-root')).toHaveCount(0)
 }

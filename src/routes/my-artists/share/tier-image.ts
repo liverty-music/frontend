@@ -4,8 +4,9 @@
  * `lib/share/stage-canvas.ts`). It is drawn from these values only, so nothing
  * else of the fan's account can be in it.
  */
-import { artistTileColors } from '../../../adapter/view/artist-color'
+import { artistColor } from '../../../adapter/view/artist-colors'
 import type { Hype } from '../../../entities/follow'
+import { drawHaloText } from '../../../lib/share/halo-text'
 import {
 	INK,
 	PANEL,
@@ -62,19 +63,35 @@ const LEVELS: readonly [TierLevel, string][] = [
 ]
 
 const ROWS_TOP = 360
-/** The sample's row height: a lower row draws its level's name smaller. */
-const SAMPLE_ROW_HEIGHT = 254
 /** Three equal rows end at y 1256, where the sample's closing line began. */
 const ROW_HEIGHT = 288
 const ROW_GAP = 16
-const ROW_PADDING = 14
-const TILE_GAP = 12
-/** A tile this tall holds a name of {@link MIN_NAME_PX}: the name is 62% of it. */
-const MIN_TILE_HEIGHT = MIN_NAME_PX / 0.62
+const ROW_X = 44
+const ROW_WIDTH = IMAGE_WIDTH - 2 * ROW_X
+/** The band across the top of a row: the level's name and its caption. */
+const BAND_HEIGHT = 76
+const CARDS_PAD = 18
+const CARDS_WIDTH = ROW_WIDTH - 2 * CARDS_PAD
+const CARDS_PAD_TOP = 14
+const CARD_GAP = 10
+/** The names' sizes, from the largest to the least the spec allows. */
+const NAME_SIZES = [36, 34, 32, 30, 28, 26, MIN_NAME_PX] as const
+/** The widest a card may be, as a share of the row, tried in this order. */
+const CARD_CAPS = [1, 1 / 2, 1 / 3, 1 / 4] as const
+
+export interface TierCard {
+	artist: TierImageArtist
+	/** The name as drawn, upper case, cut with 「…」 when it is too wide. */
+	text: string
+	x: number
+	y: number
+	width: number
+}
 
 export interface TierRow {
 	level: TierLevel
 	artists: TierImageArtist[]
+	cards: TierCard[]
 	y: number
 	height: number
 }
@@ -83,6 +100,21 @@ export interface TierLayout {
 	rows: TierRow[]
 	/** Artists the image leaves out. */
 	more: number
+	/** The size of every name, in px. */
+	nameSize: number
+	/** The height of every card. */
+	cardHeight: number
+}
+
+/** The width of `text` in the face of an artist's name at `px`. */
+export type MeasureName = (text: string, px: number) => number
+
+/** The measure of a canvas context. */
+export function measureNames(ctx: CanvasRenderingContext2D): MeasureName {
+	return (text, px) => {
+		ctx.font = nameFace(text, px)
+		return ctx.measureText(text).width
+	}
 }
 
 /** The artists the image lists: AWAY first, then NEARBY, then HOME. */
@@ -92,36 +124,114 @@ export function tierArtists(
 	return LEVELS.flatMap(([level]) => artists.filter((a) => a.hype === level))
 }
 
+/** A card is as wide as its name needs, with room at both ends. */
+const padOf = (px: number): number => Math.round(px * 0.6)
+const cardHeightOf = (px: number): number => Math.round(px * 1.7)
+
+/** The name cut with 「…」 until it fits in `max`. */
+function cutName(
+	text: string,
+	max: number,
+	px: number,
+	measure: MeasureName,
+): string {
+	if (measure(text, px) <= max) return text
+	const chars = [...text]
+	while (chars.length > 1 && measure(`${chars.join('')}…`, px) > max) {
+		chars.pop()
+	}
+	return `${chars.join('')}…`
+}
+
+/** The cards of a row, placed from the left onto as many lines as they need. */
+function place(
+	artists: readonly TierImageArtist[],
+	px: number,
+	cap: number,
+	measure: MeasureName,
+): { cards: TierCard[]; lines: number } {
+	const pad = padOf(px)
+	const high = cardHeightOf(px)
+	const widest = CARDS_WIDTH * cap
+	const cards: TierCard[] = []
+	let x = 0
+	let line = 0
+	for (const artist of artists) {
+		const upper = artist.name.toUpperCase()
+		const text = cutName(upper, widest - 2 * pad, px, measure)
+		const width = Math.min(widest, measure(text, px) + 2 * pad)
+		if (x > 0 && x + width > CARDS_WIDTH) {
+			x = 0
+			line++
+		}
+		cards.push({
+			artist,
+			text,
+			x: ROW_X + CARDS_PAD + x,
+			y: line * (high + CARD_GAP),
+			width,
+		})
+		x += width + CARD_GAP
+	}
+	return { cards, lines: line + 1 }
+}
+
+const rowNeeds = (lines: number, px: number): number =>
+	BAND_HEIGHT +
+	CARDS_PAD_TOP +
+	lines * cardHeightOf(px) +
+	(lines - 1) * CARD_GAP +
+	CARDS_PAD
+
 /**
- * Which artists stand in which row, and how tall each row is. The three rows
- * are equal until one holds more artists than fit; that row then takes height
- * from the others.
+ * Which artists stand in which row, where each card goes and how tall each row
+ * is. Names are as large as the three rows can hold, never under
+ * {@link MIN_NAME_PX}; the rows are equal until one holds more than fit, and
+ * that row then takes height from the others.
  */
-export function tierLayout(artists: readonly TierImageArtist[]): TierLayout {
+export function tierLayout(
+	artists: readonly TierImageArtist[],
+	measure: MeasureName,
+): TierLayout {
 	const ranked = tierArtists(artists)
 	const shown = ranked.slice(0, TIER_ARTIST_LIMIT)
 	const lists = LEVELS.map(([level]) => shown.filter((a) => a.hype === level))
-	const heights = rowHeights(lists.map((list) => minRowHeight(list.length)))
+	const total = ROW_HEIGHT * LEVELS.length
+	let chosen: {
+		px: number
+		placed: ReturnType<typeof place>[]
+		heights: number[]
+	} | null = null
+	// The largest names that fit, and then the narrowest cards at the least
+	// size when even those do not.
+	search: for (const cap of CARD_CAPS) {
+		for (const px of NAME_SIZES) {
+			const placed = lists.map((list) => place(list, px, cap, measure))
+			const needs = placed.map((p) => rowNeeds(p.lines, px))
+			chosen = { px, placed, heights: rowHeights(needs) }
+			if (needs.reduce((sum, n) => sum + n, 0) <= total) break search
+		}
+	}
+	if (!chosen) throw new Error('No layout was tried')
 	let y = ROWS_TOP
 	const rows = LEVELS.map(([level], i) => {
-		const row = { level, artists: lists[i], y, height: heights[i] }
-		y += heights[i] + ROW_GAP
+		const top = y + BAND_HEIGHT + CARDS_PAD_TOP
+		const row = {
+			level,
+			artists: lists[i],
+			cards: chosen.placed[i].cards.map((c) => ({ ...c, y: top + c.y })),
+			y,
+			height: chosen.heights[i],
+		}
+		y += chosen.heights[i] + ROW_GAP
 		return row
 	})
-	return { rows, more: ranked.length - shown.length }
-}
-
-function columns(count: number): number {
-	return count > 4 ? 3 : 2
-}
-
-function tileRows(count: number): number {
-	return Math.max(1, Math.ceil(count / columns(count)))
-}
-
-function minRowHeight(count: number): number {
-	const n = tileRows(count)
-	return n * MIN_TILE_HEIGHT + (n - 1) * TILE_GAP + 2 * ROW_PADDING
+	return {
+		rows,
+		more: ranked.length - shown.length,
+		nameSize: chosen.px,
+		cardHeight: cardHeightOf(chosen.px),
+	}
 }
 
 /**
@@ -141,6 +251,7 @@ function rowHeights(needed: readonly number[]): number[] {
 			left -= needed[i]
 		}
 		free = free.filter((i) => !over.includes(i))
+		if (free.length === 0) break
 	}
 	for (const i of free) heights[i] = left / free.length
 	return heights
@@ -151,7 +262,10 @@ export function drawTierImage(
 	image: TierImage,
 ): void {
 	const { text } = image
-	const { rows, more } = tierLayout(image.artists)
+	const { rows, more, nameSize, cardHeight } = tierLayout(
+		image.artists,
+		measureNames(ctx),
+	)
 	const stage = readStageColors()
 
 	drawStage(ctx, 93, SKY_TIER)
@@ -187,7 +301,15 @@ export function drawTierImage(
 
 	for (const [i, row] of rows.entries()) {
 		const [level, label] = LEVELS[i]
-		drawRow(ctx, row, label, text.captions[row.level], stage[level])
+		drawRow(
+			ctx,
+			row,
+			label,
+			text.captions[row.level],
+			stage[level],
+			nameSize,
+			cardHeight,
+		)
 	}
 
 	if (more > 0) {
@@ -205,69 +327,67 @@ export function drawTierImage(
 
 function drawRow(
 	ctx: CanvasRenderingContext2D,
-	{ artists, y, height }: TierRow,
+	{ cards, y, height }: TierRow,
 	label: string,
 	caption: string,
 	color: string,
+	nameSize: number,
+	cardHeight: number,
 ): void {
 	const box = (): void => {
 		ctx.beginPath()
-		ctx.roundRect(44, y, IMAGE_WIDTH - 88, height, 18)
+		ctx.roundRect(ROW_X, y, ROW_WIDTH, height, 18)
 	}
 	ctx.fillStyle = PANEL
 	box()
 	ctx.fill()
+	// The band across the row, in the level's colour.
 	ctx.save()
 	box()
 	ctx.clip()
 	ctx.fillStyle = color
-	ctx.fillRect(44, y, 250, height)
+	ctx.fillRect(ROW_X, y, ROW_WIDTH, BAND_HEIGHT)
 	ctx.restore()
 
-	// A row that gave up height draws its level's name smaller to match.
-	const scale = Math.min(1, height / SAMPLE_ROW_HEIGHT)
-	const middle = y + height / 2
-	say(ctx, label, 169, middle + 11 * scale, latin(70 * scale), INK, 'center')
+	const baseline = y + BAND_HEIGHT / 2 + 16
+	say(ctx, label, ROW_X + 26, baseline, latin(52), INK, 'left')
+	const nameWidth = ctx.measureText(label).width
 	const meaning = fitText(
 		ctx,
 		caption,
-		234,
-		Math.max(18, 32 * scale),
+		ROW_WIDTH - 26 - nameWidth - 26 - 26,
+		30,
 		(px) => jp(900, px),
 		18,
 	)
 	ctx.fillStyle = INK
-	ctx.textAlign = 'center'
-	ctx.fillText(meaning, 169, middle + 61 * scale)
+	ctx.textAlign = 'left'
+	ctx.fillText(meaning, ROW_X + 26 + nameWidth + 26, baseline - 2)
 
-	const cols = columns(artists.length)
-	const n = tileRows(artists.length)
-	const width = (716 - (cols - 1) * TILE_GAP) / cols
-	const tall = (height - 2 * ROW_PADDING - (n - 1) * TILE_GAP) / n
-	for (const [j, artist] of artists.entries()) {
-		const x = 308 + (j % cols) * (width + TILE_GAP)
-		const top = y + ROW_PADDING + Math.floor(j / cols) * (tall + TILE_GAP)
-		const fill = ctx.createLinearGradient(x, top, x + width, top + tall)
-		const [from, to] = artistTileColors(artist.hue)
-		fill.addColorStop(0, from)
-		fill.addColorStop(1, to)
+	for (const card of cards) {
+		const fill = ctx.createLinearGradient(
+			card.x,
+			card.y,
+			card.x + card.width,
+			card.y + cardHeight,
+		)
+		fill.addColorStop(0, artistColor('card-fill-from', card.artist.hue))
+		fill.addColorStop(1, artistColor('card-fill-to', card.artist.hue))
 		ctx.fillStyle = fill
 		ctx.beginPath()
-		ctx.roundRect(x, top, width, tall, 12)
+		ctx.roundRect(card.x, card.y, card.width, cardHeight, 12)
 		ctx.fill()
-		const upper = artist.name.toUpperCase()
-		const name = fitText(
-			ctx,
-			upper,
-			width - 30,
-			Math.min(64, tall * 0.62),
-			(px) => nameFace(upper, px),
-			MIN_NAME_PX,
-		)
-		ctx.fillStyle = '#fff'
+		ctx.font = nameFace(card.text, nameSize)
 		ctx.textAlign = 'center'
 		ctx.textBaseline = 'middle'
-		ctx.fillText(name, x + width / 2, top + tall / 2 + 5)
+		drawHaloText(
+			ctx,
+			card.text,
+			card.x + card.width / 2,
+			card.y + cardHeight / 2 + 2,
+			card.artist.hue,
+			nameSize,
+		)
 		ctx.textBaseline = 'alphabetic'
 	}
 }

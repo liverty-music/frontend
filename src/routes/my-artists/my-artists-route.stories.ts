@@ -1227,9 +1227,9 @@ export const NoFollowsRemaining = {
 } satisfies Story
 
 /** The route on a phone-sized screen, for a guest. */
-function guestScreen(count: number, hypes: Hype[]) {
+function guestScreen(count: number, hypes: Hype[], width = 375, height = 600) {
 	return defineAureliaStory({
-		template: frame(375, 600),
+		template: frame(width, height),
 		register,
 		items: items(count, { hypes, auth: { isAuthenticated: false } }),
 	})
@@ -1331,9 +1331,57 @@ const rowNames = (root: HTMLElement, row: string): string[] =>
 		(el) => el.textContent?.trim() ?? '',
 	)
 
+/**
+ * The rows as drop targets on a 320 x 568 px screen with 30 artists: all four
+ * are on screen at once, each between 64 and 120 px tall.
+ */
+export const TierViewDropTargetsOnASmallScreen = {
+	render: () => guestScreen(30, ['nearby'], 320, 568),
+	globals: { viewport: { value: 'mobile1' } },
+	play: async ({ canvasElement }) => {
+		await rendered(canvasElement, 30)
+		const frameElement =
+			canvasElement.querySelector<HTMLElement>('[data-frame]')
+		if (!frameElement) throw new Error('no frame')
+		const swap = canvasElement.querySelector<HTMLButtonElement>(
+			'[data-testid="my-artists-swap"]',
+		)
+		if (!swap) throw new Error('no swap tile')
+		await userEvent.click(swap)
+		await waitFor(() =>
+			expect(rowNames(canvasElement, 'nearby')).toHaveLength(30),
+		)
+		;(await editAction()).invoke()
+		await waitFor(() =>
+			expect(canvasElement.querySelector('.edit-action-bar')).not.toBeNull(),
+		)
+		const chip = canvasElement.querySelector<HTMLButtonElement>('.tier-artist')
+		if (!chip) throw new Error('no artist')
+		await userEvent.click(chip)
+
+		// @spec components/infrastructure/fan/web/route/my-artists "Drop targets on a small screen"
+		const view = canvasElement.querySelector<HTMLElement>('tier-view')
+		await waitFor(() => expect(view?.hasAttribute('data-moving')).toBe(true))
+		// The rows have closed into their drop targets.
+		await transitionsEnded(canvasElement)
+		await waitFor(async () => {
+			const bands = [...canvasElement.querySelectorAll('.tier-band')]
+			await expect(bands).toHaveLength(4)
+			const screen = view?.getBoundingClientRect()
+			for (const band of bands) {
+				const box = band.getBoundingClientRect()
+				await expect(box.height).toBeGreaterThanOrEqual(63)
+				await expect(box.height).toBeLessThanOrEqual(121)
+				await expect(box.top).toBeGreaterThanOrEqual((screen?.top ?? 0) - 1)
+				await expect(box.bottom).toBeLessThanOrEqual((screen?.bottom ?? 0) + 1)
+			}
+		})
+	},
+} satisfies Story
+
 /** The Tier view on a small phone: the swap tile, then a move by tapping. */
 export const TierViewMoveByTapping = {
-	render: () => guestScreen(3, ['nearby']),
+	render: () => guestScreen(3, ['nearby'], 320),
 	globals: { viewport: { value: 'mobile1' } },
 	play: async ({ canvasElement }) => {
 		await rendered(canvasElement, 3)
@@ -1353,8 +1401,24 @@ export const TierViewMoveByTapping = {
 		if (!chip) throw new Error('no artist')
 		const name = chip.textContent?.trim()
 
+		// @spec components/infrastructure/fan/web/route/my-artists "Tapping a card outside edit mode"
 		await userEvent.click(chip)
-		await waitFor(() => expect(chip.getAttribute('aria-pressed')).toBe('true'))
+		await expect(chip.getAttribute('aria-pressed')).toBe('false')
+
+		// @spec components/infrastructure/fan/web/route/my-artists "Entering edit mode on the Tier view"
+		;(await editAction()).invoke()
+		await waitFor(() =>
+			expect(canvasElement.querySelector('.edit-action-bar')).not.toBeNull(),
+		)
+		await userEvent.click(chip)
+
+		// @spec components/infrastructure/fan/web/route/my-artists "Tap selection on a small screen"
+		const view = canvasElement.querySelector<HTMLElement>('tier-view')
+		await waitFor(() => expect(view?.hasAttribute('data-moving')).toBe(true))
+		await transitionsEnded(canvasElement)
+		await expect(
+			canvasElement.querySelector('[data-testid="tier-selected"]'),
+		).not.toBeNull()
 		const away = await waitFor(() => {
 			const found = canvasElement.querySelector<HTMLButtonElement>(
 				'[data-testid="tier-move-away"]',
@@ -1366,11 +1430,6 @@ export const TierViewMoveByTapping = {
 
 		await waitFor(() => expect(rowNames(canvasElement, 'away')).toEqual([name]))
 		await expect(rowNames(canvasElement, 'nearby')).toHaveLength(2)
-		// @spec components/infrastructure/fan/web/route/my-artists "A lone card is not stretched"
-		const width = (row: string): number =>
-			canvasElement
-				.querySelector(`[data-tier-row="${row}"] .tier-artist`)
-				?.getBoundingClientRect().width ?? 0
-		await expect(width('away')).toBeCloseTo(width('nearby'), 0)
+		await waitFor(() => expect(view?.hasAttribute('data-moving')).toBe(false))
 	},
 } satisfies Story

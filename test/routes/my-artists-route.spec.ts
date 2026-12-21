@@ -398,6 +398,66 @@ describe('MyArtistsRoute', () => {
 			expect(mockGuide.acted).toHaveBeenCalledWith('myArtists.tier')
 		})
 
+		it(`@spec ${SPEC} "Sharing without moving"`, async () => {
+			mockAuth.isAuthenticated = false
+			await open()
+			sut.attached()
+			const moment = (shown: boolean) =>
+				(
+					sut as unknown as { tierMomentChanged(shown: boolean): void }
+				).tierMomentChanged(shown)
+
+			// The moment puts the view in edit mode.
+			moment(true)
+			expect(sut.editing).toBe(true)
+
+			// Done ends the moment and edit mode together.
+			mockGuide.dismiss.mockClear()
+			sut.toggleEditing()
+			expect(mockGuide.dismiss).toHaveBeenCalledWith(
+				'myArtists.tier',
+				'other_tap',
+			)
+			await vi.waitFor(() => expect(sut.editing).toBe(false))
+			sut.detaching()
+		})
+
+		it('Done ends edit mode once even when ending the moment ends it too', async () => {
+			await open()
+			sut.attached()
+			const moment = (shown: boolean) =>
+				(
+					sut as unknown as { tierMomentChanged(shown: boolean): void }
+				).tierMomentChanged(shown)
+			moment(true)
+			// The watcher runs as soon as the moment ends.
+			mockGuide.dismiss.mockImplementationOnce(() => moment(false))
+
+			sut.toggleEditing()
+
+			await vi.waitFor(() => expect(sut.editing).toBe(false))
+			sut.detaching()
+		})
+
+		it('ends the edit mode it opened when the moment ends, not one the fan opened', async () => {
+			await open()
+			sut.attached()
+			const moment = (shown: boolean) =>
+				(
+					sut as unknown as { tierMomentChanged(shown: boolean): void }
+				).tierMomentChanged(shown)
+
+			moment(true)
+			moment(false)
+			expect(sut.editing).toBe(false)
+
+			sut.editing = true
+			moment(true)
+			moment(false)
+			expect(sut.editing).toBe(true)
+			sut.detaching()
+		})
+
 		it(`@spec ${SPEC} "A fan who set a level before"`, async () => {
 			mockFollowService.listFollowed.mockResolvedValue([
 				makeFollowedArtist('id-1', 'RADWIMPS'),
@@ -470,17 +530,39 @@ describe('MyArtistsRoute', () => {
 			expect(sut.view).toBe('tier')
 		})
 
-		it(`@spec ${SPEC} "Edit from the Tier view"`, async () => {
+		it(`@spec ${SPEC} "Entering edit mode on the Tier view"`, async () => {
 			await open()
 			sut.attached()
 			const edit = () =>
 				(sut as any).buildMenuActions().find((a: any) => a.id === 'edit')
 
 			edit().invoke()
+			await vi.waitFor(() => expect(sut.editing).toBe(true))
 
-			expect(sut.view).toBe('list')
-			expect(sut.editing).toBe(true)
+			expect(sut.view).toBe('tier')
 			sut.detaching()
+		})
+
+		it(`@spec ${SPEC} "Leaving edit mode"`, async () => {
+			await open()
+			sut.attached()
+			sut.editing = true
+
+			sut.toggleEditing()
+
+			await vi.waitFor(() => expect(sut.editing).toBe(false))
+			expect(sut.view).toBe('tier')
+			sut.detaching()
+		})
+
+		it(`@spec ${SPEC} "Edit mode is not kept"`, async () => {
+			await open()
+			sut.attached()
+			sut.editing = true
+
+			sut.detaching()
+
+			expect(sut.editing).toBe(false)
 		})
 
 		it('stays on the list when the Tier view cannot be loaded', async () => {

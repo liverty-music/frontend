@@ -1,4 +1,5 @@
 import { fakeId } from '../support/fake-id'
+import { enterEditMode } from '../support/fan-shell'
 import { expect, type Page, test } from '../support/test'
 
 /**
@@ -15,13 +16,20 @@ test.use({
 	isMobile: true,
 })
 
-const ARTISTS = ['YOASOBI', 'Vaundy', 'King Gnu'].map((name, i) => ({
-	id: fakeId(`tier-move-${i}`),
-	name,
-	mbid: '',
-}))
+const NAMES = ['YOASOBI', 'Vaundy', 'King Gnu']
+const artistsOf = (names: string[]) =>
+	names.map((name, i) => ({
+		id: fakeId(`tier-move-${i}`),
+		name,
+		mbid: '',
+	}))
 
-async function openTierView(page: Page): Promise<void> {
+async function openTierView(page: Page, count = 3): Promise<void> {
+	const names = [
+		...NAMES,
+		...Array.from({ length: count - 3 }, (_, i) => `Artist number ${i}`),
+	]
+	const ARTISTS = artistsOf(names)
 	await page.addInitScript((artists) => {
 		localStorage.setItem('language', 'ja')
 		localStorage.setItem('pwa.installed', 'true')
@@ -41,7 +49,7 @@ async function openTierView(page: Page): Promise<void> {
 		}),
 	)
 	await page.goto('/my-artists?view=tier')
-	await expect(page.locator('tier-view .tier-artist')).toHaveCount(3, {
+	await expect(page.locator('tier-view .tier-artist')).toHaveCount(count, {
 		timeout: 30_000,
 	})
 }
@@ -52,14 +60,14 @@ const centre = async (page: Page, selector: string) => {
 	return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
 }
 
-test('@spec components/infrastructure/fan/web/route/my-artists "Move with no long press"', async ({
+test('@spec components/infrastructure/fan/web/route/my-artists "Swiping over cards scrolls"', async ({
 	page,
 	browserName,
 }) => {
 	test.skip(browserName !== 'chromium', 'real touches need the CDP')
-	await openTierView(page)
+	// More cards than the screen holds, so that the view has a range to scroll.
+	await openTierView(page, 30)
 	const from = await centre(page, '[data-tier-row="nearby"] .tier-artist')
-	const to = await centre(page, '[data-tier-row="away"]')
 	const cdp = await page.context().newCDPSession(page)
 	const touch = (type: string, point?: { x: number; y: number }) =>
 		cdp.send('Input.dispatchTouchEvent', {
@@ -67,18 +75,57 @@ test('@spec components/infrastructure/fan/web/route/my-artists "Move with no lon
 			touchPoints: point ? [point] : [],
 		})
 
-	// The finger moves at once.
 	await touch('touchStart', from)
 	for (let step = 1; step <= 8; step++) {
+		await touch('touchMove', { x: from.x, y: from.y - step * 25 })
+		// One frame per step, as a finger moves.
+		await page.evaluate(() => new Promise(requestAnimationFrame))
+	}
+	await touch('touchEnd')
+
+	await expect
+		.poll(() => page.locator('tier-view').evaluate((el) => el.scrollTop))
+		.toBeGreaterThan(0)
+	await expect(page.locator('tier-view[data-moving]')).toHaveCount(0)
+})
+
+test('@spec components/infrastructure/fan/web/route/my-artists "Move with no long press"', async ({
+	page,
+	browserName,
+}) => {
+	test.skip(browserName !== 'chromium', 'real touches need the CDP')
+	await openTierView(page)
+	await enterEditMode(page)
+	const from = await centre(page, '[data-tier-row="nearby"] .tier-artist')
+	const cdp = await page.context().newCDPSession(page)
+	const touch = (type: string, point?: { x: number; y: number }) =>
+		cdp.send('Input.dispatchTouchEvent', {
+			type: type as 'touchStart',
+			touchPoints: point ? [point] : [],
+		})
+
+	// The finger moves at once and the rows close into drop targets under it.
+	await touch('touchStart', from)
+	await touch('touchMove', { x: from.x + 10, y: from.y - 10 })
+	await expect(page.locator('tier-view[data-moving]')).toHaveCount(1)
+	await expect
+		.poll(() => page.evaluate(() => document.getAnimations().length))
+		.toBe(0)
+	const to = await centre(page, '[data-tier-row="away"] .tier-band')
+	for (let step = 1; step <= 8; step++) {
 		await touch('touchMove', {
-			x: from.x + ((to.x - from.x) * step) / 8,
-			y: from.y + ((to.y - from.y) * step) / 8,
+			x: from.x + 10 + ((to.x - from.x - 10) * step) / 8,
+			y: from.y - 10 + ((to.y - from.y + 10) * step) / 8,
 		})
 	}
+	await expect(page.locator('[data-tier-row="away"]')).toHaveAttribute(
+		'data-over',
+		'true',
+	)
 	await touch('touchEnd')
 
 	await expect(page.locator('[data-tier-row="away"] .tier-artist')).toHaveText(
 		'YOASOBI',
 	)
-	expect(await page.locator('tier-view').evaluate((el) => el.scrollTop)).toBe(0)
+	await expect(page.locator('tier-view[data-moving]')).toHaveCount(0)
 })

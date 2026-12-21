@@ -1,10 +1,12 @@
-/* An artist's card in the Tier view, in the colours it has in the image. */
+/* An artist's card in the Tier view, in the colours it has in the image: the
+   card fill, with the name in white on the halo. It is as wide as its name
+   needs and as tall as every other card. */
 @layer block {
 	@scope (.tier-artist) {
-		/* A finger on a card moves the card, not the page. */
 		:scope {
+			/* Outside edit mode a finger on a card scrolls the view; in edit
+			   mode it moves the card (tier-view.css). */
 			pointer-events: auto;
-			touch-action: none;
 			user-select: none;
 
 			position: relative;
@@ -13,20 +15,22 @@
 			align-content: center;
 			justify-items: center;
 
-			min-inline-size: 0;
-			padding-inline: var(--space-2xs);
+			inline-size: max-content;
+			min-inline-size: var(--md-sys-target-size);
+			max-inline-size: 100%;
+			block-size: var(--md-sys-target-size);
+			padding-inline: var(--space-xs);
 			border: 2px solid transparent;
 			border-radius: var(--md-sys-shape-corner-medium);
 
 			color: var(--color-white);
+			text-shadow: var(--artist-halo-shadow);
 
-			/* stylelint-disable no-unknown-custom-properties -- set inline by the template, per artist */
 			background: linear-gradient(
 				135deg,
-				var(--_artist-from),
-				var(--_artist-to)
+				var(--artist-card-fill-from),
+				var(--artist-card-fill-to)
 			);
-			/* stylelint-enable no-unknown-custom-properties */
 
 			/* stylelint-disable-next-line no-unknown-custom-properties -- set inline by the template, per artist */
 			view-transition-name: var(--_vt-name);
@@ -38,26 +42,33 @@
 			border-color: var(--color-white);
 		}
 
-		/* The dragged card follows the pointer; it is positioned so it paints
-		   over the rows without a z-index, and ignores the pointer so the row
-		   under it can be found. */
+		/* A card lifted by the finger leaves its row: drawn where the finger is
+		   (the Tier view sets its place), raised, a little larger, not rotated.
+		   It ignores the pointer, so the row under it can be found. */
 		&[data-dragging="true"] {
 			pointer-events: none;
-			translate: var(--drag-x, 0) var(--drag-y, 0);
+
+			position: fixed;
+			inset-block-start: 0;
+			inset-inline-start: 0;
+			/* stylelint-disable-next-line no-unknown-custom-properties -- set on the card by the Tier view while it is lifted */
+			translate: var(--_x) var(--_y);
+			scale: 1.08;
+
+			/* stylelint-disable-next-line no-unknown-custom-properties -- set on the card by the Tier view while it is lifted */
+			inline-size: var(--_width);
 			box-shadow: var(--md-sys-elevation-level4);
 		}
 
-		/* A long name takes two lines of its card. */
+		/* A name too wide for the row ends in 「…」. */
 		.tier-artist-name {
 			overflow: hidden;
-			display: -webkit-box;
-			-webkit-box-orient: vertical;
-			-webkit-line-clamp: 2;
 
 			max-inline-size: 100%;
 
 			text-align: center;
-			overflow-wrap: anywhere;
+			text-overflow: ellipsis;
+			white-space: nowrap;
 		}
 	}
 }
