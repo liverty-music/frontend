@@ -1136,7 +1136,8 @@ describe('ArtistBubbles', () => {
 			// Drawn directly, so the name marks fire in this frame.
 			expect(marks()).toEqual(['ghosts', 'first-name', 'all-names'])
 			const direct = (mockCtx.fillText as ReturnType<typeof vi.fn>).mock.calls
-			expect(direct.map((c) => c[0])).toEqual(['Ado'])
+			// The halo draws the name in four passes: two tight, one soft, the fill.
+			expect(direct.map((c) => c[0])).toEqual(['Ado', 'Ado', 'Ado', 'Ado'])
 
 			// The sprite painted later carries the same text, font and offsets.
 			const paints: { font: string; calls: unknown[][] } = {

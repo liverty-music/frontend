@@ -19,6 +19,10 @@
 		--artist-halo-soft: oklch(15% 0.04 var(--artist-hue) / 60%);
 		--artist-poster-name: oklch(90% 0.1 var(--artist-hue));
 		--artist-poster-glow: oklch(65% 0.28 var(--artist-hue));
+		--artist-bubble-core: oklch(88% 0.18 var(--artist-hue) / 90%);
+		--artist-bubble-mid: oklch(75% 0.3 var(--artist-hue) / 80%);
+		--artist-bubble-edge: oklch(58% 0.26 calc(var(--artist-hue) + 20) / 60%);
+		--artist-bubble-glow: oklch(80% 0.3 var(--artist-hue) / 60%);
 		--artist-ticket-paper: oklch(96% 0.03 var(--artist-hue));
 		--artist-ticket-ink: oklch(22% 0.04 var(--artist-hue));
 		--artist-ticket-ink-muted: oklch(50% 0.06 var(--artist-hue));

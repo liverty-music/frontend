@@ -1136,13 +1136,13 @@ export class ArtistBubbles {
 		const layout = this.labelLayout(name, radius)
 		this.measureFont = ''
 		if (scale === 1) {
-			paintLabel(this.ctx, layout, radius, cx, cy)
+			paintLabel(this.ctx, layout, radius, cx, cy, hashArtistHue(name))
 			return
 		}
 		this.ctx.save()
 		this.ctx.translate(cx, cy)
 		this.ctx.scale(scale, scale)
-		paintLabel(this.ctx, layout, radius, 0, 0)
+		paintLabel(this.ctx, layout, radius, 0, 0, hashArtistHue(name))
 		this.ctx.restore()
 	}
 

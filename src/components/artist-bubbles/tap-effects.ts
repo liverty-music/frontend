@@ -1,3 +1,4 @@
+import { artistColor } from '../../adapter/view/artist-colors'
 import { easeOutQuad } from './easing'
 
 interface RuptureRing {
@@ -120,8 +121,8 @@ export class TapEffects {
 			ctx.globalCompositeOperation = 'lighter'
 			const grad = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, radius)
 			grad.addColorStop(0, `rgba(255, 255, 255, ${alpha})`)
-			grad.addColorStop(0.35, `hsla(${f.hue}, 100%, 75%, ${alpha * 0.6})`)
-			grad.addColorStop(1, `hsla(${f.hue}, 100%, 60%, 0)`)
+			grad.addColorStop(0.35, artistColor('accent', f.hue, alpha * 0.6))
+			grad.addColorStop(1, artistColor('bubble-mid', f.hue, 0))
 			ctx.fillStyle = grad
 			ctx.beginPath()
 			ctx.arc(f.x, f.y, radius, 0, Math.PI * 2)
@@ -135,7 +136,7 @@ export class TapEffects {
 			const alpha = 0.8 * (1 - r.progress)
 			ctx.save()
 			ctx.globalCompositeOperation = 'lighter'
-			ctx.strokeStyle = `hsla(${r.hue}, 100%, 85%, ${alpha})`
+			ctx.strokeStyle = artistColor('bubble-core', r.hue, alpha)
 			ctx.lineWidth = 3.5 * (1 - r.progress) + 1
 			ctx.beginPath()
 			ctx.arc(r.x, r.y, radius, 0, Math.PI * 2)
@@ -150,11 +151,8 @@ export class TapEffects {
 			const alpha = 0.95 * (1 - p.progress * 0.5)
 			ctx.save()
 			const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, radius)
-			grad.addColorStop(0, `hsla(${p.hue}, 60%, 78%, ${alpha})`)
-			grad.addColorStop(
-				1,
-				`hsla(${(p.hue + 20) % 360}, 45%, 45%, ${alpha * 0.7})`,
-			)
+			grad.addColorStop(0, artistColor('bubble-core', p.hue, alpha))
+			grad.addColorStop(1, artistColor('bubble-edge', p.hue, alpha * 0.7))
 			ctx.fillStyle = grad
 			ctx.beginPath()
 			ctx.arc(p.x, p.y, radius, 0, Math.PI * 2)

@@ -1,3 +1,4 @@
+import { artistColor } from '../../adapter/view/artist-colors'
 import { easeOutQuad } from './easing'
 import {
 	getStageParams,
@@ -418,7 +419,7 @@ export class OrbRenderer {
 					const progress = t / p.trail.length
 					const lineWidth = pSize * 1.5 * progress + 0.5 * (1 - progress)
 					const alpha = pOpacity * progress + 0.05 * (1 - progress)
-					ctx.strokeStyle = `hsla(${p.hue}, 80%, 70%, ${alpha})`
+					ctx.strokeStyle = artistColor('accent', p.hue, alpha)
 					ctx.lineWidth = lineWidth
 					ctx.beginPath()
 					ctx.moveTo(p.trail[t - 1].x, p.trail[t - 1].y)
@@ -428,7 +429,7 @@ export class OrbRenderer {
 				// Draw head-to-current connection
 				if (p.trail.length > 0) {
 					const last = p.trail[p.trail.length - 1]
-					ctx.strokeStyle = `hsla(${p.hue}, 80%, 70%, ${pOpacity})`
+					ctx.strokeStyle = artistColor('accent', p.hue, pOpacity)
 					ctx.lineWidth = pSize * 1.5
 					ctx.beginPath()
 					ctx.moveTo(last.x, last.y)
@@ -439,7 +440,7 @@ export class OrbRenderer {
 			}
 
 			// Particle head dot
-			ctx.fillStyle = `hsla(${p.hue}, 80%, 70%, ${pOpacity})`
+			ctx.fillStyle = artistColor('accent', p.hue, pOpacity)
 			ctx.beginPath()
 			ctx.arc(px, py, pSize, 0, Math.PI * 2)
 			ctx.fill()
@@ -510,12 +511,12 @@ export class OrbRenderer {
 				this.orbY + offsetY,
 				renderRadius * 0.8,
 			)
-			grad.addColorStop(0, `hsla(${hue}, 80%, 60%, ${sp.nebulaAlpha * 0.8})`)
+			grad.addColorStop(0, artistColor('bubble-mid', hue, sp.nebulaAlpha * 0.8))
 			grad.addColorStop(
 				0.5,
-				`hsla(${(hue + 40) % 360}, 70%, 50%, ${sp.nebulaAlpha * 0.4})`,
+				artistColor('bubble-edge', (hue + 40) % 360, sp.nebulaAlpha * 0.4),
 			)
-			grad.addColorStop(1, `hsla(${(hue + 80) % 360}, 60%, 40%, 0)`)
+			grad.addColorStop(1, artistColor('bubble-edge', (hue + 80) % 360, 0))
 			ctx.fillStyle = grad
 			ctx.beginPath()
 			ctx.arc(
@@ -556,7 +557,7 @@ export class OrbRenderer {
 				const tailStart = o.counterRotate ? o.angle : o.angle - tailArcRad
 				const tailEnd = o.counterRotate ? o.angle + tailArcRad : o.angle
 				ctx.save()
-				ctx.strokeStyle = `hsla(${o.hue}, 80%, 70%, 0.3)`
+				ctx.strokeStyle = artistColor('accent', o.hue, 0.3)
 				ctx.lineWidth = effectiveSize * 0.8
 				ctx.lineCap = 'round'
 				ctx.globalAlpha = 0.5
@@ -576,8 +577,8 @@ export class OrbRenderer {
 					midY,
 					dist * tailArcRad,
 				)
-				tailGrad.addColorStop(0, `hsla(${o.hue}, 80%, 70%, 0.4)`)
-				tailGrad.addColorStop(1, `hsla(${o.hue}, 80%, 70%, 0)`)
+				tailGrad.addColorStop(0, artistColor('accent', o.hue, 0.4))
+				tailGrad.addColorStop(1, artistColor('accent', o.hue, 0))
 				ctx.strokeStyle = tailGrad
 				ctx.beginPath()
 				ctx.arc(this.orbX, this.orbY, dist, tailStart, tailEnd)
@@ -588,9 +589,9 @@ export class OrbRenderer {
 			// Orbital glow dot
 			const glowRadius = effectiveSize * 4
 			const glowGrad = ctx.createRadialGradient(ox, oy, 0, ox, oy, glowRadius)
-			glowGrad.addColorStop(0, `hsla(${o.hue}, 80%, 70%, 0.8)`)
-			glowGrad.addColorStop(0.3, `hsla(${o.hue}, 80%, 60%, 0.4)`)
-			glowGrad.addColorStop(1, `hsla(${o.hue}, 80%, 60%, 0)`)
+			glowGrad.addColorStop(0, artistColor('accent', o.hue, 0.8))
+			glowGrad.addColorStop(0.3, artistColor('bubble-mid', o.hue, 0.4))
+			glowGrad.addColorStop(1, artistColor('bubble-mid', o.hue, 0))
 			ctx.fillStyle = glowGrad
 			ctx.beginPath()
 			ctx.arc(ox, oy, glowRadius, 0, Math.PI * 2)
@@ -632,12 +633,9 @@ export class OrbRenderer {
 			const tipX = this.orbX + Math.cos(baseAngle) * rayLength
 			const tipY = this.orbY + Math.sin(baseAngle) * rayLength
 			const grad = ctx.createLinearGradient(this.orbX, this.orbY, tipX, tipY)
-			grad.addColorStop(0, `hsla(${hue}, 90%, 80%, ${beatAlpha * 1.2})`)
-			grad.addColorStop(
-				0.3,
-				`hsla(${(hue + 30) % 360}, 80%, 70%, ${beatAlpha})`,
-			)
-			grad.addColorStop(1, `hsla(${(hue + 60) % 360}, 70%, 60%, 0)`)
+			grad.addColorStop(0, artistColor('bubble-core', hue, beatAlpha * 1.2))
+			grad.addColorStop(0.3, artistColor('accent', (hue + 30) % 360, beatAlpha))
+			grad.addColorStop(1, artistColor('bubble-mid', (hue + 60) % 360, 0))
 
 			ctx.fillStyle = grad
 			ctx.beginPath()
@@ -666,7 +664,7 @@ export class OrbRenderer {
 			const lineWidth = 3 - t * 2.5
 
 			ctx.save()
-			ctx.strokeStyle = `hsla(${sw.hue}, 80%, 70%, ${alpha})`
+			ctx.strokeStyle = artistColor('accent', sw.hue, alpha)
 			ctx.lineWidth = Math.max(0.5, lineWidth)
 			ctx.beginPath()
 			ctx.arc(this.orbX, this.orbY, radius, 0, Math.PI * 2)
@@ -695,9 +693,9 @@ export class OrbRenderer {
 			this.orbX,
 			this.canvasHeight,
 		)
-		grad.addColorStop(0, `hsla(${hue}, 70%, 50%, 0)`)
-		grad.addColorStop(0.5, `hsla(${hue}, 70%, 50%, ${alpha * 0.5})`)
-		grad.addColorStop(1, `hsla(${hue}, 70%, 50%, ${alpha})`)
+		grad.addColorStop(0, artistColor('bubble-edge', hue, 0))
+		grad.addColorStop(0.5, artistColor('bubble-edge', hue, alpha * 0.5))
+		grad.addColorStop(1, artistColor('bubble-edge', hue, alpha))
 
 		ctx.fillStyle = grad
 		ctx.fillRect(0, glowY, this.canvasWidth, glowHeight)

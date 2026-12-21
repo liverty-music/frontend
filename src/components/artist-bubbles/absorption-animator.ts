@@ -1,3 +1,4 @@
+import { artistColor } from '../../adapter/view/artist-colors'
 import { easeInBack, easeInCubic } from './easing'
 
 interface TrailPoint {
@@ -209,7 +210,7 @@ export class AbsorptionAnimator {
 					const lineOpacity = 0.05 + ratio * 0.65
 
 					ctx.save()
-					ctx.strokeStyle = `hsla(${anim.hue}, 80%, 70%, ${lineOpacity})`
+					ctx.strokeStyle = artistColor('accent', anim.hue, lineOpacity)
 					ctx.lineWidth = lineWidth
 					ctx.lineCap = 'round'
 					ctx.beginPath()
@@ -225,8 +226,8 @@ export class AbsorptionAnimator {
 
 			// Bubble trail glow
 			const trailGrad = ctx.createRadialGradient(x, y, 0, x, y, radius * 1.5)
-			trailGrad.addColorStop(0, `hsla(${anim.hue}, 80%, 70%, 0.3)`)
-			trailGrad.addColorStop(1, `hsla(${anim.hue}, 80%, 70%, 0)`)
+			trailGrad.addColorStop(0, artistColor('accent', anim.hue, 0.3))
+			trailGrad.addColorStop(1, artistColor('accent', anim.hue, 0))
 			ctx.fillStyle = trailGrad
 			ctx.beginPath()
 			ctx.arc(x, y, radius * 1.5, 0, Math.PI * 2)
@@ -241,8 +242,8 @@ export class AbsorptionAnimator {
 				y,
 				radius,
 			)
-			grad.addColorStop(0, `hsla(${anim.hue}, 70%, 80%, 0.9)`)
-			grad.addColorStop(1, `hsla(${(anim.hue + 20) % 360}, 60%, 50%, 0.7)`)
+			grad.addColorStop(0, artistColor('bubble-core', anim.hue, 0.9))
+			grad.addColorStop(1, artistColor('bubble-edge', anim.hue, 0.7))
 			ctx.fillStyle = grad
 			ctx.beginPath()
 			ctx.arc(x, y, radius, 0, Math.PI * 2)
@@ -279,8 +280,8 @@ export class AbsorptionAnimator {
 					p.y,
 					p.size * 2.4,
 				)
-				halo.addColorStop(0, `hsla(${p.hue}, 100%, 82%, ${p.opacity})`)
-				halo.addColorStop(1, `hsla(${p.hue}, 100%, 65%, 0)`)
+				halo.addColorStop(0, artistColor('bubble-core', p.hue, p.opacity))
+				halo.addColorStop(1, artistColor('bubble-mid', p.hue, 0))
 				ctx.fillStyle = halo
 				ctx.beginPath()
 				ctx.arc(p.x, p.y, p.size * 2.4, 0, Math.PI * 2)
@@ -291,7 +292,7 @@ export class AbsorptionAnimator {
 				ctx.fill()
 				ctx.restore()
 			} else {
-				ctx.fillStyle = `hsla(${p.hue}, 80%, 70%, ${p.opacity})`
+				ctx.fillStyle = artistColor('accent', p.hue, p.opacity)
 				ctx.beginPath()
 				ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2)
 				ctx.fill()

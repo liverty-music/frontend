@@ -166,7 +166,7 @@ describe('AbsorptionAnimator', () => {
 			// At least one painted color uses the bubble's hue (142) within the
 			// +/-10 spawn variance, proving droplets carry the artist's color.
 			const hues = colors
-				.map((c) => c.match(/hsla\((\d+(?:\.\d+)?),/)?.[1])
+				.map((c) => c.match(/^oklch\([\d.]+% [\d.]+ (\d+(?:\.\d+)?)/)?.[1])
 				.filter((h): h is string => h !== undefined)
 				.map(Number)
 			expect(hues.length).toBeGreaterThan(0)

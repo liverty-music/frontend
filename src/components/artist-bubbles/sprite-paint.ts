@@ -1,6 +1,8 @@
 // Pure layout and painting of a bubble, shared by the canvas (direct draws and
 // main-thread sprites) and the sprite worker. No Aurelia or DOM import: the
 // worker loads this module too.
+import { artistColor, artistHue } from '../../adapter/view/artist-colors'
+import { drawHaloText } from '../../lib/share/halo-text'
 
 /** A 2D context on a page canvas or on an OffscreenCanvas. */
 export type Paint2D =
@@ -179,9 +181,9 @@ export function paintBubbleBody(
 	hue: number,
 ): void {
 	const grad = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, 0, x, y, r)
-	grad.addColorStop(0, `hsla(${hue}, 60%, 75%, 0.9)`)
-	grad.addColorStop(0.7, `hsla(${hue}, 50%, 55%, 0.8)`)
-	grad.addColorStop(1, `hsla(${(hue + 20) % 360}, 40%, 40%, 0.6)`)
+	grad.addColorStop(0, artistColor('bubble-core', hue))
+	grad.addColorStop(0.7, artistColor('bubble-mid', hue))
+	grad.addColorStop(1, artistColor('bubble-edge', hue))
 	ctx.fillStyle = grad
 	ctx.beginPath()
 	ctx.arc(x, y, r, 0, Math.PI * 2)
@@ -203,9 +205,9 @@ export function paintBubbleBody(
 export function paintGlow(ctx: Paint2D, r: number, hue: number): void {
 	const reach = r * 1.6
 	const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, reach)
-	grad.addColorStop(0, `hsla(${hue}, 85%, 72%, 0.6)`)
-	grad.addColorStop(0.5, `hsla(${hue}, 75%, 60%, 0.25)`)
-	grad.addColorStop(1, `hsla(${hue}, 70%, 55%, 0)`)
+	grad.addColorStop(0, artistColor('bubble-glow', hue))
+	grad.addColorStop(0.5, artistColor('bubble-glow', hue, 0.25))
+	grad.addColorStop(1, artistColor('bubble-glow', hue, 0))
 	ctx.fillStyle = grad
 	ctx.beginPath()
 	ctx.arc(0, 0, reach, 0, Math.PI * 2)
@@ -266,8 +268,8 @@ export function paintLabel(
 	radius: number,
 	cx: number,
 	cy: number,
+	hue: number,
 ): void {
-	ctx.fillStyle = 'rgba(255, 255, 255, 0.95)'
 	ctx.textAlign = 'center'
 	ctx.textBaseline = 'middle'
 	ctx.font = layout.font
@@ -275,7 +277,8 @@ export function paintLabel(
 	const usableWidth = radius * 1.6
 	for (let i = 0; i < lines.length; i++) {
 		const offsetY = lineHeight * (i - (lines.length - 1) / 2)
-		ctx.fillText(lines[i], cx, cy + offsetY, usableWidth)
+		// White with the halo, as on every artist colour (design-tokens "Artist colours").
+		drawHaloText(ctx, lines[i], cx, cy + offsetY, hue, undefined, usableWidth)
 	}
 }
 
@@ -353,6 +356,7 @@ export function paintSprite(
 				req.radius,
 				0,
 				0,
+				artistHue(req.name),
 			)
 			break
 	}
