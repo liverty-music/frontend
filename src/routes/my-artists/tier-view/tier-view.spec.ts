@@ -12,10 +12,12 @@ const SPEC = 'components/infrastructure/fan/web/route/my-artists'
 function view(reducedMotion: boolean) {
 	const element = document.createElement('div')
 	element.innerHTML = `
-		<div data-tier-row="away"><p class="tier-empty"></p></div>
+		<div data-tier-row="away"><p class="tier-band"></p><p class="tier-empty"></p></div>
 		<button data-tier-artist="a1"></button>`
 	const cancel = vi.fn()
-	const animate = vi.fn(() => ({ cancel }))
+	// The carry never ends in a test: the demonstration waits at it.
+	const animate = vi.fn(() => ({ cancel, finished: new Promise(() => {}) }))
+	element.getAnimations = () => []
 	const card = element.querySelector('button') as HTMLButtonElement
 	card.animate = animate as unknown as typeof card.animate
 	const container = DI.createContainer()
@@ -35,21 +37,18 @@ function view(reducedMotion: boolean) {
 		(sut as unknown as { demoChanged(shows: boolean): void }).demoChanged(
 			sut.showsDemo,
 		)
-	return { sut, animate, cancel, moved, demo }
+	return { sut, animate, cancel, moved, demo, element }
 }
 
 describe("the Tier view's demonstration of a move", () => {
 	it('carries the card again and again and moves nothing', async () => {
-		const { animate, moved, demo } = view(false)
+		const { animate, moved, demo, element } = view(false)
 
 		demo()
-		await tasksSettled()
-
-		expect(animate).toHaveBeenCalledOnce()
-		expect(animate).toHaveBeenCalledWith(
-			expect.any(Array),
-			expect.objectContaining({ iterations: Infinity }),
-		)
+		await vi.waitFor(() => expect(animate).toHaveBeenCalledOnce())
+		expect(animate).toHaveBeenCalledWith(expect.any(Array), expect.any(Object))
+		// The rows are drop targets while the card is carried, and move nothing.
+		expect(element.hasAttribute('data-moving')).toBe(true)
 		expect(moved).not.toHaveBeenCalled()
 	})
 
@@ -64,13 +63,14 @@ describe("the Tier view's demonstration of a move", () => {
 	})
 
 	it('stops when the screen leaves', async () => {
-		const { sut, cancel, demo } = view(false)
+		const { sut, animate, cancel, demo, element } = view(false)
 		demo()
-		await tasksSettled()
+		await vi.waitFor(() => expect(animate).toHaveBeenCalledOnce())
 
 		sut.detaching()
 
 		expect(cancel).toHaveBeenCalledOnce()
+		expect(element.hasAttribute('data-moving')).toBe(false)
 	})
 })
 
@@ -95,5 +95,102 @@ describe('the artists the tier list image takes from the Tier view', () => {
 			'sumika',
 		])
 		expect(sut.excludedCount).toBe(2)
+	})
+})
+
+describe('moving an artist in the Tier view', () => {
+	const artist = (name: string, hype: string): MyArtist =>
+		({
+			artist: { id: name, name, mbid: '' },
+			hype,
+			hue: 10,
+		}) as unknown as MyArtist
+	const editing = () => {
+		const made = view(false)
+		made.sut.artists = [artist('Vaundy', 'nearby'), artist('sumika', 'home')]
+		made.sut.editing = true
+		made.element.scrollTop = 0
+		return made
+	}
+
+	it(`@spec ${SPEC} "Tapping a card outside edit mode"`, () => {
+		const { sut, element } = view(false)
+		sut.artists = [artist('Vaundy', 'nearby')]
+
+		sut.clicked(sut.artists[0])
+
+		expect(sut.selected).toBeUndefined()
+		expect(element.hasAttribute('data-moving')).toBe(false)
+	})
+
+	it(`@spec ${SPEC} "Selecting by tap shows the drop targets"`, () => {
+		const { sut, element } = editing()
+
+		sut.clicked(sut.artists[0])
+
+		expect(sut.selected?.artist.name).toBe('Vaundy')
+		expect(element.hasAttribute('data-moving')).toBe(true)
+		expect(sut.movingRow).toBe('nearby')
+		// Each of the four targets is at least 64 px and at most 120 px tall.
+		const target = Number.parseFloat(
+			element.style.getPropertyValue('--_target-height'),
+		)
+		expect(target).toBeGreaterThanOrEqual(64)
+		expect(target).toBeLessThanOrEqual(120)
+	})
+
+	it(`@spec ${SPEC} "Dropping nowhere"`, () => {
+		const { sut, element, moved } = editing()
+		element.scrollTop = 240
+		sut.clicked(sut.artists[0])
+
+		// A tap on the selected card, in its own row's band, ends the selection.
+		sut.clicked(sut.artists[0])
+
+		expect(sut.selected).toBeUndefined()
+		expect(element.hasAttribute('data-moving')).toBe(false)
+		expect(element.scrollTop).toBe(240)
+		expect(moved).not.toHaveBeenCalled()
+	})
+
+	it('finds the row of an artist by its id, not by its identity', () => {
+		const { sut } = editing()
+
+		expect(sut.rowOf({ ...sut.artists[0] })).toBe('nearby')
+		expect(sut.rowOf({ ...sut.artists[1] })).toBe('home')
+	})
+
+	it('a tap on the row the artist comes from moves nothing', () => {
+		const { sut, element, moved } = editing()
+		sut.clicked(sut.artists[0])
+
+		sut.moveSelectedTo('nearby')
+
+		expect(element.hasAttribute('data-moving')).toBe(false)
+		expect(moved).not.toHaveBeenCalled()
+	})
+
+	it('a tap on another row moves the artist and opens the rows', () => {
+		const { sut, element, moved } = editing()
+		sut.clicked(sut.artists[0])
+
+		sut.moveSelectedTo('away')
+
+		expect(moved).toHaveBeenCalledOnce()
+		expect((moved.mock.calls[0][0] as CustomEvent).detail.row).toBe('away')
+		expect(element.hasAttribute('data-moving')).toBe(false)
+	})
+
+	it(`@spec ${SPEC} "Selection ends with edit mode"`, () => {
+		const { sut, element } = editing()
+		sut.clicked(sut.artists[0])
+
+		sut.editing = false
+		;(sut as unknown as { editingChanged(e: boolean): void }).editingChanged(
+			false,
+		)
+
+		expect(sut.selected).toBeUndefined()
+		expect(element.hasAttribute('data-moving')).toBe(false)
 	})
 })

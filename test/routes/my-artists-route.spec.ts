@@ -470,17 +470,39 @@ describe('MyArtistsRoute', () => {
 			expect(sut.view).toBe('tier')
 		})
 
-		it(`@spec ${SPEC} "Edit from the Tier view"`, async () => {
+		it(`@spec ${SPEC} "Entering edit mode on the Tier view"`, async () => {
 			await open()
 			sut.attached()
 			const edit = () =>
 				(sut as any).buildMenuActions().find((a: any) => a.id === 'edit')
 
 			edit().invoke()
+			await vi.waitFor(() => expect(sut.editing).toBe(true))
 
-			expect(sut.view).toBe('list')
-			expect(sut.editing).toBe(true)
+			expect(sut.view).toBe('tier')
 			sut.detaching()
+		})
+
+		it(`@spec ${SPEC} "Leaving edit mode"`, async () => {
+			await open()
+			sut.attached()
+			sut.editing = true
+
+			sut.toggleEditing()
+
+			await vi.waitFor(() => expect(sut.editing).toBe(false))
+			expect(sut.view).toBe('tier')
+			sut.detaching()
+		})
+
+		it(`@spec ${SPEC} "Edit mode is not kept"`, async () => {
+			await open()
+			sut.attached()
+			sut.editing = true
+
+			sut.detaching()
+
+			expect(sut.editing).toBe(false)
 		})
 
 		it('stays on the list when the Tier view cannot be loaded', async () => {

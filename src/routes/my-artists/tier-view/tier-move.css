@@ -1,0 +1,27 @@
+/* While an artist is moved, the view shows only the four drop targets
+   (tier-move-rows.css draws them). */
+@layer block {
+	@scope (tier-view[data-moving]) {
+		/* The view stays where it is while the rows change; the Tier view puts
+		   the scroll position back when the move ends without a change. */
+		:scope {
+			overflow: hidden;
+		}
+
+		/* The guide moment's lit area covers all four drop targets: a tap or a
+		   drop on any row is a use of its target. */
+		.tier-guide-area {
+			grid-row: away-start / excluded-end;
+		}
+
+		.tier-title {
+			display: none;
+		}
+
+		/* Nothing of the row but its drop target. */
+		.tier-row {
+			border-color: transparent;
+			background: transparent;
+		}
+	}
+}

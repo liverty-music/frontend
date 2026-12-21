@@ -1,0 +1,88 @@
+/* While an artist is moved, each row is one drop target: the cards close up,
+   leaving the band, which takes its share of the visible height and says in
+   its row's colour that a card can be dropped there. The scope is the row's
+   body, as in tier-level.css and tier-cards.css, so that these rules are
+   nearer to the elements than theirs and, imported later, win. */
+/* stylelint-disable no-unknown-custom-properties -- --_row, --_change and --_cards-pad come from the row (tier-level.css), --_target-height from the Tier view (tier-view.ts) */
+@layer block {
+	@scope (tier-view[data-moving] .tier-row-body) {
+		.tier-cards-wrap {
+			grid-template-rows: 0fr;
+		}
+
+		/* Closed cards cannot be tabbed to, once the rows have closed. */
+		.tier-cards {
+			--_cards-pad: 0px;
+
+			visibility: hidden;
+			transition:
+				padding var(--_change),
+				visibility 0s linear var(--md-sys-motion-duration-medium2);
+		}
+
+		/* The card under the finger is the one card to see. */
+		.tier-artist[data-dragging="true"] {
+			visibility: visible;
+		}
+
+		.tier-row-desc {
+			display: none;
+		}
+
+		/* Every drop target is marked from the start of the move: a dashed
+		   border and a tint in the row's colour. */
+		.tier-band {
+			--_row-tint: color-mix(in oklch, var(--_row) 16%, transparent);
+			--_lit: 0 0 var(--space-m) var(--_row);
+
+			align-items: center;
+			justify-content: space-between;
+
+			min-block-size: var(--_target-height);
+			border: 2px dashed color-mix(in oklch, var(--_row) 75%, transparent);
+			border-radius: var(--md-sys-shape-corner-large);
+
+			/* The name is read on the tint, so it keeps the text colour; the
+			   row's colour is the border and the tint. */
+			color: var(--md-sys-color-on-surface);
+
+			background: var(--_row-tint);
+		}
+
+		/* The row the artist comes from, dimmed. */
+		:scope[data-source="true"] .tier-band {
+			--_row-tint: transparent;
+
+			border-style: dotted;
+		}
+
+		/* The target under the card: filled with its colour, a little larger,
+		   with where the card will land outlined. */
+		:scope[data-over="true"] .tier-band {
+			scale: 1.03;
+			border: 2px solid var(--color-white);
+			color: var(--md-sys-color-surface);
+			background: var(--_row);
+			box-shadow: var(--_lit);
+		}
+
+		.tier-band-slot {
+			--_slot: color-mix(in oklch, var(--color-white) 20%, transparent);
+
+			inline-size: min(var(--_width, 6rem), 55%);
+			block-size: var(--md-sys-target-size);
+			border: 2px solid var(--color-white);
+			border-radius: var(--md-sys-shape-corner-medium);
+			background: var(--_slot);
+		}
+
+		:scope[data-over="true"] .tier-band-slot {
+			display: block;
+		}
+
+		/* The artist selected by tap, in its own row's band after the name. */
+		.tier-band .tier-artist {
+			max-inline-size: 55%;
+		}
+	}
+}

@@ -1,5 +1,11 @@
 import { fakeId } from '../support/fake-id'
-import { box, intersects, publishSnack, settle } from '../support/fan-shell'
+import {
+	box,
+	enterEditMode,
+	intersects,
+	publishSnack,
+	settle,
+} from '../support/fan-shell'
 import { flowShot } from '../support/flow-shot'
 import { expect, type Page, test } from '../support/test'
 
@@ -149,15 +155,32 @@ test(`@spec ${SNACK_BAR} "My Artists' swap tile stays in place"`, async ({
 
 test(`@spec ${CAPABILITY} "Move to AWAY by tapping"`, async ({ page }) => {
 	await open(page, '/my-artists?view=tier')
+	await expect(inRow(page, 'nearby')).toHaveCount(3, { timeout: 30_000 })
 
+	// @spec components/infrastructure/fan/web/route/my-artists "Tapping a card outside edit mode"
 	await page.getByRole('button', { name: 'Vaundy' }).click()
 	await expect(page.getByRole('button', { name: 'Vaundy' })).toHaveAttribute(
+		'aria-pressed',
+		'false',
+	)
+	await expect(page.getByTestId('tier-move-away')).toHaveCount(0)
+
+	// @spec components/infrastructure/fan/web/route/my-artists "Entering edit mode on the Tier view"
+	await enterEditMode(page)
+	await expect(page.getByTestId('tier-share')).toHaveCount(0)
+	await expect(page.getByTestId('my-artists-swap')).toHaveCount(0)
+
+	await page.getByRole('button', { name: 'Vaundy' }).click()
+	// @spec components/infrastructure/fan/web/route/my-artists "Selecting by tap shows the drop targets"
+	await expect(page.locator('tier-view[data-moving]')).toHaveCount(1)
+	await expect(page.getByTestId('tier-selected')).toHaveAttribute(
 		'aria-pressed',
 		'true',
 	)
 	await page.getByTestId('tier-move-away').click()
 
 	await expect(inRow(page, 'away')).toHaveText(['Vaundy'])
+	await expect(page.locator('tier-view[data-moving]')).toHaveCount(0)
 	await expect(page.locator('.snack-item')).toHaveCount(0)
 	const stored = await page.evaluate(() =>
 		JSON.parse(localStorage.getItem('guest.followedArtists') ?? '[]'),
@@ -169,15 +192,22 @@ test(`@spec ${CAPABILITY} "Keep an artist off the image"`, async ({ page }) => {
 	await open(page, '/my-artists?view=tier')
 	await expect(inRow(page, 'nearby')).toHaveCount(3, { timeout: 30_000 })
 
-	// Dragged with a mouse onto the last row.
+	// Dragged with a mouse onto the last row, which becomes a drop target.
+	await enterEditMode(page)
 	const chip = page.getByRole('button', { name: 'King Gnu' })
-	const row = page.locator('tier-view [data-tier-row="excluded"]')
-	await row.scrollIntoViewIfNeeded()
 	const from = await chip.boundingBox()
-	const to = await row.boundingBox()
-	if (!from || !to) throw new Error('not on screen')
+	if (!from) throw new Error('not on screen')
 	await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
 	await page.mouse.down()
+	await page.mouse.move(from.x + from.width / 2 + 12, from.y - 12)
+	await expect(page.locator('tier-view[data-moving]')).toHaveCount(1)
+	await expect
+		.poll(() => page.evaluate(() => document.getAnimations().length))
+		.toBe(0)
+	const to = await page
+		.locator('tier-view [data-tier-row="excluded"] .tier-band')
+		.boundingBox()
+	if (!to) throw new Error('no drop target')
 	await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, {
 		steps: 8,
 	})

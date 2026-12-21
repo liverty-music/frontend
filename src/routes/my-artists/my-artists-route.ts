@@ -62,6 +62,8 @@ export class MyArtistsRoute {
 	// `editingChanged` hides the launcher while editing (exit is via the in-list
 	// Done bar).
 	@observable public editing = false
+	/** The Tier view's guide moment, not the fan, turned edit mode on. */
+	private momentOpenedEditing = false
 
 	/** The view on screen: the list with the 🔥 dots, or the Tier view. */
 	@observable public view: MyArtistsView = 'list'
@@ -358,7 +360,7 @@ export class MyArtistsRoute {
 	 * for a guest and a signed-in fan alike, while no hype level is the fan's.
 	 */
 	private requestTierMoment(): void {
-		if (this.view !== 'tier' || this.editing) return
+		if (this.view !== 'tier') return
 		if (this.fanHasSetHype || this.tierGuideId === '') return
 		this.guide.request('myArtists.tier')
 	}
@@ -439,21 +441,33 @@ export class MyArtistsRoute {
 	 * view turns to it first, in the same transition.
 	 */
 	private startEditing(): void {
-		if (this.view === 'list') {
-			this.toggleEditing()
-			return
-		}
-		this.guide.dismiss('myArtists.tier', 'route_leave')
-		void this.transitions.run(() => {
-			this.applyView('list')
-			this.editing = true
-		})
+		this.toggleEditing()
 	}
 
 	public toggleEditing(): void {
+		// Done ends the Tier view's guide moment together with edit mode.
+		if (this.editing) this.guide.dismiss('myArtists.tier', 'other_tap')
 		void this.transitions.run(() => {
 			this.editing = !this.editing
 		})
+	}
+
+	/**
+	 * The Tier view's guide moment puts the view in edit mode, so that the
+	 * fan can move at once; when the moment ends (the first move, Done, a tap
+	 * outside) the edit mode it opened ends with it.
+	 */
+	@watch((vm: MyArtistsRoute) => vm.guide.current === 'myArtists.tier')
+	protected tierMomentChanged(shown: boolean): void {
+		if (shown) {
+			if (this.editing) return
+			this.momentOpenedEditing = true
+			this.editing = true
+			return
+		}
+		if (!this.momentOpenedEditing) return
+		this.momentOpenedEditing = false
+		this.editing = false
 	}
 
 	// --- Unfollow with undo ---

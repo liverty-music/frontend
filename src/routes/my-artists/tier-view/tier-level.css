@@ -1,73 +1,67 @@
-/* A row's contents: the column that names it, and its artists as equal cards
-   in two columns. */
+/* A row's contents: the band that names it, then its cards, which are as wide
+   as their names and wrap onto further lines. */
 @layer block {
 	@scope (tier-view .tier-row-body) {
-		/* A tap on empty space goes through to the move button; the artists
-		   take their own taps. */
+		/* A tap on empty space goes through to the move button; the cards take
+		   their own taps. */
 		:scope {
+			/* The rows open and close with these; reduced motion zeroes the
+			   duration (shared/styles/m3-sys.css). */
+			--_change: var(--md-sys-motion-duration-medium2)
+				var(--md-sys-motion-easing-standard);
+			--_cards-pad: var(--space-2xs);
+
 			pointer-events: none;
 			display: grid;
 			grid-area: stack;
-			grid-template-columns: [level] 6rem [cards] minmax(0, 1fr);
+			grid-template-rows: auto auto;
 		}
 
-		.tier-level {
-			display: grid;
-			grid-column: level;
-			gap: var(--space-3xs);
-			place-content: center;
+		/* The band, across the row: the level's name, and what it means for
+		   the push. */
+		.tier-band {
+			--_row: var(--md-sys-color-on-surface-variant);
 
-			padding: var(--space-2xs);
+			display: flex;
+			flex-wrap: wrap;
+			column-gap: var(--space-xs);
+			align-items: baseline;
+
+			padding: var(--space-2xs) var(--space-xs);
 
 			color: var(--md-sys-color-surface);
-			text-align: center;
+
+			transition:
+				min-block-size var(--_change),
+				color var(--_change),
+				background-color var(--_change),
+				border-color var(--_change),
+				scale var(--_change);
 		}
 
-		.tier-level[data-row="away"] {
-			background: var(--color-stage-away);
+		.tier-band[data-row="away"] {
+			--_row: var(--color-stage-away);
 		}
 
-		.tier-level[data-row="nearby"] {
-			background: var(--color-stage-near);
+		.tier-band[data-row="nearby"] {
+			--_row: var(--color-stage-near);
 		}
 
-		.tier-level[data-row="home"] {
-			background: var(--color-stage-home);
+		.tier-band[data-row="home"] {
+			--_row: var(--color-stage-home);
 		}
 
-		.tier-level[data-row="excluded"] {
+		.tier-band:where(:not([data-row="excluded"])) {
+			background: var(--_row);
+		}
+
+		.tier-band[data-row="excluded"] {
 			color: var(--md-sys-color-on-surface-variant);
 		}
 
-		.tier-cards {
-			display: grid;
-			grid-column: cards;
-			align-content: center;
-			padding: var(--space-2xs);
-		}
-
-		/* Cards are equal: a lone one keeps the width of its column. */
-		.tier-artists {
-			display: grid;
-			grid-auto-rows: 3.25rem;
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-			gap: var(--space-2xs);
-		}
-
-		.tier-artist-item {
-			display: grid;
-		}
-
-		/* The empty drop area, a card high. */
-		.tier-empty {
-			display: grid;
-			place-content: center;
-
-			min-block-size: 3.25rem;
-			border: 1px dashed var(--md-sys-color-outline-variant);
-			border-radius: var(--md-sys-shape-corner-medium);
-
-			color: var(--md-sys-color-on-surface-variant);
+		/* What a band shows only while an artist is moved (tier-move.css). */
+		.tier-band-slot {
+			display: none;
 		}
 	}
 }
