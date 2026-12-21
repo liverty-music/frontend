@@ -141,6 +141,65 @@ function firstBubble(
 	})
 }
 
+/**
+ * The first bubble once it holds still. The bubbles move for about a second
+ * after they appear (measured: up to 15 px in 100 ms, the first 0.9 s), and a
+ * tap at a position read while they move can land beside the bubble. In the
+ * page, on each frame, the bubble's position is read; 12 frames in a row within
+ * half a pixel of each other say the field has settled.
+ */
+function restingBubble(
+	page: Page,
+): Promise<{ id: string; x: number; y: number }> {
+	return page.evaluate(
+		() =>
+			new Promise<{ id: string; x: number; y: number }>((resolve, reject) => {
+				const el = document.querySelector('artist-bubbles') as HTMLElement & {
+					$au: Record<string, { viewModel: unknown }>
+				}
+				const vm = el.$au['au:resource:custom-element'].viewModel as {
+					physics: {
+						getBubbles(): {
+							artist: { id: string }
+							body: { position: { x: number; y: number } }
+						}[]
+					}
+					canvas: HTMLCanvasElement
+				}
+				const read = () => {
+					const canvas = vm.canvas.getBoundingClientRect()
+					const b = vm.physics
+						.getBubbles()
+						.find((x) => !x.artist.id.startsWith('__ghost__'))
+					if (!b) return null
+					return {
+						id: b.artist.id,
+						x: canvas.x + b.body.position.x,
+						y: canvas.y + b.body.position.y,
+					}
+				}
+				let last = read()
+				let still = 0
+				let frames = 0
+				const step = () => {
+					const now = read()
+					const moved =
+						!now ||
+						!last ||
+						now.id !== last.id ||
+						Math.hypot(now.x - last.x, now.y - last.y) >= 0.5
+					still = moved ? 0 : still + 1
+					last = now
+					if (now && still >= 12) return resolve(now)
+					if (++frames > 1800)
+						return reject(new Error('the bubbles never settled'))
+					requestAnimationFrame(step)
+				}
+				requestAnimationFrame(step)
+			}),
+	)
+}
+
 test.describe('Discovery search bar', () => {
 	test(`@spec ${CAPABILITY} "Focus opens nothing"`, async ({ page }) => {
 		const listTop = await openDiscovery(page)
@@ -208,7 +267,7 @@ test.describe('Discovery search bar', () => {
 
 		// A tap follows a bubble's artist and brings in similar artists, so
 		// the field is no longer the top artists alone.
-		const tapped = await firstBubble(page)
+		const tapped = await restingBubble(page)
 		await page.mouse.click(tapped.x, tapped.y)
 		await expect
 			.poll(async () => (await bubbleIds(page)).some(isSimilar), {
