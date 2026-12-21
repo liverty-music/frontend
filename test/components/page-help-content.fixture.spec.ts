@@ -193,9 +193,12 @@ describe('page help content', () => {
 		expect(text).toContain(ja.pageHelp.myArtists.shareDesc)
 		for (const part of [
 			'切り替え',
+			'編集',
+			'ドラッグ',
+			'完了',
 			'AWAY・NEARBY・HOME',
 			ja.myArtists.tier.excluded,
-			'Share ボタン',
+			ja.myArtists.tier.share,
 		]) {
 			expect(ja.pageHelp.myArtists.shareDesc).toContain(part)
 		}
@@ -203,7 +206,7 @@ describe('page help content', () => {
 			'遠征してでも見たいアーティストは Away に設定してみましょう！',
 		)
 		expect(text).toContain(
-			'画面下中央のアクションメニューで「編集」を選ぶと、各行に削除ボタンが表示され、フォローを解除できます。',
+			'リスト表示で画面下中央のアクションメニューから「編集」を選ぶと、各行に削除ボタンが表示され、フォローを解除できます。',
 		)
 		expect(text).not.toMatch(/スライダー|ヘッダー|長押し|右下/)
 	})
@@ -252,7 +255,7 @@ describe('page help content', () => {
 		])
 		expect(text).toContain('Hype controls how far away you get notified.')
 		expect(text).toContain(
-			'Choose Edit in the action menu at the bottom centre to show a remove button on each row and unfollow artists.',
+			'On the list, choose Edit in the action menu at the bottom centre to show a remove button on each row and unfollow artists.',
 		)
 		expect(text).not.toMatch(/slider|header|long-press|bottom right/i)
 	})
