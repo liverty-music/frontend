@@ -136,7 +136,11 @@ verify-bun-build:
 	bun run verify:bundle-isolation
 	bun run verify:build-templates
 	# The consoles hand a `?inline` stylesheet to their shadow roots, which cannot
-	# resolve an @import: the build must have inlined them.
+	# resolve an @import: the build must have inlined them. The directories exist
+	# (so grep's status 2 cannot read as a pass) and the organizer's shared
+	# stylesheet is in them.
+	test -d dist/assets/admin -a -d dist/assets/organizer
 	! grep -rlE '@import[ ]*(url\(|\\?")' dist/assets/admin dist/assets/organizer --include='*.js'
+	grep -rlE '@layer reset' dist/assets/organizer --include='*.js' >/dev/null
 
 check: lint lint-templates test verify-bundle-isolation verify-reception-bundle
