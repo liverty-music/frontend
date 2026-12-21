@@ -1,6 +1,6 @@
 /**
  * The production build with `Bun.build`, the counterpart of `vite build` for
- * `index.html`, `admin.html` and `organizer.html` (`bun run build:bun`; OpenSpec
+ * `index.html`, `admin.html` and `organizer.html` (`bun run build`; OpenSpec
  * change `adopt-bun-in-frontend-toolchain`, tasks 4.2 to 4.4). It writes `dist/`
  * in the shape the verifiers expect:
  *   - one build per entry, so each app's chunks stay in its own directory:
