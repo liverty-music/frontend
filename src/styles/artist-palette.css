@@ -16,6 +16,7 @@
 		--artist-beam-mid: oklch(80% 0.2 var(--artist-hue) / 40%);
 		--artist-accent: oklch(75% 0.3 var(--artist-hue));
 		--artist-halo: oklch(15% 0.04 var(--artist-hue));
+		--artist-halo-soft: oklch(15% 0.04 var(--artist-hue) / 60%);
 		--artist-poster-name: oklch(90% 0.1 var(--artist-hue));
 		--artist-poster-glow: oklch(65% 0.28 var(--artist-hue));
 		--artist-ticket-paper: oklch(96% 0.03 var(--artist-hue));
@@ -27,5 +28,8 @@
 		--artist-ticket-stub-shadow: oklch(70% 0.2 var(--artist-hue) / 35%);
 		--artist-ticket-back-ink-muted: oklch(48% 0.06 var(--artist-hue));
 		--artist-ticket-back-rule: oklch(80% 0.06 var(--artist-hue));
+		--artist-halo-shadow:
+			0 0 0.08em var(--artist-halo), 0 0 0.08em var(--artist-halo),
+			0 0 0.4em var(--artist-halo-soft);
 	}
 }

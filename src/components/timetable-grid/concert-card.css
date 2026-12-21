@@ -1,8 +1,6 @@
 @layer block {
 	@scope (concert-card) {
 		:scope {
-			--_label-color: oklch(100% 0 0deg / 70%);
-			--_drop-shadow: oklch(0% 0 0deg / 30%);
 			--_noise-url: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.08'/%3E%3C/svg%3E");
 		}
 
@@ -50,11 +48,14 @@
 			color: var(--color-white);
 			overflow-wrap: break-word;
 
-			filter: drop-shadow(0 2px 4px var(--_drop-shadow));
+			text-shadow: var(--artist-halo-shadow);
 		}
 
+		/* White like the name, on the same halo (design-tokens "Artist
+		   colours"): a 70% white did not reach 4.5:1 on every hue. */
 		.location-label {
-			color: var(--_label-color);
+			color: var(--color-white);
+			text-shadow: var(--artist-halo-shadow);
 		}
 
 		/* --- Journey status badge ---

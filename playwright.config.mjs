@@ -126,6 +126,8 @@ export default defineConfig({
 				'e2e/functional/local-noto.spec.ts',
 				// The iPhone's install guide: no PushManager outside the home screen.
 				'e2e/functional/stage-setup-flow.spec.ts',
+				// An out-of-gamut oklch() canvas pixel, on the main thread and in a Worker.
+				'e2e/functional/artist-oklch-canvas.spec.ts',
 			],
 			// Only the tests whose outcome depends on the engine carry `@webkit`
 			// (the notch mask, the offset-path arc, the top layer, Safari's fonts

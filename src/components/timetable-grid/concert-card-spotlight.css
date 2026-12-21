@@ -53,9 +53,10 @@
 			);
 		}
 
-		/* Artist name neon glow — triple layer */
+		/* Artist name neon glow — triple layer, outside the halo */
 		.artist-name {
 			text-shadow:
+				var(--artist-halo-shadow),
 				0 0 6px var(--artist-lit-bright),
 				0 0 14px var(--artist-lit-glow),
 				0 0 28px var(--artist-lit-dim);

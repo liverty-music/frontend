@@ -92,7 +92,15 @@ export const Unmatched = {
 		await expect(getComputedStyle(article, '::before').maskImage).toBe('none')
 		const name = article.querySelector<HTMLElement>('.artist-name')
 		if (!name) throw new Error('artist name not rendered')
-		await expect(getComputedStyle(name).textShadow).toBe('none')
+		// (the halo is the only shadow on the name: 0.08em, 0.08em, 0.4em)
+		const probe = document.createElement('span')
+		probe.style.fontSize = getComputedStyle(name).fontSize
+		probe.style.textShadow = 'var(--artist-halo-shadow)'
+		article.append(probe)
+		await expect(getComputedStyle(name).textShadow).toBe(
+			getComputedStyle(probe).textShadow,
+		)
+		probe.remove()
 
 		// @spec components/infrastructure/fan/web/global/timetable-grid "Card treatments hold still"
 		await expect(style.animationName).toBe('none')
