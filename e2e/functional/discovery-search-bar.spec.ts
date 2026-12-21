@@ -111,38 +111,9 @@ function canvasAgainstField(
 	})
 }
 
-/** The first artist bubble (no placeholder): its id and its centre in page coordinates. */
-function firstBubble(
-	page: Page,
-): Promise<{ id: string; x: number; y: number }> {
-	return page.evaluate(() => {
-		const el = document.querySelector('artist-bubbles') as HTMLElement & {
-			$au: Record<string, { viewModel: unknown }>
-		}
-		const vm = el.$au['au:resource:custom-element'].viewModel as {
-			physics: {
-				getBubbles(): {
-					artist: { id: string }
-					body: { position: { x: number; y: number } }
-				}[]
-			}
-			canvas: HTMLCanvasElement
-		}
-		const canvas = vm.canvas.getBoundingClientRect()
-		const b = vm.physics
-			.getBubbles()
-			.find((x) => !x.artist.id.startsWith('__ghost__'))
-		if (!b) throw new Error('no artist bubble yet')
-		return {
-			id: b.artist.id,
-			x: canvas.x + b.body.position.x,
-			y: canvas.y + b.body.position.y,
-		}
-	})
-}
-
 /**
- * The first bubble once it holds still. The bubbles move for about a second
+ * The first artist bubble (no placeholder): its id and its centre in page
+ * coordinates, once it holds still. The bubbles move for about a second
  * after they appear (measured: up to 15 px in 100 ms, the first 0.9 s), and a
  * tap at a position read while they move can land beside the bubble. In the
  * page, on each frame, the bubble's position is read; 12 frames in a row within
