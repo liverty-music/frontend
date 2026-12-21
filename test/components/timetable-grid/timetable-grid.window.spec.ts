@@ -84,7 +84,7 @@ describe('TimetableGrid date window', () => {
 		FakeObserver.current = null
 		vi.stubGlobal('IntersectionObserver', FakeObserver)
 		// jsdom implements neither; the restore path calls them.
-		Element.prototype.scrollIntoView = vi.fn()
+		Element.prototype.scrollTo = vi.fn()
 		Element.prototype.scrollBy = vi.fn()
 	})
 

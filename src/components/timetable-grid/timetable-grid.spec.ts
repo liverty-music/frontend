@@ -93,7 +93,6 @@ describe('TimetableGrid', () => {
 			return {
 				dataset: { dateKey },
 				getBoundingClientRect: () => ({ top, bottom }),
-				scrollIntoView: vi.fn(),
 			}
 		}
 
@@ -109,6 +108,12 @@ describe('TimetableGrid', () => {
 				scrollBy(this: { scrollTop: number }, { top }: { top: number }) {
 					this.scrollTop += top
 				},
+				scrollTo: vi.fn(function (
+					this: { scrollTop: number },
+					{ top }: { top: number },
+				) {
+					this.scrollTop = top
+				}),
 			}
 			fakeElement.querySelector.mockImplementation(((sel: string) =>
 				sel === '.concert-scroll' ? el : null) as never)
@@ -133,9 +138,9 @@ describe('TimetableGrid', () => {
 			expect(sut.scrollAnchor).toEqual({ dateKey: '2026-07-15', offset: -145 })
 		})
 
-		it('restores by scrolling the named group into view, not by arithmetic', () => {
-			// The browser resolves where the group is; only then is the fan's offset
-			// into it applied.
+		it('restores by moving only the scroll container to the named group, then applies the offset', () => {
+			// The container is scrolled by the group's distance from its top edge,
+			// never with `scrollIntoView`, which also scrolls the document.
 			const target = group('2026-07-18', 4000, 4400)
 			const scroller = withScroller({ scrollTop: 0 }, 100, [target])
 
@@ -143,12 +148,11 @@ describe('TimetableGrid', () => {
 
 			// Instant: the list scrolls smoothly by its stylesheet, but a restore
 			// must not animate, or the offset would add to a part-way position.
-			expect(target.scrollIntoView).toHaveBeenCalledWith({
-				block: 'start',
-				inline: 'nearest',
+			expect(scroller?.scrollTo).toHaveBeenCalledWith({
+				top: 3900,
 				behavior: 'instant',
 			})
-			expect(scroller?.scrollTop).toBe(60)
+			expect(scroller?.scrollTop).toBe(3960)
 		})
 
 		// @spec components/infrastructure/fan/web/route/timetable "The anchored date is gone"
@@ -162,13 +166,12 @@ describe('TimetableGrid', () => {
 
 			sut.scrollAnchor = { dateKey: '2026-07-18', offset: 60 }
 
-			expect(earlier.scrollIntoView).not.toHaveBeenCalled()
-			expect(later.scrollIntoView).toHaveBeenCalledWith({
-				block: 'start',
-				inline: 'nearest',
+			expect(scroller?.scrollTo).toHaveBeenCalledTimes(1)
+			expect(scroller?.scrollTo).toHaveBeenCalledWith({
+				top: 190,
 				behavior: 'instant',
 			})
-			expect(scroller?.scrollTop).toBe(250)
+			expect(scroller?.scrollTop).toBe(190)
 		})
 
 		it('stays put when no date at or after the anchor remains', () => {
@@ -177,7 +180,7 @@ describe('TimetableGrid', () => {
 
 			sut.scrollAnchor = { dateKey: '2026-07-18', offset: 60 }
 
-			expect(only.scrollIntoView).not.toHaveBeenCalled()
+			expect(scroller?.scrollTo).not.toHaveBeenCalled()
 			expect(scroller?.scrollTop).toBe(250)
 		})
 
@@ -215,8 +218,7 @@ describe('TimetableGrid', () => {
 		/**
 		 * A scroll container whose built groups are `visibleGroups`, 100px each,
 		 * with `top` naming the date at the top edge. Scrolls are recorded in
-		 * order: `scrollTo 0 instant`, `into <date> instant`, or
-		 * `into <date> css` for a scroll whose motion the stylesheet decides.
+		 * order: `scrollTo <top> instant`, or `scrollTo <top> css` for a scroll whose motion the stylesheet decides.
 		 */
 		/** The `scroll` listeners on the fake scroll container. */
 		let scrollListeners: Array<() => void> = []
@@ -238,9 +240,6 @@ describe('TimetableGrid', () => {
 						bottom: (i - now) * 100 + 100,
 					}
 				},
-				scrollIntoView: (o: ScrollIntoViewOptions) => {
-					scrolls.push(`into ${dateKey} ${o.behavior ?? 'css'}`)
-				},
 			})
 			const el = {
 				scrollTop: 0,
@@ -251,7 +250,9 @@ describe('TimetableGrid', () => {
 					return keys.map((k, i) => node(k, i, at))
 				},
 				scrollTo: (o: ScrollToOptions) => {
-					scrolls.push(`scrollTo ${o.top} ${o.behavior}`)
+					scrolls.push(
+						`scrollTo ${o.top} ${o.behavior === 'auto' ? 'css' : o.behavior}`,
+					)
 				},
 				scrollBy: () => {},
 				addEventListener: (type: string, listener: () => void) => {
@@ -299,7 +300,7 @@ describe('TimetableGrid', () => {
 			// scroll down to the target.
 			expect(built(sut)[0]).toBe('2026-11-29')
 			expect(built(sut)).toContain('2026-12-01')
-			expect(scrolls).toEqual(['scrollTo 0 instant', 'into 2026-12-01 css'])
+			expect(scrolls).toEqual(['scrollTo 0 instant', 'scrollTo 200 css'])
 			expect(push).not.toHaveBeenCalled()
 			expect(replace).not.toHaveBeenCalled()
 		})
@@ -346,10 +347,7 @@ describe('TimetableGrid', () => {
 
 			// Put two dates below the target first, so the final scroll runs up.
 			expect(built(sut)[0]).toBe('2026-11-01')
-			expect(scrolls).toEqual([
-				'into 2026-11-03 instant',
-				'into 2026-11-01 css',
-			])
+			expect(scrolls).toEqual(['scrollTo 200 instant', 'scrollTo 0 css'])
 		})
 
 		it('skips a month with no loaded dates', () => {
@@ -362,7 +360,7 @@ describe('TimetableGrid', () => {
 
 			sut.jumpToMonth(1)
 
-			expect(scrolls.at(-1)).toBe('into 2026-12-01 css')
+			expect(scrolls.at(-1)).toBe('scrollTo 200 css')
 		})
 
 		// @spec components/infrastructure/fan/web/route/timetable "A month jump builds only around the target month"
