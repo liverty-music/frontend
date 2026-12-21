@@ -312,10 +312,12 @@ export interface SpriteRequest {
 
 /**
  * Half the side of a sprite in CSS px. A body leaves room for the rim's blur
- * around the circle; a label fits inside the circle.
+ * around the circle; a label leaves room for its halo, whose soft shadow
+ * reaches 0.6 of the font size past the ends of the longest line (0.8 of the
+ * radius from the centre).
  */
 export function spriteHalf(kind: SpriteKind, radius: number): number {
-	return kind === 'label' ? radius : radius * 1.6
+	return kind === 'label' ? radius * 1.4 : radius * 1.6
 }
 
 /** The cache key of a sprite: its kind, look and full radius. */

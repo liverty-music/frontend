@@ -111,6 +111,8 @@ describe('BubbleSprites with a worker', () => {
 		expect(sut.glow(40, 90)).not.toBeNull()
 		// The glow reaches 1.6 times the radius, like the body's rim.
 		expect(spriteHalf('glow', 40)).toBe(64)
+		// A label's halo reaches past the circle: 1.4 r holds 0.8 r of text and 0.6 of a font size.
+		expect(spriteHalf('label', 40)).toBe(56)
 	})
 
 	it('asks for each sprite once while it is being painted', () => {
@@ -219,7 +221,7 @@ describe('BubbleSprites without a worker', () => {
 		expect(painted()).toBe(10)
 	})
 
-	it('paints the same label the worker would: the name centered in a canvas the size of the circle', () => {
+	it('paints the same label the worker would: the name centered in a canvas that holds its halo', () => {
 		const p = painters(null)
 		const sut = new BubbleSprites(p)
 		sut.setDpr(2)
@@ -227,8 +229,8 @@ describe('BubbleSprites without a worker', () => {
 
 		sut.flush()
 
-		const sprite = p.canvases.find((c) => c.width === 160)
-		expect(sprite?.ctx.setTransform).toHaveBeenCalledWith(2, 0, 0, 2, 80, 80)
+		const sprite = p.canvases.find((c) => c.width === 224)
+		expect(sprite?.ctx.setTransform).toHaveBeenCalledWith(2, 0, 0, 2, 112, 112)
 		expect(sprite?.ctx.fillText).toHaveBeenCalledWith('Ado', 0, 0, 64)
 	})
 })
