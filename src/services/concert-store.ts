@@ -7,7 +7,7 @@ import {
 	type ResolvedConcert,
 } from '../adapter/rpc/client/concert-client'
 import { loadFollows, loadHome } from '../adapter/storage/guest-storage'
-import { artistHue } from '../adapter/view/artist-color'
+import { artistHue } from '../adapter/view/artist-colors'
 import { codeToHome, displayName } from '../constants/iso3166'
 import type { Artist } from '../entities/artist'
 import {

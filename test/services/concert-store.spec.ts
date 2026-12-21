@@ -1,6 +1,6 @@
 import { DI, IEventAggregator, ILogger, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { artistHue } from '../../src/adapter/view/artist-color'
+import { artistHue } from '../../src/adapter/view/artist-colors'
 import { HomeChanged } from '../../src/services/events/home-changed'
 import { createTestContainer } from '../helpers/create-container'
 import { createMockAuth } from '../helpers/mock-auth'

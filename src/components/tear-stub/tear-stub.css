@@ -1,5 +1,3 @@
-/* stylelint-disable no-unknown-custom-properties -- --artist-hue is set inline by the template; the inks are set by ticket-presets.css */
-
 /* A stub left by a torn ticket: the preset's paper with a jagged top edge. */
 @layer block {
 	@scope (tear-stub) {
@@ -10,8 +8,8 @@
 		}
 
 		.tear-stub-paper {
-			--_paper: oklch(96% 0.03 var(--artist-hue));
-			--_ink: oklch(22% 0.04 var(--artist-hue));
+			--_paper: var(--artist-ticket-paper);
+			--_ink: var(--artist-ticket-ink);
 
 			overflow: hidden;
 			display: grid;

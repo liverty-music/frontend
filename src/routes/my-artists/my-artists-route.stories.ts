@@ -22,7 +22,7 @@ import { scrollEnded } from '../../../.storybook/scroll-ended'
 import { expectTargets } from '../../../.storybook/target-size'
 import { transitionsEnded } from '../../../.storybook/transitions-ended'
 import { IHistory } from '../../adapter/browser/history'
-import { artistColor } from '../../adapter/view/artist-color'
+import { artistColor, artistHue } from '../../adapter/view/artist-colors'
 import { HomeAreaSelector } from '../../components/home-area-selector/home-area-selector'
 import { PageHelp } from '../../components/page-help/page-help'
 import { StatePlaceholder } from '../../components/state-placeholder/state-placeholder'
@@ -707,7 +707,7 @@ export const RaisingFlashes = {
 		await expect(x).toBeCloseTo(cx, 0)
 		await expect(y).toBeCloseTo(cy, 0)
 		await expect(getComputedStyle(el).backgroundImage).toContain(
-			resolveColor(el, 'var(--_dot-color)'),
+			resolveColor(el, 'var(--artist-accent)'),
 		)
 		await expect(place()).toEqual(before)
 		animation.finish()
@@ -863,7 +863,7 @@ export const ActiveDotByLevel = {
 		for (const [i, dot] of [home, nearby, away].entries()) {
 			const name = `Artist ${i + 2}`
 			await expect(resolveColor(dot, 'var(--_color)')).toBe(
-				resolveColor(dot, artistColor(name)),
+				resolveColor(dot, artistColor('accent', artistHue(name))),
 			)
 		}
 	},

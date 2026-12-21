@@ -1,6 +1,6 @@
 import { I18N } from '@aurelia/i18n'
 import { BindingMode, bindable, ILogger, INode, resolve } from 'aurelia'
-import { artistHue } from '../../../adapter/view/artist-color'
+import { artistHue } from '../../../adapter/view/artist-colors'
 import { entranceEnd } from '../../../lib/dom/entrance-end'
 import { toDomesticDisplay } from '../../../lib/to-e164'
 import { IAnimationPreference } from '../../../services/animation-preference'

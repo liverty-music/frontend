@@ -1,4 +1,3 @@
-/* stylelint-disable no-unknown-custom-properties -- --artist-hue is set inline by the template from the concert data */
 @layer block {
 	@scope (concert-card) {
 		:scope {
@@ -9,9 +8,6 @@
 
 		/* Card base styles */
 		.concert-card {
-			/* The artist's hue, set on the card from the concert data. */
-			--_hue: var(--artist-hue);
-
 			cursor: pointer;
 
 			position: relative;
@@ -79,8 +75,8 @@
 			border: 1px solid var(--md-sys-color-outline-variant);
 			background: linear-gradient(
 				135deg,
-				oklch(75% 0.3 var(--_hue)) 0%,
-				oklch(75% 0.3 calc(var(--_hue) + 40)) 100%
+				var(--artist-card-fill-from) 0%,
+				var(--artist-card-fill-to) 100%
 			);
 		}
 

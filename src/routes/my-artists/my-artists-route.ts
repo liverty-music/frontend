@@ -16,7 +16,7 @@ import {
 	loadTierExcluded,
 	saveTierExcluded,
 } from '../../adapter/storage/tier-excluded-storage'
-import { artistColor } from '../../adapter/view/artist-color'
+import { artistHue } from '../../adapter/view/artist-colors'
 import { HYPE_TIERS, hypeReachWords } from '../../adapter/view/hype-display'
 import type { PageHelp } from '../../components/page-help/page-help'
 import {
@@ -51,7 +51,7 @@ import type { TierSharedDetail } from './share/tier-share-button'
 import { groupByTierRow, type TierRowKey } from './tier-view/tier-rows'
 
 export interface MyArtist extends FollowedArtist {
-	color: string
+	hue: number
 }
 
 export class MyArtistsRoute {
@@ -220,7 +220,7 @@ export class MyArtistsRoute {
 			if (signal.aborted) return
 			this.artists = followed.map((fa) => ({
 				...fa,
-				color: artistColor(fa.artist.name),
+				hue: artistHue(fa.artist.name),
 			}))
 			this.prevHypes = new Map(this.artists.map((a) => [a.artist.id, a.hype]))
 			this.logger.info('Followed artists loaded', {

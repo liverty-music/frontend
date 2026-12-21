@@ -24,7 +24,7 @@
 		}
 
 		.hype-dot {
-			--_color: var(--_dot-color, oklch(70% 0.15 60deg));
+			--_color: var(--artist-accent, oklch(70% 0.15 60deg));
 			--_change: var(--md-sys-motion-duration-short4)
 				var(--md-sys-motion-easing-standard);
 

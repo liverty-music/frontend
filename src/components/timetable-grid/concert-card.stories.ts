@@ -10,7 +10,7 @@ import {
 	pressAndHold,
 	releasePointer,
 } from '../../../.storybook/gestures'
-import { artistHue } from '../../adapter/view/artist-color'
+import { artistHue } from '../../adapter/view/artist-colors'
 import type { Concert, JourneyStatus, LaneType } from '../../entities/concert'
 import { ConcertCard } from './concert-card'
 

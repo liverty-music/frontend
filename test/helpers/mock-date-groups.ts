@@ -1,4 +1,4 @@
-import { artistHue } from '../../src/adapter/view/artist-color'
+import { artistHue } from '../../src/adapter/view/artist-colors'
 import type { Concert, DateGroup } from '../../src/entities/concert'
 
 /** Create a minimal Concert for testing. */

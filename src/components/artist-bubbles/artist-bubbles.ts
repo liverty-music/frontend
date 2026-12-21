@@ -8,7 +8,7 @@ import {
 	useShadowDOM,
 	watch,
 } from 'aurelia'
-import { artistHue as hashArtistHue } from '../../adapter/view/artist-color'
+import { artistHue as hashArtistHue } from '../../adapter/view/artist-colors'
 import type { Artist } from '../../entities/artist'
 import { IAnalyticsService } from '../../lib/analytics/analytics-service'
 import { Events } from '../../services/analytics-events'

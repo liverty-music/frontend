@@ -1,5 +1,3 @@
-/* stylelint-disable no-unknown-custom-properties -- --artist-hue is set inline by the template; the inks are set by ticket-presets.css */
-
 /* A ticket the fan tears, drawn as the virtual ticket's front at a fixed
    design size of 20rem x 34rem; the screen scales it to fit. */
 @layer block {
@@ -11,10 +9,10 @@
 		}
 
 		.tear-ticket-card {
-			--_paper: oklch(96% 0.03 var(--artist-hue));
-			--_ink: oklch(22% 0.04 var(--artist-hue));
-			--_ink-muted: oklch(50% 0.06 var(--artist-hue));
-			--_rule: oklch(22% 0.04 var(--artist-hue) / 18%);
+			--_paper: var(--artist-ticket-paper);
+			--_ink: var(--artist-ticket-ink);
+			--_ink-muted: var(--artist-ticket-ink-muted);
+			--_rule: var(--artist-ticket-rule);
 			--_accent: oklch(88% 0.16 95deg);
 			--_stub: 8.125rem;
 			--_notch: 0.7rem;
@@ -29,9 +27,7 @@
 
 			color: var(--_ink);
 
-			filter: drop-shadow(
-				0 0.875rem 1.375rem oklch(70% 0.2 var(--artist-hue) / 35%)
-			);
+			filter: drop-shadow(0 0.875rem 1.375rem var(--artist-ticket-stub-shadow));
 		}
 
 		.tear-ticket-card[data-under] {

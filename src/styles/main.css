@@ -4,6 +4,7 @@
 @import "./reset.css";
 @import "../../shared/styles/m3-sys.css";
 @import "./tokens.css";
+@import "./artist-palette.css";
 @import "./global.css";
 @import "../../shared/styles/compositions.css";
 @import "./compositions.css";

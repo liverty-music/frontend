@@ -1,6 +1,5 @@
 import { DI, INode, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { DotColorCustomAttribute } from '../../src/custom-attributes/dot-color'
 import { TileColorCustomAttribute } from '../../src/custom-attributes/tile-color'
 
 function createAttribute<T>(Ctor: new (...args: any[]) => T) {
@@ -47,41 +46,5 @@ describe('TileColorCustomAttribute', () => {
 		sut.bound()
 		sut.detaching()
 		expect(el.style.getPropertyValue('--_tile-color')).toBe('')
-	})
-})
-
-describe('DotColorCustomAttribute', () => {
-	let sut: DotColorCustomAttribute
-	let el: HTMLElement
-
-	beforeEach(() => {
-		const result = createAttribute(DotColorCustomAttribute)
-		sut = result.sut
-		el = result.el
-	})
-
-	afterEach(() => {
-		el.remove()
-	})
-
-	it('sets --_dot-color when value is non-empty', () => {
-		sut.value = 'oklch(70% 0.2 120)'
-		sut.bound()
-		expect(el.style.getPropertyValue('--_dot-color')).toBe('oklch(70% 0.2 120)')
-	})
-
-	it('removes --_dot-color when value is empty', () => {
-		sut.value = '#red'
-		sut.bound()
-		sut.value = ''
-		sut.valueChanged()
-		expect(el.style.getPropertyValue('--_dot-color')).toBe('')
-	})
-
-	it('removes --_dot-color on detaching', () => {
-		sut.value = '#123'
-		sut.bound()
-		sut.detaching()
-		expect(el.style.getPropertyValue('--_dot-color')).toBe('')
 	})
 })

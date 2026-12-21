@@ -1,5 +1,5 @@
 /** What a ticket prints for a concert offered or marked on this screen. */
-import { artistHue } from '../../adapter/view/artist-color'
+import { artistHue } from '../../adapter/view/artist-colors'
 import type { TearTicketFace } from '../../components/tear-ticket/tear-ticket'
 import type { TicketPreset } from '../tickets/virtual-ticket/ticket-presets'
 import type { PickCandidate } from '../timetable/share/live-lineup'

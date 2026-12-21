@@ -21,6 +21,8 @@ const COLOUR_TOKENS = [
 	'/^--md-sys-state-/',
 	'/^--color-brand-/',
 	'/^--color-stage-/',
+	// An artist's colours, from the hue its element sets (artist-palette.css).
+	'/^--artist-/',
 	'--color-error',
 	'--color-warning',
 	'--color-success',
@@ -174,7 +176,12 @@ export default {
 					// A background may also paint a shared gradient of colour tokens.
 					'/^background(-image)?$/': [...COLOUR_TOKENS, '/^--gradient-/'],
 					'/^border(-[a-z]+)*-radius$/': ['/^--md-sys-shape-/', LOCAL_TOKEN],
-					'box-shadow': ['/^--md-sys-elevation-/', '/^--glow-/', LOCAL_TOKEN],
+					'box-shadow': [
+						'/^--md-sys-elevation-/',
+						'/^--glow-/',
+						'/^--artist-/',
+						LOCAL_TOKEN,
+					],
 					'/^(padding|gap|row-gap|column-gap)/': ['/^--space-/', LOCAL_TOKEN],
 				},
 				'declaration-property-value-allowed-list': {
