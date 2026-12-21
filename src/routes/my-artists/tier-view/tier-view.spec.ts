@@ -142,6 +142,32 @@ describe('moving an artist in the Tier view', () => {
 	it(`@spec ${SPEC} "Dropping nowhere"`, () => {
 		const { sut, element, moved } = editing()
 		element.scrollTop = 240
+		const card = document.createElement('button')
+		document.body.append(card)
+		document.elementFromPoint = () => null
+		const at = (x: number, y: number) =>
+			({
+				button: 0,
+				pointerId: 1,
+				clientX: x,
+				clientY: y,
+				currentTarget: card,
+			}) as unknown as PointerEvent
+
+		// A drag that ends outside every row moves nothing.
+		sut.pressed(at(10, 10), sut.artists[0])
+		sut.moved(at(40, 40))
+		expect(element.hasAttribute('data-moving')).toBe(true)
+		sut.released(at(40, 40))
+
+		expect(element.hasAttribute('data-moving')).toBe(false)
+		expect(element.scrollTop).toBe(240)
+		expect(moved).not.toHaveBeenCalled()
+	})
+
+	it('a tap on the selected card, in its own row, ends the selection and restores the scroll', () => {
+		const { sut, element, moved } = editing()
+		element.scrollTop = 240
 		sut.clicked(sut.artists[0])
 
 		// A tap on the selected card, in its own row's band, ends the selection.
