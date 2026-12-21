@@ -10,6 +10,7 @@ import {
 	vi,
 } from 'vitest'
 import { Snack } from '../../shared/ui/snack-bar/snack'
+import { artistHue } from '../../src/adapter/view/artist-colors'
 import { groupByTierRow } from '../../src/routes/my-artists/tier-view/tier-rows'
 import { IHomeAreaPromptService } from '../../src/services/home-area-prompt-service'
 import { IPromptCoordinator } from '../../src/services/prompt-coordinator'
@@ -197,7 +198,7 @@ describe('MyArtistsRoute', () => {
 			expect(sut.artists).toHaveLength(3)
 			expect(sut.artists[0].artist.name).toBe('RADWIMPS')
 			expect(sut.artists[0].artist.id).toBe('id-1')
-			expect(sut.artists[0].color).toMatch(/^hsl\(/)
+			expect(sut.artists[0].hue).toBe(artistHue('RADWIMPS'))
 		})
 
 		it('should handle empty response', async () => {

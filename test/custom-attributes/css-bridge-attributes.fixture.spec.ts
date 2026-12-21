@@ -1,6 +1,5 @@
 import { createFixture } from '@aurelia/testing'
 import { describe, expect, it } from 'vitest'
-import { DotColorCustomAttribute } from '../../src/custom-attributes/dot-color'
 import { TileColorCustomAttribute } from '../../src/custom-attributes/tile-color'
 
 /**
@@ -26,22 +25,5 @@ describe('TileColorCustomAttribute (fixture)', () => {
 
 		const el = fixture.getBy('div')
 		expect(el.style.getPropertyValue('--_tile-color')).toBe('#ff00aa')
-	})
-})
-
-describe('DotColorCustomAttribute (fixture)', () => {
-	it('applies --_dot-color CSS property via binding', async () => {
-		const fixture = await createFixture
-			.component(
-				class App {
-					color = 'oklch(70% 0.2 120)'
-				},
-			)
-			.html('<div dot-color.bind="color"></div>')
-			.deps(DotColorCustomAttribute)
-			.build().started
-
-		const el = fixture.getBy('div')
-		expect(el.style.getPropertyValue('--_dot-color')).toBe('oklch(70% 0.2 120)')
 	})
 })

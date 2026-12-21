@@ -70,7 +70,7 @@
 		.virtual-ticket-stage::before {
 			--_glow: radial-gradient(
 				closest-side,
-				oklch(70% 0.2 var(--artist-hue, 0) / 45%),
+				var(--artist-ticket-shadow),
 				transparent
 			);
 

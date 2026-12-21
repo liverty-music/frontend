@@ -58,7 +58,6 @@ import { StorageKeys } from './constants/storage-keys'
 import { AmbientGlowCustomAttribute } from './custom-attributes/ambient-glow'
 import { BeamVarsCustomAttribute } from './custom-attributes/beam-vars'
 import { BusyOnClickCustomAttribute } from './custom-attributes/busy-on-click'
-import { DotColorCustomAttribute } from './custom-attributes/dot-color'
 import { GuideTargetCustomAttribute } from './custom-attributes/guide-target'
 import { HomeSpotCustomAttribute } from './custom-attributes/home-spot'
 import { RovingFocusCustomAttribute } from './custom-attributes/roving-focus'
@@ -306,7 +305,6 @@ async function bootstrap(): Promise<void> {
 	au.register(BusyOnClickCustomAttribute)
 	au.register(RovingFocusCustomAttribute)
 	au.register(BeamVarsCustomAttribute)
-	au.register(DotColorCustomAttribute)
 	au.register(GuideTargetCustomAttribute)
 	au.register(TileColorCustomAttribute)
 	au.register(DateValueConverter)

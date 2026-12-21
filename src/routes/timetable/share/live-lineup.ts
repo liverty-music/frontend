@@ -4,7 +4,7 @@
  * marks as one they plan to attend. Timetable's filters play no part, so the
  * concerts are selected from the unfiltered date groups.
  */
-import { artistHue } from '../../../adapter/view/artist-color'
+import { artistHue } from '../../../adapter/view/artist-colors'
 import type {
 	Concert,
 	DateGroup,

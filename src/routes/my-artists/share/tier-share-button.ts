@@ -8,7 +8,7 @@ import {
 	watch,
 } from 'aurelia'
 import { Snack } from '../../../../shared/ui/snack-bar/snack'
-import { artistHue } from '../../../adapter/view/artist-color'
+import { artistHue } from '../../../adapter/view/artist-colors'
 import { shareAddress } from '../../../lib/share/share-address'
 import { IShareDevice } from '../../../lib/share/share-device'
 import { shareFile } from '../../../lib/share/share-file'

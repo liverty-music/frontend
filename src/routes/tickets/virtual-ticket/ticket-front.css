@@ -8,10 +8,10 @@
 @layer block {
 	@scope (virtual-ticket) {
 		.ticket-front {
-			--_paper: oklch(96% 0.03 var(--artist-hue));
-			--_ink: oklch(22% 0.04 var(--artist-hue));
-			--_ink-muted: oklch(50% 0.06 var(--artist-hue));
-			--_rule: oklch(22% 0.04 var(--artist-hue) / 18%);
+			--_paper: var(--artist-ticket-paper);
+			--_ink: var(--artist-ticket-ink);
+			--_ink-muted: var(--artist-ticket-ink-muted);
+			--_rule: var(--artist-ticket-rule);
 			--_accent: oklch(88% 0.16 95deg);
 			--_art: 54%;
 
@@ -23,7 +23,7 @@
 
 		/* Under the canvas: seen without WebGL, and read by the renderer. */
 		.ticket-front-cover {
-			--_cover: oklch(30% 0.12 var(--artist-hue));
+			--_cover: var(--artist-ticket-cover);
 
 			position: absolute;
 			inset: 0 0 auto;

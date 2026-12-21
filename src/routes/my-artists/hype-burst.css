@@ -6,7 +6,7 @@
 @layer block {
 	@scope (.hype-burst) {
 		:scope {
-			--_color: var(--_dot-color, oklch(70% 0.15 60deg));
+			--_color: var(--artist-accent, oklch(70% 0.15 60deg));
 
 			pointer-events: none;
 

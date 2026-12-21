@@ -1,5 +1,6 @@
 import { bindable, computed, INode, queueTask, resolve, watch } from 'aurelia'
-import { artistHue, artistTileColors } from '../../../adapter/view/artist-color'
+import { artistTileColors } from '../../../adapter/view/artist-color'
+import { artistHue } from '../../../adapter/view/artist-colors'
 import { HYPE_TIERS } from '../../../adapter/view/hype-display'
 import { IAnimationPreference } from '../../../services/animation-preference'
 import { IGuideService } from '../../../services/guide-service'

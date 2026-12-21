@@ -1,15 +1,13 @@
-/* stylelint-disable no-unknown-custom-properties -- --artist-hue is set inline by the template from the first performer's name */
-
 /* The back of the virtual ticket: the 特定興行入場券 face. Plain paper with
    the event and seat items, the eligible person's details and the two
    statements the law asks for, set like the small print of a paper ticket. */
 @layer block {
 	@scope (virtual-ticket) {
 		.ticket-back {
-			--_paper: oklch(96% 0.03 var(--artist-hue));
-			--_ink: oklch(22% 0.04 var(--artist-hue));
-			--_ink-muted: oklch(48% 0.06 var(--artist-hue));
-			--_rule: oklch(80% 0.06 var(--artist-hue));
+			--_paper: var(--artist-ticket-paper);
+			--_ink: var(--artist-ticket-ink);
+			--_ink-muted: var(--artist-ticket-back-ink-muted);
+			--_rule: var(--artist-ticket-back-rule);
 
 			transform: rotateY(180deg);
 

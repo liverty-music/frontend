@@ -9,7 +9,7 @@ import { IEventAggregator, ILogger, INode, observable, resolve } from 'aurelia'
 import { Snack } from '../../../shared/ui/snack-bar/snack'
 import { ILocalStorage } from '../../adapter/storage/local-storage'
 import { takePasskeyReturn } from '../../adapter/storage/passkey-return-storage'
-import { artistHue } from '../../adapter/view/artist-color'
+import { artistHue } from '../../adapter/view/artist-colors'
 import type { ConcertSheet } from '../../components/concert-sheet/concert-sheet'
 import {
 	getPreviewArtistIds,
