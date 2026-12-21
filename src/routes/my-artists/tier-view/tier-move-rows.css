@@ -33,7 +33,6 @@
 		   border and a tint in the row's colour. */
 		.tier-band {
 			--_row-tint: color-mix(in oklch, var(--_row) 16%, transparent);
-			--_lit: 0 0 var(--space-m) var(--_row);
 
 			align-items: center;
 			justify-content: space-between;
@@ -63,7 +62,7 @@
 			border: 2px solid var(--color-white);
 			color: var(--md-sys-color-surface);
 			background: var(--_row);
-			box-shadow: var(--_lit);
+			box-shadow: var(--md-sys-elevation-level3);
 		}
 
 		.tier-band-slot {
