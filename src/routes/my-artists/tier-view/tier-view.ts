@@ -188,7 +188,9 @@ export class TierView {
 	 */
 	public pressed(event: PointerEvent, artist: MyArtist): void {
 		// A second finger does not take over the artist the first one holds.
-		if (!this.editing || event.button !== 0 || this.press) return
+		if (!this.editing || event.button !== 0) return
+		// ...unless that card is gone (removed mid-press): no pointerup comes for it.
+		if (this.press?.card?.isConnected) return
 		this.stopDemo()
 		// A new press means the click of the escaped drag never came.
 		this.escapedDrag = false
@@ -242,6 +244,8 @@ export class TierView {
 	}
 
 	public cancelled(): void {
+		// A cancelled gesture sends no click.
+		this.escapedDrag = false
 		this.release()
 		this.endMove(true)
 	}

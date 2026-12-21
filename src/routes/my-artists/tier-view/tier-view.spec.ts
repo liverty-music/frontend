@@ -253,6 +253,35 @@ describe('moving an artist in the Tier view', () => {
 		expect(element.hasAttribute('data-moving')).toBe(false)
 	})
 
+	it('a card removed mid-press does not lock out the next press', () => {
+		const { sut, element } = editing()
+		const gone = inDocument()
+		sut.pressed(pointer(gone, 1, 10, 10), sut.artists[0])
+		gone.remove()
+		const card = inDocument()
+
+		sut.pressed(pointer(card, 1, 10, 10), sut.artists[1])
+		sut.moved(pointer(card, 1, 40, 40))
+
+		expect(element.hasAttribute('data-moving')).toBe(true)
+		expect(sut.movingRow).toBe('home')
+	})
+
+	it('a cancelled escaped drag does not swallow the next activation', () => {
+		const { sut } = editing()
+		sut.attached()
+		const card = inDocument()
+		sut.pressed(pointer(card, 1, 10, 10), sut.artists[0])
+		sut.moved(pointer(card, 1, 40, 40))
+		document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+
+		sut.cancelled()
+		sut.clicked(sut.artists[0])
+
+		expect(sut.selected?.artist.name).toBe('Vaundy')
+		sut.detaching()
+	})
+
 	it('the rows give up the height they kept once a move has ended without a change', async () => {
 		const { sut, element } = editing()
 		const rows = document.createElement('div')
