@@ -3,7 +3,7 @@
 <import from="../../components/page-error/page-error"></import>
 
 <!-- The page title is owned by the shell-hosted <page-header> (data.titleKey). -->
-<template class="[ notifications-route ] [ flow page ]">
+<template role="main" class="[ notifications-route ] [ flow page ]">
 	<state-placeholder if.bind="store.state === 'loading' && store.notifications.length === 0" loading.bind="true" variant="item" rows="4" label.bind="'notifications.loading' | t"></state-placeholder>
 
 	<page-error

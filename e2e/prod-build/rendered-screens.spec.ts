@@ -463,12 +463,12 @@ async function settle(page: Page): Promise<void> {
  * with the work that removes it. Any other violation fails the check, and so
  * does an entry here that no longer occurs: delete the entry with the fix.
  *
- * `landmark-one-main` is not listed although the fan screens that have no
- * <main> (/welcome, /legal/*) still lack one: `app-shell` is `position: fixed`
- * and covers the viewport, which axe reads as an open modal (axe-core
- * `isModalOpen`, 75% of the viewport at a fixed or absolute position), and for
- * a modal its `page-has-main` check passes (`passForModal`). The rule is blind
- * on every fan screen until axe stops doing that.
+ * `landmark-one-main` is not listed, and not because it passes: `app-shell` is
+ * `position: fixed` and covers the viewport, which axe reads as an open modal
+ * (axe-core `isModalOpen`, 75% of the viewport at a fixed or absolute
+ * position), and for a modal its `page-has-main` check passes (`passForModal`).
+ * The rule is blind on every fan screen, so `expectOneMainLandmark` counts the
+ * landmarks itself.
  */
 const KNOWN_VIOLATIONS: Array<{
 	screen: string
@@ -477,21 +477,18 @@ const KNOWN_VIOLATIONS: Array<{
 	only?: 'phone' | 'desktop'
 	reason: string
 }> = [
-	...['fan /legal/terms', 'fan /legal/privacy', 'fan /legal/licenses'].flatMap(
-		(screen) => [
-			{
-				screen,
-				rule: 'region',
-				reason: 'The fan app shell puts the route outlet in no landmark.',
-			},
-		],
-	),
 	...['fan /legal/terms', 'fan /legal/privacy'].map((screen) => ({
 		screen,
 		rule: 'scrollable-region-focusable',
 		reason:
 			'The legal route host scrolls but holds no focusable element and has no tabindex.',
 	})),
+	{
+		screen: 'fan /welcome',
+		rule: 'landmark-banner-is-top-level',
+		reason:
+			'The welcome route has no single root element, so its host carries role="main" and axe counts the hero <header> inside it as a banner. Chromium\'s accessibility tree gives that <header> no banner role (measured 2026-12-21); axe-core 4.14.1 ignores role="main" ancestors for it. Gone when axe reads them.',
+	},
 ]
 
 async function expectNoAxeViolations(
@@ -531,6 +528,17 @@ async function expectNoAxeViolations(
 		.toEqual([])
 }
 
+// @spec components/infrastructure/fan/web/global/app-shell "A fan screen has exactly one main landmark"
+async function expectOneMainLandmark(
+	page: Page,
+	screen: string,
+): Promise<void> {
+	await expect(
+		page.locator('main, [role="main"]'),
+		`${screen} has exactly one main landmark`,
+	).toHaveCount(1)
+}
+
 for (const screen of [...FAN, ...ORGANIZER, ...ADMIN]) {
 	test(`${screen.name} renders with its styles and passes axe`, async ({
 		page,
@@ -547,6 +555,10 @@ for (const screen of [...FAN, ...ORGANIZER, ...ADMIN]) {
 		}
 		const size = testInfo.project.name.includes('phone') ? 'phone' : 'desktop'
 		await expectNoAxeViolations(page, screen.name, size)
+		// Counted here, not left to axe: the fixed shell makes axe read the page as
+		// a modal, and then it passes `landmark-one-main` without a <main>.
+		if (screen.name.startsWith('fan '))
+			await expectOneMainLandmark(page, screen.name)
 	})
 }
 
