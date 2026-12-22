@@ -343,6 +343,22 @@ describe('moving an artist in the Tier view', () => {
 		expect(sut.selected?.artist.name).toBe('Vaundy')
 	})
 
+	it('a finger that rests on the selected card ends the selection, as a tap does', async () => {
+		const { sut, element } = editing()
+		const card = inDocument()
+		const touch = (x: number, y: number) =>
+			({ ...pointer(card, 1, x, y), pointerType: 'touch' }) as PointerEvent
+		sut.clicked(sut.artists[0])
+
+		sut.pressed(touch(10, 10), sut.artists[0])
+		await vi.waitFor(() => expect(sut.draggingId).toBe('Vaundy'))
+		sut.released(touch(10, 10))
+		sut.clicked(sut.artists[0])
+
+		expect(sut.selected).toBeUndefined()
+		expect(element.hasAttribute('data-moving')).toBe(false)
+	})
+
 	it('a pen waits for the hold like a finger', async () => {
 		const { sut, element } = editing()
 		const card = inDocument()

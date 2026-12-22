@@ -82,6 +82,8 @@ export class TierView {
 		/** The card's place when it was lifted, which the drag is measured from. */
 		rect: DOMRect | null
 		dragging: boolean
+		/** The selection the lift cleared, put back when the lift was only a tap. */
+		selected: string
 		/** Whether the pointer has moved since the card was lifted. */
 		travelled: boolean
 		/** For a finger: the wait before the card is lifted. */
@@ -204,6 +206,7 @@ export class TierView {
 			y: event.clientY,
 			rect: null,
 			dragging: false,
+			selected: '',
 			travelled: false,
 			hold: null,
 		}
@@ -258,6 +261,8 @@ export class TierView {
 		// A finger that rested and lifted again in place is a tap: the click
 		// that follows selects the artist.
 		if (!travelled) {
+			// The click then toggles what was selected before the lift.
+			this.selectedId = press.selected
 			this.endMove()
 			return
 		}
@@ -280,6 +285,7 @@ export class TierView {
 	 */
 	private lift(press: NonNullable<TierView['press']>): void {
 		press.dragging = true
+		press.selected = this.selectedId
 		const rect = press.card?.getBoundingClientRect() ?? null
 		press.rect = rect
 		if (rect && press.card) {
