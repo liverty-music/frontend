@@ -274,6 +274,27 @@ test(`@spec ${CARD} "The card stays in its own list"`, async ({ page }) => {
 	await expectCardAboveRows(page)
 })
 
+test(`@spec ${CAPABILITY} "One artist, one colour across views"`, async ({
+	page,
+}) => {
+	const vaundy = ARTISTS.slice(1, 2)
+	await open(page, '/my-artists', { chosen: true, artists: vaundy })
+	const dot = page.locator('.hype-dot[data-active="true"]')
+	await expect(dot).toHaveCount(1)
+	const accent = await dot.evaluate(
+		(el) => getComputedStyle(el).backgroundColor,
+	)
+
+	await page.goto('/my-artists?view=tier')
+
+	// The 🔥 dot's colour is where the Tier view's card fill starts.
+	// @spec components/infrastructure/fan/web/global/design-tokens "One artist, one set of colours"
+	await expect(page.locator('tier-view .tier-artist')).toHaveCSS(
+		'background-image',
+		new RegExp(accent.replace(/[().]/g, '\\$&')),
+	)
+})
+
 test(`@spec ${CAPABILITY} "A lone card is not stretched"`, async ({ page }) => {
 	await open(page, '/my-artists?view=tier', {
 		chosen: true,
