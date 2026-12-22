@@ -27,24 +27,20 @@ Every change and spec of this repository lives in `liverty-music/specification`,
 
 ## Toolchain: Bun installs, Node runs the tools
 
-- **Bun** (the version in `.tool-versions`, also read by CI and mise; the `oven/bun` tag of the four Dockerfiles must equal it, which `make lint` checks) installs from `bun.lock` and runs `scripts/*.ts` (`bun scripts/<name>.ts`) and the `package.json` scripts (`bun run <script>`). `package-lock.json` does not exist; never run `npm install`.
-- **Node** (`.nvmrc`) runs every tool: Vite, Vitest, Biome, Stylelint, Playwright, `tsc`. Call them as `bun run <bin>` or, in the Makefile and shell scripts, as the bare binary (the Makefile puts `node_modules/.bin` on `PATH`). Do not use `npx` or `bun x`: they download a package the lock did not install. Do not pass `--bun`: running the tools on the Bun runtime gave no speed-up and hung intermittently (liverty-music/frontend#1242).
-- **`bun test` runs the unit specs** (`bun run test`, the commit hook; `bunfig.toml`, preload `test/bun/preload.ts`, which takes over from Vite the Aurelia conventions, the two `virtual:` modules, the `plain-date-engine` alias and `?raw` imports). The specs import `vitest`, which Bun serves (`globals = "vitest"`), so every spec runs under both runners. CI runs both: `make test` is Vitest with coverage and stays the gate, because Bun reports no branch coverage and `vitest.config.ts` enforces `branches`; the Storybook projects are Vitest only. A spec that reads a Vitest-only setting (`__vitest_worker__`) must read the Bun one too (`test/wait-for-default.spec.ts`).
-- **`bun run build`** (`scripts/build.ts`, then `scripts/precompress.ts`) builds `dist/` for the three entry HTML files and their service worker; the Dockerfiles and CI run it, and `make verify-bundle-isolation` checks its output. It does what Vite's plugins did: the Aurelia conventions, the `virtual:` modules, the `import.meta.env` constants and the validate-descriptor stub (`scripts/bun-plugins.ts`), the fan-only isolation check from the source maps, `workbox-build` for the precache (imported dynamically: loaded first, it hangs the next `Bun.build`, Bun 1.5.0), and `hog error-tracking inject` and `upload` for the source maps when `POSTHOG_SOURCEMAP_API_KEY` is set. Bun 1.5.0 resolves the root-absolute URLs of an entry HTML against the file system, so `scripts/build.ts` stages each entry first. Vite remains for Vitest, Storybook, the dev and preview servers (`vite.config.ts`, including the CSP of the servers) and the reception app's own build (`vite.reception.config.ts`).
-- **Vitest and Vite stay** (owner's decision, 2026-12-22). Storybook's component tests run in Vitest's browser mode, and `vitest` has `vite` as a peer dependency; another Storybook builder (`@aurelia/storybook` also supports webpack 5 and Rsbuild) would not remove either. The unit specs keep Vitest in CI for branch coverage, which shows the untested side of a condition on a line that did run; `bun test --coverage` reports only functions and lines. Do not run Vitest on the Bun runtime (`bun --bun vitest`): it is not clearly faster than on Node, and specs fail because Bun has no `sessionStorage`. liverty-music/frontend#1356 holds the measurements and says when to look again.
-- **Not adopted** (measured in #1242): `bun fmt` (Biome is the formatter), `--linker isolated` (undeclared `@aurelia/*` dependencies; the licence plugin reads `npm ls`).
+- **Bun** installs from `bun.lock` and runs `scripts/*.ts`, the `package.json` scripts and the unit specs (`bun run test`). `package-lock.json` does not exist; never run `npm install`.
+- **Node** runs every other tool (Vite, Vitest, Biome, Stylelint, Playwright, `tsc`): call them as `bun run <bin>`. Do not use `npx` or `bun x`, which download a package the lock did not install, and do not pass `--bun`, which hung intermittently.
+- Every unit spec runs under both `bun test` and Vitest (`make test`, the CI gate). A spec that reads a Vitest-only setting (`__vitest_worker__`) must read the Bun one too (`test/wait-for-default.spec.ts`).
+- Before you change the build, a runner or a tool's version, read `docs/toolchain.md`: how the build works, and why Vitest and Vite stay.
 
 ## Cross-repo workflow (poly-repo)
 
-This repo is one of four under `liverty-music/`: `specification` (proto schema + OpenSpec store), `backend`, `frontend`, `cloud-provisioning`. The full release process lives in the specification repo's AGENTS.md; the rules that bind work here are:
+A proto change reaches this repository through a specification Release and BSR (order: the specification repo's AGENTS.md; upgrade: the `consume-proto-release` skill). Never generate protobuf code locally.
 
-- **Dependency order**: specification PR merge → GitHub Release (`vX.Y.Z`) → BSR remote generation → this repo can build with the new types. Never generate protobuf code locally; consume it from BSR (`consume-proto-release` skill).
-- **Do not open a PR, even a draft, before BSR gen completes.** CI fails on the missing types and creates review noise. Start the code that needs the new types once the generated package is available. Exception: the user explicitly asks for parallel review; then annotate the PR with "Depends on BSR gen for vX.Y.Z".
-- Monitor BSR gen with `gh run list --repo liverty-music/specification --workflow buf-release.yml --limit 3`.
+**Do not open a PR, even a draft, before BSR gen completes** (`gh run list --repo liverty-music/specification --workflow buf-release.yml --limit 3`): CI fails on the missing types. Exception: the user explicitly asks for parallel review; then annotate the PR with "Depends on BSR gen for vX.Y.Z".
 
 ## Proto types (protobuf-es / Connect-ES v2)
 
-The generated code comes from the single package `@buf/liverty-music_schema.bufbuild_es`; services are exported from its `*_service_pb.js` files, and there is no `connectrpc_es` package. Upgrade it with the `consume-proto-release` skill. Use the v2 API: `create(FooSchema, { … })` (a nested message field takes its plain init object), `createClient(Service, transport)`, and `timestampDate` / `timestampFromDate` from `@bufbuild/protobuf/wkt`.
+Messages and services both come from `@buf/liverty-music_schema.bufbuild_es`; there is no `connectrpc_es` package. Use the v2 API (`create(FooSchema, { … })`), not v1 classes.
 
 ## Supported browsers
 
@@ -84,23 +80,11 @@ General Aurelia 2 guidance comes from the `aurelia` skill (web-frontend plugin) 
 - Components register by convention (matching `.ts` + `.html` pair); `@customElement` only to
   set a name or an imported template (cf. `src/components/icons/`). Template dependencies use
   `<import from="...">`.
-- No `any` in `src/` (Biome `noExplicitAny`; tests are exempt).
-- CSS rules live in `stylelint.config.js`, not here: the `@layer` order of `src/styles/main.css`,
-  `@scope` per block, one block per file, `data-*` exceptions, single-property utilities,
-  colour tokens (no hex, `rgb()` or `hsl()`), logical properties, container queries over width
-  media queries, grid items placed by a named area or line, never by number or `span`
-  (`grid-column: row`, with `[row-start] … [row-end]` in the grid's template; items stacked in one
-  cell share a `"stack"` area), and no `z-index` or `!important` (the `cube/*` rules come from
-  `stylelint-plugin-cube-css/`). Run `bun run lint:css` and read the failing rule's source in
-  `stylelint-plugin-cube-css/lib/rules/` before working around it. Class attributes use CUBE
-  bracket groups: `class="[ block ] [ composition ] [ utilities ]"`.
-- A component's stylesheet cannot undo a shared layer: it sets no margin, font or focus outline,
-  repeats no value from `reset.css`, and reads only role tokens (the `overrides` in
-  `stylelint.config.js`; `stylelint-plugin-cube-css/test/config/` shows what passes and fails).
-- A `stylelint-disable` comment needs a rule name and a reason after `--`, and it must disable a
-  real problem; lint fails otherwise. Reviewers check the reason.
-- There is no list of known violations: `bun run lint:css` passes with no suppressions file, so a new
-  violation fails at once. Fix it, or disable the one line with a reason.
+- CSS rules live in `stylelint.config.js` and `stylelint-plugin-cube-css/`. Run `bun run lint:css` and read
+  the failing rule's source in `stylelint-plugin-cube-css/lib/rules/` before working around it. Class
+  attributes use CUBE bracket groups: `class="[ block ] [ composition ] [ utilities ]"`.
+- A `stylelint-disable` comment disables a real problem and gives its reason after `--`; reviewers check
+  the reason. No suppressions file exists: fix a new violation, or disable the one line.
 
 ### Inline styles (CUBE CSS)
 
@@ -185,9 +169,7 @@ screen they change. A new screen gets its chapter in `organizer/guide/guide-link
 
 ## Authenticated E2E Testing
 
-All routes require authentication by default (`AuthHook` in `src/hooks/auth-hook.ts`). Public routes explicitly set `data: { auth: false }` in route config.
-
-Authenticated E2E setup (prod test user, `bun run auth:capture:password:prod`, expired storageState): see the `e2e-auth` skill.
+Setup (prod test user, `bun run auth:capture:password:prod`, expired storageState): see the `e2e-auth` skill.
 
 ## Running E2E locally
 
@@ -199,20 +181,9 @@ Authenticated E2E setup (prod test user, `bun run auth:capture:password:prod`, e
 - Set `trace: 'retain-on-first-failure'` per spec file (`test.use`), not suite-wide: it records every first run and slowed one deep-scroll test from 5 s to over 60 s.
 - A canvas, WebGL or worker feature counts as verified only in the app (dev or preview server, which send the production Content-Security-Policy of `Caddyfile`, or prod), never in Storybook alone, which sends none. Assert the real state (`data-drawn="true"`), not one a fallback also reaches, and log a renderer start's failure instead of a bare `catch {}` (the v1.159.0 virtual ticket shipped with no effects that way).
 
-## `overrides` — exit conditions, not neglect
+## `overrides` in `package.json`
 
-`package.json` carries three `overrides`. `playwright` and `playwright-core`
-are version bindings and move on upgrade; `workbox-build` > `glob` is a security
-pin. A new security pin belongs here too, with its exit condition, and is
-resolved by REMOVAL rather than by upgrade.
-
-| entry | why | exit condition |
-|---|---|---|
-| `playwright` (same version as `@playwright/test`) | `@vitest/browser-playwright` peers `playwright: *`, so a lock regeneration resolves the newest release while the CI container ships only the browsers of `@playwright/test`'s version | none — it always equals `@playwright/test`; Renovate moves both in the `playwright` group |
-| `playwright-core` (same version as `@playwright/test`) | `@axe-core/playwright` asks for `playwright-core >= 1.0.0`, so a lock refresh hoists the newest core while `playwright` keeps its pinned one nested; the two `Page` types then differ and `tsc -p e2e` fails (frontend#779) | none — it always equals `@playwright/test`; it is in the same Renovate `playwright` group |
-| `workbox-build` > `glob: ^14.0.8` | `workbox-build` 7.4.1, the latest, asks for `glob ^11`, which with its `minimatch ^10` has three advisories (GHSA-c6wh-w8c3-cv3g, GHSA-c859-jr93-m5j4, GHSA-g3hv-75wg-m249) | `workbox-build` asks for `glob >= 14.0.6`; delete the override then (Renovate is told not to update it, in `renovate.json`) |
-
-Delete a security pin when the upstream package widens its range; do not replace it with a newer pin. Renovate cannot make that decision, so `overrides` are excluded from its automerge, and a pull request touching one asks for that judgment. How earlier entries ended: `docs/dependency-overrides.md`.
+Before you add, change or remove an entry, read `docs/dependency-overrides.md`: it holds each entry's reason and exit condition. A security pin ends by removal, once the upstream package widens its range, never by a newer pin.
 
 ## Key technical decisions
 
@@ -225,7 +196,6 @@ Delete a security pin when the upstream package widens its range; do not replace
 - A layout that changes with the window's width changes at the Material 3 breakpoints: 600, 840, 1200 and 1600 px. Lint cannot check this, because `@container` conditions cannot read custom properties. A component adapting to its own container may use other widths.
 - No direct `localStorage` in services — persist `@observable` state via `src/adapter/storage/` (cf. `follow-store.ts`).
 - A route reachable without auth MUST set `data: { auth: false }` in `app-shell.ts`; the gate lives in `auth-hook.ts`, not components.
-- Any `attached()` that adds a listener / starts a `requestAnimationFrame` / subscribes MUST release it in `detaching()` (cf. `timetable-grid.ts`).
 - RPC goes through a client in `src/adapter/rpc/client/` built with `createTransport`; auth is at the transport, not the call site.
 - Services export an `IName` token via `DI.createInterface()`, register `.singleton()`, and re-export the interface (cf. `concert-store.ts`).
 - `@observable` mutations update optimistically and roll back on RPC failure (cf. `follow-store.ts follow()`).

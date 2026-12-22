@@ -18,12 +18,15 @@
 			"playwright": "none"
 		},
 		"rules": {
-			"preset": "recommended"
+			"preset": "recommended",
+			"suspicious": {
+				"noExplicitAny": "error"
+			}
 		}
 	},
 	"overrides": [
 		{
-			"includes": ["test/**/*.ts", "src/**/*.spec.ts", "e2e/**/*.ts"],
+			"includes": ["test/**/*.ts", "**/*.spec.ts", "e2e/**/*.ts"],
 			"linter": {
 				"rules": {
 					"style": {

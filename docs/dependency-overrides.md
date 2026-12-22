@@ -1,6 +1,25 @@
-# Removed dependency overrides
+# Dependency overrides
 
-`package.json` `overrides` force the version of a transitive dependency. The current entries and their exit conditions are in `AGENTS.md` ("`overrides`"). This page records how five earlier entries ended, as precedent for deciding when one can go.
+`package.json` `overrides` force the version of a transitive dependency. Every entry has an exit condition.
+
+## Current entries
+
+`package.json` carries three `overrides`. `playwright` and `playwright-core`
+are version bindings and move on upgrade; `workbox-build` > `glob` is a security
+pin. A new security pin belongs here too, with its exit condition, and is
+resolved by REMOVAL rather than by upgrade.
+
+| entry | why | exit condition |
+|---|---|---|
+| `playwright` (same version as `@playwright/test`) | `@vitest/browser-playwright` peers `playwright: *`, so a lock regeneration resolves the newest release while the CI container ships only the browsers of `@playwright/test`'s version | none — it always equals `@playwright/test`; Renovate moves both in the `playwright` group |
+| `playwright-core` (same version as `@playwright/test`) | `@axe-core/playwright` asks for `playwright-core >= 1.0.0`, so a lock refresh hoists the newest core while `playwright` keeps its pinned one nested; the two `Page` types then differ and `tsc -p e2e` fails (frontend#779) | none — it always equals `@playwright/test`; it is in the same Renovate `playwright` group |
+| `workbox-build` > `glob: ^14.0.8` | `workbox-build` 7.4.1, the latest, asks for `glob ^11`, which with its `minimatch ^10` has three advisories (GHSA-c6wh-w8c3-cv3g, GHSA-c859-jr93-m5j4, GHSA-g3hv-75wg-m249) | `workbox-build` asks for `glob >= 14.0.6`; delete the override then (Renovate is told not to update it, in `renovate.json`) |
+
+Delete a security pin when the upstream package widens its range; do not replace it with a newer pin. Renovate cannot make that decision, so `overrides` are excluded from its automerge, and a pull request touching one asks for that judgment.
+
+## Removed entries
+
+How five earlier entries ended, as precedent for deciding when one can go.
 
 `bfj` was dead (its origin, snarkjs, left with the ZKP feature) and
 was deleted with zero lockfile change; `minimatch` had an equally dead origin
