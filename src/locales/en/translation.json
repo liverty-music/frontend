@@ -704,7 +704,7 @@
 			"unfollowSectionTitle": "Unfollowing",
 			"unfollowDesc": "You can unfollow from the My Artists page.",
 			"limitSignedIn": "The free LIVE HOUSE plan lets you follow up to 30 artists. Check out the bigger plans under Plan in Settings.",
-			"limitGuest": "As a guest you can follow up to 30 artists. Sign Up to unlock the bigger plans!"
+			"limitGuest": "As a guest you can follow up to 30 artists. Sign Up to check out the bigger plans!"
 		},
 		"timetable": {
 			"lanesSectionTitle": "Reading the Stage Lanes",
@@ -736,7 +736,7 @@
 			"unfollowSectionTitle": "Unfollowing",
 			"editModeTip": "On the list, choose Edit in the action menu at the bottom centre to show a remove button on each row and unfollow artists.",
 			"limitSignedIn": "Everyone you follow counts toward your plan’s follow limit. The bigger plans are under Plan in Settings.",
-			"limitGuest": "Everyone you follow counts toward the guest limit of 30 artists. Sign Up to unlock the bigger plans!"
+			"limitGuest": "Everyone you follow counts toward the guest limit of 30 artists. Sign Up to check out the bigger plans!"
 		},
 		"support": {
 			"title": "If you're stuck",
@@ -1688,7 +1688,7 @@
 		"remaining": "You can follow {{count}} more",
 		"full": "You've reached your follow limit",
 		"limit": "{{plan}} allows {{limit}} artists",
-		"limitUpgrade": "{{plan}} allows {{limit}} artists. Choose a bigger plan to follow more.",
+		"limitUpgrade": "{{plan}} allows {{limit}} artists. To follow more, check the plans.",
 		"action": "See plans"
 	},
 	"planName": {
