@@ -42,6 +42,7 @@ import {
 } from '../../services/stripe-service'
 import { currentLanguage } from '../../util/change-locale'
 import { formatPlanDate } from '../../util/plan-date'
+import { sellsPaidPlans } from './sells-paid-plans'
 
 /** Where the list is shown: the follow-limit sheet or the Plan screen. */
 export type PlanListContext = 'limit' | 'plan'
@@ -125,17 +126,9 @@ export class PlanList {
 	private readonly router = resolve(IRouter)
 	private readonly element = resolve(INode) as HTMLElement
 	private readonly location = resolve(IDocumentLocation)
-	private readonly config = resolve(IAppConfig)
 
-	/**
-	 * False in production while the publishable key is a test key: a test
-	 * card would buy a paid plan for nothing. The switch to the live key puts
-	 * the plans on sale.
-	 */
-	public readonly paidPlansOnSale = !(
-		this.config.environment === 'prod' &&
-		this.config.stripePublishableKey?.startsWith('pk_test_')
-	)
+	/** While false, no paid plan has a button and the list says why. */
+	public readonly paidPlansOnSale = sellsPaidPlans(resolve(IAppConfig))
 
 	private stripeHandles: { stripe: Stripe; elements: StripeElements } | null =
 		null

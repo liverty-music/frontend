@@ -19,6 +19,7 @@ import {
 } from '../../../src/services/follow-refusal'
 import { IFollowStore } from '../../../src/services/follow-store'
 import { createMockAnalytics } from '../../helpers/mock-analytics'
+import { createMockAppConfig } from '../../helpers/mock-app-config'
 import {
 	fakePlanStore,
 	fakeStripe,
@@ -42,6 +43,7 @@ async function render(
 		serverPlan?: ReturnType<typeof plan>
 		followError?: Error
 		followHold?: (release: () => void) => void
+		stripePublishableKey?: string
 	} = {},
 ) {
 	const store = fakePlanStore(plan(tier ?? 'liveHouse'))
@@ -87,7 +89,19 @@ async function render(
 	const fixture = await createFixture
 		.html('<follow-limit-sheet></follow-limit-sheet>')
 		.deps(
-			...planListDeps(store, stripe, router, undefined, analytics),
+			...planListDeps(
+				store,
+				stripe,
+				router,
+				undefined,
+				analytics,
+				opts.stripePublishableKey
+					? createMockAppConfig({
+							environment: 'prod',
+							stripePublishableKey: opts.stripePublishableKey,
+						})
+					: undefined,
+			),
 			Registration.instance(IAuthService, auth),
 			Registration.instance(IFollowStore, followStore),
 			Registration.instance(IRouterEvents, routerEvents),
@@ -193,6 +207,34 @@ describe('FollowLimitSheet', () => {
 		expect(r.q('follow-limit-close')?.textContent).toBe('閉じる')
 		expect(r.q('follow-limit-sheet')?.textContent).not.toMatch(/\bAI\b/)
 		await r.fixture.stop(true)
+	})
+
+	it(`@spec ${SPEC} "Paid plans not on sale"`, async () => {
+		const testMode = { stripePublishableKey: 'pk_test_123' }
+		const fan = await render('liveHouse', 30, testMode)
+		const sheet = fan.q('follow-limit-sheet')?.textContent
+		expect(sheet).toContain(
+			'The Tapped Band をフォローするには、フォロー中のアーティストを外してください。',
+		)
+		expect(sheet).toContain('有料プランは準備中です')
+		expect(sheet).not.toContain('プランを大きくする')
+		expect(fan.q('plan-action-hall')).toBeNull()
+		await fan.fixture.stop(true)
+
+		const guest = await render(null, 30, testMode)
+		const invitation = guest.q('follow-limit-sheet')?.textContent
+		expect(invitation).toContain('そのままアカウントに引き継がれます')
+		expect(invitation).not.toMatch(/HALL|ARENA/)
+		expect(guest.q('follow-limit-sign-up')).not.toBeNull()
+		await guest.fixture.stop(true)
+
+		const onSale = await render(null, 30, {
+			stripePublishableKey: 'pk_live_123',
+		})
+		expect(onSale.q('follow-limit-sheet')?.textContent).toContain(
+			'HALL や ARENA のプランで100組まで',
+		)
+		await onSale.fixture.stop(true)
 	})
 
 	it(`@spec ${SPEC} "ARENA fan at 100"`, async () => {
