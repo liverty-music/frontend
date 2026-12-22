@@ -3,8 +3,13 @@ import {
 	type Meta,
 	type StoryObj,
 } from '@aurelia/storybook'
+import { Registration } from 'aurelia'
 import { expect, waitFor } from 'storybook/test'
 import type { Concert } from '../../entities/concert'
+import type { MyArtist } from '../../routes/my-artists/my-artists-route'
+import { TierView } from '../../routes/my-artists/tier-view/tier-view'
+import { IAnimationPreference } from '../../services/animation-preference'
+import { IGuideService } from '../../services/guide-service'
 import { ConcertCard } from './concert-card'
 
 const NAMES = ['Ado', 'ずっと真夜中でいいのに。']
@@ -68,9 +73,63 @@ export const ArtistNameIsReadableOnEveryHue = {
 				events.length,
 			),
 		)
+		// The shared axe check measures the name and the location label of every card.
+		// @spec components/infrastructure/fan/web/global/timetable-grid "Artist name is readable on every hue"
 		// The name is as small as it gets, 14 px, the case the halo has to carry.
 		const name = canvasElement.querySelector<HTMLElement>('.artist-name')
 		if (!name) throw new Error('no artist name')
 		await expect(Number.parseFloat(getComputedStyle(name).fontSize)).toBe(14)
+	},
+} satisfies Story
+
+const vaundy = {
+	artist: { id: 'vaundy', name: 'Vaundy', mbid: '' },
+	hype: 'nearby',
+	hue: 210,
+} as unknown as MyArtist
+
+/**
+ * An artist's card in the Tier view and its unmatched card on the Timetable are
+ * filled from the same set of colours.
+ */
+export const OneArtistOneSetOfColours = {
+	render: () =>
+		defineAureliaStory({
+			// In edit mode, so that the view needs no share button and its services.
+			template: `<div style="inline-size: 20rem; block-size: 32rem; display: flex; flex-direction: column">
+				<tier-view artists.bind="artists" editing.bind="true"></tier-view>
+			</div>
+			<div style="inline-size: 10rem; container-type: inline-size">
+				<concert-card event.bind="event" lane.bind="'nearby'" readonly.bind="true"></concert-card>
+			</div>`,
+			props: {
+				artists: [vaundy],
+				event: makeEvent('Vaundy', vaundy.hue, false),
+			},
+			register: [ConcertCard, TierView],
+			items: [
+				Registration.instance(IGuideService, {
+					current: null,
+					lineShown: false,
+				}),
+				Registration.instance(IAnimationPreference, { reducedMotion: true }),
+			],
+		}),
+	play: async ({ canvasElement }) => {
+		const find = (selector: string) =>
+			waitFor(() => {
+				const found = canvasElement.querySelector<HTMLElement>(selector)
+				if (!found) throw new Error(`no ${selector}`)
+				return found
+			})
+		const tierCard = await find('tier-view .tier-artist')
+		const timetableCard = await find('.concert-card')
+
+		// @spec components/infrastructure/fan/web/global/design-tokens "One artist, one set of colours"
+		// @spec components/infrastructure/fan/web/route/my-artists "One artist, one colour across views"
+		const fill = (card: HTMLElement) =>
+			getComputedStyle(card).backgroundImage.match(/oklch\([^)]*\)/g)
+		await expect(fill(timetableCard)).toHaveLength(2)
+		await expect(fill(tierCard)).toEqual(fill(timetableCard))
 	},
 } satisfies Story
