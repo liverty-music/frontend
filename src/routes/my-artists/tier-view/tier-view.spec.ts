@@ -327,6 +327,34 @@ describe('moving an artist in the Tier view', () => {
 		expect(element.hasAttribute('data-moving')).toBe(false)
 	})
 
+	it('a finger that rests and lifts in place taps: the click selects the artist', async () => {
+		const { sut, element } = editing()
+		const card = inDocument()
+		const touch = (x: number, y: number) =>
+			({ ...pointer(card, 1, x, y), pointerType: 'touch' }) as PointerEvent
+
+		sut.pressed(touch(10, 10), sut.artists[0])
+		await vi.waitFor(() =>
+			expect(element.hasAttribute('data-moving')).toBe(true),
+		)
+		sut.released(touch(10, 10))
+		sut.clicked(sut.artists[0])
+
+		expect(sut.selected?.artist.name).toBe('Vaundy')
+	})
+
+	it('a pen waits for the hold like a finger', async () => {
+		const { sut, element } = editing()
+		const card = inDocument()
+		const pen = (x: number, y: number) =>
+			({ ...pointer(card, 1, x, y), pointerType: 'pen' }) as PointerEvent
+
+		sut.pressed(pen(10, 10), sut.artists[0])
+		sut.moved(pen(10, 60))
+
+		expect(element.hasAttribute('data-moving')).toBe(false)
+	})
+
 	it('after a move the view stays where it was', () => {
 		const { sut, element } = editing()
 		element.scrollTop = 240

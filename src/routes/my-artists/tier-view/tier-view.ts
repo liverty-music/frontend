@@ -16,8 +16,9 @@ export interface TierMoveDetail {
 const DRAG_THRESHOLD = 6
 /**
  * A finger must rest this long on a card before the card is lifted, so that a
- * swipe that starts on a card still scrolls a view full of cards. A mouse or a
- * pen lifts the card as soon as it moves.
+ * swipe that starts on a card still scrolls a view full of cards. A pen waits
+ * like a finger, because `touch-action: pan-y` applies to it too; a mouse lifts
+ * the card as soon as it moves.
  */
 const HOLD_MS = 200
 /** A drop target is this tall at the least and at the most (px). */
@@ -81,6 +82,8 @@ export class TierView {
 		/** The card's place when it was lifted, which the drag is measured from. */
 		rect: DOMRect | null
 		dragging: boolean
+		/** Whether the pointer has moved since the card was lifted. */
+		travelled: boolean
 		/** For a finger: the wait before the card is lifted. */
 		hold: ReturnType<typeof setTimeout> | null
 	} | null = null
@@ -201,10 +204,11 @@ export class TierView {
 			y: event.clientY,
 			rect: null,
 			dragging: false,
+			travelled: false,
 			hold: null,
 		}
 		card?.setPointerCapture?.(event.pointerId)
-		if (event.pointerType === 'touch') {
+		if (event.pointerType !== 'mouse' && event.pointerType !== undefined) {
 			const press = this.press
 			press.hold = setTimeout(() => {
 				press.hold = null
@@ -228,6 +232,7 @@ export class TierView {
 			}
 			this.lift(press)
 		}
+		if (Math.hypot(dx, dy) >= DRAG_THRESHOLD) press.travelled = true
 		const { rect, card } = press
 		if (rect && card) {
 			card.style.setProperty('--_x', `${rect.left + dx}px`)
@@ -247,8 +252,15 @@ export class TierView {
 		const dropped = press.dragging ? this.overRow : ''
 		const artist = press.artist
 		const wasDragging = press.dragging
+		const travelled = press.travelled
 		this.release()
 		if (!wasDragging) return
+		// A finger that rested and lifted again in place is a tap: the click
+		// that follows selects the artist.
+		if (!travelled) {
+			this.endMove()
+			return
+		}
 		// A drag ends in a click on the artist; it must not also select it.
 		this.holdClick()
 		if (dropped && this.rowOf(artist) !== dropped) this.emit(artist, dropped)
