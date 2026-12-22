@@ -37,6 +37,13 @@
   </li>
 </ul>
 
+<p
+  if.bind="!paidPlansOnSale"
+  class="[ plan-list-preparing ] [ md-typescale-body-medium ]"
+  t="planList.preparing"
+  data-testid="plan-list-preparing"
+></p>
+
 <p class="[ plan-list-note ] [ md-typescale-body-small ]" data-testid="plan-list-note">
   <span t="planList.renewal"></span>
   <span class="[ plan-list-links ] [ cluster ]">

@@ -12,8 +12,10 @@ import {
 	PlanList,
 	type PlanListContext,
 } from '../../../src/components/plan-list/plan-list'
+import type { AppConfig } from '../../../src/config/app-config'
 import type { FollowPlan } from '../../../src/entities/follow-plan'
 import { createMockAnalytics } from '../../helpers/mock-analytics'
+import { createMockAppConfig } from '../../helpers/mock-app-config'
 import {
 	fakePlanStore,
 	fakeStripe,
@@ -35,6 +37,7 @@ async function render(
 	initial: FollowPlan,
 	context: PlanListContext,
 	followCount = 0,
+	config: AppConfig = createMockAppConfig(),
 ) {
 	const store = fakePlanStore(initial)
 	const stripe = fakeStripe()
@@ -57,7 +60,10 @@ async function render(
 				planChanged.push(tier)
 			}
 		},
-		[...planListDeps(store, stripe, undefined, location, analytics), PlanList],
+		[
+			...planListDeps(store, stripe, undefined, location, analytics, config),
+			PlanList,
+		],
 	).started
 	const snacks = snacksOf(fixture.container)
 	const host = fixture.appHost
@@ -144,6 +150,66 @@ describe('PlanList', () => {
 			'follow_plan.chosen',
 			{ tier: 'live_house', previous_tier: 'hall' },
 		)
+		await fixture.stop(true)
+	})
+
+	const prodConfig = (stripePublishableKey: string) =>
+		createMockAppConfig({ environment: 'prod', stripePublishableKey })
+
+	it(`@spec ${SPEC} "Paid tiers not on sale yet"`, async () => {
+		for (const context of ['plan', 'limit'] as const) {
+			const { fixture, card, byTestId } = await render(
+				plan('liveHouse'),
+				context,
+				0,
+				prodConfig('pk_test_123'),
+			)
+
+			expect(card('hall')?.textContent).toContain('50組までフォロー')
+			expect(card('hall')?.textContent).toContain('月300円 (税込)')
+			expect(card('arena')?.textContent).toContain('100組までフォロー')
+			expect(card('arena')?.textContent).toContain('月700円 (税込)')
+			expect(
+				fixture.appHost.querySelectorAll('[data-testid^="plan-action-"]'),
+			).toHaveLength(0)
+			expect(byTestId('plan-list-preparing')?.textContent).toBe(
+				'有料プランは準備中です。もうしばらくお待ちください。',
+			)
+			await fixture.stop(true)
+		}
+	})
+
+	it(`@spec ${SPEC} "Paid tiers on sale"`, async () => {
+		for (const context of ['plan', 'limit'] as const) {
+			const { fixture, action, byTestId } = await render(
+				plan('liveHouse'),
+				context,
+				0,
+				prodConfig('pk_live_123'),
+			)
+
+			expect(action('hall')?.textContent).toBe('このプランにする')
+			expect(action('arena')?.textContent).toBe('このプランにする')
+			expect(byTestId('plan-list-preparing')).toBeNull()
+			expect(fixture.appHost.textContent).not.toContain('準備中')
+			await fixture.stop(true)
+		}
+	})
+
+	it('sells the paid tiers outside production with a test key', async () => {
+		const { fixture, action, byTestId } = await render(
+			plan('liveHouse'),
+			'plan',
+			0,
+			createMockAppConfig({
+				environment: 'dev',
+				stripePublishableKey: 'pk_test_123',
+			}),
+		)
+
+		expect(action('hall')).not.toBeNull()
+		expect(action('arena')).not.toBeNull()
+		expect(byTestId('plan-list-preparing')).toBeNull()
 		await fixture.stop(true)
 	})
 

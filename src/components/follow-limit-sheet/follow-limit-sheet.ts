@@ -2,6 +2,7 @@ import { I18N } from '@aurelia/i18n'
 import { IRouter, IRouterEvents } from '@aurelia/router'
 import { type IDisposable, IEventAggregator, ILogger, resolve } from 'aurelia'
 import { Snack } from '../../../shared/ui/snack-bar/snack'
+import { IAppConfig } from '../../config/app-config'
 import type { Artist } from '../../entities/artist'
 import { type FollowPlan, tierSpec } from '../../entities/follow-plan'
 import {
@@ -24,6 +25,7 @@ import {
 import { IFollowStore } from '../../services/follow-store'
 import { currentLanguage } from '../../util/change-locale'
 import type { PlanSheet } from '../plan-list/plan-list'
+import { sellsPaidPlans } from '../plan-list/sells-paid-plans'
 
 /**
  * The follow-limit sheet (OpenSpec
@@ -63,10 +65,25 @@ export class FollowLimitSheet {
 	private readonly routerEvents = resolve(IRouterEvents)
 	private readonly logger = resolve(ILogger).scopeTo('FollowLimitSheet')
 	private readonly analytics = resolve(IAnalyticsService)
+	private readonly paidPlansOnSale = sellsPaidPlans(resolve(IAppConfig))
 	private subscriptions: IDisposable[] = []
 
 	public get isGuest(): boolean {
 		return !this.auth.isAuthenticated
+	}
+
+	/** What the fan can do now; a bigger plan is named only while on sale. */
+	public get bodyKey(): string {
+		if (this.atBiggest) return 'followLimit.bodyMax'
+		return this.paidPlansOnSale
+			? 'followLimit.body'
+			: 'followLimit.bodyUnfollow'
+	}
+
+	public get guestBodyKey(): string {
+		return this.paidPlansOnSale
+			? 'followLimit.guestBody'
+			: 'followLimit.guestBodyCarryOver'
 	}
 
 	public get plan(): FollowPlan | undefined {

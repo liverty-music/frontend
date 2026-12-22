@@ -20,6 +20,7 @@ import {
 	QuoteExpiredError,
 	TierChangeRefusedError,
 } from '../../adapter/rpc/client/follow-plan-client'
+import { IAppConfig } from '../../config/app-config'
 import {
 	FOLLOW_PLAN_TIERS,
 	type FollowPlan,
@@ -41,6 +42,7 @@ import {
 } from '../../services/stripe-service'
 import { currentLanguage } from '../../util/change-locale'
 import { formatPlanDate } from '../../util/plan-date'
+import { sellsPaidPlans } from './sells-paid-plans'
 
 /** Where the list is shown: the follow-limit sheet or the Plan screen. */
 export type PlanListContext = 'limit' | 'plan'
@@ -76,6 +78,7 @@ export interface KeepPickerRequestedDetail {
  * The follow plans and the way to choose one (OpenSpec
  * `components/infrastructure/fan/web/global/plan-list`), shared by the Plan
  * screen and the follow-limit sheet; only the buttons differ by `context`.
+ * While production's payment mode is test, no paid plan can be chosen.
  *
  * It holds the confirmations: the payment sheet for a first paid tier (the
  * 特商法 final confirmation, with the Payment Element), the upgrade
@@ -124,6 +127,9 @@ export class PlanList {
 	private readonly element = resolve(INode) as HTMLElement
 	private readonly location = resolve(IDocumentLocation)
 
+	/** While false, no paid plan has a button and the list says why. */
+	public readonly paidPlansOnSale = sellsPaidPlans(resolve(IAppConfig))
+
 	private stripeHandles: { stripe: Stripe; elements: StripeElements } | null =
 		null
 	private paymentElement: StripePaymentElement | null = null
@@ -136,7 +142,10 @@ export class PlanList {
 			const current = rank === currentRank
 			let action: PlanAction | null = null
 			if (rank > currentRank) {
-				action = rank === currentRank + 1 ? 'choose' : 'chooseOutlined'
+				// A bigger tier is always a paid one.
+				if (this.paidPlansOnSale) {
+					action = rank === currentRank + 1 ? 'choose' : 'chooseOutlined'
+				}
 			} else if (this.context === 'plan') {
 				// The scheduled tier is already chosen: its card says from when.
 				if (rank < currentRank) {

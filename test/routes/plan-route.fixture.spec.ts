@@ -112,7 +112,7 @@ describe('PlanRoute', () => {
 		expect(bar?.getAttribute('aria-valuenow')).toBe('28')
 		expect(bar?.getAttribute('aria-valuemax')).toBe('30')
 		expect(r.q('plan-explanation')?.textContent).toBe(
-			'Liverty Music は、フォロー中のアーティストの公式サイトやチケット情報を定期的にチェックして、新しいライブを探しています。フォローが増えるほどチェックする量も増えるため、31組目からは有料プランをご用意しています。',
+			'Liverty Music は、フォロー中のアーティストの公式サイトやチケット情報を定期的にチェックして、新しいライブを探しています。フォローが増えるほどチェックする量も増えるため、31組目からは有料プランになります。',
 		)
 		expect(r.q('plan-list')).not.toBeNull()
 		expect(r.q('plan-billing')).toBeNull()

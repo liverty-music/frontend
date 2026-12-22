@@ -82,7 +82,7 @@ export const AtTheLimit = {
 	play: async ({ canvasElement }) => {
 		const card = cardOf(canvasElement)
 		await expect(card.textContent).toContain('フォローできる上限に達しました')
-		await expect(card.textContent).toContain('プランを大きくすると')
+		await expect(card.textContent).toContain('もっとフォローしたいときは')
 		await expect(card).toHaveAttribute('data-full', 'true')
 		await expectStateColor(card, '--md-sys-color-primary')
 	},
@@ -95,7 +95,7 @@ export const AtTheArenaLimit = {
 	play: async ({ canvasElement }) => {
 		const card = cardOf(canvasElement)
 		await expect(card.textContent).toContain('ARENA プランは100組まで')
-		await expect(card.textContent).not.toContain('プランを大きくすると')
+		await expect(card.textContent).not.toContain('もっとフォローしたいときは')
 	},
 } satisfies Story
 

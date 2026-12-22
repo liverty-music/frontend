@@ -72,14 +72,16 @@ const PRIVACY_COLLECTED = {
 			'利用状況の分析データ',
 			'エラー情報（発生した不具合の内容、画面、その直前の操作）',
 			'購入に関する情報（注文、チケット、本人確認のための氏名・電話番号、決済の参照番号）',
+			'プランに関する情報 (選んだプラン、契約の期間、お支払いの状態、決済の参照番号)',
 			'購入の経路（紹介リンクに含まれる紹介コード）',
 		],
 		purposes: [
 			'不具合の検出と修正',
 			'購入に関する情報を用いたチケットの発行、入場時の購入者の本人確認および返金の対応',
+			'プランのお支払いの受付、更新、変更および解約の処理',
 			'どの紹介リンクから購入されたかの計測、および紹介コードごとの購入数の公演の主催者への報告',
 		],
-		lastUpdated: '2026年12月10日',
+		lastUpdated: '2026年12月22日',
 	},
 	en: {
 		categories: [
@@ -91,14 +93,16 @@ const PRIVACY_COLLECTED = {
 			'Usage analytics data',
 			'Error reports (what failed, on which screen, and the steps just before it)',
 			'Purchase information (orders, tickets, the full name and phone number given for identity verification, and payment reference numbers)',
+			'Plan information (the plan you chose, its period, the payment status, and payment reference numbers)',
 			'Purchase route (the referral code in the referral link you came from)',
 		],
 		purposes: [
 			'Detecting and fixing defects',
 			"Issuing tickets, checking the buyer's identity at entry, and handling refunds, using the purchase information",
+			'Taking the payment for a plan, and processing its renewal, change and cancellation',
 			'Measuring which referral links led to purchases, and reporting the number of purchases per referral code to the organizer of the event',
 		],
-		lastUpdated: 'December 10, 2026',
+		lastUpdated: 'December 22, 2026',
 	},
 } as const
 
@@ -138,7 +142,7 @@ const PRIVACY_DISCLOSURES = {
 			'Google（Gemini / Vertex AI によるライブ情報の検索）',
 			'ListenBrainz (似ているアーティストの取得)。MetaBrainz Foundation が運営します。当方のサーバーから通信します。アーティストの MusicBrainz ID (MBID) を送信し',
 			'送信先：Google (Google Fonts)',
-			'送信先：Stripe (購入手続き、抽選申込および公式リセール申込の画面)',
+			'送信先：Stripe (プランのお支払い、購入手続き、抽選申込および公式リセール申込の画面)',
 		],
 		crossBorder:
 			'利用状況の分析データおよびエラー情報を、オランダの Klant Solutions B.V. が運営する PostHog Cloud EU に移転します',
@@ -167,7 +171,7 @@ const PRIVACY_DISCLOSURES = {
 			'Google (concert information search via Gemini / Vertex AI)',
 			"ListenBrainz (similar artists), run by the MetaBrainz Foundation. Our server communicates with it: it sends artists' MusicBrainz IDs (MBIDs)",
 			'Recipient: Google (Google Fonts)',
-			'Recipient: Stripe (on the checkout, lottery entry and official resale entry screens)',
+			'Recipient: Stripe (on the plan payment, checkout, lottery entry and official resale entry screens)',
 		],
 		crossBorder:
 			'transfers usage analytics data and error reports to PostHog Cloud EU',
@@ -311,6 +315,76 @@ describe('Privacy Policy discloses what remains after withdrawal', () => {
 			for (const part of WITHDRAWAL_DISCLOSURES[lng]) {
 				expect(text).toContain(part)
 			}
+		})
+	}
+})
+
+// What the Privacy Policy says about Stripe, per language: the processor, the
+// transfer, the screens that send data to it and the retention of records.
+const STRIPE_DISCLOSURES = {
+	ja: [
+		'Stripe (決済の処理と不正利用の防止)',
+		'ストライプジャパン株式会社および米国の Stripe, LLC が運営します',
+		'米国の Stripe, LLC に個人データを移転します',
+		'利用者が入力した決済情報 (カード情報等)、ユーザーIDおよび請求の履歴',
+		'移転の目的は決済の処理と不正利用の防止です',
+		'送信先：Stripe (プランのお支払い、',
+		'決済に関する記録は、会計および税務への対応のため、取引があった年の翌年3月15日の翌日から7年間保管します',
+	],
+	en: [
+		'Stripe (payment processing and fraud prevention)',
+		'run by Stripe Japan, Inc. and Stripe, LLC (United States)',
+		'transfers personal data to Stripe, LLC in the United States',
+		'the payment details you enter (such as card details), your user ID and your billing history',
+		'for processing payments and preventing fraudulent use',
+		'Recipient: Stripe (on the plan payment,',
+		'Payment records are kept for 7 years from the day after March 15 of the year following the transaction',
+	],
+} as const
+
+describe('Privacy Policy discloses Stripe', () => {
+	for (const lng of ['ja', 'en'] as const) {
+		it(`names the processor, the transfer, the plan payment and the retention in ${lng}`, async () => {
+			// @spec components/infrastructure/fan/web/global/legal-document "Stripe disclosed before a plan is paid"
+			const text = await privacyText(lng)
+			for (const part of STRIPE_DISCLOSURES[lng]) {
+				expect(text).toContain(part)
+			}
+		})
+	}
+})
+
+// The limit of liability for ordinary negligence, and the ground it must not
+// give, per language.
+const LIABILITY = {
+	ja: {
+		limit:
+			'当方の軽過失による損害賠償責任は、利用者に現実に生じた直接かつ通常の損害に限定されるものとします',
+		free: '無償',
+		lastUpdated: '2026年12月22日',
+	},
+	en: {
+		limit:
+			'limited to the direct and ordinary damages actually incurred by the user',
+		free: 'free of charge',
+		lastUpdated: 'December 22, 2026',
+	},
+} as const
+
+describe('Terms of Service limit the liability for paid plans too', () => {
+	for (const lng of ['ja', 'en'] as const) {
+		it(`states the limit without calling the service free in ${lng}`, async () => {
+			// @spec components/infrastructure/fan/web/global/legal-document "Limit of liability"
+			const fixture = await createFixture
+				.html('<legal-document doc-key="terms"></legal-document>')
+				.deps(i18nFor(lng), LegalDocument)
+				.build().started
+
+			const text = fixture.appHost.textContent ?? ''
+			expect(text).toContain(LIABILITY[lng].limit)
+			expect(text).not.toContain(LIABILITY[lng].free)
+			expect(text).toContain(LIABILITY[lng].lastUpdated)
+			await fixture.stop(true)
 		})
 	}
 })

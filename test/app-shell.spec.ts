@@ -10,6 +10,7 @@ import { BottomNavBar } from '../src/components/bottom-nav-bar/bottom-nav-bar'
 import { NotificationBell } from '../src/components/notification-bell/notification-bell'
 import { PageHeader } from '../src/components/page-header/page-header'
 import { SvgIcon } from '../src/components/svg-icon/svg-icon'
+import { IAppConfig } from '../src/config/app-config'
 import type { Artist } from '../src/entities/artist'
 import { ShellRouteHook } from '../src/hooks/shell-route-hook'
 import { IAnalyticsService } from '../src/lib/analytics/analytics-service'
@@ -31,6 +32,7 @@ import { IPwaInstallService } from '../src/services/pwa-install-service'
 import { IShellRoute } from '../src/services/shell-route'
 import { IStartUpGate } from '../src/services/start-up-gate'
 import { IUserStore } from '../src/services/user-store'
+import { createMockAppConfig } from './helpers/mock-app-config'
 import {
 	createMockFollowPlanStore,
 	createMockFollowStore,
@@ -223,6 +225,7 @@ describe('app-shell', () => {
 					artistsWithConcertsCount: 0,
 					artistsWithConcerts: new Set<string>(),
 				}),
+				Registration.instance(IAppConfig, createMockAppConfig()),
 				Registration.instance(IFollowPlanStore, createMockFollowPlanStore()),
 				Registration.instance(IAnalyticsService, { capture: vi.fn() }),
 				Registration.instance(INotificationManager, { permission: 'granted' }),
