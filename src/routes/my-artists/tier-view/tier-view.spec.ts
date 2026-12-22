@@ -297,27 +297,43 @@ describe('moving an artist in the Tier view', () => {
 		)
 	})
 
-	it('the artist is brought into view in the row it moved to, not the one it left', async () => {
+	it('a finger lifts the card after the hold, a mouse at once', async () => {
 		const { sut, element } = editing()
-		const scrolled = vi.fn()
-		const target = element.querySelector('button') as HTMLElement
-		target.dataset.tierArtist = 'Vaundy'
-		target.scrollIntoView = scrolled
+		const card = inDocument()
+		const touch = (x: number, y: number) =>
+			({ ...pointer(card, 1, x, y), pointerType: 'touch' }) as PointerEvent
+
+		// A mouse lifts the card as soon as it moves.
+		sut.pressed(pointer(card, 1, 10, 10), sut.artists[0])
+		sut.moved(pointer(card, 1, 40, 40))
+		expect(element.hasAttribute('data-moving')).toBe(true)
+		sut.cancelled()
+
+		// A finger does not: a swipe within the hold scrolls and lifts nothing.
+		sut.pressed(touch(10, 10), sut.artists[0])
+		sut.moved(touch(10, 60))
+		expect(element.hasAttribute('data-moving')).toBe(false)
+		await new Promise((resolve) => setTimeout(resolve, 260))
+		expect(element.hasAttribute('data-moving')).toBe(false)
+
+		// A finger that rests lifts the card when the hold is over.
+		sut.pressed(touch(10, 10), sut.artists[0])
+		expect(element.hasAttribute('data-moving')).toBe(false)
+		await vi.waitFor(() =>
+			expect(element.hasAttribute('data-moving')).toBe(true),
+		)
+		sut.moved(touch(10, 60))
+		sut.released(touch(10, 60))
+		expect(element.hasAttribute('data-moving')).toBe(false)
+	})
+
+	it('after a move the view stays where it was', () => {
+		const { sut, element } = editing()
+		element.scrollTop = 240
 		sut.clicked(sut.artists[0])
 		sut.moveSelectedTo('away')
-		const reveal = (row: string) =>
-			(
-				sut as unknown as { revealedRowChanged(row: string): void }
-			).revealedRowChanged(row)
 
-		// The view reads the old row first, while the browser takes its snapshot.
-		reveal('nearby')
-		await tasksSettled()
-		expect(scrolled).not.toHaveBeenCalled()
-
-		reveal('away')
-		await tasksSettled()
-		expect(scrolled).toHaveBeenCalledOnce()
+		expect(element.scrollTop).toBe(240)
 	})
 
 	it('finds the row of an artist by its id, not by its identity', () => {

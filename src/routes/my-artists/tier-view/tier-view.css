@@ -91,9 +91,10 @@
 			border-radius: inherit;
 		}
 
-		/* In edit mode a finger on a card moves the card, not the page. */
+		/* In edit mode a finger that rests on a card moves the card; one that
+		   swipes at once scrolls the page (HOLD_MS in tier-view.ts). */
 		:scope[data-editing] .tier-artist {
-			touch-action: none;
+			touch-action: pan-y;
 		}
 	}
 }

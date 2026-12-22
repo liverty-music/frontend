@@ -271,6 +271,21 @@ test(`@spec ${CARD} "The card stays in its own list"`, async ({ page }) => {
 	await expectCardAboveRows(page)
 })
 
+test(`@spec ${CAPABILITY} "An empty row names a drop only in edit mode"`, async ({
+	page,
+}) => {
+	await open(page, '/my-artists?view=tier', { chosen: true })
+	const hint = page.locator('tier-view .tier-empty')
+	await expect(page.locator('[data-tier-row="excluded"]')).toBeVisible()
+
+	// Browsing: an empty row is only its band.
+	await expect(hint).toHaveCount(0)
+
+	await enterEditMode(page)
+	await expect(hint.first()).toBeVisible()
+	await expect(hint.first()).toHaveText('ここにドロップ')
+})
+
 test(`@spec ${CAPABILITY} "Nothing leaves the turning view"`, async ({
 	page,
 }) => {

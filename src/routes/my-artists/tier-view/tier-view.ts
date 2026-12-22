@@ -14,6 +14,12 @@ export interface TierMoveDetail {
 
 /** A pointer that moves this far (px) drags; less is a tap. */
 const DRAG_THRESHOLD = 6
+/**
+ * A finger must rest this long on a card before the card is lifted, so that a
+ * swipe that starts on a card still scrolls a view full of cards. A mouse or a
+ * pen lifts the card as soon as it moves.
+ */
+const HOLD_MS = 200
 /** A drop target is this tall at the least and at the most (px). */
 const TARGET_MIN = 64
 const TARGET_MAX = 120
@@ -75,15 +81,13 @@ export class TierView {
 		/** The card's place when it was lifted, which the drag is measured from. */
 		rect: DOMRect | null
 		dragging: boolean
+		/** For a finger: the wait before the card is lifted. */
+		hold: ReturnType<typeof setTimeout> | null
 	} | null = null
 	/** Whether the rows are drop targets (`data-moving` is set). */
 	private moveStarted = false
 	/** The view's scroll position when the move began. */
 	private savedScroll = 0
-	/** The artist whose move just took effect, to bring into view. */
-	private revealId = ''
-	/** The row the artist moved from, which is not where to reveal it. */
-	private revealFrom: TierRowKey | '' = ''
 
 	public get rows(): RowView[] {
 		const grouped = groupByTierRow(
@@ -116,12 +120,6 @@ export class TierView {
 		return artist ? this.rowOf(artist) : ''
 	}
 
-	/** The row of the artist whose move just took effect. */
-	private get revealedRow(): TierRowKey | '' {
-		const artist = this.artists.find((a) => a.artist.id === this.revealId)
-		return artist ? this.rowOf(artist) : ''
-	}
-
 	/** The row an artist stands in, to say where a selected artist is moved from. */
 	@computed
 	public rowOf(artist: MyArtist): TierRowKey {
@@ -141,7 +139,7 @@ export class TierView {
 		if (this.selectedId === artist.artist.id) {
 			this.selectedId = ''
 			this.status = ''
-			this.endMove(true)
+			this.endMove()
 			return
 		}
 		this.beginMove()
@@ -156,7 +154,7 @@ export class TierView {
 		this.selectedId = ''
 		this.status = ''
 		if (this.rowOf(artist) === row) {
-			this.endMove(true)
+			this.endMove()
 			return
 		}
 		this.emit(artist, row)
@@ -203,8 +201,16 @@ export class TierView {
 			y: event.clientY,
 			rect: null,
 			dragging: false,
+			hold: null,
 		}
 		card?.setPointerCapture?.(event.pointerId)
+		if (event.pointerType === 'touch') {
+			const press = this.press
+			press.hold = setTimeout(() => {
+				press.hold = null
+				if (this.press === press) this.lift(press)
+			}, HOLD_MS)
+		}
 	}
 
 	public moved(event: PointerEvent): void {
@@ -214,6 +220,12 @@ export class TierView {
 		const dy = event.clientY - press.y
 		if (!press.dragging) {
 			if (Math.hypot(dx, dy) < DRAG_THRESHOLD) return
+			// A finger that moves before the hold is over is a swipe: the view
+			// scrolls, and the card stays where it is.
+			if (press.hold) {
+				this.release()
+				return
+			}
 			this.lift(press)
 		}
 		const { rect, card } = press
@@ -240,14 +252,14 @@ export class TierView {
 		// A drag ends in a click on the artist; it must not also select it.
 		this.holdClick()
 		if (dropped && this.rowOf(artist) !== dropped) this.emit(artist, dropped)
-		else this.endMove(true)
+		else this.endMove()
 	}
 
 	public cancelled(): void {
 		// A cancelled gesture sends no click.
 		this.escapedDrag = false
 		this.release()
-		this.endMove(true)
+		this.endMove()
 	}
 
 	/**
@@ -296,6 +308,7 @@ export class TierView {
 	}
 
 	private release(): void {
+		if (this.press?.hold) clearTimeout(this.press.hold)
 		const card = this.press?.card
 		card?.style.removeProperty('--_x')
 		card?.style.removeProperty('--_y')
@@ -337,23 +350,18 @@ export class TierView {
 	}
 
 	/**
-	 * The rows open again. When no artist changed rows the scroll position
-	 * comes back at once: the rows' height was kept, so the browser has not
-	 * clamped it, and nothing waits for the transitions. When an artist moved,
-	 * the rows take their new height.
+	 * The rows open again, and the scroll position comes back at once: the
+	 * rows' height was kept, so the browser has not clamped it.
 	 */
-	private endMove(restoreScroll: boolean): void {
+	private endMove(): void {
 		if (!this.moveStarted) return
 		this.moveStarted = false
 		this.element.toggleAttribute('data-moving', false)
-		if (restoreScroll) {
-			this.element.scrollTop = this.savedScroll
-			// The rows keep their height until they have opened again, so the
-			// scroll position is not clamped meanwhile.
-			void this.rowsOpened()
-		} else {
-			this.clearRest()
-		}
+		// The fan keeps the place they were at, wherever the artist went. The
+		// rows keep their height until they have opened again, so the browser
+		// does not clamp the scroll position meanwhile.
+		this.element.scrollTop = this.savedScroll
+		void this.rowsOpened()
 	}
 
 	private clearRest(): void {
@@ -379,12 +387,19 @@ export class TierView {
 		this.release()
 		this.selectedId = ''
 		this.status = ''
-		this.endMove(true)
+		this.endMove()
 	}
 
 	public attached(): void {
 		this.element.toggleAttribute('data-editing', this.editing)
 		document.addEventListener('keydown', this.keydown)
+		// A lifted card is carried by the finger, so the view must not scroll
+		// under it; only a listener that can cancel the touch stops that.
+		this.element.addEventListener('touchmove', this.carry, { passive: false })
+	}
+
+	private readonly carry = (event: TouchEvent): void => {
+		if (this.press?.dragging && event.cancelable) event.preventDefault()
 	}
 
 	/** Leaving edit mode lets go of any artist. */
@@ -394,7 +409,7 @@ export class TierView {
 		this.release()
 		this.selectedId = ''
 		this.status = ''
-		this.endMove(true)
+		this.endMove()
 	}
 
 	// --- The guide moment's demonstration ---
@@ -480,7 +495,7 @@ export class TierView {
 		card?.style.removeProperty('--_y')
 		card?.style.removeProperty('--_width')
 		this.draggingId = ''
-		this.endMove(true)
+		this.endMove()
 	}
 
 	private stopDemo(): void {
@@ -500,28 +515,12 @@ export class TierView {
 		this.stopDemo()
 		this.release()
 		document.removeEventListener('keydown', this.keydown)
-		this.endMove(true)
-	}
-
-	/** After a move took effect, the artist is brought into view in its new row. */
-	@watch((vm: TierView) => vm.revealedRow)
-	protected revealedRowChanged(row: TierRowKey | ''): void {
-		// The first change is the old row being read before the move is applied.
-		if (!row || !this.revealId || row === this.revealFrom) return
-		const id = this.revealId
-		this.revealId = ''
-		queueTask(() => {
-			this.element.querySelector(`[data-tier-artist="${id}"]`)?.scrollIntoView({
-				block: 'center',
-				behavior: this.motion.reducedMotion ? 'auto' : 'smooth',
-			})
-		})
+		this.element.removeEventListener('touchmove', this.carry)
+		this.endMove()
 	}
 
 	private emit(artist: MyArtist, row: TierRowKey): void {
-		this.revealId = artist.artist.id
-		this.revealFrom = this.rowOf(artist)
-		this.endMove(false)
+		this.endMove()
 		this.element.dispatchEvent(
 			new CustomEvent<TierMoveDetail>('tier-move', {
 				bubbles: true,
