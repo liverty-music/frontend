@@ -18,7 +18,10 @@
 			"playwright": "none"
 		},
 		"rules": {
-			"preset": "recommended"
+			"preset": "recommended",
+			"suspicious": {
+				"noExplicitAny": "error"
+			}
 		}
 	},
 	"overrides": [
