@@ -271,6 +271,42 @@ test(`@spec ${CARD} "The card stays in its own list"`, async ({ page }) => {
 	await expectCardAboveRows(page)
 })
 
+test(`@spec ${CAPABILITY} "A few artists fill the screen"`, async ({
+	page,
+}) => {
+	await open(page, '/my-artists?view=tier', { chosen: true })
+	await expect(page.locator('[data-tier-row="excluded"]')).toBeVisible()
+
+	const heights = await Promise.all(
+		['away', 'nearby', 'home'].map(async (row) => {
+			const rect = await page.locator(`[data-tier-row="${row}"]`).boundingBox()
+			return rect?.height ?? 0
+		}),
+	)
+	// The two rows with no artist get the same share of the room left over,
+	// and each is taller than its band alone (about 40 px).
+	expect(Math.abs(heights[0] - heights[2])).toBeLessThanOrEqual(1)
+	expect(heights[0]).toBeGreaterThan(80)
+	// The rows reach down to the share button: no blank page under them.
+	const share = await page.getByTestId('tier-share').boundingBox()
+	expect(share?.y ?? 0).toBeGreaterThan(560)
+})
+
+test(`@spec ${CAPABILITY} "An empty row names a drop only in edit mode"`, async ({
+	page,
+}) => {
+	await open(page, '/my-artists?view=tier', { chosen: true })
+	const hint = page.locator('tier-view .tier-empty')
+	await expect(page.locator('[data-tier-row="excluded"]')).toBeVisible()
+
+	// Browsing: an empty row is only its band.
+	await expect(hint).toHaveCount(0)
+
+	await enterEditMode(page)
+	await expect(hint.first()).toBeVisible()
+	await expect(hint.first()).toHaveText('ここにドロップ')
+})
+
 test(`@spec ${CAPABILITY} "Nothing leaves the turning view"`, async ({
 	page,
 }) => {

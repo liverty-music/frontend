@@ -99,11 +99,14 @@
               </button>
             </li>
           </ul>
-          <p
-            else
-            class="[ tier-empty ] [ md-typescale-label-medium ]"
-            t="myArtists.tier.emptyRow"
-          ></p>
+          <!-- An empty row says it takes a drop only while artists are moved. -->
+          <template else>
+            <p
+              if.bind="editing"
+              class="[ tier-empty ] [ md-typescale-label-medium ]"
+              t="myArtists.tier.emptyRow"
+            ></p>
+          </template>
         </div>
       </div>
     </div>
