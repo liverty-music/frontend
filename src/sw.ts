@@ -36,7 +36,7 @@ import {
 } from './util/notification-link'
 
 // ---------------------------------------------------------------------------
-// Precache app shell assets injected by vite-plugin-pwa at build time.
+// Precache app shell assets injected by scripts/build.ts (workbox-build).
 // ---------------------------------------------------------------------------
 precacheAndRoute(self.__WB_MANIFEST)
 

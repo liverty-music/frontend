@@ -88,7 +88,7 @@ export default defineConfig({
 		// WebKit regression guard: real WebKit engine, iPhone 14 viewport.
 		// RED before the bottom-sheet dismiss fix, GREEN after.
 		// Requires the WebKit browser to be installed:
-		//   npx @playwright/mcp install-browser chrome-for-testing  (or `bun run playwright install webkit`)
+		//   bun run playwright install webkit
 		{
 			name: 'webkit-repro',
 			testMatch: 'e2e/functional/page-help-sheet-webkit.spec.ts',

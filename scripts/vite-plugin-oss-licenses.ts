@@ -7,8 +7,8 @@ import type { Plugin } from 'vite'
 /**
  * `virtual:oss-licenses`: the open-source licence list of the Licenses and
  * Credits page, generated from the *production* dependency tree
- * (`npm ls --omit=dev`) whenever Vite builds or serves the code that imports
- * it. Nothing is committed: the list is read from the installed packages each
+ * (`npm ls --omit=dev`) whenever the code that imports it
+ * is built or served. Nothing is committed: the list is read from the installed packages each
  * time, so it cannot fall behind a dependency update (Renovate's hosted app
  * cannot run a generator after it bumps a package). Running over the prod tree
  * (not all of node_modules) keeps the list aligned with what is actually

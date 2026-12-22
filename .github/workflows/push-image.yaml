@@ -1226,9 +1226,10 @@ jobs:
           EXPECTED_ORGANIZER: ${{ needs.build-and-push-organizer.outputs.entry_chunk }}
         run: |
           set -uo pipefail
-          # Vite names each entry chunk after its input key: index.html ->
-          # `main`, organizer.html -> `organizer`. Both are checked, so a
-          # release that changes only one entry still waits for its rollout.
+          # scripts/build.ts names each entry chunk after its HTML file:
+          # index.html -> assets/index-*.js, organizer.html ->
+          # assets/organizer/organizer-*.js. Both are checked, so a release
+          # that changes only one entry still waits for its rollout.
           if [ -z "$EXPECTED_FAN" ] || [ -z "$EXPECTED_ORGANIZER" ]; then
             echo "::error::Missing entry chunk name from the image jobs (fan '$EXPECTED_FAN', organizer '$EXPECTED_ORGANIZER')"
             exit 1

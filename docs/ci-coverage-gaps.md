@@ -96,8 +96,8 @@ exclusion comment as a claim to check, not as a fact.
 - **`e2e/pwa/pwa-offline-cache.spec.ts`** was excluded as "Requires Service
   Worker + offline — not available in CI headless". That reason was wrong:
   `context.setOffline()` is a core Playwright API that works in headless
-  Chromium. The *real* obstacle was different — `vite.config.ts` sets
-  vite-plugin-pwa's `devOptions.enabled: false`, and the e2e web server is `bun run
+  Chromium. The *real* obstacle was different — only
+  `bun run build` creates the service worker, and the e2e web server is `bun run
   start`, so no service worker existed in the environment the spec ran against.
   Closed by running the PWA specs from `playwright.pwa.config.mjs` against
   `vite preview` over a production build.
@@ -113,7 +113,7 @@ exclusion comment as a claim to check, not as a fact.
   fails the top-level navigation before the service worker is consulted
   (`net::ERR_INTERNET_DISCONNECTED`), and with `registerType: 'prompt'` the
   worker does not always control the client at that moment. Precache contents
-  are what a `workbox` / `vite-plugin-pwa` upgrade actually breaks, so that is
+  are what a `workbox` upgrade or a change to `scripts/build.ts` actually breaks, so that is
   what is asserted.
 
 - **`e2e/functional/page-help-sheet-webkit.spec.ts`** had zero coverage: the

@@ -4,7 +4,7 @@
  * files are content-hashed and never templated, while `/concerts/*` runs the
  * entry document through templates, which cannot read a compressed file.
  *
- * Runs after `vite build`, not as a Vite plugin, because the source-map upload
+ * Runs after the build, not inside it, because the source-map upload
  * rewrites the chunks after they are written.
  */
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
