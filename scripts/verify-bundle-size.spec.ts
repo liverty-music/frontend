@@ -18,28 +18,37 @@ const dist = mkdtempSync(join(tmpdir(), 'bundle-size-'))
 afterAll(() => rmSync(dist, { recursive: true, force: true }))
 
 describe('startUpScripts', () => {
-	it('counts the entry, the tab routes and their static imports once', () => {
-		mkdirSync(join(dist, 'assets'))
-		const write = (name: string, source: string) => {
-			writeFileSync(join(dist, 'assets', name), source)
-			writeFileSync(join(dist, 'assets', `${name}.br`), 'x'.repeat(10))
-		}
-		writeFileSync(
-			join(dist, 'index.html'),
-			'<script src="/assets/main-a.js"></script>',
-		)
-		write('main-a.js', 'import"./shared-b.js";import("./lazy-c.js")')
-		write('shared-b.js', '')
-		write('lazy-c.js', '')
-		for (const route of START_UP_ROUTES) {
-			write(`${route}-d.js`, 'import{a}from"./shared-b.js"')
-		}
+	it.each([
+		['relative imports (Rollup)', './'],
+		['root-absolute imports (Bun)', '/assets/'],
+	])(
+		'counts the entry, the tab routes and their static imports once: %s',
+		(_, base) => {
+			mkdirSync(join(dist, 'assets'), { recursive: true })
+			const write = (name: string, source: string) => {
+				writeFileSync(join(dist, 'assets', name), source)
+				writeFileSync(join(dist, 'assets', `${name}.br`), 'x'.repeat(10))
+			}
+			writeFileSync(
+				join(dist, 'index.html'),
+				'<script src="/assets/main-a.js"></script>',
+			)
+			write(
+				'main-a.js',
+				`import"${base}shared-b.js";import("${base}lazy-c.js")`,
+			)
+			write('shared-b.js', '')
+			write('lazy-c.js', '')
+			for (const route of START_UP_ROUTES) {
+				write(`${route}-d.js`, `import{a}from"${base}shared-b.js"`)
+			}
 
-		const { files, bytes } = startUpScripts(dist)
+			const { files, bytes } = startUpScripts(dist)
 
-		expect(files).not.toContain('lazy-c.js')
-		expect(bytes).toBe((2 + START_UP_ROUTES.length) * 10)
-	})
+			expect(files).not.toContain('lazy-c.js')
+			expect(bytes).toBe((2 + START_UP_ROUTES.length) * 10)
+		},
+	)
 })
 
 describe('judge', () => {

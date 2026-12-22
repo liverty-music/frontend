@@ -35,6 +35,12 @@ function run(distDir: string): never {
 			)
 			exit(1)
 		case 'ok':
+			if (result.checked < 2) {
+				console.error(
+					'[verify-bundle-isolation] the walk stopped at the entry chunk, so nothing was checked — the way the build writes imports likely changed (scripts/chunk-imports.lib.ts). Refusing to report success.',
+				)
+				exit(2)
+			}
 			console.log(
 				`[verify-bundle-isolation] OK: walked ${result.checked} consumer chunks, no admin-origin module reachable`,
 			)
