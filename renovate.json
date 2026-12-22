@@ -21,7 +21,7 @@
       "groupName": "stylelint"
     },
     {
-      "description": "The Bun version lives in two places that cannot read each other: `.tool-versions` (CI's setup-bun and mise read it; the asdf manager updates it from the oven-sh/bun releases) and the `oven/bun` tag in the four Dockerfiles (the docker manager updates it). One pull request moves both, and `make lint` (scripts/check-bun-version.ts) fails when they differ. A Bun release that contains oven-sh/bun#44833 (Vitest compatibility for `bun test`, on main since 2026-10-31, not in 1.4.5) reopens the `bun test` migration of liverty-music/frontend#1242: when this group's pull request takes Bun past 1.4.5 and the release notes list it, run the evaluation harness again before merging anything that uses it.",
+      "description": "The Bun version lives in two places that cannot read each other: `.tool-versions` (CI's setup-bun and mise read it; the asdf manager updates it from the oven-sh/bun releases) and the `oven/bun` tag in the four Dockerfiles (the docker manager updates it). One pull request moves both, and `make lint` (scripts/check-bun-version.ts) fails when they differ. When a release adds branch coverage to `bun test`, see liverty-music/frontend#1356.",
       "matchPackageNames": [
         "bun",
         "oven-sh/bun",

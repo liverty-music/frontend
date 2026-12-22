@@ -544,15 +544,19 @@ test.describe('Event detail sheet hero image arrival', () => {
 		await expect(page.locator('[data-live-card]').first()).toBeVisible({
 			timeout: 15_000,
 		})
-		// The browser already has every width of the hero, decoded.
+		// The browser already has every width of the hero, decoded. The page keeps
+		// the images: once they are garbage-collected the browser may drop them
+		// from its memory cache, the only cache there is while `page.route` is on.
 		await page.evaluate(async (widths) => {
-			await Promise.all(
+			const held = await Promise.all(
 				widths.map(async (width) => {
 					const image = new Image()
 					image.src = `https://cdn.liverty-music.app/cdn/artists/a1/10361/${width}.webp`
 					await image.decode()
+					return image
 				}),
 			)
+			;(window as unknown as { __heldImages: unknown }).__heldImages = held
 		}, FOUR_WIDTHS)
 		const warmedRequests = requested.length
 		expect(warmedRequests).toBe(FOUR_WIDTHS.length)

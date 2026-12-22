@@ -35,7 +35,7 @@ RUN bun run verify:bundle-isolation
 # Assemble the organizer-only serving root. Copy the shared `assets/` (content-
 # hashed chunks; the organizer entry references shared chunks that live here)
 # and the organizer entry HTML + runtime config + icons, and the members' guide
-# (a static page outside the Vite build, served at /guide.html before the SPA
+# (a static page outside the build, served at /guide.html before the SPA
 # fallback; OpenSpec organizer-console-guide, design D2), but deliberately
 # EXCLUDE the consumer index.html, the admin entry, the service worker, and the
 # PWA manifest.

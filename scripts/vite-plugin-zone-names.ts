@@ -4,8 +4,8 @@ import type { Plugin } from 'vite'
 
 /**
  * `virtual:zone-names`: the time zone city names of the pinned CLDR release,
- * generated from the `cldr-dates-full` package whenever Vite builds or serves
- * the code that imports it, so only the names reach the bundle.
+ * generated from the `cldr-dates-full` package whenever the code that
+ * imports it is built or served, so only the names reach the bundle.
  *
  * The names are the ones the backend's `scripts/areas` writes to its
  * `time_zones` table from the same CLDR release (OpenSpec `globalize-venues`,

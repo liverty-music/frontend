@@ -30,9 +30,7 @@ import viteConfig from './vite.config'
 // jsdom, so a new spec needs nothing from its author.
 //
 // Both merge the app `vite.config.ts` so component `.ts`/`.html` pairs compile
-// via the Aurelia plugin and the `plain-date-engine` alias resolves. The app's
-// build-only concerns (VitePWA injectManifest, multi-entry `input`) are inert
-// under jsdom (no browser build runs), so they stay harmless here. The
+// via the Aurelia plugin and the `plain-date-engine` alias resolves. The
 // `storybook` browser project (added later) deliberately does NOT merge this
 // config — it composes Storybook's own Vite config via `storybookTest` (D6).
 //
@@ -133,7 +131,7 @@ const scriptsProject = defineProject({
 
 // The `storybook` project runs CSF stories as component tests in real Chromium
 // via `@storybook/addon-vitest`. It deliberately does NOT `extends` the app
-// `vite.config.ts` (D6 / Risk R2): that config's VitePWA / multi-entry `input` are app-build concerns. Instead
+// `vite.config.ts` (D6 / Risk R2): that config is the dev server's (its CSP). Instead
 // we add ONLY the `virtual:zone-names` and `virtual:oss-licenses` modules the
 // app code imports and the Aurelia plugin so component `.ts`/`.html` pairs get
 // their convention transform (without it, stories fail with AUR0760 "No

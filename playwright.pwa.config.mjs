@@ -4,8 +4,8 @@ import { defineConfig, devices } from '@playwright/test'
  * Dedicated Playwright config for PWA / service-worker tests.
  *
  * These specs are the only ones that MUST run against a production build.
- * `vite.config.ts` sets the vite-plugin-pwa `devOptions.enabled: false`, so the
- * dev server registers no service worker at all — running them against `bun run
+ * Only `scripts/build.ts` creates the service worker, so the
+ * dev server registers none at all — running them against `bun run
  * start` (the main config's server) exercises nothing, and an offline
  * assertion there passes or fails for reasons unrelated to caching. That is how
  * `pwa-offline-cache.spec.ts` came to be excluded from CI with an inaccurate

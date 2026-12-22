@@ -10,7 +10,7 @@ import { checkBundleIsolation } from './verify-bundle-isolation.lib'
  * Builds a synthetic `dist/` mirroring the real two-entry layout: a consumer
  * `index.html` whose entry chunk statically/dynamically imports route chunks,
  * and an `assets/admin/` subtree for admin-exclusive chunks (the real build
- * routes them there via vite.config.ts).
+ * routes them there, `scripts/build.ts`).
  */
 function scaffold(
 	distDir: string,
@@ -145,5 +145,21 @@ describe('checkBundleIsolation', () => {
 		const result = checkBundleIsolation(workDir)
 		assert(result.kind === 'leaked')
 		expect(result.leaks).toContain('assets/admin/leak-GGGG.js')
+	})
+
+	it("follows the root-absolute imports of Bun's output", () => {
+		scaffold(
+			workDir,
+			{
+				'assets/index-a1.js': 'import{a}from"/assets/index-b2.js"',
+				'assets/index-b2.js':
+					'const x=()=>import("/assets/organizer/organizer-c3.js")',
+				'assets/organizer/organizer-c3.js': '// organizer entry',
+			},
+			'<script src="/assets/index-a1.js"></script>',
+		)
+		const result = checkBundleIsolation(workDir)
+		assert(result.kind === 'leaked')
+		expect(result.leaks).toContain('assets/organizer/organizer-c3.js')
 	})
 })

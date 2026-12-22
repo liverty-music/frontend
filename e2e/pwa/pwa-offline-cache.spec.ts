@@ -4,11 +4,11 @@ import { expect, type Page, test } from '../support/test'
  * Workbox precache guard.
  *
  * Runs against the `vite preview` server on :9100 (see `playwright.pwa.config.mjs`),
- * NOT the dev server: `vite.config.ts` sets `devOptions.enabled: false`, so no
- * service worker exists in dev and an offline assertion there would pass or
+ * NOT the dev server: only `scripts/build.ts` creates the service worker, so
+ * none exists in dev and an offline assertion there would pass or
  * fail for reasons unrelated to caching.
  *
- * This is the only pipeline coverage `workbox` / `vite-plugin-pwa` precaching
+ * This is the only pipeline coverage `workbox` precaching
  * has, so the assertions deliberately check that the service worker is in
  * control and serving — not merely that the page is non-blank. A blank-page
  * check passes even when no service worker was ever registered, which is how
@@ -75,7 +75,7 @@ test.describe('Offline Concert Cache', () => {
 		await page.goto('/')
 		const state = await settledPrecache(page)
 
-		// This is what a workbox / vite-plugin-pwa regression actually breaks: a
+		// This is what a workbox regression actually breaks: a
 		// bad `injectManifest` run yields an empty or shell-less manifest, and
 		// the app silently stops working offline.
 		//

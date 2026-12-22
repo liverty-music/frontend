@@ -99,7 +99,7 @@ export default defineConfig({
 		},
 		aurelia({
 			// The development build of Aurelia (its checks and readable messages)
-			// everywhere except a production `vite build`, which sets NODE_ENV.
+			// everywhere except where NODE_ENV is `production`.
 			// Not the plugin's default: it reads `mode` from the user config,
 			// which is unset unless `--mode` is passed, so it always chose the
 			// development build and shipped it to production.

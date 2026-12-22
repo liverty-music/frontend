@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
+import { chunkImports } from './chunk-imports.lib'
 
 /**
  * The routes whose modules the fan app loads at start-up, besides the entry:
@@ -17,7 +18,7 @@ export const BUDGET_BYTES = 430_000
 
 /**
  * Chunks the first screen does not use, loaded after it (or when a feature
- * opens). Each is the name Rollup gives the chunk of the module's dynamic
+ * opens). Each is the name the build gives the chunk of the module's dynamic
  * import. A module that something imports statically is merged into that
  * importer's chunk and has no chunk of its own, so a missing chunk is as much
  * a regression as one in the start-up set.
@@ -95,8 +96,6 @@ export function judge(bytes: number): { ok: boolean; report: string } {
 	}
 }
 
-const STATIC_IMPORT_RE = /(?:from|import)\s*["']\.\/([\w.-]+\.js)["']/g
-
 /**
  * The brotli bytes of the JavaScript the fan app loads before its first screen:
  * the entry and module preloads of `index.html`, the start-up routes, and what
@@ -129,9 +128,11 @@ export function startUpScripts(dist: string): {
 		const path = join(assets, name)
 		if (!existsSync(`${path}.br`)) throw new Error(`Missing ${path}.br`)
 		bytes += statSync(`${path}.br`).size
-		for (const m of readFileSync(path, 'utf8').matchAll(STATIC_IMPORT_RE)) {
-			queue.push(m[1])
-		}
+		const { statics } = chunkImports(
+			readFileSync(path, 'utf8'),
+			`assets/${name}`,
+		)
+		queue.push(...statics.map((file) => file.replace(/^assets\//, '')))
 	}
 	return { files: [...files], bytes }
 }

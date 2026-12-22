@@ -107,9 +107,8 @@ test.describe('the venue scanner', () => {
 		test.setTimeout(120_000)
 		dist = mkdtempSync(join(tmpdir(), 'reception-'))
 		execFileSync(
-			'npx',
+			'node_modules/.bin/vite',
 			[
-				'vite',
 				'build',
 				'--config',
 				'vite.reception.config.ts',

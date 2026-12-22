@@ -1,22 +1,15 @@
 import { expect, test } from '../support/test'
 
 /**
- * Web app manifest guard — the `vite-plugin-pwa` half that `workbox` does not
- * cover.
- *
- * `pwa-offline-cache.spec.ts` covers precaching. Everything else
- * `vite-plugin-pwa` produces is this file: the manifest it generates from
- * `vite.config.ts`, the `<link rel="manifest">` it injects, and the icons it
- * expects to be served. That output is what decides whether the browser
- * considers the app installable at all, and until this spec existed it had no
- * pipeline coverage — which is why `vite-plugin-pwa` is excluded from
- * automerge (change task 10.4c).
+ * Web app manifest guard: `public/manifest.webmanifest`, the
+ * `<link rel="manifest">` in `index.html` and the icons it names, as the
+ * production build serves them. They decide whether the browser considers the
+ * app installable at all; `pwa-offline-cache.spec.ts` covers precaching.
  *
  * WHY THIS AND NOT `pwa-install-prompt.spec.ts`: the install PROMPT cannot be
- * driven here, because the install card sits behind `auth.isAuthenticated` and CI cannot produce a `storageState`. But the prompt is
- * OUR code, and `src/services/pwa-install-service.spec.ts` unit-tests it. What
- * a dependency upgrade changes is the generated manifest, and that is exactly
- * what is asserted here. See docs/ci-coverage-gaps.md.
+ * driven here, because the install card sits behind `auth.isAuthenticated` and
+ * CI cannot produce a `storageState`. The prompt is unit-tested in
+ * `src/services/pwa-install-service.spec.ts`. See docs/ci-coverage-gaps.md.
  *
  * The criteria below are Chromium's installability requirements. Each is a
  * separate assertion on purpose: "the manifest is wrong" is not an actionable
@@ -59,7 +52,7 @@ test.describe('PWA manifest', () => {
 			.getAttribute('href')
 		expect(
 			href,
-			'vite-plugin-pwa must inject <link rel="manifest">',
+			'the built index.html must keep <link rel="manifest">',
 		).toBeTruthy()
 
 		const res = await page.request.get(new URL(href as string, page.url()).href)

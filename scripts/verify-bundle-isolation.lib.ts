@@ -13,23 +13,20 @@
  *
  * Isolated chunks are identified positionally: the build routes every
  * admin-/organizer-EXCLUSIVE chunk into `assets/admin/` / `assets/organizer/`
- * and names each entry chunk `assets/admin-*.js` / `assets/organizer-*.js`
- * (see vite.config.ts rollupOptions.output). So a consumer graph is isolated
+ * (the entry chunks included; see `scripts/build.ts`). So a consumer graph is isolated
  * iff none of its reachable chunks is under `assets/admin/` or
  * `assets/organizer/`, nor is the `admin-*` / `organizer-*` entry chunk.
  */
 
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { chunkImports } from './chunk-imports.lib'
 
 export type IsolationResult =
 	| { kind: 'ok'; checked: number }
 	| { kind: 'missing-entry'; entryHtml: string }
 	| { kind: 'no-seeds'; entryHtml: string }
 	| { kind: 'leaked'; leaks: readonly string[] }
-
-const STATIC_IMPORT_RE =
-	/(?:from|import)\s*\(?\s*["']\.\/([A-Za-z0-9_./-]+\.js)["']/g
 
 function isIsolatedEntryChunk(rel: string): boolean {
 	// `rel` is a path relative to dist/, e.g. "assets/admin/welcome-route-x.js"
@@ -44,14 +41,6 @@ function isIsolatedEntryChunk(rel: string): boolean {
 		}
 	}
 	return false
-}
-
-function extractChunkRefs(content: string): string[] {
-	const refs = new Set<string>()
-	for (const m of content.matchAll(STATIC_IMPORT_RE)) {
-		refs.add(`assets/${m[1].replace(/^\.?\//, '')}`)
-	}
-	return [...refs]
 }
 
 /**
@@ -103,7 +92,8 @@ export function checkBundleIsolation(distDir: string): IsolationResult {
 		if (!existsSync(abs)) continue
 		checked++
 		const content = readFileSync(abs, 'utf-8')
-		for (const ref of extractChunkRefs(content)) {
+		const { statics, dynamics } = chunkImports(content, rel)
+		for (const ref of [...statics, ...dynamics]) {
 			if (!visited.has(ref)) queue.push(ref)
 		}
 	}

@@ -15,7 +15,7 @@ import { expect, type Page, test } from '../support/test'
  * and 使い方 in the top bar, which opens the guide at the screen's chapter in a
  * new tab. The guide is served at /guide.html by the organizer image; neither
  * the dev server nor `vite preview` serves it (it is a static page outside the
- * Vite build), so every request for /guide.html is answered from its source
+ * build), so every request for /guide.html is answered from its source
  * file.
  */
 
