@@ -11,8 +11,10 @@
 			overflow-anchor: none;
 			display: grid;
 			flex: 1;
+
+			/* The rows take the room the title leaves. */
+			grid-template-rows: auto minmax(min-content, 1fr);
 			gap: var(--space-s);
-			align-content: start;
 
 			min-block-size: 0;
 			padding: var(--space-s);
@@ -38,16 +40,16 @@
 		   (`--_rest-height`), so the scroll position can come back. */
 		.tier-rows {
 			display: grid;
-			grid-template-areas:
-				"away"
-				"nearby"
-				"home"
-				"excluded";
-			grid-template-columns: [full] minmax(0, 1fr);
-			gap: var(--space-2xs);
 
-			/* The kept height is empty room below the rows, not between them. */
-			align-content: start;
+			/* The three levels share the room left over: auto tracks stretch, fr
+			   tracks would make each as tall as the fullest. */
+			grid-template:
+				"away" auto
+				"nearby" auto
+				"home" auto
+				"excluded" min-content
+				/ [full] minmax(0, 1fr);
+			gap: var(--space-2xs);
 
 			min-block-size: var(--_rest-height, auto);
 		}

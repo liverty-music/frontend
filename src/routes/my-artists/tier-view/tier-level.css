@@ -15,6 +15,7 @@
 			display: grid;
 			grid-area: stack;
 			grid-template-rows: auto auto;
+			align-content: start;
 		}
 
 		/* The band, across the row: the level's name, and what it means for

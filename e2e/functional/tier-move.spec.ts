@@ -161,7 +161,7 @@ test('@spec components/infrastructure/fan/web/route/my-artists "Swiping over car
 	await expect(page.locator('tier-view[data-moving]')).toHaveCount(0)
 })
 
-test('@spec components/infrastructure/fan/web/route/my-artists "A lifted card does not scroll the view"', async ({
+test('@spec components/infrastructure/fan/web/route/my-artists "Move after a short hold" (the view stays still)', async ({
 	page,
 	browserName,
 }) => {
