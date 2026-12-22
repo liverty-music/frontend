@@ -16,14 +16,13 @@
 
 ## OpenSpec (planning lives in the store)
 
-This repository carries no planning of its own: `openspec/config.yaml` declares `store: openspec-store` (the `liverty-music/specification` repository), so every `openspec` command run here resolves to that store, as the `Using OpenSpec root: openspec-store` banner confirms. The procedure for a change, local and cloud, is the `specification` README "Development workflow"; what binds a session here:
+Every change and spec of this repository lives in `liverty-music/specification`, the OpenSpec store `openspec-store` that `openspec/config.yaml` points to. The procedure for a change, local and cloud, is that repository's README "Development workflow". What binds a session here:
 
-- **Before implementing**, read the change and the affected specs inside the change's `specification` worktree (see below; `openspec show <change>`, `openspec instructions apply --change <change>`, `openspec show <spec-id> --type spec`) and implement against the spec, not against memory.
-- **The store must resolve.** Run `openspec doctor` on a fresh machine and at the start of every cloud thread; when the store is not registered, register a `specification` checkout as the README says ("Local setup", "Cloud").
-- **A change lives in its own `specification` worktree** (`specification/.claude/worktrees/<change>`). Run its `openspec` commands there without `--store`, and check off `tasks.md` and update `design.md` there, committed. Run from this repository, `openspec` reads the store checkout on `main`, which does not hold the progress of a change in flight; write nothing there. This overrides the `openspec-*` skills and `/opsx` commands, which tell you to keep `--store` on every command.
+- **Before implementing**, read the change and the affected specs (`openspec instructions apply --change <change>`, `openspec show <spec-id> --type spec`) and implement against them.
+- **Run a change's `openspec` commands in its own worktree**, `specification/.claude/worktrees/<change>`, without `--store`, and commit `tasks.md` and `design.md` there. Run from this repository, `openspec` reads the store checkout on `main`, which does not hold the progress of a change in flight; write nothing there. This overrides the `/opsx` commands, which tell you to keep `--store` on every command.
 - **Every PR cites its change**: the `OpenSpec-Change` (or `OpenSpec-Spec`) field and the store commit in the template's OpenSpec Traceability section.
-- **The close-out is not run from this repository.** The change's `specification` session closes it out once every implementing PR has merged and the release is confirmed in production (`specification` README "Lifecycle of a change", step 5). Never run `openspec archive` here: through the store pointer it would rewrite the store checkout instead of the change's branch.
-- **Checks before a commit**: in a local session the commit hook runs `make pre-commit` (lint, and the unit specs named after the changed files); do not run lint or tests yourself just before committing. Cloud threads run no repository hooks: there, run `make check` before committing. CI runs the whole suite and is the gate.
+- **Never run `openspec archive` here**: through the store pointer it would rewrite the store checkout instead of the change's branch. The change's `specification` session closes it out (README "Lifecycle of a change", step 5).
+- **Checks before a commit**: in a local session the commit hook runs `make pre-commit` (lint, and the unit specs named after the changed files) and the push hook runs `make pre-push` (`make check`); do not run them yourself just before. Cloud threads run no hooks: run `openspec doctor` at the start (README "Cloud" registers a missing store) and `make check` before committing. CI is the gate.
 
 ## Toolchain: Bun installs, Node runs the tools
 
@@ -38,36 +37,13 @@ This repository carries no planning of its own: `openspec/config.yaml` declares 
 
 This repo is one of four under `liverty-music/`: `specification` (proto schema + OpenSpec store), `backend`, `frontend`, `cloud-provisioning`. The full release process lives in the specification repo's AGENTS.md; the rules that bind work here are:
 
-- **Dependency order**: specification PR merge → GitHub Release (`vX.Y.Z`) → BSR remote generation → this repo can build with the new types. Never generate protobuf code locally; consume it from BSR (see "Consuming New Proto Types" below).
+- **Dependency order**: specification PR merge → GitHub Release (`vX.Y.Z`) → BSR remote generation → this repo can build with the new types. Never generate protobuf code locally; consume it from BSR (`consume-proto-release` skill).
 - **Do not open a PR, even a draft, before BSR gen completes.** CI fails on the missing types and creates review noise. Start the code that needs the new types once the generated package is available. Exception: the user explicitly asks for parallel review; then annotate the PR with "Depends on BSR gen for vX.Y.Z".
 - Monitor BSR gen with `gh run list --repo liverty-music/specification --workflow buf-release.yml --limit 3`.
 
-## Consuming New Proto Types (after BSR gen)
+## Proto types (protobuf-es / Connect-ES v2)
 
-The frontend is on **protobuf-es / Connect-ES v2**. The generated code comes from
-the single `@buf/liverty-music_schema.bufbuild_es` package (the v2 major folds the
-old `connectrpc_es` connect codegen into `protoc-gen-es` output — there is **no**
-`connectrpc_es` package anymore; service descriptors are exported from the
-`*_service_pb.js` files alongside the messages).
-
-Upgrade procedure: see the `consume-proto-release` skill.
-
-Open (or push) the PR only after this succeeds — do NOT open a draft PR before
-BSR gen completes, as CI will fail on the missing types.
-
-### v2 codegen conventions (protobuf-es v2)
-
-- Messages are plain objects, not classes: build with `create(FooSchema, { … })`
-  from `@bufbuild/protobuf` (import `FooSchema` from the `*_pb.js` file). For a
-  nested message field you may pass its plain init object directly
-  (`{ eventId: { value: id } }`) instead of a nested `create()`.
-- Connect clients use `createClient(Service, transport)` (the v1
-  `createPromiseClient` / `PromiseClient` are gone); `Service` is imported from
-  the generated `*_service_pb.js`, not a separate `*_connect.js`.
-- Well-known `Timestamp` is a plain message with no methods: use `timestampDate`
-  / `timestampFromDate` from `@bufbuild/protobuf/wkt` (the v1 `.toDate()` /
-  `Timestamp.fromDate()` are gone).
-- Enums remain TypeScript `enum`s, unchanged from v1.
+The generated code comes from the single package `@buf/liverty-music_schema.bufbuild_es`; services are exported from its `*_service_pb.js` files, and there is no `connectrpc_es` package. Upgrade it with the `consume-proto-release` skill. Use the v2 API: `create(FooSchema, { … })` (a nested message field takes its plain init object), `createClient(Service, transport)`, and `timestampDate` / `timestampFromDate` from `@bufbuild/protobuf/wkt`.
 
 ## Supported browsers
 
@@ -176,107 +152,14 @@ Rules only; values live in `src/styles/tokens.css` and the fan `design-tokens` s
 - **Not a brand element:** the navigation bar's notch around the FAB departs from M3 because the `bottom-nav-bar` spec requires fixed tab positions and a sunk action menu that rests in its socket (see the comment in `bottom-nav-bar.css`).
 - **Organizer console** keeps its own rule (magenta only for the page's primary action, the focus ring and the logo; organizer `design-tokens` spec).
 
-## Component Stories & Testing (Storybook + Vitest)
+## Component stories (Storybook + Vitest)
 
-- `make test` runs `unit`, `unit-node` and `scripts` only. `unit-node` runs the specs listed in `test/node-environment-specs.json` in Node instead of jsdom (a spec not listed runs in jsdom; `node scripts/classify-node-specs.mjs` regenerates the list); the four storybook projects (`storybook`, `storybook-reduced-motion`, `storybook-more-contrast`, `storybook-ja`; see `vitest.config.ts`) run in a separate CI job (`storybook-test`).
-- A story tagged `reduced-motion` runs in both storybook projects. It reads
-  `matchMedia('(prefers-reduced-motion: reduce)')` and asserts the motion that matches, so one story
-  covers both presentations. A story tagged `more-contrast` does the same with
-  `prefers-contrast: more` in `storybook-more-contrast` (cf. the Foundations `ContrastLevel` stories).
-- `storybook-ja` runs every story with `<html lang="ja">` (the `language` global), so Japanese text takes the medium
-  line height and the fits-screen check covers it. It takes no screenshots: a story tagged `japanese` is compared with a
-  baseline of its own (`<name>-ja`), and one tagged `latin-metrics` (it asserts the pixel size of Latin text) is skipped.
-- Coverage thresholds: statements/functions/lines 70, **branches 60** (Vitest 4's `ast-v8` branch
-  remapping counts far more branches than v2 — recalibrated, not a real regression).
-- Node 25's broken Web Storage stub is replaced by a polyfill in `test/setup.ts` (Vitest 4 no longer
-  forwards `--no-experimental-webstorage` to workers); a `matchMedia` stub lives there too.
+How to write a story, the checks that run on each one, route stories, the wait helpers and the layout record are in the `storybook-stories` skill: use it whenever you add or change a story, or a component that has one. Screenshot baselines are in the `visual-baselines` skill. The rules a review checks:
 
-### Story-authoring scope
-
-Story presentational custom elements under `src/components/` — components whose render is a pure
-function of their `@bindable` inputs — and, where a route's own layout needs checking, route components (see
-"Route stories" below). Story files are colocated: `src/components/<name>/<name>.stories.ts`
-(CSF3, `satisfies Meta<typeof X>` / `StoryObj<typeof meta>`). Do not tag them `test` or `autodocs`: Storybook
-applies `test` to every story, and `.storybook/preview.ts` applies `autodocs`. Tag a story only to change how
-it runs, such as `reduced-motion`.
-
-- Enumerate each visually distinct state as a named story; expose `@bindable`s as `argTypes` controls.
-  **This is a contract, not a nicety**: adding a new visual state (a new `@bindable` that selects
-  loading/skeleton, `variant`, `selected`/`pressed`, empty/error, etc.) REQUIRES adding a named story for
-  it in the same change — otherwise the state ships untested and the story set silently drifts. When a
-  storied component's `.ts`/`.html`/`.css` changes, re-check its stories still represent it.
-- **Storybook fidelity**: `.storybook/preview.ts` imports `../src/styles/main.css`, so stories render with
-  the SAME global M3 tokens + utilities (`@layer` tokens/global/utility) as the app — the shared axe
-  `color-contrast` rule then verifies REAL role/`on-*` contrast, and global primitives (`.skeleton`,
-  `[data-selected-morph]`, state layers) actually render. **Do NOT remove that import**; without it stories
-  test token-less fallback rendering and both a11y and visual baselines become meaningless.
-- **Stories draw in pinned fonts** (`.storybook/fonts.ts`: Noto Sans JP, Righteous and Noto Color
-  Emoji from the `@fontsource` packages), not the ones installed on the machine, so a layout assertion or a screenshot
-  gives the same result on a laptop and in CI.
-- **Global M3 primitives/tokens** (things in the `@layer` chain, not a single component) get their own
-  `Foundations/*` story (see `src/styles/m3-primitives.stories.ts`) so new roles/utilities are contrast-
-  and render-checked. Do NOT `toMatchScreenshot` an animated element (e.g. `.skeleton` shimmer) — the
-  baseline is non-deterministic; assert DOM/a11y instead.
-- Add `play` functions (`storybook/test`: `expect`/`within`/`userEvent`) for interaction assertions.
-- a11y (axe) runs on every story and **fails** on violations (`.storybook/preview.ts` sets
-  `a11y.test: 'error'`).
-- A fits-the-screen check runs after every story under Vitest (`.storybook/fits-screen.ts`, wired
-  in `preview.ts`) and **fails** when text is cut off or runs past the screen's edge, or a box lies
-  outside it. It measures the story at its own width (its `viewport` global, else the browser's) with
-  animations cancelled; text in a row that scrolls on purpose (an `overflow-x: auto | scroll`
-  element narrower than the screen) and text with `text-overflow: ellipsis` is allowed. An element
-  as wide as the screen that scrolls sideways counts as the page scrolling sideways, not as such a
-  row, because a vertical-only scroller computes to the same `auto` on both axes. The limit: a
-  vertical-only scroller narrower than the screen (a bottom sheet's body, a list with
-  `max-inline-size`) reads as a row that scrolls on purpose, so text overflowing inside it is not
-  reported; the check is a net for text that runs free, not a proof. A story that frames its content wider than its screen, or
-  shows overflow on purpose, opts out with `parameters: { fitsScreen: { disable: '<reason>' } }`.
-  Most stories run at the Vitest default width, so a component's layout on a phone is checked only by
-  a story that sets a narrow viewport (`globals: { viewport: { value: 'mobile1' } }`, 320 px); give
-  a component that holds text one (cf. `celebration-overlay.stories.ts`).
-- **Wait on what the browser reports, never on a guess.** A story or spec that waits for
-  something to finish uses the signal for it, bounded only by a failure deadline that says what
-  was awaited: a scroll, `scrollEnded(scroll, action)` or `watchScrollRest(scroll)`
-  (`.storybook/scroll-ended.ts`; `scrollend` is not sent for a scroll that moves nothing, so the
-  helper rejects instead of hanging); a transition or animation, `transitionsEnded(el)`
-  (`.storybook/transitions-ended.ts`, awaits each `Animation.finished`; it returns at once while
-  the element has no animation yet, so wait for the state that starts it first, such as
-  `hidden`); a state the component changes later, `waitFor(...)` in a story (it and `findBy*`
-  fail after 10 s, set in `.storybook/preview.ts`; do not pass a shorter `timeout`) and a web-first assertion (`expect(locator)...`) in
-  Playwright. A story does not count frames or `pause(n)` to wait for something to finish;
-  `nextPaint()` (`.storybook/motion.ts`) is for reading what has been painted. A wait that
-  proves something does *not* happen stays a bounded absence check.
-- Shared config (i18n, global `svg-icon`/`bottom-sheet` registration, a11y param) lives in
-  `definePreview(...)` in `.storybook/preview.ts`. `@storybook/addon-vitest` applies that file, with the
-  framework's and the addons' previews, to every story it runs. `.storybook/vitest.setup.ts` must not apply
-  project annotations itself: the addon skips its own provisioning when a setup file in `.storybook/`
-  contains the word `setProjectAnnotations` (even in a comment), and Storybook 11 rejects the call.
-- For DI/child-bound components use `defineAureliaStory({ template, props, register, items })` — e.g.
-  register an `IErrorBoundaryService`/`I18N` mock via `items`, or drive an EA-published component from a host.
-
-**Route stories**: a route component may have stories when every store and RPC client it resolves is
-registered as a fake through `defineAureliaStory({ items })`, so nothing reaches the network. The template
-puts the route inside `<au-viewport>`, as the app does: the shell, not the route's stylesheet, gives a
-page its height and scroll (`au-viewport > *` in `src/styles/compositions.css`). A full page
-is a connected component, and rendering one needs its data and modules mocked (Storybook, "Build pages
-with Storybook"). Use one when the defect lives in the route's own layout (its scroll container, what
-sits above what), which a component story does not render; cf. `src/routes/my-artists/my-artists-route.stories.ts`.
-`src/app-shell.stories.ts` renders the real `AppShell` this way, with a stand-in `<au-viewport>` that shows the page: use it for what the shell composes (the grid, the FAB in the notch, snack and banner placement).
-
-**Do NOT story**: `artist-bubbles` (canvas/Matter.js), or anything that needs live RPC, auth or canvas context.
-
-### Visual regression
-
-Baseline generation, the pinned container, and the CI job: see the `visual-baselines` skill.
-
-### Layout record (refactors that must not change the layout)
-
-Stories cover components; a CSS refactor can still move something on a screen no story renders.
-Record the box of every element at the end of each e2e test before and after the change, then
-compare: `LAYOUT_DIR=<dir> bun run playwright test --project=functional` on the base commit (a
-separate worktree) and on the branch, then `bun run compare-layout -- <before> <after>`. Web fonts
-are blocked while recording so text widths match. Re-run a test whose difference looks like an
-animation frame before treating it as a change (`e2e/support/layout-record.ts`).
+- A new visual state of a component (a `@bindable` that selects loading, `variant`, `selected`, empty, error and so on) gets a named story in the same change; otherwise the state ships untested.
+- A story or spec waits on the signal the browser reports, never on counted frames or a fixed pause.
+- `.storybook/preview.ts` keeps its import of `../src/styles/main.css`: without it, stories test token-less rendering and the contrast and visual checks mean nothing.
+- `make test` runs the `unit`, `unit-node` and `scripts` projects; the storybook projects run in the `storybook-test` CI job. Coverage thresholds are in `vitest.config.ts`.
 
 ## Build template guard
 
@@ -328,47 +211,13 @@ resolved by REMOVAL rather than by upgrade.
 | `playwright-core` (same version as `@playwright/test`) | `@axe-core/playwright` asks for `playwright-core >= 1.0.0`, so a lock refresh hoists the newest core while `playwright` keeps its pinned one nested; the two `Page` types then differ and `tsc -p e2e` fails (frontend#779) | none — it always equals `@playwright/test`; it is in the same Renovate `playwright` group |
 | `workbox-build` > `glob: ^14.0.8` | `workbox-build` 7.4.1, the latest, asks for `glob ^11`, which with its `minimatch ^10` has three advisories (GHSA-c6wh-w8c3-cv3g, GHSA-c859-jr93-m5j4, GHSA-g3hv-75wg-m249) | `workbox-build` asks for `glob >= 14.0.6`; delete the override then (Renovate is told not to update it, in `renovate.json`) |
 
-**Keeping the upstream package current is the root-cause remedy** for a
-security pin. When it widens its range, delete the override and let normal
-resolution take over; do not replace it with a newer pin.
+Delete a security pin when the upstream package widens its range; do not replace it with a newer pin. Renovate cannot make that decision, so `overrides` are excluded from its automerge, and a pull request touching one asks for that judgment. How earlier entries ended: `docs/dependency-overrides.md`.
 
-Renovate can raise the version *inside* an override but cannot decide that an
-override should cease to exist, which is why `overrides` are excluded from
-automerge in `renovate.json`. A pull request touching one is a request for that
-judgement, not a routine bump.
+## Key technical decisions
 
-Five earlier entries are gone for the same reason and are worth knowing about as
-precedent: `bfj` was dead (its origin, snarkjs, left with the ZKP feature) and
-was deleted with zero lockfile change; `minimatch` had an equally dead origin
-but was NOT inert — it forced `filelist`'s transitive resolution five majors
-above what `filelist` asked for — so removing it needed a lockfile regeneration
-and a verification run rather than a deletion. `fflate: "0.4.9"` was the third:
-once the advisory fix shipped as `0.4.9`, the newest release inside
-`posthog-js`'s `^0.4.8`, normal resolution picked it without help, and a global
-override was no longer protecting anything — it was forcing `@vitest/ui`, which
-asks for `^0.8.2`, down onto the `0.4` line. Renovate's proposal to raise the
-pin to `0.8.3` would have inverted that and pushed `posthog-js` out of its range
-instead; deleting the override let each consumer resolve inside its own.
-`dompurify: "^3.4.13"` was the fourth: `posthog-js` itself came to require
-`^3.4.13`, the exact range the override forced, so the override did nothing
-and was deleted with zero lockfile change. `pixi-filters` > `pixi.js` was the
-fifth: it existed while `pixi.js` was pinned to a prerelease, which
-`pixi-filters`' peer range `>=8.0.0-0` cannot match, and went once the release
-carrying the fix (pixijs/pixijs#12341, in 8.23.0) replaced the prerelease.
-
-## Key Technical Decisions
-
-### 1. Canvas + Matter.js for Artist Discovery
-
-The artist discovery bubble UI uses HTML5 Canvas 2D with Matter.js physics engine. This was chosen over DOM-based animation for performance with 30+ animated elements on mobile. See `src/components/artist-bubbles/`.
-
-### 2. DI + Service State Management
-
-Application state (onboarding progress, a guest's followed artists) is managed through singleton services with Aurelia's native DI and observation. `OnboardingService` and `FollowStore` own their state, hydrate from localStorage on construction, and persist through the storage functions in `src/adapter/storage/`. No external state library is used — Aurelia's built-in observation system handles reactivity.
-
-### 3. Sign-Up Detection from the OIDC State
-
-The sign-in callback reads the flow a redirect started as from the OIDC state (`resolveAuthFlow`). A sign-up that created an account queues the post-signup dialog, except one started on a concert page. Sign-up and sign-in both return to the stored return-to, else to where the redirect started, else to `/timetable` (`src/routes/sign-in-callback/sign-in-callback-route.ts`).
+- Artist discovery draws on Canvas 2D with Matter.js (`src/components/artist-bubbles/`), not the DOM, to keep 30+ animated elements fast on phones.
+- State lives in singleton services observed by Aurelia (`OnboardingService`, `FollowStore`), which persist through `src/adapter/storage/`; no external state library.
+- The sign-in callback tells a sign-up from a sign-in by the flow stored in the OIDC state (`resolveAuthFlow`, `src/routes/sign-in-callback/sign-in-callback-route.ts`).
 
 ## Review criteria (flag violations; quote the rule + link the existing code compared against)
 
