@@ -5,8 +5,6 @@ description: Authenticated E2E testing against production - the prod Zitadel tes
 
 ## Authenticated E2E
 
-All routes require authentication by default (`AuthHook` in `src/hooks/auth-hook.ts`). Public routes explicitly set `data: { auth: false }` in route config.
-
 The dev environment is stopped, so sign in against production. Its Pulumi-managed test user is `e2e-test-password@liverty-music.app` (username and password). Capture runs headless against `https://liverty-music.app`; no dev server is needed.
 
 1. Mirror the password from ESC into the gitignored file, without printing it:

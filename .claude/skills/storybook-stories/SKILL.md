@@ -1,6 +1,7 @@
 ---
 name: storybook-stories
-description: How this repository writes Storybook stories and what checks each one - the four storybook projects and their tags, story scope and fidelity, the axe and fits-the-screen checks, wait helpers, route stories with faked stores and RPC clients, and the layout record for CSS refactors. Use whenever you add or change a *.stories.ts file, change a component or route that has stories, add a visual state, fix a failing storybook-test job, or refactor CSS that must not move the layout.
+description: >-
+  How this repository writes Storybook stories and what checks each one: projects and tags, axe and fits-the-screen checks, wait helpers, route stories with fakes, the layout record for CSS refactors. Use it when you change a *.stories.ts file or a component that has stories, add a visual state, fix the storybook-test job, or refactor CSS that must not move the layout.
 ---
 
 # Storybook stories
@@ -13,10 +14,6 @@ description: How this repository writes Storybook stories and what checks each o
 - `storybook-ja` runs every story with `<html lang="ja">` (the `language` global), so Japanese text takes the medium
   line height and the fits-screen check covers it. It takes no screenshots: a story tagged `japanese` is compared with a
   baseline of its own (`<name>-ja`), and one tagged `latin-metrics` (it asserts the pixel size of Latin text) is skipped.
-- Coverage thresholds: statements/functions/lines 70, **branches 60** (Vitest 4's `ast-v8` branch
-  remapping counts far more branches than v2 — recalibrated, not a real regression).
-- Node 25's broken Web Storage stub is replaced by a polyfill in `test/setup.ts` (Vitest 4 no longer
-  forwards `--no-experimental-webstorage` to workers); a `matchMedia` stub lives there too.
 
 ## Story-authoring scope
 
@@ -28,10 +25,7 @@ applies `test` to every story, and `.storybook/preview.ts` applies `autodocs`. T
 it runs, such as `reduced-motion`.
 
 - Enumerate each visually distinct state as a named story; expose `@bindable`s as `argTypes` controls.
-  Adding a new visual state (a new `@bindable` that selects
-  loading/skeleton, `variant`, `selected`/`pressed`, empty/error, etc.) requires a named story for
-  it in the same change — otherwise the state ships untested and the story set silently drifts. When a
-  storied component's `.ts`/`.html`/`.css` changes, re-check its stories still represent it.
+  A new visual state gets its story in the same change (`AGENTS.md`). When a storied component's `.ts`/`.html`/`.css` changes, re-check its stories still represent it.
 - **Storybook fidelity**: `.storybook/preview.ts` imports `../src/styles/main.css`, so stories render with
   the same global M3 tokens + utilities (`@layer` tokens/global/utility) as the app — the shared axe
   `color-contrast` rule then verifies real role/`on-*` contrast, and global primitives (`.skeleton`,
@@ -44,7 +38,6 @@ it runs, such as `reduced-motion`.
   `Foundations/*` story (see `src/styles/m3-primitives.stories.ts`) so new roles/utilities are contrast-
   and render-checked. Do not `toMatchScreenshot` an animated element (e.g. `.skeleton` shimmer) — the
   baseline is non-deterministic; assert DOM/a11y instead.
-- Add `play` functions (`storybook/test`: `expect`/`within`/`userEvent`) for interaction assertions.
 - a11y (axe) runs on every story and **fails** on violations (`.storybook/preview.ts` sets
   `a11y.test: 'error'`).
 - A fits-the-screen check runs after every story under Vitest (`.storybook/fits-screen.ts`, wired

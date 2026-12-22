@@ -31,5 +31,4 @@ baselines as CI. A version bump of either font package changes the baselines.
   `--user` keeps the files the run writes (`node_modules/.vite`, `.cache`, the PNGs) owned by you;
   without it they are root's, and the next commit gate fails with EACCES (2026-11-21: 371 files).
 - The `storybook-test` CI job runs in that same image; on failure it uploads the Vitest HTML report
-  (`storybook-test-report/`, which embeds the diff/actual images). Page-level visual regression
-  (the old Playwright `mobile-visual`) has been retired — one visual pipeline only.
+  (`storybook-test-report/`, which embeds the diff/actual images).
