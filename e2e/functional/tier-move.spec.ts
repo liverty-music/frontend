@@ -90,7 +90,7 @@ test('@spec components/infrastructure/fan/web/route/my-artists "Swiping over car
 	await expect(page.locator('tier-view[data-moving]')).toHaveCount(0)
 })
 
-test('@spec components/infrastructure/fan/web/route/my-artists "Move after a short hold"', async ({
+test('@spec components/infrastructure/fan/web/route/my-artists "Move with no long press"', async ({
 	page,
 	browserName,
 }) => {
@@ -161,7 +161,7 @@ test('@spec components/infrastructure/fan/web/route/my-artists "Swiping over car
 	await expect(page.locator('tier-view[data-moving]')).toHaveCount(0)
 })
 
-test('@spec components/infrastructure/fan/web/route/my-artists "Move after a short hold" (the view stays still)', async ({
+test('@spec components/infrastructure/fan/web/route/my-artists "Move with no long press" (the view stays still)', async ({
 	page,
 	browserName,
 }) => {

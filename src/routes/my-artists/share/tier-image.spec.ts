@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { recordingCanvas } from '../../../../test/helpers/recording-canvas'
 import { defineStageTokens } from '../../../../test/helpers/stage-tokens'
+import { artistColor } from '../../../adapter/view/artist-colors'
 import type { Hype } from '../../../entities/follow'
 import {
 	drawTierImage,
@@ -196,6 +197,38 @@ describe('tier list image', () => {
 
 		// Two tight passes, one soft pass and the fill.
 		expect(written).toHaveLength(4)
+	})
+
+	it(`@spec components/infrastructure/fan/web/global/design-tokens "Images use the same colours"`, () => {
+		const { ctx } = recordingCanvas()
+		const stops: string[] = []
+		const halos: string[] = []
+		const names: string[] = []
+		ctx.createLinearGradient = () =>
+			({
+				addColorStop: (_: number, color: string) => stops.push(color),
+			}) as unknown as CanvasGradient
+		const fillText = ctx.fillText.bind(ctx)
+		ctx.fillText = (text: string, x: number, y: number) => {
+			if (text === 'VAUNDY') {
+				halos.push(String(ctx.shadowColor))
+				names.push(String(ctx.fillStyle))
+			}
+			fillText(text, x, y)
+		}
+
+		drawTierImage(ctx, { artists: [artist('Vaundy', 'away')], text: TEXT })
+
+		// The card fill the Tier view draws, from the same table.
+		expect(stops).toEqual(
+			expect.arrayContaining([
+				artistColor('card-fill-from', 100),
+				artistColor('card-fill-to', 100),
+			]),
+		)
+		expect(halos).toContain(artistColor('halo', 100))
+		// The name is white, over its halo.
+		expect(names.at(-1)).toBe('white')
 	})
 
 	it(`@spec ${SPEC} "Nothing below the rows"`, () => {

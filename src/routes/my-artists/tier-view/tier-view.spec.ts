@@ -371,7 +371,7 @@ describe('moving an artist in the Tier view', () => {
 		expect(element.hasAttribute('data-moving')).toBe(false)
 	})
 
-	it('after a move the view stays where it was', () => {
+	it(`@spec ${SPEC} "A move leaves the view where it was"`, () => {
 		const { sut, element } = editing()
 		element.scrollTop = 240
 		sut.clicked(sut.artists[0])

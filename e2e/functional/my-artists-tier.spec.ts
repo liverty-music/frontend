@@ -180,7 +180,10 @@ test(`@spec ${CAPABILITY} "Move to AWAY by tapping"`, async ({ page }) => {
 	await expect(page.getByTestId('tier-move-away')).toHaveCount(0)
 
 	// @spec components/infrastructure/fan/web/route/my-artists "Entering edit mode on the Tier view"
+	// @spec components/infrastructure/fan/web/route/my-artists "Edit from the Tier view"
 	await enterEditMode(page)
+	await expect(page).toHaveURL(/\/my-artists\?view=tier$/)
+	await expect(page.locator('tier-view[data-editing]')).toHaveCount(1)
 	await expect(page.getByTestId('tier-share')).toHaveCount(0)
 	await expect(page.getByTestId('my-artists-swap')).toHaveCount(0)
 
@@ -269,6 +272,96 @@ test(`@spec ${CARD} "The card stays in its own list"`, async ({ page }) => {
 	await expect(page.locator('.prompt-card')).toHaveCount(0)
 	await page.getByTestId('my-artists-swap').click()
 	await expectCardAboveRows(page)
+})
+
+test(`@spec ${CAPABILITY} "One artist, one colour across views"`, async ({
+	page,
+}) => {
+	const vaundy = ARTISTS.slice(1, 2)
+	await open(page, '/my-artists', { chosen: true, artists: vaundy })
+	const dot = page.locator('.hype-dot[data-active="true"]')
+	await expect(dot).toHaveCount(1)
+	const accent = await dot.evaluate(
+		(el) => getComputedStyle(el).backgroundColor,
+	)
+
+	await page.goto('/my-artists?view=tier')
+
+	// The 🔥 dot's colour is where the Tier view's card fill starts.
+	// @spec components/infrastructure/fan/web/global/design-tokens "One artist, one set of colours"
+	const card = page.locator('tier-view .tier-artist')
+	await expect
+		.poll(() => card.evaluate((el) => getComputedStyle(el).backgroundImage))
+		.toContain(accent)
+})
+
+test(`@spec ${CAPABILITY} "A lone card is not stretched"`, async ({ page }) => {
+	await open(page, '/my-artists?view=tier', {
+		chosen: true,
+		artists: ARTISTS.slice(0, 1),
+	})
+	const card = await box(page.locator('[data-tier-row="nearby"] .tier-artist'))
+	const row = await box(page.locator('[data-tier-row="nearby"]'))
+
+	// As wide as its name needs: the rest of the line stays empty.
+	expect(card.width).toBeLessThan(row.width / 2)
+})
+
+test(`@spec ${CAPABILITY} "A very long name"`, async ({ page }) => {
+	const [first] = ARTISTS
+	const long = { ...first, name: 'とても長いアーティスト名'.repeat(6) }
+	await open(page, '/my-artists?view=tier', { chosen: true, artists: [long] })
+	const card = page.locator('[data-tier-row="nearby"] .tier-artist')
+	const row = await box(page.locator('[data-tier-row="nearby"]'))
+	const { width } = await box(card)
+
+	// As wide as the row, and no wider.
+	expect(width).toBeGreaterThan(row.width * 0.9)
+	expect(width).toBeLessThanOrEqual(row.width)
+	const name = card.locator('.tier-artist-name')
+	await expect(name).toHaveCSS('text-overflow', 'ellipsis')
+	expect(await name.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(
+		true,
+	)
+})
+
+test(`@spec ${CAPABILITY} "First move to a row below the artist"`, async ({
+	page,
+}) => {
+	// No level chosen yet: the guide moment opens edit mode.
+	await open(page, '/my-artists?view=tier')
+	await expect(page.locator('tier-view[data-editing]')).toHaveCount(1)
+	const card = await box(
+		page.locator('[data-tier-row="nearby"] .tier-artist').first(),
+	)
+	await settle(page, 'my-artists-route')
+	await page.mouse.move(card.x + card.width / 2, card.y + card.height / 2)
+	await page.mouse.down()
+	await page.mouse.move(card.x + card.width / 2 + 20, card.y + card.height / 2)
+	// The rows close into drop targets: aim once they stand still.
+	await expect(page.locator('tier-view[data-moving]')).toHaveCount(1)
+	await settle(page, 'tier-view')
+	const excluded = await box(
+		page.locator('[data-tier-row="excluded"] .tier-band'),
+	)
+	await page.mouse.move(
+		excluded.x + excluded.width / 2,
+		excluded.y + excluded.height / 2,
+		{ steps: 8 },
+	)
+	await page.mouse.up()
+
+	await expect(
+		page.locator('[data-tier-row="excluded"] .tier-artist'),
+	).toHaveCount(1)
+	// The moment is over and used, edit mode with it, and Share is offered.
+	await expect(page.locator('tier-view[data-editing]')).toHaveCount(0)
+	await expect(page.getByTestId('tier-share')).toBeVisible()
+	expect(
+		await page.evaluate(() =>
+			localStorage.getItem('guide.seen:myArtists.tier'),
+		),
+	).not.toBeNull()
 })
 
 test(`@spec ${CAPABILITY} "A few artists fill the screen"`, async ({

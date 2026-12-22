@@ -27,6 +27,10 @@
 
 		.tier-artist-item {
 			display: grid;
+
+			/* The column takes the item's width, not the name's, so that a name
+			   wider than the row ends in 「…」. */
+			grid-template-columns: minmax(0, 1fr);
 			max-inline-size: 100%;
 		}
 

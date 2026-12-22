@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { recordingCanvas } from '../../../../test/helpers/recording-canvas'
 import { defineStageTokens } from '../../../../test/helpers/stage-tokens'
+import { artistColor } from '../../../adapter/view/artist-colors'
 import type {
 	Concert,
 	DateGroup,
@@ -49,6 +50,30 @@ function draw(painter: typeof drawPoster, concerts: LineupConcert[], more = 0) {
 }
 
 beforeAll(defineStageTokens)
+
+describe('the colours of an artist', () => {
+	it('@spec components/infrastructure/fan/web/global/design-tokens "One artist, one set of colours"', () => {
+		const { ctx } = recordingCanvas()
+		const stops: string[] = []
+		ctx.createLinearGradient = () =>
+			({
+				addColorStop: (_: number, color: string) => stops.push(color),
+			}) as unknown as CanvasGradient
+
+		drawTimetableGrid(ctx, {
+			lineup: { year: 2027, concerts: [concert('Vaundy', 5)], more: 0 },
+			text: TEXT,
+		})
+
+		// The live lineup image fills the card from the table the screens read.
+		expect(stops).toEqual(
+			expect.arrayContaining([
+				artistColor('card-fill-from', 100),
+				artistColor('card-fill-to', 100),
+			]),
+		)
+	})
+})
 
 describe('festival timetable', () => {
 	it(`@spec ${SPEC} "The column does not tell where the fan lives"`, () => {
