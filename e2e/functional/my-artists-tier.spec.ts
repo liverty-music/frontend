@@ -290,10 +290,9 @@ test(`@spec ${CAPABILITY} "One artist, one colour across views"`, async ({
 	// The 🔥 dot's colour is where the Tier view's card fill starts.
 	// @spec components/infrastructure/fan/web/global/design-tokens "One artist, one set of colours"
 	const card = page.locator('tier-view .tier-artist')
-	await expect(card).toHaveCount(1)
-	expect(
-		await card.evaluate((el) => getComputedStyle(el).backgroundImage),
-	).toContain(accent)
+	await expect
+		.poll(() => card.evaluate((el) => getComputedStyle(el).backgroundImage))
+		.toContain(accent)
 })
 
 test(`@spec ${CAPABILITY} "A lone card is not stretched"`, async ({ page }) => {
