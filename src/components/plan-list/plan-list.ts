@@ -20,6 +20,7 @@ import {
 	QuoteExpiredError,
 	TierChangeRefusedError,
 } from '../../adapter/rpc/client/follow-plan-client'
+import { IAppConfig } from '../../config/app-config'
 import {
 	FOLLOW_PLAN_TIERS,
 	type FollowPlan,
@@ -76,6 +77,7 @@ export interface KeepPickerRequestedDetail {
  * The follow plans and the way to choose one (OpenSpec
  * `components/infrastructure/fan/web/global/plan-list`), shared by the Plan
  * screen and the follow-limit sheet; only the buttons differ by `context`.
+ * While production's payment mode is test, no paid plan can be chosen.
  *
  * It holds the confirmations: the payment sheet for a first paid tier (the
  * 特商法 final confirmation, with the Payment Element), the upgrade
@@ -123,6 +125,17 @@ export class PlanList {
 	private readonly router = resolve(IRouter)
 	private readonly element = resolve(INode) as HTMLElement
 	private readonly location = resolve(IDocumentLocation)
+	private readonly config = resolve(IAppConfig)
+
+	/**
+	 * False in production while the publishable key is a test key: a test
+	 * card would buy a paid plan for nothing. The switch to the live key puts
+	 * the plans on sale.
+	 */
+	public readonly paidPlansOnSale = !(
+		this.config.environment === 'prod' &&
+		this.config.stripePublishableKey?.startsWith('pk_test_')
+	)
 
 	private stripeHandles: { stripe: Stripe; elements: StripeElements } | null =
 		null
@@ -136,7 +149,10 @@ export class PlanList {
 			const current = rank === currentRank
 			let action: PlanAction | null = null
 			if (rank > currentRank) {
-				action = rank === currentRank + 1 ? 'choose' : 'chooseOutlined'
+				// A bigger tier is always a paid one.
+				if (this.paidPlansOnSale) {
+					action = rank === currentRank + 1 ? 'choose' : 'chooseOutlined'
+				}
 			} else if (this.context === 'plan') {
 				// The scheduled tier is already chosen: its card says from when.
 				if (rank < currentRank) {

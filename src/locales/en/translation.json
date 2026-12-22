@@ -1592,6 +1592,7 @@
 			"back": "Switch back to this plan",
 			"continue": "Keep this plan"
 		},
+		"preparing": "Paid plans are not on sale yet. Please wait a little longer.",
 		"renewal": "Paid plans renew automatically every month. You can change or cancel at any time; after cancelling you keep your plan until the end of the period you paid for.",
 		"commercialTransactions": "Commercial Disclosure",
 		"terms": "Terms of Service",

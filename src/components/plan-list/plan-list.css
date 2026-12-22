@@ -63,6 +63,11 @@
 			color: var(--md-sys-color-on-surface-variant);
 		}
 
+		.plan-list-preparing {
+			padding-block-start: var(--space-s);
+			word-break: auto-phrase;
+		}
+
 		.plan-list-note {
 			padding-block-start: var(--space-s);
 			color: var(--md-sys-color-on-surface-variant);

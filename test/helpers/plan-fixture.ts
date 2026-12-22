@@ -4,6 +4,7 @@ import { CustomElement, IEventAggregator, Registration } from 'aurelia'
 import { vi } from 'vitest'
 import { Snack } from '../../shared/ui/snack-bar/snack'
 import { IDocumentLocation } from '../../src/adapter/browser/document-location'
+import { type AppConfig, IAppConfig } from '../../src/config/app-config'
 import { BusyOnClickCustomAttribute } from '../../src/custom-attributes/busy-on-click'
 import type {
 	FollowPlan,
@@ -15,6 +16,7 @@ import ja from '../../src/locales/ja/translation.json'
 import { IFollowPlanStore } from '../../src/services/follow-plan-store'
 import { IStripeService } from '../../src/services/stripe-service'
 import { createMockAnalytics } from './mock-analytics'
+import { createMockAppConfig } from './mock-app-config'
 
 /**
  * Shared pieces for the specs that render the plan list (the plan list, the
@@ -134,8 +136,10 @@ export function planListDeps(
 	router = { load: vi.fn(async () => true) },
 	location = { assign: vi.fn() },
 	analytics = createMockAnalytics(),
+	config: AppConfig = createMockAppConfig(),
 ) {
 	return [
+		Registration.instance(IAppConfig, config),
 		Registration.instance(IAnalyticsService, analytics),
 		jaI18n(),
 		BottomSheetStub,
