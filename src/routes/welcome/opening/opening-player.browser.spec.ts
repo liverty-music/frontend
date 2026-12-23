@@ -130,6 +130,23 @@ describe('the opening player', () => {
 		await vi.waitFor(() => expect(draws()).toBe(1), 10_000)
 	})
 
+	it('draws a still picture afresh when it comes back at once', async () => {
+		const { player } = await start('beam', true)
+		player.setScrolled(1)
+		await nextFrame()
+		await nextFrame()
+		player.setInView(false)
+		await nextFrame()
+		// The scroll is told before the opening is seen again.
+		const draws = countDraws()
+		player.setScrolled(0)
+		await nextFrame()
+		await nextFrame()
+		expect(draws()).toBe(0)
+		player.setInView(true)
+		await vi.waitFor(() => expect(draws()).toBe(1), 10_000)
+	})
+
 	// @spec components/infrastructure/fan/web/route/welcome "The film stops while it plays"
 	it('gives up when the browser takes the drawing away for good', async () => {
 		const { events } = await start('horizon')

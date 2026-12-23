@@ -118,6 +118,8 @@ class OpeningPlayer implements OpeningPlayback {
 	public setInView(inView: boolean): void {
 		this.inView = inView
 		this.update()
+		// A picture that stands still missed the scroll that brought it back.
+		if (inView) this.redraw()
 	}
 
 	public setScrolled(scrolled: number): void {
