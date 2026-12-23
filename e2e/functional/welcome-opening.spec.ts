@@ -160,13 +160,16 @@ test('only the opening is seen at first, and the ambient background moves below 
 			drawImage.apply(this, args)
 		} as typeof prototype.drawImage
 	})
-	/** The motes drawn within half a second. */
+	/** The motes drawn so far. */
+	const drawn = () =>
+		page.evaluate(() => (window as unknown as { motes: number }).motes)
+	/** The motes drawn within half a second: seeing that none is takes a while. */
 	const motes = () =>
 		page.evaluate(async () => {
 			const seen = window as unknown as { motes: number }
-			seen.motes = 0
+			const before = seen.motes
 			await new Promise((resolve) => setTimeout(resolve, 500))
-			return seen.motes
+			return seen.motes - before
 		})
 	await page.goto('/welcome')
 
@@ -187,6 +190,8 @@ test('only the opening is seen at first, and the ambient background moves below 
 		await expect(part).toBeAttached()
 		await expect(part).not.toBeInViewport()
 	}
+	// The background is set up once it has drawn its first picture, and rests then.
+	await expect.poll(drawn).toBeGreaterThan(0)
 	expect(await motes()).toBe(0)
 
 	await wayOn(page).click()
