@@ -51,5 +51,6 @@ environment = "jsdom"
 preload = ["./test/bun/preload.ts", "./test/setup.ts"]
 # The time limit is not set here: see scripts/bun-test.sh.
 # The Playwright specs and the specs of other worktrees under .claude/ are not
-# unit specs (vitest.config.ts excludes them the same way).
-pathIgnorePatterns = [".claude/**", "e2e/**", "tmp/**", "node_modules/**"]
+# unit specs, and `*.browser.spec.ts` runs in Vitest's `browser` project
+# (vitest.config.ts excludes them the same way).
+pathIgnorePatterns = [".claude/**", "e2e/**", "tmp/**", "node_modules/**", "**/*.browser.spec.ts"]

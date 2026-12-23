@@ -482,7 +482,7 @@ jobs:
       - name: Run Storybook component tests
         env:
           DEBUG: pw:browser
-        run: bun run vitest run --project=storybook --project=storybook-reduced-motion --project=storybook-more-contrast --project=storybook-ja --maxWorkers=2 --reporter=default --reporter=html --outputFile.html=./storybook-test-report/index.html
+        run: bun run vitest run --project=storybook --project=storybook-reduced-motion --project=storybook-more-contrast --project=storybook-ja --project=browser --maxWorkers=2 --reporter=default --reporter=html --outputFile.html=./storybook-test-report/index.html
 
       # A crash of the browser has three usual causes a log line cannot show:
       # the 64 MB /dev/shm a container gets by default, the job's memory limit

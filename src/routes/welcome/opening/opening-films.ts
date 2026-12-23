@@ -157,6 +157,12 @@ export const REST_PERIOD = 3.6
 const REST_STARTS = 1
 /** How long the burst of a tap lasts. */
 const TAP_SECONDS = 0.5
+/**
+ * The soonest another tap counts, in seconds. A name tapped every 0.6 s
+ * flashed over 35% of the picture in Signal, more than WCAG 2.3.1 allows; every
+ * second it is 10%.
+ */
+export const TAP_PAUSE = 1
 
 const QUARTER = Math.PI / 2
 

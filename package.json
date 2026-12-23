@@ -111,7 +111,7 @@
 		"test": "scripts/bun-test.sh",
 		"test:coverage": "vitest run --coverage --project=unit --project=unit-node --project=scripts",
 		"test:scripts": "vitest run --project=scripts",
-		"test-storybook": "vitest run --project=storybook --project=storybook-reduced-motion --project=storybook-more-contrast --project=storybook-ja",
+		"test-storybook": "vitest run --project=storybook --project=storybook-reduced-motion --project=storybook-more-contrast --project=storybook-ja --project=browser",
 		"storybook": "storybook dev -p 6006",
 		"build-storybook": "storybook build",
 		"test:e2e": "playwright test",
