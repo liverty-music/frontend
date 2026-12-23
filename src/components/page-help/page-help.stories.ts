@@ -5,6 +5,7 @@ import {
 } from '@aurelia/storybook'
 import { CustomElement, Registration } from 'aurelia'
 import { expect, waitFor } from 'storybook/test'
+
 import { resolveColor } from '../../../.storybook/contrast'
 import ja from '../../locales/ja/translation.json'
 import { IAuthService } from '../../services/auth-service'

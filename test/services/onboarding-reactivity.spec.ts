@@ -1,5 +1,6 @@
 import { DI, ILogger, Registration } from 'aurelia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+
 import {
 	IOnboardingService,
 	type OnboardingService,

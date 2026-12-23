@@ -11,6 +11,7 @@ import type {
 	StripePaymentElement,
 } from '@stripe/stripe-js'
 import { ILogger, observable, resolve } from 'aurelia'
+
 import { ICheckoutRpcClient } from '../../adapter/rpc/client/checkout-client'
 import { IConcertRpcClient } from '../../adapter/rpc/client/concert-client'
 import { ITicketSaleRpcClient } from '../../adapter/rpc/client/ticket-sale-client'

@@ -6,13 +6,14 @@ import {
 import { Registration } from 'aurelia'
 import { expect, waitFor } from 'storybook/test'
 import { userEvent } from 'vitest/browser'
-import { IAuthService } from '../../../shared/services/auth-service'
-import { IConsoleLanguage } from '../../i18n/console-language'
+
 import {
 	finishMotion,
 	pausableAnimations,
 	seekMotion,
 } from '../../../.storybook/motion'
+import { IAuthService } from '../../../shared/services/auth-service'
+import { IConsoleLanguage } from '../../i18n/console-language'
 import {
 	consoleStoryParameters,
 	transitionsEnded,

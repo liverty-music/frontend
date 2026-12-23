@@ -19,17 +19,21 @@ const jump = (page: Page, direction: 'prev' | 'next') =>
 	)
 
 test.describe('month jump', () => {
-	test(`@spec ${TIMETABLE} "First display in a browser that cannot tell whether a list has been scrolled"`, {
-		tag: '@webkit',
-	}, async ({ page }) => {
-		await openTimetable(page)
-		test.skip(
-			await page.evaluate(() => CSS.supports('container-type: scroll-state')),
-			'this browser can tell whether a list has been scrolled',
-		)
-		// Unscrolled, at the first loaded date: the capsule shows from the
-		// loaded months alone.
-		await expect(jump(page, 'next')).toBeVisible()
-		await expect(jump(page, 'prev')).toBeHidden()
-	})
+	test(
+		`@spec ${TIMETABLE} "First display in a browser that cannot tell whether a list has been scrolled"`,
+		{
+			tag: '@webkit',
+		},
+		async ({ page }) => {
+			await openTimetable(page)
+			test.skip(
+				await page.evaluate(() => CSS.supports('container-type: scroll-state')),
+				'this browser can tell whether a list has been scrolled',
+			)
+			// Unscrolled, at the first loaded date: the capsule shows from the
+			// loaded months alone.
+			await expect(jump(page, 'next')).toBeVisible()
+			await expect(jump(page, 'prev')).toBeHidden()
+		},
+	)
 })

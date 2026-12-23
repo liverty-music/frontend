@@ -3,6 +3,7 @@ import { ConcertSchema } from '@buf/liverty-music_schema.bufbuild_es/liverty_mus
 import { SeriesSchema } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/series_pb.js'
 import { create } from '@bufbuild/protobuf'
 import { describe, expect, it } from 'vitest'
+
 import { concertResolver, resolveConcerts } from './resolve-concert'
 
 const tour = create(SeriesSchema, {

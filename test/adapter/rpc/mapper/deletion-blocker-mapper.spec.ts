@@ -4,6 +4,7 @@ import {
 } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/deletion_blocker_pb.js'
 import { create } from '@bufbuild/protobuf'
 import { describe, expect, it } from 'vitest'
+
 import { deletionBlockersFrom } from '../../../../src/adapter/rpc/mapper/deletion-blocker-mapper'
 
 describe('deletionBlockersFrom', () => {

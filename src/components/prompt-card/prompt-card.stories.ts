@@ -5,6 +5,7 @@ import {
 } from '@aurelia/storybook'
 import { customElement, Registration, resolve } from 'aurelia'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
+
 import { nextPaint } from '../../../.storybook/motion'
 import { atEveryPhoneWidthAndLanguage } from '../../../.storybook/phone-widths'
 import { scrollEnded } from '../../../.storybook/scroll-ended'
@@ -266,7 +267,7 @@ async function expectFadesInPlaceWhileRowsAreUp(
 	animations[0].pause()
 	animations[0].currentTime = 50
 	const drawn = card.getBoundingClientRect()
-	for (let el = card.parentElement; el && el !== host.parentElement; ) {
+	for (let el = card.parentElement; el && el !== host.parentElement;) {
 		const box = el.getBoundingClientRect()
 		if (getComputedStyle(el).overflowY !== 'visible') {
 			await expect(box.bottom).toBeGreaterThanOrEqual(drawn.bottom)

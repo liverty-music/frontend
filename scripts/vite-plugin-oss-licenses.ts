@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+
 import type { Plugin } from 'vite'
 
 /**
@@ -40,7 +41,7 @@ interface LicenseEntry {
 const MAX_LICENSE_TEXT = 20_000
 
 function listProductionPackageDirs(): string[] {
-	let stdout = ''
+	let stdout: string
 	try {
 		stdout = execFileSync('npm', ['ls', '--omit=dev', '--all', '--parseable'], {
 			cwd: frontendRoot,

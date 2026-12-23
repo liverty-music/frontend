@@ -1,5 +1,6 @@
 import { defineAureliaStory, type Meta } from '@aurelia/storybook'
 import { expect } from 'storybook/test'
+
 import { expectScreenshot } from '../../../.storybook/screenshot'
 
 /**

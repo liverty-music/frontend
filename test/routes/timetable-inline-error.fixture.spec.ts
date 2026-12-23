@@ -4,6 +4,7 @@ import { createFixture } from '@aurelia/testing'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { resolve } from 'aurelia'
 import { describe, expect, it, vi } from 'vitest'
+
 import { PageError } from '../../src/components/page-error/page-error'
 import en from '../../src/locales/en/translation.json'
 import ja from '../../src/locales/ja/translation.json'

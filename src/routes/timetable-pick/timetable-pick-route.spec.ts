@@ -2,6 +2,7 @@ import { I18N } from '@aurelia/i18n'
 import { IRouter } from '@aurelia/router'
 import { DI, IEventAggregator, ILogger, INode, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { ITicketJourneyRpcClient } from '../../adapter/rpc/client/ticket-journey-client'
 import { IAnalyticsService } from '../../lib/analytics/analytics-service'
 import { IShareDevice } from '../../lib/share/share-device'
@@ -93,7 +94,6 @@ describe('TimetablePickRoute', () => {
 		)
 		route.detaching()
 		land()
-		// biome-ignore lint/complexity/useLiteralKeys: `exit` is private, and only bracket access passes the type check
 		await route['exit']
 
 		expect(route.view).toBe('deck')
@@ -154,7 +154,6 @@ describe('TimetablePickRoute', () => {
 		route.stubs = [{ face, locked: false }]
 		route.busy = false
 		route.putBack(route.stubs[0])
-		// biome-ignore lint/complexity/useLiteralKeys: `writes` is private, and only bracket access passes the type check
 		await route['writes']
 
 		expect(remove).not.toHaveBeenCalled()
@@ -198,7 +197,6 @@ describe('TimetablePickRoute', () => {
 		const route = container.invoke(TimetablePickRoute)
 
 		route.onTorn({ key: 1, face })
-		// biome-ignore lint/complexity/useLiteralKeys: `writes` is private, and only bracket access passes the type check
 		await route['writes']
 
 		expect(store.statusFor('c1')).toBe('tracking')
@@ -206,7 +204,6 @@ describe('TimetablePickRoute', () => {
 		route.stubs = [{ face, locked: false }]
 		route.busy = false
 		route.putBack(route.stubs[0])
-		// biome-ignore lint/complexity/useLiteralKeys: `writes` is private, and only bracket access passes the type check
 		await route['writes']
 
 		expect(store.statusFor('c1')).toBeUndefined()

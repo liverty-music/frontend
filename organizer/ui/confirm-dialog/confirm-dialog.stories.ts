@@ -7,6 +7,7 @@ import {
 import { CustomElement } from 'aurelia'
 import { expect, waitFor } from 'storybook/test'
 import { userEvent } from 'vitest/browser'
+
 import {
 	canvasOf,
 	consoleStoryParameters,

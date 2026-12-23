@@ -1,5 +1,6 @@
 import { INode, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { beamTimelineName } from '../../src/components/timetable-grid/beam-name'
 import { TimetableGrid } from '../../src/components/timetable-grid/timetable-grid'
 import type { DateGroup } from '../../src/entities/concert'

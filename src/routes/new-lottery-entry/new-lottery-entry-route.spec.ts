@@ -6,6 +6,7 @@ import {
 import { create } from '@bufbuild/protobuf'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import type { ResolvedConcert } from '../../adapter/rpc/client/concert-client'
 import type { LotteryEntry } from '../../entities/lottery-entry'
 import type {
@@ -166,9 +167,9 @@ vi.mock('aurelia', async (importOriginal) => {
 })
 
 import { routeNodeWithQuery } from '../../../test/helpers/route-node'
+import { tokyoTimeOfDay } from '../../../test/helpers/tokyo-time'
 import { Events } from '../../lib/analytics/analytics-service'
 import { NewLotteryEntryRoute } from './new-lottery-entry-route'
-import { tokyoTimeOfDay } from '../../../test/helpers/tokyo-time'
 
 // Flush pending microtasks (the mount handshake uses queueMicrotask).
 const flush = () => new Promise((r) => setTimeout(r, 0))

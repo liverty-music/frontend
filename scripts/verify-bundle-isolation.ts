@@ -10,6 +10,7 @@
  */
 
 import { argv, exit } from 'node:process'
+
 import { checkBundleIsolation } from './verify-bundle-isolation.lib'
 
 function run(distDir: string): never {
@@ -19,12 +20,12 @@ function run(distDir: string): never {
 			console.error(
 				`[verify-bundle-isolation] consumer entry not found: ${result.entryHtml}. Did you run \`bun run build\` first?`,
 			)
-			exit(2)
+			return exit(2)
 		case 'no-seeds':
 			console.error(
 				`[verify-bundle-isolation] no entry chunks found in ${result.entryHtml}. The isolation walk would be empty (false pass) — the build output shape likely changed. Refusing to report success.`,
 			)
-			exit(2)
+			return exit(2)
 		case 'leaked':
 			console.error(
 				'[verify-bundle-isolation] FAILED: consumer entry graph references admin-/organizer-origin chunks:',
@@ -33,7 +34,7 @@ function run(distDir: string): never {
 			console.error(
 				'The consumer SPA must not load any module from admin/ or organizer/. Check for a stray src/ -> admin/ or src/ -> organizer/ import.',
 			)
-			exit(1)
+			return exit(1)
 		case 'ok':
 			if (result.checked < 2) {
 				console.error(
@@ -44,7 +45,7 @@ function run(distDir: string): never {
 			console.log(
 				`[verify-bundle-isolation] OK: walked ${result.checked} consumer chunks, no admin-origin module reachable`,
 			)
-			exit(0)
+			return exit(0)
 	}
 }
 

@@ -23,9 +23,8 @@
 			   from the bottom edge. The fan app's FAB stays sunk in the bar
 			   meanwhile. */
 			--_above-nav: calc(
-				var(--bottom-nav-height) +
-				env(safe-area-inset-bottom, 0px) +
-				var(--space-s)
+				var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px) +
+					var(--space-s)
 			);
 
 			/* The fan app publishes the highest top edge of the controls over the
@@ -33,8 +32,7 @@
 			   never moves (M3 nudges snackbars up, not other components). Unset,
 			   this is invalid and the fallback applies. */
 			--_above-floating: calc(
-				var(--bottom-floating-clearance) +
-				var(--space-3xs)
+				var(--bottom-floating-clearance) + var(--space-3xs)
 			);
 			--_inset-end: var(--_above-floating, var(--_above-nav));
 		}
@@ -67,9 +65,9 @@
 
 			transition:
 				transform var(--md-sys-motion-duration-medium2)
-				var(--md-sys-motion-easing-emphasized-decelerate),
+					var(--md-sys-motion-easing-emphasized-decelerate),
 				opacity var(--md-sys-motion-duration-medium2)
-				var(--md-sys-motion-easing-standard),
+					var(--md-sys-motion-easing-standard),
 				display var(--md-sys-motion-duration-medium2) allow-discrete,
 				overlay var(--md-sys-motion-duration-medium2) allow-discrete;
 

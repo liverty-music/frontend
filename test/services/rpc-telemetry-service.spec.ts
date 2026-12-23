@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { Events } from '../../src/services/analytics-events'
 
 // Hoisted mutable DI stubs so each test can flip opt-out / nil-config posture.
@@ -32,9 +33,8 @@ vi.mock('aurelia', async (importOriginal) => {
 	}
 })
 
-const { RpcTelemetryService } = await import(
-	'../../src/services/rpc-telemetry-service'
-)
+const { RpcTelemetryService } =
+	await import('../../src/services/rpc-telemetry-service')
 
 describe('RpcTelemetryService', () => {
 	let service: { record: typeof stubs.capture; dispose: () => void } | null =

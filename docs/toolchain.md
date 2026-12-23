@@ -1,11 +1,12 @@
 # Toolchain
 
-Bun installs the packages and runs the scripts; Node runs the tools. The rules for daily work are in `AGENTS.md` ("Toolchain"). This page explains how the parts fit together and why they were chosen.
+Bun installs the packages, runs the scripts and checks the code; Node runs the other tools. The rules for daily work are in `AGENTS.md` ("Toolchain"). This page explains how the parts fit together and why they were chosen.
 
 ## Who runs what
 
 - **Bun** (the version in `.tool-versions`, also read by CI and mise; the `oven/bun` tag of the four Dockerfiles must equal it, which `make lint` checks) installs from `bun.lock` and runs `scripts/*.ts` (`bun scripts/<name>.ts`) and the `package.json` scripts (`bun run <script>`). `package-lock.json` does not exist; never run `npm install`.
-- **Node** (`.nvmrc`) runs every tool: Vite, Vitest, Biome, Stylelint, Playwright, `tsc`. Call them as `bun run <bin>` or, in the Makefile and shell scripts, as the bare binary (the Makefile puts `node_modules/.bin` on `PATH`). Do not use `npx` or `bun x`: they download a package the lock did not install. Do not pass `--bun`: running the tools on the Bun runtime gave no speed-up and hung intermittently (liverty-music/frontend#1242).
+- **Bun checks the code**, with the settings in `bunfig.toml`: `bun check` type checks (`tsconfig.json` and `e2e/tsconfig.json`), `bun lint` lints the JavaScript and TypeScript, and `bun fmt` formats them, the CSS and the JSON. It leaves the HTML templates as written (`ignorePatterns` in `bunfig.toml`): `make lint-templates` and the specs that read a template match its text. `bun check` follows TypeScript 7.1 whatever `typescript` is installed; the installed `typescript` serves the editor. `bun lint` has no Playwright rules, so `bunfig.toml` loads `eslint-plugin-playwright` for `e2e/**`. It lints no CSS: Stylelint does.
+- **Node** (`.nvmrc`) runs the other tools: Vite, Vitest, Stylelint, Playwright. Call them as `bun run <bin>` or, in the Makefile and shell scripts, as the bare binary (the Makefile puts `node_modules/.bin` on `PATH`). Do not use `npx` or `bun x`: they download a package the lock did not install. Do not pass `--bun`: running the tools on the Bun runtime gave no speed-up and hung intermittently (liverty-music/frontend#1242).
 - **`bun test` runs the unit specs** (`bun run test`, the commit hook; `bunfig.toml`, preload `test/bun/preload.ts`, which takes over from Vite the Aurelia conventions, the two `virtual:` modules, the `plain-date-engine` alias and `?raw` imports). The specs import `vitest`, which Bun serves (`globals = "vitest"`), so every spec runs under both runners. CI runs both: `make test` is Vitest with coverage and stays the gate, because Bun reports no branch coverage and `vitest.config.ts` enforces `branches`; the Storybook projects are Vitest only. A spec that reads a Vitest-only setting (`__vitest_worker__`) must read the Bun one too (`test/wait-for-default.spec.ts`).
 
 ## The build
@@ -15,4 +16,4 @@ Bun installs the packages and runs the scripts; Node runs the tools. The rules f
 ## Decisions
 
 - **Vitest and Vite stay** (owner's decision, 2026-12-22). Storybook's component tests run in Vitest's browser mode, and `vitest` has `vite` as a peer dependency; another Storybook builder (`@aurelia/storybook` also supports webpack 5 and Rsbuild) would not remove either. The unit specs keep Vitest in CI for branch coverage, which shows the untested side of a condition on a line that did run; `bun test --coverage` reports only functions and lines. Do not run Vitest on the Bun runtime (`bun --bun vitest`): it is not clearly faster than on Node, and specs fail because Bun has no `sessionStorage`. liverty-music/frontend#1356 holds the measurements and says when to look again.
-- **Not adopted** (measured in #1242): `bun fmt` (Biome is the formatter), `--linker isolated` (undeclared `@aurelia/*` dependencies; the licence plugin reads `npm ls`).
+- **Not adopted** (measured in #1242): `--linker isolated` (undeclared `@aurelia/*` dependencies; the licence plugin reads `npm ls`).

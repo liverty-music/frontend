@@ -4,6 +4,7 @@ import {
 	type StoryObj,
 } from '@aurelia/storybook'
 import { expect, within } from 'storybook/test'
+
 import { ConcertDetails } from './concert-details'
 
 const meta = {

@@ -8,6 +8,7 @@ import {
 	resolve,
 } from 'aurelia'
 import type { CaptureOptions, PostHog, PostHogConfig } from 'posthog-js'
+
 import { saveAuthAttempt } from '../../adapter/storage/auth-attempt-storage'
 import {
 	keepLandingVisit,

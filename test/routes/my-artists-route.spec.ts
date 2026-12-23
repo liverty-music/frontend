@@ -9,6 +9,7 @@ import {
 	onTestFinished,
 	vi,
 } from 'vitest'
+
 import { Snack } from '../../shared/ui/snack-bar/snack'
 import { artistHue } from '../../src/adapter/view/artist-colors'
 import { groupByTierRow } from '../../src/routes/my-artists/tier-view/tier-rows'
@@ -86,15 +87,12 @@ vi.mock('../../src/services/user-store', () => ({
 	),
 }))
 
-const { forgetTierExcluded } = await import(
-	'../../src/adapter/storage/tier-excluded-storage'
-)
-const { MyArtistsRoute } = await import(
-	'../../src/routes/my-artists/my-artists-route'
-)
-const { INotificationPromptService } = await import(
-	'../../src/services/notification-prompt-service'
-)
+const { forgetTierExcluded } =
+	await import('../../src/adapter/storage/tier-excluded-storage')
+const { MyArtistsRoute } =
+	await import('../../src/routes/my-artists/my-artists-route')
+const { INotificationPromptService } =
+	await import('../../src/services/notification-prompt-service')
 
 function makeFollowedArtist(id: string, name: string, hype = 'nearby') {
 	return {
@@ -1321,9 +1319,8 @@ describe('MyArtistsRoute', () => {
 
 		// @spec components/infrastructure/fan/web/global/page-help "Hype snack flags cleared at sign-up"
 		it('shows the snack for a level again once sign-up cleared the onboarding flags', async () => {
-			const { saveHypeSnackSeen, clearOnboardingSeenFlags } = await import(
-				'../../src/adapter/storage/onboarding-storage'
-			)
+			const { saveHypeSnackSeen, clearOnboardingSeenFlags } =
+				await import('../../src/adapter/storage/onboarding-storage')
 			notificationPrompt.pushState.mockResolvedValue('on')
 			saveHypeSnackSeen('away')
 			route.onHypeInput(artist('ヨルシカ'), 'away')
@@ -1389,9 +1386,8 @@ describe('MyArtistsRoute', () => {
 			)
 
 		beforeEach(async () => {
-			const { IActionMenuService } = await import(
-				'../../src/services/action-menu-service'
-			)
+			const { IActionMenuService } =
+				await import('../../src/services/action-menu-service')
 			showLauncher = vi.fn()
 			fab = { register: vi.fn(() => vi.fn()), hide: vi.fn(() => showLauncher) }
 			const container = createTestContainer(
@@ -1484,15 +1480,12 @@ describe('MyArtistsRoute', () => {
 		// @spec components/infrastructure/fan/web/route/my-artists "Remove control is available on all pointer types"
 		// @spec components/infrastructure/fan/web/route/my-artists "Default (non-editing) list shows no persistent per-row unfollow control"
 		it('shows a one-tap remove button only while editing, in place of the hype dots', async () => {
-			const { default: rowHtml } = await import(
-				'../../src/routes/my-artists/artist-hype-row.html?raw'
-			)
-			const { default: routeHtml } = await import(
-				'../../src/routes/my-artists/my-artists-route.html?raw'
-			)
-			const { default: tableHtml } = await import(
-				'../../src/routes/my-artists/artist-hype-table.html?raw'
-			)
+			const { default: rowHtml } =
+				await import('../../src/routes/my-artists/artist-hype-row.html?raw')
+			const { default: routeHtml } =
+				await import('../../src/routes/my-artists/my-artists-route.html?raw')
+			const { default: tableHtml } =
+				await import('../../src/routes/my-artists/artist-hype-table.html?raw')
 			const remove = rowHtml.match(
 				/<td if\.bind="editing" class="artist-remove-col">[\s\S]*?<\/td>/,
 			)?.[0]

@@ -2,6 +2,7 @@ import { I18nConfiguration } from '@aurelia/i18n'
 import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+
 import ja from '../../src/locales/ja/translation.json'
 import type { ConcertPageConcert } from '../../src/routes/concert/concert-page'
 import type {

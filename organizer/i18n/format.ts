@@ -17,9 +17,9 @@ import {
 	zoneLabel,
 } from '../../shared/lib/zoned-time/format'
 import {
+	instantToWall,
 	type WallClock,
 	type WallTime,
-	instantToWall,
 } from '../../shared/lib/zoned-time/zoned-time'
 
 export type ConsoleLocale = 'ja' | 'en'

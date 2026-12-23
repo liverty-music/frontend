@@ -5,6 +5,7 @@ import {
 	type UserManagerSettings,
 	WebStorageStateStore,
 } from 'oidc-client-ts'
+
 import { type AppConfig, IAppConfig } from '../config/app-config'
 import { AuthStarted } from './events/auth-started'
 import { SignedOut } from './events/signed-out'

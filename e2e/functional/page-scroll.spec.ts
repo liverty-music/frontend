@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+
 import { ROUTE_SPECS, type RouteName } from '../../src/route-specs'
 import { mockIdentityProvider } from '../support/fan-auth'
 import { box, openShell, seedSignedInFan, tapTab } from '../support/fan-shell'

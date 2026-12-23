@@ -8,6 +8,7 @@ import {
 } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/series_pb.js'
 import { create } from '@bufbuild/protobuf'
 import { describe, expect, it } from 'vitest'
+
 import {
 	authoredSeriesFrom,
 	type SeriesDraftInput,

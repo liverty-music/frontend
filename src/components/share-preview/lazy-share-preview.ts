@@ -16,9 +16,9 @@ export class LazySharePreview {
 	public view?: SharePreview
 	private readonly composed = Promise.withResolvers<SharePreview>()
 
-	public set composition(composition:
-		| { controller: { viewModel: unknown } }
-		| undefined,) {
+	public set composition(
+		composition: { controller: { viewModel: unknown } } | undefined,
+	) {
 		const view = composition?.controller.viewModel as SharePreview | undefined
 		if (!view) return
 		this.view = view

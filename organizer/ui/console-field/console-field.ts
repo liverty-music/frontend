@@ -1,4 +1,5 @@
-import { BindingMode, bindable, INode, resolve } from 'aurelia'
+import { bindable, BindingMode, INode, resolve } from 'aurelia'
+
 import type { FieldError } from '../../i18n/field-error'
 
 export type ConsoleFieldType =

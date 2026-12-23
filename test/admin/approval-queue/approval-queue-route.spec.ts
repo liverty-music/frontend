@@ -25,9 +25,8 @@ vi.mock('../../../admin/services/concert-candidate-client', () => ({
 const IAreaClient = DI.createInterface('IAreaClient')
 vi.mock('../../../admin/services/area-client', () => ({ IAreaClient }))
 
-const { ApprovalQueueRoute } = await import(
-	'../../../admin/approval-queue/approval-queue-route'
-)
+const { ApprovalQueueRoute } =
+	await import('../../../admin/approval-queue/approval-queue-route')
 
 interface MockClient {
 	list: ReturnType<typeof vi.fn>
@@ -530,7 +529,6 @@ describe('ApprovalQueueRoute', () => {
 			const fixture = await build(client)
 			const vm = routeOf(fixture)
 			// The route's scoped logger writes to the browser console.
-			// biome-ignore lint/complexity/useLiteralKeys: logger is private; bracket access is the type-checked way to reach it
 			const logError = vi.spyOn(vm['logger'], 'error')
 			await tasksSettled()
 
@@ -1060,9 +1058,8 @@ describe('ApprovalQueueRoute', () => {
 		})
 
 		it(`@spec ${SPEC} "Area present but wrong"`, async () => {
-			const { vm, client, group, series, row } = await firstRow(
-				resolvedConcert(),
-			)
+			const { vm, client, group, series, row } =
+				await firstRow(resolvedConcert())
 			expect(row.adminArea).toBe('JP-13')
 
 			await enterArea(vm, row, 'JP-27')

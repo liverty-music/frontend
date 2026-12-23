@@ -1,10 +1,11 @@
 import type Matter from 'matter-js'
+
 import type { Artist } from '../../entities/artist'
 import { MAX_BUBBLES } from '../../services/bubble-invariants'
 import {
 	type BubbleEntrance,
-	type EntranceFrame,
 	entranceDelays,
+	type EntranceFrame,
 	entranceFrame,
 	startEntrance,
 } from './bubble-entrance'

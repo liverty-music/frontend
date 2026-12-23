@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+
 import { cssLength, customProperties } from '../../../test/helpers/css-length'
 import type { Artist } from '../../entities/artist'
 import { BubblePhysics } from './bubble-physics'

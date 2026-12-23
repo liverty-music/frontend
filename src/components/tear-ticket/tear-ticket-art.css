@@ -74,8 +74,7 @@
 
 			font: var(
 				--_display-font,
-				900 2.125rem /
-				0.98 var(--md-ref-typeface-brand)
+				900 2.125rem / 0.98 var(--md-ref-typeface-brand)
 			);
 			text-transform: var(--_display-case, uppercase);
 			text-wrap: balance;

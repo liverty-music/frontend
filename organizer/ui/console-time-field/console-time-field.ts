@@ -1,9 +1,10 @@
-import { BindingMode, bindable, INode, resolve } from 'aurelia'
+import { bindable, BindingMode, INode, resolve } from 'aurelia'
+
 import type { FieldError } from '../../i18n/field-error'
 import {
 	type FieldChange,
-	type FieldErrorText,
 	fieldErrorOf,
+	type FieldErrorText,
 } from '../console-field/console-field'
 import { HOURS, minuteChoices, partsOf, timeOf } from './time-of-day'
 

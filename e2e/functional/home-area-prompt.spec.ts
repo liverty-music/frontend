@@ -124,62 +124,66 @@ const clearOfSpot = (page: Page) =>
 		})
 	})
 
-test(`@spec ${SELECTOR} "A guest reaches the Timetable without a home"`, {
-	tag: '@flow',
-}, async ({ page }) => {
-	await seed(page)
-	await page.goto('/timetable')
+test(
+	`@spec ${SELECTOR} "A guest reaches the Timetable without a home"`,
+	{
+		tag: '@flow',
+	},
+	async ({ page }) => {
+		await seed(page)
+		await page.goto('/timetable')
 
-	const dialog = page.getByRole('dialog', { name: LINE })
-	await expect(dialog).toBeVisible({ timeout: 30_000 })
-	// The lit column runs from the HOME head down over its empty cards.
-	await expect(page.locator('.home-column-card')).toHaveCount(3)
-	const column = await page.locator('[data-home-spot]').boundingBox()
-	const head = await page.locator('[data-stage="home"]').boundingBox()
-	expect(column?.y).toBeCloseTo(head?.y ?? -1, 0)
-	expect(column?.width).toBeCloseTo(head?.width ?? -1, 0)
-	await expect
-		.poll(async () => await dialog.locator('.tutorial-spot').boundingBox())
-		.toMatchObject({ width: expect.any(Number) })
-	// The choices are at the bottom of the screen, over its full width.
-	const panel = await page.locator('.home-area-prompt-panel').boundingBox()
-	expect(panel?.width).toBe(375)
-	expect((panel?.y ?? 0) + (panel?.height ?? 0)).toBeCloseTo(812, 0)
-	// The whole line is on the wall before the picture is taken.
-	await dialog.locator('.tutorial-wall').click()
-	await flowShot(page, 'Timetable: the home area is asked')
+		const dialog = page.getByRole('dialog', { name: LINE })
+		await expect(dialog).toBeVisible({ timeout: 30_000 })
+		// The lit column runs from the HOME head down over its empty cards.
+		await expect(page.locator('.home-column-card')).toHaveCount(3)
+		const column = await page.locator('[data-home-spot]').boundingBox()
+		const head = await page.locator('[data-stage="home"]').boundingBox()
+		expect(column?.y).toBeCloseTo(head?.y ?? -1, 0)
+		expect(column?.width).toBeCloseTo(head?.width ?? -1, 0)
+		await expect
+			.poll(async () => await dialog.locator('.tutorial-spot').boundingBox())
+			.toMatchObject({ width: expect.any(Number) })
+		// The choices are at the bottom of the screen, over its full width.
+		const panel = await page.locator('.home-area-prompt-panel').boundingBox()
+		expect(panel?.width).toBe(375)
+		expect((panel?.y ?? 0) + (panel?.height ?? 0)).toBeCloseTo(812, 0)
+		// The whole line is on the wall before the picture is taken.
+		await dialog.locator('.tutorial-wall').click()
+		await flowShot(page, 'Timetable: the home area is asked')
 
-	// The dimmed area and ESC leave it open, even pressed again.
-	await page.mouse.click(350, 150)
-	await page.keyboard.press('Escape')
-	await page.keyboard.press('Escape')
-	await expect(dialog).toBeVisible()
-	await expect(dialog.getByRole('button', { name: 'あとで' })).toHaveCount(0)
+		// The dimmed area and ESC leave it open, even pressed again.
+		await page.mouse.click(350, 150)
+		await page.keyboard.press('Escape')
+		await page.keyboard.press('Escape')
+		await expect(dialog).toBeVisible()
+		await expect(dialog.getByRole('button', { name: 'あとで' })).toHaveCount(0)
 
-	await dialog.getByRole('button', { name: /^東京/ }).click()
-	await expect(prompt(page)).toBeHidden()
-	expect(await page.evaluate(() => localStorage.getItem('guest.home'))).toBe(
-		'JP-13',
-	)
-	await expect(page.locator('[data-lane="home"] concert-card')).toHaveCount(5)
-	await expect(page.locator('.home-column-card')).toHaveCount(0)
-	// The cards are dealt into their columns.
-	expect(
-		await page.evaluate(() =>
-			document
-				.getAnimations()
-				.some(
-					(a) =>
-						(a as CSSAnimation).animationName === 'deal-in' &&
-						(a.effect as KeyframeEffect).target?.localName === 'concert-card',
-				),
-		),
-	).toBe(true)
-	// The celebration opens once the prompt is off the screen.
-	await expect(
-		page.locator('.celebration-overlay[data-state="active"]'),
-	).toBeVisible({ timeout: 15_000 })
-})
+		await dialog.getByRole('button', { name: /^東京/ }).click()
+		await expect(prompt(page)).toBeHidden()
+		expect(await page.evaluate(() => localStorage.getItem('guest.home'))).toBe(
+			'JP-13',
+		)
+		await expect(page.locator('[data-lane="home"] concert-card')).toHaveCount(5)
+		await expect(page.locator('.home-column-card')).toHaveCount(0)
+		// The cards are dealt into their columns.
+		expect(
+			await page.evaluate(() =>
+				document
+					.getAnimations()
+					.some(
+						(a) =>
+							(a as CSSAnimation).animationName === 'deal-in' &&
+							(a.effect as KeyframeEffect).target?.localName === 'concert-card',
+					),
+			),
+		).toBe(true)
+		// The celebration opens once the prompt is off the screen.
+		await expect(
+			page.locator('.celebration-overlay[data-state="active"]'),
+		).toBeVisible({ timeout: 15_000 })
+	},
+)
 
 for (const [width, height] of [
 	[320, 700],

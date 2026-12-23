@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+
 import type { LotteryEntry } from '../../entities/lottery-entry'
-import css from './lottery-entries-route.css?raw'
 import html from './lottery-entries-route.html?raw'
+
+import css from './lottery-entries-route.css?raw'
 
 // ── Mocks ──────────────────────────────────────────────────────────────────
 

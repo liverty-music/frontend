@@ -1,6 +1,7 @@
 import { I18N } from '@aurelia/i18n'
 import { IRouter } from '@aurelia/router'
 import { IEventAggregator, ILogger, INode, resolve } from 'aurelia'
+
 import { Snack } from '../../../shared/ui/snack-bar/snack'
 import type { TearTicket } from '../../components/tear-ticket/tear-ticket'
 import type { DateGroup } from '../../entities/concert'

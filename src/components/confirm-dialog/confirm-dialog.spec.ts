@@ -3,6 +3,7 @@ import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import { CustomElement } from 'aurelia'
 import { afterEach, describe, expect, it } from 'vitest'
+
 import ja from '../../locales/ja/translation.json'
 import { ConfirmDialog } from './confirm-dialog'
 

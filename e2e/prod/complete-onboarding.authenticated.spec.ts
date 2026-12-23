@@ -1,5 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
+
 import { expect } from '@playwright/test'
+
 import { optOutOfAnalytics } from './onboarding'
 import { FAN_STATE, test } from './session'
 

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+
 import { EVENTS, firstMeta, getConcert, listBySeries } from './support'
 
 /**

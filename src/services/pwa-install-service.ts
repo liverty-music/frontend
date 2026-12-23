@@ -1,4 +1,5 @@
 import { DI, ILogger, observable, resolve, watch } from 'aurelia'
+
 import { StorageKeys } from '../constants/storage-keys'
 import { Events, IAnalyticsService } from '../lib/analytics/analytics-service'
 import type { PwaInstallPlacement } from './analytics-events'

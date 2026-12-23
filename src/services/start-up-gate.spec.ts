@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { StartUpGate } from './start-up-gate'
 
 /** Whether `whenOpen()` has resolved after the microtasks already queued. */

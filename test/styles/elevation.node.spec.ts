@@ -1,4 +1,5 @@
 import { globSync, readFileSync } from 'node:fs'
+
 import postcss, { type Declaration } from 'postcss'
 import { describe, expect, it } from 'vitest'
 

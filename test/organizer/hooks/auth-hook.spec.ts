@@ -2,6 +2,7 @@ import type { RouteNode } from '@aurelia/router'
 import { DI, ILogger, Registration } from 'aurelia'
 import type { User } from 'oidc-client-ts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import type { AppConfig } from '../../../shared/config/app-config'
 import { IAppConfig } from '../../../shared/config/app-config'
 import { createTestContainer } from '../../helpers/create-container'
@@ -23,12 +24,10 @@ vi.mock('../../../organizer/services/login-hint', () => ({
 }))
 
 const { OrganizerAuthHook } = await import('../../../organizer/hooks/auth-hook')
-const { IConsoleLanguage } = await import(
-	'../../../organizer/i18n/console-language'
-)
-const { savePendingReturn } = await import(
-	'../../../organizer/adapter/storage/pending-return-storage'
-)
+const { IConsoleLanguage } =
+	await import('../../../organizer/i18n/console-language')
+const { savePendingReturn } =
+	await import('../../../organizer/adapter/storage/pending-return-storage')
 const {
 	IOrgPin,
 	ORG_ID_STORAGE_KEY,

@@ -1,7 +1,9 @@
 // @vitest-environment node
 
 import { readFileSync } from 'node:fs'
+
 import { describe, expect, it } from 'vitest'
+
 import { HYPE_TIERS } from '../../src/adapter/view/hype-display'
 import en from '../../src/locales/en/translation.json'
 import ja from '../../src/locales/ja/translation.json'

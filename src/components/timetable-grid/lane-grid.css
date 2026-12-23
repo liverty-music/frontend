@@ -11,7 +11,6 @@
 			grid-template-columns: subgrid;
 		}
 
-		/* biome-ignore lint/correctness/noUnknownProperty: scroll-triggered animations (Chromium 145+) are newer than Biome's property list */
 		@supports (timeline-trigger: --t view()) {
 			/* Started by the date row's trigger (date-group.css). Each card
 			   starts one step after the card above it in its lane, and each lane
@@ -24,16 +23,14 @@
 						var(--md-sys-motion-easing-emphasized-decelerate) both;
 					animation-delay: calc(
 						(var(--_lane-step) + sibling-index() - 1) *
-						var(--md-sys-motion-duration-short2)
+							var(--md-sys-motion-duration-short2)
 					);
 
-					/* biome-ignore lint/correctness/noUnknownProperty: scroll-triggered animations (Chromium 145+) are newer than Biome's property list */
 					animation-trigger: --row play-forwards reset;
 				}
 			}
 		}
 
-		/* biome-ignore lint/correctness/noUnknownProperty: scroll-triggered animations (Chromium 145+) are newer than Biome's property list */
 		@supports not (timeline-trigger: --t view()) {
 			/* Without scroll-triggered animations, the same motion follows the
 			   scroll: each card's view progress drives it while it enters, so a

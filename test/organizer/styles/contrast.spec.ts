@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import tokensCss from '../../../organizer/styles/tokens.css?raw'
+
 import { contrast, type Oklch, parseOklch } from '../../helpers/oklch'
+
+import tokensCss from '../../../organizer/styles/tokens.css?raw'
 
 /**
  * Computes the contrast of every console color role pair in light and in dark
@@ -51,17 +53,15 @@ const SURFACES = [
 
 /** Text pairs: body text needs 4.5:1. */
 const TEXT_PAIRS: Array<[string, string]> = [
-	...SURFACES.flatMap(
-		(bg): Array<[string, string]> => [
-			['on-surface', bg],
-			// Secondary text and text buttons (console-button `text`).
-			['on-surface-variant', bg],
-			// The logo's brand mark.
-			['primary', bg],
-			// Field errors and error text.
-			['error', bg],
-		],
-	),
+	...SURFACES.flatMap((bg): Array<[string, string]> => [
+		['on-surface', bg],
+		// Secondary text and text buttons (console-button `text`).
+		['on-surface-variant', bg],
+		// The logo's brand mark.
+		['primary', bg],
+		// Field errors and error text.
+		['error', bg],
+	]),
 	['on-primary', 'primary'],
 	['on-primary-container', 'primary-container'],
 	['on-secondary-container', 'secondary-container'],

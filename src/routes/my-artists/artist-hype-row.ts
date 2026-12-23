@@ -1,4 +1,5 @@
 import { bindable, INode, resolve } from 'aurelia'
+
 import { HYPE_TIERS } from '../../adapter/view/hype-display'
 import { HYPE_ORDER } from '../../entities/concert'
 import type { Hype } from '../../entities/follow'

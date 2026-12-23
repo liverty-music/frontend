@@ -1,4 +1,5 @@
 import { bindable } from 'aurelia'
+
 import { animationsFinished } from '../../lib/dom/animations-finished'
 
 /**

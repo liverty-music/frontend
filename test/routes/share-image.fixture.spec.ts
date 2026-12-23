@@ -1,6 +1,7 @@
 import { I18nConfiguration } from '@aurelia/i18n'
 import { createFixture } from '@aurelia/testing'
 import { describe, expect, it, vi } from 'vitest'
+
 import ja from '../../src/locales/ja/translation.json'
 import type { ConcertPageConcert } from '../../src/routes/concert/concert-page'
 import type { TicketView } from '../../src/routes/tickets/ticket-view'

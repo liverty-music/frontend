@@ -1,8 +1,9 @@
-import { IRouter, RouterConfiguration, route } from '@aurelia/router'
+import { IRouter, route, RouterConfiguration } from '@aurelia/router'
 import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import { CustomElement, DI, Registration } from 'aurelia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+
 import { createMockAuth } from '../../helpers/mock-auth'
 
 /**
@@ -31,12 +32,10 @@ vi.mock('../../../shared/services/auth-service', async (importOriginal) => ({
 	IAuthService: mockIAuthService,
 }))
 
-const { AuthCallbackRoute } = await import(
-	'../../../organizer/auth-callback/auth-callback-route'
-)
-const { IConsoleLanguage } = await import(
-	'../../../organizer/i18n/console-language'
-)
+const { AuthCallbackRoute } =
+	await import('../../../organizer/auth-callback/auth-callback-route')
+const { IConsoleLanguage } =
+	await import('../../../organizer/i18n/console-language')
 
 const routes = [
 	{ id: 'landing', path: '', component: screen('landing-route') },

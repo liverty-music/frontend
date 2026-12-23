@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
+
 import { recordingCanvas } from '../../../../test/helpers/recording-canvas'
 import { defineStageTokens } from '../../../../test/helpers/stage-tokens'
 import { artistColor } from '../../../adapter/view/artist-colors'

@@ -1,20 +1,21 @@
 import type { IRouteViewModel } from '@aurelia/router'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { ILogger, resolve } from 'aurelia'
+
 import { IConcertRpcClient } from '../../adapter/rpc/client/concert-client'
 import { IResaleEntryRpcClient } from '../../adapter/rpc/client/resale-entry-client'
 import type { ResaleEntry } from '../../entities/resale-entry'
 import type { TicketStock } from '../../entities/ticket-sale'
+import {
+	displayLanguage,
+	formatInstantAtVenue,
+} from '../../lib/time-format/time-format'
 import { IUserStore } from '../../services/user-store'
 import {
 	type ConcertPageConcert,
 	eventFromConcert,
 	formatEventDate,
 } from '../concert/concert-page'
-import {
-	displayLanguage,
-	formatInstantAtVenue,
-} from '../../lib/time-format/time-format'
 
 /**
  * - `loading`: the entries are read.

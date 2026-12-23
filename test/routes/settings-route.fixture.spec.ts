@@ -5,6 +5,7 @@ import { createFixture } from '@aurelia/testing'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { CustomElement, IEventAggregator, Registration } from 'aurelia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+
 import { IAppConfig } from '../../src/config/app-config'
 import { BusyOnClickCustomAttribute } from '../../src/custom-attributes/busy-on-click'
 import type { IdentityVerification } from '../../src/entities/identity-verification'
@@ -820,13 +821,11 @@ describe('SettingsRoute Sign Out group (fixture)', () => {
 		)
 
 		// The stack's gap is --space-m, 24px, and Settings does not narrow it.
-		const { default: compositions } = await import(
-			'../../shared/styles/compositions.css?raw'
-		)
+		const { default: compositions } =
+			await import('../../shared/styles/compositions.css?raw')
 		const { default: tokens } = await import('../../src/styles/tokens.css?raw')
-		const { default: settingsCss } = await import(
-			'../../src/routes/settings/settings-route.css?raw'
-		)
+		const { default: settingsCss } =
+			await import('../../src/routes/settings/settings-route.css?raw')
 		expect(compositions).toContain('gap: var(--stack-gap, var(--space-m))')
 		expect(tokens).toMatch(/--space-m:\s*24px;/)
 		const scrollRule = settingsCss.slice(

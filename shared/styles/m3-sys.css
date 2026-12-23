@@ -181,29 +181,29 @@
 		   color (--md-sys-color-shadow). Level 0 is `box-shadow: none`. */
 		--md-sys-elevation-level1:
 			0 1px 2px 0
-			color-mix(in oklch, var(--md-sys-color-shadow) 30%, transparent),
+				color-mix(in oklch, var(--md-sys-color-shadow) 30%, transparent),
 			0 1px 3px 1px
-			color-mix(in oklch, var(--md-sys-color-shadow) 15%, transparent);
+				color-mix(in oklch, var(--md-sys-color-shadow) 15%, transparent);
 		--md-sys-elevation-level2:
 			0 1px 2px 0
-			color-mix(in oklch, var(--md-sys-color-shadow) 30%, transparent),
+				color-mix(in oklch, var(--md-sys-color-shadow) 30%, transparent),
 			0 2px 6px 2px
-			color-mix(in oklch, var(--md-sys-color-shadow) 15%, transparent);
+				color-mix(in oklch, var(--md-sys-color-shadow) 15%, transparent);
 		--md-sys-elevation-level3:
 			0 1px 3px 0
-			color-mix(in oklch, var(--md-sys-color-shadow) 30%, transparent),
+				color-mix(in oklch, var(--md-sys-color-shadow) 30%, transparent),
 			0 4px 8px 3px
-			color-mix(in oklch, var(--md-sys-color-shadow) 15%, transparent);
+				color-mix(in oklch, var(--md-sys-color-shadow) 15%, transparent);
 		--md-sys-elevation-level4:
 			0 2px 3px 0
-			color-mix(in oklch, var(--md-sys-color-shadow) 30%, transparent),
+				color-mix(in oklch, var(--md-sys-color-shadow) 30%, transparent),
 			0 6px 10px 4px
-			color-mix(in oklch, var(--md-sys-color-shadow) 15%, transparent);
+				color-mix(in oklch, var(--md-sys-color-shadow) 15%, transparent);
 		--md-sys-elevation-level5:
 			0 4px 4px 0
-			color-mix(in oklch, var(--md-sys-color-shadow) 30%, transparent),
+				color-mix(in oklch, var(--md-sys-color-shadow) 30%, transparent),
 			0 8px 12px 6px
-			color-mix(in oklch, var(--md-sys-color-shadow) 15%, transparent);
+				color-mix(in oklch, var(--md-sys-color-shadow) 15%, transparent);
 
 		/* Keyboard focus ring size; its color is per app. */
 		--md-sys-state-focus-indicator-thickness: 3px;

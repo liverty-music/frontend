@@ -1,5 +1,6 @@
 import { Code, ConnectError } from '@connectrpc/connect'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import type { Snack } from '../../../shared/ui/snack-bar/snack'
 import type { IdentityVerification } from '../../entities/identity-verification'
 import ja from '../../locales/ja/translation.json'

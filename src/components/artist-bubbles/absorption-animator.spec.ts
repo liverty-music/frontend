@@ -1,6 +1,7 @@
 // @vitest-environment node
 
 import { describe, expect, it, vi } from 'vitest'
+
 import { AbsorptionAnimator } from './absorption-animator'
 
 function stubContext() {

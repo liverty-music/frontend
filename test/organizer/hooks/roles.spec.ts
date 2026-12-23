@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+
 import { hasOwnerRole, tokenOrgDomains } from '../../../organizer/hooks/roles'
 
 const CLAIM = 'urn:zitadel:iam:org:project:roles'

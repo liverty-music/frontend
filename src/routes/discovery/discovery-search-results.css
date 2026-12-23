@@ -28,7 +28,7 @@
 
 			transition:
 				opacity var(--md-sys-motion-spring-effects-duration)
-				var(--md-sys-motion-spring-effects),
+					var(--md-sys-motion-spring-effects),
 				display var(--md-sys-motion-spring-effects-duration) allow-discrete;
 		}
 

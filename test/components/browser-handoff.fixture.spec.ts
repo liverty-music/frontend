@@ -10,6 +10,7 @@ import {
 	it,
 	vi,
 } from 'vitest'
+
 import { IDocumentLocation } from '../../src/adapter/browser/document-location'
 import { BrowserHandoffGate } from '../../src/components/browser-handoff-gate/browser-handoff-gate'
 import { SvgIcon } from '../../src/components/svg-icon/svg-icon'

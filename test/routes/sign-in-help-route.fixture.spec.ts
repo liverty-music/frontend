@@ -4,6 +4,7 @@ import { createFixture } from '@aurelia/testing'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { Registration } from 'aurelia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+
 import { IUserRpcClient } from '../../src/adapter/rpc/client/user-client'
 import { BusyOnClickCustomAttribute } from '../../src/custom-attributes/busy-on-click'
 import ja from '../../src/locales/ja/translation.json'

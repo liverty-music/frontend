@@ -1,5 +1,6 @@
 import { IEventAggregator } from 'aurelia'
 import { vi } from 'vitest'
+
 import { Snack } from '../../shared/ui/snack-bar/snack'
 
 /**

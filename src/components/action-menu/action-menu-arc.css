@@ -22,9 +22,9 @@
 
 			transition:
 				offset-distance var(--md-sys-motion-spring-spatial-duration)
-				var(--md-sys-motion-spring-spatial),
+					var(--md-sys-motion-spring-spatial),
 				opacity var(--md-sys-motion-spring-effects-duration)
-				var(--md-sys-motion-spring-effects);
+					var(--md-sys-motion-spring-effects);
 			transition-delay: calc(var(--i) * 40ms);
 
 			offset-anchor: center;

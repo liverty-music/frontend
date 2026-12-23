@@ -6,6 +6,7 @@ import {
 } from '@aurelia/storybook'
 import { Registration } from 'aurelia'
 import { expect, waitFor, within } from 'storybook/test'
+
 import type { Notification } from '../../entities/notification'
 import { IAuthService } from '../../services/auth-service'
 import { INotificationStore } from '../../services/notification-store'

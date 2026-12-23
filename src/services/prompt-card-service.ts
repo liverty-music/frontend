@@ -1,4 +1,5 @@
 import { DI, observable, resolve } from 'aurelia'
+
 import {
 	loadClosedPromptCards,
 	type PromptCardKind,

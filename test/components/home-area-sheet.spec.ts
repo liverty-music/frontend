@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+
 import { HomeAreaSheet } from '../../src/components/home-area-sheet/home-area-sheet'
 
 function sheet(onHomeSelected = vi.fn()) {

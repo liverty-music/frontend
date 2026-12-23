@@ -20,6 +20,7 @@
  */
 import * as fs from 'node:fs'
 import * as path from 'node:path'
+
 import { KNOWN_ENTITY_STEMS } from './known-entities'
 
 const REPO_ROOT = path.join(import.meta.dirname, '..')

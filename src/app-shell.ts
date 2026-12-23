@@ -14,6 +14,7 @@ import {
 	resolve,
 	watch,
 } from 'aurelia'
+
 import { Snack } from '../shared/ui/snack-bar/snack'
 import type { FollowLimitSheet } from './components/follow-limit-sheet/follow-limit-sheet'
 import type { Artist } from './entities/artist'
@@ -251,9 +252,7 @@ const routeTable = [
 		...screen('identity-verification-callback'),
 		component: lazyRoute(
 			() =>
-				import(
-					'./routes/identity-verification-callback/identity-verification-callback-route'
-				),
+				import('./routes/identity-verification-callback/identity-verification-callback-route'),
 		),
 		data: {
 			guestAddress: () => 'timetable',
@@ -543,9 +542,9 @@ export class AppShell {
 	/** The artist of a refusal that came before the sheet did. */
 	private refusedArtist: Artist | null = null
 
-	public set followLimitSheetComposition(composition:
-		| { controller: { viewModel: unknown } }
-		| undefined,) {
+	public set followLimitSheetComposition(
+		composition: { controller: { viewModel: unknown } } | undefined,
+	) {
 		const artist = this.refusedArtist
 		if (!composition || !artist) return
 		this.refusedArtist = null
@@ -560,9 +559,8 @@ export class AppShell {
 
 	private async loadFollowLimitSheet(): Promise<void> {
 		try {
-			const m = await import(
-				'./components/follow-limit-sheet/follow-limit-sheet'
-			)
+			const m =
+				await import('./components/follow-limit-sheet/follow-limit-sheet')
 			this.followLimitSheetView = m.FollowLimitSheet
 		} catch (err) {
 			// Offline, or the chunk replaced by a deploy: the next refusal tries
@@ -587,8 +585,7 @@ export class AppShell {
 	/** The displayed route's data, updated at navigation-end. */
 	private get displayedData(): ShellRouteData | undefined {
 		return this.currentRoute.parameterInformation[0]?.config?.data as
-			| ShellRouteData
-			| undefined
+			ShellRouteData | undefined
 	}
 
 	/**
@@ -699,8 +696,7 @@ export class AppShell {
 	 */
 	private readonly onServiceWorkerMessage = (event: MessageEvent): void => {
 		const data = event.data as
-			| { type?: string; notificationId?: string }
-			| undefined
+			{ type?: string; notificationId?: string } | undefined
 		if (data?.type === NOTIFICATION_OPENED_MESSAGE && data.notificationId) {
 			void this.markReadIfSignedIn(data.notificationId)
 		}

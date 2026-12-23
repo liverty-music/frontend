@@ -5,6 +5,7 @@ import {
 } from '@aurelia/storybook'
 import { bindable, CustomElement, Registration, resolve } from 'aurelia'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
+
 import { GuideTargetCustomAttribute } from '../../custom-attributes/guide-target'
 import { IAnalyticsService } from '../../lib/analytics/analytics-service'
 import { IAuthService } from '../../services/auth-service'

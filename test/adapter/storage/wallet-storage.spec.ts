@@ -1,5 +1,6 @@
 import { IDBFactory } from 'fake-indexeddb'
 import { describe, expect, it, vi } from 'vitest'
+
 import { IndexedDbWalletStorage } from '../../../src/adapter/storage/wallet-storage'
 
 /** Open the wallet database as version 1 left it, with one record per store. */

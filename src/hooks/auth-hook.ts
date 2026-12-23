@@ -5,6 +5,7 @@ import type {
 	RouteNode,
 } from '@aurelia/router'
 import { type ILifecycleHooks, lifecycleHooks, resolve } from 'aurelia'
+
 import type { ShellRouteData } from '../app-shell'
 import { IAuthService } from '../services/auth-service'
 import { IUserHydration } from '../services/user-hydration-task'

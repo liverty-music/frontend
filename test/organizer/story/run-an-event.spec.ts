@@ -15,6 +15,7 @@ import {
 import { create } from '@bufbuild/protobuf'
 import { CustomElement, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { ConcertRoute } from '../../../organizer/concert/concert-route'
 import { IEventPage } from '../../../organizer/event/event-page'
 import { EventRoute } from '../../../organizer/event/event-route'

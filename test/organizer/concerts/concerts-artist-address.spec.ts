@@ -7,6 +7,7 @@ import { PublishState } from '@buf/liverty-music_schema.bufbuild_es/liverty_musi
 import { create } from '@bufbuild/protobuf'
 import { CustomElement, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { ConcertRoute } from '../../../organizer/concert/concert-route'
 import { ConcertsRoute } from '../../../organizer/concerts/concerts-route'
 import { ConsoleI18nConfiguration } from '../../../organizer/i18n/console-language'

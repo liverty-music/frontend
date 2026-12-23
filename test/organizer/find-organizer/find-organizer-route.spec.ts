@@ -11,24 +11,19 @@ vi.mock('../../../organizer/services/organizer-client', () => ({
 	IOrganizerClient,
 }))
 
-const { FindOrganizerRoute } = await import(
-	'../../../organizer/find-organizer/find-organizer-route'
-)
-const { ConsoleI18nConfiguration } = await import(
-	'../../../organizer/i18n/console-language'
-)
+const { FindOrganizerRoute } =
+	await import('../../../organizer/find-organizer/find-organizer-route')
+const { ConsoleI18nConfiguration } =
+	await import('../../../organizer/i18n/console-language')
 const { ConsoleFormatters } = await import('../../../organizer/i18n/converters')
 // Only the components the screen uses: importing the whole console kit would
 // instrument every component for coverage without testing it.
-const { ConsoleButton } = await import(
-	'../../../organizer/ui/console-button/console-button'
-)
-const { ConsoleField } = await import(
-	'../../../organizer/ui/console-field/console-field'
-)
-const { ConsoleIcon } = await import(
-	'../../../organizer/ui/console-icon/console-icon'
-)
+const { ConsoleButton } =
+	await import('../../../organizer/ui/console-button/console-button')
+const { ConsoleField } =
+	await import('../../../organizer/ui/console-field/console-field')
+const { ConsoleIcon } =
+	await import('../../../organizer/ui/console-icon/console-icon')
 
 type Route = InstanceType<typeof FindOrganizerRoute>
 

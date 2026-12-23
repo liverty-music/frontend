@@ -1,16 +1,18 @@
 import { describe, expect, it } from 'vitest'
+
+import {
+	contrast,
+	oklabDistance,
+	type Oklch,
+	parseOklch,
+} from '../helpers/oklch'
+
 import settingsStatusRowCss from '../../src/components/settings-status-row/settings-status-row.css?raw'
 import successMarkCss from '../../src/components/success-mark/success-mark.css?raw'
 import discoveryCss from '../../src/routes/discovery/discovery-search-results.css?raw'
 import languageSelectorCss from '../../src/routes/settings/language-selector.css?raw'
 import passkeyRecoveryCss from '../../src/routes/sign-in-help/sign-in-help-route.css?raw'
 import tokensCss from '../../src/styles/tokens.css?raw'
-import {
-	contrast,
-	type Oklch,
-	oklabDistance,
-	parseOklch,
-} from '../helpers/oklch'
 
 /**
  * Status colors are named by meaning (design-tokens "Status colors are named

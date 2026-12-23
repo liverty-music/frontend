@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+
 import { checkForServiceWorkerUpdates } from './sw-update-check'
 
 // The unit project polyfills the `process` import; the Node process that

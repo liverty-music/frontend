@@ -37,8 +37,7 @@
 
 			font: var(
 				--_value-font,
-				700 1.0625rem /
-				1.2 var(--md-ref-typeface-brand)
+				700 1.0625rem / 1.2 var(--md-ref-typeface-brand)
 			);
 		}
 

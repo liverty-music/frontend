@@ -1,4 +1,5 @@
 import { PublishState } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/series_pb.js'
+
 import {
 	addWallMinutes,
 	dateKey as civilDateKey,
@@ -13,8 +14,8 @@ import { displayName } from '../../entities/user'
 import {
 	type CivilDate,
 	displayLanguage,
-	type EventTimesText,
 	eventInstant,
+	type EventTimesText,
 	formatEventDay,
 	formatEventTimes,
 	formatInstantAtVenue,

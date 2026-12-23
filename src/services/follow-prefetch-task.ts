@@ -1,4 +1,5 @@
 import { AppTask, IContainer, ILogger } from 'aurelia'
+
 import { IAuthService } from './auth-service'
 import { IFollowStore } from './follow-store'
 

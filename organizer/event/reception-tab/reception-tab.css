@@ -36,9 +36,9 @@
 			/* A new link enters by fading in and sliding into place (D5). */
 			transition:
 				opacity var(--md-sys-motion-duration-medium4)
-				var(--md-sys-motion-easing-emphasized-decelerate),
+					var(--md-sys-motion-easing-emphasized-decelerate),
 				translate var(--md-sys-motion-duration-medium4)
-				var(--md-sys-motion-easing-emphasized-decelerate);
+					var(--md-sys-motion-easing-emphasized-decelerate);
 
 			&[data-new="true"] {
 				@starting-style {

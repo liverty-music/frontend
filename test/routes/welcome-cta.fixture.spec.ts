@@ -1,6 +1,7 @@
 import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+
 import { BusyOnClickCustomAttribute } from '../../src/custom-attributes/busy-on-click'
 import { WelcomeCta } from '../../src/routes/welcome/welcome-cta'
 

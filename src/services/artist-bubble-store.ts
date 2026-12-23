@@ -1,4 +1,5 @@
 import { DI, IEventAggregator, ILogger, observable, resolve } from 'aurelia'
+
 import type { Artist } from '../entities/artist'
 import { detectCountryFromTimezone } from '../util/detect-country'
 import { IArtistStore } from './artist-store'

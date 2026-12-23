@@ -6,6 +6,7 @@ import {
 import { Registration } from 'aurelia'
 import { expect, fn, waitFor } from 'storybook/test'
 import { userEvent } from 'vitest/browser'
+
 import { IVenueClient } from '../../services/venue-client'
 import {
 	canvasOf,

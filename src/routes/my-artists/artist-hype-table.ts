@@ -1,4 +1,5 @@
 import { bindable } from 'aurelia'
+
 import type { PromptCardKind } from '../../services/prompt-card-service'
 import type { MyArtist } from './my-artists-route'
 

@@ -18,6 +18,7 @@ import {
 import { create } from '@bufbuild/protobuf'
 import { createClient } from '@connectrpc/connect'
 import { DI, ILogger, resolve } from 'aurelia'
+
 import { IAppConfig } from '../../shared/config/app-config'
 import { concertResolver } from '../../shared/lib/concert/resolve-concert'
 import { timeOfDayInit } from '../../shared/lib/zoned-time/proto'

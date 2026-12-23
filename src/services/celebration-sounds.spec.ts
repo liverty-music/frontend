@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+
 import { type CelebrationBus, playCheers } from './celebration-sounds'
 
 /** An AudioContext stand-in that records the voices the sound starts. */

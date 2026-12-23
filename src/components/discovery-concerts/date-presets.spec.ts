@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+
 import type { CalendarDate } from '../../lib/plain-date'
 import {
 	calendarDatesEqual,
@@ -6,8 +7,8 @@ import {
 	formatDateInput,
 	formatRangeLabel,
 	inclusiveDaySpan,
-	MAX_RANGE_DAYS,
 	matchPreset,
+	MAX_RANGE_DAYS,
 	parseDateInput,
 	rangeCacheKey,
 	resolvePreset,

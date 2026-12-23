@@ -2,6 +2,7 @@ import type { Order } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/
 import { OrderService } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/rpc/order/v1/order_service_pb.js'
 import { type Client, createClient } from '@connectrpc/connect'
 import { DI, ILogger, resolve } from 'aurelia'
+
 import { IAppConfig } from '../../../config/app-config'
 import { IAuthService } from '../../../services/auth-service'
 import { createTransport } from '../../../services/grpc-transport'

@@ -1,6 +1,7 @@
 import { I18N } from '@aurelia/i18n'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { DI, IEventAggregator, ILogger, observable, resolve } from 'aurelia'
+
 import { Snack } from '../../shared/ui/snack-bar/snack'
 import { IFollowRpcClient } from '../adapter/rpc/client/follow-client'
 import {
@@ -20,8 +21,8 @@ import {
 	DEFAULT_HYPE,
 	type FollowedArtist,
 	type GuestFollowedArtist,
-	type Hype,
 	hasFollow,
+	type Hype,
 } from '../entities/follow'
 import { GUEST_FOLLOW_LIMIT } from '../entities/follow-plan'
 import { Events, IAnalyticsService } from '../lib/analytics/analytics-service'

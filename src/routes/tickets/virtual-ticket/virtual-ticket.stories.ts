@@ -5,6 +5,7 @@ import {
 	type StoryObj,
 } from '@aurelia/storybook'
 import { expect, waitFor } from 'storybook/test'
+
 import type { ConcertPageConcert } from '../../concert/concert-page'
 import type { TicketView, WalletPersonalDetails } from '../ticket-view'
 import { AdmissionStamp, STAMP_ANIMATION } from './admission-stamp'

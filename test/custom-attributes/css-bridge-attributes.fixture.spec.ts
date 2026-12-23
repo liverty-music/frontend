@@ -1,5 +1,6 @@
 import { createFixture } from '@aurelia/testing'
 import { describe, expect, it } from 'vitest'
+
 import { TileColorCustomAttribute } from '../../src/custom-attributes/tile-color'
 
 /**

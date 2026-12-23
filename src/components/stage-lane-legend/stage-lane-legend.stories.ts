@@ -4,6 +4,7 @@ import {
 	type StoryObj,
 } from '@aurelia/storybook'
 import { expect } from 'storybook/test'
+
 import { StageLaneLegend } from './stage-lane-legend'
 
 const meta = {

@@ -36,6 +36,7 @@
  * only these two functions change.
  */
 import { DI } from 'aurelia'
+
 import type { AppConfig } from '../../shared/config/app-config'
 import { isOrganizerShortName } from '../../shared/utils/organizer-short-name'
 

@@ -2,6 +2,7 @@ import { I18N } from '@aurelia/i18n'
 import type { IRouteViewModel, Params } from '@aurelia/router'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { IEventAggregator, ILogger, resolve } from 'aurelia'
+
 import { Snack } from '../../../shared/ui/snack-bar/snack'
 import { IConcertRpcClient } from '../../adapter/rpc/client/concert-client'
 import { IResaleEntryRpcClient } from '../../adapter/rpc/client/resale-entry-client'
@@ -37,9 +38,9 @@ import { IUserStore } from '../../services/user-store'
 import { currentLanguage } from '../../util/change-locale'
 import {
 	buildIcs,
+	canonicalEventUrl,
 	type ConcertPageConcert,
 	type ConcertPerformer,
-	canonicalEventUrl,
 	type DateNavMode,
 	dateNavMode,
 	eventFromConcert,

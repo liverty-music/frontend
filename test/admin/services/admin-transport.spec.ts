@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+
 import { createMockAppConfig } from '../../helpers/mock-app-config'
 import { createMockAuth } from '../../helpers/mock-auth'
 
@@ -8,9 +9,8 @@ vi.mock('@connectrpc/connect-web', () => ({
 	createConnectTransport: mockCreateConnectTransport,
 }))
 
-const { createAdminTransport } = await import(
-	'../../../admin/services/admin-transport'
-)
+const { createAdminTransport } =
+	await import('../../../admin/services/admin-transport')
 
 function mockLogger() {
 	return {

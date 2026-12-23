@@ -16,6 +16,7 @@ import { create } from '@bufbuild/protobuf'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { CustomElement, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { ConsoleI18nConfiguration } from '../../../organizer/i18n/console-language'
 import { ConsoleFormatters } from '../../../organizer/i18n/converters'
 import ja from '../../../organizer/locales/ja/translation.json'
@@ -50,13 +51,13 @@ import { StatTile } from '../../../organizer/ui/stat-tile/stat-tile'
 import { StatusBadge } from '../../../organizer/ui/status-badge/status-badge'
 import { UnsavedChanges } from '../../../organizer/ui/unsaved-changes/unsaved-changes'
 import { authoredSeries } from '../authored-series'
-import { dateTimeAt, timeOfDayAt, venueIn } from '../zoned-fixtures'
 import {
 	controlsNamed,
 	deepAll,
 	deepOne,
 	deepText,
 } from '../event/event-tab-support'
+import { dateTimeAt, timeOfDayAt, venueIn } from '../zoned-fixtures'
 
 const SPEC = 'components/infrastructure/organizer/web/global/error-messages'
 const EDITOR_SPEC =
@@ -335,7 +336,6 @@ describe('first-come sale editor', () => {
 		const err = new ConnectError(SERVER_MESSAGE, Code.FailedPrecondition)
 		const createSale = vi.fn().mockRejectedValue(err)
 		const { fixture, vm, host } = await mount({ create: createSale })
-		// biome-ignore lint/complexity/useLiteralKeys: logger is private; bracket access is the type-checked way to reach it
 		const warn = vi.spyOn(vm['logger'], 'warn')
 
 		vm.model = validModel()

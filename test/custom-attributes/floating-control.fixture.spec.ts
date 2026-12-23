@@ -1,6 +1,7 @@
 import { createFixture } from '@aurelia/testing'
 import { resolve } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { FloatingControlCustomAttribute } from '../../src/custom-attributes/floating-control'
 import { CLEARANCE_PROPERTY } from '../../src/services/bottom-clearance'
 import { IDockSlot } from '../../src/services/dock-slot'

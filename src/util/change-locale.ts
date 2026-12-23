@@ -1,4 +1,5 @@
 import type { I18N } from '@aurelia/i18n'
+
 import type { ILocalStorage } from '../adapter/storage/local-storage'
 import { StorageKeys } from '../constants/storage-keys'
 import type { IAuthService } from '../services/auth-service'

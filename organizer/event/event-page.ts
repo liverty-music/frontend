@@ -1,10 +1,11 @@
 import type { Event } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/event_pb.js'
 import type { Organizer } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/organizer_pb.js'
 import { DI, ILogger, resolve } from 'aurelia'
+
 import {
-	hasStartTime,
 	findConcert,
 	findEvent,
+	hasStartTime,
 	isCancelled,
 	isPublished,
 	performs,

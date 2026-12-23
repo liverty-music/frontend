@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+
 import type { QrDecoder } from '../../../reception/scanner-route/decoder/qr-decoder'
 import {
 	CAMERA_CONSTRAINTS,

@@ -32,7 +32,6 @@ export function mockFreshSignInUserManager() {
 	}
 	// Vitest 4 invokes a mocked class's implementation via `new`, so it must be
 	// a constructable function expression.
-	// biome-ignore lint/complexity/useArrowFunction: must stay constructable for `new`
 	vi.mocked(UserManager).mockImplementation(function () {
 		return manager as unknown as UserManager
 	} as unknown as typeof UserManager)

@@ -4,7 +4,7 @@ This project is bootstrapped by [aurelia/new](https://github.com/aurelia/new).
 
 ## Quick start
 
-Install Node (`.nvmrc`) and [Bun](https://bun.com) (the version in `.tool-versions`; `mise install` reads it). Bun installs the dependencies from `bun.lock` and runs the scripts in `scripts/`; Node still runs Vite, Vitest, Biome and Playwright.
+Install Node (`.nvmrc`) and [Bun](https://bun.com) (the version in `.tool-versions`; `mise install` reads it). Bun installs the dependencies from `bun.lock`, runs the scripts in `scripts/`, and type checks, lints, formats and tests the code (`bunfig.toml`); Node still runs Vite, Vitest, Stylelint and Playwright.
 
     bun install
     bun run start

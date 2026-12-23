@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
+
 import { describe, expect, it } from 'vitest'
 
 const SRC = resolve(__dirname, '../../src')

@@ -1,4 +1,5 @@
 import { vi } from 'vitest'
+
 import type { IAnalyticsService } from '../../src/lib/analytics/analytics-service'
 
 /**

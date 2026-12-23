@@ -19,24 +19,28 @@ test.use({ viewport: { width: 390, height: 844 } })
 
 const CAPABILITY = 'components/infrastructure/fan/web/global/action-menu'
 
-test(`@spec ${CAPABILITY} "action menu stays above the Discovery orb"`, {
-	tag: '@webkit',
-}, async ({ page }) => {
-	await seedSignedInFan(page)
-	await openShell(page, '/discovery')
-	await expect(fab(page)).toBeVisible()
-	await expect(page.locator('artist-bubbles canvas')).toBeAttached()
+test(
+	`@spec ${CAPABILITY} "action menu stays above the Discovery orb"`,
+	{
+		tag: '@webkit',
+	},
+	async ({ page }) => {
+		await seedSignedInFan(page)
+		await openShell(page, '/discovery')
+		await expect(fab(page)).toBeVisible()
+		await expect(page.locator('artist-bubbles canvas')).toBeAttached()
 
-	expect(await fab(page).evaluate((el) => el.matches(':popover-open'))).toBe(
-		true,
-	)
-	const c = centre(await box(fab(page)))
-	const hit = await page.evaluate(({ x, y }) => {
-		const el = document.elementFromPoint(x, y)
-		return el?.closest('.action-menu-toggle') !== null && el !== null
-	}, c)
-	expect(hit).toBe(true)
-})
+		expect(await fab(page).evaluate((el) => el.matches(':popover-open'))).toBe(
+			true,
+		)
+		const c = centre(await box(fab(page)))
+		const hit = await page.evaluate(({ x, y }) => {
+			const el = document.elementFromPoint(x, y)
+			return el?.closest('.action-menu-toggle') !== null && el !== null
+		}, c)
+		expect(hit).toBe(true)
+	},
+)
 
 // @spec components/infrastructure/fan/web/global/action-menu "Launcher absent on fullscreen routes"
 test(`@spec ${CAPABILITY} "action menu hidden when navigation is hidden"`, async ({

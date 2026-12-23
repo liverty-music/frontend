@@ -1,4 +1,5 @@
 import { bindable, DI, INode, resolve } from 'aurelia'
+
 import { DisplayTimer, pageClock, type TimerClock } from './display-timer'
 import type { Snack } from './snack'
 

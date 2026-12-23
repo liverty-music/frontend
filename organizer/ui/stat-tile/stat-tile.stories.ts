@@ -4,6 +4,7 @@ import {
 	type StoryObj,
 } from '@aurelia/storybook'
 import { expect } from 'storybook/test'
+
 import { consoleStoryParameters, deepQueryAll } from '../story-support'
 import { StatTile } from './stat-tile'
 

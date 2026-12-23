@@ -5,6 +5,7 @@ import {
 } from '@aurelia/storybook'
 import { IWindow, Registration } from 'aurelia'
 import { expect, fn, userEvent, within } from 'storybook/test'
+
 import {
 	type AppError,
 	IErrorBoundaryService,

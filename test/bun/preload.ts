@@ -5,6 +5,7 @@
 // are in scripts/bun-plugins.ts, which the Bun build shares; the specs have no
 // use for a stylesheet, as under Vitest's `css: { include: [/\.css\?raw$/] }`.
 import { plugin } from 'bun'
+
 import { viteEquivalents } from '../../scripts/bun-plugins'
 
 plugin(viteEquivalents({ mode: 'test' }))

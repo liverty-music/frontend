@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+
 import { expect, test } from '../support/test'
 
 // The first page load compiles the app on the dev server; allow for it.

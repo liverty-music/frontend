@@ -1,5 +1,6 @@
 import { DI, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { ILocalStorage } from '../../src/adapter/storage/local-storage'
 import { CelebrationOverlay } from '../../src/components/celebration-overlay/celebration-overlay'
 import { IPromptCoordinator } from '../../src/services/prompt-coordinator'

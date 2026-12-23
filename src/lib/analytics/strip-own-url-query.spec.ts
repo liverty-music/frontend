@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+
 import { stripOwnUrlQuery } from './strip-own-url-query'
 
 const ORIGIN = 'https://liverty-music.app'

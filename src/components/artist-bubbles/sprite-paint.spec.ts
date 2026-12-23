@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+
 import { artistColor, artistHue } from '../../adapter/view/artist-colors'
 import { paintBubbleBody, paintLabel } from './sprite-paint'
 

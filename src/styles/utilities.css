@@ -60,8 +60,7 @@
 		animation: fade-from-clear var(--md-sys-motion-duration-medium1)
 			var(--md-sys-motion-easing-standard-decelerate) both;
 		animation-delay: calc(
-			(min(sibling-index(), 4) - 1) *
-			var(--md-sys-motion-duration-short1)
+			(min(sibling-index(), 4) - 1) * var(--md-sys-motion-duration-short1)
 		);
 	}
 

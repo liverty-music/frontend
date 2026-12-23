@@ -1,6 +1,7 @@
 import { UserService } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/rpc/user/v1/user_service_pb.js'
 import { createClient } from '@connectrpc/connect'
 import { DI, ILogger, resolve } from 'aurelia'
+
 import { IAppConfig } from '../../../config/app-config'
 import type { DeletionBlocker } from '../../../entities/deletion-blocker'
 import type { User } from '../../../entities/user'

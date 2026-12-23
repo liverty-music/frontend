@@ -1,4 +1,5 @@
 import { bindable, ILogger, resolve } from 'aurelia'
+
 import { ISnackbar } from '../console-snackbar/snackbar'
 
 /** How long the copy icon shows its check mark. */

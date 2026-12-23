@@ -1,5 +1,6 @@
+import { bindable, BindingMode, ILogger, resolve } from 'aurelia'
+
 import { zoneName } from '../../../shared/lib/zoned-time/zone-name'
-import { BindingMode, bindable, ILogger, resolve } from 'aurelia'
 import { IConsoleLanguage } from '../../i18n/console-language'
 import type { FieldError } from '../../i18n/field-error'
 import { IClock } from '../../services/clock'
@@ -9,8 +10,8 @@ import {
 	type VenuePick,
 } from '../../services/venue-client'
 import {
-	type FieldErrorText,
 	fieldErrorOf,
+	type FieldErrorText,
 } from '../console-field/console-field'
 import {
 	type AreaGroup,

@@ -7,6 +7,7 @@ import {
 	createClient,
 } from '@connectrpc/connect'
 import { DI, ILogger, resolve } from 'aurelia'
+
 import { IAppConfig } from '../../../config/app-config'
 import type {
 	FollowPlan,

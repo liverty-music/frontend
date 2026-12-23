@@ -1,6 +1,7 @@
 import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+
 import { ArtistHypeRow } from '../../src/routes/my-artists/artist-hype-row'
 import { HypeDotRadio } from '../../src/routes/my-artists/hype-dot-radio'
 

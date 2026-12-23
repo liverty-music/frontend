@@ -6,6 +6,7 @@
  * Exits 0 on success, 1 on failure. Run via `bun scripts/check-installed-dependencies.ts`.
  */
 import { existsSync, readFileSync } from 'node:fs'
+
 import { staleDependencies } from './check-installed-dependencies.lib'
 
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'))

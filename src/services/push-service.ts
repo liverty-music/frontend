@@ -1,5 +1,6 @@
 import { Code, ConnectError } from '@connectrpc/connect'
 import { DI, ILogger, resolve } from 'aurelia'
+
 import { IPushSubscriptionRpcClient } from '../adapter/rpc/client/push-subscription-client'
 import { IAppConfig } from '../config/app-config'
 import type { PermissionRequestSource } from './analytics-events'

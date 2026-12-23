@@ -3,6 +3,7 @@ import { Code, ConnectError } from '@connectrpc/connect'
 import { createConnectTransport } from '@connectrpc/connect-web'
 import { SpanStatusCode, trace } from '@opentelemetry/api'
 import type { ILogger } from 'aurelia'
+
 import type { AppConfig } from '../config/app-config'
 import {
 	classifyRpcOutcome,

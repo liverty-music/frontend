@@ -5,6 +5,7 @@ import {
 } from '@aurelia/storybook'
 import { expect, waitFor } from 'storybook/test'
 import { userEvent } from 'vitest/browser'
+
 import {
 	canvasOf,
 	consoleStoryParameters,

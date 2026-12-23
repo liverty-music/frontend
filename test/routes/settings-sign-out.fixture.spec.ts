@@ -4,6 +4,7 @@ import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import { CustomElement, IEventAggregator, Registration } from 'aurelia'
 import { describe, expect, it, vi } from 'vitest'
+
 import { IConcertRpcClient } from '../../src/adapter/rpc/client/concert-client'
 import { IIdentityVerificationRpcClient } from '../../src/adapter/rpc/client/identity-verification-client'
 import { ITicketJourneyRpcClient } from '../../src/adapter/rpc/client/ticket-journey-client'
@@ -15,7 +16,6 @@ import { IAnalyticsService } from '../../src/lib/analytics/analytics-service'
 import { IConsentService } from '../../src/lib/consent/consent-service'
 import ja from '../../src/locales/ja/translation.json'
 import { SettingsRoute } from '../../src/routes/settings/settings-route'
-import settingsRowsCss from '../../src/routes/settings/settings-route-rows.css?raw'
 import { IActionMenuService } from '../../src/services/action-menu-service'
 import { IAudioEngine } from '../../src/services/audio-engine'
 import { IAuthService } from '../../src/services/auth-service'
@@ -29,6 +29,8 @@ import { IUserStore } from '../../src/services/user-store'
 import { createMockAnalytics } from '../helpers/mock-analytics'
 import { createMockFollowPlanStore } from '../helpers/mock-rpc-clients'
 import { SETTINGS_ROWS } from '../helpers/settings-rows'
+
+import settingsRowsCss from '../../src/routes/settings/settings-route-rows.css?raw'
 
 const HomeAreaSelectorStub = CustomElement.define(
 	{
@@ -84,12 +86,11 @@ describe('Sign-out from the settings screen (fixture)', () => {
 			list: vi.fn(async () => new Map([['event-1', 'tracking' as const]])),
 		}
 
-		let ea: IEventAggregator | undefined
 		const auth = {
 			isAuthenticated: true,
 			user: { profile: { email: 'a@example.com', email_verified: true } },
 			signOut: vi.fn(async () => {
-				ea?.publish(new SignedOut())
+				ea.publish(new SignedOut())
 				auth.isAuthenticated = false
 			}),
 		}
@@ -133,7 +134,8 @@ describe('Sign-out from the settings screen (fixture)', () => {
 			)
 			.build()
 		const container = builder.container
-		ea = container.get(IEventAggregator)
+		// Read by `signOut` above, which runs only after this line.
+		const ea = container.get(IEventAggregator)
 
 		// The signed-in account's state, as the app holds it after use.
 		const userStore = container.get(IUserStore)

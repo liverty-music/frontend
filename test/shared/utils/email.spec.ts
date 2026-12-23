@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+
 import { EMAIL_MAX_LENGTH, emailProblem } from '../../../shared/utils/email'
 import { isOrganizerShortName } from '../../../shared/utils/organizer-short-name'
 

@@ -1,5 +1,6 @@
 import { IEventAggregator, Registration } from 'aurelia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { INotificationRpcClient } from '../../src/adapter/rpc/client/notification-client'
 import type { Notification } from '../../src/entities/notification'
 import { IAuthService } from '../../src/services/auth-service'

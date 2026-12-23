@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
+
+import { contrast, type Oklch, parseOklch } from '../helpers/oklch'
+
 import chipCss from '../../src/components/artist-filter-bar/artist-filter-bar.css?raw'
 import sheetCss from '../../src/components/concert-sheet/journey-status-row.css?raw'
 import tokensCss from '../../src/styles/tokens.css?raw'
-import { contrast, type Oklch, parseOklch } from '../helpers/oklch'
 
 /**
  * Every filled ticket-journey status keeps its label at 4.5:1 (body text, WCAG

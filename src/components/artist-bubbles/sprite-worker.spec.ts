@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import type { SpriteRequest } from './sprite-paint'
 import {
 	paintSprites,

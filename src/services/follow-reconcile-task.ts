@@ -1,5 +1,6 @@
 import { I18N } from '@aurelia/i18n'
 import { AppTask, IContainer, ILogger } from 'aurelia'
+
 import { SessionKeys } from '../constants/storage-keys'
 import { normalizeToSupportedLanguage } from '../util/change-locale'
 import { IAuthService } from './auth-service'

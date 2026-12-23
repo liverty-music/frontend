@@ -5,6 +5,7 @@ import type {
 	RouteNode,
 } from '@aurelia/router'
 import { type ILifecycleHooks, ILogger, lifecycleHooks, resolve } from 'aurelia'
+
 import { paths } from '../model/concert-model'
 import { IConsoleContext } from './console-context'
 
@@ -23,9 +24,10 @@ import { IConsoleContext } from './console-context'
  * event's tabs, which are child routes) are left alone.
  */
 @lifecycleHooks()
-export class ConsoleContextHook
-	implements ILifecycleHooks<IRouteViewModel, 'canLoad' | 'loading'>
-{
+export class ConsoleContextHook implements ILifecycleHooks<
+	IRouteViewModel,
+	'canLoad' | 'loading'
+> {
 	private readonly context = resolve(IConsoleContext)
 	private readonly logger = resolve(ILogger).scopeTo('ConsoleContextHook')
 

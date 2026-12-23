@@ -1,10 +1,10 @@
 import { type DisplayLanguage, zoneLabel } from './zone-name'
 import {
-	type WallClock,
-	type WallTime,
 	instantToWall,
 	offsetMsAt,
 	timeKey,
+	type WallClock,
+	type WallTime,
 	wallToInstant,
 } from './zoned-time'
 

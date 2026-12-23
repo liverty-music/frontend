@@ -1,5 +1,6 @@
 import type { IContainer } from 'aurelia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { SessionKeys } from '../constants/storage-keys'
 import type { Artist } from '../entities/artist'
 import { DEFAULT_HYPE, type FollowedArtist } from '../entities/follow'

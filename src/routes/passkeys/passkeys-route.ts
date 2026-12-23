@@ -3,6 +3,7 @@ import type { NavigationInstruction } from '@aurelia/router'
 import { tasksSettled } from '@aurelia/runtime'
 import { ConnectError } from '@connectrpc/connect'
 import { IEventAggregator, ILogger, resolve } from 'aurelia'
+
 import { Snack } from '../../../shared/ui/snack-bar/snack'
 import { IDocumentLocation } from '../../adapter/browser/document-location'
 import { IPasskeyRpcClient } from '../../adapter/rpc/client/passkey-client'

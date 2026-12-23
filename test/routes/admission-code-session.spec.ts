@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { AdmissionCodeSession } from '../../src/routes/tickets/admission-code-session'
 
 /** A signer whose text names the tickets and the signed time. */

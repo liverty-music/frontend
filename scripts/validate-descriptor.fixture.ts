@@ -1,9 +1,9 @@
+import { ArtistIdSchema } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/artist_pb.js'
+import { FollowRequestSchema } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/rpc/follow/v1/follow_service_pb.js'
 // Loaded by vite-plugin-validate-descriptor.spec.ts through Vite's SSR loader,
 // so the plugin applies to the schema files it imports.
 import { create } from '@bufbuild/protobuf'
 import { createValidator } from '@bufbuild/protovalidate'
-import { ArtistIdSchema } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/artist_pb.js'
-import { FollowRequestSchema } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/rpc/follow/v1/follow_service_pb.js'
 
 const validator = createValidator()
 const request = (value: string) =>

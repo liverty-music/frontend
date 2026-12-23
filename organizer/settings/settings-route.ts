@@ -1,6 +1,7 @@
 import type { Artist } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/artist_pb.js'
 import type { Organizer } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/organizer_pb.js'
 import { ILogger, resolve } from 'aurelia'
+
 import { businessDetailsComplete } from '../event/event-page'
 import { IArtistClient } from '../services/artist-client'
 import { IOrganizerClient } from '../services/organizer-client'

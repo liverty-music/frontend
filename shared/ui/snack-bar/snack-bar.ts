@@ -1,4 +1,5 @@
 import { bindable, type IDisposable, IEventAggregator, resolve } from 'aurelia'
+
 import { IEarlySnacks } from './early-snacks'
 import { Snack } from './snack'
 import type { SnackLeavingDetail } from './snack-item'

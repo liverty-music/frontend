@@ -5,6 +5,7 @@
  */
 import { writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+
 import { artistPaletteCss } from '../src/adapter/view/artist-colors'
 
 const target = join(

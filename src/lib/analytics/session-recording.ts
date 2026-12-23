@@ -1,4 +1,5 @@
 import type { SessionRecordingOptions } from 'posthog-js'
+
 import { stripUrl } from './strip-own-url-query'
 
 /**

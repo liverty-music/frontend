@@ -1,4 +1,5 @@
 import { INode, resolve } from 'aurelia'
+
 import { sharedImageOf } from '../../lib/share/share-address'
 import { dispatchSettling } from '../../util/settling-event'
 

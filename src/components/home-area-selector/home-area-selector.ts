@@ -1,4 +1,5 @@
 import { bindable, ILogger, resolve } from 'aurelia'
+
 import {
 	QUICK_SELECT_CITIES,
 	REGION_GROUPS,

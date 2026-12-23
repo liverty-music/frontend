@@ -1,4 +1,5 @@
 import { DI, IEventAggregator, ILogger, observable, resolve } from 'aurelia'
+
 import {
 	loadConsentState,
 	saveConsentState,

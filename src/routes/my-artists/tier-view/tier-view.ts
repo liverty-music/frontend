@@ -1,5 +1,6 @@
 import { tasksSettled } from '@aurelia/runtime'
 import { bindable, computed, INode, queueTask, resolve, watch } from 'aurelia'
+
 import { HYPE_TIERS } from '../../../adapter/view/hype-display'
 import { IAnimationPreference } from '../../../services/animation-preference'
 import { IGuideService } from '../../../services/guide-service'

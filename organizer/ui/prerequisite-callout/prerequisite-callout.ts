@@ -1,4 +1,5 @@
 import { bindable, INode, resolve } from 'aurelia'
+
 import { type GuideChapter, guideHref } from '../../guide/guide-link'
 
 let nextId = 0

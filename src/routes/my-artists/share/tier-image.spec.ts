@@ -1,15 +1,16 @@
 import { beforeAll, describe, expect, it } from 'vitest'
+
 import { recordingCanvas } from '../../../../test/helpers/recording-canvas'
 import { defineStageTokens } from '../../../../test/helpers/stage-tokens'
 import { artistColor } from '../../../adapter/view/artist-colors'
 import type { Hype } from '../../../entities/follow'
 import {
 	drawTierImage,
-	tierLayout as layoutOf,
 	measureNames,
 	TIER_ARTIST_LIMIT,
 	type TierImageArtist,
 	type TierImageText,
+	tierLayout as layoutOf,
 } from './tier-image'
 
 const SPEC = 'components/infrastructure/fan/web/route/my-artists'

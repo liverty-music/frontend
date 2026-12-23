@@ -1,7 +1,5 @@
-/* Kept apart from timetable-grid.css only because Biome 2.3 cannot parse typed
-   `attr()` (`type(<custom-ident>)`); biome.json excludes this one file. Fold it
-   back once Biome is at 2.5 or later (Renovate PR liverty-music/frontend#640).
-   Stylelint still checks it. */
+/* The beams' view timelines, apart from timetable-grid.css, whose block is at
+   Stylelint's 100-line limit (cube/block-max-lines). */
 @layer block {
 	@scope (timetable-grid) {
 		/* Each matched card is the scroll subject its beam follows. Every card

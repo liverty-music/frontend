@@ -1,6 +1,7 @@
 import { FollowService } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/rpc/follow/v1/follow_service_pb.js'
 import { type Client, createClient } from '@connectrpc/connect'
 import { DI, ILogger, resolve } from 'aurelia'
+
 import { IAppConfig } from '../../../config/app-config'
 import type { FollowedArtist, Hype } from '../../../entities/follow'
 import { IAuthService } from '../../../services/auth-service'

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+
 import { sanitizeUrl } from '../../../shared/utils/sanitize-url'
 
 describe('sanitizeUrl', () => {

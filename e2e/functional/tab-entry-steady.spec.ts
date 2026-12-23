@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
+
 import { concertWire } from '../support/concert-wire'
 import { fakeId } from '../support/fake-id'
 import { openShell, seedSignedInFan, tapTab } from '../support/fan-shell'

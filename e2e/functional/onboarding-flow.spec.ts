@@ -481,7 +481,7 @@ test.describe('Onboarding flow (single-flag model)', () => {
 			timeout: 10_000,
 		})
 
-		// biome-ignore lint/suspicious/noPlaywrightNetworkidle: an absence check; the snack would follow a data load, so every load must finish first
+		// eslint-disable-next-line playwright/no-networkidle -- an absence check; the snack would follow a data load, so every load must finish first
 		await page.waitForLoadState('networkidle')
 		await expect(page.locator('.snack-item')).toHaveCount(0)
 	})

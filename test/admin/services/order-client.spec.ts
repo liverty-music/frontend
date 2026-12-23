@@ -1,6 +1,7 @@
 import { RefundReason } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/rpc/admin/order/v1/order_service_pb.js'
 import { DI, Registration } from 'aurelia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { createMockAppConfig } from '../../helpers/mock-app-config'
 import { createMockAuth } from '../../helpers/mock-auth'
 

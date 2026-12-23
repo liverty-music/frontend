@@ -1,4 +1,5 @@
 import { bindable, resolve } from 'aurelia'
+
 import { guideHref } from '../../guide/guide-link'
 import { IBreadcrumbs } from '../breadcrumbs'
 import { IConsoleContext } from '../console-context'

@@ -5,6 +5,7 @@ import {
 } from '@aurelia/storybook'
 import { Registration } from 'aurelia'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
+
 import { StorageKeys } from '../../constants/storage-keys'
 import { BusyOnClickCustomAttribute } from '../../custom-attributes/busy-on-click'
 import ja from '../../locales/ja/translation.json'

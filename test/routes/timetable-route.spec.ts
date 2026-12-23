@@ -2,6 +2,7 @@ import { IRouter } from '@aurelia/router'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { DI, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { StorageKeys } from '../../src/constants/storage-keys'
 import { IAnalyticsService } from '../../src/lib/analytics/analytics-service'
 import {
@@ -66,9 +67,8 @@ vi.mock('../../src/adapter/browser/history', () => ({
 	IHistory: mockIHistory,
 }))
 
-const { TimetableRoute } = await import(
-	'../../src/routes/timetable/timetable-route'
-)
+const { TimetableRoute } =
+	await import('../../src/routes/timetable/timetable-route')
 
 // ---- Factory helpers ----
 
@@ -594,9 +594,8 @@ describe('TimetableRoute', () => {
 
 			// The route renders no artist chips and no filter trigger of its own;
 			// the filter bar renders its sheet only.
-			const { default: html } = await import(
-				'../../src/routes/timetable/timetable-route.html?raw'
-			)
+			const { default: html } =
+				await import('../../src/routes/timetable/timetable-route.html?raw')
 			const doc = new DOMParser().parseFromString(
 				`<body>${hostContent(html)}</body>`,
 				'text/html',
@@ -608,9 +607,8 @@ describe('TimetableRoute', () => {
 
 		// @spec components/infrastructure/fan/web/global/action-menu "No filter trigger in the header"
 		it('puts no filter trigger in the page header', async () => {
-			const { default: header } = await import(
-				'../../src/components/page-header/page-header.html?raw'
-			)
+			const { default: header } =
+				await import('../../src/components/page-header/page-header.html?raw')
 			expect(header).not.toMatch(/filter/i)
 		})
 
@@ -661,9 +659,8 @@ describe('TimetableRoute', () => {
 
 	describe('empty timetable offers the Concerts view', () => {
 		async function emptyStates() {
-			const { default: html } = await import(
-				'../../src/routes/timetable/timetable-route.html?raw'
-			)
+			const { default: html } =
+				await import('../../src/routes/timetable/timetable-route.html?raw')
 			const doc = new DOMParser().parseFromString(
 				`<body>${hostContent(html)}</body>`,
 				'text/html',
@@ -759,9 +756,8 @@ describe('TimetableRoute', () => {
 
 			// Both links live only inside the empty states, which are gated on an
 			// empty timetable (or a guest with no follow).
-			const { default: html } = await import(
-				'../../src/routes/timetable/timetable-route.html?raw'
-			)
+			const { default: html } =
+				await import('../../src/routes/timetable/timetable-route.html?raw')
 			const doc = new DOMParser().parseFromString(
 				`<body>${hostContent(html)}</body>`,
 				'text/html',

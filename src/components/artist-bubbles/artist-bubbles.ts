@@ -8,6 +8,7 @@ import {
 	useShadowDOM,
 	watch,
 } from 'aurelia'
+
 import { artistHue as hashArtistHue } from '../../adapter/view/artist-colors'
 import type { Artist } from '../../entities/artist'
 import { IAnalyticsService } from '../../lib/analytics/analytics-service'
@@ -17,8 +18,8 @@ import { MAX_BUBBLES } from '../../services/bubble-invariants'
 import { IHapticService } from '../../services/haptic-service'
 import { AbsorptionAnimator } from './absorption-animator'
 import {
-	type EntranceFrame,
 	entranceDelays,
+	type EntranceFrame,
 	startEntrance,
 } from './bubble-entrance'
 import {
@@ -47,11 +48,7 @@ import {
 } from './sprite-paint'
 import { TapEffects } from './tap-effects'
 
-export {
-	computeLabelLayout,
-	type LabelLayout,
-	wrapText,
-} from './sprite-paint'
+export { computeLabelLayout, type LabelLayout, wrapText } from './sprite-paint'
 
 import { IAnimationPreference } from '../../services/animation-preference'
 

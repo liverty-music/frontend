@@ -1,9 +1,10 @@
 import { I18nConfiguration } from '@aurelia/i18n'
-import { IRouter, RouterConfiguration, route } from '@aurelia/router'
+import { IRouter, route, RouterConfiguration } from '@aurelia/router'
 import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import { CustomElement } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { SvgIcon } from '../svg-icon/svg-icon'
 import { BottomNavBar } from './bottom-nav-bar'
 

@@ -1,5 +1,6 @@
 import { Code, ConnectError } from '@connectrpc/connect'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+
 import type { CompleteOutcome } from '../../services/identity-verification-service'
 
 // ── Mocks ──────────────────────────────────────────────────────────────────

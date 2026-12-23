@@ -1,5 +1,6 @@
 import { I18N } from '@aurelia/i18n'
 import { IEventAggregator, ILogger, resolve } from 'aurelia'
+
 import { Snack } from '../../../shared/ui/snack-bar/snack'
 import {
 	Events,

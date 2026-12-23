@@ -1,4 +1,5 @@
 import { bindable, INode, resolve } from 'aurelia'
+
 import type { DeviceState } from '../tickets-route'
 
 /**

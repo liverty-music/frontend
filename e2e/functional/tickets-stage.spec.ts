@@ -1,4 +1,5 @@
-import { expect, type Page, type TestInfo, test } from '@playwright/test'
+import { expect, type Page, test, type TestInfo } from '@playwright/test'
+
 import { mockFanRpc } from '../support/fan-auth'
 import { mockBackend } from '../support/virtual-ticket-backend'
 

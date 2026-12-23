@@ -40,6 +40,7 @@ import {
 	writeFileSync,
 } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
+
 import {
 	leakedSource,
 	stripSourceMapReference,

@@ -27,7 +27,7 @@ liverty-music/specification repository. Get the SHA with:
 ## Verification
 
 ### Automated Tests
-- [ ] `bun run lint` passed
+- [ ] `make lint` passed
 - [ ] `bun run test` passed
 - [ ] `bun run build` passed
 

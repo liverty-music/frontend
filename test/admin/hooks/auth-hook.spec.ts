@@ -1,6 +1,7 @@
 import type { RouteNode } from '@aurelia/router'
 import { DI, Registration } from 'aurelia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { createTestContainer } from '../../helpers/create-container'
 import { createMockAuth } from '../../helpers/mock-auth'
 

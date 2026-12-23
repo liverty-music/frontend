@@ -7,6 +7,7 @@ import { create } from '@bufbuild/protobuf'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { CustomElement, Registration } from 'aurelia'
 import { describe, expect, it, vi } from 'vitest'
+
 import { IConcertRpcClient } from '../../src/adapter/rpc/client/concert-client'
 import { IResaleEntryRpcClient } from '../../src/adapter/rpc/client/resale-entry-client'
 import type { ResaleEntry } from '../../src/entities/resale-entry'

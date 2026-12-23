@@ -1,4 +1,5 @@
 import { expect, type Frame, type Locator, type Page } from '@playwright/test'
+
 import type { SaleStock } from './sale'
 
 /**

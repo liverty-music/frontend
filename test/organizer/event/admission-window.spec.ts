@@ -1,6 +1,7 @@
 import { EventSchema } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/event_pb.js'
 import { create } from '@bufbuild/protobuf'
 import { describe, expect, it } from 'vitest'
+
 import { admissionWindowOf } from '../../../organizer/event/reception-tab/admission-window'
 import { timeOfDayInit } from '../../../shared/lib/zoned-time/proto'
 

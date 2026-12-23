@@ -5,6 +5,7 @@ import {
 } from '@aurelia/storybook'
 import { bindable, CustomElement, Registration } from 'aurelia'
 import { expect, userEvent, waitFor } from 'storybook/test'
+
 import { IAnalyticsService } from '../../lib/analytics/analytics-service'
 import { IShareDevice } from '../../lib/share/share-device'
 import {

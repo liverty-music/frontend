@@ -144,7 +144,7 @@ for (const path of ['/timetable', `/timetable?concert=${fakeId('h-150-0')}`]) {
 				},
 			)
 			.toBeGreaterThan(0)
-		// biome-ignore lint/suspicious/noPlaywrightWaitForTimeout: layout shifts are measured over a window after the swap
+		// eslint-disable-next-line playwright/no-wait-for-timeout -- layout shifts are measured over a window after the swap
 		await page.waitForTimeout(1000)
 
 		const result = await page.evaluate(() => {

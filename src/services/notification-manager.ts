@@ -1,4 +1,5 @@
 import { DI, ILogger, observable, resolve } from 'aurelia'
+
 import { Events, IAnalyticsService } from '../lib/analytics/analytics-service'
 import type { PermissionRequestSource } from './analytics-events'
 

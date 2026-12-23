@@ -1,6 +1,7 @@
 // @vitest-environment node
 
 import { describe, expect, it } from 'vitest'
+
 import { codeToHome, displayName, translationKey } from './user'
 
 describe('codeToHome', () => {

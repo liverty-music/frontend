@@ -1,4 +1,5 @@
 import { DI, IEventAggregator, ILogger, observable, resolve } from 'aurelia'
+
 import { IIdentityVerificationRpcClient } from '../adapter/rpc/client/identity-verification-client'
 import {
 	clearVerifySessionId,
@@ -18,8 +19,7 @@ export const IIdentityVerificationService =
 		(x) => x.singleton(IdentityVerificationService),
 	)
 
-export interface IIdentityVerificationService
-	extends IdentityVerificationService {}
+export interface IIdentityVerificationService extends IdentityVerificationService {}
 
 /**
  * Terminal result of a `start()` orchestration, for the settings UI and the

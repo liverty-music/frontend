@@ -15,6 +15,7 @@ import { create } from '@bufbuild/protobuf'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { DI, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import type { ResolvedConcert } from '../../../admin/services/concert-client'
 
 // The route resolves IArtistClient, IConcertClient and IOrderClient. Replace
@@ -28,9 +29,8 @@ vi.mock('../../../admin/services/artist-client', () => ({ IArtistClient }))
 vi.mock('../../../admin/services/concert-client', () => ({ IConcertClient }))
 vi.mock('../../../admin/services/order-client', () => ({ IOrderClient }))
 
-const { ArtistConcertsRoute, DELETE_BLOCKED } = await import(
-	'../../../admin/artist-concerts/artist-concerts-route'
-)
+const { ArtistConcertsRoute, DELETE_BLOCKED } =
+	await import('../../../admin/artist-concerts/artist-concerts-route')
 
 const SPEC = 'components/infrastructure/admin/web/route/artist-concerts'
 const STORY = 'stories/remove-a-cancelled-concert'

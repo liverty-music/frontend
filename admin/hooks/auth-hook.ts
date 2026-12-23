@@ -5,6 +5,7 @@ import type {
 	RouteNode,
 } from '@aurelia/router'
 import { type ILifecycleHooks, ILogger, lifecycleHooks, resolve } from 'aurelia'
+
 import { IAuthService } from '../../shared/services/auth-service'
 
 /**
@@ -21,9 +22,10 @@ import { IAuthService } from '../../shared/services/auth-service'
  * only Google Workspace accounts in the admin org can complete the flow.
  */
 @lifecycleHooks()
-export class AdminAuthHook
-	implements ILifecycleHooks<IRouteViewModel, 'canLoad'>
-{
+export class AdminAuthHook implements ILifecycleHooks<
+	IRouteViewModel,
+	'canLoad'
+> {
 	private readonly authService = resolve(IAuthService)
 	private readonly logger = resolve(ILogger).scopeTo('AdminAuthHook')
 

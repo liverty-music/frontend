@@ -1,5 +1,6 @@
 import { I18N } from '@aurelia/i18n'
 import { IEventAggregator, ILogger, resolve } from 'aurelia'
+
 import { Snack } from '../../../shared/ui/snack-bar/snack'
 import { IDocumentLocation } from '../../adapter/browser/document-location'
 import type { KeepPickerRequestedDetail } from '../../components/plan-list/plan-list'

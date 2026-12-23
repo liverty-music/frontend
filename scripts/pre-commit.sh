@@ -28,11 +28,11 @@ make --no-print-directory lint-brand-vocabulary lint-boundaries lint-route-loadi
 if grep -qE '^(e2e/|playwright[^/]*\.config\.mjs$|scripts/verify-e2e-coverage)' <<<"$changed"; then
 	make --no-print-directory lint-e2e-coverage
 fi
-biome lint src admin organizer reception shared test e2e
-biome format src admin organizer reception shared test e2e
+bun lint src admin organizer reception shared test e2e scripts
+bun fmt --check src admin organizer reception shared test e2e scripts
 bun run --silent lint:css
-node ./node_modules/typescript/bin/tsc --noEmit
-node ./node_modules/typescript/bin/tsc --noEmit -p e2e
+bun check
+bun check -p e2e
 
 # Tests: the specs of `make test` (the `unit`, `unit-node` and `scripts`
 # projects). A change to the test setup or the dependencies can break any spec,

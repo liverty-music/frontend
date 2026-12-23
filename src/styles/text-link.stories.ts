@@ -4,6 +4,7 @@ import {
 	type StoryObj,
 } from '@aurelia/storybook'
 import { expect, userEvent } from 'storybook/test'
+
 import { composite, contrast, WCAG_AA } from '../../.storybook/contrast'
 import { expectScreenshot } from '../../.storybook/screenshot'
 

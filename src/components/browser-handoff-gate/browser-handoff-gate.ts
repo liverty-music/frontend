@@ -1,4 +1,5 @@
 import { ILogger, resolve, watch } from 'aurelia'
+
 import { IBrowserHandoffService } from '../../services/browser-handoff-service'
 
 /**

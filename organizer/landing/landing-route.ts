@@ -1,5 +1,6 @@
 import { IRouter, type NavigationInstruction } from '@aurelia/router'
 import { ILogger, resolve } from 'aurelia'
+
 import { paths } from '../model/concert-model'
 import { IConsoleContext } from '../shell/console-context'
 

@@ -1,5 +1,6 @@
 import { INode, Registration } from 'aurelia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { ConcertCard } from '../../../src/components/timetable-grid/concert-card'
 import type { Concert } from '../../../src/entities/concert'
 import { createTestContainer } from '../../helpers/create-container'

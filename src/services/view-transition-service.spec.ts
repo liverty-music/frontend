@@ -1,5 +1,6 @@
 import { queueTask } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { ViewTransitionService } from './view-transition-service'
 
 const root = document.documentElement

@@ -8,6 +8,7 @@
  */
 
 import { argv, exit } from 'node:process'
+
 import { checkBuildTemplates } from './verify-build-templates.lib'
 
 function run(distDir: string): never {
@@ -17,16 +18,16 @@ function run(distDir: string): never {
 			console.error(
 				`[verify-build-templates] assets directory not found: ${result.assetsDir}. Did you run \`bun run build\` first?`,
 			)
-			exit(2)
+			return exit(2)
 		case 'failed':
 			console.error('[verify-build-templates] FAILED:')
 			for (const f of result.failures) console.error(`  - ${f}`)
-			exit(1)
+			return exit(1)
 		case 'ok':
 			console.log(
 				`[verify-build-templates] OK: all ${result.checked} route chunks contain expected template markers`,
 			)
-			exit(0)
+			return exit(0)
 	}
 }
 

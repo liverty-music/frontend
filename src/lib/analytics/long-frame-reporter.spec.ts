@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+
 import { createLongFrameReporter } from './long-frame-reporter'
 
 describe('createLongFrameReporter', () => {

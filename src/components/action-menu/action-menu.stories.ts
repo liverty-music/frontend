@@ -6,6 +6,7 @@ import {
 } from '@aurelia/storybook'
 import { Registration } from 'aurelia'
 import { expect, userEvent, waitFor } from 'storybook/test'
+
 import {
 	composite,
 	contrast,

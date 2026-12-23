@@ -5,6 +5,7 @@ import {
 } from '@aurelia/storybook'
 import { expect } from 'storybook/test'
 import { userEvent } from 'vitest/browser'
+
 import { canvasOf, consoleStoryParameters } from '../story-support'
 import { PrerequisiteCallout } from './prerequisite-callout'
 

@@ -1,4 +1,5 @@
 import type { Transition } from '@aurelia/router'
+
 import type { ShellRouteData } from './app-shell'
 
 /** The product name, the browser tab title of a screen with no title. */
@@ -17,8 +18,7 @@ export function documentTitle(
 	tr: (key: string) => string,
 ): string {
 	const data = transition.routeTree.root.children[0]?.data as
-		| ShellRouteData
-		| undefined
+		ShellRouteData | undefined
 	const key = data?.titleKey
 	return key ? `${tr(key)} | ${APP_TITLE}` : APP_TITLE
 }

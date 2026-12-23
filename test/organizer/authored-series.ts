@@ -2,6 +2,7 @@ import { ArtistSchema } from '@buf/liverty-music_schema.bufbuild_es/liverty_musi
 import { EventSchema } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/event_pb.js'
 import { SeriesSchema } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/series_pb.js'
 import { create, type MessageInitShape } from '@bufbuild/protobuf'
+
 import type { AuthoredSeries } from '../../organizer/services/series-client'
 
 /** An authored Series as SeriesClient returns it, for screen tests. */

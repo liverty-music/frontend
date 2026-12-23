@@ -8,6 +8,7 @@
 import type { Stripe, StripeElements, StripeError } from '@stripe/stripe-js'
 import { loadStripe } from '@stripe/stripe-js/pure'
 import { DI, ILogger, resolve } from 'aurelia'
+
 import { IAppConfig } from '../config/app-config'
 
 export const IStripeService = DI.createInterface<IStripeService>(

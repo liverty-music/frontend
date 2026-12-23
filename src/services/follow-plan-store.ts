@@ -1,4 +1,5 @@
 import { DI, IEventAggregator, ILogger, observable, resolve } from 'aurelia'
+
 import { IFollowPlanRpcClient } from '../adapter/rpc/client/follow-plan-client'
 import {
 	type FollowPlan,

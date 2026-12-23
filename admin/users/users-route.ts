@@ -1,6 +1,7 @@
 import { DeletionBlocker_Kind } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/deletion_blocker_pb.js'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { ILogger, resolve } from 'aurelia'
+
 import { EMAIL_MAX_LENGTH, emailProblem } from '../../shared/utils/email'
 import { toUserMessage } from '../services/error-message'
 import {

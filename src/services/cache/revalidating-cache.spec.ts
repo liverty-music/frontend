@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { RevalidatingCache } from './revalidating-cache'
 
 const STALE_TIME = 1000

@@ -7,8 +7,7 @@
 	.page {
 		padding-inline: max(
 			var(--space-s),
-			(100% - var(--page-measure, var(--page-max-inline-size))) /
-			2
+			(100% - var(--page-measure, var(--page-max-inline-size))) / 2
 		);
 	}
 
@@ -47,9 +46,9 @@
 	.grid-auto {
 		display: grid;
 		grid-template-columns: repeat(
-				auto-fit,
-				minmax(min(var(--grid-min, 16rem), 100%), 1fr)
-			);
+			auto-fit,
+			minmax(min(var(--grid-min, 16rem), 100%), 1fr)
+		);
 		gap: var(--grid-gap, var(--space-m));
 	}
 

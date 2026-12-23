@@ -5,6 +5,7 @@ import { Code, ConnectError } from '@connectrpc/connect'
 import { CustomElement, IEventAggregator, Registration } from 'aurelia'
 import { UserManager } from 'oidc-client-ts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { Snack } from '../../shared/ui/snack-bar/snack'
 import { IDocumentLocation } from '../../src/adapter/browser/document-location'
 import { IPasskeyRpcClient } from '../../src/adapter/rpc/client/passkey-client'
@@ -18,8 +19,8 @@ import { IAppConfig } from '../../src/config/app-config'
 import { BusyOnClickCustomAttribute } from '../../src/custom-attributes/busy-on-click'
 import type { PasskeyRecord } from '../../src/entities/passkey'
 import ja from '../../src/locales/ja/translation.json'
-import { PasskeysRoute } from '../../src/routes/passkeys/passkeys-route'
 import { PasskeysCallbackRoute } from '../../src/routes/passkeys-callback/passkeys-callback-route'
+import { PasskeysRoute } from '../../src/routes/passkeys/passkeys-route'
 import { IAuthService } from '../../src/services/auth-service'
 import {
 	FreshSignInService,

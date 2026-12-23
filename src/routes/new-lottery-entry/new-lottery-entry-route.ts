@@ -11,6 +11,7 @@ import type {
 	StripePaymentElement,
 } from '@stripe/stripe-js'
 import { ILogger, resolve } from 'aurelia'
+
 import { IConcertRpcClient } from '../../adapter/rpc/client/concert-client'
 import {
 	ILotteryEntryRpcClient,
@@ -138,8 +139,7 @@ export class NewLotteryEntryRoute implements IRouteViewModel {
 	 * Confirm names it. A count change opens a new one.
 	 */
 	private cardAuthorization:
-		| (LotteryCardAuthorization & { readonly ticketCount: number })
-		| null = null
+		(LotteryCardAuthorization & { readonly ticketCount: number }) | null = null
 	/**
 	 * True once the card issuer authenticated the card authorization. A retry
 	 * after a failed Confirm must not confirm the card again: Stripe rejects

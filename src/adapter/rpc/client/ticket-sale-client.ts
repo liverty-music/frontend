@@ -1,6 +1,7 @@
 import { TicketSaleService } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/rpc/ticket_sale/v1/ticket_sale_service_pb.js'
 import { createClient } from '@connectrpc/connect'
 import { DI, ILogger, resolve } from 'aurelia'
+
 import { IAppConfig } from '../../../config/app-config'
 import type { EventTicketSales } from '../../../entities/ticket-sale'
 import { IAuthService } from '../../../services/auth-service'

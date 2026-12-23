@@ -10,6 +10,7 @@
  */
 
 import { argv, exit } from 'node:process'
+
 import { checkReceptionBundle } from './verify-reception-bundle.lib'
 
 const kb = (bytes: number): string => `${(bytes / 1024).toFixed(1)} KiB`
@@ -21,12 +22,12 @@ function run(distDir: string): never {
 			console.error(
 				`[verify-reception-bundle] reception entry not found: ${result.entryHtml}. Did you run \`bun run build:reception\` first?`,
 			)
-			exit(2)
+			return exit(2)
 		case 'not-reception':
 			console.error(
 				`[verify-reception-bundle] ${result.distDir} does not contain the reception app (no reception-shell). Refusing to report success.`,
 			)
-			exit(2)
+			return exit(2)
 		case 'leaked':
 			console.error(
 				'[verify-reception-bundle] FAILED: the reception output contains code it must not ship:',
@@ -35,7 +36,7 @@ function run(distDir: string): never {
 			console.error(
 				'The reception app must not import organizer/, admin/, src/ or shared/services/auth-service (see .dependency-cruiser.cjs).',
 			)
-			exit(1)
+			return exit(1)
 		case 'ok':
 			console.log('[verify-reception-bundle] output files:')
 			for (const f of result.files) {
@@ -46,7 +47,7 @@ function run(distDir: string): never {
 			console.log(
 				`[verify-reception-bundle] OK: no OIDC client or console code in ${result.files.length} files; total ${kb(result.totalBytes)} (gzip ${kb(result.totalGzipBytes)})`,
 			)
-			exit(0)
+			return exit(0)
 	}
 }
 

@@ -1,6 +1,7 @@
 // @vitest-environment node
 
 import { describe, expect, it } from 'vitest'
+
 import { type RevealFrame, RevealMarks } from './reveal-marks'
 
 /** One bubble as a frame drew it. */

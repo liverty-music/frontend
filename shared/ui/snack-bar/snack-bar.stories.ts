@@ -11,6 +11,7 @@ import {
 	resolve,
 } from 'aurelia'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
+
 import { defaultButtonLabel } from '../../../.storybook/button-label'
 import {
 	composite,

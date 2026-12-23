@@ -2,6 +2,7 @@ import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import { CustomElement, DI, Registration } from 'aurelia'
 import { describe, expect, it, vi } from 'vitest'
+
 import { createMockAuth } from '../../helpers/mock-auth'
 
 // Bind the route to a test double rather than a real UserManager (oidc-client-ts).
@@ -13,9 +14,8 @@ vi.mock('../../../shared/services/auth-service', async (importOriginal) => ({
 	IAuthService: mockIAuthService,
 }))
 
-const { AuthCallbackRoute } = await import(
-	'../../../admin/auth-callback/auth-callback-route'
-)
+const { AuthCallbackRoute } =
+	await import('../../../admin/auth-callback/auth-callback-route')
 
 type Route = InstanceType<typeof AuthCallbackRoute>
 

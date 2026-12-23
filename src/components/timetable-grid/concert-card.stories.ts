@@ -4,6 +4,7 @@ import {
 	type StoryObj,
 } from '@aurelia/storybook'
 import { expect, waitFor, within } from 'storybook/test'
+
 import { resolveColor } from '../../../.storybook/contrast'
 import {
 	parkPointerAway,

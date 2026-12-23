@@ -2,6 +2,7 @@ import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import { CustomElement, Registration } from 'aurelia'
 import { describe, expect, it, vi } from 'vitest'
+
 import { PlanList } from '../../src/components/plan-list/plan-list'
 import { StatePlaceholder } from '../../src/components/state-placeholder/state-placeholder'
 import type { FollowedArtist, Hype } from '../../src/entities/follow'

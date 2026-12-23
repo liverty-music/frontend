@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+
 import guide from '../../reception/public/guide.html?raw'
 import routeTemplate from '../../reception/scanner-route/scanner-route.html?raw'
 import verdictSource from '../../reception/scanner-route/verdict.ts?raw'

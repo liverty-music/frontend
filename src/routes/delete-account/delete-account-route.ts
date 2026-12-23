@@ -2,6 +2,7 @@ import { I18N } from '@aurelia/i18n'
 import type { NavigationInstruction } from '@aurelia/router'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { ILogger, resolve } from 'aurelia'
+
 import { IUserRpcClient } from '../../adapter/rpc/client/user-client'
 import type { ConfirmDialog } from '../../components/confirm-dialog/confirm-dialog'
 import type {

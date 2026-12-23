@@ -8,6 +8,7 @@ import {
 	resolve,
 } from 'aurelia'
 import i18nextBrowserLanguageDetector from 'i18next-browser-languagedetector'
+
 import en from '../locales/en/translation.json'
 import ja from '../locales/ja/translation.json'
 import {

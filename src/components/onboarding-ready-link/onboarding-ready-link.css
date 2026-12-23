@@ -37,25 +37,25 @@
 
 			background:
 				linear-gradient(
-					var(--md-sys-color-primary),
-					var(--md-sys-color-primary)
-				)
-				padding-box,
+						var(--md-sys-color-primary),
+						var(--md-sys-color-primary)
+					)
+					padding-box,
 				conic-gradient(
-					from var(--_ready-angle),
-					var(--color-brand-secondary),
-					var(--color-brand-accent),
-					var(--color-brand-primary),
-					var(--color-brand-secondary)
-				)
-				border-box;
+						from var(--_ready-angle),
+						var(--color-brand-secondary),
+						var(--color-brand-accent),
+						var(--color-brand-primary),
+						var(--color-brand-secondary)
+					)
+					border-box;
 			box-shadow: var(--glow-progress-ready);
 
 			transition:
 				opacity var(--md-sys-motion-spring-effects-duration)
-				var(--md-sys-motion-spring-effects),
+					var(--md-sys-motion-spring-effects),
 				scale var(--md-sys-motion-spring-spatial-duration)
-				var(--md-sys-motion-spring-spatial);
+					var(--md-sys-motion-spring-spatial);
 			animation: ready-turn 3s linear infinite;
 
 			@starting-style {

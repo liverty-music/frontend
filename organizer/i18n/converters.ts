@@ -1,5 +1,6 @@
 import { I18N, Signals } from '@aurelia/i18n'
 import { resolve, valueConverter } from 'aurelia'
+
 import { toConsoleLocale } from './console-language'
 import {
 	type CivilDate,

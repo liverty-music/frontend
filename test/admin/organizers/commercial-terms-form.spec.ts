@@ -1,6 +1,7 @@
 import { OrganizerSchema } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/organizer_pb.js'
 import { create } from '@bufbuild/protobuf'
 import { describe, expect, it } from 'vitest'
+
 import {
 	bpsToPercentText,
 	hasBusinessDetailsErrors,

@@ -6,6 +6,7 @@ import {
 } from '@aurelia/storybook'
 import { CustomElement, Registration } from 'aurelia'
 import { expect, userEvent, waitFor } from 'storybook/test'
+
 import { scrollEnded } from '../../../.storybook/scroll-ended'
 import { IHistory } from '../../adapter/browser/history'
 import { ILocalStorage } from '../../adapter/storage/local-storage'

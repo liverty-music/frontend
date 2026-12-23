@@ -54,17 +54,17 @@
 
 			mask:
 				radial-gradient(
-					circle var(--_notch) at 0 var(--_tear),
-					transparent 97%,
-					black
-				)
-				left / 51% 100% no-repeat,
+						circle var(--_notch) at 0 var(--_tear),
+						transparent 97%,
+						black
+					)
+					left / 51% 100% no-repeat,
 				radial-gradient(
-					circle var(--_notch) at 100% var(--_tear),
-					transparent 97%,
-					black
-				)
-				right / 51% 100% no-repeat;
+						circle var(--_notch) at 100% var(--_tear),
+						transparent 97%,
+						black
+					)
+					right / 51% 100% no-repeat;
 		}
 	}
 }

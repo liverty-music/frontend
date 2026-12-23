@@ -1,4 +1,5 @@
 import { bindable, ILogger, resolve } from 'aurelia'
+
 import {
 	type BusinessDetailsInput,
 	IOrganizerClient,
@@ -6,8 +7,8 @@ import {
 } from '../../services/organizer-client'
 import { toOrganizerMessage } from '../organizer-error-message'
 import {
-	type BusinessDetailsErrors,
 	bpsToPercentText,
+	type BusinessDetailsErrors,
 	EMPTY_BUSINESS_DETAILS,
 	hasBusinessDetailsErrors,
 	hasStoredBusinessDetails,

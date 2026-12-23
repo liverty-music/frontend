@@ -1,5 +1,6 @@
 import { DI, Registration } from 'aurelia'
 import { describe, expect, it } from 'vitest'
+
 import { IHomeAreaPromptService } from '../../src/services/home-area-prompt-service'
 import { IPromptCoordinator } from '../../src/services/prompt-coordinator'
 import { IUserStore } from '../../src/services/user-store'

@@ -1,5 +1,6 @@
 import type { Scanner } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/scanner_pb.js'
 import { ILogger, resolve } from 'aurelia'
+
 import { eventId } from '../model/concert-model'
 import {
 	eventsWithinWeek,

@@ -1,9 +1,10 @@
 import { existsSync } from 'node:fs'
+
 import {
 	type Browser,
 	type BrowserContext,
-	test as base,
 	devices,
+	test as base,
 } from '@playwright/test'
 
 /**

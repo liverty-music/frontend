@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+
 import { PageProgress } from '../../../organizer/shell/page-progress'
 
 describe('PageProgress', () => {

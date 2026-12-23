@@ -6,6 +6,7 @@ import {
 import { TicketStockService } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/rpc/organizer/ticket_stock/v1/ticket_stock_service_pb.js'
 import { createClient } from '@connectrpc/connect'
 import { DI, ILogger, resolve } from 'aurelia'
+
 import { IAppConfig } from '../../shared/config/app-config'
 import { IAuthService } from '../../shared/services/auth-service'
 import { IConsoleLanguage } from '../i18n/console-language'

@@ -1,4 +1,5 @@
 import { bindable } from 'aurelia'
+
 import type { SwapView } from './swap-tile'
 
 /**

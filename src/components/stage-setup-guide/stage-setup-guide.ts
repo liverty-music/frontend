@@ -1,4 +1,5 @@
 import { computed, resolve, watch } from 'aurelia'
+
 import { IAudioEngine } from '../../services/audio-engine'
 import { IHapticService } from '../../services/haptic-service'
 import { IPwaInstallService } from '../../services/pwa-install-service'

@@ -8,10 +8,11 @@ import {
 } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/rpc/concert/v1/concert_service_pb.js'
 import { createClient } from '@connectrpc/connect'
 import { DI, ILogger, resolve } from 'aurelia'
+
 import {
 	concertResolver,
-	type ResolvedConcert,
 	resolveConcerts,
+	type ResolvedConcert,
 } from '../../../../shared/lib/concert/resolve-concert'
 import { IAppConfig } from '../../../config/app-config'
 import { IAuthService } from '../../../services/auth-service'

@@ -3,6 +3,8 @@
 // module, which must come before any other PixiJS import, swaps in versions
 // that need no eval; without it every renderer throws at start in the app.
 import 'pixi.js/unsafe-eval'
+import { RGBSplitFilter } from 'pixi-filters/rgb-split'
+import { ShockwaveFilter } from 'pixi-filters/shockwave'
 import {
 	BlurFilter,
 	Container,
@@ -14,8 +16,7 @@ import {
 	Sprite,
 	Texture,
 } from 'pixi.js'
-import { RGBSplitFilter } from 'pixi-filters/rgb-split'
-import { ShockwaveFilter } from 'pixi-filters/shockwave'
+
 import type { TicketLook } from './ticket-presets'
 
 /**

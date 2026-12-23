@@ -69,8 +69,7 @@
 
 			font: var(
 				--_value-font,
-				800 1.125rem /
-				1.05 var(--md-ref-typeface-brand)
+				800 1.125rem / 1.05 var(--md-ref-typeface-brand)
 			);
 			overflow-wrap: anywhere;
 		}

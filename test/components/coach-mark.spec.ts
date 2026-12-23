@@ -2,6 +2,7 @@ import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import { DI, ILogger, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { hostContent } from '../helpers/host-content'
 import { createMockLogger } from '../helpers/mock-logger'
 

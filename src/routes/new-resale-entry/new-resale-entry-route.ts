@@ -6,6 +6,7 @@ import type {
 	StripePaymentElement,
 } from '@stripe/stripe-js'
 import { ILogger, resolve } from 'aurelia'
+
 import { IConcertRpcClient } from '../../adapter/rpc/client/concert-client'
 import {
 	IResaleEntryRpcClient,
@@ -15,15 +16,15 @@ import { ITicketSaleRpcClient } from '../../adapter/rpc/client/ticket-sale-clien
 import { referralCodeForSeries } from '../../adapter/storage/referral-storage'
 import type { ResaleEntry } from '../../entities/resale-entry'
 import {
-	displayLanguage,
-	formatInstantAtVenue,
-} from '../../lib/time-format/time-format'
-import {
 	countOptions,
 	type EventTicketSales,
 	NO_TICKET_SALES,
 	type TicketStock,
 } from '../../entities/ticket-sale'
+import {
+	displayLanguage,
+	formatInstantAtVenue,
+} from '../../lib/time-format/time-format'
 import { toDomesticDisplay, toE164 } from '../../lib/to-e164'
 import { IErrorBoundaryService } from '../../services/error-boundary-service'
 import { IHeldSeatTypeService } from '../../services/held-seat-type-service'
@@ -36,8 +37,8 @@ import {
 import {
 	type ConcertPageConcert,
 	eventFromConcert,
-	formatEventDate,
 	eventTimesText,
+	formatEventDate,
 	resaleDeadlineLabel,
 } from '../concert/concert-page'
 

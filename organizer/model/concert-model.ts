@@ -4,6 +4,7 @@ import {
 	SeriesType,
 	Visibility,
 } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/series_pb.js'
+
 import {
 	fanOriginOf,
 	type KnownEnvironment,

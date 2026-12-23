@@ -2,13 +2,14 @@ import { IRouter, type Params } from '@aurelia/router'
 import { Visibility } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/series_pb.js'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { ILogger, resolve } from 'aurelia'
+
 import type { FieldError } from '../i18n/field-error'
 import type { EventWhen } from '../i18n/format'
 import {
 	concertTitle,
 	eventId,
-	eventWhen,
 	eventsByDate,
+	eventWhen,
 	findConcert,
 	isCancelled,
 	isDraft,

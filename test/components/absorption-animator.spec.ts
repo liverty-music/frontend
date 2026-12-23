@@ -1,6 +1,7 @@
 // @vitest-environment node
 
 import { describe, expect, it } from 'vitest'
+
 import { AbsorptionAnimator } from '../../src/components/artist-bubbles/absorption-animator'
 
 describe('AbsorptionAnimator', () => {

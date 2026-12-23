@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import type { Artist } from '../../entities/artist'
 import type { DateGroup, JourneyStatus } from '../../entities/concert'
 
@@ -156,6 +157,7 @@ vi.mock('@aurelia/runtime-html', async (importOriginal) => {
 })
 
 import { queueTask, runTasks } from 'aurelia'
+
 import { hostContent } from '../../../test/helpers/host-content'
 import type {
 	SharePreview,

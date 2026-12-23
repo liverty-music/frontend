@@ -25,9 +25,9 @@
 			min-block-size: 0;
 			transition:
 				opacity var(--md-sys-motion-duration-short4)
-				var(--md-sys-motion-easing-emphasized-accelerate),
+					var(--md-sys-motion-easing-emphasized-accelerate),
 				translate var(--md-sys-motion-duration-short4)
-				var(--md-sys-motion-easing-emphasized-accelerate);
+					var(--md-sys-motion-easing-emphasized-accelerate);
 		}
 
 		:scope[data-leaving] .prompt-card-frame {

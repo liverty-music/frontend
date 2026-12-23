@@ -1,11 +1,11 @@
 import {
 	measureWith,
 	paintSprite,
-	type SpriteKind,
-	type SpriteRequest,
 	spriteHalf,
 	spriteKey,
+	type SpriteKind,
 	spritePixels,
+	type SpriteRequest,
 } from './sprite-paint'
 import type { SpriteResult } from './sprite-worker'
 
@@ -85,7 +85,7 @@ export class BubbleSprites {
 	/** Start the worker, so its module loads before the first request. */
 	public start(): void {
 		if (this.worker || this.workerFailed) return
-		let worker: Worker | null = null
+		let worker: Worker | null
 		try {
 			worker = this.painters.createWorker()
 		} catch {

@@ -4,6 +4,7 @@ import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import { AppTask, CustomElement, IEventAggregator, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { Snack } from '../shared/ui/snack-bar/snack'
 import { AppShell } from '../src/app-shell'
 import { BottomNavBar } from '../src/components/bottom-nav-bar/bottom-nav-bar'
@@ -150,8 +151,7 @@ describe('app-shell', () => {
 			refresh: vi.fn(async () => {}),
 			markRead: vi.fn(async () => {}),
 		}
-		let shell: ReturnType<typeof createFixture> | undefined
-		shell = createFixture(
+		const shell: ReturnType<typeof createFixture> | undefined = createFixture(
 			CustomElement.getDefinition(AppShell).template as string,
 			AppShell,
 			[

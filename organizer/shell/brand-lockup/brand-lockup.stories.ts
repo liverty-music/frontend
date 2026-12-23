@@ -4,6 +4,7 @@ import {
 	type StoryObj,
 } from '@aurelia/storybook'
 import { expect } from 'storybook/test'
+
 import { consoleStoryParameters } from '../../ui/story-support'
 import { BrandLockup } from './brand-lockup'
 

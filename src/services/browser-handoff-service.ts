@@ -1,4 +1,5 @@
 import { DI, ILogger, observable, resolve } from 'aurelia'
+
 import { IDocumentLocation } from '../adapter/browser/document-location'
 import {
 	detectInAppBrowser,

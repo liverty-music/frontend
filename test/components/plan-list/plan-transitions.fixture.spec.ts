@@ -1,6 +1,7 @@
 import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import { describe, expect, it, vi } from 'vitest'
+
 import { TierChangeRefusedError } from '../../../src/adapter/rpc/client/follow-plan-client'
 import {
 	type KeepPickerRequestedDetail,

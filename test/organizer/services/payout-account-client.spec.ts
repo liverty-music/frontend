@@ -1,6 +1,7 @@
 import { PayoutOnboardingStatus } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/payout_account_pb.js'
 import { DI, Registration } from 'aurelia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { createMockAppConfig } from '../../helpers/mock-app-config'
 import { createMockAuth } from '../../helpers/mock-auth'
 
@@ -23,12 +24,10 @@ vi.mock('../../../organizer/services/organizer-transport', () => ({
 const { Code, ConnectError } = await import('@connectrpc/connect')
 const { IAppConfig } = await import('../../../shared/config/app-config')
 const { IAuthService } = await import('../../../shared/services/auth-service')
-const { IConsoleLanguage } = await import(
-	'../../../organizer/i18n/console-language'
-)
-const { IPayoutAccountClient } = await import(
-	'../../../organizer/services/payout-account-client'
-)
+const { IConsoleLanguage } =
+	await import('../../../organizer/i18n/console-language')
+const { IPayoutAccountClient } =
+	await import('../../../organizer/services/payout-account-client')
 
 function resolveClient() {
 	const container = DI.createContainer()

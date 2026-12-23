@@ -1,5 +1,6 @@
 import type { User } from 'oidc-client-ts'
 import { vi } from 'vitest'
+
 import type { IAuthService } from '../../src/services/auth-service'
 
 export interface MockAuthConfig {

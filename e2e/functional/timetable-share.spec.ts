@@ -1,4 +1,5 @@
 import { writeFile } from 'node:fs/promises'
+
 import { concertWire } from '../support/concert-wire'
 import { FAN_SUB } from '../support/fan-auth'
 import {
@@ -132,64 +133,66 @@ const shareItem = (page: Page) =>
 const sheet = (page: Page) => page.getByTestId('share-preview')
 const shareButton = (page: Page) => page.getByTestId('share-preview-share')
 
-test(`@spec ${ROUTE} "Share the live lineup"`, { tag: '@flow' }, async ({
-	page,
-}) => {
-	// The share sheet is the system's, outside the page: keep what it gets.
-	await page.addInitScript(() => {
-		navigator.canShare = () => true
-		navigator.share = async (data) => {
-			const shared = await Promise.all(
-				(data?.files ?? []).map(
-					(file) =>
-						new Promise((done) => {
-							const reader = new FileReader()
-							reader.onload = () =>
-								done({ name: file.name, image: reader.result })
-							reader.readAsDataURL(file)
-						}),
-				),
-			)
-			Object.assign(window, { shared: { url: data?.url, files: shared } })
-		}
-	})
-	await enableAnalytics(page)
-	const events = await recordPostHog(page)
-	await openTimetable(page)
-	await openArc(page)
-	await flowShot(page, 'Timetable: the share action in the menu')
+test(
+	`@spec ${ROUTE} "Share the live lineup"`,
+	{ tag: '@flow' },
+	async ({ page }) => {
+		// The share sheet is the system's, outside the page: keep what it gets.
+		await page.addInitScript(() => {
+			navigator.canShare = () => true
+			navigator.share = async (data) => {
+				const shared = await Promise.all(
+					(data?.files ?? []).map(
+						(file) =>
+							new Promise((done) => {
+								const reader = new FileReader()
+								reader.onload = () =>
+									done({ name: file.name, image: reader.result })
+								reader.readAsDataURL(file)
+							}),
+					),
+				)
+				Object.assign(window, { shared: { url: data?.url, files: shared } })
+			}
+		})
+		await enableAnalytics(page)
+		const events = await recordPostHog(page)
+		await openTimetable(page)
+		await openArc(page)
+		await flowShot(page, 'Timetable: the share action in the menu')
 
-	await shareItem(page).click()
-	await expect(sheet(page)).toHaveAttribute('data-state', 'ready', {
-		timeout: 15_000,
-	})
-	await expect(sheet(page).locator('img')).toHaveCount(2)
-	await flowShot(page, 'Share preview: the poster and the timetable')
-	await shareButton(page).click()
+		await shareItem(page).click()
+		await expect(sheet(page)).toHaveAttribute('data-state', 'ready', {
+			timeout: 15_000,
+		})
+		await expect(sheet(page).locator('img')).toHaveCount(2)
+		await flowShot(page, 'Share preview: the poster and the timetable')
+		await shareButton(page).click()
 
-	type Shared = { url: string; files: { name: string; image: string }[] }
-	const shared = () =>
-		page.evaluate(() => (window as { shared?: Shared }).shared)
-	await expect.poll(shared, { timeout: 15_000 }).toBeTruthy()
-	const { url, files } = (await shared()) as Shared
-	expect(url).toContain('/welcome?utm_source=share')
-	expect(url).toContain('utm_campaign=timetable')
-	// The poster alone is chosen at first.
-	expect(files.map((f) => f.name)).toEqual(['liverty-lineup-poster.png'])
-	const png = Buffer.from(files[0].image.split(',')[1], 'base64')
-	// The PNG's own width, from its header.
-	expect(png.readUInt32BE(16)).toBe(1080)
-	await writeFile(test.info().outputPath('lineup-poster.png'), png)
-	// One share event, with what was shared.
-	await expect
-		.poll(() => named(events, 'timetable.shared').length, { timeout: 30_000 })
-		.toBe(1)
-	expect(named(events, 'timetable.shared')[0].properties).toMatchObject({
-		outcome: 'completed',
-		images: 'poster',
-		concert_count: 5,
-	})
-})
+		type Shared = { url: string; files: { name: string; image: string }[] }
+		const shared = () =>
+			page.evaluate(() => (window as { shared?: Shared }).shared)
+		await expect.poll(shared, { timeout: 15_000 }).toBeTruthy()
+		const { url, files } = (await shared()) as Shared
+		expect(url).toContain('/welcome?utm_source=share')
+		expect(url).toContain('utm_campaign=timetable')
+		// The poster alone is chosen at first.
+		expect(files.map((f) => f.name)).toEqual(['liverty-lineup-poster.png'])
+		const png = Buffer.from(files[0].image.split(',')[1], 'base64')
+		// The PNG's own width, from its header.
+		expect(png.readUInt32BE(16)).toBe(1080)
+		await writeFile(test.info().outputPath('lineup-poster.png'), png)
+		// One share event, with what was shared.
+		await expect
+			.poll(() => named(events, 'timetable.shared').length, { timeout: 30_000 })
+			.toBe(1)
+		expect(named(events, 'timetable.shared')[0].properties).toMatchObject({
+			outcome: 'completed',
+			images: 'poster',
+			concert_count: 5,
+		})
+	},
+)
 
 test(`@spec ${ROUTE} "The third stub"`, { tag: '@flow' }, async ({ page }) => {
 	await page.addInitScript(() => {

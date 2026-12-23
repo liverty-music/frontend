@@ -1,5 +1,6 @@
 import { I18N } from '@aurelia/i18n'
 import { AppTask, DI, IContainer, ILogger } from 'aurelia'
+
 import { ILocalStorage } from '../adapter/storage/local-storage'
 import { StorageKeys } from '../constants/storage-keys'
 import { IAnalyticsService } from '../lib/analytics/analytics-service'

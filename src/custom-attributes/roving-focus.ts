@@ -108,7 +108,7 @@ export class RovingFocusCustomAttribute {
 		const items = this.items()
 		const at = items.findIndex((item) => item.contains(event.target as Node))
 		if (at < 0) return
-		let next = at
+		let next: number
 		switch (event.key) {
 			case 'ArrowRight':
 			case 'ArrowDown':

@@ -4,6 +4,7 @@ import {
 	type StoryObj,
 } from '@aurelia/storybook'
 import { expect, fn, userEvent, within } from 'storybook/test'
+
 import { expectScreenshot } from '../../../.storybook/screenshot'
 import { atRest, inSettingsCard } from '../settings-list/settings-card-frame'
 import { ListItem } from './list-item'

@@ -4,12 +4,13 @@ import {
 	type StoryObj,
 } from '@aurelia/storybook'
 import { expect } from 'storybook/test'
+
 import {
 	composite,
 	contrast,
 	luminance,
-	type Rgb,
 	resolveColor,
+	type Rgb,
 } from '../../../.storybook/contrast'
 import type { Concert } from '../../entities/concert'
 import { ConcertCard } from './concert-card'

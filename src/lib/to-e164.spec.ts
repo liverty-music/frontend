@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+
 import { toDomesticDisplay, toE164 } from './to-e164'
 
 describe('toE164', () => {

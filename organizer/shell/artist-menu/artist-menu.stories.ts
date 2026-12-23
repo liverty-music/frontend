@@ -5,6 +5,7 @@ import {
 } from '@aurelia/storybook'
 import { expect, waitFor } from 'storybook/test'
 import { userEvent } from 'vitest/browser'
+
 import { consoleStoryParameters } from '../../ui/story-support'
 import { type ArtistChoice, ArtistMenu } from './artist-menu'
 

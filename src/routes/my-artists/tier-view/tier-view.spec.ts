@@ -1,6 +1,7 @@
 import { tasksSettled } from '@aurelia/runtime'
 import { DI, INode, Registration } from 'aurelia'
 import { describe, expect, it, vi } from 'vitest'
+
 import { IAnimationPreference } from '../../../services/animation-preference'
 import { IGuideService } from '../../../services/guide-service'
 import type { MyArtist } from '../my-artists-route'

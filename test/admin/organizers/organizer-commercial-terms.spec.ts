@@ -17,9 +17,8 @@ vi.mock('../../../admin/services/organizer-client', () => ({
 	IOrganizerClient,
 }))
 
-const { OrganizerCommercialTerms } = await import(
-	'../../../admin/organizers/organizer-commercial-terms/organizer-commercial-terms'
-)
+const { OrganizerCommercialTerms } =
+	await import('../../../admin/organizers/organizer-commercial-terms/organizer-commercial-terms')
 
 type Vm = InstanceType<typeof OrganizerCommercialTerms>
 

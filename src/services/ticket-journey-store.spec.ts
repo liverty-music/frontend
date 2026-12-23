@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+
 import type { JourneyStatus } from '../entities/concert'
 import { SignedOut } from './events/signed-out'
 

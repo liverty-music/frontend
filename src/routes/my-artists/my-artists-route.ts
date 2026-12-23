@@ -1,6 +1,7 @@
 import { I18N } from '@aurelia/i18n'
 import { IRouter, type Params, type RouteNode } from '@aurelia/router'
 import { IEventAggregator, ILogger, observable, resolve, watch } from 'aurelia'
+
 import { Snack, type SnackHandle } from '../../../shared/ui/snack-bar/snack'
 import { IHistory } from '../../adapter/browser/history'
 import {

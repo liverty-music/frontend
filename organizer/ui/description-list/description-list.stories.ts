@@ -4,6 +4,7 @@ import {
 	type StoryObj,
 } from '@aurelia/storybook'
 import { expect } from 'storybook/test'
+
 import { canvasOf, consoleStoryParameters } from '../story-support'
 import { DescriptionList } from './description-list'
 

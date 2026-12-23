@@ -2,6 +2,7 @@ import { I18N } from '@aurelia/i18n'
 import { IRouter } from '@aurelia/router'
 import { DI, IEventAggregator, INode, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { savePasskeyReturn } from '../../src/adapter/storage/passkey-return-storage'
 import {
 	Events,

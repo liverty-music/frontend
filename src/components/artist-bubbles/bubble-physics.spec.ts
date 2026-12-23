@@ -1,6 +1,7 @@
 // @vitest-environment node
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
+
 import type { Artist } from '../../entities/artist'
 import { MAX_BUBBLES } from '../../services/bubble-invariants'
 import type { BubbleArtistParams, PhysicsBubble } from './bubble-physics'

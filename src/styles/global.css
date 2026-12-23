@@ -49,9 +49,9 @@
 		background: transparent;
 		transition:
 			background-color var(--md-sys-motion-duration-short3)
-			var(--md-sys-motion-spring-effects),
+				var(--md-sys-motion-spring-effects),
 			opacity var(--md-sys-motion-duration-short3)
-			var(--md-sys-motion-spring-effects);
+				var(--md-sys-motion-spring-effects);
 	}
 
 	/* Hover, keyboard focus and press are drawn by the shared `state-layer`
@@ -190,10 +190,9 @@
 	/* My Artists: the rows' groups nest inside the list's group, which clips
 	   them like the list's scroll box does, so rows scrolled under the header
 	   stay hidden while one row animates out. Nested groups (CSS View
-	   Transitions 2, Chrome 140+) are newer than both linters' lists. */
+	   Transitions 2, Chrome 140+) are newer than Stylelint's list. */
 	/* stylelint-disable selector-pseudo-element-no-unknown -- nested view transition groups are newer than the linter's list */
 
-	/* biome-ignore lint/correctness/noUnknownPseudoElement: see above */
 	::view-transition-group-children(artist-rows) {
 		overflow: clip;
 	}

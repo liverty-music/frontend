@@ -1,7 +1,8 @@
 import {
-	DeletionBlocker_Kind,
 	type DeletionBlocker as ProtoDeletionBlocker,
+	DeletionBlocker_Kind,
 } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/deletion_blocker_pb.js'
+
 import type {
 	DeletionBlocker,
 	DeletionBlockerKind,

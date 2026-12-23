@@ -1,11 +1,12 @@
 import { bindable, INode, observable, resolve } from 'aurelia'
+
 import type { CalendarDate } from '../../adapter/rpc/client/concert-client'
 import type { CountedArtist } from '../../entities/artist'
 import type { JourneyStatus } from '../../entities/concert'
 import {
 	JOURNEY_STATUS_CONFIG,
-	type JourneyStatusConfig,
 	journeyOutcome,
+	type JourneyStatusConfig,
 } from '../../entities/ticket-journey'
 import {
 	formatDateInput,

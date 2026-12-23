@@ -1,6 +1,7 @@
 // @vitest-environment node
 
 import { describe, expect, it } from 'vitest'
+
 import { getStageParams } from '../../src/components/artist-bubbles/stage-effects'
 
 const CAPABILITY = 'components/infrastructure/fan/web/global/artist-bubbles'

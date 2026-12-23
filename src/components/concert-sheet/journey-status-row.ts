@@ -1,4 +1,5 @@
 import { bindable, INode, resolve } from 'aurelia'
+
 import type { JourneyStatus } from '../../entities/concert'
 import type { JourneyStatusConfig } from '../../entities/ticket-journey'
 

@@ -1,4 +1,5 @@
 import { bindable, ILogger, resolve } from 'aurelia'
+
 import { IFollowStore } from '../../services/follow-store'
 import { INotificationManager } from '../../services/notification-manager'
 import { INotificationPromptService } from '../../services/notification-prompt-service'

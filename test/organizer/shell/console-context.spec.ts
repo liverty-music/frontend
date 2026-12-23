@@ -1,5 +1,6 @@
 import { DI, Registration } from 'aurelia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { createTestContainer } from '../../helpers/create-container'
 
 // Interfaces only: the context binds to test doubles, not to Connect clients.
@@ -13,18 +14,14 @@ vi.mock('../../../organizer/services/artist-client', () => ({
 	IArtistClient: mockIArtistClient,
 }))
 
-const { IConsoleContext } = await import(
-	'../../../organizer/shell/console-context'
-)
-const { ConsoleContextHook } = await import(
-	'../../../organizer/shell/console-context-hook'
-)
-const { destinationOf } = await import(
-	'../../../organizer/shell/console-navigation/console-navigation'
-)
-const { editorOfMethod } = await import(
-	'../../../organizer/sale-editor/sale-editor-route'
-)
+const { IConsoleContext } =
+	await import('../../../organizer/shell/console-context')
+const { ConsoleContextHook } =
+	await import('../../../organizer/shell/console-context-hook')
+const { destinationOf } =
+	await import('../../../organizer/shell/console-navigation/console-navigation')
+const { editorOfMethod } =
+	await import('../../../organizer/sale-editor/sale-editor-route')
 
 const artist = (id: string, name: string) => ({
 	id: { value: id },

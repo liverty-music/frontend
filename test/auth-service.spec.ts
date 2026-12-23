@@ -5,6 +5,7 @@ import {
 	type UserManager as UserManagerType,
 } from 'oidc-client-ts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import {
 	RETURN_TO_KEY,
 	RETURN_TO_TTL_MS,
@@ -68,7 +69,6 @@ describe('AuthService', () => {
 		// must be a constructable function expression (arrow functions throw
 		// "is not a constructor"). Returning an object from a constructor yields
 		// that object as the instance.
-		// biome-ignore lint/complexity/useArrowFunction: must stay a constructable function expression for `new`
 		vi.mocked(UserManager).mockImplementation(function () {
 			return userManagerMock as unknown as UserManagerType
 		} as unknown as typeof UserManager)

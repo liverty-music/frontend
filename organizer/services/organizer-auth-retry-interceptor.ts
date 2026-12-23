@@ -1,4 +1,5 @@
 import type { Interceptor } from '@connectrpc/connect'
+
 import { createTokenRefreshInterceptor } from '../../shared/services/auth-retry-interceptor'
 import type { IAuthService } from '../../shared/services/auth-service'
 import type { IConsoleLanguage } from '../i18n/console-language'

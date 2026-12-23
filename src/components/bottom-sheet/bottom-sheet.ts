@@ -1,4 +1,5 @@
 import { bindable, INode, resolve } from 'aurelia'
+
 import { quietPeriod } from '../../lib/dom/quiet-period'
 import { IAnimationPreference } from '../../services/animation-preference'
 import { IBottomSheetTracker } from '../../services/bottom-sheet-tracker'

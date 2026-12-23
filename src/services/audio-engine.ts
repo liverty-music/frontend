@@ -1,4 +1,5 @@
 import { DI, resolve } from 'aurelia'
+
 import { ILocalStorage } from '../adapter/storage/local-storage'
 import { StorageKeys } from '../constants/storage-keys'
 import {

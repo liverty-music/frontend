@@ -16,9 +16,8 @@ vi.mock(
 	}),
 )
 
-const { hypeFrom, hypeTo } = await import(
-	'../../../../src/adapter/rpc/mapper/follow-mapper'
-)
+const { hypeFrom, hypeTo } =
+	await import('../../../../src/adapter/rpc/mapper/follow-mapper')
 
 describe('hypeFrom', () => {
 	it('maps WATCH to watch', () => {

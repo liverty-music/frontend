@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+
 import { fanOriginOf, KNOWN_HOSTS } from '../../../shared/config/known-hosts'
 
 describe('fanOriginOf', () => {

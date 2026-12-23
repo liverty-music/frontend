@@ -6,6 +6,7 @@ import { PublishState } from '@buf/liverty-music_schema.bufbuild_es/liverty_musi
 import { create } from '@bufbuild/protobuf'
 import { CustomElement, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import {
 	ConsoleI18nConfiguration,
 	LANGUAGE_STORAGE_KEY,

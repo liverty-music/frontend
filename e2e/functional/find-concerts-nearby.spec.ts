@@ -242,59 +242,63 @@ async function openNearby(page: Page): Promise<void> {
 	await expect(view(page)).toBeVisible({ timeout: 30_000 })
 }
 
-test(`@spec ${STORY} "A weekend near home"`, {
-	tag: '@flow',
-}, async ({ page }) => {
-	// A fan who follows an artist: the swap tile's moment is theirs.
-	const calls = await openApp(page, { followsTokyo: true })
-	await page.goto('/discovery')
-	const line = page.locator('guide-screen tutorial-rig .visually-hidden')
-	await expect(line).toContainText('すぐに行けるライブも見てみよう！', {
-		timeout: 30_000,
-	})
-	await flowShot(page, 'Discovery: the swap tile guide moment')
-	await page.getByTestId('discovery-swap').click()
-	await expect(view(page)).toBeVisible({ timeout: 30_000 })
-	await expect(line).toContainText('遠征するときはココを変更！')
-	await flowShot(page, 'The Concerts view: the filter guide moment')
+test(
+	`@spec ${STORY} "A weekend near home"`,
+	{
+		tag: '@flow',
+	},
+	async ({ page }) => {
+		// A fan who follows an artist: the swap tile's moment is theirs.
+		const calls = await openApp(page, { followsTokyo: true })
+		await page.goto('/discovery')
+		const line = page.locator('guide-screen tutorial-rig .visually-hidden')
+		await expect(line).toContainText('すぐに行けるライブも見てみよう！', {
+			timeout: 30_000,
+		})
+		await flowShot(page, 'Discovery: the swap tile guide moment')
+		await page.getByTestId('discovery-swap').click()
+		await expect(view(page)).toBeVisible({ timeout: 30_000 })
+		await expect(line).toContainText('遠征するときはココを変更！')
+		await flowShot(page, 'The Concerts view: the filter guide moment')
 
-	const rows = await openConcertsFilters(page)
-	await flowShot(page, 'The filter sheet')
-	await rows.period.click()
-	await page.getByRole('button', { name: '今週末' }).click()
+		const rows = await openConcertsFilters(page)
+		await flowShot(page, 'The filter sheet')
+		await rows.period.click()
+		await page.getByRole('button', { name: '今週末' }).click()
 
-	// Asked for this weekend around the fan's home area.
-	const weekend = thisWeekend()
-	await expect
-		.poll(() =>
-			callsOf(calls, 'ConcertService/ListByLocation').map((c) => c.body),
-		)
-		.toContainEqual(
-			expect.objectContaining({
-				// Only the area code: the server finds its reference point.
-				adminArea: { value: 'JP-40' },
-				from: { value: weekend.from },
-				to: { value: weekend.to },
-			}),
-		)
+		// Asked for this weekend around the fan's home area.
+		const weekend = thisWeekend()
+		await expect
+			.poll(() =>
+				callsOf(calls, 'ConcertService/ListByLocation').map((c) => c.body),
+			)
+			.toContainEqual(
+				expect.objectContaining({
+					// Only the area code: the server finds its reference point.
+					adminArea: { value: 'JP-40' },
+					from: { value: weekend.from },
+					to: { value: weekend.to },
+				}),
+			)
 
-	// @spec components/infrastructure/fan/web/route/discovery "HOME and NEARBY lanes rendered"
-	// @spec components/infrastructure/fan/web/route/discovery "Venue name shown for all lanes"
-	const home = cardOf(page, ARTISTS.fukuoka.name)
-	const near = cardOf(page, ARTISTS.kumamoto.name)
-	await expect(home).toBeVisible({ timeout: 15_000 })
-	await expect(near).toBeVisible()
-	await expect(home).toContainText('Zepp Fukuoka')
-	await expect(near).toContainText('熊本 B.9 V1')
-	// HOME on the left lane, NEAR on the right.
-	const h = await home.boundingBox()
-	const n = await near.boundingBox()
-	expect(h && n && h.x < n.x).toBe(true)
-	// Neither artist is followed; Tokyo is not listed.
-	await expect(cardOf(page, ARTISTS.tokyo.name)).toHaveCount(0)
-	await flowShot(page, 'This weekend near Fukuoka')
-	await expect(view(page).locator('[data-hide-away="true"]')).toHaveCount(1)
-})
+		// @spec components/infrastructure/fan/web/route/discovery "HOME and NEARBY lanes rendered"
+		// @spec components/infrastructure/fan/web/route/discovery "Venue name shown for all lanes"
+		const home = cardOf(page, ARTISTS.fukuoka.name)
+		const near = cardOf(page, ARTISTS.kumamoto.name)
+		await expect(home).toBeVisible({ timeout: 15_000 })
+		await expect(near).toBeVisible()
+		await expect(home).toContainText('Zepp Fukuoka')
+		await expect(near).toContainText('熊本 B.9 V1')
+		// HOME on the left lane, NEAR on the right.
+		const h = await home.boundingBox()
+		const n = await near.boundingBox()
+		expect(h && n && h.x < n.x).toBe(true)
+		// Neither artist is followed; Tokyo is not listed.
+		await expect(cardOf(page, ARTISTS.tokyo.name)).toHaveCount(0)
+		await flowShot(page, 'This weekend near Fukuoka')
+		await expect(view(page).locator('[data-hide-away="true"]')).toHaveCount(1)
+	},
+)
 
 test('@spec components/infrastructure/fan/web/route/my-artists "One position on both screens"', async ({
 	page,
@@ -326,45 +330,49 @@ test(`@spec ${STORY} "No home area yet"`, async ({ page }) => {
 	await expect(view(page).locator('[data-live-card]')).toHaveCount(0)
 })
 
-test(`@spec ${STORY} "Signed-in fan follows from a nearby concert"`, {
-	tag: '@flow',
-}, async ({ page }) => {
-	const calls = await openApp(page, { signedIn: true })
-	await openNearby(page)
+test(
+	`@spec ${STORY} "Signed-in fan follows from a nearby concert"`,
+	{
+		tag: '@flow',
+	},
+	async ({ page }) => {
+		const calls = await openApp(page, { signedIn: true })
+		await openNearby(page)
 
-	await clickCard(cardOf(page, ARTISTS.kumamoto.name), { timeout: 15_000 })
-	// 「Follow」 on the right of the artist name, at the top of the sheet.
-	const follow = page.getByRole('button', { name: 'Follow', exact: true })
-	await expect(follow).toBeVisible()
-	await flowShot(page, 'A nearby concert: Follow beside the artist name')
-	await follow.click()
-	await expect(page.getByTestId('discovery-concerts-following')).toBeVisible()
-	await flowShot(page, 'Following')
-	// 「Following」 shows at once (an optimistic update); the request follows.
-	await expect
-		.poll(() => callsOf(calls, 'FollowService/Follow').map((c) => c.body))
-		.toEqual([{ artistId: { value: ARTISTS.kumamoto.id } }])
+		await clickCard(cardOf(page, ARTISTS.kumamoto.name), { timeout: 15_000 })
+		// 「Follow」 on the right of the artist name, at the top of the sheet.
+		const follow = page.getByRole('button', { name: 'Follow', exact: true })
+		await expect(follow).toBeVisible()
+		await flowShot(page, 'A nearby concert: Follow beside the artist name')
+		await follow.click()
+		await expect(page.getByTestId('discovery-concerts-following')).toBeVisible()
+		await flowShot(page, 'Following')
+		// 「Following」 shows at once (an optimistic update); the request follows.
+		await expect
+			.poll(() => callsOf(calls, 'FollowService/Follow').map((c) => c.body))
+			.toEqual([{ artistId: { value: ARTISTS.kumamoto.id } }])
 
-	// In My Artists at hype level Nearby…
-	await page.keyboard.press('Escape')
-	await page.goto('/my-artists')
-	const row = page.locator('.artist-row', { hasText: ARTISTS.kumamoto.name })
-	await expect(row).toBeVisible({ timeout: 30_000 })
-	await expect(row.locator('.hype-dot[data-active="true"]')).toHaveAttribute(
-		'data-level',
-		'nearby',
-	)
-	await flowShot(page, 'My Artists: the new artist at Nearby')
+		// In My Artists at hype level Nearby…
+		await page.keyboard.press('Escape')
+		await page.goto('/my-artists')
+		const row = page.locator('.artist-row', { hasText: ARTISTS.kumamoto.name })
+		await expect(row).toBeVisible({ timeout: 30_000 })
+		await expect(row.locator('.hype-dot[data-active="true"]')).toHaveAttribute(
+			'data-level',
+			'nearby',
+		)
+		await flowShot(page, 'My Artists: the new artist at Nearby')
 
-	// …and its concerts on the timetable.
-	await page.goto('/timetable')
-	await expect(
-		page.locator('timetable-route [data-live-card]', {
-			hasText: ARTISTS.kumamoto.name,
-		}),
-	).toBeVisible({ timeout: 30_000 })
-	await flowShot(page, 'The Timetable: its concert')
-})
+		// …and its concerts on the timetable.
+		await page.goto('/timetable')
+		await expect(
+			page.locator('timetable-route [data-live-card]', {
+				hasText: ARTISTS.kumamoto.name,
+			}),
+		).toBeVisible({ timeout: 30_000 })
+		await flowShot(page, 'The Timetable: its concert')
+	},
+)
 
 test(`@spec ${STORY} "A guest"`, { tag: '@flow' }, async ({ page }) => {
 	const calls = await openApp(page, { signedIn: false })

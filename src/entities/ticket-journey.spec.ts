@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+
 import type { JourneyStatus } from './concert'
 import {
 	JOURNEY_STATUS_CONFIG,

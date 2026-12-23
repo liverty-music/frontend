@@ -1,4 +1,5 @@
 import { DI, observable, resolve } from 'aurelia'
+
 import { IPromptCoordinator } from './prompt-coordinator'
 import { IUserStore } from './user-store'
 

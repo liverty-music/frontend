@@ -5,6 +5,7 @@ import {
 } from '@aurelia/storybook'
 import { Registration } from 'aurelia'
 import { expect } from 'storybook/test'
+
 import { consoleStoryParameters } from '../../ui/story-support'
 import { ArtistMenu } from '../artist-menu/artist-menu'
 import { IConsoleContext } from '../console-context'

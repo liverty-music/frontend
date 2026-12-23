@@ -1,9 +1,10 @@
 import { I18N } from '@aurelia/i18n'
 import { IRouter } from '@aurelia/router'
 import { bindable, IEventAggregator, ILogger, resolve } from 'aurelia'
+
 import {
-	SNACK_LONG_MS,
 	Snack,
+	SNACK_LONG_MS,
 	type SnackAction,
 } from '../../../shared/ui/snack-bar/snack'
 import { IHistory } from '../../adapter/browser/history'

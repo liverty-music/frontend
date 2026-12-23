@@ -1,5 +1,6 @@
 import { IRouterEvents } from '@aurelia/router'
 import { DI, resolve } from 'aurelia'
+
 import type { CivilDate } from '../i18n/format'
 
 /**

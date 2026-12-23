@@ -1,5 +1,5 @@
-/// <reference path="../../src/close-watcher.d.ts" />
 import type { Page } from '@playwright/test'
+
 import { expect, test } from '../support/test'
 import { mockBackend } from '../support/virtual-ticket-backend'
 

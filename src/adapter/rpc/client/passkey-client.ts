@@ -2,6 +2,7 @@ import { PasskeyService } from '@buf/liverty-music_schema.bufbuild_es/liverty_mu
 import { timestampDate } from '@bufbuild/protobuf/wkt'
 import { createClient } from '@connectrpc/connect'
 import { DI, ILogger, resolve } from 'aurelia'
+
 import { IAppConfig } from '../../../config/app-config'
 import type { PasskeyRecord } from '../../../entities/passkey'
 import { IAuthService } from '../../../services/auth-service'

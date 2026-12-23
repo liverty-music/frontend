@@ -36,6 +36,7 @@ import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { extname, join, normalize, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
+
 import {
 	type Browser,
 	type BrowserContext,
@@ -74,7 +75,8 @@ const TAP_WINDOW_MS = 2500
 
 // -- Mocked data ---------------------------------------------------------------
 
-// biome-ignore format: a list of names
+// A list of names, one per line.
+// prettier-ignore
 const NAMES = [
 	'YOASOBI', 'King Gnu', 'ヨルシカ', '米津玄師', 'あいみょん', 'Vaundy',
 	'back number', 'RADWIMPS', 'Official髭男dism', 'Mrs. GREEN APPLE', 'Ado',
@@ -203,7 +205,9 @@ function probe(): void {
 	const w = window as unknown as Window & Window_
 	try {
 		localStorage.setItem('onboarding.helpSeen:discovery', '1')
-	} catch {}
+	} catch {
+		// An init script runs in every frame, and a frame without storage (about:blank) throws here.
+	}
 	let rec = false
 	let intervals: number[] = []
 	let scripts: number[] = []
@@ -521,7 +525,7 @@ async function saveStills(page: Page, dir: string): Promise<void> {
 	mkdirSync(dir, { recursive: true })
 	const draw = (step: (typeof STILLS)[number]) =>
 		page.evaluate(async (step) => {
-			// biome-ignore lint/suspicious/noExplicitAny: the build's own canvas fields, read by name
+			// eslint-disable-next-line @typescript-eslint/no-explicit-any -- the build's own canvas fields, read by name
 			type Vm = Record<string, any>
 			const host = document.querySelector('artist-bubbles') as Element & {
 				$au: Record<string, { viewModel: Vm }>

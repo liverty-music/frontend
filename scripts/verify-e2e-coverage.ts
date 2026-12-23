@@ -15,6 +15,7 @@ import { execFileSync } from 'node:child_process'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { exit } from 'node:process'
+
 import {
 	checkE2eCoverage,
 	type KnownGap,
@@ -149,12 +150,7 @@ function ciInvocations(): Invocation[] {
 
 /** Ask Playwright which specs a project matches. `--list` starts no server. */
 function listSpecs(config: string, project?: string): string[] {
-	const args = [
-		'test',
-		`--config=${config}`,
-		'--list',
-		'--reporter=json',
-	]
+	const args = ['test', `--config=${config}`, '--list', '--reporter=json']
 	if (project) args.push(`--project=${project}`)
 	let raw: string
 	try {

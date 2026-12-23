@@ -4,6 +4,7 @@ import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import { CustomElement, IEventAggregator, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { Snack } from '../../../shared/ui/snack-bar/snack'
 import { IHistory } from '../../../src/adapter/browser/history'
 import { ITicketJourneyRpcClient } from '../../../src/adapter/rpc/client/ticket-journey-client'

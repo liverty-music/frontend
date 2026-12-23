@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+
 import { CachedResource } from './cached-resource'
 
 interface TopInput {

@@ -1,4 +1,5 @@
 import { vi } from 'vitest'
+
 import type { IArtistStore } from '../../src/services/artist-store'
 import type { IAuthService } from '../../src/services/auth-service'
 import type { IConcertStore } from '../../src/services/concert-store'

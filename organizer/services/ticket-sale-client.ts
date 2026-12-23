@@ -10,6 +10,7 @@ import {
 } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/rpc/organizer/ticket_sale/v1/ticket_sale_service_pb.js'
 import { createClient } from '@connectrpc/connect'
 import { DI, ILogger, resolve } from 'aurelia'
+
 import { IAppConfig } from '../../shared/config/app-config'
 import { dateTimeInit } from '../../shared/lib/zoned-time/proto'
 import type { WallClock } from '../../shared/lib/zoned-time/zoned-time'

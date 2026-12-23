@@ -8,19 +8,14 @@
 		:scope {
 			--_orb: max(1.5rem, (100dvh - var(--bottom-nav-height) - 8.5rem) * 0.11);
 			--_from-edge: min(
-				50% +
-				var(--_orb) +
-				var(--space-s),
-				100% -
-				var(--swap-tile-size) -
-				var(--space-2xs)
+				50% + var(--_orb) + var(--space-s),
+				100% - var(--swap-tile-size) - var(--space-2xs)
 			);
 
 			position: fixed;
 			inset-block-end: calc(
-				var(--bottom-nav-height) +
-				env(safe-area-inset-bottom, 0px) +
-				var(--discovery-floor)
+				var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px) +
+					var(--discovery-floor)
 			);
 			inset-inline-start: var(--_from-edge);
 		}

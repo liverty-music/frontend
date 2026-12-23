@@ -6,6 +6,7 @@ import {
 } from '@aurelia/storybook'
 import { Registration } from 'aurelia'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
+
 import { transitionsEnded } from '../../../.storybook/transitions-ended'
 import { IDocumentLocation } from '../../adapter/browser/document-location'
 import { type AppConfig, IAppConfig } from '../../config/app-config'

@@ -121,8 +121,7 @@ async function publishSnackDirect(
 		({ message, severity, durationMs }) => {
 			const bridge = (window as unknown as Record<string, unknown>)
 				.__lm_publishSnack as
-				| ((m: string, s: string, d: number) => void)
-				| undefined
+				((m: string, s: string, d: number) => void) | undefined
 			if (typeof bridge !== 'function') {
 				throw new Error(
 					'__lm_publishSnack not found — ensure DEV server is running (main.ts exposes bridge in DEV mode)',

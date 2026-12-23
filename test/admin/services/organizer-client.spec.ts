@@ -1,5 +1,6 @@
 import { DI, Registration } from 'aurelia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { createMockAppConfig } from '../../helpers/mock-app-config'
 import { createMockAuth } from '../../helpers/mock-auth'
 
@@ -30,9 +31,8 @@ vi.mock('../../../admin/services/admin-transport', () => ({
 const { Code, ConnectError } = await import('@connectrpc/connect')
 const { IAppConfig } = await import('../../../shared/config/app-config')
 const { IAuthService } = await import('../../../shared/services/auth-service')
-const { IOrganizerClient } = await import(
-	'../../../admin/services/organizer-client'
-)
+const { IOrganizerClient } =
+	await import('../../../admin/services/organizer-client')
 
 function resolveClient() {
 	const container = DI.createContainer()

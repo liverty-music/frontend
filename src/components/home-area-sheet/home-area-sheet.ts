@@ -1,4 +1,5 @@
 import { bindable } from 'aurelia'
+
 import type { HomeAreaSelector } from '../home-area-selector/home-area-selector'
 
 /**

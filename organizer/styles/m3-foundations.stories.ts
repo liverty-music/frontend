@@ -3,6 +3,7 @@ import {
 	type Meta,
 	type StoryObj,
 } from '@aurelia/storybook'
+
 import {
 	CONTRAST_SAMPLES,
 	ELEVATION_SAMPLES,
@@ -18,6 +19,7 @@ import {
 	TYPE_SAMPLES,
 } from '../../.storybook/m3-foundations'
 import { consoleStoryParameters } from '../ui/story-support'
+
 import sharedStyles from './shared.css?inline'
 import consoleTokens from './tokens.css?raw'
 

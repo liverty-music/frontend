@@ -2,6 +2,7 @@ import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import { CustomElement, DI, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { createTestContainer } from '../../helpers/create-container'
 import { createMockAuth } from '../../helpers/mock-auth'
 
@@ -16,12 +17,10 @@ vi.mock('../../../shared/services/auth-service', async (importOriginal) => ({
 	IAuthService: mockIAuthService,
 }))
 
-const { AuthCallbackRoute, CALLBACK_RETRY_FLAG } = await import(
-	'../../../organizer/auth-callback/auth-callback-route'
-)
-const { IConsoleLanguage } = await import(
-	'../../../organizer/i18n/console-language'
-)
+const { AuthCallbackRoute, CALLBACK_RETRY_FLAG } =
+	await import('../../../organizer/auth-callback/auth-callback-route')
+const { IConsoleLanguage } =
+	await import('../../../organizer/i18n/console-language')
 
 const STATE_MISS = new Error('No matching state found in storage')
 
@@ -136,12 +135,10 @@ describe('Organizer AuthCallbackRoute page', () => {
 
 	// @spec components/infrastructure/organizer/web/global/error-messages "Sign-in callback fails"
 	it('shows fixed copy and the sign-in link, not the error text', async () => {
-		const { ConsoleI18nConfiguration } = await import(
-			'../../../organizer/i18n/console-language'
-		)
-		const { ConsoleButton } = await import(
-			'../../../organizer/ui/console-button/console-button'
-		)
+		const { ConsoleI18nConfiguration } =
+			await import('../../../organizer/i18n/console-language')
+		const { ConsoleButton } =
+			await import('../../../organizer/ui/console-button/console-button')
 		const mockAuth = createMockAuth({ isAuthenticated: false })
 		mockAuth.handleCallback = vi
 			.fn()

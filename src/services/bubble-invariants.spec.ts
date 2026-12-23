@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+
 import type { Artist } from '../entities/artist'
 import {
 	capTo,

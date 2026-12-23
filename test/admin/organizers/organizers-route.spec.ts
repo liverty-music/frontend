@@ -27,9 +27,8 @@ vi.mock('../../../admin/services/artist-client', () => ({
 	IArtistClient,
 }))
 
-const { OrganizersRoute } = await import(
-	'../../../admin/organizers/organizers-route'
-)
+const { OrganizersRoute } =
+	await import('../../../admin/organizers/organizers-route')
 
 /**
  * The Organizer RPCs, plus the roster read (`ArtistClient.listByOrganizer`)

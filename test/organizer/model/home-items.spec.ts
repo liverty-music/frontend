@@ -6,11 +6,12 @@ import {
 import { PublishState } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/series_pb.js'
 import { create } from '@bufbuild/protobuf'
 import { describe, expect, it } from 'vitest'
+
 import {
 	eventsWithinWeek,
-	type HomeSources,
 	hasLiveScanner,
 	homeItems,
+	type HomeSources,
 } from '../../../organizer/model/home-model'
 import { authoredSeries } from '../authored-series'
 import { timeOfDayAt } from '../zoned-fixtures'

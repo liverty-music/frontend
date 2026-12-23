@@ -5,6 +5,7 @@ import { createFixture } from '@aurelia/testing'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { CustomElement, Registration } from 'aurelia'
 import { describe, expect, it, vi } from 'vitest'
+
 import { IUserRpcClient } from '../../src/adapter/rpc/client/user-client'
 import { SuccessMark } from '../../src/components/success-mark/success-mark'
 import ja from '../../src/locales/ja/translation.json'

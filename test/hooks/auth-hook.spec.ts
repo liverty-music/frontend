@@ -1,6 +1,7 @@
 import type { RouteNode } from '@aurelia/router'
 import { DI, Registration } from 'aurelia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { createTestContainer } from '../helpers/create-container'
 import { createMockAuth } from '../helpers/mock-auth'
 
@@ -11,9 +12,8 @@ vi.mock('../../src/services/auth-service', () => ({
 }))
 
 const { AuthHook } = await import('../../src/hooks/auth-hook')
-const { IUserHydration } = await import(
-	'../../src/services/user-hydration-task'
-)
+const { IUserHydration } =
+	await import('../../src/services/user-hydration-task')
 
 function makeRouteNode(data?: Record<string, unknown>): RouteNode {
 	return { data } as unknown as RouteNode

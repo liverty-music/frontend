@@ -1,4 +1,5 @@
 import { DI, ILogger, resolve } from 'aurelia'
+
 import { ICheckoutRpcClient } from '../adapter/rpc/client/checkout-client'
 import { ILotteryEntryRpcClient } from '../adapter/rpc/client/lottery-entry-client'
 import { IOrderRpcClient } from '../adapter/rpc/client/order-client'

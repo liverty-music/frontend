@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import guide from '../../organizer/guide/guide.html?raw'
+
 import {
 	chapterOf,
 	GUIDE_CHAPTERS,
 	guideHref,
 } from '../../organizer/guide/guide-link'
+import guide from '../../organizer/guide/guide.html?raw'
 import ja from '../../organizer/locales/ja/translation.json'
 
 /**

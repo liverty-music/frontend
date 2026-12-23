@@ -5,6 +5,7 @@ import {
 	queueTask,
 	resolve,
 } from 'aurelia'
+
 import type { ShellRouteData } from '../app-shell'
 import { IShellRoute } from '../services/shell-route'
 
@@ -16,9 +17,10 @@ import { IShellRoute } from '../services/shell-route'
  * the shell's one viewport, so `next` is always the screen's route.
  */
 @lifecycleHooks()
-export class ShellRouteHook
-	implements ILifecycleHooks<IRouteViewModel, 'loading'>
-{
+export class ShellRouteHook implements ILifecycleHooks<
+	IRouteViewModel,
+	'loading'
+> {
 	private readonly shellRoute = resolve(IShellRoute)
 
 	loading(

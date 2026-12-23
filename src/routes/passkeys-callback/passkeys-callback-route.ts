@@ -1,5 +1,6 @@
 import type { NavigationInstruction } from '@aurelia/router'
 import { ILogger, resolve } from 'aurelia'
+
 import { IAuthService } from '../../services/auth-service'
 import {
 	FRESH_SIGN_IN_SCREENS,

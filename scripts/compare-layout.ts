@@ -10,6 +10,7 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
+
 import { compareLayouts, type LayoutRecord } from './compare-layout.lib'
 
 const [beforeDir, afterDir] = process.argv.slice(2)

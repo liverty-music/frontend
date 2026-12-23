@@ -1,5 +1,6 @@
 import { IRouteContext, type Params, type RouteNode } from '@aurelia/router'
 import { ILogger, resolve } from 'aurelia'
+
 import { paths } from '../model/concert-model'
 import {
 	ITicketSaleClient,

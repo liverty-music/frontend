@@ -1,10 +1,12 @@
 import { existsSync } from 'node:fs'
+
 import {
 	type APIRequestContext,
 	type Browser,
 	expect,
 	type Page,
 } from '@playwright/test'
+
 import {
 	authorizeCard,
 	fillPersonalDetails,

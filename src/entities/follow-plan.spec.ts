@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+
 import type { FollowedArtist, Hype } from './follow'
 import {
 	FOLLOW_PLAN_TIERS,

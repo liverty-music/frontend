@@ -21,11 +21,11 @@
 
 			transition:
 				opacity var(--md-sys-motion-spring-effects-duration)
-				var(--md-sys-motion-spring-effects),
+					var(--md-sys-motion-spring-effects),
 				background-color var(--md-sys-motion-spring-effects-duration)
-				var(--md-sys-motion-spring-effects),
+					var(--md-sys-motion-spring-effects),
 				box-shadow var(--md-sys-motion-spring-effects-duration)
-				var(--md-sys-motion-spring-effects);
+					var(--md-sys-motion-spring-effects);
 		}
 
 		.stage-light[data-index="1"] {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+
 import type { JourneyStatus } from '../../src/entities/concert'
 import { JOURNEY_NAV_ORDER } from '../../src/entities/ticket-journey'
 

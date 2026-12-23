@@ -16,6 +16,7 @@ import {
 	Registration,
 } from 'aurelia'
 import { expect, userEvent, waitFor } from 'storybook/test'
+
 import { withSafeAreaBottom } from '../.storybook/gestures'
 import { atSize } from '../.storybook/viewport'
 import { Snack, type SnackSeverity } from '../shared/ui/snack-bar/snack'

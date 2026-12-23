@@ -1,4 +1,5 @@
 import { HypeType } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/follow_pb.js'
+
 import type { Hype } from '../../../entities/follow'
 
 export function hypeFrom(proto: HypeType | undefined): Hype {

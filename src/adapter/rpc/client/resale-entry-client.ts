@@ -1,6 +1,7 @@
 import { ResaleEntryService } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/rpc/resale_entry/v1/resale_entry_service_pb.js'
 import { type Client, createClient } from '@connectrpc/connect'
 import { DI, ILogger, resolve } from 'aurelia'
+
 import { IAppConfig } from '../../../config/app-config'
 import type { ResaleEntry } from '../../../entities/resale-entry'
 import type { TicketStock } from '../../../entities/ticket-sale'

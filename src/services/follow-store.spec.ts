@@ -1,5 +1,6 @@
 import { Code, ConnectError } from '@connectrpc/connect'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { Snack } from '../../shared/ui/snack-bar/snack'
 import type { ILocalStorage } from '../adapter/storage/local-storage'
 import { guestMergedReceiptKey } from '../constants/storage-keys'

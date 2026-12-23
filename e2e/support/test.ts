@@ -1,4 +1,5 @@
 import { test as base } from '@playwright/test'
+
 import { installAuthMocks } from './auth-mocks'
 import { blockWebFonts, layoutDir, recordLayout } from './layout-record'
 

@@ -1,5 +1,6 @@
 import { INode, Registration } from 'aurelia'
 import { beforeEach, describe, expect, it } from 'vitest'
+
 import { SvgIcon } from '../../src/components/svg-icon/svg-icon'
 import { createTestContainer } from '../helpers/create-container'
 

@@ -1,6 +1,7 @@
 import { createFixture } from '@aurelia/testing'
 import { AppTask, IEventAggregator } from 'aurelia'
 import { beforeAll, describe, expect, it } from 'vitest'
+
 import { IEarlySnacks } from '../../shared/ui/snack-bar/early-snacks'
 import { Snack } from '../../shared/ui/snack-bar/snack'
 import { SnackBar } from '../../shared/ui/snack-bar/snack-bar'

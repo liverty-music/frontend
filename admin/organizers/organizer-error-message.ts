@@ -1,4 +1,5 @@
 import { Code } from '@connectrpc/connect'
+
 import { toUserMessage } from '../services/error-message'
 
 /** Overrides for associating and removing an artist: AlreadyExists means the artist is already claimed. */

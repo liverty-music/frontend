@@ -34,7 +34,6 @@
 	:where(*) {
 		/* stylelint-disable declaration-no-important -- the `font` shorthand of every type role resets it; only an important declaration keeps digits tabular everywhere */
 
-		/* biome-ignore lint/complexity/noImportantStyles: the `font` shorthand of every type role resets it */
 		font-variant-numeric: tabular-nums !important;
 		/* stylelint-enable declaration-no-important */
 	}

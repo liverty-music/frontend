@@ -8,6 +8,7 @@ import {
 	runTasks,
 } from 'aurelia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+
 import { ConcertCard } from '../../../src/components/timetable-grid/concert-card'
 import { TimetableGrid } from '../../../src/components/timetable-grid/timetable-grid'
 import { BeamVarsCustomAttribute } from '../../../src/custom-attributes/beam-vars'

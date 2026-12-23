@@ -1,6 +1,7 @@
 import { I18N } from '@aurelia/i18n'
 import { IRouter, IRouterEvents } from '@aurelia/router'
 import { type IDisposable, IEventAggregator, ILogger, resolve } from 'aurelia'
+
 import { Snack } from '../../../shared/ui/snack-bar/snack'
 import { IAppConfig } from '../../config/app-config'
 import type { Artist } from '../../entities/artist'

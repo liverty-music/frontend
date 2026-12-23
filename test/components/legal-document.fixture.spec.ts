@@ -1,7 +1,8 @@
-import { OSS_LICENSE_PACKAGES } from 'virtual:oss-licenses'
 import { I18nConfiguration } from '@aurelia/i18n'
 import { createFixture } from '@aurelia/testing'
+import { OSS_LICENSE_PACKAGES } from 'virtual:oss-licenses'
 import { describe, expect, it } from 'vitest'
+
 import pkg from '../../package.json'
 import { LegalDocument } from '../../src/components/legal-document/legal-document'
 import en from '../../src/locales/en/translation.json'

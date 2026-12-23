@@ -1,4 +1,5 @@
 import { bindable } from 'aurelia'
+
 import type { MenuAction as Action } from '../../../services/action-menu-service'
 
 /**

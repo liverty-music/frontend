@@ -10,6 +10,7 @@ import { create } from '@bufbuild/protobuf'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { ConcertRoute } from '../../../organizer/concert/concert-route'
 import { ConsoleI18nConfiguration } from '../../../organizer/i18n/console-language'
 import ja from '../../../organizer/locales/ja/translation.json'

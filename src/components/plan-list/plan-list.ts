@@ -6,13 +6,14 @@ import type {
 	StripePaymentElement,
 } from '@stripe/stripe-js'
 import {
-	BindingMode,
 	bindable,
+	BindingMode,
 	IEventAggregator,
 	ILogger,
 	INode,
 	resolve,
 } from 'aurelia'
+
 import { Snack } from '../../../shared/ui/snack-bar/snack'
 import { IDocumentLocation } from '../../adapter/browser/document-location'
 import {

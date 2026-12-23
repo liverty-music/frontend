@@ -6,6 +6,7 @@ import {
 } from '@aurelia/storybook'
 import { CustomElement, Registration } from 'aurelia'
 import { expect, waitFor } from 'storybook/test'
+
 import { composite, contrast, resolveColor } from '../../../.storybook/contrast'
 import { noGuide } from '../../../.storybook/guide'
 import { nextPaint } from '../../../.storybook/motion'

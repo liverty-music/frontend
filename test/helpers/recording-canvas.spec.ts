@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+
 import { recordingCanvas } from './recording-canvas'
 
 describe('recordingCanvas', () => {

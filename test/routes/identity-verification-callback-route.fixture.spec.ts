@@ -3,6 +3,7 @@ import { IRouter } from '@aurelia/router'
 import { createFixture } from '@aurelia/testing'
 import { Registration } from 'aurelia'
 import { describe, expect, it } from 'vitest'
+
 import ja from '../../src/locales/ja/translation.json'
 import { IdentityVerificationCallbackRoute } from '../../src/routes/identity-verification-callback/identity-verification-callback-route'
 import { IIdentityVerificationService } from '../../src/services/identity-verification-service'

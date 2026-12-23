@@ -1,10 +1,11 @@
 import { I18N } from '@aurelia/i18n'
 import { IRouter } from '@aurelia/router'
 import { bindable, ILogger, resolve, watch } from 'aurelia'
+
 import {
 	loadConcertsFilter,
-	type StoredConcertsFilter,
 	saveConcertsFilter,
+	type StoredConcertsFilter,
 } from '../../adapter/storage/concerts-filter-storage'
 import type { Concert, DateGroup } from '../../entities/concert'
 import { displayName } from '../../entities/user'

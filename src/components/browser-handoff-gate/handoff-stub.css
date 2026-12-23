@@ -23,13 +23,13 @@
 
 			mask:
 				radial-gradient(circle 0.8rem at 0 0, var(--_clear) 98%, var(--_black))
-				left / 51% 100% no-repeat,
+					left / 51% 100% no-repeat,
 				radial-gradient(
-					circle 0.8rem at 100% 0,
-					var(--_clear) 98%,
-					var(--_black)
-				)
-				right / 51% 100% no-repeat;
+						circle 0.8rem at 100% 0,
+						var(--_clear) 98%,
+						var(--_black)
+					)
+					right / 51% 100% no-repeat;
 
 			/* The perforation. */
 			&::before {
