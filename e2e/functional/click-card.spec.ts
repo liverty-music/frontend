@@ -1,5 +1,5 @@
 import { expect, test } from '../support/test'
-import { clickCard, nextPaint, openTimetable } from '../support/timetable'
+import { clickCard, openTimetable } from '../support/timetable'
 
 /**
  * The e2e helper `clickCard` on a card whose deal-in has not started: its date
@@ -14,8 +14,11 @@ test('clickCard opens the sheet of a card whose row has not dealt in', async ({
 }) => {
 	await openTimetable(page)
 
-	// Bring a row from below the view up until 35% of it shows: its card is
-	// partly visible, but the row's deal-in trigger (40%) has not fired.
+	// A row below the view: its deal-in trigger (40% of the row in view) has
+	// not fired. A row brought partly into view is no good: the date header
+	// above its lanes takes about 40% of a one-card row (more under a month
+	// header, and it follows the fonts), so its card would show only once the
+	// trigger has fired, or just before it.
 	const dateKey = await page.evaluate(() => {
 		const scroll = document.querySelector(
 			'timetable-grid .concert-scroll',
@@ -24,19 +27,13 @@ test('clickCard opens the sheet of a card whose row has not dealt in', async ({
 		const row = [
 			...scroll.querySelectorAll<HTMLElement>('.date-group[data-date-key]'),
 		].find((g) => g.getBoundingClientRect().top > view.bottom) as HTMLElement
-		const box = row.getBoundingClientRect()
-		scroll.scrollBy({
-			top: box.top + box.height * 0.35 - view.bottom,
-			behavior: 'instant',
-		})
 		return row.dataset.dateKey as string
 	})
-	await nextPaint(page)
 
 	const card = page.locator(
 		`timetable-grid .date-group[data-date-key="${dateKey}"] [data-live-card]`,
 	)
-	await expect(card).toBeInViewport()
+	await expect(card).not.toBeInViewport()
 	expect(
 		await card.evaluate((el) =>
 			el

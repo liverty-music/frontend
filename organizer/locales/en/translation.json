@@ -150,7 +150,7 @@
 			"verifiedAny": "Verified identity",
 			"jpkiOnly": "Verified with My Number Card",
 			"label": "Identity verification",
-			"note": "Entries already made are not checked again."
+			"note": "You cannot change this once the sale opens."
 		},
 		"loadFailed": "Could not load the sales.",
 		"empty": "This date has no sale yet.",
@@ -180,6 +180,7 @@
 		"lockedAfterOpen": "Cannot change after it opens",
 		"verificationSaved": "Verification requirement changed",
 		"verificationFailed": "Could not change the verification requirement",
+		"verificationOpened": "The sale has opened, so its verification requirement cannot change",
 		"prerequisite": {
 			"notPublished": "Publish the date to start selling",
 			"notPublishedBody": "A sale cannot start for an unpublished date.",

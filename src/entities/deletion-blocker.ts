@@ -10,6 +10,8 @@ export type DeletionBlockerKind =
 	| 'listedResale'
 	/** A lottery entry still awaiting its draw. */
 	| 'pendingLotteryEntry'
+	/** A resale entry still awaiting its draw. */
+	| 'pendingResaleEntry'
 	/** A checkout still being paid. */
 	| 'paymentInProgress'
 	/** A kind this app does not know yet (a newer server). */

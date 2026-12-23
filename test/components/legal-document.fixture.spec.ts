@@ -82,7 +82,7 @@ const PRIVACY_COLLECTED = {
 			'プランのお支払いの受付、更新、変更および解約の処理',
 			'どの紹介リンクから購入されたかの計測、および紹介コードごとの購入数の公演の主催者への報告',
 		],
-		lastUpdated: '2026年12月22日',
+		lastUpdated: '2026年12月23日',
 	},
 	en: {
 		categories: [
@@ -103,7 +103,7 @@ const PRIVACY_COLLECTED = {
 			'Taking the payment for a plan, and processing its renewal, change and cancellation',
 			'Measuring which referral links led to purchases, and reporting the number of purchases per referral code to the organizer of the event',
 		],
-		lastUpdated: 'December 22, 2026',
+		lastUpdated: 'December 23, 2026',
 	},
 } as const
 
@@ -291,7 +291,7 @@ const WITHDRAWAL_DISCLOSURES = {
 		// How to delete.
 		'設定画面の「アカウントを削除」から、いつでもアカウントを削除して退会できます',
 		// What blocks it.
-		'開催前の公演のチケット、出品中のリセール、抽選待ちの応募、または手続き中の購入があるときは、それらが終わるまで削除できません',
+		'開催前の公演のチケット、出品中のリセール、抽選待ちの応募、抽選待ちの公式リセールの申し込み、または手続き中の購入があるときは、それらが終わるまで削除できません',
 		// What is removed.
 		'アカウント、ログイン情報（パスキーを含む）、フォロー中のアーティスト、通知の設定および本人確認の結果を削除します',
 		// What is kept, for how many years and why.
@@ -301,7 +301,7 @@ const WITHDRAWAL_DISCLOSURES = {
 	],
 	en: [
 		'You can delete your account and leave the Service at any time from "Delete account" in Settings',
-		'While you have a ticket for an upcoming concert, a resale listing on sale, a lottery entry awaiting its draw or a purchase being paid, your account cannot be deleted until those are finished',
+		'While you have a ticket for an upcoming concert, a resale listing on sale, a lottery entry or an official resale entry awaiting its draw or a purchase being paid, your account cannot be deleted until those are finished',
 		'removes your account, your sign-in (including your passkeys), the artists you follow, your notification settings and your identity verification result',
 		'Records of orders and tickets are kept for 7 years after your account is deleted, for accounting, tax and dispute handling',
 		'Usage analytics data already collected is kept in a form that no longer identifies you',

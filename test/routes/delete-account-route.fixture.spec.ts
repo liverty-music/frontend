@@ -225,6 +225,7 @@ describe('Withdrawal screen (fixture)', () => {
 			{ kind: 'upcomingTicket', count: 2 },
 			{ kind: 'listedResale', count: 1 },
 			{ kind: 'pendingLotteryEntry', count: 1 },
+			{ kind: 'pendingResaleEntry', count: 1 },
 			{ kind: 'paymentInProgress', count: 1 },
 		])
 		const { blockerLines } = await app.open()
@@ -232,6 +233,7 @@ describe('Withdrawal screen (fixture)', () => {
 			'開催前の公演のチケット 2 枚',
 			'出品中のリセール 1 件',
 			'抽選待ちの応募 1 件',
+			'抽選待ちの公式リセールの申し込み 1 件',
 			'手続き中の購入 1 件',
 		])
 	})

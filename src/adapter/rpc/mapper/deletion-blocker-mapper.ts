@@ -12,6 +12,7 @@ const KINDS: Partial<Record<DeletionBlocker_Kind, DeletionBlockerKind>> = {
 	[DeletionBlocker_Kind.UPCOMING_TICKET]: 'upcomingTicket',
 	[DeletionBlocker_Kind.LISTED_RESALE]: 'listedResale',
 	[DeletionBlocker_Kind.PENDING_LOTTERY_ENTRY]: 'pendingLotteryEntry',
+	[DeletionBlocker_Kind.PENDING_RESALE_ENTRY]: 'pendingResaleEntry',
 	[DeletionBlocker_Kind.PAYMENT_IN_PROGRESS]: 'paymentInProgress',
 }
 

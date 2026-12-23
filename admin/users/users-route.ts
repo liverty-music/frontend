@@ -34,6 +34,8 @@ const BLOCKER_LABELS: Partial<Record<DeletionBlocker_Kind, string>> = {
 	[DeletionBlocker_Kind.LISTED_RESALE]: 'Resale listings on sale',
 	[DeletionBlocker_Kind.PENDING_LOTTERY_ENTRY]:
 		'Lottery entries awaiting the draw',
+	[DeletionBlocker_Kind.PENDING_RESALE_ENTRY]:
+		'Resale entries awaiting the draw',
 	[DeletionBlocker_Kind.PAYMENT_IN_PROGRESS]: 'Purchases being paid',
 }
 
