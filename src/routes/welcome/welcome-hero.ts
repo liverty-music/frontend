@@ -1,7 +1,7 @@
 import { bindable, INode, resolve } from 'aurelia'
 
 /**
- * Welcome's first screen, the hook: wordmark, headline, the pain and the
+ * Welcome's Screen 1, the hook below the opening: headline, the pain and the
  * action it offers, and the language choice. With a demo below it shows one
  * button that asks for the demo with a `see-preview` event; without one it
  * shows the commit actions itself. A language choice bubbles up from the

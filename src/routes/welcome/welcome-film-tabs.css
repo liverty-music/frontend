@@ -1,0 +1,91 @@
+@layer block {
+	@scope (welcome-film-tabs) {
+		/* Opaque: the opening's fixed picture lies behind the row once the visitor
+		   scrolls. */
+		:scope {
+			position: relative;
+			display: block;
+			min-inline-size: 0;
+			background: var(--md-sys-color-surface-container-lowest);
+		}
+
+		.welcome-film-tabs {
+			min-inline-size: 0;
+		}
+
+		/* One row, centred while it fits, scrolled sideways where it does not. */
+		.welcome-film-row {
+			scrollbar-width: none;
+
+			overflow-x: auto;
+			overscroll-behavior-x: contain;
+			display: flex;
+			justify-content: safe center;
+		}
+
+		/* Material 3 primary tabs with a label only: 48 px high, as wide as the
+		   name. 12 px beside the name instead of 16, so that the six films are
+		   all in view on a phone 412 px wide. */
+		.welcome-film-tab {
+			cursor: pointer;
+
+			position: relative;
+
+			display: grid;
+			flex: none;
+			justify-items: center;
+
+			block-size: var(--md-sys-target-size);
+			padding-inline: var(--space-xs);
+
+			color: var(--md-sys-color-on-surface-variant);
+
+			transition: color var(--md-sys-motion-duration-short4);
+		}
+
+		.welcome-film-name {
+			display: grid;
+			align-items: center;
+			block-size: 100%;
+		}
+
+		/* The selected tab is white with a lime indicator, not `primary` as
+		   Material 3 has it: the brand magenta is the film's own light, and at
+		   the role's tone it reads worse than lime on this dark row. */
+		.welcome-film-tab:has(input:checked) {
+			color: var(--md-sys-color-on-surface);
+		}
+
+		/* The indicator: 3 px, rounded at the top, 2 px inside the label. */
+		.welcome-film-name::after {
+			content: "";
+
+			position: absolute;
+			inset-block-end: 0;
+			inset-inline: calc(var(--space-xs) + 2px);
+
+			block-size: 3px;
+			border-start-start-radius: var(--md-sys-shape-corner-full);
+			border-start-end-radius: var(--md-sys-shape-corner-full);
+
+			opacity: 0;
+			background: var(--md-sys-color-tertiary);
+
+			transition: opacity var(--md-sys-motion-duration-short4);
+		}
+
+		.welcome-film-tab:has(input:checked) .welcome-film-name::after {
+			opacity: 1;
+		}
+
+		/* The radio is visually hidden, so its tab shows the focus ring, inside
+		   because the row clips what reaches past it. */
+		.welcome-film-tab:has(input:focus-visible) {
+			/* stylelint-disable property-disallowed-list -- the radio a tab stands for is visually hidden, so its tab draws the global ring in its place */
+			outline: var(--md-sys-state-focus-indicator-thickness) solid
+				var(--md-sys-color-focus-indicator);
+			outline-offset: calc(-1 * var(--md-sys-state-focus-indicator-thickness));
+			/* stylelint-enable property-disallowed-list */
+		}
+	}
+}

@@ -1,0 +1,202 @@
+import '@fontsource/righteous/latin-400.css'
+import '../../../styles/main.css'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type { OpeningFilm } from './opening-film'
+import { type OpeningPlayback, startOpeningPlayer } from './opening-player'
+import { allowSoftwareWebgl } from './software-webgl.fixture'
+
+const SPEC = 'components/infrastructure/fan/web/route/welcome'
+
+let player: OpeningPlayback | null = null
+let canvas: HTMLCanvasElement
+let refuseSoftwareWebgl: () => void
+
+beforeEach(() => {
+	refuseSoftwareWebgl = allowSoftwareWebgl()
+})
+
+afterEach(() => {
+	refuseSoftwareWebgl()
+	player?.dispose()
+	player = null
+	canvas.remove()
+	vi.restoreAllMocks()
+})
+
+/** Starts a film on a small canvas of the page, as the opening does. */
+async function start(film: OpeningFilm, still = false) {
+	canvas = document.createElement('canvas')
+	canvas.style.cssText = 'width:160px;height:90px;display:block'
+	document.body.append(canvas)
+	const events = {
+		drawn: vi.fn(),
+		complete: vi.fn(),
+		lost: vi.fn(),
+		failed: vi.fn(),
+	}
+	player = await startOpeningPlayer(canvas, events)
+	player.play(film, still)
+	await vi.waitFor(() => expect(events.drawn).toHaveBeenCalled(), 30_000)
+	return { player, events }
+}
+
+const nextFrame = () =>
+	new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+
+/** The picture as it was drawn last: read in the same frame, before it is cleared. */
+async function pictureAfter(draw: () => void): Promise<string> {
+	const read = new Promise<string>((resolve) => {
+		const gl = canvas.getContext('webgl2')!
+		const drawArrays = gl.drawArrays.bind(gl)
+		vi.spyOn(gl, 'drawArrays').mockImplementation((...args) => {
+			drawArrays(...args)
+			// The last pass draws to the screen.
+			if (!gl.getParameter(gl.FRAMEBUFFER_BINDING)) resolve(canvas.toDataURL())
+		})
+	})
+	draw()
+	const picture = await read
+	vi.restoreAllMocks()
+	return picture
+}
+
+/** Counts the pictures drawn from now on. */
+function countDraws(): () => number {
+	const spy = vi.spyOn(canvas.getContext('webgl2')!, 'generateMipmap')
+	return () => spy.mock.calls.length
+}
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+describe('the opening player', () => {
+	it(`@spec ${SPEC} "Pause and continue"`, async () => {
+		const { player, events } = await start('horizon')
+		await vi.waitFor(() => expect(events.complete).toHaveBeenCalled(), 30_000)
+		player.pause()
+		const draws = countDraws()
+		// A scroll of no distance draws the held picture once more.
+		await wait(1000)
+		expect(draws()).toBe(0)
+		vi.restoreAllMocks()
+		let position = 0
+		const redraw = () => {
+			position = position === 0 ? 1e-9 : 0
+			player.setScrolled(position)
+		}
+		const before = await pictureAfter(redraw)
+		await wait(1000)
+		expect(await pictureAfter(redraw)).toBe(before)
+		player.resume()
+		await vi.waitFor(async () => {
+			expect(await pictureAfter(() => {})).not.toBe(before)
+		}, 10_000)
+	})
+
+	// @spec components/infrastructure/fan/web/route/welcome "Out of sight"
+	it('draws nothing out of sight and continues from the picture it stopped at', async () => {
+		const { player } = await start('signal')
+		player.setInView(false)
+		await nextFrame()
+		const draws = countDraws()
+		await wait(1000)
+		// Neither a scroll nor a pointer makes it draw.
+		player.setScrolled(1)
+		player.point(0.5, 0.5)
+		await wait(200)
+		expect(draws()).toBe(0)
+		player.setInView(true)
+		await vi.waitFor(() => expect(draws()).toBeGreaterThan(0), 10_000)
+	})
+
+	it('draws the still picture once and again only when the visitor scrolls', async () => {
+		const { player, events } = await start('beam', true)
+		expect(events.complete).toHaveBeenCalledTimes(1)
+		const draws = countDraws()
+		await wait(500)
+		expect(draws()).toBe(0)
+		player.setScrolled(0.5)
+		await vi.waitFor(() => expect(draws()).toBe(1), 10_000)
+	})
+
+	// @spec components/infrastructure/fan/web/route/welcome "The film stops while it plays"
+	it('gives up when the browser takes the drawing away for good', async () => {
+		const { events } = await start('horizon')
+		const extension = canvas
+			.getContext('webgl2')!
+			.getExtension('WEBGL_lose_context')!
+		extension.loseContext()
+		await vi.waitFor(() => expect(events.lost).toHaveBeenCalled(), 10_000)
+		await vi.waitFor(() => expect(events.failed).toHaveBeenCalled(), 10_000)
+	})
+
+	it('goes on when the browser gives the drawing back', async () => {
+		const { events } = await start('horizon')
+		const extension = canvas
+			.getContext('webgl2')!
+			.getExtension('WEBGL_lose_context')!
+		extension.loseContext()
+		await vi.waitFor(() => expect(events.lost).toHaveBeenCalled(), 10_000)
+		extension.restoreContext()
+		await vi.waitFor(() => expect(events.drawn).toHaveBeenCalledTimes(2), {
+			timeout: 30_000,
+		})
+		expect(events.failed).not.toHaveBeenCalled()
+	})
+
+	// @spec components/infrastructure/fan/web/route/welcome "A tap on the name"
+	it('bursts once for two quick taps, from the first tapped point', async () => {
+		const { player, events } = await start('horizon')
+		await vi.waitFor(() => expect(events.complete).toHaveBeenCalled(), 30_000)
+		const gl = canvas.getContext('webgl2')!
+		const fields: number[][] = []
+		const getUniformLocation = gl.getUniformLocation.bind(gl)
+		const program = gl.getParameter(gl.CURRENT_PROGRAM) as WebGLProgram
+		// The post pass runs last and reads the bleed's field.
+		const read = () => {
+			const at = getUniformLocation(program, 'uBleedField')!
+			const strength = getUniformLocation(program, 'uBleed')!
+			return [
+				...(gl.getUniform(program, at) as Float32Array),
+				gl.getUniform(program, strength) as number,
+			]
+		}
+		player.tap(40, 30)
+		player.tap(120, 60)
+		await vi.waitFor(async () => {
+			await nextFrame()
+			fields.push(read())
+			// The burst has ended: 0.5 s of film after the tap.
+			expect(fields.some(([, , kind]) => kind === 2)).toBe(true)
+			expect(fields.at(-1)![2]).not.toBe(2)
+		}, 20_000)
+		const burst = fields.filter(([, , kind]) => kind === 2)
+		for (const [x, y] of burst) expect([x, y]).toEqual([40, 30])
+	})
+
+	const silent = {
+		drawn: () => {},
+		complete: () => {},
+		lost: () => {},
+		failed: () => {},
+	}
+
+	it('fails when the browser offers no WebGL2', async () => {
+		canvas = document.createElement('canvas')
+		vi.spyOn(canvas, 'getContext').mockReturnValue(null)
+		await expect(startOpeningPlayer(canvas, silent)).rejects.toThrow(
+			'WebGL2 is unavailable',
+		)
+	})
+
+	it('fails where only software draws WebGL2', async () => {
+		refuseSoftwareWebgl()
+		canvas = document.createElement('canvas')
+		// Without a graphics processor, as here in CI, this is the browser's own
+		// answer; with one, the name stands for it.
+		vi.spyOn(WebGL2RenderingContext.prototype, 'getParameter').mockReturnValue(
+			'ANGLE (Google, Vulkan (SwiftShader Device), SwiftShader)',
+		)
+		await expect(startOpeningPlayer(canvas, silent)).rejects.toThrow(/WebGL2/)
+	})
+})

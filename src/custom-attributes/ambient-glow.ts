@@ -1,6 +1,9 @@
-import { customAttribute, INode, resolve } from 'aurelia'
+import { bindable, customAttribute, INode, resolve } from 'aurelia'
 
 import { IAnimationPreference } from '../services/animation-preference'
+
+/** The colours the motes take in turn. */
+const BRAND_COLORS = ['--color-brand-primary', '--color-brand-accent'] as const
 
 /**
  * Ambient background glow for the welcome landing page.
@@ -14,7 +17,9 @@ import { IAnimationPreference } from '../services/animation-preference'
  * capped at 2; the loop pauses when the tab is hidden. Under
  * `prefers-reduced-motion` it paints a single static frame and never animates.
  *
- * Usage: `<canvas ambient-glow aria-hidden="true"></canvas>`
+ * `resting` holds the motes where they are while something covers the canvas.
+ *
+ * Usage: `<canvas ambient-glow="resting.bind: covered" aria-hidden="true"></canvas>`
  */
 @customAttribute('ambient-glow')
 export class AmbientGlowCustomAttribute {
@@ -27,9 +32,12 @@ export class AmbientGlowCustomAttribute {
 	private width = 0
 	private height = 0
 	private dpr = 1
-	/** Pre-rendered soft-dot sprite; drawn (scaled) per mote instead of building
-	 *  a fresh radial gradient every frame. */
-	private sprite: HTMLCanvasElement | null = null
+	/** Pre-rendered soft-dot sprites in the brand's magenta and lime; drawn
+	 *  (scaled) per mote instead of building a fresh radial gradient every frame. */
+	private sprites: HTMLCanvasElement[] = []
+
+	/** Something covers the canvas, so nothing on it moves. */
+	@bindable public resting = false
 
 	/** Re-measures when the canvas's own box changes size, whatever caused it. */
 	private resizeObserver: ResizeObserver | null = null
@@ -41,18 +49,14 @@ export class AmbientGlowCustomAttribute {
 		if (this.animation.reducedMotion) this.draw()
 	}
 	private readonly onVisibility = (): void => {
-		if (document.hidden) {
-			this.stop()
-		} else if (!this.animation.reducedMotion) {
-			this.start()
-		}
+		this.update()
 	}
 
 	public attached(): void {
 		const ctx = this.canvas.getContext('2d')
 		if (!ctx) return
 		this.ctx = ctx
-		this.sprite = this.makeSprite()
+		this.sprites = BRAND_COLORS.map((token) => this.makeSprite(token))
 		this.resize()
 		this.seed()
 
@@ -70,7 +74,12 @@ export class AmbientGlowCustomAttribute {
 		}
 
 		document.addEventListener('visibilitychange', this.onVisibility)
-		this.start()
+		this.draw()
+		this.update()
+	}
+
+	protected restingChanged(): void {
+		if (this.ctx && !this.animation.reducedMotion) this.update()
 	}
 
 	public detaching(): void {
@@ -78,6 +87,11 @@ export class AmbientGlowCustomAttribute {
 		this.resizeObserver?.disconnect()
 		this.resizeObserver = null
 		document.removeEventListener('visibilitychange', this.onVisibility)
+	}
+
+	private update(): void {
+		if (this.resting || document.hidden) this.stop()
+		else this.start()
 	}
 
 	private start(): void {
@@ -113,11 +127,11 @@ export class AmbientGlowCustomAttribute {
 	}
 
 	/**
-	 * Render the soft radial dot once into an offscreen canvas so the frame loop
+	 * Render the soft radial dot of a colour once into an offscreen canvas so the frame loop
 	 * can `drawImage` it (scaled per mote) instead of rebuilding a gradient and
 	 * parsing an oklch string for every particle on every frame.
 	 */
-	private makeSprite(): HTMLCanvasElement {
+	private makeSprite(token: string): HTMLCanvasElement {
 		const size = 128
 		const c = document.createElement('canvas')
 		c.width = size
@@ -125,9 +139,10 @@ export class AmbientGlowCustomAttribute {
 		const sctx = c.getContext('2d')
 		if (sctx) {
 			const r = size / 2
+			const color = getComputedStyle(this.canvas).getPropertyValue(token).trim()
 			const g = sctx.createRadialGradient(r, r, 0, r, r, r)
-			g.addColorStop(0, 'oklch(72% 0.16 200deg / 1)')
-			g.addColorStop(1, 'oklch(70% 0.16 200deg / 0)')
+			g.addColorStop(0, color)
+			g.addColorStop(1, `oklch(from ${color} l c h / 0)`)
 			sctx.fillStyle = g
 			sctx.fillRect(0, 0, size, size)
 		}
@@ -180,21 +195,20 @@ export class AmbientGlowCustomAttribute {
 
 	private draw(): void {
 		const ctx = this.ctx
-		const sprite = this.sprite
-		if (!ctx || !sprite) return
+		if (!ctx) return
 		ctx.clearRect(0, 0, this.width, this.height)
-		for (const p of this.particles) {
+		this.particles.forEach((p, i) => {
 			// Draw the cached soft-dot sprite scaled to the mote's radius; per-mote
 			// intensity is just globalAlpha — no per-frame gradient/color allocation.
 			ctx.globalAlpha = p.alpha
 			ctx.drawImage(
-				sprite,
+				this.sprites[i % this.sprites.length],
 				p.x - p.radius,
 				p.y - p.radius,
 				p.radius * 2,
 				p.radius * 2,
 			)
-		}
+		})
 		ctx.globalAlpha = 1
 	}
 }

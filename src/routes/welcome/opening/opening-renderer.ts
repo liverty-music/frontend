@@ -90,8 +90,12 @@ export class OpeningRenderer {
 			alpha: false,
 			antialias: false,
 			powerPreference: 'high-performance',
+			// Without a graphics processor the browser draws on the processor, which
+			// takes a second for a picture and stalls the whole page meanwhile.
+			failIfMajorPerformanceCaveat: true,
 		})
 		if (!gl) throw new Error('WebGL2 is unavailable')
+		if (drawsInSoftware(gl)) throw new Error('WebGL2 is drawn in software')
 		if (
 			!gl.getExtension('EXT_color_buffer_float') &&
 			!gl.getExtension('EXT_color_buffer_half_float')
@@ -182,6 +186,10 @@ export class OpeningRenderer {
 		this.target(null)
 		this.use(this.program('post', quadVertex, `${common}\n${post}`), values)
 		gl.drawArrays(gl.TRIANGLES, 0, 3)
+	}
+
+	public get contextLost(): boolean {
+		return this.gl.isContextLost()
 	}
 
 	/** Waits until the graphics processor has drawn, so the clock starts after it. */
@@ -415,6 +423,19 @@ export class OpeningRenderer {
 		gl.bindFramebuffer(gl.FRAMEBUFFER, buffer?.framebuffer ?? null)
 		gl.viewport(0, 0, canvas.width, canvas.height)
 	}
+}
+
+/**
+ * Whether the context has no graphics processor behind it. Browsers do not
+ * refuse every software renderer when asked to (headless Chromium's default,
+ * Mesa's llvmpipe), so its name is read as well.
+ */
+function drawsInSoftware(gl: WebGL2RenderingContext): boolean {
+	const info = gl.getExtension('WEBGL_debug_renderer_info')
+	const name = String(
+		gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER),
+	)
+	return /swiftshader|llvmpipe|software|basic render/i.test(name)
 }
 
 const SAMPLERS: ReadonlySet<string> = new Set([

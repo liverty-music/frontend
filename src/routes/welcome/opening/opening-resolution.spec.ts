@@ -45,6 +45,11 @@ describe('OpeningResolution', () => {
 		}
 	})
 
+	it('reaches a playable resolution within 4 seconds on a very slow device', () => {
+		const last = play(4, 150, 1000 / 60).at(-1)!
+		expect(150 * last.scale ** 2).toBeLessThan(30)
+	})
+
 	// @spec components/infrastructure/fan/web/route/welcome "A slow display"
 	it('gives a slow display its full resolution back within 5 seconds and keeps it', () => {
 		const history = play(60, 10, 1000 / 40)
@@ -85,8 +90,11 @@ describe('OpeningResolution', () => {
 		const resolution = new OpeningResolution()
 		for (let i = 0; i < 48; i++) resolution.drew(i === 10 ? 900 : 16.7)
 		expect(resolution.scale).toBe(1)
-		for (let i = 0; i < 30; i++) resolution.drew(300)
-		expect(resolution.scale).toBeLessThan(1)
+		const scales = Array.from({ length: 8 }, () => {
+			resolution.drew(300)
+			return resolution.scale
+		})
+		expect(Math.min(...scales)).toBeLessThan(1)
 	})
 })
 

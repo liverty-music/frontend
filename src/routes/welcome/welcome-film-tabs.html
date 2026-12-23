@@ -1,0 +1,20 @@
+<import from="./welcome-film-tabs.css"></import>
+
+<fieldset class="[ welcome-film-tabs ]">
+  <legend class="[ visually-hidden ]" t="welcome.opening.films"></legend>
+  <div ref="row" class="[ welcome-film-row ]">
+    <label repeat.for="film of films" class="[ welcome-film-tab ] [ state-layer ] [ md-typescale-title-small ]">
+      <!-- `click` and not `change`: a click reaches the radio from its label, from
+           the arrow keys, and from the tab that is already selected. -->
+      <input
+        type="radio"
+        class="[ visually-hidden ]"
+        name="welcome-film"
+        model.bind="film"
+        checked.to-view="selected"
+        click.trigger="tap(film)"
+      >
+      <span class="[ welcome-film-name ]">${names[film]}</span>
+    </label>
+  </div>
+</fieldset>

@@ -5,8 +5,13 @@
  * nothing (a laptop on battery ran at 41 Hz on 2026-12-23).
  */
 
-/** Pictures the rule looks at before it decides. */
+/**
+ * What the rule looks at before it decides: 24 pictures, or fewer when they
+ * take longer than 0.6 s, so that a very slow device does not wait for seconds.
+ */
 const WINDOW = 24
+const WINDOW_MS = 600
+const FEWEST = 4
 /** The mean interval, in milliseconds, above which pictures come late (48 Hz). */
 const LATE = 21
 /** What one step leaves of the resolution, and where the steps end. */
@@ -70,7 +75,9 @@ export class OpeningResolution {
 		if (hiccup) return false
 		this.sum += interval
 		this.count++
-		if (this.count < WINDOW) return false
+		const enough =
+			this.count >= WINDOW || (this.count >= FEWEST && this.sum >= WINDOW_MS)
+		if (!enough) return false
 		const mean = this.sum / this.count
 		this.sum = 0
 		this.count = 0

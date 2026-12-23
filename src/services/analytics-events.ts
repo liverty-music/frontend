@@ -121,6 +121,19 @@ export type CheckoutStepViewedProps = {
 /** A visitor tapped `[Get Started]` on the landing page. */
 export type OnboardingStartedProps = Record<string, never>
 
+/** An opening film of Welcome. */
+export type ReportedOpeningFilm =
+	'horizon' | 'scratch' | 'beam' | 'signal' | 'cross' | 'warp'
+
+/** The visitor selected another opening film on Welcome. */
+export type WelcomeFilmSelectedProps = { film: ReportedOpeningFilm }
+
+/**
+ * Screen 1 of Welcome came into view for the first time on a visit to the
+ * page, with the opening film selected then.
+ */
+export type WelcomeHeroViewedProps = { film: ReportedOpeningFilm }
+
 /** The screen or control a sign-up or sign-in was started from. */
 export type AuthStartSource =
 	| 'welcome'
@@ -533,6 +546,8 @@ export const Events = {
 	TicketLotteryEntrySubmitted: 'ticket.lottery.entry.submitted',
 	TicketPurchaseInitiated: 'ticket.purchase.initiated',
 	CheckoutStepViewed: 'checkout.step.viewed',
+	WelcomeFilmSelected: 'welcome.film.selected',
+	WelcomeHeroViewed: 'welcome.hero.viewed',
 	OnboardingStarted: 'onboarding.started',
 	AuthStarted: 'auth.started',
 	AuthFailed: 'auth.failed',
@@ -589,6 +604,8 @@ export type EventPropsMap = {
 	'ticket.lottery.entry.submitted': TicketLotteryEntrySubmittedProps
 	'ticket.purchase.initiated': TicketPurchaseInitiatedProps
 	'checkout.step.viewed': CheckoutStepViewedProps
+	'welcome.film.selected': WelcomeFilmSelectedProps
+	'welcome.hero.viewed': WelcomeHeroViewedProps
 	'onboarding.started': OnboardingStartedProps
 	'auth.started': AuthStartedProps
 	'auth.failed': AuthFailedProps

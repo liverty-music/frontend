@@ -384,15 +384,107 @@ describe('WelcomeRoute', () => {
 		})
 	})
 
+	/** A view observer the test drives, over the route's opening and Screen 1. */
+	function watchScreens() {
+		let report!: (entries: Partial<IntersectionObserverEntry>[]) => void
+		const disconnect = vi.fn()
+		vi.stubGlobal(
+			'IntersectionObserver',
+			class {
+				constructor(callback: typeof report) {
+					report = callback
+				}
+				observe(): void {}
+				disconnect = disconnect
+			},
+		)
+		const opening = document.createElement('welcome-opening')
+		const hero = document.createElement('welcome-hero')
+		const screen = document.createElement('div')
+		screen.className = 'welcome-hero'
+		hero.append(screen)
+		sut.openingEl = opening
+		sut.heroEl = hero
+		sut.attached()
+		return {
+			disconnect,
+			screen,
+			/** The shares of the opening and of Screen 1 in the viewport. */
+			see: (openingShare: number, heroShare: number) =>
+				report([
+					{ target: opening, intersectionRatio: openingShare },
+					{ target: screen, intersectionRatio: heroShare },
+				]),
+		}
+	}
+
+	describe('the opening and Screen 1', () => {
+		const sent = () =>
+			mockAnalytics.capture.mock.calls.filter(([name]: [string]) =>
+				name.startsWith('welcome.'),
+			)
+
+		afterEach(() => {
+			sut.detaching()
+			vi.unstubAllGlobals()
+		})
+
+		// @spec components/infrastructure/fan/web/route/welcome "Ambient background rests behind the opening"
+		it('rests the ambient background while the opening fills the viewport', () => {
+			const { see } = watchScreens()
+			expect(sut.openingCovers).toBe(true)
+			see(0.5, 0.5)
+			expect(sut.openingCovers).toBe(false)
+			see(0, 1)
+			expect(sut.openingCovers).toBe(false)
+			see(1, 0)
+			expect(sut.openingCovers).toBe(true)
+		})
+
+		// @spec components/infrastructure/fan/web/route/welcome "Reaching Screen 1"
+		it('reports Screen 1 once per visit, with the film selected then', () => {
+			const { see } = watchScreens()
+			see(1, 0)
+			expect(sent()).toEqual([])
+			sut.onFilmSelect('beam')
+			see(0, 1)
+			see(1, 0)
+			see(0, 1)
+			expect(sent().slice(1)).toEqual([
+				[Events.WelcomeHeroViewed, { film: 'beam' }],
+			])
+		})
+
+		it('names Horizon when the visitor chose no film', () => {
+			const { see } = watchScreens()
+			see(0.4, 0.6)
+			expect(sent()).toEqual([[Events.WelcomeHeroViewed, { film: 'horizon' }]])
+		})
+
+		// @spec components/infrastructure/fan/web/route/welcome "Selecting a film"
+		it('reports a selected film', () => {
+			sut.onFilmSelect('signal')
+			expect(sent()).toEqual([[Events.WelcomeFilmSelected, { film: 'signal' }]])
+		})
+
+		it('scrolls to Screen 1 and leaves the motion to the stylesheet', () => {
+			const { screen } = watchScreens()
+			screen.scrollIntoView = vi.fn()
+			sut.scrollToHero()
+			expect(screen.scrollIntoView).toHaveBeenCalledWith({ block: 'start' })
+		})
+	})
+
 	describe('detaching', () => {
 		it('aborts the preview data controller', () => {
+			const { disconnect } = watchScreens()
 			const abortSpy = vi.spyOn(AbortController.prototype, 'abort')
 
-			// Trigger attached to create abort controller
-			sut.attached()
 			sut.detaching()
 
 			expect(abortSpy).toHaveBeenCalled()
+			expect(disconnect).toHaveBeenCalled()
+			vi.unstubAllGlobals()
 			abortSpy.mockRestore()
 		})
 	})

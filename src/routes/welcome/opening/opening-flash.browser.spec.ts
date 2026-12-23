@@ -12,6 +12,7 @@ import { OPENING_FILMS, type OpeningFilm } from './opening-film'
 import { filmEnd, REST_PERIOD, type Tap, TAP_PAUSE } from './opening-films'
 import { loadFace } from './opening-glyphs'
 import { OpeningRenderer } from './opening-renderer'
+import { allowSoftwareWebgl } from './software-webgl.fixture'
 
 // The pictures depend only on the film's time, so the result is the same on
 // any machine. The luminance is read on a 16 by 12 grid, so small pictures at
@@ -26,7 +27,10 @@ const SCALE = 0.5
 
 let renderer: OpeningRenderer | null = null
 
-beforeAll(loadFace)
+beforeAll(async () => {
+	allowSoftwareWebgl()
+	await loadFace()
+})
 
 afterEach(() => {
 	renderer?.dispose()

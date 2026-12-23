@@ -1,0 +1,43 @@
+<import from="./welcome-opening.css"></import>
+<import from="./welcome-film-tabs"></import>
+
+<template data-drawn.bind="drawn ? 'true' : null">
+
+<canvas
+  ref="canvas"
+  class="[ welcome-opening-picture ]"
+  aria-hidden="true"
+  click.trigger="tapPicture($event)"
+  pointermove.trigger="pointAt($event)"
+></canvas>
+
+<!-- The name is text first: it stands until the film is drawn, and assistive
+     technology reads it in place of the picture. -->
+<p class="[ welcome-opening-name ] [ md-typescale-display-large ]">Liverty Music</p>
+
+<div class="[ welcome-opening-controls ]">
+  <button
+    if.bind="leadsOn"
+    type="button"
+    class="[ icon-button welcome-opening-on ] [ state-layer ] [ content-arrive ]"
+    t="[aria-label]welcome.opening.seeHero"
+    data-testid="welcome-opening-on"
+    click.trigger="seeHero()"
+  ><svg-icon name="chevron-down"></svg-icon></button>
+  <button
+    if.bind="pausable"
+    type="button"
+    class="[ icon-button welcome-opening-pause ] [ state-layer ]"
+    aria-label.bind="(paused ? 'welcome.opening.play' : 'welcome.opening.pause') & t"
+    data-testid="welcome-opening-pause"
+    click.trigger="togglePause()"
+  ><svg-icon name.bind="paused ? 'play' : 'pause'"></svg-icon></button>
+</div>
+
+<welcome-film-tabs
+  if.bind="!failed"
+  class="[ welcome-opening-films ]"
+  selected.bind="film"
+  film-tap.trigger="choose($event.detail)"
+></welcome-film-tabs>
+</template>
