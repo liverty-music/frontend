@@ -69,7 +69,10 @@ class OpeningPlayer implements OpeningPlayback {
 
 	private paused = false
 	private inView = true
+	/** The context is gone, until pictures can be drawn again. */
 	private lost = false
+	/** The browser has yet to give the context back. */
+	private awaited = false
 	private disposed = false
 
 	private scrolled = 0
@@ -324,13 +327,14 @@ class OpeningPlayer implements OpeningPlayback {
 
 	private readonly onVisibility = (): void => {
 		this.update()
-		if (this.lost) this.awaitRestore()
+		if (this.awaited) this.awaitRestore()
 	}
 
 	private readonly onLost = (event: Event): void => {
 		// Without this the browser never restores the context.
 		event.preventDefault()
 		this.lost = true
+		this.awaited = true
 		this.stopLoop()
 		this.events.lost()
 		this.awaitRestore()
@@ -354,6 +358,7 @@ class OpeningPlayer implements OpeningPlayback {
 	}
 
 	private readonly onRestored = (): void => {
+		this.awaited = false
 		clearTimeout(this.restoreTimer)
 		void this.guard(async () => {
 			// Everything the old context held is gone.

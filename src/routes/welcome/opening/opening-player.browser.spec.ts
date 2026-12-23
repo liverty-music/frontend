@@ -268,7 +268,7 @@ describe('the opening player', () => {
 		expect(empty).toBe(0)
 	})
 
-	it('survives a scroll while a restored drawing is being prepared', async () => {
+	it('survives a scroll and a return while a restored drawing is being prepared', async () => {
 		const { player, events } = await start('horizon')
 		const extension = canvas
 			.getContext('webgl2')!
@@ -281,7 +281,9 @@ describe('the opening player', () => {
 		player.setScrolled(0.3)
 		player.setInView(false)
 		player.setInView(true)
-		await wait(300)
+		// The visitor comes back to the page only now.
+		document.dispatchEvent(new Event('visibilitychange'))
+		await wait(3500)
 		expect(events.failed).not.toHaveBeenCalled()
 		finish()
 		await vi.waitFor(() => expect(events.drawn).toHaveBeenCalledTimes(2), {
