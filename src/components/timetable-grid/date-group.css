@@ -56,7 +56,6 @@
 			}
 		}
 
-		/* biome-ignore lint/correctness/noUnknownProperty: scroll-triggered animations (Chromium 145+) are newer than Biome's property list */
 		@supports (timeline-trigger: --t view()) {
 			/* ── Deal-in: a date row's concert cards fly in as the row comes into
 			   view; the lanes' frames and the empty-lane mark stay still ──
@@ -70,10 +69,8 @@
 			   order and its perspective are the lane grid's (lane-grid.css). */
 			@media (prefers-reduced-motion: no-preference) {
 				:scope:not(.date-group-skeleton) {
-					/* biome-ignore lint/correctness/noUnknownProperty: scroll-triggered animations (Chromium 145+) are newer than Biome's property list */
 					timeline-trigger: --row view() entry 40% exit 40% / cover;
 
-					/* biome-ignore lint/correctness/noUnknownProperty: scroll-triggered animations (Chromium 145+) are newer than Biome's property list */
 					trigger-scope: --row;
 				}
 			}
