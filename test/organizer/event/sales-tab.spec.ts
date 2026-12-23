@@ -137,7 +137,6 @@ interface Setup {
 		amount: number
 	}>
 	setVerification: ReturnType<typeof vi.fn>
-	clock: { now: () => number }
 	createStock: ReturnType<typeof vi.fn>
 	deleteStock: ReturnType<typeof vi.fn>
 	/** Called with the stocks list each time the stocks are read. */
@@ -153,7 +152,6 @@ function setupOf(over: Partial<Setup>): Setup {
 		organizer: organizerWithout(),
 		referrals: [],
 		setVerification: vi.fn(),
-		clock: { now: () => NOW },
 		createStock: vi.fn(),
 		deleteStock: vi.fn(),
 		onStocksRead: (s) => s,
@@ -227,7 +225,7 @@ async function mount(over: Partial<Setup> = {}) {
 		Registration.instance(IConsoleContext, {
 			scope: { organizer: 'org-1', artist: 'a-1' },
 		}),
-		Registration.instance(IClock, setup.clock),
+		Registration.instance(IClock, { now: () => NOW }),
 		Registration.instance(ISnackbar, { show, showError }),
 	])
 	await fixture.startPromise
@@ -750,9 +748,8 @@ describe('event page Sales tab', () => {
 		})
 
 		it(`@spec ${SPEC} "Sale opens while the screen is shown"`, async () => {
-			const clock = { now: () => NOW }
+			// By this device's clock the sale opens tomorrow; the server knows better.
 			const { fixture, tab, showError, settle } = await mount({
-				clock,
 				sales: [{ sale: TOMORROW }],
 				setVerification: vi
 					.fn()
@@ -760,7 +757,6 @@ describe('event page Sales tab', () => {
 						new ConnectError('the sale has opened', Code.FailedPrecondition),
 					),
 			})
-			clock.now = () => jst('2026-10-09', '12:01').getTime()
 
 			choose(tab, VerificationRequirement.JPKI_ONLY)
 			await settle()

@@ -109,6 +109,8 @@ export class SalesTab {
 	public stockToDelete: StockView | null = null
 
 	private data: EventTicketSales | null = null
+	/** The sales the server said have opened, whatever the clock here says. */
+	private readonly openedSales = new Set<string>()
 	private timer: ReturnType<typeof setInterval> | null = null
 	private abort = new AbortController()
 
@@ -382,8 +384,12 @@ export class SalesTab {
 			this.logger.warn('Verification requirement not saved', err)
 			sale.verification = saved
 			if (err instanceof ConnectError && err.code === Code.FailedPrecondition) {
+				// The start may have moved since the read, or this device's clock
+				// may be behind: the server's answer decides.
+				this.openedSales.add(sale.id)
 				this.snackbar.showError('sale.verificationOpened')
 				this.recompute()
+				await this.refreshStocks()
 				return
 			}
 			this.snackbar.showError('sale.verificationFailed', {
@@ -408,6 +414,9 @@ export class SalesTab {
 			this.clock.now(),
 			this.stocks,
 		)
+		for (const sale of this.sales) {
+			if (this.openedSales.has(sale.id)) sale.verificationEditable = false
+		}
 		this.referralRows = referralRowsOf(this.data.referralCodeStats)
 	}
 }
