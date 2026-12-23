@@ -13,6 +13,7 @@ describe('deletionBlockersFrom', () => {
 			DeletionBlocker_Kind.LISTED_RESALE,
 			DeletionBlocker_Kind.PENDING_LOTTERY_ENTRY,
 			DeletionBlocker_Kind.PAYMENT_IN_PROGRESS,
+			DeletionBlocker_Kind.PENDING_RESALE_ENTRY,
 			DeletionBlocker_Kind.UNSPECIFIED,
 		].map((kind, i) => create(DeletionBlockerSchema, { kind, count: i + 1 }))
 
@@ -21,7 +22,8 @@ describe('deletionBlockersFrom', () => {
 			{ kind: 'listedResale', count: 2 },
 			{ kind: 'pendingLotteryEntry', count: 3 },
 			{ kind: 'paymentInProgress', count: 4 },
-			{ kind: 'other', count: 5 },
+			{ kind: 'pendingResaleEntry', count: 5 },
+			{ kind: 'other', count: 6 },
 		])
 	})
 })

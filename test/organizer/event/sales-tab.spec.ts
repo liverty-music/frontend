@@ -137,6 +137,7 @@ interface Setup {
 		amount: number
 	}>
 	setVerification: ReturnType<typeof vi.fn>
+	clock: { now: () => number }
 	createStock: ReturnType<typeof vi.fn>
 	deleteStock: ReturnType<typeof vi.fn>
 	/** Called with the stocks list each time the stocks are read. */
@@ -152,6 +153,7 @@ function setupOf(over: Partial<Setup>): Setup {
 		organizer: organizerWithout(),
 		referrals: [],
 		setVerification: vi.fn(),
+		clock: { now: () => NOW },
 		createStock: vi.fn(),
 		deleteStock: vi.fn(),
 		onStocksRead: (s) => s,
@@ -225,7 +227,7 @@ async function mount(over: Partial<Setup> = {}) {
 		Registration.instance(IConsoleContext, {
 			scope: { organizer: 'org-1', artist: 'a-1' },
 		}),
-		Registration.instance(IClock, { now: () => NOW }),
+		Registration.instance(IClock, setup.clock),
 		Registration.instance(ISnackbar, { show, showError }),
 	])
 	await fixture.startPromise
@@ -652,11 +654,18 @@ describe('event page Sales tab', () => {
 	})
 
 	describe('verification requirement', () => {
+		/** Opens tomorrow at 12:00. */
+		const TOMORROW = lottery({
+			id: 'sale-tomorrow',
+			start: jst('2026-10-09', '12:00'),
+		})
+		const field = (tab: HTMLElement) =>
+			sale(tab, 'sale-tomorrow')?.querySelector<HTMLElement>(
+				'console-field.verification',
+			)
 		const select = (tab: HTMLElement) =>
 			deepOne<HTMLSelectElement>(
-				sale(tab, 'sale-open')?.querySelector(
-					'console-field.verification',
-				) as HTMLElement,
+				field(tab) as HTMLElement,
 				'select',
 			) as HTMLSelectElement
 		const chosen = (tab: HTMLElement) =>
@@ -669,31 +678,47 @@ describe('event page Sales tab', () => {
 		}
 
 		it(`@spec ${SPEC} "Tighten while open"`, async () => {
-			const updated: TicketSale = ticketSale({
-				...OPEN_LOTTERY,
-				verification: VerificationRequirement.JPKI_ONLY,
+			const { fixture, tab } = await mount({
+				sales: [
+					{ sale: OPEN_LOTTERY, stats: OPEN_STATS },
+					{
+						sale: firstCome({
+							start: jst('2026-10-01', '10:00'),
+							verification: VerificationRequirement.JPKI_ONLY,
+						}),
+					},
+				],
 			})
+
+			const open = sale(tab, 'sale-open') as HTMLElement
+			const general = sale(tab, 'sale-general') as HTMLElement
+			expect(deepText(open)).toContain('本人確認 · 本人確認なし')
+			expect(deepText(general)).toContain(
+				'本人確認 · マイナンバーカードで本人確認済み',
+			)
+			expect(tab.querySelector('console-field.verification')).toBeNull()
+			await fixture.tearDown()
+		})
+
+		it(`@spec ${SPEC} "Tighten before the opening"`, async () => {
 			const { fixture, tab, show, settle, setup } = await mount({
-				sales: [{ sale: OPEN_LOTTERY, stats: OPEN_STATS }],
-				setVerification: vi.fn().mockResolvedValue(updated),
+				sales: [{ sale: TOMORROW }],
+				setVerification: vi.fn().mockResolvedValue(undefined),
 			})
 
 			expect(chosen(tab)).toBe('本人確認なし')
-			expect(deepText(sale(tab, 'sale-open') as HTMLElement)).toContain(
-				'すでに受け付けた申込は確認し直しません',
+			expect(deepText(sale(tab, 'sale-tomorrow') as HTMLElement)).toContain(
+				'受付が始まると変更できなくなります。',
 			)
 			choose(tab, VerificationRequirement.JPKI_ONLY)
 			await settle()
 
 			expect(show).toHaveBeenCalledWith('sale.verificationSaved')
 			expect(ja.sale.verificationSaved).toBe('本人確認の設定を変更しました')
-			expect(ja.sale.verification.jpkiOnly).toBe(
-				'マイナンバーカードで本人確認済み',
-			)
 			expect(chosen(tab)).toBe('マイナンバーカードで本人確認済み')
 			expect(setup.setVerification).toHaveBeenCalledTimes(1)
 			expect(setup.setVerification.mock.calls[0].slice(0, 2)).toEqual([
-				'sale-open',
+				'sale-tomorrow',
 				VerificationRequirement.JPKI_ONLY,
 			])
 			await fixture.tearDown()
@@ -701,7 +726,7 @@ describe('event page Sales tab', () => {
 
 		it(`@spec ${SPEC} "Change fails"`, async () => {
 			const { fixture, tab, showError, settle } = await mount({
-				sales: [{ sale: OPEN_LOTTERY, stats: OPEN_STATS }],
+				sales: [{ sale: TOMORROW }],
 				setVerification: vi
 					.fn()
 					.mockRejectedValue(
@@ -721,6 +746,34 @@ describe('event page Sales tab', () => {
 			// The select returns to the saved choice.
 			expect(chosen(tab)).toBe('本人確認なし')
 			expect(select(tab).value).toBe('0')
+			await fixture.tearDown()
+		})
+
+		it(`@spec ${SPEC} "Sale opens while the screen is shown"`, async () => {
+			const clock = { now: () => NOW }
+			const { fixture, tab, showError, settle } = await mount({
+				clock,
+				sales: [{ sale: TOMORROW }],
+				setVerification: vi
+					.fn()
+					.mockRejectedValue(
+						new ConnectError('the sale has opened', Code.FailedPrecondition),
+					),
+			})
+			clock.now = () => jst('2026-10-09', '12:01').getTime()
+
+			choose(tab, VerificationRequirement.JPKI_ONLY)
+			await settle()
+
+			expect(showError).toHaveBeenCalledTimes(1)
+			expect(showError).toHaveBeenCalledWith('sale.verificationOpened')
+			expect(ja.sale.verificationOpened).toBe(
+				'受付が始まったため、本人確認の設定は変更できません',
+			)
+			expect(field(tab)).toBeNull()
+			expect(deepText(sale(tab, 'sale-tomorrow') as HTMLElement)).toContain(
+				'本人確認 · 本人確認なし',
+			)
 			await fixture.tearDown()
 		})
 	})

@@ -135,6 +135,7 @@
           </ul>
 
           <console-field
+            if.bind="sale.verificationEditable"
             class="verification"
             type="select"
             label.bind="'sale.verification.label' & t"
@@ -143,6 +144,7 @@
             hint.bind="'sale.verification.note' & t"
             change.trigger="changeVerification(sale, $event.detail.value)"
           ></console-field>
+          <p else class="terms" data-testid="sale-verification">${'sale.verification.label' & t} · ${verificationKey(sale) & t}</p>
 
           <div class="[ sale-actions ] [ cluster ]">
             <console-button if.bind="sale.editable" variant="text" icon="edit" href.bind="editHref(sale)">${'common.edit' & t}</console-button>

@@ -36,6 +36,7 @@ const BLOCKER_KEYS: Record<DeletionBlockerKind, string> = {
 	upcomingTicket: 'deleteAccount.blockers.upcomingTicket',
 	listedResale: 'deleteAccount.blockers.listedResale',
 	pendingLotteryEntry: 'deleteAccount.blockers.pendingLotteryEntry',
+	pendingResaleEntry: 'deleteAccount.blockers.pendingResaleEntry',
 	paymentInProgress: 'deleteAccount.blockers.paymentInProgress',
 	other: 'deleteAccount.blockers.other',
 }

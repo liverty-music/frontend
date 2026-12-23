@@ -844,7 +844,7 @@
 		},
 		"privacy": {
 			"title": "Privacy Policy",
-			"lastUpdated": "December 22, 2026",
+			"lastUpdated": "December 23, 2026",
 			"intro": "pannpers.dev (\"we\" or \"us\") establishes this Privacy Policy (the \"Policy\") regarding the handling of users' personal information in the application \"Liverty Music\" (the \"Service\"), as set out below. We comply with Japan's Act on the Protection of Personal Information (the \"APPI\") and other applicable laws.",
 			"sections": [
 				{
@@ -936,7 +936,7 @@
 				{
 					"heading": "9. Deleting Your Account",
 					"body": [
-						"You can delete your account and leave the Service at any time from \"Delete account\" in Settings. While you have a ticket for an upcoming concert, a resale listing on sale, a lottery entry awaiting its draw or a purchase being paid, your account cannot be deleted until those are finished.",
+						"You can delete your account and leave the Service at any time from \"Delete account\" in Settings. While you have a ticket for an upcoming concert, a resale listing on sale, a lottery entry or an official resale entry awaiting its draw or a purchase being paid, your account cannot be deleted until those are finished.",
 						"Deleting your account removes your account, your sign-in (including your passkeys), the artists you follow, your notification settings and your identity verification result.",
 						"Records of orders and tickets are kept for 7 years after your account is deleted, for accounting, tax and dispute handling. The kept records are no longer linked to the deleted account.",
 						"Payment records are kept for 7 years from the day after March 15 of the year following the transaction, including payments for a plan, for accounting and tax handling, whether or not your account has been deleted.",
@@ -1496,6 +1496,7 @@
 			"upcomingTicket": "Tickets for upcoming concerts: {{count}}",
 			"listedResale": "Resale listings on sale: {{count}}",
 			"pendingLotteryEntry": "Lottery entries awaiting the draw: {{count}}",
+			"pendingResaleEntry": "Resale entries awaiting the draw: {{count}}",
 			"paymentInProgress": "Purchases being paid: {{count}}",
 			"other": "Other things in progress: {{count}}",
 			"note": "You can delete your account once these are finished. A concert ticket stops blocking deletion the day after the concert."

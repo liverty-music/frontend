@@ -74,9 +74,9 @@ export function validateStockForm(
  * with TicketStockService.ListByEvent and shown whatever the event's
  * prerequisites; why no sale can start yet, or the event's sales in start
  * order with their state; and the actions to stock a seat type, start a
- * lottery or a first-come sale, edit a sale and change its verification
- * requirement. Below the sales, the event's purchases per referral code
- * (read-only).
+ * lottery or a first-come sale, edit a sale and, until it opens, change its
+ * verification requirement. Below the sales, the event's purchases per
+ * referral code (read-only).
  */
 export class SalesTab {
 	public readonly page = resolve(IEventPage)
@@ -356,7 +356,16 @@ export class SalesTab {
 		await this.refreshStocks()
 	}
 
-	/** Saves the chosen requirement; on failure the choice returns to the saved one. */
+	/** Catalog key of the sale's requirement, shown once the sale has opened. */
+	public verificationKey(sale: SaleView): string | undefined {
+		return VERIFICATION_OPTIONS.find((o) => o.value === sale.verification)
+			?.labelKey
+	}
+
+	/**
+	 * Saves the chosen requirement; on failure the choice returns to the saved
+	 * one, or is gone when the sale opened meanwhile.
+	 */
 	public async changeVerification(
 		sale: SaleView,
 		value: string,
@@ -372,6 +381,11 @@ export class SalesTab {
 		} catch (err) {
 			this.logger.warn('Verification requirement not saved', err)
 			sale.verification = saved
+			if (err instanceof ConnectError && err.code === Code.FailedPrecondition) {
+				this.snackbar.showError('sale.verificationOpened')
+				this.recompute()
+				return
+			}
 			this.snackbar.showError('sale.verificationFailed', {
 				retry: () => void this.changeVerification(sale, value),
 			})
