@@ -191,13 +191,14 @@ interface ConfigAnswer {
 /**
  * The `/config.json` request the fan app's `index.html` starts while it is
  * parsed (`public/config-prefetch.js`), handed over once; null where no page
- * started one (the admin and organizer consoles, tests).
+ * started one (the admin and organizer consoles, tests) or the script is of a
+ * release that hands over something else.
  */
-function takeStartedConfigRequest(): Promise<ConfigAnswer> | null {
-	const holder = globalThis as { __configRequest?: Promise<ConfigAnswer> }
-	const request = holder.__configRequest ?? null
-	delete holder.__configRequest
-	return request
+function takeStartedConfigAnswer(): Promise<ConfigAnswer> | null {
+	const holder = globalThis as { __configAnswer?: Promise<ConfigAnswer> }
+	const answer = holder.__configAnswer ?? null
+	delete holder.__configAnswer
+	return answer
 }
 
 async function requestConfig(): Promise<ConfigAnswer> {
@@ -218,7 +219,7 @@ async function doLoadAppConfig(
 ): Promise<AppConfig> {
 	let answer: ConfigAnswer
 	try {
-		answer = await (takeStartedConfigRequest() ?? requestConfig())
+		answer = await (takeStartedConfigAnswer() ?? requestConfig())
 	} catch (err) {
 		throw configReadError(err, 'fetch')
 	}

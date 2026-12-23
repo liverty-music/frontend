@@ -7,7 +7,13 @@
 // The signal of a fetch also aborts reading its body, so the body is read here,
 // at once. Left to loadAppConfig, an answer that arrived in time was thrown
 // away whenever the app's own files took longer than the limit to load.
-window.__configRequest = fetch('/config.json', {
+//
+// This file has no hash in its name, so it can meet an app of another release:
+// a service worker answers it from its precache until the new one takes over.
+// An app that does not find the name it knows asks for the document itself, so
+// give the global a new name whenever what it holds changes (`__configRequest`
+// held a `Response`).
+window.__configAnswer = fetch('/config.json', {
 	cache: 'no-store',
 	signal: AbortSignal.timeout(5000),
 }).then(async (res) => ({
@@ -17,4 +23,4 @@ window.__configRequest = fetch('/config.json', {
 	body: await res.text(),
 }))
 // A failure is reported by loadAppConfig when it takes the answer over.
-window.__configRequest.catch(function () {})
+window.__configAnswer.catch(function () {})

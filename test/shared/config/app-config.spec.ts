@@ -171,8 +171,8 @@ describe('loadAppConfig — request started by the entry', () => {
 			'utf8',
 		)
 		new Function('window', source)(globalThis)
-		return (globalThis as unknown as { __configRequest: Promise<unknown> })
-			.__configRequest
+		return (globalThis as unknown as { __configAnswer: Promise<unknown> })
+			.__configAnswer
 	}
 
 	it(`takes over the answer the entry's request got, after the limit has passed @spec ${SHELL} "The app's files load slowly"`, async () => {
@@ -185,7 +185,7 @@ describe('loadAppConfig — request started by the entry', () => {
 		expect(fetch).toHaveBeenCalledOnce()
 		expect(config.apiBaseUrl).toBe('https://api.test.local')
 		expect(
-			(globalThis as { __configRequest?: unknown }).__configRequest,
+			(globalThis as { __configAnswer?: unknown }).__configAnswer,
 		).toBeUndefined()
 	})
 
@@ -202,6 +202,20 @@ describe('loadAppConfig — request started by the entry', () => {
 			})
 		},
 	)
+
+	it("fetches by itself when the entry's script is of an older release", async () => {
+		// v1.210.2 and before: a `Response`, under another name. The service
+		// worker of that release still serves its script to the new app.
+		const window = globalThis as { __configRequest?: Promise<Response> }
+		window.__configRequest = Promise.resolve(new Response('{}'))
+		mockConfigFetch({ ...BASE_CONFIG, zitadelOrgId: 'org-1' })
+
+		const config = await loadAppConfig()
+
+		expect(fetch).toHaveBeenCalledOnce()
+		expect(config.apiBaseUrl).toBe('https://api.test.local')
+		delete window.__configRequest
+	})
 
 	it('fetches by itself when no request was started', async () => {
 		mockConfigFetch({ ...BASE_CONFIG, zitadelOrgId: 'org-1' })
