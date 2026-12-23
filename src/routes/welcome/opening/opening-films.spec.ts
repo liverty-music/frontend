@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { OPENING_FILMS, type OpeningFilm } from './opening-film'
 import {
+	countTap,
 	filmEnd,
 	filmFill,
 	type FrameOptions,
@@ -211,6 +212,29 @@ describe('the direction of the bleed', () => {
 })
 
 describe('a tap on the finished name', () => {
+	it('runs along the rays for the whole tap, also over a bleed of the film', () => {
+		// The strongest bleed of the slow movement comes 1.05 s into it.
+		const pulse = filmEnd('horizon') + 1 + 1.05
+		const tap = { time: pulse - 0.4, x: 300, y: 200 }
+		const now = frameOf('horizon', pulse, { tap })
+		expect(now.bleed).toBeCloseTo(0.75)
+		expect(now.bleedField).toEqual({ x: 300, y: 200, kind: 'rays', value: 1 })
+		// Over, the film's own direction is back.
+		expect(frameOf('horizon', pulse + 0.11, { tap }).bleedField.kind).not.toBe(
+			'rays',
+		)
+	})
+
+	it('counts on a finished name, at most once a second', () => {
+		const at = (time: number, x = 0) => ({ time, x, y: 0 })
+		expect(countTap('horizon', null, at(2))).toBeNull()
+		const first = countTap('horizon', null, at(3))
+		expect(first).toEqual(at(3))
+		expect(countTap('horizon', first, at(3.7, 9))).toBe(first)
+		expect(countTap('horizon', first, at(3.95, 9))).toBe(first)
+		expect(countTap('horizon', first, at(4.05, 9))).toEqual(at(4.05, 9))
+	})
+
 	it('bursts from the tapped point and ends', () => {
 		const tap = { time: 3.2, x: 300, y: 200 }
 		const now = frameOf('horizon', 3.2, { tap })

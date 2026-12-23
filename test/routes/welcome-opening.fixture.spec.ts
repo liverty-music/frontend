@@ -253,6 +253,25 @@ describe('welcome opening', () => {
 		expect(fake.player.play).toHaveBeenLastCalledWith('beam', true)
 	})
 
+	it('follows the reduced-motion setting while the opening is shown', async () => {
+		const fake = fakePlayer()
+		const { pause, tab, settle } = await render(fake)
+		fake.events.drawn()
+		tab('Beam').click()
+		await settle()
+		expect(pause()).not.toBeNull()
+
+		animation.reducedMotion = true
+		await settle()
+		expect(fake.player.play).toHaveBeenLastCalledWith('beam', true)
+		expect(pause()).toBeNull()
+
+		animation.reducedMotion = false
+		await settle()
+		expect(fake.player.play).toHaveBeenLastCalledWith('beam', false)
+		expect(pause()).not.toBeNull()
+	})
+
 	it('shows the text alone when the film cannot start, and says why', async () => {
 		const cause = new Error('WebGL2 is unavailable')
 		const { host, pause, on, settle } = await render({

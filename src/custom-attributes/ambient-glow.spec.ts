@@ -133,6 +133,40 @@ describe('AmbientGlowCustomAttribute', () => {
 		}
 	})
 
+	// @spec components/infrastructure/fan/web/route/welcome "Ambient background is decorative and non-blocking"
+	it('stands still as soon as reduced motion is switched on', () => {
+		vi.useFakeTimers({
+			toFake: ['requestAnimationFrame', 'cancelAnimationFrame'],
+		})
+		try {
+			preference.reducedMotion = false
+			const sut = new AmbientGlowCustomAttribute()
+			sut.attached()
+			const drawsInAFrame = (): number => {
+				draws = 0
+				vi.advanceTimersToNextFrame()
+				return draws
+			}
+			expect(drawsInAFrame()).toBeGreaterThan(0)
+
+			preference.reducedMotion = true
+			;(sut as any).reducedMotionChanged()
+			expect(drawsInAFrame()).toBe(0)
+			// Neither the opening moving away nor the page's return starts it.
+			sut.resting = false
+			;(sut as any).restingChanged()
+			document.dispatchEvent(new Event('visibilitychange'))
+			expect(drawsInAFrame()).toBe(0)
+
+			preference.reducedMotion = false
+			;(sut as any).reducedMotionChanged()
+			expect(drawsInAFrame()).toBeGreaterThan(0)
+			sut.detaching()
+		} finally {
+			vi.useRealTimers()
+		}
+	})
+
 	it('does not move while it rests, and goes on afterwards', () => {
 		vi.useFakeTimers({
 			toFake: ['requestAnimationFrame', 'cancelAnimationFrame'],

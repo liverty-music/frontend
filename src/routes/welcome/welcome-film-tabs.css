@@ -3,9 +3,17 @@
 		/* Opaque: the opening's fixed picture lies behind the row once the visitor
 		   scrolls. */
 		:scope {
+			--_bottom: env(safe-area-inset-bottom);
+			--_left: env(safe-area-inset-left);
+			--_right: env(safe-area-inset-right);
+
 			position: relative;
+
 			display: block;
+
 			min-inline-size: 0;
+			padding: 0 var(--_right) var(--_bottom) var(--_left);
+
 			background: var(--md-sys-color-surface-container-lowest);
 		}
 

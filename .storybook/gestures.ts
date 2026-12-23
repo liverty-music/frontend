@@ -5,6 +5,8 @@
  * asserting what the gesture should have done.
  */
 
+import type { SafeArea } from './pointer-commands'
+
 /** Swipes a finger sideways across `selector` by `dx` px and lifts it. */
 export async function swipeSideways(
 	selector: string,
@@ -81,20 +83,20 @@ export async function pressKey(key: string): Promise<boolean> {
 }
 
 /**
- * Runs `body` with a bottom safe area of `inset` px on the page; false, without
+ * Runs `body` with safe areas of `insets` px on the page; false, without
  * running it, outside Vitest.
  */
-export async function withSafeAreaBottom(
-	inset: number,
+export async function withSafeArea(
+	insets: SafeArea,
 	body: () => Promise<void>,
 ): Promise<boolean> {
 	if (import.meta.env.MODE !== 'test') return false
 	const { commands } = await import('vitest/browser')
-	await commands.setSafeAreaBottom(inset)
+	await commands.setSafeArea(insets)
 	try {
 		await body()
 	} finally {
-		await commands.setSafeAreaBottom(0)
+		await commands.setSafeArea({})
 	}
 	return true
 }

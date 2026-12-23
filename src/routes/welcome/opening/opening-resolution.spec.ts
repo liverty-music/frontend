@@ -8,9 +8,15 @@ import { OpeningResolution, pictureRatio } from './opening-resolution'
 /**
  * Plays a film on a device that needs `drawing` ms for a picture at full
  * resolution (less at a lower one, in step with its pixels) behind a display
- * that refreshes every `refresh` ms.
+ * that refreshes every `refresh` ms. While the app starts, for `busy` ms, every
+ * picture is held up by `heldUp` ms more.
  */
-function play(seconds: number, drawing: number, refresh: number) {
+function play(
+	seconds: number,
+	drawing: number,
+	refresh: number,
+	{ busy = 0, heldUp = 0 } = {},
+) {
 	const clock = new OpeningClock()
 	const resolution = new OpeningResolution()
 	const history: { time: number; wall: number; scale: number }[] = []
@@ -18,7 +24,8 @@ function play(seconds: number, drawing: number, refresh: number) {
 	clock.restart(now)
 	while (now < seconds * 1000) {
 		const took = drawing * resolution.scale ** 2
-		const interval = Math.ceil(took / refresh - 1e-9) * refresh
+		const late = now < busy ? heldUp : 0
+		const interval = Math.ceil((took + late) / refresh - 1e-9) * refresh
 		now += interval
 		history.push({
 			time: clock.time(now),
@@ -59,6 +66,36 @@ describe('OpeningResolution', () => {
 		}
 	})
 
+	// @spec components/infrastructure/fan/web/route/welcome "A slow display"
+	it.each([600, 2000])(
+		'gives a slow display its full resolution back after %i ms of a busy start',
+		(busy) => {
+			// The pictures come twice as late while the app starts.
+			const history = play(60, 10, 1000 / 40, { busy, heldUp: 25 })
+			for (const { wall, scale } of history) {
+				if (wall >= 5) expect(scale).toBe(1)
+			}
+		},
+	)
+
+	// @spec components/infrastructure/fan/web/route/welcome "A busy start"
+	it.each([20, 60, 150])(
+		'gives the full resolution back 5 seconds after a busy start (%i ms late)',
+		(heldUp) => {
+			const history = play(30, 10, 1000 / 60, { busy: 2000, heldUp })
+			expect(history.some(({ scale }) => scale < 1)).toBe(true)
+			for (const { wall, scale } of history) {
+				if (wall >= 7) expect(scale).toBe(1)
+			}
+		},
+	)
+
+	it('keeps the resolution a slow device can draw at the pace of a slow display', () => {
+		// 30 ms at full resolution and 20 ms at 0.82, which 40 Hz has time for.
+		const { scale } = play(12, 30, 1000 / 40).at(-1)!
+		expect(scale).toBeCloseTo(0.82)
+	})
+
 	it('judges a later slowdown on its own, not by the steps that helped before', () => {
 		const resolution = new OpeningResolution()
 		const window = (interval: number): void => {
@@ -82,24 +119,6 @@ describe('OpeningResolution', () => {
 			resolution.drew(i % 4 === 0 ? 180 : 18.5)
 			expect(resolution.scale).toBe(1)
 		}
-	})
-
-	it('gives the full resolution back to a device that was only busy', () => {
-		const resolution = new OpeningResolution()
-		let time = 0
-		const draw = (interval: number, until: number): void => {
-			while (time < until) {
-				time += interval
-				resolution.drew(interval)
-			}
-		}
-		// Busy for two seconds, each less than the one before.
-		draw(70, 700)
-		draw(50, 1400)
-		draw(30, 2000)
-		expect(resolution.scale).toBeLessThan(0.7)
-		draw(16.7, 7000)
-		expect(resolution.scale).toBe(1)
 	})
 
 	it('is patient only after a step up that did not last', () => {

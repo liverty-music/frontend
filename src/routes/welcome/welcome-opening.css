@@ -6,8 +6,6 @@
 		   on the fixed picture: Screen 1 slides over a picture that recedes in
 		   place. */
 		:scope {
-			--_safe-area: env(safe-area-inset-bottom);
-
 			scroll-snap-align: start;
 			scroll-snap-stop: always;
 
@@ -22,16 +20,18 @@
 			clip-path: inset(0);
 		}
 
-		/* Out of the way of the pointer: a wheel or a swipe over a fixed element
-		   scrolls the viewport, not the page's own scroller, so nothing would move.
-		   The opening itself takes the taps. */
+		/* No pointer events: a wheel or a swipe over a fixed element scrolls the
+		   viewport and not the page's own scroller. The opening takes the taps. */
 		.welcome-opening-picture {
 			pointer-events: none;
 
 			position: fixed;
 			inset: 0 auto auto 0;
+
 			inline-size: 100%;
-			block-size: calc(100svh - var(--md-sys-target-size) - var(--_safe-area));
+			block-size: calc(
+				100svh - var(--md-sys-target-size) - env(safe-area-inset-bottom)
+			);
 
 			visibility: hidden;
 		}
@@ -40,8 +40,7 @@
 			visibility: visible;
 		}
 
-		/* Each word on a line of its own, LIVERTY as wide as the screen or both
-		   as tall as it allows. */
+		/* One word a line, as wide or as tall as the screen allows. */
 		.welcome-opening-name {
 			--_size: min(23vi, 38svh);
 
@@ -69,6 +68,8 @@
 		/* The way on in the middle, the pause at the end, under the letters. */
 		.welcome-opening-controls {
 			--icon-button-color: var(--md-sys-color-on-surface);
+			--_left: max(var(--space-2xs), env(safe-area-inset-left));
+			--_right: max(var(--space-2xs), env(safe-area-inset-right));
 
 			pointer-events: none;
 
@@ -80,7 +81,7 @@
 			align-items: center;
 			align-self: end;
 
-			padding: var(--space-2xs);
+			padding: var(--space-2xs) var(--_right) var(--space-2xs) var(--_left);
 		}
 
 		.welcome-opening-controls > * {
@@ -89,7 +90,6 @@
 
 		.welcome-opening-films {
 			grid-area: films;
-			padding-block-end: var(--_safe-area);
 		}
 
 		.welcome-opening-on {

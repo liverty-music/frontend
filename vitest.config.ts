@@ -14,7 +14,7 @@ import {
 	parkPointer,
 	pressAndHold,
 	releasePointer,
-	setSafeAreaBottom,
+	setSafeArea,
 	swipeSideways,
 	swipeVertically,
 } from './.storybook/pointer-commands'
@@ -252,7 +252,7 @@ const storybookProjectFor = ({
 				parkPointer,
 				pressAndHold,
 				releasePointer,
-				setSafeAreaBottom,
+				setSafeArea,
 				swipeSideways,
 				swipeVertically,
 			},

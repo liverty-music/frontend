@@ -92,6 +92,19 @@ export interface Tap {
 	readonly y: number
 }
 
+/**
+ * The tap that counts after another one at `time`: the new one on a finished
+ * name, or the last one while that is less than `TAP_PAUSE` ago.
+ */
+export function countTap(
+	film: OpeningFilm,
+	last: Tap | null,
+	next: Tap,
+): Tap | null {
+	const tooSoon = last !== null && next.time - last.time < TAP_PAUSE
+	return next.time < filmEnd(film) || tooSoon ? last : next
+}
+
 export interface FrameOptions {
 	/** The finished name as a still picture, for reduced motion. */
 	readonly still?: boolean
@@ -162,7 +175,7 @@ const TAP_SECONDS = 0.5
  * flashed over 35% of the picture in Signal, more than WCAG 2.3.1 allows; every
  * second it is 10%.
  */
-export const TAP_PAUSE = 1
+const TAP_PAUSE = 1
 
 const QUARTER = Math.PI / 2
 
@@ -1166,9 +1179,10 @@ export function openingFrame(
 		time: t,
 		letters,
 		bleed: Math.min(Math.max(filmBleed, tapBleed), 1),
-		// The burst of a tap leaves the tapped point in every direction.
+		// The burst of a tap leaves the tapped point in every direction, for as long
+		// as it lasts, also when the film bleeds by itself meanwhile.
 		bleedField:
-			tap && tapBleed > filmBleed
+			tap && tapBleed > 0
 				? { x: tap.x, y: tap.y, kind: 'rays', value: 1 }
 				: film.bleedField(t, shot),
 		dropsPieces: film.dropsPieces ?? false,

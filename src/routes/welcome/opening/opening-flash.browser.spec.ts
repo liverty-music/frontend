@@ -9,7 +9,7 @@ import {
 } from './flash-meter.fixture'
 import { readBrandLight } from './opening-colors'
 import { OPENING_FILMS, type OpeningFilm } from './opening-film'
-import { filmEnd, REST_PERIOD, type Tap, TAP_PAUSE } from './opening-films'
+import { countTap, filmEnd, REST_PERIOD, type Tap } from './opening-films'
 import { loadFace } from './opening-glyphs'
 import { OpeningRenderer } from './opening-renderer'
 import { allowSoftwareWebgl } from './software-webgl.fixture'
@@ -59,16 +59,14 @@ describe.each(OPENING_FILMS)('the opening film %s', (film) => {
 		const alone = measureFlashing(draw, 0, rest + 2 * REST_PERIOD)
 		expect(alone.share, report(alone)).toBeLessThanOrEqual(FLASH_LIMIT)
 
-		// The same with a visitor who taps the finished name as fast as it counts.
+		// The same with a visitor who taps the finished name all the time; the
+		// player counts the taps by the same rule.
 		const complete = filmEnd(film)
+		let tap: Tap | null = null
 		const tapped = measureFlashing(
 			(time) => {
-				const taps = Math.floor((time - complete) / TAP_PAUSE)
-				return draw(time, {
-					time: complete + taps * TAP_PAUSE,
-					x: width / 2,
-					y: height / 2,
-				})
+				tap = countTap(film, tap, { time, x: width / 2, y: height / 2 })
+				return draw(time, tap)
 			},
 			complete,
 			rest + 2 * REST_PERIOD,

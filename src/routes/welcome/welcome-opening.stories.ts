@@ -6,7 +6,10 @@ import {
 import { Registration } from 'aurelia'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
+import { withSafeArea } from '../../../.storybook/gestures'
+import { nextPaint } from '../../../.storybook/motion'
 import { expectTargets } from '../../../.storybook/target-size'
+import { atSize } from '../../../.storybook/viewport'
 import { IOpeningPlayerLoader } from './opening/opening-player-loader'
 import { allowSoftwareWebgl } from './opening/software-webgl.fixture'
 import { standInFilm } from './opening/stand-in-player.fixture'
@@ -145,6 +148,12 @@ export const TextOnlyOnAWideScreen = {
 	play: TextOnly.play,
 } satisfies Story
 
+const expectInView = (el: HTMLElement) => {
+	const { left, right } = el.getBoundingClientRect()
+	expect(left).toBeGreaterThanOrEqual(0)
+	expect(right).toBeLessThanOrEqual(innerWidth)
+}
+
 /** On a screen 320 px wide the row of tabs scrolls and shows the selected one. */
 export const Width320 = {
 	render: () => story([standInFilm]),
@@ -153,17 +162,67 @@ export const Width320 = {
 		const canvas = within(canvasElement)
 		await expect(innerWidth).toBe(320)
 		const opening = openingOf(canvasElement)
-		const warp = canvas.getByText('Warp')
-		await expect(warp.getBoundingClientRect().right).toBeGreaterThan(320)
-		await userEvent.click(warp)
-		await waitFor(() => {
-			const { left, right } = warp.getBoundingClientRect()
-			expect(left).toBeGreaterThanOrEqual(0)
-			expect(right).toBeLessThanOrEqual(320)
-		})
+		const centreOf = (name: string): number => {
+			const { left, right } = canvas.getByText(name).getBoundingClientRect()
+			return (left + right) / 2
+		}
+		await expect(centreOf('Warp')).toBeGreaterThan(320)
+		// The row has told its first size, so what follows answers the choice alone.
+		await nextPaint()
+		// A click without focus: the browser brings a focused tab into view by
+		// itself, a tapped one it does not.
+		canvas.getByText('Warp').click()
+		await waitFor(() => expectInView(canvas.getByText('Warp')))
+		canvas.getByText('Beam').click()
+		await waitFor(() => expect(centreOf('Beam')).toBeCloseTo(160, 0))
+		canvas.getByText('Warp').click()
+		await waitFor(() => expectInView(canvas.getByText('Warp')))
 		await expect(document.documentElement.scrollWidth).toBe(320)
 		await expect(opening.scrollWidth).toBe(320)
 		await drawn(opening)
+	},
+} satisfies Story
+
+/** A tab selected on a phone held sideways is still in view once it is turned. */
+export const TurnedPhone = {
+	render: () => story([standInFilm]),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement)
+		const warp = canvas.getByText('Warp')
+		await atSize(915, 412, async () => {
+			// Every tab fits, so nothing scrolls when Warp is selected.
+			warp.click()
+			await waitFor(() =>
+				expect(canvas.getByRole('radio', { name: 'Warp' })).toBeChecked(),
+			)
+			expectInView(warp)
+		})
+		await waitFor(() => expectInView(warp))
+	},
+} satisfies Story
+
+/** The controls stand clear of a camera beside the screen and of the home indicator. */
+export const SafeAreas = {
+	render: () => story([standInFilm]),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement)
+		await complete(canvasElement)
+		await atSize(844, 390, async () => {
+			await withSafeArea({ left: 59, right: 44, bottom: 21 }, async () => {
+				const box = (el: Element) => el.getBoundingClientRect()
+				const pause = canvas.getByTestId('welcome-opening-pause')
+				await waitFor(() =>
+					expect(box(pause).right).toBeLessThanOrEqual(844 - 44),
+				)
+				const row = canvasElement.querySelector('.welcome-film-row')!
+				await expect(box(row).left).toBeGreaterThanOrEqual(59)
+				await expect(box(row).right).toBeLessThanOrEqual(844 - 44)
+				await expect(box(row).bottom).toBeLessThanOrEqual(390 - 21)
+				// The picture itself reaches both edges.
+				const picture = box(canvasElement.querySelector('canvas')!)
+				await expect([picture.left, picture.right]).toEqual([0, 844])
+			})
+		})
 	},
 } satisfies Story
 

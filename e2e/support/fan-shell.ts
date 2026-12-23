@@ -111,10 +111,13 @@ export const centre = (b: Box) => ({
 
 /**
  * Wait until every finite animation and transition under `selector` has
- * finished, so boxes are read at rest.
+ * finished, so boxes are read at rest. A view transition on the page counts
+ * too: it belongs to no element under `selector`, and until it ends the page's
+ * root lies over everything, for a tap and for `elementFromPoint`.
  */
 export async function settle(page: Page, selector: string): Promise<void> {
 	await page.waitForFunction((sel) => {
+		if (document.activeViewTransition) return false
 		return [...document.querySelectorAll(sel)].every((el) =>
 			el
 				.getAnimations({ subtree: true })

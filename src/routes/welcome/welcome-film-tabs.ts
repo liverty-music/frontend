@@ -26,14 +26,29 @@ export class WelcomeFilmTabs {
 	/** Set by `ref` in the template. */
 	public row!: HTMLElement
 
+	/** The row gets narrower when the phone is turned or the window resized. */
+	private readonly resizeObserver = new ResizeObserver(() => this.centre())
+
+	public attached(): void {
+		this.resizeObserver.observe(this.row)
+	}
+
+	public detaching(): void {
+		this.resizeObserver.disconnect()
+	}
+
 	public tap(film: OpeningFilm): void {
 		this.host.dispatchEvent(
 			new CustomEvent('film-tap', { bubbles: true, detail: film }),
 		)
 	}
 
-	/** Centres the selected tab where the row is wider than the screen. */
 	protected selectedChanged(): void {
+		this.centre()
+	}
+
+	/** Centres the selected tab where the tabs are wider than the row. */
+	private centre(): void {
 		const tab = this.row?.children[this.films.indexOf(this.selected)]
 		if (!tab) return
 		const rowBox = this.row.getBoundingClientRect()

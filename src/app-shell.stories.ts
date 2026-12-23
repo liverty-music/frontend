@@ -17,7 +17,7 @@ import {
 } from 'aurelia'
 import { expect, userEvent, waitFor } from 'storybook/test'
 
-import { withSafeAreaBottom } from '../.storybook/gestures'
+import { withSafeArea } from '../.storybook/gestures'
 import { atSize } from '../.storybook/viewport'
 import { Snack, type SnackSeverity } from '../shared/ui/snack-bar/snack'
 import { ILocalStorage } from './adapter/storage/local-storage'
@@ -782,7 +782,7 @@ export const LastSearchResultAboveTheBar = {
 	},
 	play: async ({ canvasElement }) => {
 		await atSize(375, 667, async () => {
-			await withSafeAreaBottom(34, async () => {
+			await withSafeArea({ bottom: 34 }, async () => {
 				await shown(canvasElement, { withFab: false })
 				const list = await waitFor(() => one(canvasElement, '.search-results'))
 				await expect(px(canvasElement, 'env(safe-area-inset-bottom)')).toBe(34)
