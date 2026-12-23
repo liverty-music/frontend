@@ -16,6 +16,7 @@ test('clickCard opens the sheet of a card whose row has not dealt in', async ({
 
 	// Bring a row from below the view up until 35% of it shows: its card is
 	// partly visible, but the row's deal-in trigger (40%) has not fired.
+	// The first row of a month is passed over: its month heading fills the 35%.
 	const dateKey = await page.evaluate(() => {
 		const scroll = document.querySelector(
 			'timetable-grid .concert-scroll',
@@ -23,7 +24,11 @@ test('clickCard opens the sheet of a card whose row has not dealt in', async ({
 		const view = scroll.getBoundingClientRect()
 		const row = [
 			...scroll.querySelectorAll<HTMLElement>('.date-group[data-date-key]'),
-		].find((g) => g.getBoundingClientRect().top > view.bottom) as HTMLElement
+		].find(
+			(g) =>
+				g.getBoundingClientRect().top > view.bottom &&
+				!g.querySelector('.month-separator'),
+		) as HTMLElement
 		const box = row.getBoundingClientRect()
 		scroll.scrollBy({
 			top: box.top + box.height * 0.35 - view.bottom,
