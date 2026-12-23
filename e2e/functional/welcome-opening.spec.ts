@@ -143,6 +143,10 @@ test(`@spec ${SPEC} "Scrolling before the name is complete"`, async ({
 	await page.goto('/welcome')
 	await expect(opening(page)).toBeInViewport({ ratio: 1 })
 	await expect(wayOn(page)).toHaveCount(0)
+	// The wheel turns over the film's picture, not over the text before it.
+	await expect(opening(page)).toHaveAttribute('data-drawn', 'true', {
+		timeout: 60_000,
+	})
 
 	await page.mouse.move(195, 400)
 	await page.mouse.wheel(0, 700)

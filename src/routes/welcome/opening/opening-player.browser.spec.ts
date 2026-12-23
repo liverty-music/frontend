@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { OpeningFilm } from './opening-film'
 import { type OpeningPlayback, startOpeningPlayer } from './opening-player'
 import { OpeningRenderer } from './opening-renderer'
+import { OpeningResolution } from './opening-resolution'
 import { allowSoftwareWebgl } from './software-webgl.fixture'
 
 const SPEC = 'components/infrastructure/fan/web/route/welcome'
@@ -208,6 +209,64 @@ describe('the opening player', () => {
 		lost: () => {},
 		failed: () => {},
 	}
+
+	it('waits for the drawing as long as the page is in the background', async () => {
+		const { events } = await start('horizon')
+		const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+		const extension = canvas
+			.getContext('webgl2')!
+			.getExtension('WEBGL_lose_context')!
+		extension.loseContext()
+		await vi.waitFor(() => expect(events.lost).toHaveBeenCalled(), 10_000)
+		await wait(3500)
+		expect(events.failed).not.toHaveBeenCalled()
+		// In front again, the browser has its time from now on.
+		hidden.mockReturnValue(false)
+		document.dispatchEvent(new Event('visibilitychange'))
+		await vi.waitFor(() => expect(events.failed).toHaveBeenCalled(), 10_000)
+	})
+
+	it('gives up when the restored drawing is done in software', async () => {
+		const { events } = await start('horizon')
+		const extension = canvas
+			.getContext('webgl2')!
+			.getExtension('WEBGL_lose_context')!
+		extension.loseContext()
+		await vi.waitFor(() => expect(events.lost).toHaveBeenCalled(), 10_000)
+		refuseSoftwareWebgl()
+		extension.restoreContext()
+		await vi.waitFor(() => expect(events.failed).toHaveBeenCalled(), 2500)
+	})
+
+	it('puts a picture on the screen in the frame that changes the resolution', async () => {
+		await start('horizon')
+		let cleared = false
+		let empty = 0
+		let changes = 0
+		const { resize, draw } = OpeningRenderer.prototype
+		vi.spyOn(OpeningRenderer.prototype, 'resize').mockImplementation(function (
+			this: OpeningRenderer,
+			...args
+		) {
+			resize.apply(this, args)
+			cleared = true
+			changes++
+			// Once the frame's work is over, the canvas must hold a picture.
+			queueMicrotask(() => {
+				if (cleared) empty++
+			})
+		})
+		vi.spyOn(OpeningRenderer.prototype, 'draw').mockImplementation(function (
+			this: OpeningRenderer,
+			...args
+		) {
+			draw.apply(this, args)
+			cleared = false
+		})
+		vi.spyOn(OpeningResolution.prototype, 'drew').mockReturnValue(true)
+		await vi.waitFor(() => expect(changes).toBeGreaterThan(2), 20_000)
+		expect(empty).toBe(0)
+	})
 
 	it('survives a scroll while a restored drawing is being prepared', async () => {
 		const { player, events } = await start('horizon')

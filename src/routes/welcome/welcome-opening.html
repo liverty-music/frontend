@@ -1,15 +1,13 @@
 <import from="./welcome-opening.css"></import>
 <import from="./welcome-film-tabs"></import>
 
-<template data-drawn.bind="drawn || null">
-
-<canvas
-  ref="canvas"
-  class="[ welcome-opening-picture ]"
-  aria-hidden="true"
+<template
+  data-drawn.bind="drawn || null"
   click.trigger="tapPicture($event)"
   pointermove.trigger="pointAt($event)"
-></canvas>
+>
+
+<canvas ref="canvas" class="[ welcome-opening-picture ]" aria-hidden="true"></canvas>
 
 <!-- The name is text first: it stands until the film is drawn, and assistive
      technology reads it in place of the picture. -->

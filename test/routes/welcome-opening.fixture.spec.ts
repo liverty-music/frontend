@@ -330,6 +330,21 @@ describe('welcome opening', () => {
 		expect(host.querySelector('label')?.textContent?.trim()).toBe('Horizon')
 	})
 
+	it('hands a tap on the picture to the film, but none on a control', async () => {
+		const fake = fakePlayer()
+		const { host, tab, on, settle } = await render(fake)
+		fake.events.drawn()
+		fake.events.complete()
+		await settle()
+		host.dispatchEvent(
+			new MouseEvent('click', { bubbles: true, clientX: 40, clientY: 30 }),
+		)
+		expect(fake.player.tap.mock.calls).toEqual([[40, 30]])
+		on()!.click()
+		tab('Beam').click()
+		expect(fake.player.tap).toHaveBeenCalledTimes(1)
+	})
+
 	it('gives the player back when the screen goes, also while it still starts', async () => {
 		const fake = fakePlayer()
 		await render(fake)

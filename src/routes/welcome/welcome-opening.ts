@@ -84,7 +84,9 @@ export class WelcomeOpening {
 		this.host.dispatchEvent(new CustomEvent('see-hero', { bubbles: true }))
 	}
 
+	/** A tap that no control took lands on the picture. */
 	public tapPicture(event: MouseEvent): void {
+		if (event.target !== this.host) return
 		const box = this.canvas.getBoundingClientRect()
 		this.player?.tap(event.clientX - box.left, event.clientY - box.top)
 	}

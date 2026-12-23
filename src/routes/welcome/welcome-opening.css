@@ -22,11 +22,14 @@
 			clip-path: inset(0);
 		}
 
+		/* Out of the way of the pointer: a wheel or a swipe over a fixed element
+		   scrolls the viewport, not the page's own scroller, so nothing would move.
+		   The opening itself takes the taps. */
 		.welcome-opening-picture {
-			position: fixed;
-			inset-block-start: 0;
-			inset-inline-start: 0;
+			pointer-events: none;
 
+			position: fixed;
+			inset: 0 auto auto 0;
 			inline-size: 100%;
 			block-size: calc(100svh - var(--md-sys-target-size) - var(--_safe-area));
 

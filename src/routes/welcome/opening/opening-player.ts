@@ -223,13 +223,14 @@ class OpeningPlayer implements OpeningPlayback {
 			const interval = now - this.lastPicture
 			this.lastPicture = now
 			this.followPointer(interval)
-			this.draw()
 			const time = this.clock.time(performance.now())
+			// Before the picture: a new resolution clears what is on the screen.
+			if (time > WARM_UP && this.resolution.drew(interval)) this.layOut()
+			this.draw()
 			// A film about to be replaced no longer tells that its name is complete.
 			if (this.showing && !this.wanted && time >= filmEnd(this.showing.film)) {
 				this.complete()
 			}
-			if (time > WARM_UP && this.resolution.drew(interval)) this.layOut()
 		})
 	}
 
@@ -321,7 +322,10 @@ class OpeningPlayer implements OpeningPlayback {
 		}, RESIZE_SETTLES_MS)
 	}
 
-	private readonly onVisibility = (): void => this.update()
+	private readonly onVisibility = (): void => {
+		this.update()
+		if (this.lost) this.awaitRestore()
+	}
 
 	private readonly onLost = (event: Event): void => {
 		// Without this the browser never restores the context.
@@ -329,7 +333,17 @@ class OpeningPlayer implements OpeningPlayback {
 		this.lost = true
 		this.stopLoop()
 		this.events.lost()
+		this.awaitRestore()
+	}
+
+	/**
+	 * Gives the browser its time to restore the context. A phone takes it away in
+	 * the background and gives it back only in front, so the time runs only while
+	 * the page is seen.
+	 */
+	private awaitRestore(): void {
 		clearTimeout(this.restoreTimer)
+		if (document.hidden) return
 		this.restoreTimer = setTimeout(
 			() =>
 				this.fail(
@@ -341,10 +355,10 @@ class OpeningPlayer implements OpeningPlayback {
 
 	private readonly onRestored = (): void => {
 		clearTimeout(this.restoreTimer)
-		// Everything the old context held is gone.
-		const renderer = new OpeningRenderer(this.canvas, this.light)
-		this.renderer = renderer
 		void this.guard(async () => {
+			// Everything the old context held is gone.
+			const renderer = new OpeningRenderer(this.canvas, this.light)
+			this.renderer = renderer
 			const film = (this.wanted ?? this.showing)?.film
 			if (film) await renderer.ready(film)
 			if (this.renderer !== renderer || renderer.contextLost) return
