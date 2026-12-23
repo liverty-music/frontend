@@ -1,4 +1,5 @@
 import { expect, type Page, type Route } from '@playwright/test'
+
 import { OIDC_AUTHORITY } from './auth-mocks'
 
 /**
@@ -131,7 +132,7 @@ export async function mockFanRpc(
 		const url = new URL(route.request().url())
 		const method = url.pathname.split('/').slice(-2).join('/').split('.').pop()
 		const key = method ?? ''
-		let body: Record<string, unknown> = {}
+		let body: Record<string, unknown>
 		try {
 			body = JSON.parse(route.request().postData() ?? '{}')
 		} catch {

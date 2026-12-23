@@ -1,6 +1,7 @@
 import { CatalogArtistService } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/rpc/catalog_artist/v1/catalog_artist_service_pb.js'
 import { type Client, createClient } from '@connectrpc/connect'
 import { DI, ILogger, resolve } from 'aurelia'
+
 import { IAppConfig } from '../../../config/app-config'
 import type { CatalogArtist } from '../../../entities/catalog-artist'
 import { IAuthService } from '../../../services/auth-service'

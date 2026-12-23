@@ -24,7 +24,7 @@
 						var(--md-sys-motion-easing-emphasized-decelerate) both;
 					animation-delay: calc(
 						(var(--_lane-step) + sibling-index() - 1) *
-						var(--md-sys-motion-duration-short2)
+							var(--md-sys-motion-duration-short2)
 					);
 
 					/* biome-ignore lint/correctness/noUnknownProperty: scroll-triggered animations (Chromium 145+) are newer than Biome's property list */

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+
 // The `name`, `name_en` and `name_ja` of every row the backend seeds into
 // `time_zones`, copied from
 // `k8s/atlas/base/reference-data/20261124120100_seed_areas.sql` (an empty third

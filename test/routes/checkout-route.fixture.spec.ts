@@ -7,6 +7,7 @@ import { SeriesSchema } from '@buf/liverty-music_schema.bufbuild_es/liverty_musi
 import { create } from '@bufbuild/protobuf'
 import { CustomElement, Registration } from 'aurelia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { ICheckoutRpcClient } from '../../src/adapter/rpc/client/checkout-client'
 import { IConcertRpcClient } from '../../src/adapter/rpc/client/concert-client'
 import { ITicketSaleRpcClient } from '../../src/adapter/rpc/client/ticket-sale-client'

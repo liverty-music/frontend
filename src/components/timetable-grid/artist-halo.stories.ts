@@ -5,6 +5,7 @@ import {
 } from '@aurelia/storybook'
 import { Registration } from 'aurelia'
 import { expect, waitFor } from 'storybook/test'
+
 import type { Concert } from '../../entities/concert'
 import type { MyArtist } from '../../routes/my-artists/my-artists-route'
 import { TierView } from '../../routes/my-artists/tier-view/tier-view'

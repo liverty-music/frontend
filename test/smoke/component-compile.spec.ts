@@ -3,6 +3,7 @@ import { IRouteContext, IRouter } from '@aurelia/router'
 import { createFixture } from '@aurelia/testing'
 import { IEventAggregator, Registration } from 'aurelia'
 import { describe, it, vi } from 'vitest'
+
 import { BottomNavBar } from '../../src/components/bottom-nav-bar/bottom-nav-bar'
 import { StatePlaceholder } from '../../src/components/state-placeholder/state-placeholder'
 import { SvgIcon } from '../../src/components/svg-icon/svg-icon'

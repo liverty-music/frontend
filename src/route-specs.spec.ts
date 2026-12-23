@@ -1,5 +1,6 @@
 import { NavigationStrategy } from '@aurelia/router'
 import { describe, expect, it } from 'vitest'
+
 import { routes, type ShellRouteData } from './app-shell'
 import en from './locales/en/translation.json'
 import ja from './locales/ja/translation.json'

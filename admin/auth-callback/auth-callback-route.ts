@@ -1,5 +1,6 @@
 import type { NavigationInstruction, Params, RouteNode } from '@aurelia/router'
 import { ILogger, resolve } from 'aurelia'
+
 import { IAuthService } from '../../shared/services/auth-service'
 
 /**

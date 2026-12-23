@@ -10,6 +10,7 @@ import {
 	Registration,
 } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { ErrorBanner } from '../../src/components/error-banner/error-banner'
 import { IAnalyticsService } from '../../src/lib/analytics/analytics-service'
 import en from '../../src/locales/en/translation.json'

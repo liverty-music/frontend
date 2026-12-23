@@ -1,5 +1,6 @@
 import { createFixture } from '@aurelia/testing'
 import { afterEach, describe, expect, it } from 'vitest'
+
 import { CircularProgress } from './circular-progress'
 
 // The organizer console has no i18n yet, so the indicator must name itself

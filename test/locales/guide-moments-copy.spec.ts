@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+
 import en from '../../src/locales/en/translation.json'
 import ja from '../../src/locales/ja/translation.json'
 

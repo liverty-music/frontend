@@ -1,26 +1,24 @@
 .PHONY: lint lint-installed-dependencies lint-ci-image lint-bun-version pre-commit pre-push lint-brand-vocabulary lint-boundaries lint-route-loading lint-no-style lint-no-class-ternary lint-no-data-interpolation lint-no-bind-ternary lint-no-div-popover lint-no-div-role-status lint-templates fix test check verify-bundle-isolation verify-reception-bundle check-event-catalog
 
-# Tools run from the project's own binaries (no `npx`: it costs about 0.5 s a call and
+# Bun type checks, lints and formats the TypeScript (bunfig.toml). Other tools run
+# from the project's own binaries (no `npx`: it costs about 0.5 s a call and
 # downloads what the lockfile did not install). `bun run` and `bun scripts/<name>.ts`
 # run the package.json scripts and the repository scripts; Node still executes the tools.
 export PATH := $(CURDIR)/node_modules/.bin:$(PATH)
 
-## lint: biome lint + format check + stylelint + typecheck + brand-vocabulary + import-boundaries + route-loading + e2e-coverage (matches CI)
+# What `bun lint` and `bun fmt` cover.
+CODE_DIRS := src admin organizer reception shared test e2e scripts
+
+## lint: bun lint + format check + stylelint + typecheck + brand-vocabulary + import-boundaries + route-loading + e2e-coverage (matches CI)
 lint: lint-installed-dependencies lint-ci-image lint-bun-version lint-brand-vocabulary lint-boundaries lint-route-loading lint-e2e-coverage
-	biome lint src admin organizer reception shared test e2e
-	biome format src admin organizer reception shared test e2e
+	bun lint $(CODE_DIRS)
+	bun fmt --check $(CODE_DIRS)
 	bun run lint:css
-	# Invoke the project's own TypeScript compiler directly. `tsc` is
-	# ambiguous: `@aurelia/vite-plugin`'s `plugin-conventions` pulls a transitive
-	# `@typescript/typescript6` (TS 6.0) whose `tsc` bin can win the
-	# `node_modules/.bin/tsc` symlink, so the typecheck would silently run on a
-	# different compiler than the one pinned in package.json. Pin to the
-	# installed `typescript` package.
 	# tsconfig.json covers the apps (src, admin, organizer, reception, shared);
 	# e2e/tsconfig.json covers the Playwright specs, which use BigInt literals
 	# (ES2020) and so need a later target than the apps' ES2017.
-	node ./node_modules/typescript/bin/tsc --noEmit
-	node ./node_modules/typescript/bin/tsc --noEmit -p e2e
+	bun check
+	bun check -p e2e
 
 ## pre-commit: what the commit hook (~/.claude/hooks/pre-commit-check.js) runs:
 ## the lint of `make lint` and the unit specs named after the changed files
@@ -69,7 +67,8 @@ lint-e2e-coverage:
 
 ## fix: auto-fix formatting and lint issues
 fix:
-	biome check --write src admin organizer reception shared test e2e
+	bun lint --fix $(CODE_DIRS)
+	bun fmt $(CODE_DIRS)
 
 ## test: unit + scripts projects with coverage (Vitest 4 test.projects layout)
 ## The `storybook` browser project is gated separately in CI (test-storybook).

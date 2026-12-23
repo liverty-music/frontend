@@ -8,6 +8,7 @@ import {
 	resolve,
 	watch,
 } from 'aurelia'
+
 import { Snack } from '../../../shared/ui/snack-bar/snack'
 import { IHistory } from '../../adapter/browser/history'
 import { ILocalStorage } from '../../adapter/storage/local-storage'
@@ -63,8 +64,8 @@ import type { LineupImage } from './share/lineup-image'
 import { lineupWords } from './share/lineup-words'
 import {
 	hasUpcomingConcert,
-	type LiveLineup,
 	lineupYear,
+	type LiveLineup,
 	liveLineup,
 	pickCandidates,
 	STUB_COUNT,
@@ -305,9 +306,8 @@ export class TimetableRoute {
 				const image: LineupImage = { lineup, text }
 				// The drawing code is fetched when a fan first shares: it is not
 				// needed for the first screen.
-				const { renderPoster, renderTimetableGrid } = await import(
-					'./share/lineup-image'
-				)
+				const { renderPoster, renderTimetableGrid } =
+					await import('./share/lineup-image')
 				const artists = [...new Set(lineup.concerts.map((c) => c.artist))]
 				const alt = (name: string): string => `${name}: ${artists.join(', ')}`
 				return {

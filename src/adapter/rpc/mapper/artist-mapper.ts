@@ -1,8 +1,9 @@
 import {
-	ArtistMbidStatus,
 	type Artist as ProtoArtist,
+	ArtistMbidStatus,
 } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/artist_pb.js'
 import type { CatalogArtist as ProtoCatalogArtist } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/catalog_artist_pb.js'
+
 import type {
 	Artist,
 	ArtistFanart,

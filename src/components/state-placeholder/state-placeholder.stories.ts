@@ -4,6 +4,7 @@ import {
 	type StoryObj,
 } from '@aurelia/storybook'
 import { expect, within } from 'storybook/test'
+
 import { expectScreenshot } from '../../../.storybook/screenshot'
 import { CircularProgress } from '../../../shared/ui/circular-progress/circular-progress'
 import { StatePlaceholder } from './state-placeholder'

@@ -1,4 +1,5 @@
 import { gunzipSync } from 'node:zlib'
+
 import type { Page, Route } from './test'
 
 /**

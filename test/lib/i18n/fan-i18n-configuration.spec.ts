@@ -2,6 +2,7 @@ import { I18N } from '@aurelia/i18n'
 import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { StorageKeys } from '../../../src/constants/storage-keys'
 import { FanI18nConfiguration } from '../../../src/lib/i18n/fan-i18n-configuration'
 

@@ -5,6 +5,7 @@ import type {
 	RouteNode,
 } from '@aurelia/router'
 import { type ILifecycleHooks, ILogger, lifecycleHooks, resolve } from 'aurelia'
+
 import { IAppConfig } from '../../shared/config/app-config'
 import { IAuthService } from '../../shared/services/auth-service'
 import {
@@ -40,9 +41,10 @@ import { hasOwnerRole, tokenOrgIds } from './roles'
  * `denied` placeholder itself, which must render for a signed-in non-owner).
  */
 @lifecycleHooks()
-export class OrganizerAuthHook
-	implements ILifecycleHooks<IRouteViewModel, 'canLoad'>
-{
+export class OrganizerAuthHook implements ILifecycleHooks<
+	IRouteViewModel,
+	'canLoad'
+> {
 	private readonly authService = resolve(IAuthService)
 	private readonly config = resolve(IAppConfig)
 	private readonly loginHint = resolve(ILoginHint)

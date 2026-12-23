@@ -1,5 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
+
 import sharp from 'sharp'
+
 import { instantToWall } from '../../shared/lib/zoned-time/zoned-time'
 import { fakeId } from '../support/fake-id'
 import { FAN_SUB, type FanRpcAnswer } from '../support/fan-auth'

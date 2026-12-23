@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+
 import { LEAD, STEP, thumbArc } from './thumb-arc'
 
 /** The items' centres, from the FAB's: x to the side, y upwards. */

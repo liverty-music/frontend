@@ -1,6 +1,48 @@
-# `bun test` for the unit specs. `vitest.config.ts` stays the source of the
-# coverage run (CI's `make test`) and of the Storybook projects. See
-# test/bun/preload.ts for what the preload takes over from Vite.
+# Bun type checks (`bun check`), lints (`bun lint`), formats (`bun fmt`) and
+# runs the unit specs (`bun test`). Stylelint lints the CSS; `bun lint` covers
+# only JavaScript and TypeScript. docs/toolchain.md says who runs what.
+
+[lint]
+# A warning fails the run too, so that none is left to pile up.
+maxWarnings = 0
+# The Playwright rules of e2e/** (below); `bun lint` has none built in.
+plugins = ["eslint-plugin-playwright"]
+ignorePatterns = [".claude/", "tmp/", "dist/", "dist-reception/", "storybook-static/"]
+
+[lint.rules]
+"@typescript-eslint/no-explicit-any" = "error"
+# `export interface IFooClient extends FooClient {}` is how a DI token gets the
+# type of the client it resolves to.
+"@typescript-eslint/no-empty-object-type" = ["error", { allowInterfaces = "with-single-extends" }]
+
+[[lint.overrides]]
+# Specs reach into private state and stub loosely typed APIs.
+files = ["test/**/*.ts", "**/*.spec.ts", "e2e/**/*.ts"]
+rules = { "@typescript-eslint/no-explicit-any" = "off", "@typescript-eslint/no-non-null-assertion" = "off" }
+
+[[lint.overrides]]
+files = ["e2e/**"]
+rules = { "playwright/missing-playwright-await" = "error", "playwright/valid-describe-callback" = "error", "playwright/no-force-option" = "error", "playwright/no-networkidle" = "error", "playwright/no-page-pause" = "error", "playwright/no-wait-for-navigation" = "error", "playwright/no-wait-for-timeout" = "error", "playwright/no-useless-await" = "error", "playwright/no-element-handle" = "error", "playwright/no-eval" = "error", "playwright/no-wait-for-selector" = "error", "playwright/no-unsafe-references" = "error" }
+
+[fmt]
+# Tabs, single quotes, no semicolons.
+# The HTML templates are left as written: grep-based template lints
+# (`make lint-templates`) and specs read them line by line.
+ignorePatterns = ["**/*.html"]
+useTabs = true
+singleQuote = true
+semi = false
+sortImports = true
+
+[[fmt.overrides]]
+# Single quotes are for the code; strings in CSS keep double quotes, which
+# specs that read the stylesheets match.
+files = ["**/*.css"]
+options = { singleQuote = false }
+
+# `vitest.config.ts` stays the source of the coverage run (CI's `make test`)
+# and of the Storybook projects. See test/bun/preload.ts for what the preload
+# takes over from Vite.
 [test]
 # Specs import `describe`, `it`, `expect` and `vi` from "vitest"; Bun serves
 # that module itself.

@@ -1,5 +1,7 @@
 import { existsSync } from 'node:fs'
+
 import { expect } from '@playwright/test'
+
 import { test } from './session'
 import { EVENTS, fillAndSubmit, testUser } from './support'
 

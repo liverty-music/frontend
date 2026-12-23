@@ -1,6 +1,7 @@
 import { I18N, Signals } from '@aurelia/i18n'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { DI, IEventAggregator, ILogger, observable, resolve } from 'aurelia'
+
 import { IUserRpcClient } from '../adapter/rpc/client/user-client'
 import { clearConcertsFilter } from '../adapter/storage/concerts-filter-storage'
 import { loadHome, saveHome } from '../adapter/storage/guest-storage'

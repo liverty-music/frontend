@@ -1,4 +1,5 @@
 import { bindable, INode, resolve } from 'aurelia'
+
 import type { Nearness } from '../ticket-view'
 
 /** Dispatched when the fan taps the label of the day of the event. */

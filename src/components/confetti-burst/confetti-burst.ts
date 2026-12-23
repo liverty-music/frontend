@@ -1,4 +1,5 @@
 import { bindable } from 'aurelia'
+
 import type { ConfettiPiece } from '../celebration-overlay/celebration-overlay'
 
 /**

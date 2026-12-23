@@ -1,4 +1,5 @@
 import { bindable, customAttribute, INode, resolve } from 'aurelia'
+
 import { IHomeAreaPromptService } from '../services/home-area-prompt-service'
 
 /**

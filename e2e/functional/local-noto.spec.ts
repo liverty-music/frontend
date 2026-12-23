@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+
 import { expect, test } from '../support/test'
 
 /**
@@ -89,17 +90,18 @@ test(`@spec ${CAPABILITY} "Windows with Noto Sans JP installed"`, async ({
 	).toBe(true)
 })
 
-test(`@spec ${CAPABILITY} "iPhone"`, { tag: '@webkit' }, async ({
-	page,
-	browserName,
-}) => {
-	// Safari draws no local() font it does not ship, and Apple devices have no
-	// Noto; Chromium on a machine without the variable Noto behaves the same.
-	test.skip(
-		browserName === 'chromium' && (await hasLocal(page, 'Noto Sans JP')),
-		'this machine has a variable Noto Sans JP installed',
-	)
+test(
+	`@spec ${CAPABILITY} "iPhone"`,
+	{ tag: '@webkit' },
+	async ({ page, browserName }) => {
+		// Safari draws no local() font it does not ship, and Apple devices have no
+		// Noto; Chromium on a machine without the variable Noto behaves the same.
+		test.skip(
+			browserName === 'chromium' && (await hasLocal(page, 'Noto Sans JP')),
+			'this machine has a variable Noto Sans JP installed',
+		)
 
-	const fetched = await openAndCollectNotoDownloads(page)
-	expect(fetched.length).toBeGreaterThan(0)
-})
+		const fetched = await openAndCollectNotoDownloads(page)
+		expect(fetched.length).toBeGreaterThan(0)
+	},
+)

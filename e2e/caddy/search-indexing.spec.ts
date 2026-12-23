@@ -11,7 +11,9 @@ import { readFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { resolve } from 'node:path'
+
 import { expect, test } from '@playwright/test'
+
 import { ROUTE_SPECS, type RouteName } from '../../src/route-specs'
 
 const ORIGIN = 'https://liverty-music.app'

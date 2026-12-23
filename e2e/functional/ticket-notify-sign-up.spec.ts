@@ -278,78 +278,82 @@ test.describe('guests see no statuses', () => {
 
 test.describe('a guest request for ticket sale notifications survives sign-up', () => {
 	// @spec components/infrastructure/fan/web/global/concert-sheet "Back after sign-up"
-	test(`@spec ${TRACK} "Guest signs up from the notification button"`, {
-		tag: '@flow',
-	}, async ({ page }) => {
-		await seedGuest(page)
-		await undecidedNotifications(page)
-		const journeys = new Map<string, string>()
-		const calls = await mockBackend(page, journeys)
-		await mockIdentityProvider(page)
-		await page.goto('/timetable')
-		// The guest sees the sign-up prompt, and the button still starts sign-up.
-		await expect(page.locator('.prompt-card[data-kind="sign_up"]')).toBeVisible(
-			{ timeout: 30_000 },
-		)
-		await openSheet(page)
-		await expect(
-			sheet(page).getByTestId('sheet-notify-guide').locator('tutorial-rig'),
-		).toBeVisible()
-		await flowShot(page, 'A guest opens a concert: the 🔔 guide moment')
+	test(
+		`@spec ${TRACK} "Guest signs up from the notification button"`,
+		{
+			tag: '@flow',
+		},
+		async ({ page }) => {
+			await seedGuest(page)
+			await undecidedNotifications(page)
+			const journeys = new Map<string, string>()
+			const calls = await mockBackend(page, journeys)
+			await mockIdentityProvider(page)
+			await page.goto('/timetable')
+			// The guest sees the sign-up prompt, and the button still starts sign-up.
+			await expect(
+				page.locator('.prompt-card[data-kind="sign_up"]'),
+			).toBeVisible({ timeout: 30_000 })
+			await openSheet(page)
+			await expect(
+				sheet(page).getByTestId('sheet-notify-guide').locator('tutorial-rig'),
+			).toBeVisible()
+			await flowShot(page, 'A guest opens a concert: the 🔔 guide moment')
 
-		// @spec components/infrastructure/fan/web/global/concert-sheet "Guest presses the button"
-		// @spec stories/sign-up-or-sign-in "Sign-up from the notification button"
-		// @spec components/infrastructure/fan/web/global/prompt-card "The concert sheet's notification button"
-		await pressNotifyAndChoose(page, 'Sign Up', 'The sign-up dialog')
+			// @spec components/infrastructure/fan/web/global/concert-sheet "Guest presses the button"
+			// @spec stories/sign-up-or-sign-in "Sign-up from the notification button"
+			// @spec components/infrastructure/fan/web/global/prompt-card "The concert sheet's notification button"
+			await pressNotifyAndChoose(page, 'Sign Up', 'The sign-up dialog')
 
-		// Back from sign-up on the same concert's sheet, tracking it.
-		await expect(page).toHaveURL(
-			new RegExp(`/timetable\\?.*concert=${EVENT_ID}$`),
-			{
-				timeout: 30_000,
-			},
-		)
-		await expect(notifyButton(page)).toHaveText(
-			'🔔 チケット販売の通知を受け取り中 ✓',
-			{ timeout: 30_000 },
-		)
-		const setStatus = callsOf(calls, 'TicketJourneyService/SetStatus')
-		expect(setStatus).toHaveLength(1)
-		expect(setStatus[0].body).toMatchObject({
-			eventId: { value: EVENT_ID },
-			status: TRACKING,
-		})
-		// After the account exists.
-		expect(
-			calls.findIndex((c) => c.method === 'UserService/Create'),
-		).toBeLessThan(
-			calls.findIndex((c) => c.method === 'TicketJourneyService/SetStatus'),
-		)
+			// Back from sign-up on the same concert's sheet, tracking it.
+			await expect(page).toHaveURL(
+				new RegExp(`/timetable\\?.*concert=${EVENT_ID}$`),
+				{
+					timeout: 30_000,
+				},
+			)
+			await expect(notifyButton(page)).toHaveText(
+				'🔔 チケット販売の通知を受け取り中 ✓',
+				{ timeout: 30_000 },
+			)
+			const setStatus = callsOf(calls, 'TicketJourneyService/SetStatus')
+			expect(setStatus).toHaveLength(1)
+			expect(setStatus[0].body).toMatchObject({
+				eventId: { value: EVENT_ID },
+				status: TRACKING,
+			})
+			// After the account exists.
+			expect(
+				calls.findIndex((c) => c.method === 'UserService/Create'),
+			).toBeLessThan(
+				calls.findIndex((c) => c.method === 'TicketJourneyService/SetStatus'),
+			)
 
-		// @spec components/infrastructure/fan/web/global/post-signup-dialog "Back from sign-up"
-		// No celebration over or behind the sheet, and no post-signup dialog yet.
-		await expect(celebration(page)).toHaveCount(0)
-		await expect(page.getByText(TRACK_STEP_TITLE)).toHaveCount(0)
-		await flowShot(page, 'Back from sign-up: the same concert, tracking')
+			// @spec components/infrastructure/fan/web/global/post-signup-dialog "Back from sign-up"
+			// No celebration over or behind the sheet, and no post-signup dialog yet.
+			await expect(celebration(page)).toHaveCount(0)
+			await expect(page.getByText(TRACK_STEP_TITLE)).toHaveCount(0)
+			await flowShot(page, 'Back from sign-up: the same concert, tracking')
 
-		// The Timetable card shows the bell.
-		await page.keyboard.press('Escape')
-		await expect(card(page).getByTestId('journey-badge')).toHaveAttribute(
-			'data-journey-status',
-			'tracking',
-			{ timeout: 30_000 },
-		)
-		await expect(card(page).getByTestId('journey-badge')).toHaveText('🔔')
+			// The Timetable card shows the bell.
+			await page.keyboard.press('Escape')
+			await expect(card(page).getByTestId('journey-badge')).toHaveAttribute(
+				'data-journey-status',
+				'tracking',
+				{ timeout: 30_000 },
+			)
+			await expect(card(page).getByTestId('journey-badge')).toHaveText('🔔')
 
-		// @spec components/infrastructure/fan/web/global/post-signup-dialog "Closing the sheet"
-		// Closing the sheet opens the notification step, and still no celebration.
-		await expect(page.getByText(TRACK_STEP_TITLE)).toBeVisible()
-		await flowShot(page, 'Sheet closed: turn on push')
-		await expect(
-			page.getByText('フォロー中の1組のライブを探し始めました'),
-		).toHaveCount(0)
-		await expect(celebration(page)).toHaveCount(0)
-	})
+			// @spec components/infrastructure/fan/web/global/post-signup-dialog "Closing the sheet"
+			// Closing the sheet opens the notification step, and still no celebration.
+			await expect(page.getByText(TRACK_STEP_TITLE)).toBeVisible()
+			await flowShot(page, 'Sheet closed: turn on push')
+			await expect(
+				page.getByText('フォロー中の1組のライブを探し始めました'),
+			).toHaveCount(0)
+			await expect(celebration(page)).toHaveCount(0)
+		},
+	)
 
 	test(`@spec ${TRACK} "Sign-up abandoned"`, async ({ page }) => {
 		await seedGuest(page)
@@ -384,34 +388,38 @@ test.describe('a guest request for ticket sale notifications survives sign-up', 
 
 	// @spec components/infrastructure/fan/web/global/concert-sheet "Guest chooses later"
 	// @spec stories/sign-up-or-sign-in "Sign-up from the ticket sale notification button"
-	test(`@spec ${TRACK} "Guest chooses later"`, {
-		tag: '@flow',
-	}, async ({ page }) => {
-		await seedGuest(page)
-		const calls = await mockBackend(page, new Map())
-		await mockIdentityProvider(page)
-		await page.goto('/timetable')
-		await openSheet(page)
+	test(
+		`@spec ${TRACK} "Guest chooses later"`,
+		{
+			tag: '@flow',
+		},
+		async ({ page }) => {
+			await seedGuest(page)
+			const calls = await mockBackend(page, new Map())
+			await mockIdentityProvider(page)
+			await page.goto('/timetable')
+			await openSheet(page)
 
-		await pressNotifyAndChoose(page, 'あとで', 'The sign-up dialog')
+			await pressNotifyAndChoose(page, 'あとで', 'The sign-up dialog')
 
-		await expect(signUpDialog(page)).toHaveCount(0)
-		await expect(notifyButton(page)).toBeVisible()
-		await flowShot(page, 'Later: the sheet as it was')
-		expect(new URL(page.url()).pathname).toBe('/timetable')
+			await expect(signUpDialog(page)).toHaveCount(0)
+			await expect(notifyButton(page)).toBeVisible()
+			await flowShot(page, 'Later: the sheet as it was')
+			expect(new URL(page.url()).pathname).toBe('/timetable')
 
-		// Later, a sign-up from the Timetable prompt card tracks nothing.
-		await page.keyboard.press('Escape')
-		await page
-			.locator('.prompt-card[data-kind="sign_up"] .prompt-card-action')
-			.click({ timeout: 30_000 })
-		await expect
-			.poll(() => callsOf(calls, 'UserService/Create').length, {
-				timeout: 30_000,
-			})
-			.toBe(1)
-		expect(callsOf(calls, 'TicketJourneyService/SetStatus')).toHaveLength(0)
-	})
+			// Later, a sign-up from the Timetable prompt card tracks nothing.
+			await page.keyboard.press('Escape')
+			await page
+				.locator('.prompt-card[data-kind="sign_up"] .prompt-card-action')
+				.click({ timeout: 30_000 })
+			await expect
+				.poll(() => callsOf(calls, 'UserService/Create').length, {
+					timeout: 30_000,
+				})
+				.toBe(1)
+			expect(callsOf(calls, 'TicketJourneyService/SetStatus')).toHaveLength(0)
+		},
+	)
 })
 
 test.describe('ticket section layout', () => {

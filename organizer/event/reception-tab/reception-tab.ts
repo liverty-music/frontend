@@ -1,6 +1,7 @@
 import { ScannerStatus } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/scanner_pb.js'
 import { timestampDate } from '@bufbuild/protobuf/wkt'
 import { ILogger, resolve } from 'aurelia'
+
 import { IAppConfig } from '../../../shared/config/app-config'
 import { IConsoleLanguage } from '../../i18n/console-language'
 import type { MomentAt } from '../../i18n/format'
@@ -19,8 +20,8 @@ import type { MenuItem } from '../../ui/overflow-menu/overflow-menu'
 import type { StatusTone } from '../../ui/status-badge/status-badge'
 import { IEventPage } from '../event-page'
 import {
-	type AdmissionWindowTimes,
 	admissionWindowOf,
+	type AdmissionWindowTimes,
 } from './admission-window'
 
 export type ReceptionPrerequisite = 'notPublished' | 'noStartTime'

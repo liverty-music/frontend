@@ -1,4 +1,5 @@
 import { NavigationStrategy } from '@aurelia/router'
+
 import { reloadForMissingFiles } from './lib/pwa/reload-for-missing-files'
 
 /** A route component's module, as the router takes it from a navigation strategy. */

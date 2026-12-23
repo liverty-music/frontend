@@ -1,4 +1,5 @@
 import { AppTask, IContainer, ILogger } from 'aurelia'
+
 import { IArtistBubbleStore } from './artist-bubble-store'
 import { IAuthService } from './auth-service'
 import { IFollowStore } from './follow-store'

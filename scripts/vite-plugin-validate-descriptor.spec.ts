@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest'
 import { createServer } from 'vite'
+import { describe, expect, it } from 'vitest'
+
 import {
 	STUB_SOURCE,
 	validateDescriptorStub,

@@ -1,5 +1,6 @@
 import { I18N } from '@aurelia/i18n'
 import { resolve } from 'aurelia'
+
 import { SELLER_DISCLOSURE } from './seller-disclosure'
 
 /** One row of the disclosure: what is disclosed and its value. */

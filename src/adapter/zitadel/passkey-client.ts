@@ -1,4 +1,5 @@
 import { DI, resolve } from 'aurelia'
+
 import { IAppConfig } from '../../config/app-config'
 import {
 	type FreshSignInSession,

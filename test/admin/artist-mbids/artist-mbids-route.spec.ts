@@ -22,9 +22,8 @@ vi.mock('../../../admin/services/catalog-artist-client', () => ({
 	ICatalogArtistClient,
 }))
 
-const { ArtistMbidsRoute } = await import(
-	'../../../admin/artist-mbids/artist-mbids-route'
-)
+const { ArtistMbidsRoute } =
+	await import('../../../admin/artist-mbids/artist-mbids-route')
 
 const ROUTE_SPEC = 'components/infrastructure/admin/web/route/artist-mbids'
 

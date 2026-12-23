@@ -10,6 +10,7 @@ import {
 } from 'aurelia'
 import { ErrorResponse } from 'oidc-client-ts'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+
 import {
 	saveAuthAttempt,
 	takeAuthAttempt,
@@ -66,8 +67,7 @@ function createMockUserStore(home: string | null = null) {
 	const stub = { id: 'u1', email: 'u@test.com', name: 'U' }
 	return {
 		current: stub as unknown as
-			| import('../../src/entities/user').User
-			| undefined,
+			import('../../src/entities/user').User | undefined,
 		guestHome: home,
 		clearGuest: vi.fn(),
 		create: vi.fn().mockResolvedValue({ user: stub, created: true }),

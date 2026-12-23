@@ -1,3 +1,5 @@
+import { RGBSplitFilter } from 'pixi-filters/rgb-split'
+import { ShockwaveFilter } from 'pixi-filters/shockwave'
 import {
 	Container,
 	type Filter,
@@ -10,8 +12,7 @@ import {
 	Texture,
 } from 'pixi.js'
 import { HTMLSource } from 'pixi.js/html-source'
-import { RGBSplitFilter } from 'pixi-filters/rgb-split'
-import { ShockwaveFilter } from 'pixi-filters/shockwave'
+
 import {
 	applyLook,
 	createHoloFilter,

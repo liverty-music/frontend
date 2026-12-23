@@ -1,8 +1,10 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
+
 import { preprocess } from '@aurelia/plugin-conventions'
 import type { BunPlugin } from 'bun'
+
 import { inlineDefaultCssImports, rewriteWorkerUrls } from './build.lib'
 import { ossLicenses } from './vite-plugin-oss-licenses'
 import { STUB_SOURCE } from './vite-plugin-validate-descriptor'

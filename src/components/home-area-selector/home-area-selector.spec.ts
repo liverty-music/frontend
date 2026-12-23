@@ -1,5 +1,6 @@
 import { DI, ILogger, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { REGION_GROUPS } from '../../constants/iso3166'
 import { HomeAreaSelector } from './home-area-selector'
 

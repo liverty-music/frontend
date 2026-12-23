@@ -1,4 +1,5 @@
 import { bindable, customAttribute, INode, resolve, watch } from 'aurelia'
+
 import { type GuideMoment, IGuideService } from '../services/guide-service'
 
 /**

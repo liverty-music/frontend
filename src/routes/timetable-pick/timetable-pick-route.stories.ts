@@ -6,6 +6,7 @@ import {
 } from '@aurelia/storybook'
 import { Registration } from 'aurelia'
 import { expect, userEvent, waitFor } from 'storybook/test'
+
 import { SnackBar } from '../../../shared/ui/snack-bar/snack-bar'
 import { PageError } from '../../components/page-error/page-error'
 import type { Concert, DateGroup, JourneyStatus } from '../../entities/concert'

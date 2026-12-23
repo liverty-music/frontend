@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs'
+
 import {
 	type APIRequestContext,
 	type BrowserContext,
@@ -6,6 +7,7 @@ import {
 	type Locator,
 	type Page,
 } from '@playwright/test'
+
 import {
 	authorizeCard,
 	fillPersonalDetails,

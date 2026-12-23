@@ -1,6 +1,7 @@
 import { IRouter } from '@aurelia/router'
 import { DI, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { createTestContainer } from '../helpers/create-container'
 import { createMockRouter } from '../helpers/mock-router'
 
@@ -34,21 +35,16 @@ vi.mock('../../src/services/guide-service', () => ({
 	IGuideService: mockIGuideService,
 }))
 
-const { DiscoveryConcerts, DiscoveryConcertsVisit } = await import(
-	'../../src/components/discovery-concerts/discovery-concerts'
-)
-const { IUserHydration } = await import(
-	'../../src/services/user-hydration-task'
-)
-const { resolvePreset } = await import(
-	'../../src/components/discovery-concerts/date-presets'
-)
-const { loadConcertsFilter } = await import(
-	'../../src/adapter/storage/concerts-filter-storage'
-)
-const { default: template } = await import(
-	'../../src/components/discovery-concerts/discovery-concerts.html?raw'
-)
+const { DiscoveryConcerts, DiscoveryConcertsVisit } =
+	await import('../../src/components/discovery-concerts/discovery-concerts')
+const { IUserHydration } =
+	await import('../../src/services/user-hydration-task')
+const { resolvePreset } =
+	await import('../../src/components/discovery-concerts/date-presets')
+const { loadConcertsFilter } =
+	await import('../../src/adapter/storage/concerts-filter-storage')
+const { default: template } =
+	await import('../../src/components/discovery-concerts/discovery-concerts.html?raw')
 
 type Range = { from: object; to: object }
 const WEEK = {

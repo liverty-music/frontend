@@ -1,6 +1,7 @@
 import { IRouterEvents } from '@aurelia/router'
 import { DI, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { IScreenTransition } from './screen-transition'
 
 type Handler = () => void

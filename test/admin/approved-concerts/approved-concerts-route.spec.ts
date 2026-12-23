@@ -7,6 +7,7 @@ import { create } from '@bufbuild/protobuf'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { DI, Registration } from 'aurelia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+
 import type { ResolvedConcert } from '../../../shared/lib/concert/resolve-concert'
 
 // The route resolves IConcertClient. Replace the real module (which would build
@@ -18,9 +19,8 @@ vi.mock('../../../admin/services/concert-client', () => ({
 	IConcertClient,
 }))
 
-const { ApprovedConcertsRoute } = await import(
-	'../../../admin/approved-concerts/approved-concerts-route'
-)
+const { ApprovedConcertsRoute } =
+	await import('../../../admin/approved-concerts/approved-concerts-route')
 
 interface MockClient {
 	list: ReturnType<typeof vi.fn>

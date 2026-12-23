@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+
 import {
 	isSamePage,
 	NOTIFICATION_QUERY_PARAM,

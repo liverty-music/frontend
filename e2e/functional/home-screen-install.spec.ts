@@ -1,4 +1,5 @@
 import { devices } from '@playwright/test'
+
 import { OIDC_AUTHORITY } from '../support/auth-mocks'
 import { fakeId } from '../support/fake-id'
 import {

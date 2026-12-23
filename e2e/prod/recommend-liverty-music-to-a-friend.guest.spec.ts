@@ -1,5 +1,7 @@
 import { gunzipSync } from 'node:zlib'
+
 import { type BrowserContext, devices, expect, test } from '@playwright/test'
+
 import { optOutOfAnalytics } from './onboarding'
 import { deleteFromSettings, signUp, throwawayEmail } from './throwaway-account'
 

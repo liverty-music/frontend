@@ -1,10 +1,11 @@
 import { DI, IEventAggregator, ILogger, Registration } from 'aurelia'
 import {
 	UserManager,
-	type UserManagerSettings,
 	type UserManager as UserManagerType,
+	type UserManagerSettings,
 } from 'oidc-client-ts'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { IAppConfig } from '../../shared/config/app-config'
 import { AuthService, IAuthService } from '../../shared/services/auth-service'
 import { createMockAppConfig } from '../helpers/mock-app-config'
@@ -28,7 +29,6 @@ describe('AuthService org-scoped sign-in', () => {
 		// Vitest 4 invokes a mocked class's `mockImplementation` via `new`, so it
 		// must be a constructable function expression (arrow functions throw
 		// "is not a constructor").
-		// biome-ignore lint/complexity/useArrowFunction: must stay a constructable function expression for `new`
 		vi.mocked(UserManager).mockImplementation(function (
 			settings: UserManagerSettings,
 		) {

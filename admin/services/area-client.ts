@@ -5,6 +5,7 @@ import type {
 import { AreaService } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/rpc/admin/area/v1/area_service_pb.js'
 import { Code, ConnectError, createClient } from '@connectrpc/connect'
 import { DI, ILogger, resolve } from 'aurelia'
+
 import { IAppConfig } from '../../shared/config/app-config'
 import { IAuthService } from '../../shared/services/auth-service'
 import { createAdminTransport } from './admin-transport'

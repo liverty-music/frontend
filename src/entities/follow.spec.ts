@@ -1,6 +1,7 @@
 // @vitest-environment node
 
 import { describe, expect, it } from 'vitest'
+
 import { hasFollow } from './follow'
 
 describe('hasFollow', () => {

@@ -2,14 +2,15 @@ import { IRouter, IRouterEvents, type Params, route } from '@aurelia/router'
 import { Visibility } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/series_pb.js'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { type IDisposable, ILogger, resolve } from 'aurelia'
+
 import { IAppConfig } from '../../shared/config/app-config'
 import type { CivilDate, EventWhen } from '../i18n/format'
 import {
 	concertTitle,
 	eventDay,
 	eventWhen,
-	hasStartTime,
 	fanPageUrlOf,
+	hasStartTime,
 	isCancelled,
 	isDraft,
 	isPublished,

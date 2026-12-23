@@ -1,5 +1,6 @@
 import { I18N } from '@aurelia/i18n'
 import { DI, type IContainer, ILogger, Registration } from 'aurelia'
+
 import { IAppConfig } from '../../src/config/app-config'
 import { IAnalyticsService } from '../../src/lib/analytics/analytics-service'
 import { IErrorBoundaryService } from '../../src/services/error-boundary-service'

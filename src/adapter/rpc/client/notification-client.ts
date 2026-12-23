@@ -6,6 +6,7 @@ import {
 	createClient,
 } from '@connectrpc/connect'
 import { DI, ILogger, resolve } from 'aurelia'
+
 import { IAppConfig } from '../../../config/app-config'
 import type { Notification } from '../../../entities/notification'
 import { IAuthService } from '../../../services/auth-service'

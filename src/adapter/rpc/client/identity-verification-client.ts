@@ -6,6 +6,7 @@ import {
 	createClient,
 } from '@connectrpc/connect'
 import { DI, ILogger, resolve } from 'aurelia'
+
 import { IAppConfig } from '../../../config/app-config'
 import type {
 	IdentityVerification,
@@ -24,8 +25,7 @@ export const IIdentityVerificationRpcClient =
 		(x) => x.singleton(IdentityVerificationRpcClient),
 	)
 
-export interface IIdentityVerificationRpcClient
-	extends IdentityVerificationRpcClient {}
+export interface IIdentityVerificationRpcClient extends IdentityVerificationRpcClient {}
 
 /**
  * Connect client for `IdentityVerificationService` (identity-ekyc-jpki,

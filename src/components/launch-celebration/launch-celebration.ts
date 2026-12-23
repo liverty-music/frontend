@@ -1,4 +1,5 @@
 import { resolve, watch } from 'aurelia'
+
 import {
 	hasCelebratedLaunch,
 	markLaunchCelebrated,

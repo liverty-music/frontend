@@ -7,6 +7,7 @@ import {
 import { CustomElement } from 'aurelia'
 import { expect, waitFor, within } from 'storybook/test'
 import { page, userEvent } from 'vitest/browser'
+
 import { consoleStoryParameters, deepQueryAll } from '../story-support'
 import { ConsoleSnackbar } from './console-snackbar'
 import { ISnackbar } from './snackbar'

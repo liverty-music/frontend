@@ -1,4 +1,5 @@
 import { bindable, ILogger, resolve } from 'aurelia'
+
 import { animationsFinished } from '../../lib/dom/animations-finished'
 import { IAnimationPreference } from '../../services/animation-preference'
 import { IAudioEngine } from '../../services/audio-engine'

@@ -2,6 +2,7 @@ import { I18N } from '@aurelia/i18n'
 import { createFixture } from '@aurelia/testing'
 import { Registration } from 'aurelia'
 import { describe, it } from 'vitest'
+
 import { DateValueConverter } from '../../src/value-converters/date'
 import { createMockI18n } from '../helpers/mock-i18n'
 
@@ -19,7 +20,6 @@ describe('DateValueConverter (fixture)', () => {
 					eventDate = '2026-03-15'
 				},
 			)
-			// biome-ignore lint/suspicious/noTemplateCurlyInString: Aurelia template syntax
 			.html('<span>${eventDate | date}</span>')
 			.deps(DateValueConverter, Registration.instance(I18N, createMockI18n()))
 			.build().started

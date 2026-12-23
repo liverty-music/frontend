@@ -4,6 +4,7 @@ import { SeriesSchema } from '@buf/liverty-music_schema.bufbuild_es/liverty_musi
 import { ProximityGroupSchema } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/rpc/concert/v1/concert_service_pb.js'
 import { create } from '@bufbuild/protobuf'
 import { describe, expect, it } from 'vitest'
+
 import { resolveGroups } from './concert-client'
 
 const tour = create(SeriesSchema, { id: { value: 's1' } })

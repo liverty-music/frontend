@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { DisplayTimer } from './display-timer'
 
 const SPEC = 'components/infrastructure/fan/web/global/snack-bar'

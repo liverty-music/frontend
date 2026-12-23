@@ -4,6 +4,7 @@ import {
 	type StoryObj,
 } from '@aurelia/storybook'
 import { expect, within } from 'storybook/test'
+
 import { composite, contrast } from '../../../.storybook/contrast'
 import { OnboardingProgressMeter } from './onboarding-progress-meter'
 

@@ -7,12 +7,13 @@ import { BackgroundSyncPlugin } from 'workbox-background-sync'
 import { matchPrecache, precacheAndRoute } from 'workbox-precaching'
 import { NavigationRoute, registerRoute } from 'workbox-routing'
 import { NetworkOnly } from 'workbox-strategies'
+
 import {
 	flushInteractionStash,
 	NOTIFICATION_FLUSH_MESSAGE,
 	NOTIFICATION_SYNC_TAG,
-	type NotificationMetadata,
 	notificationInteraction,
+	type NotificationMetadata,
 	type PushPayload,
 	reportNotificationInteraction,
 	resolvePushMetadata,

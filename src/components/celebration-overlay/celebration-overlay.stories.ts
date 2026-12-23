@@ -5,6 +5,7 @@ import {
 } from '@aurelia/storybook'
 import { DI, Registration, runTasks } from 'aurelia'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
+
 import {
 	composite,
 	contrast,

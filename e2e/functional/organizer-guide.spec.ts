@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+
 import { installConsole, type RpcMocks, SERIES } from '../support/organizer'
 import {
 	organizer,

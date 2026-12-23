@@ -2,6 +2,7 @@
 
 import { ArtistMbidStatus } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/artist_pb.js'
 import { describe, expect, it } from 'vitest'
+
 import {
 	artistFrom,
 	catalogArtistFrom,

@@ -16,9 +16,8 @@ vi.mock(
 	}),
 )
 
-const { journeyStatusFrom, journeyStatusTo } = await import(
-	'../../../../src/adapter/rpc/mapper/ticket-journey-mapper'
-)
+const { journeyStatusFrom, journeyStatusTo } =
+	await import('../../../../src/adapter/rpc/mapper/ticket-journey-mapper')
 
 describe('journeyStatusFrom', () => {
 	it.each([

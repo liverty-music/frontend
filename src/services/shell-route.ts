@@ -1,4 +1,5 @@
 import { DI, observable } from 'aurelia'
+
 import type { ShellRouteData } from '../app-shell'
 
 export const IShellRoute = DI.createInterface<IShellRoute>('IShellRoute', (x) =>

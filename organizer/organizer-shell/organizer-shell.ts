@@ -1,5 +1,6 @@
 import { IRouterEvents, route } from '@aurelia/router'
 import { type IDisposable, resolve, watch } from 'aurelia'
+
 import { chapterOf, guideHref } from '../guide/guide-link'
 import { IConsoleLanguage } from '../i18n/console-language'
 import { formatEventDay } from '../i18n/format'

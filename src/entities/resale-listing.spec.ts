@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+
 import { resaleDeadline } from './resale-listing'
 
 /** An instant at the given Japan-time hour on a 2026-11 day. */

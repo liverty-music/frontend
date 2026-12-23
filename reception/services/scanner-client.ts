@@ -5,6 +5,7 @@ import type {
 import { ScannerService } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/rpc/scanner/v1/scanner_service_pb.js'
 import { createClient } from '@connectrpc/connect'
 import { DI, ILogger, resolve } from 'aurelia'
+
 import { IReceptionConfig } from '../config/reception-config'
 import {
 	base64urlNoPad,

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@aurelia/storybook'
+
 import art from '../../routes/timetable-pick/art/default.jpg'
 import '../../routes/tickets/virtual-ticket/ticket-fonts'
 import type { TicketPreset } from '../../routes/tickets/virtual-ticket/ticket-presets'

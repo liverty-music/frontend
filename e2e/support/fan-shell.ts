@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test'
+
 import { FAN_EMAIL, FAN_SUB, type FanRpcAnswer, mockFanRpc } from './fan-auth'
 
 /**

@@ -3,6 +3,7 @@ import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import { Registration } from 'aurelia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+
 import { IUserRpcClient } from '../../src/adapter/rpc/client/user-client'
 import { ILocalStorage } from '../../src/adapter/storage/local-storage'
 import { StorageKeys } from '../../src/constants/storage-keys'

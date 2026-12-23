@@ -1,5 +1,6 @@
 import { createFixture } from '@aurelia/testing'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+
 import { ImageArriveCustomAttribute } from '../../src/custom-attributes/image-arrive'
 
 // jsdom loads no image: the events and `decode()` are driven by hand. Each

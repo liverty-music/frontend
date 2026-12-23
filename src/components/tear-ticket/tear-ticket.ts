@@ -1,4 +1,5 @@
 import { bindable, INode, resolve } from 'aurelia'
+
 import type { TicketPreset } from '../../routes/tickets/virtual-ticket/ticket-presets'
 import { IAnimationPreference } from '../../services/animation-preference'
 

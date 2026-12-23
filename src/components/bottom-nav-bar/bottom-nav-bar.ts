@@ -13,6 +13,7 @@ import {
 	lazy,
 	resolve,
 } from 'aurelia'
+
 import { Snack } from '../../../shared/ui/snack-bar/snack'
 import type { ShellRouteData } from '../../app-shell'
 import { IActionMenuService } from '../../services/action-menu-service'
@@ -228,8 +229,7 @@ export class BottomNavBar {
 
 	private updateSection(): void {
 		const data = this.router.routeTree?.root.children[0]?.data as
-			| ShellRouteData
-			| undefined
+			ShellRouteData | undefined
 		this.section = data?.section ?? ''
 	}
 }

@@ -1,5 +1,6 @@
 import { Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { clearOnboardingSeenFlags } from '../../src/adapter/storage/onboarding-storage'
 import { IAnalyticsService } from '../../src/lib/analytics/analytics-service'
 import { IAuthService } from '../../src/services/auth-service'

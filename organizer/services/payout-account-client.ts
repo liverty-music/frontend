@@ -2,6 +2,7 @@ import { PayoutOnboardingStatus } from '@buf/liverty-music_schema.bufbuild_es/li
 import { PayoutAccountService } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/rpc/organizer/payout_account/v1/payout_account_service_pb.js'
 import { Code, ConnectError, createClient } from '@connectrpc/connect'
 import { DI, ILogger, resolve } from 'aurelia'
+
 import { IAppConfig } from '../../shared/config/app-config'
 import { IAuthService } from '../../shared/services/auth-service'
 import { IConsoleLanguage } from '../i18n/console-language'

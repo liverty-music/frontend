@@ -1,6 +1,7 @@
 import { I18N, I18nConfiguration, Signals } from '@aurelia/i18n'
 import { AppTask, IContainer, IEventAggregator, type IRegistry } from 'aurelia'
 import i18nextBrowserLanguageDetector from 'i18next-browser-languagedetector'
+
 import { StorageKeys } from '../../constants/storage-keys'
 import en from '../../locales/en/translation.json'
 import ja from '../../locales/ja/translation.json'

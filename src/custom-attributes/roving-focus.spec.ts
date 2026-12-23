@@ -1,5 +1,6 @@
 import { createFixture } from '@aurelia/testing'
 import { afterEach, describe, expect, it } from 'vitest'
+
 import { RovingFocusCustomAttribute } from './roving-focus'
 
 describe('roving-focus', () => {

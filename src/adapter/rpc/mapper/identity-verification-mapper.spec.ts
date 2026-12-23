@@ -1,13 +1,14 @@
 import {
-	IdentityVerificationSchema,
 	DedupeStrength as ProtoDedupeStrength,
 	type IdentityVerification as ProtoIdentityVerification,
+	IdentityVerificationSchema,
 	VerificationMethod as ProtoVerificationMethod,
 	VerificationStatus as ProtoVerificationStatus,
 } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/identity_verification_pb.js'
 import { create } from '@bufbuild/protobuf'
 import { TimestampSchema } from '@bufbuild/protobuf/wkt'
 import { describe, expect, it } from 'vitest'
+
 import {
 	identityVerificationFrom,
 	verificationMethodTo,

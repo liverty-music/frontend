@@ -3,6 +3,7 @@ import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import { CustomElement } from 'aurelia'
 import { describe, expect, it } from 'vitest'
+
 import { ArtistFilterBar } from '../../src/components/artist-filter-bar/artist-filter-bar'
 import ja from '../../src/locales/ja/translation.json'
 

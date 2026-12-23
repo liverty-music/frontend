@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { AnimationPreference } from './animation-preference'
 
 /** The device's reduced-motion setting, turned by the test. */

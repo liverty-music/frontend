@@ -4,6 +4,7 @@ import {
 	type StoryObj,
 } from '@aurelia/storybook'
 import { expect, userEvent, waitFor } from 'storybook/test'
+
 import { LicensesRoute } from './licenses-route'
 
 // A route story: the route resolves nothing, and its package list is the

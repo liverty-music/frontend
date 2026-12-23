@@ -5,6 +5,7 @@ import { Code, ConnectError } from '@connectrpc/connect'
 import { CustomElement, Registration } from 'aurelia'
 import { UserManager } from 'oidc-client-ts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { IUserRpcClient } from '../../src/adapter/rpc/client/user-client'
 import { BusyOnClickCustomAttribute } from '../../src/custom-attributes/busy-on-click'
 import type { DeletionBlocker } from '../../src/entities/deletion-blocker'

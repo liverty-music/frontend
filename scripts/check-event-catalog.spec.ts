@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+
 import { uncataloguedEvents } from './check-event-catalog.lib'
 
 const CATALOG = `# Event catalogue

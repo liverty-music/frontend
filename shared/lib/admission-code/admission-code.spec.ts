@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { decodeQR } from 'qr/decode.js'
 import { describe, expect, it } from 'vitest'
+
 import {
 	buildSignedBytes,
 	bytesToUuid,

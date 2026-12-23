@@ -1,6 +1,7 @@
 import type { Interceptor } from '@connectrpc/connect'
 import { createConnectTransport } from '@connectrpc/connect-web'
 import type { ILogger } from 'aurelia'
+
 import type { AppConfig } from '../../shared/config/app-config'
 import type { IAuthService } from '../../shared/services/auth-service'
 import type { IConsoleLanguage } from '../i18n/console-language'

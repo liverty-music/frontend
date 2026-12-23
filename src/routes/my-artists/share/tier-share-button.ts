@@ -7,6 +7,7 @@ import {
 	resolve,
 	watch,
 } from 'aurelia'
+
 import { Snack } from '../../../../shared/ui/snack-bar/snack'
 import { artistHue } from '../../../adapter/view/artist-colors'
 import { shareAddress } from '../../../lib/share/share-address'
@@ -84,9 +85,8 @@ export class TierShareButton {
 			this.i18n.tr(key, options)
 		try {
 			// The drawing code is not needed before the Tier view is on screen.
-			const { renderTierImage, TIER_ARTIST_LIMIT, tierArtists } = await import(
-				'./tier-image'
-			)
+			const { renderTierImage, TIER_ARTIST_LIMIT, tierArtists } =
+				await import('./tier-image')
 			const image = await renderTierImage({
 				artists,
 				text: {

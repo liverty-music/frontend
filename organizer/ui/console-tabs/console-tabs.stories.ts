@@ -5,6 +5,7 @@ import {
 	type StoryObj,
 } from '@aurelia/storybook'
 import { expect, waitFor } from 'storybook/test'
+
 import { canvasOf, consoleStoryParameters, deepQuery } from '../story-support'
 import { ConsoleTabs } from './console-tabs'
 

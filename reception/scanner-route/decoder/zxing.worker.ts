@@ -1,6 +1,7 @@
 /// <reference lib="webworker" />
 import { prepareZXingModule, readBarcodes } from 'zxing-wasm/reader'
 import wasmUrl from 'zxing-wasm/reader/zxing_reader.wasm?url'
+
 import type { DecodeReply, DecodeRequest } from './qr-decoder'
 
 /**

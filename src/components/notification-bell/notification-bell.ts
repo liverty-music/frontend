@@ -1,4 +1,5 @@
 import { bindable, queueTask } from 'aurelia'
+
 import { animationsFinished } from '../../lib/dom/animations-finished'
 
 /**

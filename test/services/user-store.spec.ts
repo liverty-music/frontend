@@ -4,6 +4,7 @@ import { createFixture } from '@aurelia/testing'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { IEventAggregator, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { IUserRpcClient } from '../../src/adapter/rpc/client/user-client'
 import type { User } from '../../src/entities/user'
 import { IAuthService } from '../../src/services/auth-service'

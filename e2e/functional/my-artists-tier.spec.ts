@@ -73,24 +73,28 @@ const crowd = (count: number) =>
 const inRow = (page: Page, row: string) =>
 	page.locator(`tier-view [data-tier-row="${row}"] .tier-artist-name`)
 
-test(`@spec ${CAPABILITY} "Switching views"`, { tag: '@flow' }, async ({
-	page,
-}) => {
-	await open(page)
-	await expect(page.locator('.artist-row')).toHaveCount(3, { timeout: 30_000 })
-	const length = await page.evaluate(() => history.length)
+test(
+	`@spec ${CAPABILITY} "Switching views"`,
+	{ tag: '@flow' },
+	async ({ page }) => {
+		await open(page)
+		await expect(page.locator('.artist-row')).toHaveCount(3, {
+			timeout: 30_000,
+		})
+		const length = await page.evaluate(() => history.length)
 
-	await page.getByTestId('my-artists-swap').click()
+		await page.getByTestId('my-artists-swap').click()
 
-	await expect(page).toHaveURL(/\/my-artists\?view=tier$/)
-	await expect(inRow(page, 'nearby')).toHaveText([
-		'YOASOBI',
-		'Vaundy',
-		'King Gnu',
-	])
-	expect(await page.evaluate(() => history.length)).toBe(length)
-	await flowShot(page, 'My Artists: the Tier view')
-})
+		await expect(page).toHaveURL(/\/my-artists\?view=tier$/)
+		await expect(inRow(page, 'nearby')).toHaveText([
+			'YOASOBI',
+			'Vaundy',
+			'King Gnu',
+		])
+		expect(await page.evaluate(() => history.length)).toBe(length)
+		await flowShot(page, 'My Artists: the Tier view')
+	},
+)
 
 test(`@spec ${CAPABILITY} "Sharing without moving"`, async ({ page }) => {
 	await page.addInitScript(() => {

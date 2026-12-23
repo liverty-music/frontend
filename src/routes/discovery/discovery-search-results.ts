@@ -1,5 +1,6 @@
 import { I18N } from '@aurelia/i18n'
 import { bindable, INode, resolve } from 'aurelia'
+
 import type { Artist } from '../../entities/artist'
 import { dispatchSettling } from '../../util/settling-event'
 import type { SearchController } from './search-controller'

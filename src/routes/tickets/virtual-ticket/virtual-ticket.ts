@@ -1,5 +1,6 @@
 import { I18N } from '@aurelia/i18n'
-import { BindingMode, bindable, ILogger, INode, resolve } from 'aurelia'
+import { bindable, BindingMode, ILogger, INode, resolve } from 'aurelia'
+
 import { artistHue } from '../../../adapter/view/artist-colors'
 import { entranceEnd } from '../../../lib/dom/entrance-end'
 import { toDomesticDisplay } from '../../../lib/to-e164'
@@ -176,9 +177,8 @@ export class VirtualTicket {
 			// while the sheet still rises, it stops the sheet part of the way.
 			await entranceEnd(fit)
 			if (signal.aborted) return
-			const { TicketRenderer, sheetSupported } = await import(
-				'./ticket-renderer'
-			)
+			const { TicketRenderer, sheetSupported } =
+				await import('./ticket-renderer')
 			const renderer = await TicketRenderer.create({
 				hue: this.hue,
 				paper: rgbOf(ticketPaper(face)),

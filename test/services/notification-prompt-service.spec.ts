@@ -1,5 +1,6 @@
 import { IEventAggregator, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { Snack } from '../../shared/ui/snack-bar/snack'
 import { IAnalyticsService } from '../../src/lib/analytics/analytics-service'
 import { INotificationManager } from '../../src/services/notification-manager'

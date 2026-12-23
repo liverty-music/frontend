@@ -41,7 +41,7 @@
 			   both are transitioned discretely. 0 ms under reduced motion. */
 			transition:
 				opacity var(--md-sys-motion-spring-effects-duration)
-				var(--md-sys-motion-spring-effects),
+					var(--md-sys-motion-spring-effects),
 				display var(--md-sys-motion-spring-effects-duration) allow-discrete,
 				overlay var(--md-sys-motion-spring-effects-duration) allow-discrete;
 

@@ -3,6 +3,7 @@ import {
 	type Meta,
 	type StoryObj,
 } from '@aurelia/storybook'
+
 import {
 	expectHover,
 	expectKeyboardFocus,
@@ -11,6 +12,7 @@ import {
 	STATE_LAYER_SAMPLES,
 } from '../../.storybook/state-layer'
 import { consoleStoryParameters } from '../ui/story-support'
+
 import sharedStyles from './shared.css?inline'
 
 /**

@@ -55,48 +55,60 @@ test.beforeEach(async ({ page }) => {
 })
 
 test.describe('bottom navigation', () => {
-	test(`@spec ${NAV} "Route with action menu actions"`, {
-		tag: '@webkit',
-	}, async ({ page }) => {
-		await openShell(page, '/timetable')
-		await expect(fab(page)).toBeVisible()
+	test(
+		`@spec ${NAV} "Route with action menu actions"`,
+		{
+			tag: '@webkit',
+		},
+		async ({ page }) => {
+			await openShell(page, '/timetable')
+			await expect(fab(page)).toBeVisible()
 
-		await expect(nav(page)).toHaveAttribute('data-notch', 'true')
-		expect(await maskOf(page)).toContain('radial-gradient')
-	})
+			await expect(nav(page)).toHaveAttribute('data-notch', 'true')
+			expect(await maskOf(page)).toContain('radial-gradient')
+		},
+	)
 
-	test(`@spec ${NAV} "Route without action menu actions"`, {
-		tag: '@webkit',
-	}, async ({ page }) => {
-		await openShell(page, '/settings')
+	test(
+		`@spec ${NAV} "Route without action menu actions"`,
+		{
+			tag: '@webkit',
+		},
+		async ({ page }) => {
+			await openShell(page, '/settings')
 
-		await expect(page.locator('action-menu')).toHaveCount(0)
-		await expect(nav(page)).toHaveAttribute('data-notch', 'false')
-		expect(await maskOf(page)).toBe('none')
-		// The centre slot stays, empty.
-		const second = await box(tabs(page).nth(1))
-		const third = await box(tabs(page).nth(2))
-		expect(third.x - (second.x + second.width)).toBeGreaterThanOrEqual(56)
-	})
+			await expect(page.locator('action-menu')).toHaveCount(0)
+			await expect(nav(page)).toHaveAttribute('data-notch', 'false')
+			expect(await maskOf(page)).toBe('none')
+			// The centre slot stays, empty.
+			const second = await box(tabs(page).nth(1))
+			const third = await box(tabs(page).nth(2))
+			expect(third.x - (second.x + second.width)).toBeGreaterThanOrEqual(56)
+		},
+	)
 
-	test(`@spec ${NAV} "Tabs do not move between routes"`, {
-		tag: '@webkit',
-	}, async ({ page }) => {
-		await openShell(page, '/timetable')
-		await expect(fab(page)).toBeVisible()
-		const onTimetable = await tabs(page).evaluateAll((els) =>
-			els.map((el) => el.getBoundingClientRect().x),
-		)
+	test(
+		`@spec ${NAV} "Tabs do not move between routes"`,
+		{
+			tag: '@webkit',
+		},
+		async ({ page }) => {
+			await openShell(page, '/timetable')
+			await expect(fab(page)).toBeVisible()
+			const onTimetable = await tabs(page).evaluateAll((els) =>
+				els.map((el) => el.getBoundingClientRect().x),
+			)
 
-		await openSettingsFromLauncher(page)
-		await expect(page.locator('action-menu')).toHaveCount(0)
-		// Read the boxes at rest.
-		await page.mouse.move(0, 0)
-		await settle(page, 'bottom-nav-bar')
-		const onSettings = await tabs(page).evaluateAll((els) =>
-			els.map((el) => el.getBoundingClientRect().x),
-		)
+			await openSettingsFromLauncher(page)
+			await expect(page.locator('action-menu')).toHaveCount(0)
+			// Read the boxes at rest.
+			await page.mouse.move(0, 0)
+			await settle(page, 'bottom-nav-bar')
+			const onSettings = await tabs(page).evaluateAll((els) =>
+				els.map((el) => el.getBoundingClientRect().x),
+			)
 
-		expect(onSettings).toEqual(onTimetable)
-	})
+			expect(onSettings).toEqual(onTimetable)
+		},
+	)
 })

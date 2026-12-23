@@ -1,4 +1,5 @@
 import { AppTask } from 'aurelia'
+
 import { IErrorBoundaryService } from './error-boundary-service'
 
 /** Address prefixes of browser-extension code (OpenSpec `global/error-banner`). */

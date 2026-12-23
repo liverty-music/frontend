@@ -1,4 +1,5 @@
 import { DI, ILogger, observable, resolve } from 'aurelia'
+
 import { loadGuideSeen, saveGuideSeen } from '../adapter/storage/guide-storage'
 import { Events, IAnalyticsService } from '../lib/analytics/analytics-service'
 import type { GuideDismissedProps, GuideMoment } from './analytics-events'

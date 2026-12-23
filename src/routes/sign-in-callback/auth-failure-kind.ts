@@ -1,4 +1,5 @@
 import { ErrorResponse, ErrorTimeout } from 'oidc-client-ts'
+
 import type { AuthFailureKind } from '../../services/analytics-events'
 
 /** Which kind of failure ended a sign-in callback, for usage analytics. */

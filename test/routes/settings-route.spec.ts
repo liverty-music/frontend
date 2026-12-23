@@ -3,6 +3,7 @@ import { IRouter } from '@aurelia/router'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { DI, IEventAggregator, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { StorageKeys } from '../../src/constants/storage-keys'
 import { IAnalyticsService } from '../../src/lib/analytics/analytics-service'
 import { ConsentChanged } from '../../src/lib/consent/consent-changed'
@@ -37,9 +38,8 @@ vi.mock('../../src/services/identity-verification-service', () => ({
 	IIdentityVerificationService: mockIIdentityVerificationService,
 }))
 
-const { SettingsRoute } = await import(
-	'../../src/routes/settings/settings-route'
-)
+const { SettingsRoute } =
+	await import('../../src/routes/settings/settings-route')
 
 describe('SettingsRoute', () => {
 	let sut: InstanceType<typeof SettingsRoute>

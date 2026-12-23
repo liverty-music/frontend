@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+
 import { instantToWall, wallToInstant } from './zoned-time'
 
 const wall = (month: number, day: number, hour: number, minute = 0) => ({

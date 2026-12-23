@@ -6,6 +6,7 @@ import Aurelia, {
 	LogLevel,
 	Registration,
 } from 'aurelia'
+
 import { showStartupError } from '../shared/ui/startup-error/startup-error'
 import {
 	IReceptionConfig,

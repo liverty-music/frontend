@@ -5,6 +5,7 @@ import {
 } from '@aurelia/storybook'
 import { Registration } from 'aurelia'
 import { expect, waitFor, within } from 'storybook/test'
+
 import {
 	type BrowserHandoffGate as Gate,
 	IBrowserHandoffService,

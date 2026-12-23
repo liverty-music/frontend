@@ -37,6 +37,7 @@
 
 import * as fs from 'node:fs'
 import * as path from 'node:path'
+
 import { chromium, type Locator, type Page } from '@playwright/test'
 
 /** Where each environment's test user signs in and its files live. */
@@ -186,7 +187,7 @@ async function captureAuthStatePassword(): Promise<void> {
 					const sessionKeys = Object.keys(sessionStorage)
 					return Boolean(
 						localKeys.find((key) => key.startsWith('oidc.user:')) ||
-							sessionKeys.find((key) => key.startsWith('oidc.user:')),
+						sessionKeys.find((key) => key.startsWith('oidc.user:')),
 					)
 				} catch {
 					// Some intermediate pages (Zitadel Login V2, about:blank during

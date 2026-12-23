@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
+
 import { currentInAppLocation } from '../../../shared/utils/return-to'
 
 describe('currentInAppLocation', () => {

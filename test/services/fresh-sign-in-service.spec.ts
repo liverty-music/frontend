@@ -1,5 +1,6 @@
 import { ErrorResponse, InMemoryWebStorage, UserManager } from 'oidc-client-ts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import {
 	FreshSignInError,
 	FreshSignInService,

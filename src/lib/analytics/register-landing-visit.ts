@@ -1,4 +1,5 @@
 import type { PostHog } from 'posthog-js'
+
 import type { LandingVisit } from '../../adapter/storage/landing-visit-storage'
 
 /** The campaign and ad click keys of OpenSpec `global/analytics`. */

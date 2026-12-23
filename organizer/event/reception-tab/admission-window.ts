@@ -1,4 +1,5 @@
 import type { Event } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/event_pb.js'
+
 import {
 	addWallMinutes,
 	wallToInstant,

@@ -3,6 +3,7 @@ import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import { CustomElement, Registration } from 'aurelia'
 import { describe, expect, it, vi } from 'vitest'
+
 import { PostSignupDialog } from '../../src/components/post-signup-dialog/post-signup-dialog'
 import { BusyOnClickCustomAttribute } from '../../src/custom-attributes/busy-on-click'
 import en from '../../src/locales/en/translation.json'

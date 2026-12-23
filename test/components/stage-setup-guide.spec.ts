@@ -1,5 +1,6 @@
 import { Registration } from 'aurelia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { StageSetupGuide } from '../../src/components/stage-setup-guide/stage-setup-guide'
 import { IAudioEngine } from '../../src/services/audio-engine'
 import { IHapticService } from '../../src/services/haptic-service'

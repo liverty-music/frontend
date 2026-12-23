@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+
 import { ARTIST_WRITES, FOLLOW_WRITES, isRpcMethod } from './rpc-write-route'
 
 const FOLLOW = 'liverty_music.rpc.follow.v1.FollowService'

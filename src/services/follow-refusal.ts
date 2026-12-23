@@ -1,5 +1,6 @@
 import type { I18N } from '@aurelia/i18n'
 import type { IEventAggregator } from 'aurelia'
+
 import { Snack } from '../../shared/ui/snack-bar/snack'
 import type { Artist } from '../entities/artist'
 

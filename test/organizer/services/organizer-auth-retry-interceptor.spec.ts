@@ -1,5 +1,6 @@
 import { Code, ConnectError } from '@connectrpc/connect'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { createOrganizerAuthRetryInterceptor } from '../../../organizer/services/organizer-auth-retry-interceptor'
 import type { IAuthService } from '../../../shared/services/auth-service'
 import { createMockAuth } from '../../helpers/mock-auth'

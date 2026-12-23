@@ -1,4 +1,5 @@
 import { bindable, resolve } from 'aurelia'
+
 import { paths } from '../../model/concert-model'
 import type { ArtistChoice } from '../artist-menu/artist-menu'
 import { IConsoleContext } from '../console-context'

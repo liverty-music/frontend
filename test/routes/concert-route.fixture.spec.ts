@@ -10,6 +10,7 @@ import {
 import { create } from '@bufbuild/protobuf'
 import { observable, Registration } from 'aurelia'
 import { describe, expect, it, vi } from 'vitest'
+
 import {
 	concertResolver,
 	IConcertRpcClient,

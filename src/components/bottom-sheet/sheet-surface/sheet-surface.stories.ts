@@ -4,6 +4,7 @@ import {
 	type StoryObj,
 } from '@aurelia/storybook'
 import { expect, fn, userEvent } from 'storybook/test'
+
 import { SheetSurface } from './sheet-surface'
 
 const meta = {

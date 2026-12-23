@@ -1,6 +1,7 @@
 import { I18N } from '@aurelia/i18n'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { computed, ILogger, resolve } from 'aurelia'
+
 import { IScreenWakeLock } from '../../adapter/browser/screen-wake-lock'
 import { IConcertRpcClient } from '../../adapter/rpc/client/concert-client'
 import { IOrderRpcClient } from '../../adapter/rpc/client/order-client'
@@ -53,9 +54,9 @@ import {
 	nearnessOf,
 	presentedTickets,
 	restoreSnapshot,
+	shownState,
 	type ShownTicketState,
 	type StockResale,
-	shownState,
 	type TicketView,
 	ticketViewFromProto,
 	type WalletEventGroup,

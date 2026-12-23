@@ -1,4 +1,5 @@
 import type { SeatType } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/seat_type_pb.js'
+
 import {
 	type EventTicketStocks,
 	TicketStockState,

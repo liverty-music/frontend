@@ -1,6 +1,7 @@
 import { IAppTask } from '@aurelia/runtime-html'
 import { DI, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import {
 	AppError,
 	IErrorBoundaryService,
@@ -34,8 +35,7 @@ describe('GlobalErrorHandlingTask', () => {
 		error?: Error,
 	): boolean | undefined {
 		return window.onerror?.(message, source, 12, 34, error) as
-			| boolean
-			| undefined
+			boolean | undefined
 	}
 
 	/** What the browser does for an unhandled rejection. */

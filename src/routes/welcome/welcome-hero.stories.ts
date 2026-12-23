@@ -4,6 +4,7 @@ import {
 	type StoryObj,
 } from '@aurelia/storybook'
 import { expect, userEvent, within } from 'storybook/test'
+
 import { expectTargets } from '../../../.storybook/target-size'
 import { BusyOnClickCustomAttribute } from '../../custom-attributes/busy-on-click'
 import { WelcomeHero } from './welcome-hero'

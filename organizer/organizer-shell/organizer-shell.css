@@ -78,10 +78,8 @@
 		   the FAB). */
 		.frame:has(extended-fab) {
 			--bottom-floating-clearance: calc(
-				var(--nav-bar-clearance) +
-				var(--safe-area-block-end) +
-				var(--space-s) +
-				var(--fab-block-size)
+				var(--nav-bar-clearance) + var(--safe-area-block-end) + var(--space-s) +
+					var(--fab-block-size)
 			);
 		}
 

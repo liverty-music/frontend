@@ -20,7 +20,7 @@
   /───────────────\
  /   Pure Unit     \  ← No DI: utilities, value converters, pure functions
 /───────────────────\
-│  Static Analysis  │  ← TypeScript strict + Biome lint
+│  Static Analysis  │  ← TypeScript strict (bun check) + bun lint
 └───────────────────┘
 ```
 

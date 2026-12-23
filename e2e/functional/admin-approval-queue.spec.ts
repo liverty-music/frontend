@@ -152,7 +152,6 @@ test('a reviewer reads the conflict dialog and keeps the existing event', async 
 							},
 						},
 					},
-		// biome-ignore lint/complexity/useLiteralKeys: '東京都' is a key of the lookup table, not a field of AREAS
 		'AreaService/Resolve': () => ({ body: { area: AREAS['東京都'] } }),
 		'AreaService/ListByCountry': (req) => ({
 			body: COUNTRIES[(req.countryCode as { value: string }).value] ?? {},

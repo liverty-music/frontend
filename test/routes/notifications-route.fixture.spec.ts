@@ -4,6 +4,7 @@ import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import { CustomElement, IEventAggregator, Registration } from 'aurelia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+
 import { Snack } from '../../shared/ui/snack-bar/snack'
 import type { Notification } from '../../src/entities/notification'
 import en from '../../src/locales/en/translation.json'
@@ -122,10 +123,12 @@ describe('NotificationsRoute', () => {
 			],
 		})
 
-		const line = (i: number, name: string) =>
-			items()
-				[i].querySelector(`.notifications-item-${name}`)
+		const line = (i: number, name: string) => {
+			const item = items()[i]
+			return item
+				.querySelector(`.notifications-item-${name}`)
 				?.textContent?.trim()
+		}
 		expect(line(0, 'headline')).toBe('抽選は落選となりました。')
 		expect(line(0, 'detail')).toBe('【11/20】ぴあアリーナMM')
 		expect(line(0, 'tour')).toBe('前世 2026')

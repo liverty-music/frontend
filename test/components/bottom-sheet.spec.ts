@@ -1,5 +1,6 @@
 import { DI, INode, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { BottomSheet } from '../../src/components/bottom-sheet/bottom-sheet'
 import { IBottomSheetTracker } from '../../src/services/bottom-sheet-tracker'
 

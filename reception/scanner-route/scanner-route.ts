@@ -2,6 +2,7 @@ import type { Params, RouteNode } from '@aurelia/router'
 import { timestampDate } from '@bufbuild/protobuf/wkt'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { DI, ILogger, resolve } from 'aurelia'
+
 import { decodeAdmissionCode } from '../../shared/lib/admission-code/admission-code'
 import {
 	formatJstDateTime,

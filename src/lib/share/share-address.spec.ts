@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { type ShareCampaign, shareAddress } from './share-address'
+
+import { shareAddress, type ShareCampaign } from './share-address'
 
 const ORIGIN = 'https://liverty-music.app'
 

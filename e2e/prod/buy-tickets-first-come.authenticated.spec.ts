@@ -1,5 +1,7 @@
 import { existsSync } from 'node:fs'
+
 import { type APIRequestContext, expect, type Page } from '@playwright/test'
+
 import {
 	authorizeCard,
 	fillPersonalDetails,
@@ -213,7 +215,7 @@ test.describe('buy tickets first come (signed in)', () => {
 		await fillPersonalDetails(page)
 		await authorizeCard(page)
 
-		// biome-ignore lint/suspicious/noPlaywrightWaitForTimeout: waits out the real hold time on the production backend
+		// eslint-disable-next-line playwright/no-wait-for-timeout -- waits out the real hold time on the production backend
 		await page.waitForTimeout(HOLD_MS + MARGIN_MS)
 		await page.getByTestId('checkout-place-order').click()
 

@@ -4,8 +4,10 @@ import {
 	type StoryObj,
 } from '@aurelia/storybook'
 import { expect } from 'storybook/test'
+
 import { expectScreenshot } from '../../.storybook/screenshot'
 import { consoleStoryParameters } from '../ui/story-support'
+
 import sharedStyles from './shared.css?inline'
 
 // The card both apps share (`shared/styles/card.css`) with the console's

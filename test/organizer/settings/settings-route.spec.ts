@@ -9,6 +9,7 @@ import { create } from '@bufbuild/protobuf'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { ConsoleI18nConfiguration } from '../../../organizer/i18n/console-language'
 import { ConsoleFormatters } from '../../../organizer/i18n/converters'
 import { IArtistClient } from '../../../organizer/services/artist-client'

@@ -5,6 +5,7 @@ import { createFixture } from '@aurelia/testing'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { CustomElement, IEventAggregator, Registration } from 'aurelia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+
 import { Snack } from '../../shared/ui/snack-bar/snack'
 import { IUserRpcClient } from '../../src/adapter/rpc/client/user-client'
 import { IAppConfig } from '../../src/config/app-config'

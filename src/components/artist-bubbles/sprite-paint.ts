@@ -85,12 +85,10 @@ export function computeLabelLayout(
 		else lo = mid + 1
 	}
 	const fontSize = sizes[lo]
-	let { font, lines } = layoutAt(fontSize)
+	const { font, lines: all } = layoutAt(fontSize)
 
 	// Truncate to maxLines if still exceeded after font floor
-	if (lines.length > maxLines) {
-		lines = lines.slice(0, maxLines)
-	}
+	const lines = all.length > maxLines ? all.slice(0, maxLines) : all
 
 	return { font, lines, lineHeight: fontSize * 1.25 }
 }

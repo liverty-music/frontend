@@ -2,6 +2,7 @@ import { I18nConfiguration } from '@aurelia/i18n'
 import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import { describe, expect, it } from 'vitest'
+
 import { OnboardingProgress } from '../../src/components/onboarding-progress/onboarding-progress'
 import { SvgIcon } from '../../src/components/svg-icon/svg-icon'
 import ja from '../../src/locales/ja/translation.json'

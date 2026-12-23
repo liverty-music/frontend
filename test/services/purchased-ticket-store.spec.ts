@@ -4,6 +4,7 @@ import {
 } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/ticket_pb.js'
 import { create } from '@bufbuild/protobuf'
 import { describe, expect, it } from 'vitest'
+
 import { countIssuedByEvent } from '../../src/services/purchased-ticket-store'
 
 function ticket(eventId: string, status: TicketStatus) {

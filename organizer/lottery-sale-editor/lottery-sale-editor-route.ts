@@ -2,22 +2,17 @@ import { IRouteContext, IRouter } from '@aurelia/router'
 import type { Event } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/event_pb.js'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { ILogger, resolve } from 'aurelia'
-import { type SaleBlock, saleBlocksOf } from '../event/event-page'
-import { zoneLabel, zoneName } from '../../shared/lib/zoned-time/zone-name'
+
 import { instantOfDateTime } from '../../shared/lib/zoned-time/proto'
+import { zoneLabel, zoneName } from '../../shared/lib/zoned-time/zone-name'
 import type { WallClock } from '../../shared/lib/zoned-time/zoned-time'
+import { type SaleBlock, saleBlocksOf } from '../event/event-page'
 import { IConsoleLanguage } from '../i18n/console-language'
 import {
 	emptyDateTimeInput,
 	instantOfInput,
 	toDateTimeInput,
 } from '../i18n/wall-input'
-import {
-	saleZonesOf,
-	storedWindowOf,
-	wallText,
-	zoneOptions,
-} from '../model/sale-zone'
 import {
 	concertTitle,
 	eventDay,
@@ -29,6 +24,12 @@ import {
 	perAccountLimitOf,
 	venueName,
 } from '../model/concert-model'
+import {
+	saleZonesOf,
+	storedWindowOf,
+	wallText,
+	zoneOptions,
+} from '../model/sale-zone'
 import { type StockView, stockViewsOf } from '../model/stock-model'
 import { IClock } from '../services/clock'
 import { IOrganizerClient } from '../services/organizer-client'
@@ -45,13 +46,13 @@ import { IPageProgress } from '../shell/page-progress'
 import { ISnackbar } from '../ui/console-snackbar/snackbar'
 import type { UnsavedChanges } from '../ui/unsaved-changes/unsaved-changes'
 import {
+	defaultWindow,
 	emptyFormModel,
 	type FieldError,
 	isFormValid,
 	type LotterySaleFormErrors,
 	type LotterySaleFormModel,
 	MAX_WINDOW_DAYS,
-	defaultWindow,
 	MIN_WINDOW_DAYS,
 	toCreateInput,
 	validateLotterySaleForm,
@@ -102,12 +103,8 @@ export class LotterySaleEditorRoute {
 	private readonly logger = resolve(ILogger).scopeTo('LotterySaleEditorRoute')
 
 	public state:
-		| 'loading'
-		| 'ready'
-		| 'notFound'
-		| 'blocked'
-		| 'opened'
-		| 'error' = 'loading'
+		'loading' | 'ready' | 'notFound' | 'blocked' | 'opened' | 'error' =
+		'loading'
 	public seriesId = ''
 	public eventId = ''
 	public saleId = ''

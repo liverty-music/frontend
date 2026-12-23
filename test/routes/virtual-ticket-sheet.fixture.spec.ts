@@ -2,6 +2,7 @@ import { I18nConfiguration } from '@aurelia/i18n'
 import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import { describe, expect, it, vi } from 'vitest'
+
 import ja from '../../src/locales/ja/translation.json'
 import type { TicketView } from '../../src/routes/tickets/ticket-view'
 import { AdmissionStamp } from '../../src/routes/tickets/virtual-ticket/admission-stamp'

@@ -1,4 +1,5 @@
 import { DI } from 'aurelia'
+
 import { downloadFile, type ShareFileEnv } from './share-file'
 
 /**

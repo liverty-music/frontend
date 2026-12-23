@@ -1,4 +1,5 @@
 import type { ILogger } from 'aurelia'
+
 import type { IAuthService } from '../../shared/services/auth-service'
 import { tokenOrgDomains, tokenOrgIds } from './roles'
 

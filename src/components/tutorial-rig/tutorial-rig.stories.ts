@@ -5,6 +5,7 @@ import {
 } from '@aurelia/storybook'
 import { Registration } from 'aurelia'
 import { expect, userEvent, waitFor } from 'storybook/test'
+
 import ja from '../../locales/ja/translation.json'
 import { IAudioEngine } from '../../services/audio-engine'
 import { TutorialRig } from './tutorial-rig'

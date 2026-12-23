@@ -2,6 +2,7 @@ import { I18N } from '@aurelia/i18n'
 import { DI, ILogger, Registration } from 'aurelia'
 import { buildErrorPropertiesBuilder } from 'posthog-js/lib/src/posthog-exceptions'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { IAnalyticsService } from '../../src/lib/analytics/analytics-service'
 import { filterAnalyticsEvent } from '../../src/lib/analytics/error-report-filter'
 import {

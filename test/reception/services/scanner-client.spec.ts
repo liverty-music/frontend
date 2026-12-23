@@ -8,6 +8,7 @@ import { Code, ConnectError, createRouterTransport } from '@connectrpc/connect'
 import { DI, ILogger, Registration } from 'aurelia'
 import { IDBFactory } from 'fake-indexeddb'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import {
 	IReceptionConfig,
 	type ReceptionConfig,
@@ -27,12 +28,10 @@ vi.mock('../../../reception/services/scanner-transport', () => ({
 	createScannerTransport: vi.fn(),
 }))
 
-const { createScannerTransport } = await import(
-	'../../../reception/services/scanner-transport'
-)
-const { ScannerClient } = await import(
-	'../../../reception/services/scanner-client'
-)
+const { createScannerTransport } =
+	await import('../../../reception/services/scanner-transport')
+const { ScannerClient } =
+	await import('../../../reception/services/scanner-client')
 
 const TOKEN = 'abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG'
 const EC = { name: 'ECDSA', namedCurve: 'P-256' } as const

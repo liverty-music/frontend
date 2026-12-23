@@ -1,6 +1,7 @@
 import { I18N } from '@aurelia/i18n'
 import { DI, IEventAggregator, ILogger, INode, Registration } from 'aurelia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { createMockI18n } from '../../../../test/helpers/mock-i18n'
 import { IShareDevice } from '../../../lib/share/share-device'
 import type { MyArtist } from '../my-artists-route'

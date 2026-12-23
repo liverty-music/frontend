@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+
 import type { Connect, Plugin } from 'vite'
 
 /** The `Content-Security-Policy` a Caddyfile sets, so it is written once. */

@@ -3,6 +3,7 @@ import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import { Registration } from 'aurelia'
 import { describe, expect, it, vi } from 'vitest'
+
 import { BusyOnClickCustomAttribute } from '../../src/custom-attributes/busy-on-click'
 import type { Artist } from '../../src/entities/artist'
 import { DiscoverySearchResults } from '../../src/routes/discovery/discovery-search-results'

@@ -31,27 +31,31 @@ async function open(page: Page, address: string): Promise<void> {
 	await page.goto(address)
 }
 
-test(`@spec ${SPEC} "Welcome inside an in-app browser"`, {
-	tag: '@flow',
-}, async ({ page }) => {
-	await open(page, '/?utm_source=x&twclid=abc')
+test(
+	`@spec ${SPEC} "Welcome inside an in-app browser"`,
+	{
+		tag: '@flow',
+	},
+	async ({ page }) => {
+		await open(page, '/?utm_source=x&twclid=abc')
 
-	const ticket = page.getByRole('dialog', {
-		name: 'Welcome to Your Greatest Live Experience!!',
-	})
-	await expect(ticket).toBeVisible({ timeout: 60_000 })
-	await expect(page.getByTestId('browser-handoff-steps')).toContainText(
-		'ブラウザで開く',
-	)
-	await expect(page.getByTestId('welcome-get-started')).toHaveCount(0)
-	// The address bar keeps what the visitor arrived with, which the app's own
-	// "Open in browser" opens.
-	await expect(page).toHaveURL(/\/\?utm_source=x&twclid=abc$/)
+		const ticket = page.getByRole('dialog', {
+			name: 'Welcome to Your Greatest Live Experience!!',
+		})
+		await expect(ticket).toBeVisible({ timeout: 60_000 })
+		await expect(page.getByTestId('browser-handoff-steps')).toContainText(
+			'ブラウザで開く',
+		)
+		await expect(page.getByTestId('welcome-get-started')).toHaveCount(0)
+		// The address bar keeps what the visitor arrived with, which the app's own
+		// "Open in browser" opens.
+		await expect(page).toHaveURL(/\/\?utm_source=x&twclid=abc$/)
 
-	await page.keyboard.press('Escape')
-	await expect(ticket).toBeVisible()
-	await flowShot(page, 'the entrance ticket')
-})
+		await page.keyboard.press('Escape')
+		await expect(ticket).toBeVisible()
+		await flowShot(page, 'the entrance ticket')
+	},
+)
 
 // X puts its menu in a bar over the bottom of the page, and the post below it
 // covers what is lower still (seen on a Pixel, 2026-12-11).

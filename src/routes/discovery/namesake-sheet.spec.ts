@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+
 import type { CatalogArtist } from '../../entities/catalog-artist'
 
 /** The Japanese strings the sheet reads. */

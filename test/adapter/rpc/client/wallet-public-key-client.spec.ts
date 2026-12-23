@@ -7,6 +7,7 @@ import {
 } from '@connectrpc/connect'
 import { Registration } from 'aurelia'
 import { describe, expect, it, vi } from 'vitest'
+
 import { WalletPublicKeyRpcClient } from '../../../../src/adapter/rpc/client/wallet-public-key-client'
 import { IAuthService } from '../../../../src/services/auth-service'
 import { createTestContainer } from '../../../helpers/create-container'

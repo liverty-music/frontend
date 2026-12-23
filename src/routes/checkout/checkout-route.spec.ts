@@ -6,6 +6,7 @@ import {
 import { create } from '@bufbuild/protobuf'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import type { ResolvedConcert } from '../../adapter/rpc/client/concert-client'
 import type { Checkout } from '../../entities/checkout'
 import type {

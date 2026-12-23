@@ -9,6 +9,7 @@ import { create } from '@bufbuild/protobuf'
 import { timestampFromDate } from '@bufbuild/protobuf/wkt'
 import { Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { IEventPage } from '../../../organizer/event/event-page'
 import { ReceptionTab } from '../../../organizer/event/reception-tab/reception-tab'
 import { ConsoleI18nConfiguration } from '../../../organizer/i18n/console-language'

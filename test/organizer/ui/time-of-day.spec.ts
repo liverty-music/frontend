@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
+
 import {
 	HOURS,
-	MINUTES,
 	minuteChoices,
+	MINUTES,
 	partsOf,
 	timeOf,
 } from '../../../organizer/ui/console-time-field/time-of-day'

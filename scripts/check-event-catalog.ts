@@ -9,6 +9,7 @@
 
 import { readFileSync } from 'node:fs'
 import { env, exit } from 'node:process'
+
 import { Events } from '../src/services/analytics-events'
 import { uncataloguedEvents } from './check-event-catalog.lib'
 

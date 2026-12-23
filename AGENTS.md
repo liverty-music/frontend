@@ -1,6 +1,6 @@
 <poly-repo-context repo="frontend">
   <responsibilities>Aurelia 2 single-page PWA for music fans. Bun build, CUBE CSS methodology,
-  Biome linter, Zitadel OIDC auth, Bun test, Vitest and Playwright testing.</responsibilities>
+  Bun lint and format, Zitadel OIDC auth, Bun test, Vitest and Playwright testing.</responsibilities>
   <essential-commands>
     bun run test-storybook # Storybook component tests (browser mode; regenerate visual baselines in the pinned Playwright container)
     bun run playwright test    # E2E tests (functional/smoke/onboarding/pwa — no visual project)
@@ -25,10 +25,10 @@ Every change and spec of this repository lives in `liverty-music/specification`,
 - **Never run `openspec archive` here**: through the store pointer it would rewrite the store checkout instead of the change's branch. The change's `specification` session closes it out (README "Lifecycle of a change", step 5).
 - **Checks before a commit**: in a local session the commit hook runs `make pre-commit` (lint, and the unit specs named after the changed files) and the push hook runs `make pre-push` (`make check`); do not run them yourself just before. Cloud threads run no hooks: run `make check` before committing. CI is the gate.
 
-## Toolchain: Bun installs, Node runs the tools
+## Toolchain: Bun installs and checks, Node runs the other tools
 
-- **Bun** installs from `bun.lock` and runs `scripts/*.ts`, the `package.json` scripts and the unit specs (`bun run test`). `package-lock.json` does not exist; never run `npm install`.
-- **Node** runs every other tool (Vite, Vitest, Biome, Stylelint, Playwright, `tsc`): call them as `bun run <bin>`. Do not use `npx` or `bun x`, which download a package the lock did not install, and do not pass `--bun`, which hung intermittently.
+- **Bun** installs from `bun.lock`, runs `scripts/*.ts`, the `package.json` scripts and the unit specs (`bun run test`), and type checks (`bun check`), lints (`bun lint`) and formats (`bun fmt`) the code, with the settings in `bunfig.toml`. `package-lock.json` does not exist; never run `npm install`.
+- **Node** runs every other tool (Vite, Vitest, Stylelint, Playwright): call them as `bun run <bin>`. Do not use `npx` or `bun x`, which download a package the lock did not install, and do not pass `--bun`, which hung intermittently.
 - Every unit spec runs under both `bun test` and Vitest (`make test`, the CI gate). A spec that reads a Vitest-only setting (`__vitest_worker__`) must read the Bun one too (`test/wait-for-default.spec.ts`).
 - Before you change the build, a runner or a tool's version, read `docs/toolchain.md`: how the build works, and why Vitest and Vite stay.
 

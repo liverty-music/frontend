@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+
 import { staleDependencies } from './check-installed-dependencies.lib'
 
 const installed = (versions: Record<string, string>) => (name: string) =>

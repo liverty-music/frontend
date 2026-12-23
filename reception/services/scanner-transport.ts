@@ -1,6 +1,7 @@
 import type { Interceptor, Transport } from '@connectrpc/connect'
 import { createConnectTransport } from '@connectrpc/connect-web'
 import type { ILogger } from 'aurelia'
+
 import type { ReceptionConfig } from '../config/reception-config'
 
 /**

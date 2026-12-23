@@ -4,6 +4,7 @@ import {
 	type StoryObj,
 } from '@aurelia/storybook'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
+
 import { DiscoverySearchBar } from './discovery-search-bar'
 
 const meta = {

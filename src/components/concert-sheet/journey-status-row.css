@@ -42,11 +42,11 @@
 
 			transition:
 				border-color var(--md-sys-motion-duration-short3)
-				var(--md-sys-motion-spring-effects),
+					var(--md-sys-motion-spring-effects),
 				color var(--md-sys-motion-duration-short3)
-				var(--md-sys-motion-spring-effects),
+					var(--md-sys-motion-spring-effects),
 				background-color var(--md-sys-motion-duration-short3)
-				var(--md-sys-motion-spring-effects);
+					var(--md-sys-motion-spring-effects);
 
 			&:disabled {
 				opacity: 0.5;

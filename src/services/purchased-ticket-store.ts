@@ -1,6 +1,7 @@
 import type { Ticket } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/ticket_pb.js'
 import { TicketStatus } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/ticket_pb.js'
 import { DI, IEventAggregator, ILogger, observable, resolve } from 'aurelia'
+
 import { ITicketRpcClient } from '../adapter/rpc/client/ticket-client'
 import { IAuthService } from './auth-service'
 import { SignedOut } from './events/signed-out'

@@ -8,6 +8,7 @@ import {
 	resolve,
 	watch,
 } from 'aurelia'
+
 import { Snack } from '../../../shared/ui/snack-bar/snack'
 import { IHistory } from '../../adapter/browser/history'
 import {

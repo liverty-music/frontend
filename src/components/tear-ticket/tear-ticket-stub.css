@@ -15,8 +15,7 @@
 
 			font: var(
 				--_display-font,
-				900 2.125rem /
-				0.98 var(--md-ref-typeface-brand)
+				900 2.125rem / 0.98 var(--md-ref-typeface-brand)
 			);
 			font-size: 1.125rem;
 			line-height: 1.2;

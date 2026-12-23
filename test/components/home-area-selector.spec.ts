@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { createTestContainer } from '../helpers/create-container'
 
-const { HomeAreaSelector } = await import(
-	'../../src/components/home-area-selector/home-area-selector'
-)
+const { HomeAreaSelector } =
+	await import('../../src/components/home-area-selector/home-area-selector')
 
 // HomeAreaSelector is a pure selection UI after the passive-concert-discovery
 // refactor: it injects no IUserStore / IAuthService and performs no persistence.

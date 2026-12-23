@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+
 import { checkRouteLoading } from './verify-route-loading.lib'
 
 function file(path: string, source: string) {

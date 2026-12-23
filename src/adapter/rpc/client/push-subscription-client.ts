@@ -2,6 +2,7 @@ import type { PushSubscription } from '@buf/liverty-music_schema.bufbuild_es/liv
 import { PushSubscriptionService } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/rpc/push_subscription/v1/push_subscription_service_pb.js'
 import { createClient } from '@connectrpc/connect'
 import { DI, ILogger, resolve } from 'aurelia'
+
 import { IAppConfig } from '../../../config/app-config'
 import { IAuthService } from '../../../services/auth-service'
 import { createTransport } from '../../../services/grpc-transport'

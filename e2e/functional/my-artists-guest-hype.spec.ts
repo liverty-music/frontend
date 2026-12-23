@@ -109,7 +109,7 @@ test('@spec stories/set-hype-for-an-artist "Guest changes a hype level" @spec co
 	if (!box || !header) throw new Error('no card or header')
 	expect(box.y + box.height).toBeLessThanOrEqual(header.y)
 	// A save would be sent at once, so a short window is enough.
-	// biome-ignore lint/suspicious/noPlaywrightWaitForTimeout: an absence check; a request that is not made has no event to wait for
+	// eslint-disable-next-line playwright/no-wait-for-timeout -- an absence check; a request that is not made has no event to wait for
 	await page.waitForTimeout(500)
 	expect(requests).toEqual([])
 })

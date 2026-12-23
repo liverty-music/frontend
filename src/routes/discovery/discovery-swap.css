@@ -17,9 +17,7 @@
 		   orb would sit lower; read by the canvas (field-layout.ts). */
 		.discovery-layout:has(.swap-tile-slot) {
 			--bubble-floor-clearance: calc(
-				var(--discovery-floor) +
-				var(--swap-tile-size) +
-				var(--space-xs)
+				var(--discovery-floor) + var(--swap-tile-size) + var(--space-xs)
 			);
 		}
 

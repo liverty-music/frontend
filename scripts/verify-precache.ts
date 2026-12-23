@@ -5,6 +5,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+
 import { otherAppUrls, precachedUrls } from './verify-precache.lib'
 
 const dist = resolve(import.meta.dir, '..', process.argv[2] ?? 'dist')

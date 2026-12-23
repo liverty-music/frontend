@@ -1,11 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
+
 import {
 	BubbleSprites,
 	MAIN_THREAD_SPRITES_PER_FRAME,
 	SPRITE_CACHE_LIMIT,
 	type SpritePainters,
 } from './bubble-sprites'
-import { type SpriteRequest, spriteHalf } from './sprite-paint'
+import { spriteHalf, type SpriteRequest } from './sprite-paint'
 import type { SpriteResult } from './sprite-worker'
 
 /** A worker double: records posted batches, answers when the test says so. */

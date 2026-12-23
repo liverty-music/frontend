@@ -6,6 +6,7 @@ import {
 } from '@aurelia/storybook'
 import { Registration } from 'aurelia'
 import { expect, waitFor } from 'storybook/test'
+
 import { resolveColor } from '../../../.storybook/contrast'
 import { hoverPointer } from '../../../.storybook/gestures'
 import { expectScreenshot } from '../../../.storybook/screenshot'

@@ -1,4 +1,5 @@
 import { bindable, ILogger, resolve } from 'aurelia'
+
 import { animationsFinished } from '../../lib/dom/animations-finished'
 
 const MAX_RETRY_MS = 5000

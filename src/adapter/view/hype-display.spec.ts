@@ -1,6 +1,7 @@
 // @vitest-environment node
 
 import { describe, expect, it } from 'vitest'
+
 import { createCatalogI18n } from '../../../test/helpers/catalog-i18n'
 import type { Hype } from '../../entities/follow'
 import enCatalog from '../../locales/en/translation.json'

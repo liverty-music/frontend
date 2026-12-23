@@ -4,6 +4,7 @@ import {
 	type StoryObj,
 } from '@aurelia/storybook'
 import { expect, userEvent } from 'storybook/test'
+
 import { FilterDateFacet } from './filter-date-facet'
 
 const meta = {

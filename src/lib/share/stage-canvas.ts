@@ -30,7 +30,7 @@ export function latin(px: number): string {
 
 /** The face an artist's name is drawn in: Latin names in the condensed one. */
 export function nameFace(name: string, px: number): string {
-	// biome-ignore lint/suspicious/noControlCharactersInRegex: "all ASCII" is the test.
+	// eslint-disable-next-line no-control-regex -- "all ASCII" is the test.
 	return /^[\x00-\x7f]+$/.test(name) ? latin(px) : jp(900, px)
 }
 

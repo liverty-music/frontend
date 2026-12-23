@@ -1,5 +1,6 @@
 import { Code, ConnectError } from '@connectrpc/connect'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+
 import { createMockAppConfig } from '../helpers/mock-app-config'
 import { createMockAuth } from '../helpers/mock-auth'
 
@@ -79,13 +80,11 @@ vi.mock('../../src/services/validate-interceptor', () => ({
 }))
 
 const { createTransport } = await import('../../src/services/grpc-transport')
-const { setRpcTelemetrySink } = await import(
-	'../../src/lib/analytics/rpc-telemetry'
-)
+const { setRpcTelemetrySink } =
+	await import('../../src/lib/analytics/rpc-telemetry')
 const { rpcSpanOf } = await import('../../src/services/grpc-transport')
-const { setRpcFailureStepSink } = await import(
-	'../../src/services/rpc-failure-trace'
-)
+const { setRpcFailureStepSink } =
+	await import('../../src/services/rpc-failure-trace')
 
 describe('grpc-transport', () => {
 	describe('createTransport', () => {

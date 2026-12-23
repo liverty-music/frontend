@@ -1,5 +1,6 @@
 import { Code, ConnectError } from '@connectrpc/connect'
 import { ILogger, resolve } from 'aurelia'
+
 import { emailProblem } from '../../../shared/utils/email'
 import { IUserRpcClient } from '../../adapter/rpc/client/user-client'
 

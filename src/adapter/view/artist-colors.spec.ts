@@ -2,11 +2,13 @@
 
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+
 import { describe, expect, it } from 'vitest'
+
 import {
 	ARTIST_COLORS,
-	type ArtistColorUse,
 	artistColor,
+	type ArtistColorUse,
 	artistHue,
 	artistPaletteCss,
 } from './artist-colors'

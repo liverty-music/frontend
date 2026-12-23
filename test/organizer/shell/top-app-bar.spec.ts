@@ -2,6 +2,7 @@ import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import { Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { chapterOf, guideHref } from '../../../organizer/guide/guide-link'
 import {
 	ConsoleI18nConfiguration,

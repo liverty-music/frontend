@@ -1,3 +1,4 @@
+import { addWallMinutes } from '../../shared/lib/zoned-time/zoned-time'
 import type { FieldError } from '../i18n/field-error'
 import {
 	type DateTimeInput,
@@ -8,7 +9,6 @@ import {
 	wallOfInput,
 } from '../i18n/wall-input'
 import { wallInZone } from '../model/sale-zone'
-import { addWallMinutes } from '../../shared/lib/zoned-time/zoned-time'
 import type { CreateTicketSaleInput } from '../services/ticket-sale-client'
 
 export type { DateTimeInput, FieldError }

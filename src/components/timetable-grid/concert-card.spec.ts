@@ -1,5 +1,6 @@
 import { DI, INode, Registration } from 'aurelia'
 import { describe, expect, it, vi } from 'vitest'
+
 import { ConcertCard } from './concert-card'
 
 /** A card the way the template mounts it, with the event it dispatches to. */

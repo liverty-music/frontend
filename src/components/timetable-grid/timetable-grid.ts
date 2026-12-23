@@ -1,4 +1,5 @@
 import { bindable, INode, observable, resolve } from 'aurelia'
+
 import type { DateGroup, TimetableAnchor } from '../../entities/concert'
 import { quietPeriod } from '../../lib/dom/quiet-period'
 import type { PromptCardKind } from '../../services/prompt-card-service'

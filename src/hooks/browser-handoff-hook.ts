@@ -1,5 +1,6 @@
 import type { IRouteViewModel, Params, RouteNode } from '@aurelia/router'
 import { type ILifecycleHooks, lifecycleHooks, resolve } from 'aurelia'
+
 import { IBrowserHandoffService } from '../services/browser-handoff-service'
 
 /**
@@ -10,9 +11,10 @@ import { IBrowserHandoffService } from '../services/browser-handoff-service'
  * opens. A route with `data.inAppBrowser` loads anyway.
  */
 @lifecycleHooks()
-export class BrowserHandoffHook
-	implements ILifecycleHooks<IRouteViewModel, 'canLoad'>
-{
+export class BrowserHandoffHook implements ILifecycleHooks<
+	IRouteViewModel,
+	'canLoad'
+> {
 	private readonly handoff = resolve(IBrowserHandoffService)
 
 	canLoad(_vm: IRouteViewModel, _params: Params, next: RouteNode): boolean {

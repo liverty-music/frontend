@@ -1,4 +1,5 @@
 import type { Browser, Page } from '@playwright/test'
+
 import { APP_ORIGIN } from '../support/app-origin'
 import { installAuthMocks } from '../support/auth-mocks'
 import {

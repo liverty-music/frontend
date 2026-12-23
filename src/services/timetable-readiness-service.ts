@@ -1,4 +1,5 @@
 import { DI, ILogger, resolve } from 'aurelia'
+
 import { timetableReadiness } from '../constants/onboarding'
 import { isFromTodayInJapan } from '../lib/time-format/time-format'
 import { IConcertStore } from './concert-store'

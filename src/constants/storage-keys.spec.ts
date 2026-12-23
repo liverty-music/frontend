@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+
 import {
 	GUEST_MERGED_RECEIPT_PREFIX,
 	guestMergedReceiptKey,

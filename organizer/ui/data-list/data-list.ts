@@ -1,4 +1,5 @@
 import { bindable } from 'aurelia'
+
 import type { CatalogText } from '../../i18n/catalog-text'
 import type { CivilDate, EventWhen } from '../../i18n/format'
 import type { StatusTone } from '../status-badge/status-badge'

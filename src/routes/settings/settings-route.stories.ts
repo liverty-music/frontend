@@ -6,6 +6,7 @@ import {
 } from '@aurelia/storybook'
 import { Registration } from 'aurelia'
 import { expect, userEvent, waitFor } from 'storybook/test'
+
 import { transitionsEnded } from '../../../.storybook/transitions-ended'
 import { atWidth } from '../../../.storybook/viewport'
 import { ILocalStorage } from '../../adapter/storage/local-storage'

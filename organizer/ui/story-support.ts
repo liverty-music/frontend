@@ -1,6 +1,7 @@
 import '../styles/main.css'
 import { I18nConfiguration } from '@aurelia/i18n'
 import { type Locator, page } from 'vitest/browser'
+
 import { ConsoleCatalogFormats } from '../i18n/console-language'
 import { ConsoleFormatters } from '../i18n/converters'
 import en from '../locales/en/translation.json'

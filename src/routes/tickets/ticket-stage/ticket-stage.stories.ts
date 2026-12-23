@@ -4,6 +4,7 @@ import {
 	type StoryObj,
 } from '@aurelia/storybook'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
+
 import { TicketStage } from './ticket-stage'
 
 // A flat 16:9 image, inline so the story needs no network.

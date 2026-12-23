@@ -1,12 +1,13 @@
 import { PublishState } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/series_pb.js'
 import { describe, expect, it } from 'vitest'
+
 import {
-	eventZone,
 	concertCancelled,
 	concertsOf,
 	eventDay,
-	eventStart,
 	eventsByDate,
+	eventStart,
+	eventZone,
 	findEvent,
 	homeArtistOf,
 	instructionOf,

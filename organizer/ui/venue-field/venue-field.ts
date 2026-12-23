@@ -1,10 +1,11 @@
-import { BindingMode, bindable, ILogger, resolve } from 'aurelia'
+import { bindable, BindingMode, ILogger, resolve } from 'aurelia'
+
 import type { FieldError } from '../../i18n/field-error'
 import { IVenueClient, type VenuePick } from '../../services/venue-client'
 import type { ConsoleButton } from '../console-button/console-button'
 import {
-	type FieldErrorText,
 	fieldErrorOf,
+	type FieldErrorText,
 } from '../console-field/console-field'
 import { MAX_SEARCH_LENGTH, searchableText } from './venue-search-rule'
 

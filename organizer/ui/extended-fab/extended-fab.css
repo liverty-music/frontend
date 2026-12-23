@@ -4,9 +4,7 @@
 	:host {
 		position: fixed;
 		inset-block-end: calc(
-			var(--nav-bar-clearance) +
-			var(--safe-area-block-end) +
-			var(--space-s)
+			var(--nav-bar-clearance) + var(--safe-area-block-end) + var(--space-s)
 		);
 		inset-inline-end: var(--space-s);
 		display: inline-flex;

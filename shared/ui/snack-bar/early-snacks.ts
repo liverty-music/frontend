@@ -1,4 +1,5 @@
 import { DI, type IDisposable, IEventAggregator, resolve } from 'aurelia'
+
 import { Snack } from './snack'
 
 export const IEarlySnacks = DI.createInterface<IEarlySnacks>(

@@ -52,9 +52,10 @@ test(`@webkit @flow @spec ${INSTALL} "Push offer on iPhone"`, async ({
 		const row = document.querySelector('[data-artist-rows] .artist-row')
 		const dots = [...(row?.querySelectorAll<HTMLElement>('.hype-dot') ?? [])]
 		const index = dots.findIndex((d) => d.dataset.level === 'home')
-		row
-			?.querySelectorAll<HTMLInputElement>('input[type="radio"]')
-			[index].dispatchEvent(new Event('change', { bubbles: true }))
+		const radios = row?.querySelectorAll<HTMLInputElement>(
+			'input[type="radio"]',
+		)
+		radios?.[index].dispatchEvent(new Event('change', { bubbles: true }))
 	})
 	const action = page.locator('.snack-action-btn')
 	await expect(action).toHaveText('ホーム画面に追加', { timeout: 20_000 })

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
+
 import html from '../../src/routes/welcome/welcome-cta.html?raw'
 import timetableHtml from '../../src/routes/welcome/welcome-demo-timetable.html?raw'
 import heroHtml from '../../src/routes/welcome/welcome-hero.html?raw'
+
 import css from '../../src/styles/text-link.css?raw'
 
 /** Welcome's commit actions, parsed (bindings stay as attributes). */

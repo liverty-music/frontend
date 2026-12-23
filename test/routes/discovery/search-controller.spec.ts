@@ -1,5 +1,6 @@
 import { Code, ConnectError } from '@connectrpc/connect'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+
 import type { Snack } from '../../../shared/ui/snack-bar/snack'
 import type { Artist } from '../../../src/entities/artist'
 import { SearchController } from '../../../src/routes/discovery/search-controller'

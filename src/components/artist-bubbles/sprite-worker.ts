@@ -3,9 +3,9 @@
 import {
 	measureWith,
 	paintSprite,
-	type SpriteRequest,
 	spriteHalf,
 	spritePixels,
+	type SpriteRequest,
 } from './sprite-paint'
 
 /** One painted sprite, sent back to the canvas. */

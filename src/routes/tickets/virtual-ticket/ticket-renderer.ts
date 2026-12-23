@@ -1,6 +1,7 @@
 // Must come before any other PixiJS import; see ticket-art.ts.
 import 'pixi.js/unsafe-eval'
 import { Application, Rectangle } from 'pixi.js'
+
 import { TicketArt, type TicketArtOptions } from './ticket-art'
 import type { TicketLook } from './ticket-presets'
 import { TicketSheet, type TicketSheetOptions } from './ticket-sheet'

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import type { Concert } from '../../entities/concert'
 
 // ── Dependency mocks ──────────────────────────────────────────────────────────
@@ -46,6 +47,7 @@ vi.mock('aurelia', async (importOriginal) => {
 })
 
 import { resolve, runTasks } from 'aurelia'
+
 import { WelcomeRoute } from './welcome-route'
 
 function makeEvent(id: string): Concert {

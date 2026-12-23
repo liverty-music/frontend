@@ -3,12 +3,13 @@ import type { Event } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/
 import { TicketSaleMethod } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/ticket_sale_pb.js'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { ILogger, resolve } from 'aurelia'
+
+import { instantOfDateTime } from '../../shared/lib/zoned-time/proto'
+import { zoneLabel, zoneName } from '../../shared/lib/zoned-time/zone-name'
+import type { WallClock } from '../../shared/lib/zoned-time/zoned-time'
 import { type SaleBlock, saleBlocksOf } from '../event/event-page'
 import { IConsoleLanguage } from '../i18n/console-language'
 import type { FieldError } from '../i18n/field-error'
-import type { WallClock } from '../../shared/lib/zoned-time/zoned-time'
-import { zoneLabel, zoneName } from '../../shared/lib/zoned-time/zone-name'
-import { instantOfDateTime } from '../../shared/lib/zoned-time/proto'
 import {
 	instantOfInput,
 	sameDateTimeInput,

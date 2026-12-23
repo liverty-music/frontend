@@ -1,5 +1,6 @@
 import { I18N } from '@aurelia/i18n'
 import { IEventAggregator, IWindow, resolve } from 'aurelia'
+
 import { Snack } from '../../../shared/ui/snack-bar/snack'
 import { SUPPORT_EMAIL_ADDRESS } from '../../constants/support'
 import { IErrorBoundaryService } from '../../services/error-boundary-service'

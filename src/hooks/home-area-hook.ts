@@ -1,5 +1,6 @@
 import type { IRouteViewModel, Params, RouteNode } from '@aurelia/router'
 import { type ILifecycleHooks, lifecycleHooks, resolve } from 'aurelia'
+
 import { IHomeAreaPromptService } from '../services/home-area-prompt-service'
 
 /**
@@ -7,9 +8,10 @@ import { IHomeAreaPromptService } from '../services/home-area-prompt-service'
  * `needsHomeArea` in its data, and no screen checks the home itself to ask.
  */
 @lifecycleHooks()
-export class HomeAreaHook
-	implements ILifecycleHooks<IRouteViewModel, 'loading'>
-{
+export class HomeAreaHook implements ILifecycleHooks<
+	IRouteViewModel,
+	'loading'
+> {
 	private readonly prompt = resolve(IHomeAreaPromptService)
 
 	public loading(_vm: IRouteViewModel, _params: Params, next: RouteNode): void {

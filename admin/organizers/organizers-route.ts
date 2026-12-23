@@ -1,4 +1,5 @@
 import { ILogger, resolve } from 'aurelia'
+
 import { EMAIL_MAX_LENGTH, emailProblem } from '../../shared/utils/email'
 import { isOrganizerShortName } from '../../shared/utils/organizer-short-name'
 import { type Artist, IArtistClient } from '../services/artist-client'

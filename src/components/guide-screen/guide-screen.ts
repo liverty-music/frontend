@@ -1,4 +1,5 @@
 import { resolve, watch } from 'aurelia'
+
 import { type GuideMoment, IGuideService } from '../../services/guide-service'
 
 /** The i18n key of each moment's line. */

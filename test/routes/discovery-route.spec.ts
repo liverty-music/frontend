@@ -3,6 +3,7 @@ import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import { CustomElement, DI, IEventAggregator, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { Snack } from '../../shared/ui/snack-bar/snack'
 import { IHistory } from '../../src/adapter/browser/history'
 import { ENTRANCE_TOTAL_MS } from '../../src/components/artist-bubbles/bubble-entrance'
@@ -102,9 +103,8 @@ vi.mock('../../src/util/detect-country', () => ({
 	detectCountryFromTimezone: () => 'Japan',
 }))
 
-const { DiscoveryRoute } = await import(
-	'../../src/routes/discovery/discovery-route'
-)
+const { DiscoveryRoute } =
+	await import('../../src/routes/discovery/discovery-route')
 
 function makeArtist(id: string, name: string): Artist {
 	return { id, name, mbid: '' }

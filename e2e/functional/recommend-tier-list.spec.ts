@@ -146,188 +146,212 @@ async function followByTapping(page: Page, count: number): Promise<void> {
 	}).toPass({ timeout: 30_000, intervals: [1000] })
 }
 
-test(`@spec ${STORY} "From Welcome to a shared tier list"`, {
-	tag: '@flow',
-}, async ({ page }) => {
-	await page.addInitScript(() => {
-		localStorage.setItem('language', 'ja')
-		localStorage.setItem('pwa.installed', 'true')
-		// The help sheets that open on a first visit are not part of this story.
-		for (const screen of ['discovery', 'timetable', 'my-artists']) {
-			localStorage.setItem(`onboarding.helpSeen:${screen}`, '1')
-		}
-		navigator.canShare = () => true
-		navigator.share = async (data) => {
-			const file = data?.files?.[0]
-			if (!file) return
-			const reader = new FileReader()
-			reader.onload = () => {
-				Object.assign(window, {
-					shared: { url: data?.url, name: file.name, image: reader.result },
-				})
+test(
+	`@spec ${STORY} "From Welcome to a shared tier list"`,
+	{
+		tag: '@flow',
+	},
+	async ({ page }) => {
+		await page.addInitScript(() => {
+			localStorage.setItem('language', 'ja')
+			localStorage.setItem('pwa.installed', 'true')
+			// The help sheets that open on a first visit are not part of this story.
+			for (const screen of ['discovery', 'timetable', 'my-artists']) {
+				localStorage.setItem(`onboarding.helpSeen:${screen}`, '1')
 			}
-			reader.readAsDataURL(file)
-		}
-	})
-	await mockBackend(page)
+			navigator.canShare = () => true
+			navigator.share = async (data) => {
+				const file = data?.files?.[0]
+				if (!file) return
+				const reader = new FileReader()
+				reader.onload = () => {
+					Object.assign(window, {
+						shared: { url: data?.url, name: file.name, image: reader.result },
+					})
+				}
+				reader.readAsDataURL(file)
+			}
+		})
+		await mockBackend(page)
 
-	await page.goto('/welcome')
-	await page.getByTestId('welcome-get-started').click()
-	await expect(page).toHaveURL(/\/discovery/, { timeout: 30_000 })
-	await followByTapping(page, 5)
-	await flowShot(page, 'Discovery: the timetable is ready')
+		await page.goto('/welcome')
+		await page.getByTestId('welcome-get-started').click()
+		await expect(page).toHaveURL(/\/discovery/, { timeout: 30_000 })
+		await followByTapping(page, 5)
+		await flowShot(page, 'Discovery: the timetable is ready')
 
-	// The finished progress is the way on: 「完成しました！」.
-	await page.getByRole('link', { name: /完成しました/ }).click()
-	await expect(page).toHaveURL(/\/timetable/)
-	await page.getByRole('button', { name: /^東京/ }).first().click()
-	const celebration = page.locator('.celebration-overlay[data-state="active"]')
-	await expect(celebration).toBeVisible({ timeout: 15_000 })
-	await flowShot(page, 'Timetable: the celebration')
-	await celebration.click()
+		// The finished progress is the way on: 「完成しました！」.
+		await page.getByRole('link', { name: /完成しました/ }).click()
+		await expect(page).toHaveURL(/\/timetable/)
+		await page.getByRole('button', { name: /^東京/ }).first().click()
+		const celebration = page.locator(
+			'.celebration-overlay[data-state="active"]',
+		)
+		await expect(celebration).toBeVisible({ timeout: 15_000 })
+		await flowShot(page, 'Timetable: the celebration')
+		await celebration.click()
 
-	await page.locator('.nav-tab[data-nav="my-artists"]').click()
-	await expect(page.locator('.artist-row')).toHaveCount(5, { timeout: 15_000 })
-	await flowShot(page, 'My Artists: the list view')
+		await page.locator('.nav-tab[data-nav="my-artists"]').click()
+		await expect(page.locator('.artist-row')).toHaveCount(5, {
+			timeout: 15_000,
+		})
+		await flowShot(page, 'My Artists: the list view')
 
-	await page.getByTestId('my-artists-swap').click()
-	await expect(page.locator('tier-view .tier-artist')).toHaveCount(5)
-	await expect(guideLine(page)).toHaveText(GUIDE, { timeout: 15_000 })
-	await flowShot(page, 'My Artists: the Tier view')
-	await page
-		.locator('tier-view [data-tier-row="nearby"] .tier-artist')
-		.first()
-		.click()
-	await page.getByTestId('tier-move-away').click()
-	await expect(
-		page.locator('tier-view [data-tier-row="away"] .tier-artist'),
-	).toHaveCount(1)
-	await flowShot(page, 'My Artists: one artist moved to AWAY')
+		await page.getByTestId('my-artists-swap').click()
+		await expect(page.locator('tier-view .tier-artist')).toHaveCount(5)
+		await expect(guideLine(page)).toHaveText(GUIDE, { timeout: 15_000 })
+		await flowShot(page, 'My Artists: the Tier view')
+		await page
+			.locator('tier-view [data-tier-row="nearby"] .tier-artist')
+			.first()
+			.click()
+		await page.getByTestId('tier-move-away').click()
+		await expect(
+			page.locator('tier-view [data-tier-row="away"] .tier-artist'),
+		).toHaveCount(1)
+		await flowShot(page, 'My Artists: one artist moved to AWAY')
 
-	// The image is drawn before the tap, which opens the share sheet itself.
-	await expect(page.getByTestId('tier-share')).toBeEnabled({ timeout: 15_000 })
-	await page.getByTestId('tier-share').click()
+		// The image is drawn before the tap, which opens the share sheet itself.
+		await expect(page.getByTestId('tier-share')).toBeEnabled({
+			timeout: 15_000,
+		})
+		await page.getByTestId('tier-share').click()
 
-	type Shared = { url: string; name: string; image: string }
-	const shared = () =>
-		page.evaluate(() => (window as { shared?: Shared }).shared)
-	await expect.poll(shared, { timeout: 15_000 }).toBeTruthy()
-	const { url, name, image } = (await shared()) as Shared
-	expect(url).toBe(
-		`${new URL(page.url()).origin}/welcome?utm_source=share&utm_medium=fan&utm_campaign=tier`,
-	)
-	expect(name).toMatch(/\.png$/)
-	const png = Buffer.from(image.split(',')[1], 'base64')
-	// The PNG's own size, from its header.
-	expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1350])
-	await test.info().attach('The shared tier list', {
-		body: png,
-		contentType: 'image/png',
-	})
-	// Still a guest: nothing signed them in.
-	expect(
-		await page.evaluate(() =>
-			Object.keys(localStorage).filter((k) => k.startsWith('oidc.user')),
-		),
-	).toEqual([])
-})
+		type Shared = { url: string; name: string; image: string }
+		const shared = () =>
+			page.evaluate(() => (window as { shared?: Shared }).shared)
+		await expect.poll(shared, { timeout: 15_000 }).toBeTruthy()
+		const { url, name, image } = (await shared()) as Shared
+		expect(url).toBe(
+			`${new URL(page.url()).origin}/welcome?utm_source=share&utm_medium=fan&utm_campaign=tier`,
+		)
+		expect(name).toMatch(/\.png$/)
+		const png = Buffer.from(image.split(',')[1], 'base64')
+		// The PNG's own size, from its header.
+		expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1350])
+		await test.info().attach('The shared tier list', {
+			body: png,
+			contentType: 'image/png',
+		})
+		// Still a guest: nothing signed them in.
+		expect(
+			await page.evaluate(() =>
+				Object.keys(localStorage).filter((k) => k.startsWith('oidc.user')),
+			),
+		).toEqual([])
+	},
+)
 
-test(`@spec ${STORY} "The friend starts"`, { tag: '@flow' }, async ({
-	page,
-}) => {
-	await page.addInitScript(() => {
-		localStorage.setItem('language', 'ja')
-		localStorage.setItem('onboarding.helpSeen:discovery', '1')
-	})
-	await mockBackend(page)
-	await enableAnalytics(page)
-	const events = await recordPostHog(page)
+test(
+	`@spec ${STORY} "The friend starts"`,
+	{ tag: '@flow' },
+	async ({ page }) => {
+		await page.addInitScript(() => {
+			localStorage.setItem('language', 'ja')
+			localStorage.setItem('onboarding.helpSeen:discovery', '1')
+		})
+		await mockBackend(page)
+		await enableAnalytics(page)
+		const events = await recordPostHog(page)
 
-	await page.goto('/welcome?utm_source=share&utm_medium=fan&utm_campaign=tier')
-	await expect(page.getByTestId('welcome-share-note')).toHaveText(
-		'あなただけの遠征 Tier 表を作ろう！',
-		{ timeout: 30_000 },
-	)
-	await flowShot(page, 'Welcome: a friend from a shared tier list')
-	await page.getByTestId('welcome-get-started').click()
-	await expect(page).toHaveURL(/\/discovery/, { timeout: 30_000 })
-
-	await expect
-		.poll(
-			() =>
-				named(events, '$pageview')
-					.filter((e) =>
-						String(e.properties.$current_url).includes('/discovery'),
-					)
-					.map((e) => e.properties.utm_campaign),
+		await page.goto(
+			'/welcome?utm_source=share&utm_medium=fan&utm_campaign=tier',
+		)
+		await expect(page.getByTestId('welcome-share-note')).toHaveText(
+			'あなただけの遠征 Tier 表を作ろう！',
 			{ timeout: 30_000 },
 		)
-		.toContain('tier')
-})
+		await flowShot(page, 'Welcome: a friend from a shared tier list')
+		await page.getByTestId('welcome-get-started').click()
+		await expect(page).toHaveURL(/\/discovery/, { timeout: 30_000 })
+
+		await expect
+			.poll(
+				() =>
+					named(events, '$pageview')
+						.filter((e) =>
+							String(e.properties.$current_url).includes('/discovery'),
+						)
+						.map((e) => e.properties.utm_campaign),
+				{ timeout: 30_000 },
+			)
+			.toContain('tier')
+	},
+)
 
 // @spec stories/complete-onboarding "A friend on the tier list story reaches the Timetable by the bottom navigation"
-test(`@spec ${STORY} "The friend makes a tier list first"`, {
-	tag: '@flow',
-}, async ({ page }) => {
-	await page.addInitScript(() => {
-		localStorage.setItem('language', 'ja')
-		localStorage.setItem('pwa.installed', 'true')
-		for (const screen of ['discovery', 'timetable', 'my-artists']) {
-			localStorage.setItem(`onboarding.helpSeen:${screen}`, '1')
-		}
-		navigator.canShare = () => true
-		navigator.share = async () => {
-			;(window as { shareEnded?: boolean }).shareEnded = true
-		}
-	})
-	await mockBackend(page)
+test(
+	`@spec ${STORY} "The friend makes a tier list first"`,
+	{
+		tag: '@flow',
+	},
+	async ({ page }) => {
+		await page.addInitScript(() => {
+			localStorage.setItem('language', 'ja')
+			localStorage.setItem('pwa.installed', 'true')
+			for (const screen of ['discovery', 'timetable', 'my-artists']) {
+				localStorage.setItem(`onboarding.helpSeen:${screen}`, '1')
+			}
+			navigator.canShare = () => true
+			navigator.share = async () => {
+				;(window as { shareEnded?: boolean }).shareEnded = true
+			}
+		})
+		await mockBackend(page)
 
-	// The friend opens the shared address.
-	await page.goto('/welcome?utm_source=share&utm_medium=fan&utm_campaign=tier')
-	await page.getByTestId('welcome-get-started').click()
-	await expect(page).toHaveURL(/\/discovery/, { timeout: 30_000 })
-	await followByTapping(page, 5)
-	await flowShot(page, 'Discovery: the friend followed five artists')
-
-	await page.getByRole('link', { name: '次へ Tier 表を作る' }).click()
-	await expect(page).toHaveURL(/\/my-artists\?view=tier$/)
-	// No home area is asked here.
-	await expect(guideLine(page)).toHaveText(GUIDE, { timeout: 15_000 })
-	await expect(page.locator('.home-area-prompt-dialog')).toHaveCount(0)
-
-	await page
-		.locator('tier-view [data-tier-row="nearby"] .tier-artist')
-		.first()
-		.click()
-	await page.getByTestId('tier-move-away').click()
-	await expect(
-		page.locator('tier-view [data-tier-row="away"] .tier-artist'),
-	).toHaveCount(1)
-
-	await expect(page.getByTestId('tier-share')).toBeEnabled({ timeout: 15_000 })
-	await page.getByTestId('tier-share').click()
-
-	// The friend stays on the Tier view, as after closing the share.
-	await expect
-		.poll(() =>
-			page.evaluate(() => (window as { shareEnded?: boolean }).shareEnded),
+		// The friend opens the shared address.
+		await page.goto(
+			'/welcome?utm_source=share&utm_medium=fan&utm_campaign=tier',
 		)
-		.toBe(true)
-	await expect(page).toHaveURL(/\/my-artists\?view=tier$/)
-	await expect(page.getByTestId('tier-share')).toBeEnabled()
-	await flowShot(page, 'Tier view: after the friend shared the tier list')
+		await page.getByTestId('welcome-get-started').click()
+		await expect(page).toHaveURL(/\/discovery/, { timeout: 30_000 })
+		await followByTapping(page, 5)
+		await flowShot(page, 'Discovery: the friend followed five artists')
 
-	// The Timetable is one tap away, and is the screen that asks for the home area.
-	await tapTab(page, 'timetable')
-	await expect(page).toHaveURL(/\/timetable/)
-	const prompt = page.locator('.home-area-prompt-dialog')
-	await expect(prompt).toBeVisible()
-	await flowShot(page, 'Timetable: the home area is asked')
+		await page.getByRole('link', { name: '次へ Tier 表を作る' }).click()
+		await expect(page).toHaveURL(/\/my-artists\?view=tier$/)
+		// No home area is asked here.
+		await expect(guideLine(page)).toHaveText(GUIDE, { timeout: 15_000 })
+		await expect(page.locator('.home-area-prompt-dialog')).toHaveCount(0)
 
-	// The friend chooses a home, and onboarding is complete.
-	await prompt.getByRole('button', { name: /^東京/ }).click()
-	await expect(prompt).toBeHidden()
-	await expect
-		.poll(() => page.evaluate(() => localStorage.getItem('onboardingComplete')))
-		.toBe('true')
-})
+		await page
+			.locator('tier-view [data-tier-row="nearby"] .tier-artist')
+			.first()
+			.click()
+		await page.getByTestId('tier-move-away').click()
+		await expect(
+			page.locator('tier-view [data-tier-row="away"] .tier-artist'),
+		).toHaveCount(1)
+
+		await expect(page.getByTestId('tier-share')).toBeEnabled({
+			timeout: 15_000,
+		})
+		await page.getByTestId('tier-share').click()
+
+		// The friend stays on the Tier view, as after closing the share.
+		await expect
+			.poll(() =>
+				page.evaluate(() => (window as { shareEnded?: boolean }).shareEnded),
+			)
+			.toBe(true)
+		await expect(page).toHaveURL(/\/my-artists\?view=tier$/)
+		await expect(page.getByTestId('tier-share')).toBeEnabled()
+		await flowShot(page, 'Tier view: after the friend shared the tier list')
+
+		// The Timetable is one tap away, and is the screen that asks for the home area.
+		await tapTab(page, 'timetable')
+		await expect(page).toHaveURL(/\/timetable/)
+		const prompt = page.locator('.home-area-prompt-dialog')
+		await expect(prompt).toBeVisible()
+		await flowShot(page, 'Timetable: the home area is asked')
+
+		// The friend chooses a home, and onboarding is complete.
+		await prompt.getByRole('button', { name: /^東京/ }).click()
+		await expect(prompt).toBeHidden()
+		await expect
+			.poll(() =>
+				page.evaluate(() => localStorage.getItem('onboardingComplete')),
+			)
+			.toBe('true')
+	},
+)

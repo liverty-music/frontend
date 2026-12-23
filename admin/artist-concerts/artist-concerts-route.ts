@@ -3,6 +3,7 @@ import { OrderStatus } from '@buf/liverty-music_schema.bufbuild_es/liverty_music
 import { PublishState } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/series_pb.js'
 import { Code } from '@connectrpc/connect'
 import { ILogger, resolve } from 'aurelia'
+
 import { EMPTY, formatDateValue } from '../lib/local-date'
 import { IArtistClient } from '../services/artist-client'
 import {

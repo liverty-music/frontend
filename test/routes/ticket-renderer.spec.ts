@@ -1,5 +1,6 @@
 import { Application, Container } from 'pixi.js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+
 import { TICKET_LOOKS } from '../../src/routes/tickets/virtual-ticket/ticket-presets'
 import { TicketRenderer } from '../../src/routes/tickets/virtual-ticket/ticket-renderer'
 import { TicketSheet } from '../../src/routes/tickets/virtual-ticket/ticket-sheet'

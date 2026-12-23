@@ -5,6 +5,7 @@ import {
 } from '@aurelia/storybook'
 import { expect } from 'storybook/test'
 import { page } from 'vitest/browser'
+
 import { canvasOf, consoleStoryParameters } from '../story-support'
 import { ExtendedFab } from './extended-fab'
 

@@ -6,6 +6,7 @@ import Aurelia, {
 	LogLevel,
 	Registration,
 } from 'aurelia'
+
 import {
 	type AppConfig,
 	IAppConfig,

@@ -1,5 +1,6 @@
 import { DI, INode, Registration } from 'aurelia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+
 import {
 	type MenuItem,
 	OverflowMenu,

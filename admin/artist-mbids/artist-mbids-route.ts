@@ -1,5 +1,6 @@
 import { Code, ConnectError } from '@connectrpc/connect'
 import { ILogger, resolve } from 'aurelia'
+
 import { sanitizeUrl } from '../../shared/utils/sanitize-url'
 import { type Artist, IArtistClient } from '../services/artist-client'
 import {

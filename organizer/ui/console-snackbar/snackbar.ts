@@ -1,8 +1,9 @@
 import { DI, IEventAggregator, resolve } from 'aurelia'
+
 import {
+	Snack,
 	SNACK_LONG_MS,
 	SNACK_SHORT_MS,
-	Snack,
 } from '../../../shared/ui/snack-bar/snack'
 
 // M3 snackbar durations, shared with the fan app's snack-bar. The console

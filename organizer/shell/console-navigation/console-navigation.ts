@@ -1,4 +1,5 @@
 import { bindable, resolve } from 'aurelia'
+
 import type { ConsoleIconName } from '../../ui/console-icon/console-icon'
 import { IConsoleContext } from '../console-context'
 

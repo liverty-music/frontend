@@ -1,5 +1,6 @@
 import { I18N } from '@aurelia/i18n'
 import { bindable, INode, resolve } from 'aurelia'
+
 import type { SearchController } from './search-controller'
 
 /**

@@ -1,5 +1,6 @@
 import { Registration } from 'aurelia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { LaunchCelebration } from '../../src/components/launch-celebration/launch-celebration'
 import { StorageKeys } from '../../src/constants/storage-keys'
 import { IAuthService } from '../../src/services/auth-service'

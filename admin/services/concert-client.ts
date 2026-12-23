@@ -1,10 +1,11 @@
 import { ConcertService } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/rpc/admin/concert/v1/concert_service_pb.js'
 import { createClient } from '@connectrpc/connect'
 import { DI, ILogger, resolve } from 'aurelia'
+
 import { IAppConfig } from '../../shared/config/app-config'
 import {
-	type ResolvedConcert,
 	resolveConcerts,
+	type ResolvedConcert,
 } from '../../shared/lib/concert/resolve-concert'
 import { IAuthService } from '../../shared/services/auth-service'
 import { createAdminTransport } from './admin-transport'

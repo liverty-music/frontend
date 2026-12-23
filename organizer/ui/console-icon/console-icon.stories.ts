@@ -4,6 +4,7 @@ import {
 	type StoryObj,
 } from '@aurelia/storybook'
 import { expect } from 'storybook/test'
+
 import { consoleStoryParameters, deepQuery } from '../story-support'
 import { CONSOLE_ICON_NAMES, ConsoleIcon } from './console-icon'
 

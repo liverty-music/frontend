@@ -1,5 +1,6 @@
 import { DI, IEventAggregator, ILogger, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { artistHue } from '../../src/adapter/view/artist-colors'
 import { HomeChanged } from '../../src/services/events/home-changed'
 import { createTestContainer } from '../helpers/create-container'
@@ -34,9 +35,8 @@ vi.mock('../../src/services/onboarding-service', () => ({
 	},
 }))
 
-const { ConcertStore, IConcertStore } = await import(
-	'../../src/services/concert-store'
-)
+const { ConcertStore, IConcertStore } =
+	await import('../../src/services/concert-store')
 
 describe('ConcertStore', () => {
 	let sut: InstanceType<typeof ConcertStore>

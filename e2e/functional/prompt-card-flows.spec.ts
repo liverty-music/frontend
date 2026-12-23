@@ -85,9 +85,10 @@ test(`@flow @spec ${CARD} "Closed card comes back after a hype change"`, async (
 		const row = document.querySelector('[data-artist-rows] .artist-row')
 		const dots = [...(row?.querySelectorAll<HTMLElement>('.hype-dot') ?? [])]
 		const index = dots.findIndex((d) => d.dataset.level === 'home')
-		row
-			?.querySelectorAll<HTMLInputElement>('input[type="radio"]')
-			[index].dispatchEvent(new Event('change', { bubbles: true }))
+		const radios = row?.querySelectorAll<HTMLInputElement>(
+			'input[type="radio"]',
+		)
+		radios?.[index].dispatchEvent(new Event('change', { bubbles: true }))
 	})
 
 	// @spec components/infrastructure/fan/web/global/prompt-card "Closed card comes back after a hype change"

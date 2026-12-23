@@ -4,6 +4,7 @@ import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import { CustomElement, Registration } from 'aurelia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { IHistory } from '../../../src/adapter/browser/history'
 import { ConcertSheet } from '../../../src/components/concert-sheet/concert-sheet'
 import { SvgIcon } from '../../../src/components/svg-icon/svg-icon'

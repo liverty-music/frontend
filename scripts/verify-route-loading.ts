@@ -9,6 +9,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { exit } from 'node:process'
+
 import { checkRouteLoading } from './verify-route-loading.lib'
 
 function routeFiles(dir: string): { path: string; source: string }[] {

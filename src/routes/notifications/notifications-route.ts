@@ -5,6 +5,7 @@ import {
 	type NavigationInstruction,
 } from '@aurelia/router'
 import { IEventAggregator, resolve } from 'aurelia'
+
 import { Snack } from '../../../shared/ui/snack-bar/snack'
 import type {
 	Notification,

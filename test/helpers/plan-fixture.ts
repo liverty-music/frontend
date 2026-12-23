@@ -2,6 +2,7 @@ import { I18nConfiguration } from '@aurelia/i18n'
 import { IRouter } from '@aurelia/router'
 import { CustomElement, IEventAggregator, Registration } from 'aurelia'
 import { vi } from 'vitest'
+
 import { Snack } from '../../shared/ui/snack-bar/snack'
 import { IDocumentLocation } from '../../src/adapter/browser/document-location'
 import { type AppConfig, IAppConfig } from '../../src/config/app-config'

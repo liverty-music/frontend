@@ -1,4 +1,5 @@
 import { CustomElement } from 'aurelia'
+
 import type { ConsoleField } from '../../organizer/ui/console-field/console-field'
 
 /**

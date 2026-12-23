@@ -13,6 +13,7 @@ import { Code, ConnectError, createRouterTransport } from '@connectrpc/connect'
 import { IEventAggregator, Registration } from 'aurelia'
 import { IDBFactory } from 'fake-indexeddb'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import {
 	decodeAdmissionCode,
 	SIGN_ALGORITHM,

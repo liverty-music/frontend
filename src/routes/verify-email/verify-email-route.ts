@@ -1,6 +1,7 @@
 import type { Params, RouteNode } from '@aurelia/router'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { ILogger, resolve } from 'aurelia'
+
 import { IUserRpcClient } from '../../adapter/rpc/client/user-client'
 
 /**

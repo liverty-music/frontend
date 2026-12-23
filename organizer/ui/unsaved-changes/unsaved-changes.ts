@@ -1,4 +1,5 @@
 import { bindable } from 'aurelia'
+
 import type { ConfirmDialog } from '../confirm-dialog/confirm-dialog'
 
 /**

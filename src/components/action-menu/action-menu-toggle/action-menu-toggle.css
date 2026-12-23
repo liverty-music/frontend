@@ -38,9 +38,9 @@
 			   (`state-layer`, ::before) alone: Material 3 scales no pressed FAB. */
 			transition:
 				translate var(--md-sys-motion-spring-spatial-duration)
-				var(--md-sys-motion-spring-spatial),
+					var(--md-sys-motion-spring-spatial),
 				scale var(--md-sys-motion-spring-spatial-duration)
-				var(--md-sys-motion-spring-spatial);
+					var(--md-sys-motion-spring-spatial);
 
 			/* Its own View Transition snapshot. A named snapshot paints above
 			   the root one, and the FAB overlaps the navigation bar and the

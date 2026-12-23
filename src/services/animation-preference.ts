@@ -1,4 +1,5 @@
 import { DI, observable } from 'aurelia'
+
 import {
 	loadAnimation,
 	saveAnimation,

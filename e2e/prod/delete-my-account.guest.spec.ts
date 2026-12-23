@@ -1,4 +1,5 @@
 import { devices, expect, type Page, test } from '@playwright/test'
+
 import { optOutOfAnalytics } from './onboarding'
 import { fillAndSubmit } from './support'
 import {

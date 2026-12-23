@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+
 import { TapEffects } from './tap-effects'
 
 describe('TapEffects over-inflation burst', () => {

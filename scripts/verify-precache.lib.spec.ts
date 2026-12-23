@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+
 import { otherAppUrls, precachedUrls } from './verify-precache.lib'
 
 describe('precachedUrls', () => {

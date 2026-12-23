@@ -1,4 +1,5 @@
 import { TicketJourneyStatus } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/ticket_journey_pb.js'
+
 import type { JourneyStatus } from '../../../entities/concert'
 
 const protoToEntity: Record<number, JourneyStatus> = {

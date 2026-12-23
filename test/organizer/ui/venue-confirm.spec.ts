@@ -8,6 +8,7 @@ import {
 import { create } from '@bufbuild/protobuf'
 import { CustomElement, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { ConsoleI18nConfiguration } from '../../../organizer/i18n/console-language'
 import { ConsoleFormatters } from '../../../organizer/i18n/converters'
 import { IClock } from '../../../organizer/services/clock'
@@ -18,11 +19,11 @@ import {
 	type VenuePick,
 } from '../../../organizer/services/venue-client'
 import { ConsoleUi } from '../../../organizer/ui'
-import { areaLabel } from '../../../organizer/ui/venue-confirm/venue-confirm-model'
 import type {
 	VenueConfirm,
 	VenueConfirmation,
 } from '../../../organizer/ui/venue-confirm/venue-confirm'
+import { areaLabel } from '../../../organizer/ui/venue-confirm/venue-confirm-model'
 import { controlNamed, deepAll, deepOne, deepText } from '../console-dom'
 
 const SPEC = 'components/infrastructure/organizer/web/route/concert-editor'

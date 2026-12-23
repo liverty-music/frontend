@@ -1,4 +1,5 @@
 import { bindable, INode, resolve } from 'aurelia'
+
 import { type LyricLine, toLyrics, toSpoken } from '../../lib/tutorial/lyrics'
 import { IAnimationPreference } from '../../services/animation-preference'
 import { IAudioEngine } from '../../services/audio-engine'

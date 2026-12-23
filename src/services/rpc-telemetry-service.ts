@@ -1,4 +1,5 @@
 import { DI, ILogger, resolve } from 'aurelia'
+
 import { IAppConfig } from '../config/app-config'
 import { IAnalyticsService } from '../lib/analytics/analytics-service'
 import {

@@ -1,4 +1,5 @@
 import { bindable, INode, resolve } from 'aurelia'
+
 import type { Concert, LaneType } from '../../entities/concert'
 import {
 	JOURNEY_STATUS_CONFIG_MAP,

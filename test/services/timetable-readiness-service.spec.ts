@@ -1,5 +1,6 @@
 import { DI, Registration } from 'aurelia'
 import { describe, expect, it, vi } from 'vitest'
+
 import { IConcertStore } from '../../src/services/concert-store'
 import { IFollowStore } from '../../src/services/follow-store'
 import { IOnboardingService } from '../../src/services/onboarding-service'

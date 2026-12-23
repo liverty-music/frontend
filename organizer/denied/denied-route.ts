@@ -1,5 +1,6 @@
 import type { RouteNode } from '@aurelia/router'
 import { resolve } from 'aurelia'
+
 import { IAuthService } from '../../shared/services/auth-service'
 
 /**

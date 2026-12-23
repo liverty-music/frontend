@@ -1,4 +1,5 @@
 import { bindable, INode, resolve } from 'aurelia'
+
 import type { SnackAction } from '../../../shared/ui/snack-bar/snack'
 import type { OutOfRangeNotice as Notice } from './concert-sheet'
 

@@ -6,8 +6,7 @@
 		:scope {
 			--_card-gap: var(--space-3xs);
 			--_muted-faint: oklch(
-				from var(--md-sys-color-on-surface-variant) l c h /
-				30%
+				from var(--md-sys-color-on-surface-variant) l c h / 30%
 			);
 
 			container-name: lane;

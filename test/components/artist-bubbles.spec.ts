@@ -1,5 +1,6 @@
 import { INode, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import type { SpriteRequest } from '../../src/components/artist-bubbles/sprite-paint'
 import type { SpriteResult } from '../../src/components/artist-bubbles/sprite-worker'
 import type { Artist } from '../../src/entities/artist'
@@ -36,15 +37,12 @@ vi.mock('matter-js', () => ({
 }))
 
 // Import after mocking
-const { ArtistBubbles } = await import(
-	'../../src/components/artist-bubbles/artist-bubbles'
-)
-const { fieldLayout } = await import(
-	'../../src/components/artist-bubbles/field-layout'
-)
-const { BubbleSprites } = await import(
-	'../../src/components/artist-bubbles/bubble-sprites'
-)
+const { ArtistBubbles } =
+	await import('../../src/components/artist-bubbles/artist-bubbles')
+const { fieldLayout } =
+	await import('../../src/components/artist-bubbles/field-layout')
+const { BubbleSprites } =
+	await import('../../src/components/artist-bubbles/bubble-sprites')
 
 /** A sprite worker double that answers only when the test says so. */
 class FakeSpriteWorker {

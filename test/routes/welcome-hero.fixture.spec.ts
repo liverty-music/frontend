@@ -2,6 +2,7 @@ import { I18nConfiguration } from '@aurelia/i18n'
 import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import { describe, expect, it } from 'vitest'
+
 import { BusyOnClickCustomAttribute } from '../../src/custom-attributes/busy-on-click'
 import en from '../../src/locales/en/translation.json'
 import ja from '../../src/locales/ja/translation.json'

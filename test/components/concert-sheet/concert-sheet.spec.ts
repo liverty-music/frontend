@@ -1,6 +1,7 @@
 import { IRouter } from '@aurelia/router'
 import { Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { IHistory } from '../../../src/adapter/browser/history'
 import type { Concert, JourneyStatus } from '../../../src/entities/concert'
 import {
@@ -14,9 +15,8 @@ import { IUserStore } from '../../../src/services/user-store'
 import { createTestContainer } from '../../helpers/create-container'
 import { createMockHistory } from '../../helpers/mock-history'
 
-const { ConcertSheet } = await import(
-	'../../../src/components/concert-sheet/concert-sheet'
-)
+const { ConcertSheet } =
+	await import('../../../src/components/concert-sheet/concert-sheet')
 
 function makeEvent(overrides: Partial<Concert> = {}): Concert {
 	return {

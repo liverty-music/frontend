@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+
 import { drawHaloText } from './halo-text'
 
 interface Pass {

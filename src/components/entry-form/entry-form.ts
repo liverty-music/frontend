@@ -1,4 +1,4 @@
-import { BindingMode, bindable, INode, resolve } from 'aurelia'
+import { bindable, BindingMode, INode, resolve } from 'aurelia'
 
 /** A message the route shows under a step: an i18n key and its parameters. */
 export interface EntryFormMessage {

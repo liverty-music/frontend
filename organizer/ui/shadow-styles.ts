@@ -1,4 +1,5 @@
 import { StyleConfiguration } from 'aurelia'
+
 import sharedStyles from '../styles/shared.css?inline'
 
 /**

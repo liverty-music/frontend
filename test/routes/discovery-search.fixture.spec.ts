@@ -3,6 +3,7 @@ import { createFixture } from '@aurelia/testing'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { IEventAggregator, resolve } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { SNACK_LONG_MS } from '../../shared/ui/snack-bar/snack'
 import { SnackBar } from '../../shared/ui/snack-bar/snack-bar'
 import { StatePlaceholder } from '../../src/components/state-placeholder/state-placeholder'
@@ -60,13 +61,15 @@ async function mount() {
 	}
 
 	const fixture = await createFixture
-		.html(`
+		.html(
+			`
 			<template if.bind="onDiscovery">
 				<discovery-search-bar search.bind="search" search-clear.trigger="search.clearSearch()"></discovery-search-bar>
 				<discovery-search-results search.bind="search"></discovery-search-results>
 			</template>
 			<snack-bar></snack-bar>
-		`)
+		`,
+		)
 		.component(Host)
 		.deps(
 			DiscoverySearchBar,

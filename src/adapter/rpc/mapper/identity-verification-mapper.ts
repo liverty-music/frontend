@@ -5,6 +5,7 @@ import {
 	VerificationStatus as ProtoVerificationStatus,
 } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/identity_verification_pb.js'
 import { timestampMs } from '@bufbuild/protobuf/wkt'
+
 import type {
 	DedupeStrength,
 	IdentityVerification,

@@ -10,6 +10,7 @@ import { create } from '@bufbuild/protobuf'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { CustomElement, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import {
 	businessDetailsComplete,
 	IEventPage,
@@ -51,8 +52,8 @@ import {
 	S_SEAT,
 	type SaleInit,
 	type SeatInit,
-	type StockInit,
 	seatType,
+	type StockInit,
 	stocksOf,
 	stubBrowserOverlays,
 	ticketSale,

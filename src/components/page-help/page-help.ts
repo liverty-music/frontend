@@ -1,4 +1,5 @@
 import { bindable, resolve } from 'aurelia'
+
 import { SUPPORT_EMAIL_ADDRESS } from '../../constants/support'
 import { IAuthService } from '../../services/auth-service'
 import { type GuideMoment, IGuideService } from '../../services/guide-service'

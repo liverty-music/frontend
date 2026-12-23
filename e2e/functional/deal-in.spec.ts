@@ -65,51 +65,55 @@ function rowInView(page: Page) {
 }
 
 test.describe('deal-in, scroll-linked (no scroll triggers)', () => {
-	test(`@spec ${HIGHWAY} "Leaving through the top without entry-triggered animations"`, {
-		tag: '@webkit',
-	}, async ({ page }) => {
-		await openTimetable(page)
-		test.skip(
-			await page.evaluate(() => CSS.supports('timeline-trigger: --t view()')),
-			'this browser has scroll-triggered animations',
-		)
-		await scrollBy(page, 600)
-		const row = await rowInView(page)
-		if (!row) throw new Error('no row in view')
+	test(
+		`@spec ${HIGHWAY} "Leaving through the top without entry-triggered animations"`,
+		{
+			tag: '@webkit',
+		},
+		async ({ page }) => {
+			await openTimetable(page)
+			test.skip(
+				await page.evaluate(() => CSS.supports('timeline-trigger: --t view()')),
+				'this browser has scroll-triggered animations',
+			)
+			await scrollBy(page, 600)
+			const row = await rowInView(page)
+			if (!row) throw new Error('no row in view')
 
-		/**
-		 * The row's first card: its opacity, and its top and height relative to
-		 * the list. The deal-out follows the card's own view progress
-		 * (lane-grid.css), so the scroll is measured on the card, not on the
-		 * row: the first row of a month also holds the month heading above it.
-		 */
-		const state = () =>
-			page.evaluate((key) => {
-				const scroll = document.querySelector(
-					'timetable-grid .concert-scroll',
-				) as HTMLElement
-				const g = [...scroll.querySelectorAll<HTMLElement>('.date-group')].find(
-					(n) => n.dataset.dateKey === key,
-				) as HTMLElement
-				const card = g.querySelector('concert-card') as HTMLElement
-				const box = card.getBoundingClientRect()
-				return {
-					opacity: Number(getComputedStyle(card).opacity),
-					top: box.top - scroll.getBoundingClientRect().top,
-					height: box.height,
-				}
-			}, row.key)
+			/**
+			 * The row's first card: its opacity, and its top and height relative to
+			 * the list. The deal-out follows the card's own view progress
+			 * (lane-grid.css), so the scroll is measured on the card, not on the
+			 * row: the first row of a month also holds the month heading above it.
+			 */
+			const state = () =>
+				page.evaluate((key) => {
+					const scroll = document.querySelector(
+						'timetable-grid .concert-scroll',
+					) as HTMLElement
+					const g = [
+						...scroll.querySelectorAll<HTMLElement>('.date-group'),
+					].find((n) => n.dataset.dateKey === key) as HTMLElement
+					const card = g.querySelector('concert-card') as HTMLElement
+					const box = card.getBoundingClientRect()
+					return {
+						opacity: Number(getComputedStyle(card).opacity),
+						top: box.top - scroll.getBoundingClientRect().top,
+						height: box.height,
+					}
+				}, row.key)
 
-		// In view, it is dealt in.
-		expect((await state()).opacity).toBe(1)
+			// In view, it is dealt in.
+			expect((await state()).opacity).toBe(1)
 
-		// Down until well over 40% of it has left through the top: it deals out.
-		const { top, height } = await state()
-		await scrollBy(page, top + height * 0.8)
-		await expect.poll(async () => (await state()).opacity).toBeLessThan(1)
+			// Down until well over 40% of it has left through the top: it deals out.
+			const { top, height } = await state()
+			await scrollBy(page, top + height * 0.8)
+			await expect.poll(async () => (await state()).opacity).toBeLessThan(1)
 
-		// Back up until it is in view again: dealt in from the top.
-		await scrollBy(page, -(height * 0.8 + 40))
-		await expect.poll(async () => (await state()).opacity).toBe(1)
-	})
+			// Back up until it is in view again: dealt in from the top.
+			await scrollBy(page, -(height * 0.8 + 40))
+			await expect.poll(async () => (await state()).opacity).toBe(1)
+		},
+	)
 })

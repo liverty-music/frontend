@@ -1,9 +1,10 @@
 import { DI } from 'aurelia'
+
 import {
 	downloadFile,
+	shareFile,
 	type ShareFileEnv,
 	type ShareFileOutcome,
-	shareFile,
 } from '../../../lib/share/share-file'
 import { ticketOutline } from './ticket-outline'
 
@@ -141,8 +142,7 @@ export async function renderShareImage(
 	host.style.cssText =
 		'position:fixed;inset-block-start:0;inset-inline-start:-100000px;pointer-events:none'
 	const card = face.closest('.virtual-ticket-card')?.cloneNode(false) as
-		| HTMLElement
-		| undefined
+		HTMLElement | undefined
 	const shell = card ?? doc.createElement('div')
 	for (const name of ['data-side', 'data-sheeted', 'data-thump']) {
 		shell.removeAttribute(name)
@@ -158,7 +158,7 @@ export async function renderShareImage(
 	doc.body.append(host)
 	let families: Set<string>
 	// Measured on the copy: the live front has no size when it is in a canvas.
-	let artHeight = 0
+	let artHeight: number
 	try {
 		artHeight =
 			clone.querySelector<HTMLElement>('.ticket-front-art')?.offsetHeight ?? 0

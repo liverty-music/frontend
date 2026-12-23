@@ -1,5 +1,7 @@
 import { deflateSync } from 'node:zlib'
+
 import type { Locator, Page } from '@playwright/test'
+
 import { concertWire } from './concert-wire'
 import { fakeId } from './fake-id'
 import { connectError, FAN_SUB, mockFanRpc } from './fan-auth'

@@ -1,6 +1,7 @@
 import type { I18N } from '@aurelia/i18n'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { type IEventAggregator, type ILogger, observable } from 'aurelia'
+
 import { Snack } from '../../../shared/ui/snack-bar/snack'
 import type { Artist } from '../../entities/artist'
 

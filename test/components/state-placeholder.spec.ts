@@ -1,5 +1,6 @@
 import { INode, Registration } from 'aurelia'
 import { beforeEach, describe, expect, it } from 'vitest'
+
 import { StatePlaceholder } from '../../src/components/state-placeholder/state-placeholder'
 import { createTestContainer } from '../helpers/create-container'
 

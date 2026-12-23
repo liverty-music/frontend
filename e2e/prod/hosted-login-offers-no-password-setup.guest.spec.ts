@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
+
 import { optOutOfAnalytics } from './onboarding'
 import { fillAndSubmit, testUser } from './support'
 

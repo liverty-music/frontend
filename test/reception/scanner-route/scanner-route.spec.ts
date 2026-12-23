@@ -12,6 +12,7 @@ import { timestampFromDate } from '@bufbuild/protobuf/wkt'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { DI, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import mainSource from '../../../reception/main.ts?raw'
 import shellSource from '../../../reception/reception-shell/reception-shell.ts?raw'
 import type { QrCodeReaderFactory } from '../../../reception/scanner-route/scanner-route'
@@ -24,9 +25,8 @@ vi.mock('../../../reception/services/scanner-client', () => ({
 	IScannerClient,
 }))
 
-const { ScannerRoute, IQrCodeReaderFactory } = await import(
-	'../../../reception/scanner-route/scanner-route'
-)
+const { ScannerRoute, IQrCodeReaderFactory } =
+	await import('../../../reception/scanner-route/scanner-route')
 
 const TOKEN = 'abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG'
 const USER = '019a0000-0000-7000-8000-000000000001'

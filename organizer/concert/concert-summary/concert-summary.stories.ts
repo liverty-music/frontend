@@ -4,6 +4,7 @@ import {
 	type StoryObj,
 } from '@aurelia/storybook'
 import { expect } from 'storybook/test'
+
 import ja from '../../locales/ja/translation.json'
 import { consoleStoryParameters } from '../../ui/story-support'
 import { ConcertSummary } from './concert-summary'

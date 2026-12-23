@@ -75,62 +75,70 @@ test.beforeEach(async ({ page }) => {
 })
 
 test.describe('placement in the notch', () => {
-	test(`@spec ${CAPABILITY} "Launcher present with the navigation bar"`, {
-		tag: '@webkit',
-	}, async ({ page }) => {
-		await openShell(page, '/timetable')
-		await expect(page.locator('action-menu')).toHaveCount(1)
-		await expect(fab(page)).toBeVisible()
-		expect(await fab(page).evaluate((el) => el.matches(':popover-open'))).toBe(
-			true,
-		)
-		await settle(page, 'action-menu')
-		// @spec components/infrastructure/fan/web/global/action-menu "Navigation height is published for offset"
-		// The bar is sized by the published --bottom-nav-height, and the FAB's
-		// centre is the bar's top edge: that height plus the safe-area inset,
-		// measured from the bottom of the viewport.
-		const bar = await box(nav(page))
-		expect(bar.height).toBeCloseTo(
-			await px(page, 'var(--bottom-nav-height)'),
-			0,
-		)
-		const c = centre(await box(fab(page)))
-		expect(c.y).toBeCloseTo(bar.y, 0)
-	})
+	test(
+		`@spec ${CAPABILITY} "Launcher present with the navigation bar"`,
+		{
+			tag: '@webkit',
+		},
+		async ({ page }) => {
+			await openShell(page, '/timetable')
+			await expect(page.locator('action-menu')).toHaveCount(1)
+			await expect(fab(page)).toBeVisible()
+			expect(
+				await fab(page).evaluate((el) => el.matches(':popover-open')),
+			).toBe(true)
+			await settle(page, 'action-menu')
+			// @spec components/infrastructure/fan/web/global/action-menu "Navigation height is published for offset"
+			// The bar is sized by the published --bottom-nav-height, and the FAB's
+			// centre is the bar's top edge: that height plus the safe-area inset,
+			// measured from the bottom of the viewport.
+			const bar = await box(nav(page))
+			expect(bar.height).toBeCloseTo(
+				await px(page, 'var(--bottom-nav-height)'),
+				0,
+			)
+			const c = centre(await box(fab(page)))
+			expect(c.y).toBeCloseTo(bar.y, 0)
+		},
+	)
 })
 
 test.describe('the action arc', () => {
-	test(`@spec ${CAPABILITY} "Tapping the action menu expands the action list"`, {
-		tag: '@webkit',
-	}, async ({ page }) => {
-		await openShell(page, '/timetable')
-		await openArc(page)
+	test(
+		`@spec ${CAPABILITY} "Tapping the action menu expands the action list"`,
+		{
+			tag: '@webkit',
+		},
+		async ({ page }) => {
+			await openShell(page, '/timetable')
+			await openArc(page)
 
-		const items = await itemBoxes(page)
-		expect(items.map((i) => i.id)).toEqual(TIMETABLE_ACTIONS)
-		const f = centre(await box(fab(page)))
-		// @spec components/infrastructure/fan/web/global/action-menu "Items sit close along a curved arc"
-		await settle(page, 'action-menu')
-		const centres = (await itemBoxes(page)).map((i) => centre(i.icon))
-		for (const [index, c] of centres.slice(1).entries()) {
-			const gap = Math.hypot(c.x - centres[index].x, c.y - centres[index].y)
-			expect(gap).toBeGreaterThanOrEqual(52)
-			expect(gap).toBeLessThanOrEqual(64)
-		}
-		// The third item already leans well out to the side.
-		const third = centres[2]
-		expect((third.x - f.x) / (f.y - third.y)).toBeGreaterThan(0.3)
-		let previous = f
-		for (const item of items) {
-			const c = centre(item.icon)
-			expect(c.y).toBeLessThan(previous.y)
-			expect(c.x).toBeGreaterThan(previous.x)
-			previous = c
-		}
-		await expect(glyph(page)).toHaveAttribute('data-open', 'true')
-		expect(await opacity(page, 'action-menu .fab-close')).toBe(1)
-		expect(await opacity(page, 'action-menu .fab-equalizer')).toBe(0)
-	})
+			const items = await itemBoxes(page)
+			expect(items.map((i) => i.id)).toEqual(TIMETABLE_ACTIONS)
+			const f = centre(await box(fab(page)))
+			// @spec components/infrastructure/fan/web/global/action-menu "Items sit close along a curved arc"
+			await settle(page, 'action-menu')
+			const centres = (await itemBoxes(page)).map((i) => centre(i.icon))
+			for (const [index, c] of centres.slice(1).entries()) {
+				const gap = Math.hypot(c.x - centres[index].x, c.y - centres[index].y)
+				expect(gap).toBeGreaterThanOrEqual(52)
+				expect(gap).toBeLessThanOrEqual(64)
+			}
+			// The third item already leans well out to the side.
+			const third = centres[2]
+			expect((third.x - f.x) / (f.y - third.y)).toBeGreaterThan(0.3)
+			let previous = f
+			for (const item of items) {
+				const c = centre(item.icon)
+				expect(c.y).toBeLessThan(previous.y)
+				expect(c.x).toBeGreaterThan(previous.x)
+				previous = c
+			}
+			await expect(glyph(page)).toHaveAttribute('data-open', 'true')
+			expect(await opacity(page, 'action-menu .fab-close')).toBe(1)
+			expect(await opacity(page, 'action-menu .fab-equalizer')).toBe(0)
+		},
+	)
 
 	test(`@spec ${CAPABILITY} "The launcher stays whole and on top while the arc opens"`, async ({
 		page,
@@ -175,152 +183,176 @@ test.describe('the action arc', () => {
 		await expect(fab(page)).toHaveAttribute('aria-expanded', 'true')
 	})
 
-	test(`@spec ${CAPABILITY} "Focus stays on the action menu, and Tab reaches the panel"`, {
-		tag: '@webkit',
-	}, async ({ page }) => {
-		await openShell(page, '/timetable')
-		await settle(page, 'action-menu')
-		// Opened from the keyboard, focus stays on the FAB, now the close
-		// control, and the panel's first item comes next.
-		await fab(page).focus()
-		await page.keyboard.press('Enter')
-		await expect(fab(page)).toHaveAttribute('aria-expanded', 'true')
-		await expect(fab(page)).toBeFocused()
-		await page.keyboard.press('Tab')
-		await expect(fabItems(page).first()).toBeFocused()
-		// Escape closes the panel and focus is on the FAB again.
-		await page.keyboard.press('Escape')
-		await expect(fab(page)).toHaveAttribute('aria-expanded', 'false')
-		await expect(fab(page)).toBeFocused()
-	})
+	test(
+		`@spec ${CAPABILITY} "Focus stays on the action menu, and Tab reaches the panel"`,
+		{
+			tag: '@webkit',
+		},
+		async ({ page }) => {
+			await openShell(page, '/timetable')
+			await settle(page, 'action-menu')
+			// Opened from the keyboard, focus stays on the FAB, now the close
+			// control, and the panel's first item comes next.
+			await fab(page).focus()
+			await page.keyboard.press('Enter')
+			await expect(fab(page)).toHaveAttribute('aria-expanded', 'true')
+			await expect(fab(page)).toBeFocused()
+			await page.keyboard.press('Tab')
+			await expect(fabItems(page).first()).toBeFocused()
+			// Escape closes the panel and focus is on the FAB again.
+			await page.keyboard.press('Escape')
+			await expect(fab(page)).toHaveAttribute('aria-expanded', 'false')
+			await expect(fab(page)).toBeFocused()
+		},
+	)
 
-	test(`@spec ${CAPABILITY} "Tapping again collapses the list"`, {
-		tag: '@webkit',
-	}, async ({ page }) => {
-		await openShell(page, '/timetable')
-		await openArc(page)
+	test(
+		`@spec ${CAPABILITY} "Tapping again collapses the list"`,
+		{
+			tag: '@webkit',
+		},
+		async ({ page }) => {
+			await openShell(page, '/timetable')
+			await openArc(page)
 
-		await fab(page).click()
+			await fab(page).click()
 
-		await expect(fab(page)).toHaveAttribute('aria-expanded', 'false')
-		await expect(page.locator('#action-menu-panel:popover-open')).toHaveCount(0)
-		await settle(page, 'action-menu')
-		expect(await opacity(page, 'action-menu .fab-equalizer')).toBe(1)
-		expect(await opacity(page, 'action-menu .fab-close')).toBe(0)
-	})
+			await expect(fab(page)).toHaveAttribute('aria-expanded', 'false')
+			await expect(page.locator('#action-menu-panel:popover-open')).toHaveCount(
+				0,
+			)
+			await settle(page, 'action-menu')
+			expect(await opacity(page, 'action-menu .fab-equalizer')).toBe(1)
+			expect(await opacity(page, 'action-menu .fab-close')).toBe(0)
+		},
+	)
 
 	for (const width of [320, 390]) {
 		test.describe(`at ${width}px`, () => {
 			test.use({ viewport: { width, height: 700 } })
 
-			test(`@spec ${CAPABILITY} "Labels never overlap icons" (${width}px)`, {
-				tag: '@webkit',
-			}, async ({ page }) => {
-				await openShell(page, '/timetable')
-				await openArc(page)
-				const items = await itemBoxes(page)
-				expect(items.map((i) => i.id)).toEqual(TIMETABLE_ACTIONS)
+			test(
+				`@spec ${CAPABILITY} "Labels never overlap icons" (${width}px)`,
+				{
+					tag: '@webkit',
+				},
+				async ({ page }) => {
+					await openShell(page, '/timetable')
+					await openArc(page)
+					const items = await itemBoxes(page)
+					expect(items.map((i) => i.id)).toEqual(TIMETABLE_ACTIONS)
 
-				for (const item of items) {
-					for (const other of items) {
-						if (other === item) continue
-						expect(intersects(item.label, other.icon)).toBe(false)
-						expect(intersects(item.label, other.label)).toBe(false)
+					for (const item of items) {
+						for (const other of items) {
+							if (other === item) continue
+							expect(intersects(item.label, other.icon)).toBe(false)
+							expect(intersects(item.label, other.label)).toBe(false)
+						}
+						for (const b of [item.icon, item.label]) {
+							expect(b.x).toBeGreaterThanOrEqual(16)
+							expect(b.x + b.width).toBeLessThanOrEqual(width - 16)
+							expect(b.y).toBeGreaterThanOrEqual(16)
+						}
 					}
-					for (const b of [item.icon, item.label]) {
-						expect(b.x).toBeGreaterThanOrEqual(16)
-						expect(b.x + b.width).toBeLessThanOrEqual(width - 16)
-						expect(b.y).toBeGreaterThanOrEqual(16)
-					}
-				}
-			})
+				},
+			)
 		})
 	}
 
-	test(`@spec ${CAPABILITY} "Expansion uses spring motion"`, {
-		tag: '@webkit',
-	}, async ({ page }) => {
-		await openShell(page, '/timetable')
-		await settle(page, 'action-menu')
-		// Read each item's travel the moment the arc opens.
-		const motion = await page.evaluate(
-			() =>
-				new Promise<
-					{
-						from: string
-						to: string
-						easing: string
-						delay: number
-					}[]
-				>((resolve) => {
-					const toggle = document.querySelector<HTMLElement>(
-						'action-menu .action-menu-toggle',
-					)
-					toggle?.click()
-					const read = () => {
-						const items = [
-							...document.querySelectorAll('action-menu .fab-list-item'),
-						]
-						const travel = items.map((el) =>
-							el
-								.getAnimations()
-								.find(
-									(a) =>
-										(a as CSSTransition).transitionProperty ===
-										'offset-distance',
-								),
+	test(
+		`@spec ${CAPABILITY} "Expansion uses spring motion"`,
+		{
+			tag: '@webkit',
+		},
+		async ({ page }) => {
+			await openShell(page, '/timetable')
+			await settle(page, 'action-menu')
+			// Read each item's travel the moment the arc opens.
+			const motion = await page.evaluate(
+				() =>
+					new Promise<
+						{
+							from: string
+							to: string
+							easing: string
+							delay: number
+						}[]
+					>((resolve) => {
+						const toggle = document.querySelector<HTMLElement>(
+							'action-menu .action-menu-toggle',
 						)
-						if (items.length === 0 || travel.some((t) => !t)) {
-							requestAnimationFrame(read)
-							return
+						toggle?.click()
+						const read = () => {
+							const items = [
+								...document.querySelectorAll('action-menu .fab-list-item'),
+							]
+							const travel = items.map((el) =>
+								el
+									.getAnimations()
+									.find(
+										(a) =>
+											(a as CSSTransition).transitionProperty ===
+											'offset-distance',
+									),
+							)
+							if (items.length === 0 || travel.some((t) => !t)) {
+								requestAnimationFrame(read)
+								return
+							}
+							resolve(
+								travel.map((t) => {
+									const frames =
+										(t?.effect as KeyframeEffect | null)?.getKeyframes() ?? []
+									const timing = t?.effect?.getTiming()
+									return {
+										from: String(frames[0]?.offsetDistance),
+										to: String(frames[frames.length - 1]?.offsetDistance),
+										easing: String(timing?.easing),
+										delay: Number(timing?.delay),
+									}
+								}),
+							)
 						}
-						resolve(
-							travel.map((t) => {
-								const frames =
-									(t?.effect as KeyframeEffect | null)?.getKeyframes() ?? []
-								const timing = t?.effect?.getTiming()
-								return {
-									from: String(frames[0]?.offsetDistance),
-									to: String(frames[frames.length - 1]?.offsetDistance),
-									easing: String(timing?.easing),
-									delay: Number(timing?.delay),
-								}
-							}),
-						)
-					}
-					read()
-				}),
-		)
+						read()
+					}),
+			)
 
-		expect(motion).toHaveLength(TIMETABLE_ACTIONS.length)
-		for (const [i, m] of motion.entries()) {
-			// Starts at the FAB and travels along the arc to its place.
-			expect(m.from).toBe('0%')
-			expect(Number.parseFloat(m.to)).toBeGreaterThan(0)
-			// A spring: the timing curve overshoots (a control point above 1).
-			const ys = m.easing
-				.match(/cubic-bezier\(([^)]+)\)/)?.[1]
-				.split(',')
-				.map(Number)
-			expect(ys?.[1] ?? 0).toBeGreaterThan(1)
-			// Staggered, closest to the FAB first.
-			if (i > 0) expect(m.delay).toBeGreaterThan(motion[i - 1].delay)
-		}
-		// The equalizer bars bounce once as the launcher opens. The glyph's
-		// `data-open` is bound after the click, so wait for it before reading.
-		await expect(glyph(page)).toHaveAttribute('data-open', 'true')
-		const bars = await page
-			.locator('action-menu .fab-bar')
-			.evaluateAll((els) => els.map((el) => getComputedStyle(el).animationName))
-		expect(bars).toEqual(['fab-bar-bounce', 'fab-bar-bounce', 'fab-bar-bounce'])
-		expect(
-			await page
+			expect(motion).toHaveLength(TIMETABLE_ACTIONS.length)
+			for (const [i, m] of motion.entries()) {
+				// Starts at the FAB and travels along the arc to its place.
+				expect(m.from).toBe('0%')
+				expect(Number.parseFloat(m.to)).toBeGreaterThan(0)
+				// A spring: the timing curve overshoots (a control point above 1).
+				const ys = m.easing
+					.match(/cubic-bezier\(([^)]+)\)/)?.[1]
+					.split(',')
+					.map(Number)
+				expect(ys?.[1] ?? 0).toBeGreaterThan(1)
+				// Staggered, closest to the FAB first.
+				if (i > 0) expect(m.delay).toBeGreaterThan(motion[i - 1].delay)
+			}
+			// The equalizer bars bounce once as the launcher opens. The glyph's
+			// `data-open` is bound after the click, so wait for it before reading.
+			await expect(glyph(page)).toHaveAttribute('data-open', 'true')
+			const bars = await page
 				.locator('action-menu .fab-bar')
-				.first()
-				.evaluate((el) => getComputedStyle(el).animationIterationCount),
-		).toBe('1')
-		await expect(glyph(page)).toHaveAttribute('data-open', 'true')
-	})
+				.evaluateAll((els) =>
+					els.map((el) => getComputedStyle(el).animationName),
+				)
+			expect(bars).toEqual([
+				'fab-bar-bounce',
+				'fab-bar-bounce',
+				'fab-bar-bounce',
+			])
+			expect(
+				await page
+					.locator('action-menu .fab-bar')
+					.first()
+					.evaluate((el) => getComputedStyle(el).animationIterationCount),
+			).toBe('1')
+			await expect(glyph(page)).toHaveAttribute('data-open', 'true')
+		},
+	)
 })
 
 test.describe('handedness', () => {
@@ -329,29 +361,36 @@ test.describe('handedness', () => {
 			await seedSignedInFan(page, { handed: 'left' })
 		})
 
-		test(`@spec ${CAPABILITY} "Left-handed mode mirrors the arc"`, {
-			tag: '@webkit',
-		}, async ({ page }) => {
-			await openShell(page, '/timetable')
-			await openArc(page)
-			const viewport = page.viewportSize()
-			if (!viewport) throw new Error('no viewport')
+		test(
+			`@spec ${CAPABILITY} "Left-handed mode mirrors the arc"`,
+			{
+				tag: '@webkit',
+			},
+			async ({ page }) => {
+				await openShell(page, '/timetable')
+				await openArc(page)
+				const viewport = page.viewportSize()
+				if (!viewport) throw new Error('no viewport')
 
-			expect(centre(await box(fab(page))).x).toBeCloseTo(viewport.width / 2, 0)
-			const f = centre(await box(fab(page)))
-			const items = await itemBoxes(page)
-			for (const [i, item] of items.entries()) {
-				const c = centre(item.icon)
-				expect(c.x).toBeLessThan(i === 0 ? f.x : centre(items[i - 1].icon).x)
-				expect(c.y).toBeLessThan(i === 0 ? f.y : centre(items[i - 1].icon).y)
-				// The label sits on the right of its icon, level with it or above.
-				expect(item.label.x).toBeGreaterThan(c.x)
-				expect(centre(item.label).y).toBeLessThanOrEqual(c.y + 0.5)
-				expect(item.label.x + item.label.width).toBeLessThanOrEqual(
-					viewport.width - 16,
+				expect(centre(await box(fab(page))).x).toBeCloseTo(
+					viewport.width / 2,
+					0,
 				)
-			}
-		})
+				const f = centre(await box(fab(page)))
+				const items = await itemBoxes(page)
+				for (const [i, item] of items.entries()) {
+					const c = centre(item.icon)
+					expect(c.x).toBeLessThan(i === 0 ? f.x : centre(items[i - 1].icon).x)
+					expect(c.y).toBeLessThan(i === 0 ? f.y : centre(items[i - 1].icon).y)
+					// The label sits on the right of its icon, level with it or above.
+					expect(item.label.x).toBeGreaterThan(c.x)
+					expect(centre(item.label).y).toBeLessThanOrEqual(c.y + 0.5)
+					expect(item.label.x + item.label.width).toBeLessThanOrEqual(
+						viewport.width - 16,
+					)
+				}
+			},
+		)
 	})
 
 	test(`@spec ${CAPABILITY} "Preference persists across sessions"`, async ({
@@ -376,22 +415,24 @@ test.describe('handedness', () => {
 })
 
 test.describe('sinking while a snack bar is open', () => {
-	test(`@spec ${CAPABILITY} "A snack bar opens"`, { tag: '@webkit' }, async ({
-		page,
-	}) => {
-		await openShell(page, '/timetable')
-		await publishSnack(page, 'Saved', 10_000)
-		await expect(page.locator('.snack-item:popover-open')).toHaveCount(1)
-		await settle(page, 'action-menu')
-		await settle(page, 'snack-bar')
+	test(
+		`@spec ${CAPABILITY} "A snack bar opens"`,
+		{ tag: '@webkit' },
+		async ({ page }) => {
+			await openShell(page, '/timetable')
+			await publishSnack(page, 'Saved', 10_000)
+			await expect(page.locator('.snack-item:popover-open')).toHaveCount(1)
+			await settle(page, 'action-menu')
+			await settle(page, 'snack-bar')
 
-		const f = await box(fab(page))
-		expect(f.width).toBeCloseTo(40, 0)
-		expect(f.height).toBeCloseTo(40, 0)
-		// Entirely within the bar's height.
-		const bar = await box(nav(page))
-		expect(f.y).toBeGreaterThanOrEqual(bar.y - 0.5)
-		expect(f.y + f.height).toBeLessThanOrEqual(bar.y + bar.height + 0.5)
-		expect(intersects(f, await box(page.locator('.snack-item')))).toBe(false)
-	})
+			const f = await box(fab(page))
+			expect(f.width).toBeCloseTo(40, 0)
+			expect(f.height).toBeCloseTo(40, 0)
+			// Entirely within the bar's height.
+			const bar = await box(nav(page))
+			expect(f.y).toBeGreaterThanOrEqual(bar.y - 0.5)
+			expect(f.y + f.height).toBeLessThanOrEqual(bar.y + bar.height + 0.5)
+			expect(intersects(f, await box(page.locator('.snack-item')))).toBe(false)
+		},
+	)
 })

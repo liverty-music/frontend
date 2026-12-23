@@ -1,4 +1,5 @@
 import { resolve } from 'aurelia'
+
 import { IBreadcrumbs } from '../breadcrumbs'
 
 /**

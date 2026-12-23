@@ -1,5 +1,6 @@
 import { I18N } from '@aurelia/i18n'
 import { resolve } from 'aurelia'
+
 import type { CatalogArtist } from '../../entities/catalog-artist'
 import { normalizeToSupportedLanguage } from '../../util/change-locale'
 

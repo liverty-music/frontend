@@ -1,5 +1,6 @@
 import { NavigationStrategy } from '@aurelia/router'
 import { describe, expect, it, vi } from 'vitest'
+
 import { createRouteModules, type RouteModule } from './route-modules'
 
 /** The navigation strategy's component, as the router asks for it. */

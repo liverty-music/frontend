@@ -1,4 +1,5 @@
 import { DI, ILogger, observable, resolve } from 'aurelia'
+
 import {
 	loadOnboardingComplete,
 	saveOnboardingComplete,

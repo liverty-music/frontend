@@ -49,9 +49,9 @@
 		background: transparent;
 		transition:
 			background-color var(--md-sys-motion-duration-short3)
-			var(--md-sys-motion-spring-effects),
+				var(--md-sys-motion-spring-effects),
 			opacity var(--md-sys-motion-duration-short3)
-			var(--md-sys-motion-spring-effects);
+				var(--md-sys-motion-spring-effects);
 	}
 
 	/* Hover, keyboard focus and press are drawn by the shared `state-layer`

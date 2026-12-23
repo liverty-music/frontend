@@ -1,4 +1,5 @@
 import { DI, IEventAggregator, ILogger, observable, resolve } from 'aurelia'
+
 import { INotificationRpcClient } from '../adapter/rpc/client/notification-client'
 import type { Notification } from '../entities/notification'
 import { IAuthService } from './auth-service'

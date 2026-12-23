@@ -40,6 +40,7 @@ import type { AddressInfo } from 'node:net'
 import { extname, join, normalize, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { gzipSync } from 'node:zlib'
+
 import { type Browser, chromium, type Page } from '@playwright/test'
 
 const { values: args } = parseArgs({
@@ -170,7 +171,9 @@ function probe(opts: { rtt: number; signedIn: boolean }): void {
 				}),
 			)
 		}
-	} catch {}
+	} catch {
+		// An init script runs in every frame, and a frame without storage (about:blank) throws here.
+	}
 	const answer = (url: string): unknown => {
 		if (url.includes('openid-configuration')) {
 			const o = new URL(url).origin

@@ -1,5 +1,6 @@
 import { I18N } from '@aurelia/i18n'
 import { bindable, INode, resolve } from 'aurelia'
+
 import type { CalendarDate } from '../../adapter/rpc/client/concert-client'
 import {
 	type DatePresetId,
@@ -7,8 +8,8 @@ import {
 	formatDateInput,
 	formatRangeLabel,
 	inclusiveDaySpan,
-	MAX_RANGE_DAYS,
 	matchPreset,
+	MAX_RANGE_DAYS,
 	parseDateInput,
 	resolvePreset,
 } from './date-presets'

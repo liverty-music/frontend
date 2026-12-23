@@ -1,5 +1,6 @@
 import { DI, INode, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+
 import { TileColorCustomAttribute } from '../../src/custom-attributes/tile-color'
 
 function createAttribute<T>(Ctor: new (...args: any[]) => T) {

@@ -1,5 +1,6 @@
 import type { NavigationInstruction, Params } from '@aurelia/router'
 import { ILogger, resolve } from 'aurelia'
+
 import {
 	concertCancelled,
 	concertsOf,

@@ -127,7 +127,7 @@ test.describe('starts of sign-up and sign-in are reported', () => {
 		await page.getByTestId('settings-sign-up').click({ timeout: 20_000 })
 		await left
 		// Give a suppressed capture time to have arrived.
-		// biome-ignore lint/suspicious/noPlaywrightWaitForTimeout: an absence check; a suppressed capture has no event to wait for
+		// eslint-disable-next-line playwright/no-wait-for-timeout -- an absence check; a suppressed capture has no event to wait for
 		await page.waitForTimeout(1_500)
 
 		expect(named(events, 'auth.started')).toEqual([])
@@ -399,7 +399,7 @@ test.describe('sign-up and sign-in start only where the person chooses', () => {
 		).toBeVisible({
 			timeout: 20_000,
 		})
-		// biome-ignore lint/suspicious/noPlaywrightWaitForTimeout: an absence check; a forced sign-up has no event to wait for
+		// eslint-disable-next-line playwright/no-wait-for-timeout -- an absence check; a forced sign-up has no event to wait for
 		await page.waitForTimeout(1_500)
 
 		expect(authorized).toBe(false)

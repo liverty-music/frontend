@@ -6,6 +6,7 @@ import {
 } from '@aurelia/router'
 import { tasksSettled } from '@aurelia/runtime'
 import { IEventAggregator, ILogger, INode, observable, resolve } from 'aurelia'
+
 import { Snack } from '../../../shared/ui/snack-bar/snack'
 import { ILocalStorage } from '../../adapter/storage/local-storage'
 import { takePasskeyReturn } from '../../adapter/storage/passkey-return-storage'

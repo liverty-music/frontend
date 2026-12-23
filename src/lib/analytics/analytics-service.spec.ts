@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import type { AppConfig } from '../../config/app-config'
 import { Events } from '../../services/analytics-events'
 

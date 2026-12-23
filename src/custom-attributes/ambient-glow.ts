@@ -1,4 +1,5 @@
 import { customAttribute, INode, resolve } from 'aurelia'
+
 import { IAnimationPreference } from '../services/animation-preference'
 
 /**

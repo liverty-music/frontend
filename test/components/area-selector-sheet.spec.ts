@@ -1,6 +1,7 @@
 import { I18N } from '@aurelia/i18n'
 import { DI, LoggerConfiguration, LogLevel, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { HomeAreaSelector } from '../../src/components/home-area-selector/home-area-selector'
 import { IAuthService } from '../../src/services/auth-service'
 import { IUserStore } from '../../src/services/user-store'

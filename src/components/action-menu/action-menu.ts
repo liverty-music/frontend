@@ -1,5 +1,6 @@
 import { IRouterEvents } from '@aurelia/router'
 import { type IDisposable, ISignaler, resolve } from 'aurelia'
+
 import {
 	ACTION_MENU_SIGNAL,
 	IActionMenuService,

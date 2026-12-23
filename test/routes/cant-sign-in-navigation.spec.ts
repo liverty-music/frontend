@@ -1,4 +1,4 @@
-import { RouterConfiguration, route } from '@aurelia/router'
+import { route, RouterConfiguration } from '@aurelia/router'
 import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import { CustomElement } from 'aurelia'

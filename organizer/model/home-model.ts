@@ -4,17 +4,18 @@ import {
 	type Scanner,
 	ScannerStatus,
 } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/scanner_pb.js'
+
 import type { EventWhen } from '../i18n/format'
 import type { AuthoredSeries } from '../services/series-client'
 import {
 	concertCancelled,
 	concertTitle,
 	eventId,
+	eventsByDate,
+	eventSortKey,
 	eventStart,
 	eventWhen,
 	hasStartTime,
-	eventSortKey,
-	eventsByDate,
 	homeArtistOf,
 	isDraft,
 	isPublished,

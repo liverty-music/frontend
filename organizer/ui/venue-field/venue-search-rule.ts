@@ -35,7 +35,7 @@ export const MAX_SEARCH_LENGTH = 100
  * and the ideographic space U+3000), so "Zepp・" or "Zepp。" stays Latin.
  */
 const JAPANESE =
-	/[々-〇〱-〵〻ぁ-ゖ゙-ゟァ-ヺー-ヿㇰ-ㇿ㐀-䶿一-鿿豈-﫿ｦ-ﾟ\u{20000}-\u{3134F}]/u
+	/[\u3099-\u309F々-〇〱-〵〻ぁ-ゖァ-ヺー-ヿㇰ-ㇿ㐀-䶿一-鿿豈-﫿ｦ-ﾟ\u{20000}-\u{3134F}]/u
 
 /** True when `text` contains a hiragana, katakana or kanji character. */
 export function containsJapanese(text: string): boolean {

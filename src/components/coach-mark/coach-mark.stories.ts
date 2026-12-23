@@ -4,6 +4,7 @@ import {
 	type StoryObj,
 } from '@aurelia/storybook'
 import { expect, userEvent, waitFor } from 'storybook/test'
+
 import { CoachMark } from './coach-mark'
 
 const MESSAGE = 'カードをタップして、\nチケットや会場をチェック'

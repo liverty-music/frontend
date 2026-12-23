@@ -1,5 +1,6 @@
 import type { Artist } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/artist_pb.js'
 import { DI, ILogger, resolve } from 'aurelia'
+
 import {
 	loadLastArtistId,
 	saveLastArtistId,

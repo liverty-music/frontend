@@ -1,5 +1,6 @@
 import { I18N } from '@aurelia/i18n'
 import { DI, ILogger, observable, resolve } from 'aurelia'
+
 import { SUPPORT_EMAIL_ADDRESS } from '../constants/support'
 import { IAnalyticsService } from '../lib/analytics/analytics-service'
 import { redactSecrets } from '../lib/analytics/redact-secrets'

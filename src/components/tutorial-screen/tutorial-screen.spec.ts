@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
+
 import { TutorialScreen } from './tutorial-screen'
 
 const SPEC = 'components/infrastructure/fan/web/global/guide-moment'

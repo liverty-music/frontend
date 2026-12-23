@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
+
 import { OIDC_AUTHORITY } from '../support/auth-mocks'
 import {
 	installConsole,
@@ -12,13 +13,13 @@ import {
 	organizer,
 	payoutAccount,
 	S_SEAT,
-	type SaleSpec,
-	type StockSpec,
 	salesOf,
+	type SaleSpec,
 	scanner,
 	seatTypesOf,
 	seriesList,
 	stocksOf,
+	type StockSpec,
 	XX_SOLO,
 	XX_TOUR,
 } from '../support/organizer-data'

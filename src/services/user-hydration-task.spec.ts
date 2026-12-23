@@ -1,5 +1,6 @@
 import type { IContainer } from 'aurelia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+
 import type { ILocalStorage } from '../adapter/storage/local-storage'
 import { StorageKeys } from '../constants/storage-keys'
 

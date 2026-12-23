@@ -5,6 +5,7 @@ import {
 } from '@aurelia/storybook'
 import { CustomElement } from 'aurelia'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
+
 import { resolveColor } from '../../../.storybook/contrast'
 import { watchScrollRest } from '../../../.storybook/scroll-ended'
 import { transitionsEnded } from '../../../.storybook/transitions-ended'

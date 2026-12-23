@@ -1,4 +1,5 @@
 import { DI, resolve } from 'aurelia'
+
 import { IArtistRpcClient } from '../adapter/rpc/client/artist-client'
 import { ICatalogArtistRpcClient } from '../adapter/rpc/client/catalog-artist-client'
 import type { Artist } from '../entities/artist'

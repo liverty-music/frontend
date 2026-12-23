@@ -1,5 +1,4 @@
 import './styles/main.css'
-import { registerSW } from 'virtual:pwa-register'
 import { I18N } from '@aurelia/i18n'
 import { RouterConfiguration } from '@aurelia/router'
 import Aurelia, {
@@ -11,6 +10,8 @@ import Aurelia, {
 	LogLevel,
 	Registration,
 } from 'aurelia'
+import { registerSW } from 'virtual:pwa-register'
+
 import { IEarlySnacks } from '../shared/ui/snack-bar/early-snacks'
 import type { SnackHandle } from '../shared/ui/snack-bar/snack'
 import { Snack } from '../shared/ui/snack-bar/snack'

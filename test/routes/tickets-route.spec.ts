@@ -22,6 +22,7 @@ import {
 	Registration,
 } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import {
 	decodeAdmissionCode,
 	SIGN_ALGORITHM,

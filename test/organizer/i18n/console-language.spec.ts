@@ -3,6 +3,7 @@ import { createFixture } from '@aurelia/testing'
 import { SeatTypeSchema } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/seat_type_pb.js'
 import { create } from '@bufbuild/protobuf'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import {
 	ConsoleI18nConfiguration,
 	IConsoleLanguage,

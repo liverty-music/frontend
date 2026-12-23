@@ -1,4 +1,5 @@
 import { vi } from 'vitest'
+
 import type { IErrorBoundaryService } from '../../src/services/error-boundary-service'
 
 /**

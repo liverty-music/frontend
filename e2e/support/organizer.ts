@@ -1,4 +1,5 @@
 import type { Locator, Page, Route } from '@playwright/test'
+
 import { APP_ORIGIN } from './app-origin'
 import { OIDC_AUTHORITY } from './auth-mocks'
 import { artistList, organizer } from './organizer-data'

@@ -1,4 +1,5 @@
 import { Code, ConnectError, type Interceptor } from '@connectrpc/connect'
+
 import { createTokenRefreshInterceptor } from '../../shared/services/auth-retry-interceptor'
 import type { IAuthService } from './auth-service'
 
