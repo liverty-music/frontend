@@ -223,7 +223,10 @@ class OpeningPlayer implements OpeningPlayback {
 			this.followPointer(interval)
 			this.draw()
 			const time = this.clock.time(performance.now())
-			if (this.showing && time >= filmEnd(this.showing.film)) this.complete()
+			// A film about to be replaced no longer tells that its name is complete.
+			if (this.showing && !this.wanted && time >= filmEnd(this.showing.film)) {
+				this.complete()
+			}
 			if (time > WARM_UP && this.resolution.drew(interval)) this.layOut()
 		})
 	}
@@ -336,17 +339,21 @@ class OpeningPlayer implements OpeningPlayback {
 
 	private readonly onRestored = (): void => {
 		clearTimeout(this.restoreTimer)
+		// Everything the old context held is gone.
+		const renderer = new OpeningRenderer(this.canvas, this.light)
+		this.renderer = renderer
 		void this.guard(async () => {
-			// Everything the old context held is gone.
-			const renderer = new OpeningRenderer(this.canvas, this.light)
-			this.renderer = renderer
+			const film = (this.wanted ?? this.showing)?.film
+			if (film) await renderer.ready(film)
+			if (this.renderer !== renderer || renderer.contextLost) return
+			// Only now can a picture be drawn; until here nothing asks for one.
 			this.lost = false
 			if (this.wanted || !this.showing) {
+				this.showing = null
 				await this.begin()
 				return
 			}
-			await renderer.ready(this.showing.film)
-			if (this.renderer !== renderer || this.lost || !this.measure()) return
+			if (!this.measure()) return
 			this.layOut()
 			this.draw()
 			this.events.drawn()
@@ -360,7 +367,7 @@ class OpeningPlayer implements OpeningPlayback {
 			await step()
 		} catch (cause) {
 			// A lost context makes every call fail; its own events decide then.
-			if (!this.lost && !this.renderer.contextLost) this.fail(cause)
+			if (!this.renderer.contextLost) this.fail(cause)
 		}
 	}
 

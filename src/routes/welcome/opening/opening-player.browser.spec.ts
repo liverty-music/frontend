@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { OpeningFilm } from './opening-film'
 import { type OpeningPlayback, startOpeningPlayer } from './opening-player'
+import { OpeningRenderer } from './opening-renderer'
 import { allowSoftwareWebgl } from './software-webgl.fixture'
 
 const SPEC = 'components/infrastructure/fan/web/route/welcome'
@@ -65,6 +66,16 @@ async function pictureAfter(draw: () => void): Promise<string> {
 function countDraws(): () => number {
 	const spy = vi.spyOn(canvas.getContext('webgl2')!, 'generateMipmap')
 	return () => spy.mock.calls.length
+}
+
+/** Makes shaders take until `finish` is called to be ready. */
+function slowCompile(): () => void {
+	let finish!: () => void
+	const compiled = new Promise<void>((resolve) => {
+		finish = resolve
+	})
+	vi.spyOn(OpeningRenderer.prototype, 'ready').mockReturnValue(compiled)
+	return finish
 }
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -180,6 +191,40 @@ describe('the opening player', () => {
 		lost: () => {},
 		failed: () => {},
 	}
+
+	it('survives a scroll while a restored drawing is being prepared', async () => {
+		const { player, events } = await start('horizon')
+		const extension = canvas
+			.getContext('webgl2')!
+			.getExtension('WEBGL_lose_context')!
+		extension.loseContext()
+		await vi.waitFor(() => expect(events.lost).toHaveBeenCalled(), 10_000)
+		const finish = slowCompile()
+		extension.restoreContext()
+		await wait(300)
+		player.setScrolled(0.3)
+		player.setInView(false)
+		player.setInView(true)
+		await wait(300)
+		expect(events.failed).not.toHaveBeenCalled()
+		finish()
+		await vi.waitFor(() => expect(events.drawn).toHaveBeenCalledTimes(2), {
+			timeout: 30_000,
+		})
+	})
+
+	it('does not call a film complete that is about to be replaced', async () => {
+		const { player, events } = await start('cross')
+		const finish = slowCompile()
+		player.play('horizon', false)
+		// Cross would be complete after 2.5 seconds.
+		await wait(3500)
+		expect(events.complete).not.toHaveBeenCalled()
+		finish()
+		await vi.waitFor(() => expect(events.complete).toHaveBeenCalledTimes(1), {
+			timeout: 30_000,
+		})
+	})
 
 	it('fails when the browser offers no WebGL2', async () => {
 		canvas = document.createElement('canvas')

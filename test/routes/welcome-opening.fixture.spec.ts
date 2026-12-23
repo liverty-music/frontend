@@ -1,7 +1,7 @@
 import { I18nConfiguration } from '@aurelia/i18n'
 import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
-import { ILogger, Registration } from 'aurelia'
+import { ILogger, LogLevel, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { SvgIcon } from '../../src/components/svg-icon/svg-icon'
@@ -16,6 +16,7 @@ import { IOpeningPlayerLoader } from '../../src/routes/welcome/opening/opening-p
 import { WelcomeFilmTabs } from '../../src/routes/welcome/welcome-film-tabs'
 import { WelcomeOpening } from '../../src/routes/welcome/welcome-opening'
 import { IAnimationPreference } from '../../src/services/animation-preference'
+import { createMockLogger } from '../helpers/mock-logger'
 
 const SPEC = 'components/infrastructure/fan/web/route/welcome'
 
@@ -73,7 +74,14 @@ describe('welcome opening', () => {
 	) {
 		const selected: OpeningFilm[] = []
 		const seeHero = vi.fn()
-		const logger = { scopeTo: () => ({ warn }) }
+		// Aurelia's development build, which Vitest runs, reads the root's level.
+		const silent = createMockLogger()
+		const logger = {
+			...silent,
+			root: { config: { level: LogLevel.none } },
+			scopeTo: (name: string) =>
+				name === 'WelcomeOpening' ? { ...silent, warn } : silent,
+		}
 		const fixture = await createFixture
 			.html(
 				'<welcome-opening film-select.trigger="selected.push($event.detail)" see-hero.trigger="seeHero()"></welcome-opening>',

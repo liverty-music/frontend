@@ -60,6 +60,27 @@ async function countScrolls(page: Page): Promise<() => Promise<number>> {
 		page.evaluate(() => (window as unknown as { scrolls: number }).scrolls)
 }
 
+/** Counts the pictures the films draw within the next second. */
+async function countPictures(page: Page): Promise<() => Promise<number>> {
+	await page.evaluate(() => {
+		const seen = window as unknown as { pictures: number }
+		seen.pictures = 0
+		const { prototype } = WebGL2RenderingContext
+		const generateMipmap = prototype.generateMipmap
+		prototype.generateMipmap = function (...args) {
+			seen.pictures++
+			generateMipmap.apply(this, args)
+		}
+	})
+	return () =>
+		page.evaluate(async () => {
+			const seen = window as unknown as { pictures: number }
+			seen.pictures = 0
+			await new Promise((resolve) => setTimeout(resolve, 1000))
+			return seen.pictures
+		})
+}
+
 // @spec components/infrastructure/fan/web/route/welcome "First sight of Welcome"
 // @spec components/infrastructure/fan/web/route/welcome "The scroll control leads to Screen 1"
 test('the film is drawn under the page’s Content-Security-Policy, and the way leads to the demo', async ({
@@ -99,6 +120,10 @@ test('the film is drawn under the page’s Content-Security-Policy, and the way 
 	// The film of the other tab is drawn to its end too.
 	await wayOn(page).click({ timeout: 90_000 })
 	await expect(headline(page)).toBeInViewport({ ratio: 1 })
+
+	// With Screen 1 in its place, nothing is drawn for the opening any more.
+	const pictures = await countPictures(page)
+	await expect.poll(async () => pictures(), { timeout: 30_000 }).toBe(0)
 
 	await page.getByTestId('welcome-see-preview').click()
 	await expect(page.getByTestId('welcome-demo')).toBeInViewport({ ratio: 0.9 })

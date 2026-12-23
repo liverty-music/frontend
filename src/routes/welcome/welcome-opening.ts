@@ -6,6 +6,9 @@ import { clamp01 } from './opening/opening-motion'
 import type { OpeningPlayback } from './opening/opening-player'
 import { IOpeningPlayerLoader } from './opening/opening-player-loader'
 
+/** The share of the opening from which it is on the screen, less than a pixel. */
+const IN_VIEW = 0.001
+
 /**
  * Welcome's opening: the service name on a screen of its own, played as one of
  * six opening films, with tabs that switch the film, a pause control and a
@@ -135,9 +138,16 @@ export class WelcomeOpening {
 
 	/** Tells the film whether it is on the screen and how far it is scrolled away. */
 	private followScroll(): void {
-		this.viewObserver = new IntersectionObserver((entries) => {
-			for (const entry of entries) this.player?.setInView(entry.isIntersecting)
-		})
+		// By the share in view: with Screen 1 in its place the opening still touches
+		// the edge of the viewport, which counts as intersecting.
+		this.viewObserver = new IntersectionObserver(
+			(entries) => {
+				for (const entry of entries) {
+					this.player?.setInView(entry.intersectionRatio >= IN_VIEW)
+				}
+			},
+			{ threshold: IN_VIEW },
+		)
 		this.viewObserver.observe(this.host)
 		this.scroller = this.host.parentElement
 		this.scroller?.addEventListener('scroll', this.onScroll, { passive: true })
