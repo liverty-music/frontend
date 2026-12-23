@@ -1,0 +1,201 @@
+import { allowSoftwareWebgl } from '../../src/routes/welcome/opening/software-webgl.fixture'
+import { enableAnalytics, recordPostHog } from '../support/posthog'
+import { expect, type Page, test } from '../support/test'
+import { welcomePreviewBody } from '../support/welcome-preview'
+
+/**
+ * Welcome's opening in the app, under the policy it is served with: the service
+ * name is drawn as a film, and the way leads on to the headline and the demo.
+ * What each film draws is checked in src/routes/welcome/opening/.
+ */
+
+const SPEC = 'components/infrastructure/fan/web/route/welcome'
+
+// Software WebGL is slow; the tests wait for the opening's own signals.
+test.describe.configure({ timeout: 120_000 })
+// In a file of its own because launch options start a new browser.
+test.use({
+	locale: 'ja-JP',
+	viewport: { width: 390, height: 844 },
+	serviceWorkers: 'block',
+	launchOptions: {
+		args: [
+			'--use-gl=swiftshader',
+			'--enable-unsafe-swiftshader',
+			'--ignore-gpu-blocklist',
+		],
+	},
+})
+
+const opening = (page: Page) => page.locator('welcome-opening')
+const headline = (page: Page) => page.getByRole('heading', { level: 1 })
+const wayOn = (page: Page) => page.getByTestId('welcome-opening-on')
+const film = (page: Page, name: string) => page.getByRole('radio', { name })
+
+/** The film needs a graphics processor, which no test machine has. */
+const playInSoftware = (page: Page) =>
+	page.addInitScript(allowSoftwareWebgl as () => void)
+
+async function mockBackend(page: Page): Promise<void> {
+	await page.addInitScript(() => localStorage.setItem('language', 'ja'))
+	await page.route('**/liverty_music.rpc.**', (route) =>
+		route.fulfill({ contentType: 'application/json', body: '{}' }),
+	)
+	await page.route('**/*ListByArtists', (route) =>
+		route.fulfill({
+			contentType: 'application/json',
+			body: welcomePreviewBody(),
+		}),
+	)
+}
+
+/** How many times the page scrolled: a jump is one step, a glide many. */
+async function countScrolls(page: Page): Promise<() => Promise<number>> {
+	await page.locator('welcome-route').evaluate((el) => {
+		const seen = window as unknown as { scrolls: number }
+		seen.scrolls = 0
+		el.addEventListener('scroll', () => seen.scrolls++)
+	})
+	return () =>
+		page.evaluate(() => (window as unknown as { scrolls: number }).scrolls)
+}
+
+/** Counts the pictures the films draw within the next second. */
+async function countPictures(page: Page): Promise<() => Promise<number>> {
+	await page.evaluate(() => {
+		const seen = window as unknown as { pictures: number }
+		seen.pictures = 0
+		const { prototype } = WebGL2RenderingContext
+		const generateMipmap = prototype.generateMipmap
+		prototype.generateMipmap = function (...args) {
+			seen.pictures++
+			generateMipmap.apply(this, args)
+		}
+	})
+	return () =>
+		page.evaluate(async () => {
+			const seen = window as unknown as { pictures: number }
+			seen.pictures = 0
+			await new Promise((resolve) => setTimeout(resolve, 1000))
+			return seen.pictures
+		})
+}
+
+// @spec components/infrastructure/fan/web/route/welcome "First sight of Welcome"
+// @spec components/infrastructure/fan/web/route/welcome "The scroll control leads to Screen 1"
+test('the film is drawn under the page’s Content-Security-Policy, and the way leads to the demo', async ({
+	page,
+}) => {
+	await playInSoftware(page)
+	await mockBackend(page)
+	await enableAnalytics(page)
+	const events = await recordPostHog(page)
+	const errors: string[] = []
+	page.on('pageerror', (error) => errors.push(error.message))
+	const sent = (name: string) =>
+		events.filter((e) => e.event === name).map((e) => e.properties.film)
+
+	const response = await page.goto('/welcome')
+	// Without the policy this test would pass for any renderer.
+	expect(response?.headers()['content-security-policy']).toContain(
+		"script-src 'self' 'wasm-unsafe-eval'",
+	)
+
+	// The opening fills the viewport; nothing of the screens below is seen.
+	await expect(opening(page)).toBeInViewport({ ratio: 1 })
+	await expect(headline(page)).toBeAttached()
+	await expect(headline(page)).not.toBeInViewport()
+	await expect(page.getByRole('radio', { name: '日本語' })).not.toBeInViewport()
+	await expect(page.getByTestId('welcome-see-preview')).not.toBeInViewport()
+
+	// The text also stands without a film, so it must not pass for one.
+	await expect(opening(page)).toHaveAttribute('data-drawn', 'true', {
+		timeout: 60_000,
+	})
+	await expect(film(page, 'Horizon')).toBeChecked()
+
+	await page.getByText('Scratch', { exact: true }).click()
+	await expect(film(page, 'Scratch')).toBeChecked()
+	await expect(page).toHaveURL(/\/welcome$/)
+	// The film of the other tab is drawn to its end too.
+	await wayOn(page).click({ timeout: 90_000 })
+	await expect(headline(page)).toBeInViewport({ ratio: 1 })
+
+	// With Screen 1 in its place, nothing is drawn for the opening any more.
+	const pictures = await countPictures(page)
+	await expect.poll(async () => pictures(), { timeout: 30_000 }).toBe(0)
+
+	await page.getByTestId('welcome-see-preview').click()
+	await expect(page.getByTestId('welcome-demo')).toBeInViewport({ ratio: 0.9 })
+
+	await expect
+		.poll(() => sent('welcome.hero.viewed'), { timeout: 30_000 })
+		.toEqual(['scratch'])
+	expect(sent('welcome.film.selected')).toEqual(['scratch'])
+	expect(errors).toEqual([])
+})
+
+test(`@spec ${SPEC} "Scrolling before the name is complete"`, async ({
+	page,
+}) => {
+	await playInSoftware(page)
+	await mockBackend(page)
+	await page.goto('/welcome')
+	await expect(opening(page)).toBeInViewport({ ratio: 1 })
+	await expect(wayOn(page)).toHaveCount(0)
+	// The wheel turns over the film's picture, not over the text before it.
+	await expect(opening(page)).toHaveAttribute('data-drawn', 'true', {
+		timeout: 60_000,
+	})
+
+	await page.mouse.move(195, 400)
+	await page.mouse.wheel(0, 700)
+
+	// The page glides the rest of the way while the film is still drawn.
+	await expect(headline(page)).toBeInViewport({ ratio: 1, timeout: 30_000 })
+	await expect(opening(page)).not.toBeInViewport({ timeout: 30_000 })
+})
+
+test(`@spec ${SPEC} "Reduced motion jumps"`, async ({ page }) => {
+	await playInSoftware(page)
+	await page.emulateMedia({ reducedMotion: 'reduce' })
+	await mockBackend(page)
+	await page.goto('/welcome')
+	await expect(opening(page)).toHaveAttribute('data-drawn', 'true', {
+		timeout: 60_000,
+	})
+	// The finished name stands at once, and there is nothing to pause.
+	await expect(wayOn(page)).toBeVisible()
+	await expect(page.getByTestId('welcome-opening-pause')).toHaveCount(0)
+
+	const scrolls = await countScrolls(page)
+	await wayOn(page).click()
+	await expect(headline(page)).toBeInViewport({ ratio: 1 })
+	expect(await scrolls()).toBe(1)
+})
+
+test(`@spec ${SPEC} "The browser cannot draw the film"`, async ({ page }) => {
+	// No WebGL2, as in a browser that offers no 3D drawing.
+	await page.addInitScript(() => {
+		const getContext = HTMLCanvasElement.prototype.getContext
+		HTMLCanvasElement.prototype.getContext = function (
+			this: HTMLCanvasElement,
+			...args: Parameters<typeof getContext>
+		) {
+			return args[0] === 'webgl2' ? null : getContext.apply(this, args)
+		} as typeof getContext
+	})
+	await mockBackend(page)
+	await page.goto('/welcome')
+
+	await expect(wayOn(page)).toBeVisible({ timeout: 30_000 })
+	await expect(
+		opening(page).getByText('Liverty Music', { exact: true }),
+	).toBeInViewport({ ratio: 1 })
+	await expect(opening(page)).not.toHaveAttribute('data-drawn')
+	await expect(opening(page).getByRole('radio')).toHaveCount(0)
+	await expect(page.getByTestId('welcome-opening-pause')).toHaveCount(0)
+
+	await wayOn(page).click()
+	await expect(headline(page)).toBeInViewport({ ratio: 1 })
+})

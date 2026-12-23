@@ -21,6 +21,12 @@
 		}
 	},
 	"welcome": {
+		"opening": {
+			"films": "Opening film",
+			"pause": "Pause",
+			"play": "Play",
+			"seeHero": "Scroll down"
+		},
 		"hero": {
 			"title": "Never miss a live show from the bands you love.",
 			"subtitlePain": "Done patrolling official sites, socials, and ticket pages.",

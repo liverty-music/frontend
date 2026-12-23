@@ -36,6 +36,7 @@ import {
 	currentLanguage,
 	SUPPORTED_LANGUAGES,
 } from '../../util/change-locale'
+import { OPENING_FILMS, type OpeningFilm } from './opening/opening-film'
 
 /** Phase of the guided product demo below the hero. */
 type DemoPhase = 'notification' | 'timetable'
@@ -48,6 +49,14 @@ const DEMO_AUTO_ADVANCE_MS = 5000
  * visitor who taps a card on their own within this window never sees it.
  */
 const COACH_DELAY_MS = 5000
+
+/**
+ * The shares of a screen at which the view observer reports: Screen 1 counts as
+ * seen from 0.55, like the demo, and the opening as covering the viewport from
+ * 0.99 (a whole box can measure a hair less than 1).
+ */
+const HERO_SEEN = 0.55
+const OPENING_COVERS = 0.99
 
 export class WelcomeRoute implements IRouteViewModel {
 	private readonly authService = resolve(IAuthService)
@@ -97,6 +106,18 @@ export class WelcomeRoute implements IRouteViewModel {
 	/** Set by `ref` in the template — the demo section observed for scroll entry. */
 	public demoEl?: HTMLElement
 
+	/** The opening fills the viewport, so the ambient background rests behind it. */
+	public openingCovers = true
+
+	/** Set by `ref` in the template. */
+	public openingEl?: HTMLElement
+	public heroEl?: HTMLElement
+
+	/** The opening film selected now, which the events name. */
+	private openingFilm: OpeningFilm = OPENING_FILMS[0]
+	private viewObserver: IntersectionObserver | null = null
+	private heroViewed = false
+
 	private abortController: AbortController | null = null
 	private demoObserver: IntersectionObserver | null = null
 	private demoStarted = false
@@ -116,6 +137,7 @@ export class WelcomeRoute implements IRouteViewModel {
 	}
 
 	public attached(): void {
+		this.observeScreens()
 		void this.loadPreviewData()
 	}
 
@@ -128,6 +150,41 @@ export class WelcomeRoute implements IRouteViewModel {
 		this.exitGeneration++
 		this.demoObserver?.disconnect()
 		this.demoObserver = null
+		this.viewObserver?.disconnect()
+		this.viewObserver = null
+	}
+
+	/** Follows which screen the visitor sees: the opening or Screen 1. */
+	private observeScreens(): void {
+		const { openingEl, heroEl } = this
+		// `welcome-hero` has no box of its own (display: contents).
+		const hero = heroEl?.querySelector('.welcome-hero')
+		if (!openingEl || !hero) throw new Error('Welcome has no screens to follow')
+		this.viewObserver = new IntersectionObserver(
+			(entries) => {
+				for (const entry of entries) {
+					if (entry.target === openingEl) {
+						this.openingCovers = entry.intersectionRatio >= OPENING_COVERS
+					} else if (entry.intersectionRatio >= HERO_SEEN) this.onHeroSeen()
+				}
+			},
+			{ threshold: [HERO_SEEN, OPENING_COVERS] },
+		)
+		this.viewObserver.observe(openingEl)
+		this.viewObserver.observe(hero)
+	}
+
+	/** The first time on this visit that Screen 1 comes into view. */
+	private onHeroSeen(): void {
+		if (this.heroViewed) return
+		this.heroViewed = true
+		this.analytics.capture(Events.WelcomeHeroViewed, { film: this.openingFilm })
+	}
+
+	/** The visitor chose another opening film. */
+	public onFilmSelect(film: OpeningFilm): void {
+		this.openingFilm = film
+		this.analytics.capture(Events.WelcomeFilmSelected, { film })
 	}
 
 	/**
@@ -438,6 +495,13 @@ export class WelcomeRoute implements IRouteViewModel {
 	scrollToPreview(): void {
 		this.host
 			.querySelector<HTMLElement>('.welcome-demo')
+			?.scrollIntoView({ block: 'start' })
+	}
+
+	/** Scrolls from the opening to Screen 1; the motion is the CSS's, as above. */
+	scrollToHero(): void {
+		this.heroEl
+			?.querySelector('.welcome-hero')
 			?.scrollIntoView({ block: 'start' })
 	}
 

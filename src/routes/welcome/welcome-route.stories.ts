@@ -24,6 +24,7 @@ import { INotificationPromptService } from '../../services/notification-prompt-s
 import { ITicketJourneyStore } from '../../services/ticket-journey-store'
 import { IUserStore } from '../../services/user-store'
 import { DateValueConverter } from '../../value-converters/date'
+import { standInFilm } from './opening/stand-in-player.fixture'
 import { WelcomeRoute } from './welcome-route'
 
 // A route story: every store and service the route resolves is a fake
@@ -40,6 +41,7 @@ const items = [
 	Registration.instance(IErrorBoundaryService, {}),
 	Registration.instance(IConcertStore, {}),
 	Registration.instance(IAnalyticsService, { capture: () => {} }),
+	standInFilm,
 ]
 
 // The detail sheet opens from a card tap, which no story here makes; the

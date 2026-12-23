@@ -50,8 +50,9 @@ test.describe('post-deploy smoke', () => {
 			`Body innerText is empty at ${url} — SPA failed to render. Likely a route resolution or bootstrap failure.`,
 		).toBeGreaterThan(0)
 
-		// Welcome route's first-screen marker (also used by verify-build-templates).
-		await expect(page.locator('.welcome-brand').first()).toBeVisible({
+		// Welcome route's first-screen marker: the service name as text, which the
+		// opening film draws over.
+		await expect(page.locator('.welcome-opening-name')).toBeVisible({
 			timeout: 10_000,
 		})
 

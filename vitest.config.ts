@@ -79,6 +79,8 @@ const unitProjectFor = ({
 					'e2e/**',
 					'scripts/**',
 					'test/**/*.node.spec.ts',
+					// Drawn in a real browser by the `browser` project.
+					'**/*.browser.spec.ts',
 					'stylelint-plugin-cube-css/test/**/*.node.spec.js',
 					...exclude,
 				],
@@ -294,6 +296,27 @@ const storybookMoreContrastProject = storybookProjectFor({
 	moreContrast: true,
 })
 
+// The `browser` project runs the specs named `*.browser.spec.ts` in the same
+// Chromium as the stories: checks of what a canvas draws, which need no story and
+// no component (the flash limit of Welcome's opening films). It takes none of the
+// app's plugins: such a spec imports no template.
+const browserProject = defineProject({
+	test: {
+		name: 'browser',
+		include: ['src/**/*.browser.spec.ts'],
+		root: fileURLToPath(new URL('./', import.meta.url)),
+		// Software WebGL draws some hundred pictures per test.
+		testTimeout: 180_000,
+		browser: {
+			enabled: true,
+			headless: true,
+			provider: playwright(),
+			screenshotFailures: false,
+			instances: [{ browser: 'chromium' }],
+		},
+	},
+})
+
 // The local worker cap; see the comment on `maxWorkers` below.
 function localMaxWorkers(exclusive: boolean): number {
 	const cpus = availableParallelism()
@@ -324,6 +347,7 @@ export default defineConfig({
 			storybookReducedMotionProject,
 			storybookMoreContrastProject,
 			storybookJaProject,
+			browserProject,
 		],
 		// Coverage is aggregated across projects at the root; the `unit` project is
 		// the only instrumented suite. Thresholds are preserved from the pre-Vitest-4

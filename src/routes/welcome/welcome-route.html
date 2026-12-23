@@ -1,4 +1,5 @@
 <import from="../../components/coach-mark/coach-mark"></import>
+<import from="./welcome-opening"></import>
 <import from="./welcome-hero"></import>
 <import from="./welcome-notification-demo"></import>
 <import from="./welcome-demo-timetable"></import>
@@ -6,11 +7,20 @@
 
 <!-- Ambient background: fixed, full-page, screen-blended particle glow behind
      all content. Decorative only (pointer-events: none, aria-hidden), disabled
-     under reduced motion. Managed by the ambient-glow custom attribute. -->
-<canvas class="[ welcome-ambient ]" ambient-glow aria-hidden="true"></canvas>
+     under reduced motion. Managed by the ambient-glow custom attribute. It rests
+     while the opening covers it. -->
+<canvas class="[ welcome-ambient ]" ambient-glow="resting.bind: openingCovers" aria-hidden="true"></canvas>
+
+<!-- The opening: the service name alone, before Screen 1. -->
+<welcome-opening
+  ref="openingEl"
+  film-select.trigger="onFilmSelect($event.detail)"
+  see-hero.trigger="scrollToHero()"
+></welcome-opening>
 
 <!-- Screen 1: Hero-only hook screen -->
 <welcome-hero
+  ref="heroEl"
   has-preview.bind="dateGroups.length > 0"
   languages.bind="supportedLanguages"
   current-locale.bind="currentLocale"

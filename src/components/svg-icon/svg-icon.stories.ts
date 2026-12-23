@@ -184,7 +184,7 @@ export const SizeFromStylesheet = {
 	},
 } satisfies Story
 
-// The required icon set from the ui-primitives spec.
+// The required icon set from the ui-primitives spec, and the opening's controls.
 const REQUIRED_ICONS = [
 	'home',
 	'search',
@@ -202,6 +202,9 @@ const REQUIRED_ICONS = [
 	'x',
 	'chevron-right',
 	'chevron-left',
+	'chevron-down',
+	'pause',
+	'play',
 	'arrow-left',
 	'arrow-down',
 	'trash',

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const canvas = document.createElement('canvas')
+const preference = { reducedMotion: true }
 
 vi.mock('aurelia', async (importOriginal) => {
 	const actual = await importOriginal<typeof import('aurelia')>()
@@ -9,7 +10,7 @@ vi.mock('aurelia', async (importOriginal) => {
 		resolve: vi.fn((token: unknown) =>
 			(token as { friendlyName?: string }).friendlyName ===
 			'IAnimationPreference'
-				? { reducedMotion: true }
+				? preference
 				: canvas,
 		),
 	}
@@ -38,6 +39,7 @@ class FakeResizeObserver {
 describe('AmbientGlowCustomAttribute', () => {
 	let rect = { width: 0, height: 0 }
 	let draws: number
+	let stops: string[]
 
 	beforeEach(() => {
 		FakeResizeObserver.instances = []
@@ -54,8 +56,16 @@ describe('AmbientGlowCustomAttribute', () => {
 			},
 			globalAlpha: 1,
 		})) as unknown as typeof canvas.getContext
+		preference.reducedMotion = true
+		document.documentElement.style.setProperty(
+			'--color-brand-primary',
+			'oklch(65% 0.28 350deg)',
+		)
+		stops = []
 		HTMLCanvasElement.prototype.getContext = (() => ({
-			createRadialGradient: () => ({ addColorStop: vi.fn() }),
+			createRadialGradient: () => ({
+				addColorStop: (_: number, color: string) => stops.push(color),
+			}),
 			fillRect: vi.fn(),
 		})) as unknown as typeof canvas.getContext
 	})
@@ -95,5 +105,74 @@ describe('AmbientGlowCustomAttribute', () => {
 		sut.detaching()
 		const [observer] = FakeResizeObserver.instances
 		expect(observer.watching.size).toBe(0)
+	})
+
+	// @spec components/infrastructure/fan/web/route/welcome "Ambient background is decorative and non-blocking"
+	it('moves its motes while it is seen, stands still under reduced motion', () => {
+		vi.useFakeTimers({
+			toFake: ['requestAnimationFrame', 'cancelAnimationFrame'],
+		})
+		try {
+			preference.reducedMotion = false
+			const moving = new AmbientGlowCustomAttribute()
+			moving.attached()
+			draws = 0
+			vi.advanceTimersToNextFrame()
+			expect(draws).toBeGreaterThan(0)
+			moving.detaching()
+
+			preference.reducedMotion = true
+			const still = new AmbientGlowCustomAttribute()
+			still.attached()
+			draws = 0
+			vi.advanceTimersToNextFrame()
+			expect(draws).toBe(0)
+			still.detaching()
+		} finally {
+			vi.useRealTimers()
+		}
+	})
+
+	it('does not move while it rests, and goes on afterwards', () => {
+		vi.useFakeTimers({
+			toFake: ['requestAnimationFrame', 'cancelAnimationFrame'],
+		})
+		try {
+			preference.reducedMotion = false
+			const sut = new AmbientGlowCustomAttribute()
+			sut.resting = true
+			sut.attached()
+			// The motes are there, for the moment the cover moves away.
+			expect(draws).toBeGreaterThan(0)
+			draws = 0
+			vi.advanceTimersToNextFrame()
+			expect(draws).toBe(0)
+
+			sut.resting = false
+			;(sut as any).restingChanged()
+			vi.advanceTimersToNextFrame()
+			expect(draws).toBeGreaterThan(0)
+
+			sut.resting = true
+			;(sut as any).restingChanged()
+			draws = 0
+			vi.advanceTimersToNextFrame()
+			expect(draws).toBe(0)
+			sut.detaching()
+		} finally {
+			vi.useRealTimers()
+		}
+	})
+
+	it("draws in the brand's magenta and lime", () => {
+		document.documentElement.style.setProperty(
+			'--color-brand-accent',
+			'oklch(82% 0.22 140deg)',
+		)
+		document.body.append(canvas)
+		new AmbientGlowCustomAttribute().attached()
+		canvas.remove()
+		expect(stops[0]).toBe('oklch(65% 0.28 350deg)')
+		expect(stops[2]).toBe('oklch(82% 0.22 140deg)')
 	})
 })
