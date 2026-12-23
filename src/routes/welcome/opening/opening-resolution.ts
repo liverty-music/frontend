@@ -78,7 +78,11 @@ export class OpeningResolution {
 	}
 
 	private decide(interval: number): boolean {
-		if (interval <= this.late) return false
+		if (interval <= this.late) {
+			// The steps so far were enough; a later slowdown is judged on its own.
+			this.trial = null
+			return false
+		}
 		if (this.trial?.steps === TRIES) {
 			const { scale, interval: before } = this.trial
 			this.trial = null

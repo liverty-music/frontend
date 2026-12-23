@@ -54,6 +54,22 @@ describe('OpeningResolution', () => {
 		}
 	})
 
+	it('judges a later slowdown on its own, not by the steps that helped before', () => {
+		const resolution = new OpeningResolution()
+		const window = (interval: number): void => {
+			for (let i = 0; i < 24; i++) resolution.drew(interval)
+		}
+		// Two steps make the device fast enough.
+		window(33.3)
+		window(33.3)
+		window(16.7)
+		const enough = resolution.scale
+		// Much later it gets warm and needs one more step, which helps after a while.
+		window(33.3)
+		window(33.3)
+		expect(resolution.scale).toBeLessThan(enough)
+	})
+
 	it('keeps the full resolution on a fast device', () => {
 		expect(play(10, 10, 1000 / 60).every(({ scale }) => scale === 1)).toBe(true)
 	})
