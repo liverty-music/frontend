@@ -150,7 +150,7 @@
 			"verifiedAny": "本人確認済み",
 			"jpkiOnly": "マイナンバーカードで本人確認済み",
 			"label": "本人確認",
-			"note": "変更しても、すでに受け付けた申込は確認し直しません。"
+			"note": "受付が始まると変更できなくなります。"
 		},
 		"loadFailed": "販売を読み込めませんでした。",
 		"empty": "この公演日の販売はまだありません。",
@@ -180,6 +180,7 @@
 		"lockedAfterOpen": "受付開始後は変更できません",
 		"verificationSaved": "本人確認の設定を変更しました",
 		"verificationFailed": "本人確認の設定を変更できませんでした",
+		"verificationOpened": "受付が始まったため、本人確認の設定は変更できません",
 		"prerequisite": {
 			"notPublished": "販売を始めるには、公演を公開してください",
 			"notPublishedBody": "公開していない公演日では販売を始められません。",

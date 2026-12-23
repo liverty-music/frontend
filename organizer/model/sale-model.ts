@@ -69,6 +69,8 @@ export interface SaleView {
 	}
 	/** A lottery changes only before it opens; a first-come sale always. */
 	editable: boolean
+	/** The verification requirement changes only before the sale opens. */
+	verificationEditable: boolean
 }
 
 const MINUTE = 60_000
@@ -141,6 +143,7 @@ export function saleViewsOf(
 			end,
 			window,
 			verification: sale.verificationRequirement,
+			verificationEditable: notOpenYet,
 			countdown: notOpenYet && start ? countdownTo(start, now) : undefined,
 		}
 
