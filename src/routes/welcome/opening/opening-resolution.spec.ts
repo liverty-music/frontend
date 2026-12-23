@@ -75,6 +75,60 @@ describe('OpeningResolution', () => {
 		expect(resolution.scale).toBeLessThan(enough)
 	})
 
+	it('is not misled by the pictures the starting app holds up', () => {
+		const resolution = new OpeningResolution()
+		// Every fourth picture waits for a script, as in production on 2026-12-23.
+		for (let i = 0; i < 200; i++) {
+			resolution.drew(i % 4 === 0 ? 180 : 18.5)
+			expect(resolution.scale).toBe(1)
+		}
+	})
+
+	it('gives the full resolution back to a device that was only busy', () => {
+		const resolution = new OpeningResolution()
+		let time = 0
+		const draw = (interval: number, until: number): void => {
+			while (time < until) {
+				time += interval
+				resolution.drew(interval)
+			}
+		}
+		// Busy for two seconds, each less than the one before.
+		draw(70, 700)
+		draw(50, 1400)
+		draw(30, 2000)
+		expect(resolution.scale).toBeLessThan(0.7)
+		draw(16.7, 7000)
+		expect(resolution.scale).toBe(1)
+	})
+
+	it('is patient only after a step up that did not last', () => {
+		const resolution = new OpeningResolution()
+		const windows = (interval: number, count: number): void => {
+			for (let i = 0; i < 24 * count; i++) resolution.drew(interval)
+		}
+		// A device that is busy for a moment every now and then.
+		for (let minute = 0; minute < 6; minute++) {
+			windows(24, 1)
+			expect(resolution.scale).toBeLessThan(1)
+			windows(16.7, 4)
+			expect(resolution.scale).toBe(1)
+			windows(16.7, 100)
+		}
+	})
+
+	it('tries a sharper picture ever more rarely on a slow device', () => {
+		const history = play(120, 30, 1000 / 60)
+		const changes = history
+			.filter(({ scale }, i) => i > 0 && scale !== history[i - 1].scale)
+			.map(({ wall }) => wall)
+		expect(changes.length).toBeLessThan(14)
+		expect(changes.filter((wall) => wall > 20).length).toBeLessThanOrEqual(3)
+		// Between the tries the pictures come in time.
+		const { scale } = history.at(-1)!
+		expect(30 * scale ** 2).toBeLessThan(1000 / 60)
+	})
+
 	it('keeps the full resolution on a fast device', () => {
 		expect(play(10, 10, 1000 / 60).every(({ scale }) => scale === 1)).toBe(true)
 	})
@@ -86,7 +140,7 @@ describe('OpeningResolution', () => {
 		expect(scale).toBeLessThan(0.46)
 	})
 
-	it('ignores a single long gap, not a device that is always that slow', () => {
+	it('ignores a single long gap, not a device that is that slow for good', () => {
 		const resolution = new OpeningResolution()
 		for (let i = 0; i < 48; i++) resolution.drew(i === 10 ? 900 : 16.7)
 		expect(resolution.scale).toBe(1)

@@ -2,7 +2,8 @@
  * How sharp the opening's picture is. A device that draws late lowers the
  * resolution instead of slowing the film down; a display that refreshes slowly
  * by itself gets the full resolution back, because a softer picture gains it
- * nothing (a laptop on battery ran at 41 Hz on 2026-12-23).
+ * nothing (a laptop on battery ran at 41 Hz on 2026-12-23). A device that was
+ * only busy, as while the app starts, gets it back too.
  */
 
 /**
@@ -12,7 +13,7 @@
 const WINDOW = 24
 const WINDOW_MS = 600
 const FEWEST = 4
-/** The mean interval, in milliseconds, above which pictures come late (48 Hz). */
+/** The median interval, in milliseconds, above which pictures come late (48 Hz). */
 const LATE = 21
 /** What one step leaves of the resolution, and where the steps end. */
 const STEP = 0.82
@@ -22,8 +23,16 @@ const TRIES = 3
 const NO_GAIN = 0.85
 /** How far above its own pace a slow display may be before it counts as late. */
 const PACE_MARGIN = 1.25
-/** A single gap this long is a hiccup of the page, not the pace of the device. */
-const HICCUP = 200
+/**
+ * After this many windows in time the picture gets a step of its resolution
+ * back, and how many times longer it waits after a step that did not last. The
+ * first wait lets a starting app catch up; the growing one keeps a device at its
+ * limit from going up and down all the time.
+ */
+const PATIENCE = 2
+const PATIENCE_GROWS = 4
+/** A step up has lasted after this many windows in time (6 s at 60 Hz). */
+const LASTED = 16
 
 /** Pixels of the picture at most, and device pixels per CSS pixel at most. */
 const MOST_PIXELS = 2.1e6
@@ -50,18 +59,20 @@ export class OpeningResolution {
 	public scale = 1
 
 	private late = LATE
-	private sum = 0
-	private count = 0
-	private lastWasLong = false
+	private intervals: number[] = []
+	private total = 0
 	/** Where the steps began: the scale and the interval then, and the steps since. */
 	private trial: { scale: number; interval: number; steps: number } | null =
 		null
+	private patience = PATIENCE
+	private inTime = 0
+	/** The last step was one up, and has yet to last. */
+	private climbed = false
 
 	/** Forget the pictures seen so far, when the film starts over or goes on. */
 	public restart(): void {
-		this.sum = 0
-		this.count = 0
-		this.lastWasLong = false
+		this.intervals = []
+		this.total = 0
 	}
 
 	/**
@@ -69,26 +80,30 @@ export class OpeningResolution {
 	 * whether `scale` changed.
 	 */
 	public drew(interval: number): boolean {
-		const long = interval >= HICCUP
-		const hiccup = long && !this.lastWasLong
-		this.lastWasLong = long
-		if (hiccup) return false
-		this.sum += interval
-		this.count++
+		this.intervals.push(interval)
+		this.total += interval
+		const { length } = this.intervals
 		const enough =
-			this.count >= WINDOW || (this.count >= FEWEST && this.sum >= WINDOW_MS)
+			length >= WINDOW || (length >= FEWEST && this.total >= WINDOW_MS)
 		if (!enough) return false
-		const mean = this.sum / this.count
-		this.sum = 0
-		this.count = 0
-		return this.decide(mean)
+		// The median, not the mean: the page's own work holds up single pictures
+		// for a tenth of a second and more, which a softer picture does not cure.
+		const median = this.intervals.sort((a, b) => a - b)[length >> 1]
+		this.restart()
+		return this.decide(median)
 	}
 
 	private decide(interval: number): boolean {
-		if (interval <= this.late) {
-			// The steps so far were enough; a later slowdown is judged on its own.
-			this.trial = null
-			return false
+		return interval > this.late ? this.stepDown(interval) : this.stepUp()
+	}
+
+	private stepDown(interval: number): boolean {
+		this.inTime = 0
+		if (this.climbed) {
+			this.climbed = false
+			this.patience *= PATIENCE_GROWS
+			this.scale *= STEP
+			return true
 		}
 		if (this.trial?.steps === TRIES) {
 			const { scale, interval: before } = this.trial
@@ -103,6 +118,22 @@ export class OpeningResolution {
 		this.trial ??= { scale: this.scale, interval, steps: 0 }
 		this.trial.steps++
 		this.scale *= STEP
+		return true
+	}
+
+	/** Pictures in time earn the resolution back, step by step. */
+	private stepUp(): boolean {
+		// The steps down so far were enough; a later slowdown is judged on its own.
+		this.trial = null
+		this.inTime++
+		if (this.climbed && this.inTime >= LASTED) {
+			this.climbed = false
+			this.patience = PATIENCE
+		}
+		if (this.scale >= 1 || this.inTime < this.patience) return false
+		this.inTime = 0
+		this.climbed = true
+		this.scale = Math.min(1, this.scale / STEP)
 		return true
 	}
 }
