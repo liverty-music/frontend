@@ -79,6 +79,35 @@ test(`@spec ${SHELL} "Configuration request times out"`, async ({ page }) => {
 	})
 })
 
+// The time limit of the request (5 s) passes while the app's own files are
+// still on their way, as on a first visit on a slow network.
+test(`@spec ${SHELL} "The app's files load slowly"`, async ({ page }) => {
+	const answered = page.waitForResponse('**/config.json')
+	let held = false
+	await page.route('**/*', async (route) => {
+		const request = route.request()
+		if (
+			held ||
+			request.resourceType() !== 'script' ||
+			request.url().endsWith('/config-prefetch.js')
+		)
+			return route.fallback()
+		// The app's entry script.
+		held = true
+		await (await answered).finished()
+		await new Promise((resolve) => setTimeout(resolve, 5_500))
+		return route.fallback()
+	})
+
+	await page.goto('/welcome')
+
+	await expect(
+		heading(page).or(page.getByTestId('welcome-get-started')),
+	).toBeVisible({ timeout: 30_000 })
+	expect(held).toBe(true)
+	await expect(heading(page)).toHaveCount(0)
+})
+
 // @spec components/infrastructure/admin/web/global/app-shell "Configuration cannot be loaded"
 test('the admin console says it could not start', async ({ page }) => {
 	const seen = await breakConfig(page, 'missing')

@@ -177,39 +177,60 @@ export function loadAppConfig(
 }
 
 /**
+ * The whole answer to a `/config.json` request. The request's time limit also
+ * covers reading the body, so whoever starts the request reads the body to its
+ * end at once and hands over this, never a `Response` still to be read.
+ */
+interface ConfigAnswer {
+	readonly ok: boolean
+	readonly status: number
+	readonly statusText: string
+	readonly body: string
+}
+
+/**
  * The `/config.json` request the fan app's `index.html` starts while it is
  * parsed (`public/config-prefetch.js`), handed over once; null where no page
  * started one (the admin and organizer consoles, tests).
  */
-function takeStartedConfigRequest(): Promise<Response> | null {
-	const holder = globalThis as { __configRequest?: Promise<Response> }
+function takeStartedConfigRequest(): Promise<ConfigAnswer> | null {
+	const holder = globalThis as { __configRequest?: Promise<ConfigAnswer> }
 	const request = holder.__configRequest ?? null
 	delete holder.__configRequest
 	return request
 }
 
+async function requestConfig(): Promise<ConfigAnswer> {
+	const res = await fetch('/config.json', {
+		cache: 'no-store',
+		signal: AbortSignal.timeout(CONFIG_FETCH_TIMEOUT_MS),
+	})
+	return {
+		ok: res.ok,
+		status: res.status,
+		statusText: res.statusText,
+		body: await res.text(),
+	}
+}
+
 async function doLoadAppConfig(
 	options?: LoadAppConfigOptions,
 ): Promise<AppConfig> {
-	let res: Response
+	let answer: ConfigAnswer
 	try {
-		res = await (takeStartedConfigRequest() ??
-			fetch('/config.json', {
-				cache: 'no-store',
-				signal: AbortSignal.timeout(CONFIG_FETCH_TIMEOUT_MS),
-			}))
+		answer = await (takeStartedConfigRequest() ?? requestConfig())
 	} catch (err) {
 		throw configReadError(err, 'fetch')
 	}
-	if (!res.ok) {
+	if (!answer.ok) {
 		throw new StartupError(
-			`config.json fetch failed: HTTP ${res.status} ${res.statusText}`,
-			`config.json: HTTP ${res.status}`,
+			`config.json fetch failed: HTTP ${answer.status} ${answer.statusText}`,
+			`config.json: HTTP ${answer.status}`,
 		)
 	}
 	let parsed: unknown
 	try {
-		parsed = await res.json()
+		parsed = JSON.parse(answer.body)
 	} catch (err) {
 		throw configReadError(err, 'parse')
 	}

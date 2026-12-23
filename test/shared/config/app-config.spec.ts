@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -12,6 +15,8 @@ import {
  * session by org-pinned entry) loads with `requireOrgId: false` and tolerates
  * its absence.
  */
+const SHELL = 'components/infrastructure/fan/web/global/app-shell'
+
 const BASE_CONFIG = {
 	environment: 'dev',
 	apiBaseUrl: 'https://api.test.local',
@@ -30,7 +35,7 @@ function mockConfigFetch(body: Record<string, unknown>): void {
 			ok: true,
 			status: 200,
 			statusText: 'OK',
-			json: async () => body,
+			text: async () => JSON.stringify(body),
 		}),
 	)
 }
@@ -123,14 +128,57 @@ describe('loadAppConfig — request started by the entry', () => {
 	})
 
 	afterEach(() => {
+		vi.restoreAllMocks()
 		vi.unstubAllGlobals()
 	})
 
-	it('takes over the request the entry started instead of fetching again', async () => {
-		mockConfigFetch({ ...BASE_CONFIG, zitadelOrgId: 'org-1' })
-		const started = fetch('/config.json')
-		;(globalThis as { __configRequest?: Promise<Response> }).__configRequest =
-			started
+	/**
+	 * Answers `/config.json` like a browser: the signal also ends reading the
+	 * body. Returns the end of the request's time limit, for the test to reach.
+	 */
+	function answerConfig(answer: 'whole' | 'without its end'): () => void {
+		const limit = new AbortController()
+		vi.spyOn(AbortSignal, 'timeout').mockReturnValue(limit.signal)
+		const bytes = new TextEncoder().encode(
+			JSON.stringify({ ...BASE_CONFIG, zitadelOrgId: 'org-1' }),
+		)
+		const body = new ReadableStream<Uint8Array>(
+			{
+				start: (controller) =>
+					limit.signal.addEventListener('abort', () =>
+						controller.error(limit.signal.reason),
+					),
+				pull: (controller) => {
+					if (answer === 'without its end') {
+						controller.enqueue(bytes.slice(0, 10))
+						return new Promise<void>(() => {})
+					}
+					controller.enqueue(bytes)
+					controller.close()
+				},
+			},
+			{ highWaterMark: 0 },
+		)
+		vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(body)))
+		return () =>
+			limit.abort(new DOMException('signal timed out', 'TimeoutError'))
+	}
+
+	/** Runs the script `index.html` loads before the app's own files. */
+	function runConfigPrefetch(): Promise<unknown> {
+		const source = readFileSync(
+			join(process.cwd(), 'public/config-prefetch.js'),
+			'utf8',
+		)
+		new Function('window', source)(globalThis)
+		return (globalThis as unknown as { __configRequest: Promise<unknown> })
+			.__configRequest
+	}
+
+	it(`takes over the answer the entry's request got, after the limit has passed @spec ${SHELL} "The app's files load slowly"`, async () => {
+		const reachLimit = answerConfig('whole')
+		await runConfigPrefetch()
+		reachLimit()
 
 		const config = await loadAppConfig()
 
@@ -140,6 +188,20 @@ describe('loadAppConfig — request started by the entry', () => {
 			(globalThis as { __configRequest?: unknown }).__configRequest,
 		).toBeUndefined()
 	})
+
+	it.each(['the entry', 'the app'])(
+		`reports a timeout when the end of the answer does not arrive, requested by %s @spec ${SHELL} "Configuration request times out"`,
+		async (requester) => {
+			const reachLimit = answerConfig('without its end')
+			if (requester === 'the entry') void runConfigPrefetch()
+			const config = loadAppConfig()
+			reachLimit()
+
+			await expect(config).rejects.toMatchObject({
+				diagnosis: 'config.json: timeout',
+			})
+		},
+	)
 
 	it('fetches by itself when no request was started', async () => {
 		mockConfigFetch({ ...BASE_CONFIG, zitadelOrgId: 'org-1' })
@@ -158,20 +220,20 @@ describe('loadAppConfig — unreadable body', () => {
 
 	it('keeps the parse error as the cause', async () => {
 		__resetAppConfigForTests()
-		const cause = new SyntaxError('Unexpected token <')
 		vi.stubGlobal(
 			'fetch',
 			vi.fn().mockResolvedValue({
 				ok: true,
 				status: 200,
 				statusText: 'OK',
-				json: () => Promise.reject(cause),
+				text: async () => '<!doctype html>',
 			}),
 		)
 
 		await expect(loadAppConfig()).rejects.toMatchObject({
-			message: 'config.json parse failed: Unexpected token <',
-			cause,
+			message: expect.stringMatching(/^config\.json parse failed: /),
+			diagnosis: 'config.json: not a JSON document',
+			cause: expect.any(SyntaxError),
 		})
 	})
 })
