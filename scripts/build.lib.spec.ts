@@ -5,6 +5,7 @@ import {
 	leakedSource,
 	rewriteWorkerUrls,
 	stripSourceMapReference,
+	unusedStylesheets,
 	workerScripts,
 } from './build.lib'
 
@@ -95,5 +96,21 @@ describe('inlineDefaultCssImports', () => {
 	it('leaves a side-effect import and an already inline one alone', () => {
 		const code = 'import "./a.css";\nimport d from "./b.css?inline";'
 		expect(inlineDefaultCssImports(code)).toBe(code)
+	})
+})
+
+describe('unusedStylesheets', () => {
+	it('names the stylesheets no page and no script loads', () => {
+		expect(
+			unusedStylesheets(
+				new Map([
+					['/dist/index.html', '<link href="/assets/index-a.css">'],
+					['/dist/assets/index-b.js', 'load("/assets/lazy-c.css")'],
+					['/dist/assets/index-a.css', '/* route-d.css */'],
+					['/dist/assets/lazy-c.css', ''],
+					['/dist/assets/route-d.css', ''],
+				]),
+			),
+		).toEqual(['/dist/assets/route-d.css'])
 	})
 })

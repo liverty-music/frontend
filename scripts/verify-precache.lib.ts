@@ -11,3 +11,16 @@ export function otherAppUrls(urls: readonly string[]): string[] {
 		/(^|\/)(admin|organizer)(\/|\.html$|-[^/]*$)/.test(url),
 	)
 }
+
+/**
+ * The fan app's fonts (`files` of `dist/assets/`) that are not precached: a
+ * virtual ticket would lose its design's typefaces without a connection.
+ */
+export function missingFonts(
+	files: readonly string[],
+	urls: readonly string[],
+): string[] {
+	return files.filter(
+		(file) => file.endsWith('.woff2') && !urls.includes(`assets/${file}`),
+	)
+}

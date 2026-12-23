@@ -12,6 +12,10 @@ Bun installs the packages, runs the scripts and checks the code; Node runs the o
 ## The build
 
 - **`bun run build`** (`scripts/build.ts`, then `scripts/precompress.ts`) builds `dist/` for the three entry HTML files and their service worker; the Dockerfiles and CI run it, and `make verify-bundle-isolation` checks its output. It does what Vite's plugins did: the Aurelia conventions, the `virtual:` modules, the `import.meta.env` constants and the validate-descriptor stub (`scripts/bun-plugins.ts`), the fan-only isolation check from the source maps, `workbox-build` for the precache (imported dynamically: loaded first, it hangs the next `Bun.build`, Bun 1.5.0), and `hog error-tracking inject` and `upload` for the source maps when `POSTHOG_SOURCEMAP_API_KEY` is set. Bun 1.5.0 resolves the root-absolute URLs of an entry HTML against the file system, so `scripts/build.ts` stages each entry first. Vite remains for Vitest, Storybook, the dev and preview servers (`vite.config.ts`, including the CSP of the servers) and the reception app's own build (`vite.reception.config.ts`).
+- **Stylesheets of the build.** Two rules of Bun 1.5.0 shape them; `scripts/build.lib.ts` cites the source of each.
+  - Bun embeds a file under 128 KiB that a stylesheet's `url()` names as base64. The build gives fonts the `copy` loader (`FONT_LOADERS`), so they stay files that a browser fetches when text needs them. A stylesheet that names another type of file needs its loader there too.
+  - Bun loads no CSS at run time, so the stylesheet an entry HTML links holds the CSS of every screen of that app. The stylesheets Bun also writes for the lazily loaded chunks are never loaded, and the build deletes them (`unusedStylesheets`).
+  - `verify:bundle-size` keeps the fan app's stylesheet within 50 kB with brotli, and `verify:precache` checks that the service worker precaches the fonts, which a virtual ticket needs without a connection.
 
 ## Decisions
 

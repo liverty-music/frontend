@@ -1,4 +1,4 @@
-import { dirname, join, resolve } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 
 /**
  * `new URL('./x-worker.ts', import.meta.url)`: how the app names a worker script,
@@ -69,5 +69,35 @@ export function inlineDefaultCssImports(code: string): string {
 	return code.replace(
 		/^(\s*import\s+[\w$]+\s+from\s+["'][^"']+\.css)(["'])/gm,
 		'$1?inline$2',
+	)
+}
+
+/**
+ * Fonts a stylesheet names stay files of their own. Bun embeds a file under
+ * 128 KiB that a `url()` names into the stylesheet as base64 (`add_url_for_css`
+ * in Bun 1.5.0, not configurable), so every fan downloaded the virtual ticket's
+ * fonts, 840 kB with brotli, before the first screen (v1.206.6 to v1.210.2).
+ * The `copy` loader never embeds (https://bun.com/docs/bundler/loaders#copy).
+ */
+export const FONT_LOADERS = { '.woff2': 'copy', '.woff': 'copy' } as const
+
+/**
+ * The stylesheets no page and no script names. Bun puts the CSS of everything
+ * an entry reaches, `import()` included, into the stylesheet its HTML links,
+ * because it loads no CSS at run time (`findImportedCSSFilesInJSOrder` in Bun
+ * 1.5.0). It still writes a stylesheet for each dynamically imported chunk,
+ * which holds the same rules again and which nothing loads, except the service
+ * worker's precache. `files` maps each file's name to its text.
+ */
+export function unusedStylesheets(
+	files: ReadonlyMap<string, string>,
+): string[] {
+	const loaders = [...files]
+		.filter(([name]) => /\.(html|js)$/.test(name))
+		.map(([, text]) => text)
+	return [...files.keys()].filter(
+		(name) =>
+			name.endsWith('.css') &&
+			!loaders.some((text) => text.includes(basename(name))),
 	)
 }

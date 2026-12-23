@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 
+import { renderedFonts } from '../support/rendered-fonts'
 import { expect, test } from '../support/test'
 
 // The first page load compiles the app on the dev server; allow for it.
@@ -16,12 +17,6 @@ const CAPABILITY = 'components/infrastructure/fan/web/global/design-tokens'
 
 const BODY = '公演の詳細と会場へのアクセスを確認できます'
 const HEADLINE = 'Liverty 公演の詳細 2026'
-
-interface PlatformFont {
-	familyName: string
-	isCustomFont: boolean
-	glyphCount: number
-}
 
 /** Opens /welcome and adds a body paragraph and a headline-small heading. */
 async function openWithSamples(page: Page) {
@@ -47,31 +42,6 @@ async function openWithSamples(page: Page) {
 		])
 		await document.fonts.ready
 	}, BODY + HEADLINE)
-}
-
-/** The fonts that drew the text of the element matching `selector`. */
-async function renderedFonts(
-	page: Page,
-	selector: string,
-): Promise<PlatformFont[]> {
-	const cdp = await page.context().newCDPSession(page)
-	await cdp.send('DOM.enable')
-	await cdp.send('CSS.enable')
-	const { root } = await cdp.send('DOM.getDocument', { depth: -1 })
-	const { nodeId } = await cdp.send('DOM.querySelector', {
-		nodeId: root.nodeId,
-		selector,
-	})
-	const { fonts } = await cdp.send('CSS.getPlatformFontsForNode', { nodeId })
-	await cdp.detach()
-	// The variable Noto Sans JP names itself after its default instance
-	// ("Noto Sans JP Thin"); every weight is the same family.
-	return (fonts as PlatformFont[]).map((f) => ({
-		...f,
-		familyName: f.familyName.startsWith('Noto Sans JP')
-			? 'Noto Sans JP'
-			: f.familyName,
-	}))
 }
 
 test(`@spec ${CAPABILITY} "Japanese text looks the same on every device"`, async ({

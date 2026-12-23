@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { otherAppUrls, precachedUrls } from './verify-precache.lib'
+import {
+	missingFonts,
+	otherAppUrls,
+	precachedUrls,
+} from './verify-precache.lib'
 
 describe('precachedUrls', () => {
 	it('reads the manifest workbox-build injects', () => {
@@ -33,5 +37,16 @@ describe('otherAppUrls', () => {
 				'assets/organizers-route-abc.js',
 			]),
 		).toEqual([])
+	})
+})
+
+describe('missingFonts', () => {
+	it('names the fonts the manifest leaves out', () => {
+		expect(
+			missingFonts(
+				['anton-a.woff2', 'anton-a.woff', 'fredoka-b.woff2', 'index-c.css'],
+				['assets/anton-a.woff2', 'assets/index-c.css'],
+			),
+		).toEqual(['fredoka-b.woff2'])
 	})
 })
