@@ -1,4 +1,6 @@
+import { renderedFonts } from '../support/rendered-fonts'
 import { expect, type Page, test } from '../support/test'
+import { mockBackend } from '../support/virtual-ticket-backend'
 
 /**
  * Workbox precache guard.
@@ -86,4 +88,58 @@ test.describe('Offline Concert Cache', () => {
 		// A shell with no route chunks cannot boot offline.
 		expect(state.jsChunks).toBeGreaterThan(5)
 	})
+})
+
+// Each design's own typefaces (`ticket-presets.css`, `ticket-presets-night.css`).
+const DESIGN_TYPEFACES = {
+	rock: ['Anton'],
+	pop: ['Fredoka'],
+	jazz: ['Abril Fatface', 'Playfair Display'],
+	classic: ['Playfair Display'],
+	electronic: ['Orbitron', 'Space Mono'],
+}
+
+test('@spec components/infrastructure/fan/web/route/tickets "A design never shown, without a connection"', async ({
+	page,
+	context,
+}) => {
+	await mockBackend(page, { cover: false })
+	await page.goto('/tickets')
+	await settledPrecache(page)
+	// Opened once under the worker's control, which keeps the configuration; no
+	// virtual ticket is shown while there is a connection.
+	await page.reload()
+	await expect(page.getByTestId('tickets-row')).toHaveCount(2)
+
+	await context.setOffline(true)
+	await page.route('**/liverty_music.rpc.*/**', (route) => route.abort())
+	await page.reload()
+	await page.getByTestId('tickets-row').first().click()
+	const face = page.getByTestId('virtual-ticket')
+	await expect(face).toContainText('Autumn Tour 2026')
+
+	const designs = page.getByTestId('virtual-ticket-preset')
+	await expect(designs).toHaveCount(Object.keys(DESIGN_TYPEFACES).length + 1)
+	for (const [design, typefaces] of Object.entries(DESIGN_TYPEFACES)) {
+		await page
+			.locator(`[data-testid="virtual-ticket-preset"][data-preset="${design}"]`)
+			.click()
+		await expect
+			.poll(
+				async () => {
+					const drawn: string[] = []
+					for (const text of ['title', 'performers', 'venue dd']) {
+						const fonts = await renderedFonts(page, `.ticket-front-${text}`)
+						for (const { familyName, isCustomFont } of fonts)
+							if (isCustomFont) drawn.push(familyName)
+					}
+					// A file may name itself after an instance ("Fredoka Light").
+					return typefaces.filter(
+						(name) => !drawn.some((drawnName) => drawnName.startsWith(name)),
+					)
+				},
+				{ message: `the typefaces ${design} is not drawn in` },
+			)
+			.toEqual([])
+	}
 })

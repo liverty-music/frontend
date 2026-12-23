@@ -11,6 +11,8 @@ import {
 	judge,
 	START_UP_ROUTES,
 	startUpScripts,
+	startUpStylesheets,
+	STYLESHEET_BUDGET_BYTES,
 	validateDescriptorProblems,
 } from './verify-bundle-size.lib'
 
@@ -55,11 +57,33 @@ describe('startUpScripts', () => {
 
 describe('judge', () => {
 	it(`@spec ${SPEC} "The start-up code of a build"`, () => {
-		expect(judge(BUDGET_BYTES + 1000)).toEqual({
+		expect(judge(BUDGET_BYTES + 1000, BUDGET_BYTES)).toEqual({
 			ok: false,
 			report: '431.0 kB brotli (budget 430.0 kB)',
 		})
-		expect(judge(BUDGET_BYTES).ok).toBe(true)
+		expect(judge(BUDGET_BYTES, BUDGET_BYTES).ok).toBe(true)
+	})
+})
+
+describe('startUpStylesheets', () => {
+	it(`counts the stylesheets index.html links @spec ${SPEC} "The start-up stylesheets of a build"`, () => {
+		const build = mkdtempSync(join(dist, 'styles-'))
+		mkdirSync(join(build, 'assets'))
+		writeFileSync(
+			join(build, 'index.html'),
+			'<link href="https://fonts.googleapis.com/css2?family=X" rel="stylesheet"><link rel="stylesheet" crossorigin href="/assets/index-a.css">',
+		)
+		writeFileSync(join(build, 'assets/index-a.css.br'), 'x'.repeat(50_001))
+		writeFileSync(join(build, 'assets/lazy-b.css.br'), 'x')
+
+		const { files, bytes } = startUpStylesheets(build)
+
+		expect(files).toEqual(['index-a.css'])
+		expect(judge(bytes, STYLESHEET_BUDGET_BYTES).ok).toBe(false)
+		expect(judge(bytes - 1, STYLESHEET_BUDGET_BYTES)).toEqual({
+			ok: true,
+			report: '50.0 kB brotli (budget 50.0 kB)',
+		})
 	})
 })
 

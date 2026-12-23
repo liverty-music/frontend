@@ -20,6 +20,7 @@
  *   - with `POSTHOG_SOURCEMAP_API_KEY`, adds chunk IDs and uploads the source
  *     maps to PostHog Error Tracking with `hog`, then deletes them; without it,
  *     deletes them at once, so the image holds none;
+ *   - deletes the stylesheets nothing loads (`unusedStylesheets`);
  *   - builds `src/sw.ts` and injects the precache manifest with `workbox-build`
  *     (`VitePWA` `injectManifest`).
  *
@@ -42,8 +43,10 @@ import {
 import { basename, dirname, join, resolve } from 'node:path'
 
 import {
+	FONT_LOADERS,
 	leakedSource,
 	stripSourceMapReference,
+	unusedStylesheets,
 	workerScripts,
 } from './build.lib'
 import { viteEquivalents } from './bun-plugins'
@@ -127,6 +130,7 @@ for (const { name, chunks } of apps) {
 		},
 		sourcemap: 'external',
 		define: metaEnv(),
+		loader: FONT_LOADERS,
 		plugins: [viteEquivalents({ mode: 'build', workerUrls })],
 	})
 	if (!result.success) {
@@ -155,6 +159,7 @@ for (const { name, chunks } of apps) {
 }
 
 await handleSourceMaps()
+removeUnusedStylesheets()
 cpSync(join(root, 'public'), dist, { recursive: true })
 await buildServiceWorker()
 rmSync(stage, { recursive: true, force: true })
@@ -197,6 +202,18 @@ async function buildWorkers(): Promise<Map<string, string>> {
 		console.log(`[build] worker ${basename(script)}: ${basename(entry.path)}`)
 	}
 	return urls
+}
+
+/** Deletes the stylesheets that no page and no script of the build names. */
+function removeUnusedStylesheets(): void {
+	const files = new Map(
+		filesUnder(dist)
+			.filter((file) => /\.(html|js|css)$/.test(file))
+			.map((file) => [file, readFileSync(file, 'utf8')]),
+	)
+	const unused = unusedStylesheets(files)
+	for (const file of unused) rmSync(file)
+	console.log(`[build] deleted ${unused.length} stylesheets nothing loads`)
 }
 
 /**
@@ -281,7 +298,10 @@ async function buildServiceWorker(): Promise<void> {
 		swSrc: join(stage, 'sw.js'),
 		swDest: join(dist, 'sw.js'),
 		globDirectory: dist,
-		globPatterns: ['**/*.{js,css,html}'],
+		// The fonts too: a virtual ticket keeps its design's typefaces without a
+		// connection. Every supported browser reads WOFF2, so the `.woff` copies
+		// the stylesheets also name stay out.
+		globPatterns: ['**/*.{js,css,html,woff2}'],
 		globIgnores: [
 			'**/admin.html',
 			'**/admin/**',

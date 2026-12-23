@@ -17,6 +17,10 @@ export const START_UP_ROUTES = [
 // 410 kB when the budget was set (frontend#1224), with 5% to spare.
 export const BUDGET_BYTES = 430_000
 
+// 32 kB when the budget was set: the CSS of every screen (see
+// `unusedStylesheets` in build.lib.ts). Fonts and images do not fit in it.
+export const STYLESHEET_BUDGET_BYTES = 50_000
+
 /**
  * Chunks the first screen does not use, loaded after it (or when a feature
  * opens). Each is the name the build gives the chunk of the module's dynamic
@@ -89,12 +93,41 @@ export function validateDescriptorProblems(sources: string[]): string[] {
 }
 
 /** Whether the size is within the budget, and a line that says both. */
-export function judge(bytes: number): { ok: boolean; report: string } {
+export function judge(
+	bytes: number,
+	budget: number,
+): { ok: boolean; report: string } {
 	const kB = (n: number) => `${(n / 1000).toFixed(1)} kB`
 	return {
-		ok: bytes <= BUDGET_BYTES,
-		report: `${kB(bytes)} brotli (budget ${kB(BUDGET_BYTES)})`,
+		ok: bytes <= budget,
+		report: `${kB(bytes)} brotli (budget ${kB(budget)})`,
 	}
+}
+
+/** The size of the brotli copy Caddy serves for a file (`precompress.ts`). */
+function brotliBytes(path: string): number {
+	if (!existsSync(`${path}.br`)) throw new Error(`Missing ${path}.br`)
+	return statSync(`${path}.br`).size
+}
+
+/**
+ * The brotli bytes of the stylesheets `index.html` links: they hold back the
+ * first paint and the entry script, and the build puts every screen's CSS there.
+ */
+export function startUpStylesheets(dist: string): {
+	files: string[]
+	bytes: number
+} {
+	const html = readFileSync(join(dist, 'index.html'), 'utf8')
+	const files = [...html.matchAll(/"\/assets\/([\w.-]+\.css)"/g)].map(
+		(m) => m[1],
+	)
+	if (files.length === 0) throw new Error('index.html names no stylesheet')
+	const bytes = files.reduce(
+		(sum, file) => sum + brotliBytes(join(dist, 'assets', file)),
+		0,
+	)
+	return { files, bytes }
 }
 
 /**
@@ -127,8 +160,7 @@ export function startUpScripts(dist: string): {
 		if (files.has(name)) continue
 		files.add(name)
 		const path = join(assets, name)
-		if (!existsSync(`${path}.br`)) throw new Error(`Missing ${path}.br`)
-		bytes += statSync(`${path}.br`).size
+		bytes += brotliBytes(path)
 		const { statics } = chunkImports(
 			readFileSync(path, 'utf8'),
 			`assets/${name}`,

@@ -27,7 +27,7 @@ function mockFetchJson(body: unknown, ok = true, status = 200): void {
 		ok,
 		status,
 		statusText: ok ? 'OK' : 'Not Found',
-		json: vi.fn().mockResolvedValue(body),
+		text: vi.fn().mockResolvedValue(JSON.stringify(body)),
 	}) as typeof globalThis.fetch
 }
 
@@ -68,7 +68,7 @@ describe('app-config', () => {
 				ok: true,
 				status: 200,
 				statusText: 'OK',
-				json: vi.fn().mockRejectedValue(new Error('unexpected token')),
+				text: vi.fn().mockResolvedValue('<!doctype html>'),
 			}) as typeof globalThis.fetch
 			await expect(loadAppConfig()).rejects.toThrow(/parse failed/)
 		})

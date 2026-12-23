@@ -5,7 +5,11 @@ import { dirname, join, resolve } from 'node:path'
 import { preprocess } from '@aurelia/plugin-conventions'
 import type { BunPlugin } from 'bun'
 
-import { inlineDefaultCssImports, rewriteWorkerUrls } from './build.lib'
+import {
+	FONT_LOADERS,
+	inlineDefaultCssImports,
+	rewriteWorkerUrls,
+} from './build.lib'
 import { ossLicenses } from './vite-plugin-oss-licenses'
 import { STUB_SOURCE } from './vite-plugin-validate-descriptor'
 import { zoneNames } from './vite-plugin-zone-names'
@@ -74,7 +78,11 @@ function rewriteWorkers(
 
 /** A stylesheet with its `@import`s resolved, as one string. */
 async function bundledStylesheet(path: string): Promise<string> {
-	const result = await Bun.build({ entrypoints: [path], minify: true })
+	const result = await Bun.build({
+		entrypoints: [path],
+		minify: true,
+		loader: FONT_LOADERS,
+	})
 	if (!result.success) {
 		throw new Error(`Cannot bundle ${path}: ${result.logs.join('\n')}`)
 	}
