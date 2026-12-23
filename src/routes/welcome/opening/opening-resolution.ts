@@ -18,10 +18,13 @@ const LATE = 21
 /** What one step leaves of the resolution, and where the steps end. */
 const STEP = 0.82
 const LOWEST = 0.45
-/** After this many steps without the gain below, the display is the slow part. */
+/**
+ * After this many steps without the gain below, or at the lowest resolution,
+ * the display may be the slow part: the full resolution is tried once.
+ */
 const TRIES = 3
 const NO_GAIN = 0.85
-/** How far above its own pace a slow display may be before it counts as late. */
+/** How far above its own pace a slow display or device may be before it is late. */
 const PACE_MARGIN = 1.25
 /**
  * After this many windows in time the picture gets a step of its resolution
@@ -61,9 +64,10 @@ export class OpeningResolution {
 	private late = LATE
 	private intervals: number[] = []
 	private total = 0
-	/** Where the steps began: the scale and the interval then, and the steps since. */
-	private trial: { scale: number; interval: number; steps: number } | null =
-		null
+	/** The last interval that was a gain, and the steps down since. */
+	private trial: { interval: number; steps: number } | null = null
+	/** The full resolution is on trial against this scale and its interval. */
+	private probe: { scale: number; interval: number } | null = null
 	private patience = PATIENCE
 	private inTime = 0
 	/** The last step was one up, and has yet to last. */
@@ -94,7 +98,9 @@ export class OpeningResolution {
 	}
 
 	private decide(interval: number): boolean {
-		return interval > this.late ? this.stepDown(interval) : this.stepUp()
+		return interval > this.late
+			? this.stepDown(interval)
+			: this.stepUp(interval)
 	}
 
 	private stepDown(interval: number): boolean {
@@ -105,26 +111,40 @@ export class OpeningResolution {
 			this.scale *= STEP
 			return true
 		}
-		if (this.trial?.steps === TRIES) {
-			const { scale, interval: before } = this.trial
-			this.trial = null
-			if (interval > before * NO_GAIN) {
-				this.scale = scale
-				this.late = interval * PACE_MARGIN
-				return true
-			}
+		if (this.probe) {
+			const { scale, interval: lowest } = this.probe
+			this.probe = null
+			// As fast at the full resolution, the display itself is slow. Slower, the
+			// device can do no better than before. Either way that is the pace now.
+			const slowDisplay = interval <= lowest / NO_GAIN
+			this.late = (slowDisplay ? interval : lowest) * PACE_MARGIN
+			if (slowDisplay) return false
+			this.scale = scale
+			return true
 		}
-		if (this.scale <= LOWEST) return false
-		this.trial ??= { scale: this.scale, interval, steps: 0 }
+		// A starting app may have held up the first pictures, so a gain begins the
+		// count anew: it may be the app that got faster, not the smaller picture.
+		if (!this.trial || interval <= this.trial.interval * NO_GAIN) {
+			this.trial = { interval, steps: 0 }
+		}
+		if (this.trial.steps === TRIES || this.scale <= LOWEST) {
+			this.trial = null
+			this.probe = { scale: this.scale, interval }
+			this.scale = 1
+			return true
+		}
 		this.trial.steps++
 		this.scale *= STEP
 		return true
 	}
 
 	/** Pictures in time earn the resolution back, step by step. */
-	private stepUp(): boolean {
+	private stepUp(interval: number): boolean {
+		// A pace that was only that of a busy moment gives way to the better one.
+		this.late = Math.max(LATE, Math.min(this.late, interval * PACE_MARGIN))
 		// The steps down so far were enough; a later slowdown is judged on its own.
 		this.trial = null
+		this.probe = null
 		this.inTime++
 		if (this.climbed && this.inTime >= LASTED) {
 			this.climbed = false

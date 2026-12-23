@@ -29,6 +29,8 @@ test.use({
 
 const opening = (page: Page) => page.locator('welcome-opening')
 const headline = (page: Page) => page.getByRole('heading', { level: 1 })
+/** The language choice, by its label: the radio itself is visually hidden. */
+const language = (page: Page) => page.getByText('日本語', { exact: true })
 const wayOn = (page: Page) => page.getByTestId('welcome-opening-on')
 const film = (page: Page, name: string) => page.getByRole('radio', { name })
 
@@ -105,7 +107,7 @@ test('the film is drawn under the page’s Content-Security-Policy, and the way 
 	await expect(opening(page)).toBeInViewport({ ratio: 1 })
 	await expect(headline(page)).toBeAttached()
 	await expect(headline(page)).not.toBeInViewport()
-	await expect(page.getByRole('radio', { name: '日本語' })).not.toBeInViewport()
+	await expect(language(page)).not.toBeInViewport()
 	await expect(page.getByTestId('welcome-see-preview')).not.toBeInViewport()
 
 	// The text also stands without a film, so it must not pass for one.
@@ -133,6 +135,68 @@ test('the film is drawn under the page’s Content-Security-Policy, and the way 
 		.toEqual(['scratch'])
 	expect(sent('welcome.film.selected')).toEqual(['scratch'])
 	expect(errors).toEqual([])
+})
+
+// @spec components/infrastructure/fan/web/route/welcome "First sight of Welcome"
+// @spec components/infrastructure/fan/web/route/welcome "Ambient background rests behind the opening"
+test('only the opening is seen at first, and the ambient background moves below it', async ({
+	page,
+}) => {
+	await mockBackend(page)
+	// Without preview data Screen 1 holds [Get Started] and [Log In] itself.
+	await page.route('**/*ListByArtists', (route) =>
+		route.fulfill({ contentType: 'application/json', body: '{}' }),
+	)
+	await page.addInitScript(() => {
+		const seen = window as unknown as { motes: number }
+		seen.motes = 0
+		const { prototype } = CanvasRenderingContext2D
+		const drawImage = prototype.drawImage as (...args: unknown[]) => void
+		prototype.drawImage = function (
+			this: CanvasRenderingContext2D,
+			...args: unknown[]
+		) {
+			if (this.canvas.classList.contains('welcome-ambient')) seen.motes++
+			drawImage.apply(this, args)
+		} as typeof prototype.drawImage
+	})
+	/** The motes drawn within half a second. */
+	const motes = () =>
+		page.evaluate(async () => {
+			const seen = window as unknown as { motes: number }
+			seen.motes = 0
+			await new Promise((resolve) => setTimeout(resolve, 500))
+			return seen.motes
+		})
+	await page.goto('/welcome')
+
+	await expect(wayOn(page)).toBeVisible({ timeout: 30_000 })
+	expect(await opening(page).boundingBox()).toEqual({
+		x: 0,
+		y: 0,
+		width: 390,
+		height: 844,
+	})
+	const below = [
+		headline(page),
+		language(page),
+		page.getByTestId('welcome-get-started'),
+		page.getByTestId('welcome-login'),
+	]
+	for (const part of below) {
+		await expect(part).toBeAttached()
+		await expect(part).not.toBeInViewport()
+	}
+	expect(await motes()).toBe(0)
+
+	await wayOn(page).click()
+	for (const part of below) await expect(part).toBeInViewport({ ratio: 1 })
+	await expect.poll(motes).toBeGreaterThan(0)
+
+	await page.mouse.move(195, 400)
+	await page.mouse.wheel(0, -844)
+	await expect(headline(page)).not.toBeInViewport()
+	await expect.poll(motes).toBe(0)
 })
 
 test(`@spec ${SPEC} "Scrolling before the name is complete"`, async ({

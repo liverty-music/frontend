@@ -1,7 +1,7 @@
 import { OpeningClock } from './opening-clock'
 import { readBrandLight } from './opening-colors'
 import type { OpeningFilm } from './opening-film'
-import { filmEnd, type Tap, TAP_PAUSE } from './opening-films'
+import { countTap, filmEnd, type Tap } from './opening-films'
 import { loadFace } from './opening-glyphs'
 import { OpeningRenderer } from './opening-renderer'
 import { OpeningResolution } from './opening-resolution'
@@ -86,6 +86,8 @@ class OpeningPlayer implements OpeningPlayback {
 	private loopFrame: number | null = null
 	private redrawFrame: number | null = null
 	private lastPicture = 0
+	/** The wall time of the picture on the screen. */
+	private drawnAt = 0
 	private resizeTimer: ReturnType<typeof setTimeout> | undefined
 	private restoreTimer: ReturnType<typeof setTimeout> | undefined
 	private cancelIdle: (() => void) | null = null
@@ -138,9 +140,7 @@ class OpeningPlayer implements OpeningPlayback {
 	public tap(x: number, y: number): void {
 		if (!this.showing || this.showing.still || this.paused) return
 		const time = this.clock.time(performance.now())
-		if (time < filmEnd(this.showing.film)) return
-		if (this.lastTap && time - this.lastTap.time < TAP_PAUSE) return
-		this.lastTap = { time, x, y }
+		this.lastTap = countTap(this.showing.film, this.lastTap, { time, x, y })
 	}
 
 	public dispose(): void {
@@ -208,6 +208,7 @@ class OpeningPlayer implements OpeningPlayback {
 		if (this.loopFrame !== null) return
 		const now = performance.now()
 		this.clock.run(now)
+		this.drawnAt = now
 		this.lastPicture = now
 		this.resolution.restart()
 		this.loopFrame = requestAnimationFrame(this.loop)
@@ -217,7 +218,8 @@ class OpeningPlayer implements OpeningPlayback {
 		if (this.loopFrame === null) return
 		cancelAnimationFrame(this.loopFrame)
 		this.loopFrame = null
-		this.clock.hold(performance.now())
+		// At the last picture, so that drawing it again gives the same one.
+		this.clock.hold(this.drawnAt)
 	}
 
 	private readonly loop = (now: number): void => {
@@ -248,7 +250,8 @@ class OpeningPlayer implements OpeningPlayback {
 	private draw(): void {
 		if (!this.showing || this.lost) return
 		const { film, still } = this.showing
-		this.renderer.draw(film, this.clock.time(performance.now()), {
+		this.drawnAt = performance.now()
+		this.renderer.draw(film, this.clock.time(this.drawnAt), {
 			still,
 			scrolled: this.scrolled,
 			tap: this.lastTap,

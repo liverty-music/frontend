@@ -1,4 +1,4 @@
-import { bindable, customAttribute, INode, resolve } from 'aurelia'
+import { bindable, customAttribute, INode, resolve, watch } from 'aurelia'
 
 import { IAnimationPreference } from '../services/animation-preference'
 
@@ -15,7 +15,7 @@ const BRAND_COLORS = ['--color-brand-primary', '--color-brand-accent'] as const
  *
  * Cheap by construction: a small, capped particle count; device-pixel-ratio
  * capped at 2; the loop pauses when the tab is hidden. Under
- * `prefers-reduced-motion` it paints a single static frame and never animates.
+ * `prefers-reduced-motion`, also when it is switched on later, it stands still.
  *
  * `resting` holds the motes where they are while something covers the canvas.
  *
@@ -67,19 +67,18 @@ export class AmbientGlowCustomAttribute {
 		this.resizeObserver = new ResizeObserver(this.onResize)
 		this.resizeObserver.observe(this.canvas)
 
-		if (this.animation.reducedMotion) {
-			// Paint one static frame; no animation loop.
-			this.draw()
-			return
-		}
-
 		document.addEventListener('visibilitychange', this.onVisibility)
 		this.draw()
 		this.update()
 	}
 
 	protected restingChanged(): void {
-		if (this.ctx && !this.animation.reducedMotion) this.update()
+		this.update()
+	}
+
+	@watch((vm: AmbientGlowCustomAttribute) => vm.animation.reducedMotion)
+	protected reducedMotionChanged(): void {
+		this.update()
 	}
 
 	public detaching(): void {
@@ -89,8 +88,12 @@ export class AmbientGlowCustomAttribute {
 		document.removeEventListener('visibilitychange', this.onVisibility)
 	}
 
+	/** Starts or stops the loop, whichever fits now. */
 	private update(): void {
-		if (this.resting || document.hidden) this.stop()
+		if (!this.ctx) return
+		const still =
+			this.resting || document.hidden || this.animation.reducedMotion
+		if (still) this.stop()
 		else this.start()
 	}
 
