@@ -99,24 +99,21 @@ describe('Layer B brand expressions', () => {
 			expect(lookup(ja as Tree, key)).toBe(lookup(en as Tree, key))
 		}
 
-		// Each tab route's page header binds the same `nav.*` key as its bar
-		// label, not a separate title key; the shell passes `titleKey` on.
-		// Both are written `titleKeyOf('<route>')` in the route's data.
+		// A tab's label and its route's page header are the same `nav.*` key: the
+		// shell labels every tab with the route's `titleKey`.
 		const shell = readFileSync('src/app-shell.ts', 'utf8')
-		const tabData = [
+		const tabRoutes = [
 			...shell.matchAll(
-				/data: \{[^}]*labelKey: titleKeyOf\('([\w-]+)'\)[^}]*\}/g,
+				/data: \{[^}]*titleKey: titleKeyOf\('([\w-]+)'\)[^}]*tabIcon:[^}]*\}/g,
 			),
 		]
-		expect(tabData.map((m) => m[1])).toEqual([
+		expect(tabRoutes.map((m) => m[1])).toEqual([
 			'timetable',
 			'discovery',
 			'my-artists',
 			'tickets',
 		])
-		for (const [data, name] of tabData) {
-			expect(data).toContain(`titleKey: titleKeyOf('${name}')`)
-		}
+		expect(shell).toContain('labelKey: titleKey }')
 		expect(readFileSync('src/app-shell.html', 'utf8')).toContain(
 			'title-key.bind="titleKey"',
 		)
