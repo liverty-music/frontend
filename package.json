@@ -90,7 +90,7 @@
 	"scripts": {
 		"lint:css": "stylelint \"src/**/*.css\" \"shared/**/*.css\" \"admin/**/*.css\" \"organizer/**/*.css\" \"reception/**/*.css\"",
 		"lint:boundaries": "depcruise src admin organizer reception shared test",
-		"pretest": "bun lint src admin organizer reception shared test e2e scripts && bun run lint:css && bun run lint:boundaries",
+		"pretest": "bun lint && bun run lint:css && bun run lint:boundaries",
 		"start": "vite",
 		"preview": "vite preview --port 9100 --strictPort",
 		"test:pwa": "playwright test --config=playwright.pwa.config.mjs",

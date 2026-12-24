@@ -17,9 +17,6 @@ const meta = {
 	fixable: false,
 }
 
-/** At-rules that are allowed at the top level (outside @layer). */
-const ALLOWED_TOP_LEVEL_ATRULES = new Set(['font-face', 'property'])
-
 /** At-rules whose child rules should not be checked (they are internal). */
 const INTERNAL_ATRULE_PARENTS = new Set(['keyframes', 'font-face', 'property'])
 
