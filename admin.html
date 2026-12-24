@@ -14,6 +14,8 @@
   <meta name="theme-color" content="#1a1333">
   <!-- The Content-Security-Policy is a response header set by Caddyfile.admin. A <meta>
        policy stops Chrome from preload-scanning the rest of the page. -->
+  <!-- Before the stylesheets, which would hold it back, and the entry script it watches. -->
+  <script src="/start-guard.js"></script>
   <link rel="icon" type="image/png" href="/favicon-96x96.png" sizes="96x96">
   <link rel="shortcut icon" href="/favicon.ico">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">

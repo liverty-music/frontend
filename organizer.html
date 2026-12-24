@@ -14,6 +14,8 @@
   <meta name="color-scheme" content="light dark">
   <!-- The Content-Security-Policy is a response header set by Caddyfile.organizer. A <meta>
        policy stops Chrome from preload-scanning the rest of the page. -->
+  <!-- Before the stylesheets, which would hold it back, and the entry script it watches. -->
+  <script src="/start-guard.js"></script>
   <!-- Noto Sans JP sets every style of the console, so it looks the same on
        Windows and on a Mac; Google Fonts splits it by Unicode range. -->
   <link rel="preconnect" href="https://fonts.googleapis.com">

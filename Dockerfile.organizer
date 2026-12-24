@@ -44,6 +44,7 @@ RUN mkdir -p /organizer-srv/assets \
 	&& cp /app/dist/organizer.html /organizer-srv/organizer.html \
 	&& cp /app/organizer/guide/guide.html /organizer-srv/guide.html \
 	&& cp /app/dist/config.json /organizer-srv/config.json \
+	&& cp /app/dist/start-guard.js /organizer-srv/start-guard.js \
 	&& cp /app/dist/favicon.ico /organizer-srv/favicon.ico \
 	&& cp /app/dist/favicon-96x96.png /organizer-srv/favicon-96x96.png \
 	&& cp /app/dist/apple-touch-icon.png /organizer-srv/apple-touch-icon.png \
