@@ -16,17 +16,21 @@ import { expect, type Page, test } from '@playwright/test'
 const RECEPTION = 'http://reception.e2e.test'
 
 const apps = [
+	// @spec components/infrastructure/fan/web/global/app-shell "A script needed to start keeps failing"
 	{ name: 'the fan app', url: '/welcome', script: '**/assets/index-*.js' },
+	// @spec components/infrastructure/admin/web/global/app-shell "A script needed to start keeps failing"
 	{
 		name: 'the admin console',
 		url: '/admin.html',
 		script: '**/assets/admin/admin-*.js',
 	},
+	// @spec components/infrastructure/organizer/web/global/organizer-shell "A script needed to start keeps failing"
 	{
 		name: 'the organizer console',
 		url: '/organizer.html',
 		script: '**/assets/organizer/organizer-*.js',
 	},
+	// @spec components/infrastructure/organizer/web/route/scanner "A script needed to start keeps failing"
 	{
 		name: 'the venue scanner',
 		url: `${RECEPTION}/`,
@@ -126,7 +130,7 @@ test('the fan app reloads once and starts', async ({ page }) => {
 	expect(seen).toEqual({ documents: 2, refused: 1 })
 })
 
-// @spec components/infrastructure/fan/web/global/app-shell "A script needed to start keeps failing"
+// Each app's scenario is cited in `apps`.
 for (const { name, url, script } of apps) {
 	test(`${name} reloads once, then says it could not start`, async ({
 		page,
