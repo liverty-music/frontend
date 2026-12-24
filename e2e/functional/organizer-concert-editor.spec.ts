@@ -246,7 +246,9 @@ test.describe('cover image', () => {
 		await mockImageHosts(page)
 		let log: RpcLog = { calls: [] }
 		// The new cover is processed only after the concert page has read the
-		// concert twice following the save.
+		// concert twice following the save, and not before the test has seen the
+		// page without it: the fake clock runs on between the steps.
+		let processed = false
 		const listsAfterSave = () => {
 			const saved = log.calls.findIndex(
 				(c) => c.method === 'SeriesService/Update',
@@ -261,7 +263,7 @@ test.describe('cover image', () => {
 			...UPLOAD_RPC,
 			'SeriesService/List': () => ({
 				body:
-					listsAfterSave() >= 3
+					processed && listsAfterSave() >= 3
 						? listWith(XX_SOLO, cover('img-new', NEW_COVER))
 						: listWith(XX_SOLO, cover('img-old', OLD_COVER)),
 			}),
@@ -289,6 +291,7 @@ test.describe('cover image', () => {
 		).toBeVisible()
 
 		// It re-reads every 3 s and shows the processed image once served.
+		processed = true
 		await expect
 			.poll(
 				async () => {

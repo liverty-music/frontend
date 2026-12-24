@@ -181,20 +181,40 @@ test.describe('Snack bar: multiple rapid snacks (5.1)', () => {
 	}) => {
 		test.setTimeout(30_000)
 
+		// The page itself notes each snack that opens, with those already open: a
+		// snack stays for 1 second, which a check from the test can miss.
+		await page.evaluate(() => {
+			const seen = window as unknown as { opened: string[] }
+			seen.opened = []
+			document.addEventListener(
+				'beforetoggle',
+				(event) => {
+					const snack = event.target as HTMLElement
+					if (!snack.matches('.snack-item')) return
+					if ((event as ToggleEvent).newState !== 'open') return
+					const open = document.querySelectorAll('.snack-item:popover-open')
+					seen.opened.push(
+						[...open, snack].map((el) => el.textContent.trim()).join(' + '),
+					)
+				},
+				{ capture: true },
+			)
+		})
 		for (let i = 1; i <= 3; i++) {
 			await publishSnackDirect(page, `Snack ${i}`, 'info', 1000)
 		}
 
 		// One at a time, in the order they were published.
-		const snacks = page.locator('.snack-item')
-		for (let i = 1; i <= 3; i++) {
-			await expect(page.locator('.snack-item:popover-open')).toHaveText(
-				`Snack ${i}`,
-				{ timeout: 3000 },
+		await expect
+			.poll(
+				() =>
+					page.evaluate(
+						() => (window as unknown as { opened: string[] }).opened,
+					),
+				{ timeout: 10_000 },
 			)
-			await expect(snacks).toHaveCount(1)
-		}
+			.toEqual(['Snack 1', 'Snack 2', 'Snack 3'])
 
-		await expect(snacks).toHaveCount(0, { timeout: 5000 })
+		await expect(page.locator('.snack-item')).toHaveCount(0, { timeout: 5000 })
 	})
 })

@@ -420,7 +420,7 @@ test.describe('sinking while a snack bar is open', () => {
 		{ tag: '@webkit' },
 		async ({ page }) => {
 			await openShell(page, '/timetable')
-			await publishSnack(page, 'Saved', 10_000)
+			await publishSnack(page, 'Saved', 60_000)
 			await expect(page.locator('.snack-item:popover-open')).toHaveCount(1)
 			await settle(page, 'action-menu')
 			await settle(page, 'snack-bar')
