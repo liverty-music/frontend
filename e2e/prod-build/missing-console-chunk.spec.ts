@@ -4,7 +4,13 @@ import { join } from 'node:path'
 import type { Page } from '@playwright/test'
 
 import { installAdmin } from '../support/admin'
-import { installConsole, ORG, SERIES } from '../support/organizer'
+import {
+	connectError,
+	type ConsoleOptions,
+	installConsole,
+	ORG,
+	SERIES,
+} from '../support/organizer'
 import { seriesList, XX_TOUR } from '../support/organizer-data'
 import {
 	buildReception,
@@ -80,12 +86,28 @@ async function builtEntry(page: Page, path: string): Promise<string> {
 	return entryScript(await (await page.request.get(path)).text())
 }
 
-async function organizerConsole(page: Page): Promise<void> {
+/**
+ * Drops the seeded session, so that the OIDC callback stays on its screen and
+ * says that sign-in failed instead of moving on.
+ */
+async function dropSession(page: Page): Promise<void> {
+	await page.addInitScript(() => localStorage.clear())
+}
+
+/** The state a screen needs in order to be shown and to stay. */
+type ScreenState = ConsoleOptions & { signedOut?: boolean }
+
+async function organizerConsole(
+	page: Page,
+	{ signedOut, rpc, ...options }: ScreenState = {},
+): Promise<void> {
 	await installConsole(page, {
 		origin: ORIGIN,
 		language: 'ja',
-		rpc: { 'SeriesService/List': seriesList([XX_TOUR]) },
+		...options,
+		rpc: { 'SeriesService/List': seriesList([XX_TOUR]), ...rpc },
 	})
+	if (signedOut) await dropSession(page)
 }
 
 let reception = ''
@@ -106,7 +128,7 @@ test.beforeEach(() => {
 })
 
 test.describe('admin console', () => {
-	for (const [path, screen] of [
+	for (const [path, screen, signedOut] of [
 		['/welcome', 'welcome-route'],
 		['/approval-queue', 'approval-queue-route'],
 		['/approved-concerts', 'approved-concerts-route'],
@@ -114,10 +136,12 @@ test.describe('admin console', () => {
 		['/users', 'users-route'],
 		['/artist-mbids', 'artist-mbids-route'],
 		['/artists/a-1/concerts', 'artist-concerts-route'],
-	]) {
+		['/auth/callback', 'auth-callback-route', true],
+	] as const) {
 		// @spec components/infrastructure/admin/web/global/app-shell "No other script can be loaded"
 		test(`shows ${path} from its start-up script alone`, async ({ page }) => {
 			await installAdmin(page, {}, ORIGIN)
+			if (signedOut) await dropSession(page)
 			const seen = await serveEntryScriptOnly(
 				page,
 				await builtEntry(page, '/admin.html'),
@@ -146,7 +170,7 @@ test.describe('admin console', () => {
 
 test.describe('organizer console', () => {
 	const event = `${SERIES}/s-tour/events/e-1103`
-	for (const [path, screen] of [
+	const screens: [path: string, screen: string, state?: ScreenState][] = [
 		[ORG, 'home-route'],
 		[`${ORG}/settings`, 'settings-route'],
 		[SERIES, 'concerts-route'],
@@ -156,10 +180,24 @@ test.describe('organizer console', () => {
 		[`${event}/scanners`, 'reception-tab'],
 		[`${event}/ticket-sales/new?method=lottery`, 'sale-editor-route'],
 		['/find-organizer', 'find-organizer-route'],
-	]) {
+		[
+			// The landing stays when the caller's Organizer cannot be read.
+			'/',
+			'landing-route',
+			{
+				rpc: {
+					'OrganizerService/Get': () => connectError('internal', 'e2e', 500),
+				},
+			},
+		],
+		['/denied', 'denied-route', { owner: false }],
+		['/other-organizer', 'denied-route'],
+		['/auth/callback', 'auth-callback-route', { signedOut: true }],
+	]
+	for (const [path, screen, state] of screens) {
 		// @spec components/infrastructure/organizer/web/global/organizer-shell "No other script can be loaded"
 		test(`shows ${path} from its start-up script alone`, async ({ page }) => {
-			await organizerConsole(page)
+			await organizerConsole(page, state)
 			const seen = await serveEntryScriptOnly(
 				page,
 				await builtEntry(page, '/organizer.html'),
