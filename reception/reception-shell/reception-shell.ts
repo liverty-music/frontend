@@ -1,5 +1,7 @@
 import { route } from '@aurelia/router'
 
+import { ScannerRoute } from '../scanner-route/scanner-route'
+
 /**
  * Root component of the reception app. Mounts in `reception.html` as
  * `<reception-shell>` and routes its root to the scanner screen.
@@ -10,10 +12,12 @@ import { route } from '@aurelia/router'
  */
 @route({
 	title: 'Liverty Music',
+	// The screen is imported statically, so it has no file of its own that can
+	// fail to load (e2e/prod-build/missing-console-chunk.spec.ts).
 	routes: [
 		{
 			path: '',
-			component: import('../scanner-route/scanner-route'),
+			component: ScannerRoute,
 			title: '受付',
 		},
 	],

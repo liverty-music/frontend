@@ -167,9 +167,7 @@ describe('ScannerRoute', () => {
 			// The scanner screen is at the root of the reception app's origin, with
 			// no sign-in at all, and its path carries no token (the token is in
 			// the fragment).
-			expect(shellSource).toMatch(
-				/path: '',\s*component: import\('\.\.\/scanner-route\/scanner-route'\)/,
-			)
+			expect(shellSource).toMatch(/path: '',\s*component: ScannerRoute,/)
 			expect(shellSource).not.toMatch(/path: '[^']*:/)
 			expect(mainSource).not.toMatch(/auth-service|IAuthService/)
 		})

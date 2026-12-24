@@ -18,6 +18,7 @@ import {
 	publishBadge,
 	venueName,
 } from '../model/concert-model'
+import { SaleEditorRoute } from '../sale-editor/sale-editor-route'
 import { ISeriesClient } from '../services/series-client'
 import { type Crumb, IBreadcrumbs } from '../shell/breadcrumbs'
 import { IConsoleContext } from '../shell/console-context'
@@ -27,6 +28,8 @@ import { ISnackbar } from '../ui/console-snackbar/snackbar'
 import type { ConsoleTab } from '../ui/console-tabs/console-tabs'
 import type { MenuItem } from '../ui/overflow-menu/overflow-menu'
 import { IEventPage } from './event-page'
+import { ReceptionTab } from './reception-tab/reception-tab'
+import { SalesTab } from './sales-tab/sales-tab'
 
 /** True when the server refused the publish rather than failing to run it. */
 function isRefused(err: unknown): boolean {
@@ -48,24 +51,25 @@ function isRefused(err: unknown): boolean {
 @route({
 	routes: [
 		{ path: '', redirectTo: 'ticket-sales' },
+		// Imported statically, like every screen (organizer-shell.ts).
 		{
 			path: 'ticket-sales',
-			component: import('./sales-tab/sales-tab'),
+			component: SalesTab,
 		},
 		{
 			path: 'scanners',
-			component: import('./reception-tab/reception-tab'),
+			component: ReceptionTab,
 		},
 		// The sale editors replace the event's header and tabs; each sets its
 		// own title and breadcrumb. One route opens either editor: the method
 		// of a new sale is in the query, an existing sale's is read.
 		{
 			path: 'ticket-sales/new',
-			component: import('../sale-editor/sale-editor-route'),
+			component: SaleEditorRoute,
 		},
 		{
 			path: 'ticket-sales/:saleId/edit',
-			component: import('../sale-editor/sale-editor-route'),
+			component: SaleEditorRoute,
 		},
 	],
 })

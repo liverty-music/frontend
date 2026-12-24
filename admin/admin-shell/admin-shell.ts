@@ -1,5 +1,14 @@
 import { route } from '@aurelia/router'
 
+import { ApprovalQueueRoute } from '../approval-queue/approval-queue-route'
+import { ApprovedConcertsRoute } from '../approved-concerts/approved-concerts-route'
+import { ArtistConcertsRoute } from '../artist-concerts/artist-concerts-route'
+import { ArtistMbidsRoute } from '../artist-mbids/artist-mbids-route'
+import { AuthCallbackRoute } from '../auth-callback/auth-callback-route'
+import { OrganizersRoute } from '../organizers/organizers-route'
+import { UsersRoute } from '../users/users-route'
+import { WelcomeRoute } from '../welcome/welcome-route'
+
 /**
  * Root component of the admin console entry. Mounts in `admin.html` as
  * `<admin-shell>` and owns the admin route table.
@@ -12,6 +21,8 @@ import { route } from '@aurelia/router'
  */
 @route({
 	title: 'Liverty Music Admin',
+	// Screens are imported statically, so none has a file of its own that can
+	// fail to load (e2e/prod-build/missing-console-chunk.spec.ts).
 	routes: [
 		{
 			path: '',
@@ -19,42 +30,42 @@ import { route } from '@aurelia/router'
 		},
 		{
 			path: 'welcome',
-			component: import('../welcome/welcome-route'),
+			component: WelcomeRoute,
 			title: 'Welcome',
 		},
 		{
 			path: 'approval-queue',
-			component: import('../approval-queue/approval-queue-route'),
+			component: ApprovalQueueRoute,
 			title: 'Approval Queue',
 		},
 		{
 			path: 'approved-concerts',
-			component: import('../approved-concerts/approved-concerts-route'),
+			component: ApprovedConcertsRoute,
 			title: 'Approved Concerts',
 		},
 		{
 			path: 'organizers',
-			component: import('../organizers/organizers-route'),
+			component: OrganizersRoute,
 			title: 'Organizers',
 		},
 		{
 			path: 'users',
-			component: import('../users/users-route'),
+			component: UsersRoute,
 			title: 'Users',
 		},
 		{
 			path: 'artist-mbids',
-			component: import('../artist-mbids/artist-mbids-route'),
+			component: ArtistMbidsRoute,
 			title: 'Artist MBIDs',
 		},
 		{
 			path: 'artists/:artistId/concerts',
-			component: import('../artist-concerts/artist-concerts-route'),
+			component: ArtistConcertsRoute,
 			title: 'Artist Concerts',
 		},
 		{
 			path: 'auth/callback',
-			component: import('../auth-callback/auth-callback-route'),
+			component: AuthCallbackRoute,
 			title: 'Signing In',
 			data: { auth: false },
 		},
