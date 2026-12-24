@@ -1,9 +1,19 @@
 import { IRouterEvents, route } from '@aurelia/router'
 import { type IDisposable, resolve, watch } from 'aurelia'
 
+import { AuthCallbackRoute } from '../auth-callback/auth-callback-route'
+import { ConcertEditorRoute } from '../concert-editor/concert-editor-route'
+import { ConcertRoute } from '../concert/concert-route'
+import { ConcertsRoute } from '../concerts/concerts-route'
+import { DeniedRoute } from '../denied/denied-route'
+import { EventRoute } from '../event/event-route'
+import { FindOrganizerRoute } from '../find-organizer/find-organizer-route'
 import { chapterOf, guideHref } from '../guide/guide-link'
+import { HomeRoute } from '../home/home-route'
 import { IConsoleLanguage } from '../i18n/console-language'
 import { formatEventDay } from '../i18n/format'
+import { LandingRoute } from '../landing/landing-route'
+import { SettingsRoute } from '../settings/settings-route'
 import { type Crumb, IBreadcrumbs } from '../shell/breadcrumbs'
 import {
 	type Destination,
@@ -50,41 +60,43 @@ const ARTIST = 'organizers/:organizerId/artists/:artistId/series'
  */
 @route({
 	fallback: 'landing',
+	// Screens are imported statically, so none has a file of its own that can
+	// fail to load (e2e/prod-build/missing-console-chunk.spec.ts).
 	routes: [
 		{
 			id: 'landing',
 			path: '',
-			component: import('../landing/landing-route'),
+			component: LandingRoute,
 		},
 		{
 			path: 'organizers/:organizerId',
-			component: import('../home/home-route'),
+			component: HomeRoute,
 		},
 		{
 			path: 'organizers/:organizerId/settings',
-			component: import('../settings/settings-route'),
+			component: SettingsRoute,
 		},
 		{
 			// 公演 before an Artist is chosen: forwards to the Artist worked on,
 			// or says that no Artist is represented yet.
 			path: 'organizers/:organizerId/artists',
-			component: import('../concerts/concerts-route'),
+			component: ConcertsRoute,
 		},
 		{
 			path: ARTIST,
-			component: import('../concerts/concerts-route'),
+			component: ConcertsRoute,
 		},
 		{
 			path: `${ARTIST}/new`,
-			component: import('../concert-editor/concert-editor-route'),
+			component: ConcertEditorRoute,
 		},
 		{
 			path: `${ARTIST}/:seriesId`,
-			component: import('../concert/concert-route'),
+			component: ConcertRoute,
 		},
 		{
 			path: `${ARTIST}/:seriesId/edit`,
-			component: import('../concert-editor/concert-editor-route'),
+			component: ConcertEditorRoute,
 		},
 		{
 			// The event page; its Sales and Reception tabs and the sale editors
@@ -93,28 +105,28 @@ const ARTIST = 'organizers/:organizerId/artists/:artistId/series'
 			// editors' addresses would match this route plus a residue and never
 			// render.
 			path: `${ARTIST}/:seriesId/events/:eventId`,
-			component: import('../event/event-route'),
+			component: EventRoute,
 		},
 		{
 			path: 'other-organizer',
-			component: import('../denied/denied-route'),
+			component: DeniedRoute,
 			data: { reason: 'otherOrganizer' },
 		},
 		{
 			path: 'denied',
-			component: import('../denied/denied-route'),
+			component: DeniedRoute,
 			data: { role: false },
 		},
 		{
 			// A device that knows no Organization asks for sign-in links here
 			// instead of signing in (design D4); it needs no sign-in.
 			path: 'find-organizer',
-			component: import('../find-organizer/find-organizer-route'),
+			component: FindOrganizerRoute,
 			data: { auth: false },
 		},
 		{
 			path: 'auth/callback',
-			component: import('../auth-callback/auth-callback-route'),
+			component: AuthCallbackRoute,
 			data: { auth: false },
 		},
 	],

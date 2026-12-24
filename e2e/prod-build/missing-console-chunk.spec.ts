@@ -1,0 +1,203 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+import type { Page } from '@playwright/test'
+
+import { installAdmin } from '../support/admin'
+import { installConsole, ORG, SERIES } from '../support/organizer'
+import { seriesList, XX_TOUR } from '../support/organizer-data'
+import {
+	buildReception,
+	RECEPTION,
+	removeReception,
+	serveReception,
+} from '../support/reception-build'
+import { expect, test } from '../support/test'
+
+/**
+ * The consoles and the venue scanner show every screen with the script they
+ * start with, so a screen has no file of its own that a release can remove or a
+ * bad connection can fail to bring. Only a build shows which files there are.
+ */
+
+const ORIGIN = 'http://localhost:9100'
+
+const startupError = (page: Page) =>
+	page.getByRole('heading', { name: 'アプリを起動できませんでした' })
+
+/** The entry script a page's HTML names. */
+function entryScript(html: string): string {
+	const src = html.match(/<script type="module"[^>]*\ssrc="([^"]+)"/)?.[1]
+	if (!src) throw new Error('the page names no module script')
+	return src
+}
+
+/**
+ * Refuses every built script but `entry`, as a server that has lost them would.
+ * Refusing none is the passing case: no other script is asked for.
+ */
+async function serveEntryScriptOnly(page: Page, entry: string) {
+	const seen = { documents: 0, refused: [] as string[] }
+	page.on('request', (request) => {
+		if (request.isNavigationRequest() && request.frame() === page.mainFrame())
+			seen.documents++
+	})
+	await page.route('**/assets/**/*.js', (route) => {
+		const { pathname } = new URL(route.request().url())
+		if (pathname === entry) return route.fallback()
+		seen.refused.push(pathname)
+		return route.fulfill({ status: 404 })
+	})
+	return seen
+}
+
+/**
+ * Refuses every built script from now on, as after a release, and counts the
+ * page documents asked for from now on: a reload is one.
+ */
+async function removeScripts(page: Page) {
+	const seen = { documents: 0 }
+	page.on('request', (request) => {
+		if (request.isNavigationRequest() && request.frame() === page.mainFrame())
+			seen.documents++
+	})
+	await page.route('**/assets/**/*.js', (route) =>
+		route.fulfill({ status: 404 }),
+	)
+	return seen
+}
+
+async function expectStarted(
+	page: Page,
+	seen: { documents: number; refused: string[] },
+): Promise<void> {
+	await expect(startupError(page)).toHaveCount(0)
+	expect(seen).toEqual({ documents: 1, refused: [] })
+}
+
+/** The entry script of the page served at `path`. */
+async function builtEntry(page: Page, path: string): Promise<string> {
+	return entryScript(await (await page.request.get(path)).text())
+}
+
+async function organizerConsole(page: Page): Promise<void> {
+	await installConsole(page, {
+		origin: ORIGIN,
+		language: 'ja',
+		rpc: { 'SeriesService/List': seriesList([XX_TOUR]) },
+	})
+}
+
+let reception = ''
+
+test.beforeAll(({}, testInfo) => {
+	if (testInfo.project.name !== 'prod-build-phone-light') return
+	test.setTimeout(120_000)
+	reception = buildReception()
+})
+
+test.afterAll(() => removeReception(reception))
+
+test.beforeEach(() => {
+	test.skip(
+		test.info().project.name !== 'prod-build-phone-light',
+		'behaves the same at every size and theme',
+	)
+})
+
+test.describe('admin console', () => {
+	for (const [path, screen] of [
+		['/welcome', 'welcome-route'],
+		['/approval-queue', 'approval-queue-route'],
+		['/approved-concerts', 'approved-concerts-route'],
+		['/organizers', 'organizers-route'],
+		['/users', 'users-route'],
+		['/artist-mbids', 'artist-mbids-route'],
+		['/artists/a-1/concerts', 'artist-concerts-route'],
+	]) {
+		// @spec components/infrastructure/admin/web/global/app-shell "No other script can be loaded"
+		test(`shows ${path} from its start-up script alone`, async ({ page }) => {
+			await installAdmin(page, {}, ORIGIN)
+			const seen = await serveEntryScriptOnly(
+				page,
+				await builtEntry(page, '/admin.html'),
+			)
+
+			await page.goto(path)
+
+			await expect(page.locator(screen)).toBeVisible()
+			await expectStarted(page, seen)
+		})
+	}
+
+	// @spec components/infrastructure/admin/web/global/app-shell "A release replaces the files while the console is open"
+	test('opens another screen after a release', async ({ page }) => {
+		await installAdmin(page, {}, ORIGIN)
+		await page.goto('/welcome')
+		await expect(page.locator('.admin-welcome-card')).toBeVisible()
+		const seen = await removeScripts(page)
+
+		await page.getByRole('link', { name: 'Delete a fan account' }).click()
+
+		await expect(page.locator('users-route')).toBeVisible()
+		expect(seen.documents).toBe(0)
+	})
+})
+
+test.describe('organizer console', () => {
+	const event = `${SERIES}/s-tour/events/e-1103`
+	for (const [path, screen] of [
+		[ORG, 'home-route'],
+		[`${ORG}/settings`, 'settings-route'],
+		[SERIES, 'concerts-route'],
+		[`${SERIES}/new`, 'concert-editor-route'],
+		[`${SERIES}/s-tour`, 'concert-route'],
+		[`${event}/ticket-sales`, 'sales-tab'],
+		[`${event}/scanners`, 'reception-tab'],
+		[`${event}/ticket-sales/new?method=lottery`, 'sale-editor-route'],
+		['/find-organizer', 'find-organizer-route'],
+	]) {
+		// @spec components/infrastructure/organizer/web/global/organizer-shell "No other script can be loaded"
+		test(`shows ${path} from its start-up script alone`, async ({ page }) => {
+			await organizerConsole(page)
+			const seen = await serveEntryScriptOnly(
+				page,
+				await builtEntry(page, '/organizer.html'),
+			)
+
+			await page.goto(path)
+
+			await expect(page.locator(screen)).toBeVisible()
+			await expectStarted(page, seen)
+		})
+	}
+
+	// @spec components/infrastructure/organizer/web/global/organizer-shell "A release replaces the files while the console is open"
+	test('opens another screen after a release', async ({ page }) => {
+		await organizerConsole(page)
+		await page.goto(ORG)
+		await expect(page.locator('home-route')).toBeVisible()
+		const seen = await removeScripts(page)
+
+		await page.getByRole('link', { name: '設定' }).click()
+
+		await expect(page.locator('settings-route')).toBeVisible()
+		expect(seen.documents).toBe(0)
+	})
+})
+
+test.describe('venue scanner', () => {
+	// @spec components/infrastructure/organizer/web/route/scanner "No other script can be loaded"
+	test('shows its screen from its start-up script alone', async ({ page }) => {
+		await serveReception(page, reception)
+		const entry = entryScript(
+			readFileSync(join(reception, 'reception.html'), 'utf8'),
+		)
+		const seen = await serveEntryScriptOnly(page, entry)
+
+		await page.goto(`${RECEPTION}/`)
+
+		await expect(page.locator('scanner-route')).toBeVisible()
+		await expectStarted(page, seen)
+	})
+})

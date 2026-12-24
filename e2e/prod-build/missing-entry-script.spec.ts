@@ -1,10 +1,12 @@
-import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { extname, join } from 'node:path'
-
 import AxeBuilder from '@axe-core/playwright'
 import { expect, type Page, test } from '@playwright/test'
+
+import {
+	buildReception,
+	RECEPTION,
+	removeReception,
+	serveReception,
+} from '../support/reception-build'
 
 /**
  * An app whose own script cannot be loaded cannot report it: the page stayed
@@ -12,8 +14,6 @@ import { expect, type Page, test } from '@playwright/test'
  * shows the error screen, in each of the four apps. Only a build has the entry
  * scripts these tests refuse.
  */
-
-const RECEPTION = 'http://reception.e2e.test'
 
 const apps = [
 	// @spec components/infrastructure/fan/web/global/app-shell "A script needed to start keeps failing"
@@ -65,58 +65,22 @@ async function expectNoReload(page: Page): Promise<void> {
 	).rejects.toThrow()
 }
 
-// The scanner is a build of its own, which the app server does not serve.
-const TYPES: Record<string, string> = {
-	'.html': 'text/html',
-	'.js': 'text/javascript',
-	'.css': 'text/css',
-	'.json': 'application/json',
-}
 let reception = ''
-
-async function serveReception(page: Page): Promise<void> {
-	await page.route(`${RECEPTION}/**`, (route) => {
-		const { pathname } = new URL(route.request().url())
-		const file = pathname === '/' ? '/reception.html' : pathname
-		try {
-			return route.fulfill({
-				contentType: TYPES[extname(file)],
-				body: readFileSync(join(reception, file)),
-			})
-		} catch {
-			return route.fulfill({ status: 404 })
-		}
-	})
-}
 
 test.beforeAll(({}, testInfo) => {
 	if (testInfo.project.name !== 'prod-build-phone-light') return
 	test.setTimeout(120_000)
-	reception = mkdtempSync(join(tmpdir(), 'reception-'))
-	execFileSync(
-		'node_modules/.bin/vite',
-		[
-			'build',
-			'--config',
-			'vite.reception.config.ts',
-			'--outDir',
-			reception,
-			'--emptyOutDir',
-		],
-		{ stdio: 'pipe' },
-	)
+	reception = buildReception()
 })
 
-test.afterAll(() => {
-	if (reception) rmSync(reception, { recursive: true, force: true })
-})
+test.afterAll(() => removeReception(reception))
 
 test.beforeEach(async ({ page }) => {
 	test.skip(
 		test.info().project.name !== 'prod-build-phone-light',
 		'behaves the same at every size and theme',
 	)
-	await serveReception(page)
+	await serveReception(page, reception)
 })
 
 // @spec components/infrastructure/fan/web/global/app-shell "A script needed to start fails once"
