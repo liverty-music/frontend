@@ -505,8 +505,8 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-  # The specs named `*.browser.spec.ts`: what a canvas draws, checked in Chromium.
-  # A job of its own beside the stories: measuring how much Welcome's opening
+  # The specs named `*.browser.spec.ts`, checked in Chromium: mostly what a canvas
+  # draws. A job of its own beside the stories: measuring how much Welcome's opening
   # films flash takes about 5 minutes of software WebGL.
   browser-test:
     name: Browser Specs
