@@ -1,12 +1,9 @@
 import { I18N } from '@aurelia/i18n'
-import {
-	type INavigationRoute,
-	IRouteContext,
-	IRouter,
-	IRouterEvents,
-} from '@aurelia/router'
+import { ICurrentRoute, IRouter, IRouterEvents } from '@aurelia/router'
 import { tasksSettled } from '@aurelia/runtime'
 import {
+	bindable,
+	computed,
 	type IDisposable,
 	IEventAggregator,
 	ILogger,
@@ -19,15 +16,15 @@ import type { ShellRouteData } from '../../app-shell'
 import { IActionMenuService } from '../../services/action-menu-service'
 import { IScreenTransition } from '../../services/screen-transition'
 import { ITimetableReadinessService } from '../../services/timetable-readiness-service'
+import type { NavTab } from './bottom-nav-tab/bottom-nav-tab'
 
 /**
- * The bottom navigation bar. Its tabs are the shell routes marked `nav: true`,
- * rendered from the router's navigation model in route-table order; each tab's
- * icon and label come from the route's `data.icon` / `data.labelKey`, its
- * `data-nav` is the route id (the screen's name, e.g. `timetable`), and the
- * highlight is the router's own `isActive` for that route, or the displayed
- * route's `data.section` naming the tab's route id (the concert page on
- * Timetable).
+ * The bottom navigation bar. The shell gives it the tabs, taken from its route
+ * table (`tabs` in app-shell.ts) and not from the router's navigation model:
+ * the model leaves out a route whose component is loaded on demand. A tab's
+ * `data-nav` is its route id (the screen's name, e.g. `timetable`). The
+ * highlighted tab is the displayed route, or the one its `data.section` names
+ * (the concert page belongs to Timetable).
  *
  * The bar keeps a centre slot for the FAB between the second and third tabs on
  * every route, so the tabs never move; it cuts a notch around the FAB while the
@@ -37,10 +34,11 @@ import { ITimetableReadinessService } from '../../services/timetable-readiness-s
  * ready, and says how far it is.
  */
 export class BottomNavBar {
-	// The bar sits beside the shell's <au-viewport>, so this is the root route
-	// context, whose navigation model holds the top-level routes.
-	private readonly routeContext = resolve(IRouteContext)
+	@bindable public tabs: readonly NavTab[] = []
 
+	// The router's record of the displayed route, updated only when a navigation
+	// completes: one that is cancelled or fails never touches the highlight.
+	private readonly currentRoute = resolve(ICurrentRoute)
 	private readonly router = resolve(IRouter)
 	private readonly routerEvents = resolve(IRouterEvents)
 	private readonly screenTransition = resolve(IScreenTransition)
@@ -50,7 +48,6 @@ export class BottomNavBar {
 	private readonly ea = resolve(IEventAggregator)
 	// Built on the first tap of the Timetable tab, not with the bar.
 	private readonly timetable = resolve(lazy(ITimetableReadinessService))
-	private subscription: IDisposable | null = null
 	private navigationStart: IDisposable | null = null
 	/**
 	 * Counts what the fan did: a tab tap, a navigation, an opened `auto`
@@ -59,50 +56,37 @@ export class BottomNavBar {
 	private moves = 0
 
 	/**
-	 * Route id of the tab section the displayed route belongs to, or empty.
-	 * Updated only when a navigation completes, so a navigation that is
-	 * cancelled or fails never touches the highlight.
-	 */
-	public section = ''
-
-	/**
 	 * Route id of the tab the fan has just tapped to open, or empty. Its icon
 	 * hops once the route shows; a route reached another way sets none.
 	 */
 	public justSelected = ''
 
-	/** Tab routes, available once the lazily-imported route configs resolve. */
-	public tabs: readonly INavigationRoute[] = []
-
 	public binding(): void {
-		this.subscription = this.routerEvents.subscribe(
-			'au:router:navigation-end',
-			() => this.updateSection(),
-		)
 		this.navigationStart = this.routerEvents.subscribe(
 			'au:router:navigation-start',
 			() => this.moves++,
 		)
 		// `toggle` does not bubble; bottom sheets and snack bars are `manual`.
 		document.addEventListener('toggle', this.onToggle, true)
-		this.updateSection()
-		const model = this.routeContext.routeConfigContext.navigationModel
-		if (model === null) return
-		// The model reserves a placeholder slot per lazily-imported route until it
-		// resolves; read the routes only once all are in. Routing itself waits on
-		// the same resolution before the first navigation, so this does not delay
-		// the tabs past the first route.
-		void Promise.resolve(model.resolve()).then(() => {
-			this.tabs = model.routes
-		})
 	}
 
 	public unbinding(): void {
-		this.subscription?.dispose()
-		this.subscription = null
 		this.navigationStart?.dispose()
 		this.navigationStart = null
 		document.removeEventListener('toggle', this.onToggle, true)
+	}
+
+	/** Whether the tab's own route is displayed. */
+	private isDisplayed(tab: NavTab): boolean {
+		return this.currentRoute.parameterInformation[0]?.config?.id === tab.id
+	}
+
+	/** Whether the displayed route is the tab's own or belongs to its section. */
+	@computed
+	public isHighlighted(tab: NavTab): boolean {
+		const data = this.currentRoute.parameterInformation[0]?.config?.data as
+			ShellRouteData | undefined
+		return this.isDisplayed(tab) || data?.section === tab.id
 	}
 
 	private readonly onToggle = (event: Event): void => {
@@ -132,7 +116,7 @@ export class BottomNavBar {
 	 * failed route load; when the browser skips the transition, the route still
 	 * changes without the fades.
 	 */
-	public switchTab(event: MouseEvent, tab: INavigationRoute): boolean {
+	public switchTab(event: MouseEvent, tab: NavTab): boolean {
 		if (
 			event.button !== 0 ||
 			event.altKey ||
@@ -145,12 +129,16 @@ export class BottomNavBar {
 		event.preventDefault()
 		event.stopPropagation()
 		const move = ++this.moves
-		if (tab.id === 'timetable' && !tab.isActive && !this.timetable().isReady) {
+		if (
+			tab.id === 'timetable' &&
+			!this.isDisplayed(tab) &&
+			!this.timetable().isReady
+		) {
 			void this.holdTimetable(tab, move)
 			return false
 		}
-		if (tab.isActive) {
-			void this.router.load(tab.path[0])
+		if (this.isDisplayed(tab)) {
+			void this.router.load(tab.path)
 			return false
 		}
 		this.openTapped(tab)
@@ -161,10 +149,7 @@ export class BottomNavBar {
 	 * The timetable is not ready as far as is known: look again, then open it,
 	 * or stay with Discovery and say how far it is.
 	 */
-	private async holdTimetable(
-		tab: INavigationRoute,
-		move: number,
-	): Promise<void> {
+	private async holdTimetable(tab: NavTab, move: number): Promise<void> {
 		const timetable = this.timetable()
 		await timetable.refresh()
 		if (move !== this.moves) return
@@ -173,7 +158,7 @@ export class BottomNavBar {
 			return
 		}
 		const discovery = this.tabs.find((t) => t.id === 'discovery')
-		if (discovery && !discovery.isActive) this.open(discovery.path[0])
+		if (discovery && !this.isDisplayed(discovery)) this.open(discovery.path)
 		this.ea.publish(
 			new Snack(
 				this.i18n.tr('discovery.progress.locked', {
@@ -186,12 +171,13 @@ export class BottomNavBar {
 	}
 
 	/** Open the tab the fan tapped; one already highlighted does not hop. */
-	private openTapped(tab: INavigationRoute): void {
-		if (tab.id !== this.section) this.justSelected = tab.id ?? ''
-		this.open(tab.path[0], () => {
+	private openTapped(tab: NavTab): void {
+		if (!this.isHighlighted(tab)) this.justSelected = tab.id
+		this.open(tab.path, () => {
 			// Failed, redirected or overtaken by another navigation: the tab was
 			// not selected, so reaching it later some other way must not hop.
-			if (!tab.isActive && this.justSelected === tab.id) this.justSelected = ''
+			if (!this.isDisplayed(tab) && this.justSelected === tab.id)
+				this.justSelected = ''
 		})
 	}
 
@@ -225,11 +211,5 @@ export class BottomNavBar {
 			return false
 		}
 		return true
-	}
-
-	private updateSection(): void {
-		const data = this.router.routeTree?.root.children[0]?.data as
-			ShellRouteData | undefined
-		this.section = data?.section ?? ''
 	}
 }

@@ -4,7 +4,7 @@
   <bottom-nav-tab
     repeat.for="tab of tabs; key.bind: tab.id"
     tab.bind="tab"
-    active.bind="tab.isActive || tab.id === section"
+    active.bind="isHighlighted(tab)"
     just-selected.bind="tab.id === justSelected"
     click.capture="switchTab($event, tab)"
     animationend.trigger="onHopEnd()"

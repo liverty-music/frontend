@@ -26,47 +26,58 @@ const whenIdle: IdleScheduler = (callback) => {
  * route table is built.
  *
  * A route whose `component` is an `import()` promise makes the router wait
- * for every such promise before it recognizes the first URL, so each screen's
- * module was downloaded and evaluated before the first route could paint
- * (frames of 63-153 ms at 4x CPU throttling; design D10 of
- * `smooth-discovery-and-faster-start-up`). `lazyRoute` defers the import to
- * the route's first navigation through a navigation strategy, and `prefetch`
- * imports the deferred modules one per idle moment (each when `ready` allows) once the first route is on
- * screen, so a later switch finds its module loaded. The router keeps a
- * navigation-strategy route out of its navigation model, so bottom-navigation
- * tabs keep their `import()`.
+ * for every such promise before its first navigation. Each screen's module was
+ * then downloaded and evaluated before the first route could paint (frames of
+ * 63-153 ms at 4x CPU throttling; design D10 of
+ * `smooth-discovery-and-faster-start-up`), and one file that could not be
+ * loaded stopped the app on every address. So no route of the shell has one.
  *
- * A screen the fan opens and whose module cannot be imported calls
- * `onOpenFailure`, which reloads the app; a failed prefetch does not, because
- * nothing on screen needs that file and a reload would lose what the fan typed.
+ * `lazyRoute` defers the import to the route's first navigation through a
+ * navigation strategy, `onOpen` does the same for the shell's `fallback`, and
+ * `prefetch` imports the deferred modules in the order they were declared, one
+ * per idle moment (each when `ready` allows), once the first route is on
+ * screen, so a later switch finds its module loaded.
+ *
+ * Aurelia's own on-demand routes, `component: () => import(...)`
+ * (aurelia/aurelia#2556), were merged after 2.0.0-rc.2, the newest published
+ * version, and can replace `lazyRoute` once a release has them.
+ *
+ * A screen the fan opens, the first one included, and whose module cannot be
+ * imported calls `onOpenFailure`, which reloads the app; a failed prefetch does
+ * not, because nothing on screen needs that file and a reload would lose what
+ * the fan typed.
  */
 export function createRouteModules(
 	idle: IdleScheduler = whenIdle,
 	onOpenFailure: () => void = reloadForMissingFiles,
 ): {
 	lazyRoute: (load: () => Promise<RouteModule>) => NavigationStrategy
+	onOpen: (load: () => Promise<RouteModule>) => () => Promise<RouteModule>
 	prefetch: (ready?: () => Promise<void>) => void
 } {
 	const loaders: (() => Promise<RouteModule>)[] = []
+	const onOpen = (
+		load: () => Promise<RouteModule>,
+	): (() => Promise<RouteModule>) => {
+		let module: Promise<RouteModule> | undefined
+		const get = (): Promise<RouteModule> => {
+			// A failed import is retried on the next request.
+			module ??= load().catch((err: unknown) => {
+				module = undefined
+				throw err
+			})
+			return module
+		}
+		loaders.push(get)
+		return () =>
+			get().catch((err: unknown) => {
+				onOpenFailure()
+				throw err
+			})
+	}
 	return {
-		lazyRoute(load) {
-			let module: Promise<RouteModule> | undefined
-			const get = (): Promise<RouteModule> => {
-				// A failed import is retried on the next request.
-				module ??= load().catch((err: unknown) => {
-					module = undefined
-					throw err
-				})
-				return module
-			}
-			loaders.push(get)
-			return new NavigationStrategy(() =>
-				get().catch((err: unknown) => {
-					onOpenFailure()
-					throw err
-				}),
-			)
-		},
+		onOpen,
+		lazyRoute: (load) => new NavigationStrategy(onOpen(load)),
 		prefetch(ready = () => Promise.resolve()) {
 			const pending = [...loaders]
 			const next = (): void => {

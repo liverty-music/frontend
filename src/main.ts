@@ -79,7 +79,6 @@ import { IVisitorSession } from './lib/analytics/visitor-session'
 import { IConsentService } from './lib/consent/consent-service'
 import { FanI18nConfiguration } from './lib/i18n/fan-i18n-configuration'
 import { PUSH_SUBSCRIPTION_CHANGED_MESSAGE } from './lib/push/push-renewal'
-import { reloadWhileStarting } from './lib/pwa/reload-for-missing-files'
 import { checkForServiceWorkerUpdates } from './lib/pwa/sw-update-check'
 import { documentTitle } from './route-title'
 import { IActionMenuService } from './services/action-menu-service'
@@ -311,7 +310,6 @@ async function bootstrap(): Promise<void> {
 	au.register(DateValueConverter)
 	au.app(AppShell)
 	await au.start()
-	startedUp()
 	callbackLoading?.remove()
 
 	// Store EA + I18N so the PWA onNeedRefresh callback can publish the update snack.
@@ -383,9 +381,6 @@ async function bootstrap(): Promise<void> {
 		}
 	}
 }
-
-// Before bootstrap, which imports the first screens.
-const startedUp = reloadWhileStarting()
 
 bootstrap().catch(showStaticErrorPage)
 

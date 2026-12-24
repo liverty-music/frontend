@@ -1,5 +1,5 @@
 import { I18N } from '@aurelia/i18n'
-import { IRouteContext, IRouter } from '@aurelia/router'
+import { IRouter } from '@aurelia/router'
 import { createFixture } from '@aurelia/testing'
 import { IEventAggregator, Registration } from 'aurelia'
 import { describe, it, vi } from 'vitest'
@@ -68,29 +68,20 @@ describe('Component template compilation smoke tests', () => {
 
 	it('BottomNavBar compiles and renders nav element', async () => {
 		const fixture = await createFixture
-			.html('<bottom-nav-bar></bottom-nav-bar>')
-			.deps(
-				...sharedRegistrations,
-				BottomNavBar,
-				SvgIcon,
-				// The bar reads its tabs from the root route context's navigation model.
-				Registration.instance(IRouteContext, {
-					routeConfigContext: {
-						navigationModel: {
-							routes: [
-								{
-									id: 'timetable',
-									path: ['timetable'],
-									title: null,
-									data: { icon: 'home', labelKey: 'nav.timetable' },
-									isActive: true,
-								},
-							],
-							resolve: () => undefined,
+			.component(
+				class {
+					tabs = [
+						{
+							id: 'timetable',
+							path: 'timetable',
+							icon: 'home',
+							labelKey: 'nav.timetable',
 						},
-					},
-				}),
+					]
+				},
 			)
+			.html('<bottom-nav-bar tabs.bind="tabs"></bottom-nav-bar>')
+			.deps(...sharedRegistrations, BottomNavBar, SvgIcon)
 			.build().started
 
 		fixture.getBy('.nav-bar')

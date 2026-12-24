@@ -97,3 +97,43 @@ test('does not reload for a screen the fan has not opened', async ({
 
 	await expectNoReload(page)
 })
+
+for (const file of [
+	'timetable-route',
+	'discovery-route',
+	'my-artists-route',
+	'tickets-route',
+	'not-found-route',
+]) {
+	// @spec components/infrastructure/fan/web/global/page-delivery "Another screen's file cannot be loaded"
+	test(`starts on Welcome without ${file}`, async ({ page }) => {
+		let refused = 0
+		await page.route(`**/assets/${file}-*.js`, (route) => {
+			refused++
+			return route.abort()
+		})
+
+		await page.goto('/welcome')
+
+		await expect(page.getByTestId('welcome-get-started')).toBeVisible()
+		// Fetched ahead in the background, and refused.
+		await expect.poll(() => refused).toBeGreaterThan(0)
+		await expectNoReload(page)
+		await expect(page.getByTestId('welcome-get-started')).toBeVisible()
+	})
+}
+
+// @spec components/infrastructure/fan/web/global/page-delivery "The opened screen's file cannot be loaded at the start"
+test('reloads once when the screen the app is opened on is gone', async ({
+	page,
+}) => {
+	const documents = countDocuments(page)
+	await page.route('**/assets/discovery-route-*.js', (route) =>
+		documents() === 1 ? route.abort() : route.continue(),
+	)
+
+	await page.goto('/discovery')
+
+	await expect(page.locator('discovery-route')).toBeVisible()
+	expect(documents()).toBe(2)
+})

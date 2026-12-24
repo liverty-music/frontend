@@ -1,7 +1,7 @@
-import { NavigationStrategy } from '@aurelia/router'
+import { NavigationStrategy, Route } from '@aurelia/router'
 import { describe, expect, it } from 'vitest'
 
-import { routes, type ShellRouteData } from './app-shell'
+import { AppShell, routes, type ShellRouteData } from './app-shell'
 import en from './locales/en/translation.json'
 import ja from './locales/ja/translation.json'
 import { ROUTE_SPECS, type RouteName, titleKeyOf } from './route-specs'
@@ -38,19 +38,15 @@ const modules = import.meta.glob<Record<string, unknown>>(
 	{ eager: true },
 )
 
-/** The module the route's component imports, eager or lazy. */
+/** The module the route's component imports when the screen is opened. */
 async function componentModule(
 	route: TableRoute,
 ): Promise<Record<string, unknown>> {
-	const component = route.component
-	if (component instanceof NavigationStrategy) {
-		return (
-			component as unknown as {
-				getComponent: () => Promise<Record<string, unknown>>
-			}
-		).getComponent()
-	}
-	return (await component) as Record<string, unknown>
+	return (
+		route.component as unknown as {
+			getComponent: () => Promise<Record<string, unknown>>
+		}
+	).getComponent()
 }
 
 // OpenSpec change `unify-fan-web-naming`, design D2: the route table follows
@@ -71,6 +67,17 @@ describe('route specs', () => {
 			'legal/licenses',
 			'legal/commercial-transactions',
 		])
+	})
+
+	// An `import()` promise in the table is fetched when the app starts, and the
+	// router waits for it: the app then needs that file to start on any address.
+	// @spec components/infrastructure/fan/web/global/page-delivery "Another screen's file cannot be loaded"
+	it('imports no screen while the app starts', () => {
+		const eager = screens.filter(
+			(r) => !(r.component instanceof NavigationStrategy),
+		)
+		expect(eager.map((r) => r.id)).toEqual([])
+		expect(Route.getConfig(AppShell).fallback).toBeTypeOf('function')
 	})
 
 	it('has one route for every listed screen and no other', () => {

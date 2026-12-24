@@ -1,10 +1,10 @@
-import { IRouteContext, IRouter, IRouterEvents } from '@aurelia/router'
+import { ICurrentRoute, IRouter, IRouterEvents } from '@aurelia/router'
 import {
 	defineAureliaStory,
 	type Meta,
 	type StoryObj,
 } from '@aurelia/storybook'
-import { Registration } from 'aurelia'
+import { CustomElement, Registration } from 'aurelia'
 import { expect, waitFor } from 'storybook/test'
 
 import { resolveColor } from '../../../.storybook/contrast'
@@ -14,28 +14,24 @@ import { expectTargets } from '../../../.storybook/target-size'
 import { atWidth } from '../../../.storybook/viewport'
 import { IActionMenuService } from '../../services/action-menu-service'
 import { BottomNavBar } from './bottom-nav-bar'
+import type { NavTab } from './bottom-nav-tab/bottom-nav-tab'
 
-/** The four tab routes of the shell, as the router's navigation model gives them. */
-const TABS = [
-	{ id: 'timetable', icon: 'home', labelKey: 'nav.timetable', active: true },
+/** The four tabs of the shell. */
+const TABS: NavTab[] = [
+	{ id: 'timetable', icon: 'home', labelKey: 'nav.timetable' },
 	{ id: 'discovery', icon: 'discovery', labelKey: 'nav.discovery' },
 	{ id: 'my-artists', icon: 'my-artists', labelKey: 'nav.myArtists' },
 	{ id: 'tickets', icon: 'ticket', labelKey: 'nav.tickets' },
-].map((t) => ({
-	id: t.id,
-	path: [t.id],
-	isActive: !!t.active,
-	data: { icon: t.icon, labelKey: t.labelKey },
-}))
+].map((tab) => ({ ...tab, path: tab.id }))
+
+/** What the router's record of the displayed route says while a tab shows. */
+const showing = (id: string) => [{ config: { id, data: {} } }]
+const currentRoute = { parameterInformation: showing('timetable') }
 
 /** Fakes for the router and the launcher: the bar reads nothing else. */
 const items = [
-	Registration.instance(IRouteContext, {
-		routeConfigContext: {
-			navigationModel: { resolve: () => undefined, routes: TABS },
-		},
-	}),
-	Registration.instance(IRouter, { routeTree: null, load: async () => true }),
+	Registration.instance(ICurrentRoute, currentRoute),
+	Registration.instance(IRouter, { load: async () => true }),
 	Registration.instance(IRouterEvents, {
 		subscribe: () => ({ dispose: () => undefined }),
 	}),
@@ -60,9 +56,10 @@ const render =
 		defineAureliaStory({
 			template: `
 				<div style="position: fixed; inset-inline: 0; inset-block-end: 0">
-					<bottom-nav-bar style="--_safe-area-bottom: ${safeArea}px"></bottom-nav-bar>
+					<bottom-nav-bar tabs.bind="tabs" style="--_safe-area-bottom: ${safeArea}px"></bottom-nav-bar>
 				</div>
 			`,
+			props: { tabs: TABS },
 			register: [BottomNavBar],
 			items,
 		})
@@ -234,11 +231,11 @@ export const SelectionShowsPill = {
 		await expect(tabRadius).toBe('0px')
 		const accent = resolveColor(canvasElement, 'var(--color-brand-accent)')
 
-		// The router's navigation model marks the new route current; the bar's
-		// own binding sets the attribute.
-		const [homeRoute, discoveryRoute] = TABS
-		homeRoute.isActive = false
-		discoveryRoute.isActive = true
+		// The router shows another route; the bar's own binding sets the attribute.
+		const live = CustomElement.for(
+			canvasElement.querySelector('bottom-nav-bar') as HTMLElement,
+		).container.get(ICurrentRoute) as unknown as typeof currentRoute
+		live.parameterInformation = showing('discovery')
 		await waitFor(() => expect(discovery.dataset.active).toBe('true'))
 		const target = indicator(discovery)
 		// No corner radius runs as a transition, on the tab or its pill: the
@@ -272,8 +269,7 @@ export const SelectionShowsPill = {
 		await expect(getComputedStyle(discovery, '::after').content).toBe('none')
 		// The tab that lost the selection drops its pill fill.
 		await waitFor(() => expect(pillStyle(home).opacity).toBe('0'))
-		homeRoute.isActive = true
-		discoveryRoute.isActive = false
+		live.parameterInformation = showing('timetable')
 	},
 } satisfies Story
 

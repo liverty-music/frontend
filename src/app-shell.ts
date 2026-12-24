@@ -16,6 +16,7 @@ import {
 } from 'aurelia'
 
 import { Snack } from '../shared/ui/snack-bar/snack'
+import type { NavTab } from './components/bottom-nav-bar/bottom-nav-tab/bottom-nav-tab'
 import type { FollowLimitSheet } from './components/follow-limit-sheet/follow-limit-sheet'
 import type { Artist } from './entities/artist'
 import { createRouteModules } from './route-modules'
@@ -50,9 +51,9 @@ import {
  * route names its title with `titleKey` (a `nav.*` key, the screen's one
  * English title), which the shell header shows and the browser tab title is
  * built from. `header: false` keeps the header hidden on a screen that shows
- * none. A route with `nav: true` is a bottom-nav tab rendered from the
- * router's navigation model with `icon` / `labelKey`. `chrome: false` hides
- * the header, nav bar and other shell chrome (welcome, sign-in callback).
+ * none. A route with a `tabIcon` is a bottom-nav tab, labelled with its title.
+ * `chrome: false` hides the header, nav bar and other shell chrome (welcome,
+ * sign-in callback).
  * `section` names the tab route (by `id`) a non-tab route belongs to, so the
  * bottom nav highlights that tab while it is displayed (the concert page
  * belongs to Timetable). `inAppBrowser: true` lets a route load in an app's
@@ -66,18 +67,20 @@ export interface ShellRouteData {
 	chrome?: boolean
 	header?: boolean
 	titleKey?: string
-	/** svg-icon's name; the selected tab shows its `<icon>-filled` form. */
-	icon?: string
-	labelKey?: string
+	/** Makes the route a tab of the bottom navigation bar: svg-icon's name. */
+	tabIcon?: string
 	section?: string
 	inAppBrowser?: boolean
 	guestAddress?: (params: Params) => string
 }
 
-// Routes off the bottom navigation import their module when first navigated
-// to (see `createRouteModules`); the others are imported once the first route
-// is on screen.
-const { lazyRoute, prefetch: prefetchRouteModules } = createRouteModules()
+// Every screen's module is imported when the screen is first opened, or once
+// the first screen is shown (see `createRouteModules`).
+const {
+	lazyRoute,
+	onOpen,
+	prefetch: prefetchRouteModules,
+} = createRouteModules()
 
 /**
  * The id, address and title key of a screen, from `ROUTE_SPECS`. The route
@@ -94,11 +97,47 @@ function screen(name: RouteName): {
 /** The public page of the concert in the address, which invites a sign-up. */
 const concertPage = (params: Params): string => `concerts/${params.id}`
 
-// Route table. The router's `nav` defaults to true, so `withNavDefault` below
-// flips it: only the four tab routes opt in with `nav: true`, and the bottom
-// nav shows them in their order here (Timetable, Discovery, My Artists,
-// Tickets), two on each side of the action menu's centre slot.
-const routeTable = [
+// Route table. The tabs come first, so their modules are the first ones fetched
+// ahead. The bottom nav shows them in their order here (Timetable, Discovery,
+// My Artists, Tickets), two on each side of the action menu's centre slot.
+export const routes = [
+	{
+		// The open concert sheet is the `concert` query parameter of this
+		// address, like the filters, so the route has one path.
+		...screen('timetable'),
+		component: lazyRoute(() => import('./routes/timetable/timetable-route')),
+		data: {
+			needsHomeArea: true,
+			titleKey: titleKeyOf('timetable'),
+			tabIcon: 'home',
+		},
+	},
+	{
+		...screen('discovery'),
+		component: lazyRoute(() => import('./routes/discovery/discovery-route')),
+		data: {
+			auth: false,
+			titleKey: titleKeyOf('discovery'),
+			tabIcon: 'discovery',
+		},
+	},
+	{
+		...screen('my-artists'),
+		component: lazyRoute(() => import('./routes/my-artists/my-artists-route')),
+		data: {
+			titleKey: titleKeyOf('my-artists'),
+			tabIcon: 'my-artists',
+		},
+	},
+	{
+		// Account-bound tickets issued from captured lottery wins and purchases.
+		...screen('tickets'),
+		component: lazyRoute(() => import('./routes/tickets/tickets-route')),
+		data: {
+			titleKey: titleKeyOf('tickets'),
+			tabIcon: 'ticket',
+		},
+	},
 	{
 		path: '',
 		redirectTo: 'welcome',
@@ -165,19 +204,6 @@ const routeTable = [
 		},
 	},
 	{
-		// The open concert sheet is the `concert` query parameter of this
-		// address, like the filters, so the route has one path.
-		...screen('timetable'),
-		component: import('./routes/timetable/timetable-route'),
-		nav: true,
-		data: {
-			needsHomeArea: true,
-			titleKey: titleKeyOf('timetable'),
-			icon: 'home',
-			labelKey: titleKeyOf('timetable'),
-		},
-	},
-	{
 		// Marking concerts by tearing their tickets, opened by Timetable's share
 		// action. It takes the whole screen and has its own back button.
 		...screen('timetable-pick'),
@@ -214,27 +240,6 @@ const routeTable = [
 			guestAddress: concertPage,
 			titleKey: titleKeyOf('checkout'),
 			section: 'timetable',
-		},
-	},
-	{
-		...screen('discovery'),
-		component: import('./routes/discovery/discovery-route'),
-		nav: true,
-		data: {
-			auth: false,
-			titleKey: titleKeyOf('discovery'),
-			icon: 'discovery',
-			labelKey: titleKeyOf('discovery'),
-		},
-	},
-	{
-		...screen('my-artists'),
-		component: import('./routes/my-artists/my-artists-route'),
-		nav: true,
-		data: {
-			titleKey: titleKeyOf('my-artists'),
-			icon: 'my-artists',
-			labelKey: titleKeyOf('my-artists'),
 		},
 	},
 	{
@@ -314,19 +319,6 @@ const routeTable = [
 			guestAddress: () => 'tickets',
 			titleKey: titleKeyOf('resale-entries'),
 			section: 'timetable',
-		},
-	},
-	// Tickets: account-bound tickets issued from captured lottery wins and
-	// purchases. A bottom-nav tab.
-	{
-		...screen('tickets'),
-		component: import('./routes/tickets/tickets-route'),
-		nav: true,
-		// Uses the existing 'ticket' icon (svg-icon.html case="ticket").
-		data: {
-			titleKey: titleKeyOf('tickets'),
-			icon: 'ticket',
-			labelKey: titleKeyOf('tickets'),
 		},
 	},
 	// The notification center opens from the bell in the header; not a tab.
@@ -432,28 +424,22 @@ const routeTable = [
 	},
 ]
 
-/**
- * Apply the shell's `nav: false` default, so a route is a bottom-nav tab only
- * when it says so (the router's own default is `nav: true`). Redirects are left
- * as they are: the router accepts only `path` / `redirectTo` on them, and keeps
- * them out of the navigation model anyway.
- */
-function withNavDefault<T extends { nav?: boolean; redirectTo?: string }>(
-	table: T[],
-): T[] {
-	return table.map((r) =>
-		r.redirectTo === undefined ? { nav: false, ...r } : r,
-	)
-}
-
-export const routes = withNavDefault(routeTable)
+/** The bottom navigation bar's tabs: the routes with a `tabIcon`. */
+export const tabs: readonly NavTab[] = routes.flatMap((route) => {
+	if (!('data' in route)) return []
+	const { tabIcon, titleKey }: ShellRouteData = route.data
+	return tabIcon && titleKey
+		? [{ id: route.id, path: route.path, icon: tabIcon, labelKey: titleKey }]
+		: []
+})
 
 @route({
 	title: 'Liverty Music',
 	routes,
-	fallback: import('./routes/not-found/not-found-route'),
+	fallback: onOpen(() => import('./routes/not-found/not-found-route')),
 })
 export class AppShell {
+	protected readonly tabs = tabs
 	private readonly router = resolve(IRouter)
 	private readonly routerEvents = resolve(IRouterEvents)
 	private readonly screenTransition = resolve(IScreenTransition)
@@ -626,11 +612,11 @@ export class AppShell {
 	}
 
 	/**
-	 * Whether the displayed route is one of the bottom-nav tabs (`nav: true`).
+	 * Whether the displayed route is one of the bottom-nav tabs.
 	 * The FAB launcher ends with the Settings item only there.
 	 */
 	public get isTabRoute(): boolean {
-		return this.currentRoute.parameterInformation[0]?.config?.nav === true
+		return this.displayedData?.tabIcon !== undefined
 	}
 
 	@watch((vm: AppShell) => vm.isTabRoute)
