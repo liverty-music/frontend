@@ -66,6 +66,10 @@ it runs, such as `reduced-motion`.
   Playwright. A story does not count frames or `pause(n)` to wait for something to finish;
   `nextPaint()` (`.storybook/motion.ts`) is for reading what has been painted. A wait that
   proves something does *not* happen stays a bounded absence check.
+- **Change the window's size with `atSize` / `atWidth`** (`.storybook/viewport.ts`), not with
+  `page.viewport` alone: `page.viewport` can resolve before the story has rendered at the new size,
+  so a component's `ResizeObserver` or `resize` listener may never hear of it. The helpers wait for
+  that report, after the change and again after putting the window back.
 - Shared config (i18n, global `svg-icon`/`bottom-sheet` registration, a11y param) lives in
   `definePreview(...)` in `.storybook/preview.ts`. `@storybook/addon-vitest` applies that file, with the
   framework's and the addons' previews, to every story it runs. `.storybook/vitest.setup.ts` must not apply

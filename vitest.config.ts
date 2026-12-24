@@ -297,13 +297,14 @@ const storybookMoreContrastProject = storybookProjectFor({
 })
 
 // The `browser` project runs the specs named `*.browser.spec.ts` in the same
-// Chromium as the stories: checks of what a canvas draws, which need no story and
-// no component (the flash limit of Welcome's opening films). It takes none of the
-// app's plugins: such a spec imports no template.
+// Chromium as the stories: checks that need a real browser but no story and no
+// component (the flash limit of Welcome's opening films, the window resizing that
+// stories use). It takes none of the app's plugins: such a spec imports no
+// template.
 const browserProject = defineProject({
 	test: {
 		name: 'browser',
-		include: ['src/**/*.browser.spec.ts'],
+		include: ['src/**/*.browser.spec.ts', '.storybook/**/*.browser.spec.ts'],
 		root: fileURLToPath(new URL('./', import.meta.url)),
 		// Software WebGL draws some hundred pictures per test.
 		testTimeout: 180_000,
