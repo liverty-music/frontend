@@ -1,8 +1,9 @@
-import { describe, it, expect } from 'vitest';
-import stylelint from 'stylelint';
-import plugin from '../../lib/rules/prefer-where-in-reset.js';
+import stylelint from 'stylelint'
+import { describe, expect, it } from 'vitest'
 
-const ruleName = 'cube/prefer-where-in-reset';
+import plugin from '../../lib/rules/prefer-where-in-reset.js'
+
+const ruleName = 'cube/prefer-where-in-reset'
 
 async function lint(code, config = true) {
 	return stylelint.lint({
@@ -11,11 +12,11 @@ async function lint(code, config = true) {
 			plugins: [plugin],
 			rules: { [ruleName]: config },
 		},
-	});
+	})
 }
 
 function getWarnings(result) {
-	return result.results[0].warnings.filter((w) => w.rule === ruleName);
+	return result.results[0].warnings.filter((w) => w.rule === ruleName)
 }
 
 describe(ruleName, () => {
@@ -26,13 +27,13 @@ describe(ruleName, () => {
 					margin: 0;
 				}
 			}
-		`);
-		const warnings = getWarnings(result);
+		`)
+		const warnings = getWarnings(result)
 
-		expect(warnings).toHaveLength(3);
-		expect(warnings[0].severity).toBe('warning');
-		expect(warnings[0].text).toContain('h1');
-	});
+		expect(warnings).toHaveLength(3)
+		expect(warnings[0].severity).toBe('warning')
+		expect(warnings[0].text).toContain('h1')
+	})
 
 	it('accepts pseudo-elements, which :where() cannot contain', async () => {
 		const result = await lint(`
@@ -43,10 +44,10 @@ describe(ruleName, () => {
 					box-sizing: border-box;
 				}
 			}
-		`);
+		`)
 
-		expect(getWarnings(result)).toHaveLength(0);
-	});
+		expect(getWarnings(result)).toHaveLength(0)
+	})
 
 	it('accepts selectors wrapped in :where()', async () => {
 		const result = await lint(`
@@ -55,11 +56,11 @@ describe(ruleName, () => {
 					margin: 0;
 				}
 			}
-		`);
-		const warnings = getWarnings(result);
+		`)
+		const warnings = getWarnings(result)
 
-		expect(warnings).toHaveLength(0);
-	});
+		expect(warnings).toHaveLength(0)
+	})
 
 	it('exempts :root, body, html, and * selectors', async () => {
 		const result = await lint(`
@@ -69,11 +70,11 @@ describe(ruleName, () => {
 					box-sizing: border-box;
 				}
 			}
-		`);
-		const warnings = getWarnings(result);
+		`)
+		const warnings = getWarnings(result)
 
-		expect(warnings).toHaveLength(0);
-	});
+		expect(warnings).toHaveLength(0)
+	})
 
 	it('warns for selectors in global layer too', async () => {
 		const result = await lint(`
@@ -82,12 +83,12 @@ describe(ruleName, () => {
 					color: inherit;
 				}
 			}
-		`);
-		const warnings = getWarnings(result);
+		`)
+		const warnings = getWarnings(result)
 
-		expect(warnings).toHaveLength(1);
-		expect(warnings[0].text).toContain('a');
-	});
+		expect(warnings).toHaveLength(1)
+		expect(warnings[0].text).toContain('a')
+	})
 
 	it('rejects compound selector with :where() followed by :not()', async () => {
 		const result = await lint(`
@@ -96,12 +97,12 @@ describe(ruleName, () => {
 					margin: 0;
 				}
 			}
-		`);
-		const warnings = getWarnings(result);
+		`)
+		const warnings = getWarnings(result)
 
-		expect(warnings).toHaveLength(1);
-		expect(warnings[0].text).toContain(':where(p):not(.exception)');
-	});
+		expect(warnings).toHaveLength(1)
+		expect(warnings[0].text).toContain(':where(p):not(.exception)')
+	})
 
 	it('ignores selectors in non-reset/global layers', async () => {
 		const result = await lint(`
@@ -110,9 +111,9 @@ describe(ruleName, () => {
 					color: red;
 				}
 			}
-		`);
-		const warnings = getWarnings(result);
+		`)
+		const warnings = getWarnings(result)
 
-		expect(warnings).toHaveLength(0);
-	});
-});
+		expect(warnings).toHaveLength(0)
+	})
+})

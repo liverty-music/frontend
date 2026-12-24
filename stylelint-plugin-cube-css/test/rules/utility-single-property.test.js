@@ -1,8 +1,9 @@
-import { describe, it, expect } from 'vitest';
-import stylelint from 'stylelint';
-import plugin from '../../lib/rules/utility-single-property.js';
+import stylelint from 'stylelint'
+import { describe, expect, it } from 'vitest'
 
-const ruleName = 'cube/utility-single-property';
+import plugin from '../../lib/rules/utility-single-property.js'
+
+const ruleName = 'cube/utility-single-property'
 
 async function lint(code, config = true) {
 	return stylelint.lint({
@@ -11,11 +12,11 @@ async function lint(code, config = true) {
 			plugins: [plugin],
 			rules: { [ruleName]: config },
 		},
-	});
+	})
 }
 
 function getWarnings(result) {
-	return result.results[0].warnings.filter((w) => w.rule === ruleName);
+	return result.results[0].warnings.filter((w) => w.rule === ruleName)
 }
 
 describe(ruleName, () => {
@@ -30,11 +31,11 @@ describe(ruleName, () => {
 					display: block;
 				}
 			}
-		`);
-		const warnings = getWarnings(result);
+		`)
+		const warnings = getWarnings(result)
 
-		expect(warnings).toHaveLength(0);
-	});
+		expect(warnings).toHaveLength(0)
+	})
 
 	it('rejects utility selectors exceeding default max of 2', async () => {
 		const result = await lint(`
@@ -45,14 +46,14 @@ describe(ruleName, () => {
 					font-size: 1rem;
 				}
 			}
-		`);
-		const warnings = getWarnings(result);
+		`)
+		const warnings = getWarnings(result)
 
-		expect(warnings).toHaveLength(1);
-		expect(warnings[0].text).toContain('.kitchen-sink');
-		expect(warnings[0].text).toContain('3');
-		expect(warnings[0].text).toContain('2');
-	});
+		expect(warnings).toHaveLength(1)
+		expect(warnings[0].text).toContain('.kitchen-sink')
+		expect(warnings[0].text).toContain('3')
+		expect(warnings[0].text).toContain('2')
+	})
 
 	it('supports custom max option', async () => {
 		const result = await lint(
@@ -65,13 +66,13 @@ describe(ruleName, () => {
 			}
 		`,
 			[true, { max: 1 }],
-		);
-		const warnings = getWarnings(result);
+		)
+		const warnings = getWarnings(result)
 
-		expect(warnings).toHaveLength(1);
-		expect(warnings[0].text).toContain('2');
-		expect(warnings[0].text).toContain('1');
-	});
+		expect(warnings).toHaveLength(1)
+		expect(warnings[0].text).toContain('2')
+		expect(warnings[0].text).toContain('1')
+	})
 
 	it('ignores selectors in non-utility layers', async () => {
 		const result = await lint(`
@@ -84,11 +85,11 @@ describe(ruleName, () => {
 					margin: 0;
 				}
 			}
-		`);
-		const warnings = getWarnings(result);
+		`)
+		const warnings = getWarnings(result)
 
-		expect(warnings).toHaveLength(0);
-	});
+		expect(warnings).toHaveLength(0)
+	})
 
 	it('accepts visually-hidden pattern with raised max', async () => {
 		const result = await lint(
@@ -105,11 +106,11 @@ describe(ruleName, () => {
 			}
 		`,
 			[true, { max: 6 }],
-		);
-		const warnings = getWarnings(result);
+		)
+		const warnings = getWarnings(result)
 
-		expect(warnings).toHaveLength(0);
-	});
+		expect(warnings).toHaveLength(0)
+	})
 
 	it('rejects visually-hidden pattern with default max', async () => {
 		const result = await lint(`
@@ -123,13 +124,13 @@ describe(ruleName, () => {
 					overflow: hidden;
 				}
 			}
-		`);
-		const warnings = getWarnings(result);
+		`)
+		const warnings = getWarnings(result)
 
-		expect(warnings).toHaveLength(1);
-		expect(warnings[0].text).toContain('6');
-		expect(warnings[0].text).toContain('2');
-	});
+		expect(warnings).toHaveLength(1)
+		expect(warnings[0].text).toContain('6')
+		expect(warnings[0].text).toContain('2')
+	})
 
 	it('ignores selectors outside any layer', async () => {
 		const result = await lint(`
@@ -139,9 +140,9 @@ describe(ruleName, () => {
 				font-size: 1rem;
 				padding: 1rem;
 			}
-		`);
-		const warnings = getWarnings(result);
+		`)
+		const warnings = getWarnings(result)
 
-		expect(warnings).toHaveLength(0);
-	});
-});
+		expect(warnings).toHaveLength(0)
+	})
+})

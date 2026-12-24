@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url'
+
 import { defineMain } from '@aurelia/storybook/node'
 
 export default defineMain({

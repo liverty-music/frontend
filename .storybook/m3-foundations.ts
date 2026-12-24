@@ -1,7 +1,9 @@
 import { expect } from 'storybook/test'
 import { page } from 'vitest/browser'
-import sharedTokens from '../shared/styles/m3-sys.css?raw'
+
 import { composite, contrast } from './contrast'
+
+import sharedTokens from '../shared/styles/m3-sys.css?raw'
 
 /**
  * Checks of the shared Material 3 foundations (shared/styles/m3-sys.css and

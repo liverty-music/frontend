@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import { fileURLToPath } from 'node:url'
+
 import aurelia from '@aurelia/vite-plugin'
 import { storybookTest } from '@storybook/addon-vitest/vitest-plugin'
 import { playwright } from '@vitest/browser-playwright'
@@ -10,6 +11,7 @@ import {
 	defineProject,
 	mergeConfig,
 } from 'vitest/config'
+
 import {
 	parkPointer,
 	pressAndHold,

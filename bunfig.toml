@@ -7,13 +7,22 @@
 maxWarnings = 0
 # The Playwright rules of e2e/** (below); `bun lint` has none built in.
 plugins = ["eslint-plugin-playwright"]
-ignorePatterns = [".claude/", "tmp/", "dist/", "dist-reception/", "storybook-static/"]
+ignorePatterns = [
+	".claude/",
+	"tmp/",
+	"dist/",
+	"dist-reception/",
+	"storybook-static/",
+]
 
 [lint.rules]
 "@typescript-eslint/no-explicit-any" = "error"
 # `export interface IFooClient extends FooClient {}` is how a DI token gets the
 # type of the client it resolves to.
-"@typescript-eslint/no-empty-object-type" = ["error", { allowInterfaces = "with-single-extends" }]
+"@typescript-eslint/no-empty-object-type" = [
+	"error",
+	{ allowInterfaces = "with-single-extends" },
+]
 
 [[lint.overrides]]
 # Specs reach into private state and stub loosely typed APIs.
@@ -53,4 +62,10 @@ preload = ["./test/bun/preload.ts", "./test/setup.ts"]
 # The Playwright specs and the specs of other worktrees under .claude/ are not
 # unit specs, and `*.browser.spec.ts` runs in Vitest's `browser` project
 # (vitest.config.ts excludes them the same way).
-pathIgnorePatterns = [".claude/**", "e2e/**", "tmp/**", "node_modules/**", "**/*.browser.spec.ts"]
+pathIgnorePatterns = [
+	".claude/**",
+	"e2e/**",
+	"tmp/**",
+	"node_modules/**",
+	"**/*.browser.spec.ts",
+]

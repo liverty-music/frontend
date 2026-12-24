@@ -1,121 +1,93 @@
 {
-  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": [
-    "local>liverty-music/.github:renovate-config"
-  ],
-  "packageRules": [
-    {
-      "description": "Aurelia moves as one unit. No upstream group covers it — `aurelia` and the `@aurelia/*` packages publish from the same release train and mixing versions across them is not supported. Storybook, Vitest, OpenTelemetry JS, Vite and workbox are deliberately NOT re-grouped here: maintained upstream presets already cover them, and a local copy would not learn about packages added to those families later. The observation phase checks that assumption before any of them automerges.",
-      "matchPackageNames": [
-        "aurelia",
-        "@aurelia/**"
-      ],
-      "groupName": "aurelia"
-    },
-    {
-      "description": "stylelint and its plugins/configs move together. Unlike the families above, no upstream preset groups them — the Aurelia rule once claimed one did, and the first major wave disproved it: stylelint 17 and stylelint-config-standard 40 arrived as separate pull requests, and because each new major's peer range excludes the other's current version (`stylelint-config-standard@40` peers `stylelint@^17`), neither could produce an installable lock file on its own and both failed `npm ci`. This is real version coupling through peer dependencies, not noise reduction.",
-      "matchPackageNames": [
-        "stylelint",
-        "stylelint-*"
-      ],
-      "groupName": "stylelint"
-    },
-    {
-      "description": "The Bun version lives in two places that cannot read each other: `.tool-versions` (CI's setup-bun and mise read it; the asdf manager updates it from the oven-sh/bun releases) and the `oven/bun` tag in the four Dockerfiles (the docker manager updates it). One pull request moves both, and `make lint` (scripts/check-bun-version.ts) fails when they differ. When a release adds branch coverage to `bun test`, see liverty-music/frontend#1356.",
-      "matchPackageNames": [
-        "bun",
-        "oven-sh/bun",
-        "oven/bun"
-      ],
-      "groupName": "bun",
-      "automerge": false
-    },
-    {
-      "description": "HOLD vite below 8. Two independent breaks, both seen in Renovate's Vite 8 pull request (#667). (1) Vite 8 transforms TypeScript with Oxc instead of esbuild, and Oxc does not lower native (TC39 2023-11) decorators yet — the Vite 8 migration guide says so and offers a Babel or SWC plugin as the workaround. Every Aurelia component is declared with native decorators, so this is the production build, not only the ten unit suites that failed with `SyntaxError: Invalid or unexpected token` on an inline `@customElement`. (2) Vite 8 minifies CSS with Lightning CSS, which rejects a rule in our stylesheets (`[lightningcss minify] Invalid qualified rule`), so `vite build` — and with it the E2E web server — fails. Adding a Babel/SWC pass to every build for a Vite upgrade that delivers nothing on its own was judged not worth it. REMOVE THIS RULE when Oxc lowers native decorators (then fix the Lightning CSS rejection, or set `build.cssMinify: 'esbuild'`), or when a decision is made to adopt the Babel/SWC workaround.",
-      "matchPackageNames": [
-        "vite"
-      ],
-      "allowedVersions": "<8"
-    },
-    {
-      "description": "The liverty-music schema SDK is advanced by the OpenSpec change that alters the schema, together with the code migration that change requires. `enabled: false` rather than `ignoreDeps` keeps it visible on the dependency dashboard, so a schema release whose consumers were never advanced is detectable. See design D7.",
-      "matchPackageNames": [
-        "@buf/liverty-music_schema.**"
-      ],
-      "enabled": false
-    },
-    {
-      "description": "`cldr-dates-full` is held at the CLDR release the backend's `scripts/areas` pins: the app names time zones from it, and the names must equal the ones the backend stores (OpenSpec `globalize-venues`, design Decision 14). The change that moves the backend's pin moves this one.",
-      "matchPackageNames": [
-        "cldr-dates-full"
-      ],
-      "enabled": false
-    },
-    {
-      "description": "The fonts stories are drawn in (.storybook/fonts.ts). A new version can change glyphs and therefore the committed toMatchScreenshot baselines, which Renovate cannot regenerate, so a person merges it.",
-      "matchPackageNames": [
-        "@fontsource-variable/noto-sans-jp",
-        "@fontsource/noto-color-emoji",
-        "@fontsource/righteous"
-      ],
-      "groupName": "story fonts",
-      "automerge": false
-    },
-    {
-      "description": "NEVER automerge @playwright/test. A version bump changes Chromium's rendering and therefore invalidates every committed toMatchScreenshot baseline, which Renovate cannot regenerate — CI goes red and stays red until a human regenerates them inside the pinned container. The package version, the Playwright tag in .github/ci-image/Dockerfile (the base of the CI container) and the tag in the documented regeneration command must also move together; see the custom manager binding them. `playwright-core` is in the group because it is pinned by an npm override of its own: `@axe-core/playwright` asks for `playwright-core >= 1.0.0`, so without that pin a lock refresh hoists the newest core while `playwright` keeps its own nested copy, and the two `Page` types stop matching (frontend#779 failed typecheck that way).",
-      "matchPackageNames": [
-        "@playwright/test",
-        "playwright",
-        "playwright-core"
-      ],
-      "automerge": false,
-      "rebaseWhen": "conflicted",
-      "groupName": "playwright"
-    },
-    {
-      "description": "Do NOT let the dockerfile manager propose the Playwright CI image base on its own. The `FROM mcr.microsoft.com/playwright` line in .github/ci-image/Dockerfile is ALSO detected by that manager as a plain docker dependency, which opened a second branch (`renovate/mcr.microsoft.com-playwright-1.x`) that moves the container tag without the package — and, being a github-actions minor, it fell under the organization's stage 1 automerge. The custom manager below already moves this tag together with @playwright/test inside the `playwright` group, so this path adds nothing but a way to split them. Matching `datasource: docker` leaves the custom manager's dependency (`@playwright/test` on the npm datasource) untouched.",
-      "matchDatasources": [
-        "docker"
-      ],
-      "matchPackageNames": [
-        "mcr.microsoft.com/playwright"
-      ],
-      "enabled": false
-    },
-    {
-      "description": "NEVER automerge a package.json `overrides` entry. These encode a human judgement about a transitive advisory, and their correct resolution is often REMOVAL rather than upgrade — `fflate` was removed rather than raised when Renovate proposed moving it to a line outside posthog-js's range (frontend#687), and `dompurify` was removed once posthog-js required the same range the override forced. Renovate can raise the version inside an override but cannot decide the override should cease to exist.",
-      "matchDepTypes": [
-        "overrides"
-      ],
-      "automerge": false
-    },
-    {
-      "description": "Do not update the `workbox-build` > `glob` override. It is a security pin that ends by REMOVAL once `workbox-build` asks for `glob >= 14.0.6` (docs/dependency-overrides.md, `overrides`); a newer major here would only push `workbox-build` further from the range it declares.",
-      "matchDepTypes": [
-        "overrides"
-      ],
-      "matchPackageNames": [
-        "glob"
-      ],
-      "enabled": false
-    }
-  ],
-  "customManagers": [
-    {
-      "description": "Bind every mcr.microsoft.com/playwright image tag to @playwright/test. This is the ONLY custom manager in this project, and it exists because the other locations are prose: the `visual-baselines` skill (.claude/skills/visual-baselines/SKILL.md) documents the baseline-regeneration command with the same tag, the e2e/prod specs document their `docker run` command in a header comment, .auth/README.md documents it for capturing a signed-in storageState, and docs/prod-e2e-fixtures.md documents it for running the prod specs; no tool derives a version from a contributor document. Go and Node duplication was removed by deriving from go.mod / .nvmrc instead — see design D4. If a way to derive this one appears, delete this manager rather than maintaining it. A mismatch here is not cosmetic: a human following the skill would regenerate committed visual baselines against a different renderer than the one CI validates them with, silently poisoning the PNGs.",
-      "customType": "regex",
-      "managerFilePatterns": [
-        "/^\\.github/ci-image/Dockerfile$/",
-        "/^\\.claude/skills/visual-baselines/SKILL\\.md$/",
-        "/^e2e/prod/.+\\.spec\\.ts$/",
-        "/^\\.auth/README\\.md$/",
-        "/^docs/prod-e2e-fixtures\\.md$/"
-      ],
-      "matchStrings": [
-        "mcr\\.microsoft\\.com/playwright:v(?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)-noble"
-      ],
-      "depNameTemplate": "@playwright/test",
-      "datasourceTemplate": "npm"
-    }
-  ]
+	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
+	"extends": ["local>liverty-music/.github:renovate-config"],
+	"packageRules": [
+		{
+			"description": "Aurelia moves as one unit. No upstream group covers it — `aurelia` and the `@aurelia/*` packages publish from the same release train and mixing versions across them is not supported. Storybook, Vitest, OpenTelemetry JS, Vite and workbox are deliberately NOT re-grouped here: maintained upstream presets already cover them, and a local copy would not learn about packages added to those families later. The observation phase checks that assumption before any of them automerges.",
+			"matchPackageNames": ["aurelia", "@aurelia/**"],
+			"groupName": "aurelia"
+		},
+		{
+			"description": "stylelint and its plugins/configs move together. Unlike the families above, no upstream preset groups them — the Aurelia rule once claimed one did, and the first major wave disproved it: stylelint 17 and stylelint-config-standard 40 arrived as separate pull requests, and because each new major's peer range excludes the other's current version (`stylelint-config-standard@40` peers `stylelint@^17`), neither could produce an installable lock file on its own and both failed `npm ci`. This is real version coupling through peer dependencies, not noise reduction.",
+			"matchPackageNames": ["stylelint", "stylelint-*"],
+			"groupName": "stylelint"
+		},
+		{
+			"description": "The Bun version lives in two places that cannot read each other: `.tool-versions` (CI's setup-bun and mise read it; the asdf manager updates it from the oven-sh/bun releases) and the `oven/bun` tag in the four Dockerfiles (the docker manager updates it). One pull request moves both, and `make lint` (scripts/check-bun-version.ts) fails when they differ. When a release adds branch coverage to `bun test`, see liverty-music/frontend#1356.",
+			"matchPackageNames": ["bun", "oven-sh/bun", "oven/bun"],
+			"groupName": "bun",
+			"automerge": false
+		},
+		{
+			"description": "HOLD vite below 8. Two independent breaks, both seen in Renovate's Vite 8 pull request (#667). (1) Vite 8 transforms TypeScript with Oxc instead of esbuild, and Oxc does not lower native (TC39 2023-11) decorators yet — the Vite 8 migration guide says so and offers a Babel or SWC plugin as the workaround. Every Aurelia component is declared with native decorators, so this is the production build, not only the ten unit suites that failed with `SyntaxError: Invalid or unexpected token` on an inline `@customElement`. (2) Vite 8 minifies CSS with Lightning CSS, which rejects a rule in our stylesheets (`[lightningcss minify] Invalid qualified rule`), so `vite build` — and with it the E2E web server — fails. Adding a Babel/SWC pass to every build for a Vite upgrade that delivers nothing on its own was judged not worth it. REMOVE THIS RULE when Oxc lowers native decorators (then fix the Lightning CSS rejection, or set `build.cssMinify: 'esbuild'`), or when a decision is made to adopt the Babel/SWC workaround.",
+			"matchPackageNames": ["vite"],
+			"allowedVersions": "<8"
+		},
+		{
+			"description": "The liverty-music schema SDK is advanced by the OpenSpec change that alters the schema, together with the code migration that change requires. `enabled: false` rather than `ignoreDeps` keeps it visible on the dependency dashboard, so a schema release whose consumers were never advanced is detectable. See design D7.",
+			"matchPackageNames": ["@buf/liverty-music_schema.**"],
+			"enabled": false
+		},
+		{
+			"description": "`cldr-dates-full` is held at the CLDR release the backend's `scripts/areas` pins: the app names time zones from it, and the names must equal the ones the backend stores (OpenSpec `globalize-venues`, design Decision 14). The change that moves the backend's pin moves this one.",
+			"matchPackageNames": ["cldr-dates-full"],
+			"enabled": false
+		},
+		{
+			"description": "The fonts stories are drawn in (.storybook/fonts.ts). A new version can change glyphs and therefore the committed toMatchScreenshot baselines, which Renovate cannot regenerate, so a person merges it.",
+			"matchPackageNames": [
+				"@fontsource-variable/noto-sans-jp",
+				"@fontsource/noto-color-emoji",
+				"@fontsource/righteous"
+			],
+			"groupName": "story fonts",
+			"automerge": false
+		},
+		{
+			"description": "NEVER automerge @playwright/test. A version bump changes Chromium's rendering and therefore invalidates every committed toMatchScreenshot baseline, which Renovate cannot regenerate — CI goes red and stays red until a human regenerates them inside the pinned container. The package version, the Playwright tag in .github/ci-image/Dockerfile (the base of the CI container) and the tag in the documented regeneration command must also move together; see the custom manager binding them. `playwright-core` is in the group because it is pinned by an npm override of its own: `@axe-core/playwright` asks for `playwright-core >= 1.0.0`, so without that pin a lock refresh hoists the newest core while `playwright` keeps its own nested copy, and the two `Page` types stop matching (frontend#779 failed typecheck that way).",
+			"matchPackageNames": [
+				"@playwright/test",
+				"playwright",
+				"playwright-core"
+			],
+			"automerge": false,
+			"rebaseWhen": "conflicted",
+			"groupName": "playwright"
+		},
+		{
+			"description": "Do NOT let the dockerfile manager propose the Playwright CI image base on its own. The `FROM mcr.microsoft.com/playwright` line in .github/ci-image/Dockerfile is ALSO detected by that manager as a plain docker dependency, which opened a second branch (`renovate/mcr.microsoft.com-playwright-1.x`) that moves the container tag without the package — and, being a github-actions minor, it fell under the organization's stage 1 automerge. The custom manager below already moves this tag together with @playwright/test inside the `playwright` group, so this path adds nothing but a way to split them. Matching `datasource: docker` leaves the custom manager's dependency (`@playwright/test` on the npm datasource) untouched.",
+			"matchDatasources": ["docker"],
+			"matchPackageNames": ["mcr.microsoft.com/playwright"],
+			"enabled": false
+		},
+		{
+			"description": "NEVER automerge a package.json `overrides` entry. These encode a human judgement about a transitive advisory, and their correct resolution is often REMOVAL rather than upgrade — `fflate` was removed rather than raised when Renovate proposed moving it to a line outside posthog-js's range (frontend#687), and `dompurify` was removed once posthog-js required the same range the override forced. Renovate can raise the version inside an override but cannot decide the override should cease to exist.",
+			"matchDepTypes": ["overrides"],
+			"automerge": false
+		},
+		{
+			"description": "Do not update the `workbox-build` > `glob` override. It is a security pin that ends by REMOVAL once `workbox-build` asks for `glob >= 14.0.6` (docs/dependency-overrides.md, `overrides`); a newer major here would only push `workbox-build` further from the range it declares.",
+			"matchDepTypes": ["overrides"],
+			"matchPackageNames": ["glob"],
+			"enabled": false
+		}
+	],
+	"customManagers": [
+		{
+			"description": "Bind every mcr.microsoft.com/playwright image tag to @playwright/test. This is the ONLY custom manager in this project, and it exists because the other locations are prose: the `visual-baselines` skill (.claude/skills/visual-baselines/SKILL.md) documents the baseline-regeneration command with the same tag, the e2e/prod specs document their `docker run` command in a header comment, .auth/README.md documents it for capturing a signed-in storageState, and docs/prod-e2e-fixtures.md documents it for running the prod specs; no tool derives a version from a contributor document. Go and Node duplication was removed by deriving from go.mod / .nvmrc instead — see design D4. If a way to derive this one appears, delete this manager rather than maintaining it. A mismatch here is not cosmetic: a human following the skill would regenerate committed visual baselines against a different renderer than the one CI validates them with, silently poisoning the PNGs.",
+			"customType": "regex",
+			"managerFilePatterns": [
+				"/^\\.github/ci-image/Dockerfile$/",
+				"/^\\.claude/skills/visual-baselines/SKILL\\.md$/",
+				"/^e2e/prod/.+\\.spec\\.ts$/",
+				"/^\\.auth/README\\.md$/",
+				"/^docs/prod-e2e-fixtures\\.md$/"
+			],
+			"matchStrings": [
+				"mcr\\.microsoft\\.com/playwright:v(?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)-noble"
+			],
+			"depNameTemplate": "@playwright/test",
+			"datasourceTemplate": "npm"
+		}
+	]
 }

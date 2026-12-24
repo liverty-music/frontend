@@ -1,5 +1,6 @@
 import { I18N } from '@aurelia/i18n'
 import { CustomElement } from 'aurelia'
+
 import { atWidth } from './viewport'
 
 /** The phone widths a screen is checked at: 320 px up to a large phone. */

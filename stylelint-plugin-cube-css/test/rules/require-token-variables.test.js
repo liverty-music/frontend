@@ -1,8 +1,9 @@
-import { describe, it, expect } from 'vitest';
-import stylelint from 'stylelint';
-import plugin from '../../lib/rules/require-token-variables.js';
+import stylelint from 'stylelint'
+import { describe, expect, it } from 'vitest'
 
-const ruleName = 'cube/require-token-variables';
+import plugin from '../../lib/rules/require-token-variables.js'
+
+const ruleName = 'cube/require-token-variables'
 
 async function lint(code, config = true) {
 	return stylelint.lint({
@@ -11,11 +12,11 @@ async function lint(code, config = true) {
 			plugins: [plugin],
 			rules: { [ruleName]: config },
 		},
-	});
+	})
 }
 
 function getWarnings(result) {
-	return result.results[0].warnings.filter((w) => w.rule === ruleName);
+	return result.results[0].warnings.filter((w) => w.rule === ruleName)
 }
 
 describe(ruleName, () => {
@@ -30,14 +31,14 @@ describe(ruleName, () => {
 					}
 				}
 			}
-		`);
-		const warnings = getWarnings(result);
+		`)
+		const warnings = getWarnings(result)
 
-		expect(warnings).toHaveLength(3);
-		expect(warnings[0].text).toContain('color');
-		expect(warnings[1].text).toContain('padding');
-		expect(warnings[2].text).toContain('font-size');
-	});
+		expect(warnings).toHaveLength(3)
+		expect(warnings[0].text).toContain('color')
+		expect(warnings[1].text).toContain('padding')
+		expect(warnings[2].text).toContain('font-size')
+	})
 
 	it('accepts var() values for enforced properties', async () => {
 		const result = await lint(`
@@ -50,11 +51,11 @@ describe(ruleName, () => {
 					}
 				}
 			}
-		`);
-		const warnings = getWarnings(result);
+		`)
+		const warnings = getWarnings(result)
 
-		expect(warnings).toHaveLength(0);
-	});
+		expect(warnings).toHaveLength(0)
+	})
 
 	it('accepts structural values without var()', async () => {
 		const result = await lint(`
@@ -69,11 +70,11 @@ describe(ruleName, () => {
 					}
 				}
 			}
-		`);
-		const warnings = getWarnings(result);
+		`)
+		const warnings = getWarnings(result)
 
-		expect(warnings).toHaveLength(0);
-	});
+		expect(warnings).toHaveLength(0)
+	})
 
 	it('ignores declarations in reset and global layers by default', async () => {
 		const result = await lint(`
@@ -91,11 +92,11 @@ describe(ruleName, () => {
 					line-height: 1.5;
 				}
 			}
-		`);
-		const warnings = getWarnings(result);
+		`)
+		const warnings = getWarnings(result)
 
-		expect(warnings).toHaveLength(0);
-	});
+		expect(warnings).toHaveLength(0)
+	})
 
 	it('rejects calc() without var() reference', async () => {
 		const result = await lint(`
@@ -104,13 +105,13 @@ describe(ruleName, () => {
 					padding: calc(16px + 8px);
 				}
 			}
-		`);
-		const warnings = getWarnings(result);
+		`)
+		const warnings = getWarnings(result)
 
-		expect(warnings).toHaveLength(1);
-		expect(warnings[0].text).toContain('calc()');
-		expect(warnings[0].text).toContain('var()');
-	});
+		expect(warnings).toHaveLength(1)
+		expect(warnings[0].text).toContain('calc()')
+		expect(warnings[0].text).toContain('var()')
+	})
 
 	it('accepts calc() that contains var()', async () => {
 		const result = await lint(`
@@ -120,11 +121,11 @@ describe(ruleName, () => {
 					margin: calc(var(--space-s) * 2);
 				}
 			}
-		`);
-		const warnings = getWarnings(result);
+		`)
+		const warnings = getWarnings(result)
 
-		expect(warnings).toHaveLength(0);
-	});
+		expect(warnings).toHaveLength(0)
+	})
 
 	it('ignores non-enforced properties', async () => {
 		const result = await lint(`
@@ -138,11 +139,11 @@ describe(ruleName, () => {
 					}
 				}
 			}
-		`);
-		const warnings = getWarnings(result);
+		`)
+		const warnings = getWarnings(result)
 
-		expect(warnings).toHaveLength(0);
-	});
+		expect(warnings).toHaveLength(0)
+	})
 
 	it('supports custom properties option', async () => {
 		const result = await lint(
@@ -157,13 +158,13 @@ describe(ruleName, () => {
 			}
 		`,
 			[true, { properties: ['width'] }],
-		);
-		const warnings = getWarnings(result);
+		)
+		const warnings = getWarnings(result)
 
 		// Only 'width' is enforced; 'color' is not in the custom list
-		expect(warnings).toHaveLength(1);
-		expect(warnings[0].text).toContain('width');
-	});
+		expect(warnings).toHaveLength(1)
+		expect(warnings[0].text).toContain('width')
+	})
 
 	it('supports custom ignoreLayers option', async () => {
 		const result = await lint(
@@ -176,12 +177,12 @@ describe(ruleName, () => {
 			}
 		`,
 			[true, { ignoreLayers: ['reset'] }],
-		);
-		const warnings = getWarnings(result);
+		)
+		const warnings = getWarnings(result)
 
 		// global is no longer ignored, so these should be reported
-		expect(warnings).toHaveLength(2);
-	});
+		expect(warnings).toHaveLength(2)
+	})
 
 	it('enforces in all consumption layers', async () => {
 		const result = await lint(`
@@ -194,11 +195,11 @@ describe(ruleName, () => {
 			@layer exception {
 				.card[data-variant="featured"] { background-color: gold; }
 			}
-		`);
-		const warnings = getWarnings(result);
+		`)
+		const warnings = getWarnings(result)
 
-		expect(warnings).toHaveLength(3);
-	});
+		expect(warnings).toHaveLength(3)
+	})
 
 	it('accepts currentColor as a structural value', async () => {
 		const result = await lint(`
@@ -210,11 +211,11 @@ describe(ruleName, () => {
 					}
 				}
 			}
-		`);
-		const warnings = getWarnings(result);
+		`)
+		const warnings = getWarnings(result)
 
-		expect(warnings).toHaveLength(0);
-	});
+		expect(warnings).toHaveLength(0)
+	})
 
 	it('accepts grid fractions as structural values', async () => {
 		const result = await lint(`
@@ -223,11 +224,11 @@ describe(ruleName, () => {
 					grid-template-columns: 1fr 2fr;
 				}
 			}
-		`);
-		const warnings = getWarnings(result);
+		`)
+		const warnings = getWarnings(result)
 
-		expect(warnings).toHaveLength(0);
-	});
+		expect(warnings).toHaveLength(0)
+	})
 
 	it('enforces duration properties', async () => {
 		const result = await lint(`
@@ -239,13 +240,13 @@ describe(ruleName, () => {
 					}
 				}
 			}
-		`);
-		const warnings = getWarnings(result);
+		`)
+		const warnings = getWarnings(result)
 
-		expect(warnings).toHaveLength(2);
-		expect(warnings[0].text).toContain('transition-duration');
-		expect(warnings[1].text).toContain('animation-duration');
-	});
+		expect(warnings).toHaveLength(2)
+		expect(warnings[0].text).toContain('transition-duration')
+		expect(warnings[1].text).toContain('animation-duration')
+	})
 
 	it('accepts var() for duration properties', async () => {
 		const result = await lint(`
@@ -258,11 +259,11 @@ describe(ruleName, () => {
 					}
 				}
 			}
-		`);
-		const warnings = getWarnings(result);
+		`)
+		const warnings = getWarnings(result)
 
-		expect(warnings).toHaveLength(0);
-	});
+		expect(warnings).toHaveLength(0)
+	})
 
 	it('ignores declarations outside any layer', async () => {
 		const result = await lint(`
@@ -270,9 +271,9 @@ describe(ruleName, () => {
 				color: red;
 				padding: 16px;
 			}
-		`);
-		const warnings = getWarnings(result);
+		`)
+		const warnings = getWarnings(result)
 
-		expect(warnings).toHaveLength(0);
-	});
-});
+		expect(warnings).toHaveLength(0)
+	})
+})

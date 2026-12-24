@@ -1,8 +1,9 @@
-import { describe, it, expect } from 'vitest';
-import stylelint from 'stylelint';
-import plugin from '../../lib/rules/no-visual-in-composition.js';
+import stylelint from 'stylelint'
+import { describe, expect, it } from 'vitest'
 
-const ruleName = 'cube/no-visual-in-composition';
+import plugin from '../../lib/rules/no-visual-in-composition.js'
+
+const ruleName = 'cube/no-visual-in-composition'
 
 async function lint(code, config = true) {
 	return stylelint.lint({
@@ -11,11 +12,11 @@ async function lint(code, config = true) {
 			plugins: [plugin],
 			rules: { [ruleName]: config },
 		},
-	});
+	})
 }
 
 function getWarnings(result) {
-	return result.results[0].warnings.filter((w) => w.rule === ruleName);
+	return result.results[0].warnings.filter((w) => w.rule === ruleName)
 }
 
 describe(ruleName, () => {
@@ -27,13 +28,13 @@ describe(ruleName, () => {
 					background-color: blue;
 				}
 			}
-		`);
-		const warnings = getWarnings(result);
+		`)
+		const warnings = getWarnings(result)
 
-		expect(warnings).toHaveLength(2);
-		expect(warnings[0].text).toContain('color');
-		expect(warnings[1].text).toContain('background-color');
-	});
+		expect(warnings).toHaveLength(2)
+		expect(warnings[0].text).toContain('color')
+		expect(warnings[1].text).toContain('background-color')
+	})
 
 	it('accepts structural properties in composition layer', async () => {
 		const result = await lint(`
@@ -45,11 +46,11 @@ describe(ruleName, () => {
 					padding: 1rem;
 				}
 			}
-		`);
-		const warnings = getWarnings(result);
+		`)
+		const warnings = getWarnings(result)
 
-		expect(warnings).toHaveLength(0);
-	});
+		expect(warnings).toHaveLength(0)
+	})
 
 	it('ignores visual properties in non-composition layers', async () => {
 		const result = await lint(`
@@ -60,11 +61,11 @@ describe(ruleName, () => {
 					box-shadow: 0 2px 4px rgba(0,0,0,0.1);
 				}
 			}
-		`);
-		const warnings = getWarnings(result);
+		`)
+		const warnings = getWarnings(result)
 
-		expect(warnings).toHaveLength(0);
-	});
+		expect(warnings).toHaveLength(0)
+	})
 
 	it('ignores declarations outside any layer', async () => {
 		const result = await lint(`
@@ -72,11 +73,11 @@ describe(ruleName, () => {
 				color: red;
 				opacity: 0.5;
 			}
-		`);
-		const warnings = getWarnings(result);
+		`)
+		const warnings = getWarnings(result)
 
-		expect(warnings).toHaveLength(0);
-	});
+		expect(warnings).toHaveLength(0)
+	})
 
 	it('rejects box-shadow and border-radius in composition layer', async () => {
 		const result = await lint(`
@@ -86,13 +87,13 @@ describe(ruleName, () => {
 					border-radius: 8px;
 				}
 			}
-		`);
-		const warnings = getWarnings(result);
+		`)
+		const warnings = getWarnings(result)
 
-		expect(warnings).toHaveLength(2);
-		expect(warnings[0].text).toContain('box-shadow');
-		expect(warnings[1].text).toContain('border-radius');
-	});
+		expect(warnings).toHaveLength(2)
+		expect(warnings[0].text).toContain('box-shadow')
+		expect(warnings[1].text).toContain('border-radius')
+	})
 
 	it('supports additionalVisualProperties option', async () => {
 		const result = await lint(
@@ -104,10 +105,10 @@ describe(ruleName, () => {
 			}
 		`,
 			[true, { additionalVisualProperties: ['cursor'] }],
-		);
-		const warnings = getWarnings(result);
+		)
+		const warnings = getWarnings(result)
 
-		expect(warnings).toHaveLength(1);
-		expect(warnings[0].text).toContain('cursor');
-	});
-});
+		expect(warnings).toHaveLength(1)
+		expect(warnings[0].text).toContain('cursor')
+	})
+})

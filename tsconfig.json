@@ -1,38 +1,28 @@
 {
-  "compilerOptions": {
-    "module": "esnext",
-    "moduleResolution": "bundler",
-    "skipLibCheck": true,
-    // Vite passes `target` to esbuild, which derives useDefineForClassFields
-    // from it; ES2022 or later would switch class fields (Aurelia's @bindable /
-    // @observable) to define semantics. Keep it.
-    "target": "ES2017",
-    // The built-ins the code may use. The app supports the latest release of
-    // Chrome, Safari and Firefox (AGENTS.md, "Supported browsers"), which all
-    // ship the ES2024 built-ins (Array.prototype.toSorted), and Vite adds no
-    // polyfills, so the library matches the browsers served.
-    "lib": ["ES2024", "DOM", "DOM.Iterable"],
-    "esModuleInterop": true,
-    "resolveJsonModule": true,
-    "importHelpers": true,
-    "sourceMap": true,
-    "strict": false,
-    "types": ["*"],
-    "paths": {
-      "plain-date-engine": ["./src/lib/plain-date/date-impl.ts"]
-    }
-  },
-  "include": [
-    "src",
-    "admin",
-    "organizer",
-    "reception",
-    "shared"
-  ],
-  "exclude": [
-    "**/*.stories.ts"
-  ],
-  "files": [
-    "src/resource.d.ts"
-  ]
+	"compilerOptions": {
+		"module": "esnext",
+		"moduleResolution": "bundler",
+		"skipLibCheck": true,
+		// Vite passes `target` to esbuild, which derives useDefineForClassFields
+		// from it; ES2022 or later would switch class fields (Aurelia's @bindable /
+		// @observable) to define semantics. Keep it.
+		"target": "ES2017",
+		// The built-ins the code may use. The app supports the latest release of
+		// Chrome, Safari and Firefox (AGENTS.md, "Supported browsers"), which all
+		// ship the ES2024 built-ins (Array.prototype.toSorted), and Vite adds no
+		// polyfills, so the library matches the browsers served.
+		"lib": ["ES2024", "DOM", "DOM.Iterable"],
+		"esModuleInterop": true,
+		"resolveJsonModule": true,
+		"importHelpers": true,
+		"sourceMap": true,
+		"strict": false,
+		"types": ["*"],
+		"paths": {
+			"plain-date-engine": ["./src/lib/plain-date/date-impl.ts"]
+		}
+	},
+	"include": ["src", "admin", "organizer", "reception", "shared"],
+	"exclude": ["**/*.stories.ts"],
+	"files": ["src/resource.d.ts"]
 }
