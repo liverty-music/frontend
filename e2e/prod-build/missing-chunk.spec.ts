@@ -123,6 +123,23 @@ for (const file of [
 	})
 }
 
+// @spec components/infrastructure/fan/web/global/page-delivery "Another screen's file cannot be loaded"
+test('starts on Welcome while the file of Timetable has not arrived', async ({
+	page,
+}) => {
+	let asked = 0
+	// Never answered.
+	await page.route('**/assets/timetable-route-*.js', () => {
+		asked++
+	})
+
+	await page.goto('/welcome')
+
+	await expect(page.getByTestId('welcome-get-started')).toBeVisible()
+	await expect.poll(() => asked).toBe(1)
+	await expect(page.getByTestId('welcome-get-started')).toBeVisible()
+})
+
 // @spec components/infrastructure/fan/web/global/page-delivery "The opened screen's file cannot be loaded at the start"
 test('reloads once when the screen the app is opened on is gone', async ({
 	page,
