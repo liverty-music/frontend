@@ -1,6 +1,6 @@
 import { allowSoftwareWebgl } from '../../src/routes/welcome/opening/software-webgl.fixture'
 import { enableAnalytics, recordPostHog } from '../support/posthog'
-import { expect, type Page, test } from '../support/test'
+import { expect as baseExpect, type Page, test } from '../support/test'
 import { welcomePreviewBody } from '../support/welcome-preview'
 
 /**
@@ -11,8 +11,10 @@ import { welcomePreviewBody } from '../support/welcome-preview'
 
 const SPEC = 'components/infrastructure/fan/web/route/welcome'
 
-// Software WebGL is slow; the tests wait for the opening's own signals.
+// Software WebGL is slow; the tests wait for the opening's own signals. While a
+// film is drawn, the page can take 13 seconds to answer a single check.
 test.describe.configure({ timeout: 120_000 })
+const expect = baseExpect.configure({ timeout: 30_000 })
 // In a file of its own because launch options start a new browser.
 test.use({
 	locale: 'ja-JP',
@@ -37,6 +39,27 @@ const film = (page: Page, name: string) => page.getByRole('radio', { name })
 /** The film needs a graphics processor, which no test machine has. */
 const playInSoftware = (page: Page) =>
 	page.addInitScript(allowSoftwareWebgl as () => void)
+
+/**
+ * Holds the film 1 second after its first picture, while it goes on being
+ * drawn. The film runs on the time that passes, and in software the page
+ * answers a step of a test only seconds later, when the name is long complete.
+ */
+const holdFilmAfterOneSecond = (page: Page) =>
+	page.addInitScript(() => {
+		const now = performance.now.bind(performance)
+		let heldAt = Number.POSITIVE_INFINITY
+		performance.now = () => Math.min(now(), heldAt)
+		const firstPicture = new MutationObserver(() => {
+			if (!document.querySelector('welcome-opening[data-drawn]')) return
+			heldAt = now() + 1000
+			firstPicture.disconnect()
+		})
+		firstPicture.observe(document, {
+			subtree: true,
+			attributeFilter: ['data-drawn'],
+		})
+	})
 
 async function mockBackend(page: Page): Promise<void> {
 	await page.addInitScript(() => localStorage.setItem('language', 'ja'))
@@ -125,14 +148,12 @@ test('the film is drawn under the page’s Content-Security-Policy, and the way 
 
 	// With Screen 1 in its place, nothing is drawn for the opening any more.
 	const pictures = await countPictures(page)
-	await expect.poll(async () => pictures(), { timeout: 30_000 }).toBe(0)
+	await expect.poll(async () => pictures()).toBe(0)
 
 	await page.getByTestId('welcome-see-preview').click()
 	await expect(page.getByTestId('welcome-demo')).toBeInViewport({ ratio: 0.9 })
 
-	await expect
-		.poll(() => sent('welcome.hero.viewed'), { timeout: 30_000 })
-		.toEqual(['scratch'])
+	await expect.poll(() => sent('welcome.hero.viewed')).toEqual(['scratch'])
 	expect(sent('welcome.film.selected')).toEqual(['scratch'])
 	expect(errors).toEqual([])
 })
@@ -173,7 +194,7 @@ test('only the opening is seen at first, and the ambient background moves below 
 		})
 	await page.goto('/welcome')
 
-	await expect(wayOn(page)).toBeVisible({ timeout: 30_000 })
+	await expect(wayOn(page)).toBeVisible()
 	expect(await opening(page).boundingBox()).toEqual({
 		x: 0,
 		y: 0,
@@ -208,10 +229,10 @@ test(`@spec ${SPEC} "Scrolling before the name is complete"`, async ({
 	page,
 }) => {
 	await playInSoftware(page)
+	await holdFilmAfterOneSecond(page)
 	await mockBackend(page)
 	await page.goto('/welcome')
 	await expect(opening(page)).toBeInViewport({ ratio: 1 })
-	await expect(wayOn(page)).toHaveCount(0)
 	// The wheel turns over the film's picture, not over the text before it.
 	await expect(opening(page)).toHaveAttribute('data-drawn', 'true', {
 		timeout: 60_000,
@@ -221,8 +242,10 @@ test(`@spec ${SPEC} "Scrolling before the name is complete"`, async ({
 	await page.mouse.wheel(0, 700)
 
 	// The page glides the rest of the way while the film is still drawn.
-	await expect(headline(page)).toBeInViewport({ ratio: 1, timeout: 30_000 })
-	await expect(opening(page)).not.toBeInViewport({ timeout: 30_000 })
+	await expect(headline(page)).toBeInViewport({ ratio: 1 })
+	await expect(opening(page)).not.toBeInViewport()
+	// The way on, once shown, stays: the name was not complete at any moment.
+	await expect(wayOn(page)).toHaveCount(0)
 })
 
 test(`@spec ${SPEC} "Reduced motion jumps"`, async ({ page }) => {
@@ -257,7 +280,7 @@ test(`@spec ${SPEC} "The browser cannot draw the film"`, async ({ page }) => {
 	await mockBackend(page)
 	await page.goto('/welcome')
 
-	await expect(wayOn(page)).toBeVisible({ timeout: 30_000 })
+	await expect(wayOn(page)).toBeVisible()
 	await expect(
 		opening(page).getByText('Liverty Music', { exact: true }),
 	).toBeInViewport({ ratio: 1 })
