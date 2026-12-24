@@ -27,7 +27,7 @@ Every change and spec of this repository lives in `liverty-music/specification`,
 
 ## Toolchain: Bun installs and checks, Node runs the other tools
 
-- **Bun** installs from `bun.lock`, runs `scripts/*.ts`, the `package.json` scripts and the unit specs (`bun run test`), and type checks (`bun check`), lints (`bun lint`) and formats (`bun fmt`) the code, with the settings in `bunfig.toml`. `package-lock.json` does not exist; never run `npm install`.
+- **Bun** installs from `bun.lock`, runs `scripts/*.ts`, the `package.json` scripts and the unit specs (`bun run test`), and type checks (`bun check`), lints (`bun lint`) and formats (`bun fmt`) the code, with the settings in `bunfig.toml`. Run `bun lint` and `bun fmt` without paths: they cover the whole repository except what `.gitignore` and their `ignorePatterns` leave out, and `make lint` runs the same commands. `package-lock.json` does not exist; never run `npm install`.
 - **Node** runs every other tool (Vite, Vitest, Stylelint, Playwright): call them as `bun run <bin>`. Do not use `npx` or `bun x`, which download a package the lock did not install, and do not pass `--bun`, which hung intermittently.
 - Every unit spec runs under both `bun test` and Vitest (`make test`, the CI gate). A spec that reads a Vitest-only setting (`__vitest_worker__`) must read the Bun one too (`test/wait-for-default.spec.ts`).
 - Before you change the build, a runner or a tool's version, read `docs/toolchain.md`: how the build works, and why Vitest and Vite stay.

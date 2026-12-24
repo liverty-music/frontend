@@ -28,8 +28,8 @@ make --no-print-directory lint-brand-vocabulary lint-boundaries lint-route-loadi
 if grep -qE '^(e2e/|playwright[^/]*\.config\.mjs$|scripts/verify-e2e-coverage)' <<<"$changed"; then
 	make --no-print-directory lint-e2e-coverage
 fi
-bun lint src admin organizer reception shared test e2e scripts
-bun fmt --check src admin organizer reception shared test e2e scripts
+bun lint
+bun fmt --check
 bun run --silent lint:css
 bun check
 bun check -p e2e

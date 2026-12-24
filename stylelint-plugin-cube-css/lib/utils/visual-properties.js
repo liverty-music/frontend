@@ -38,4 +38,4 @@ export const VISUAL_PROPERTIES = new Set([
 	'animation-duration',
 	'animation-timing-function',
 	'animation-delay',
-]);
+])

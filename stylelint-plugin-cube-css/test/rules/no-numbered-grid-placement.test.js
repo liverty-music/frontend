@@ -1,15 +1,16 @@
-import { describe, it, expect } from 'vitest';
-import stylelint from 'stylelint';
-import plugin from '../../lib/rules/no-numbered-grid-placement.js';
+import stylelint from 'stylelint'
+import { describe, expect, it } from 'vitest'
 
-const ruleName = 'cube/no-numbered-grid-placement';
+import plugin from '../../lib/rules/no-numbered-grid-placement.js'
+
+const ruleName = 'cube/no-numbered-grid-placement'
 
 async function warnings(declaration) {
 	const result = await stylelint.lint({
 		code: `.a { ${declaration}; }`,
 		config: { plugins: [plugin], rules: { [ruleName]: true } },
-	});
-	return result.results[0].warnings.filter((w) => w.rule === ruleName);
+	})
+	return result.results[0].warnings.filter((w) => w.rule === ruleName)
 }
 
 describe(ruleName, () => {
@@ -25,8 +26,8 @@ describe(ruleName, () => {
 		'grid-column: 2 / full-end',
 		'grid-column: lane-home / 3',
 	])('rejects %s', async (declaration) => {
-		expect(await warnings(declaration)).toHaveLength(1);
-	});
+		expect(await warnings(declaration)).toHaveLength(1)
+	})
 
 	it.each([
 		'grid-area: content',
@@ -40,6 +41,6 @@ describe(ruleName, () => {
 		'grid-template-areas: "stack"',
 		'grid-auto-rows: 2rem',
 	])('accepts %s', async (declaration) => {
-		expect(await warnings(declaration)).toHaveLength(0);
-	});
-});
+		expect(await warnings(declaration)).toHaveLength(0)
+	})
+})

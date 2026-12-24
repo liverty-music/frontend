@@ -19,7 +19,7 @@ name: CI
 on:
   pull_request:
   schedule:
-    - cron: "17 19 * * *" # 04:17 JST; off minute 0, where GitHub delays and drops scheduled runs
+    - cron: '17 19 * * *' # 04:17 JST; off minute 0, where GitHub delays and drops scheduled runs
   workflow_dispatch:
 
 permissions:
@@ -228,7 +228,6 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-
       # The suite runs against the built app served by `vite preview`, as
       # production serves it, not the dev server: ~40% shorter job. The build
       # is made once here (`playwright.config.mjs` only serves it).
@@ -307,7 +306,6 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-
       # The suite runs against the built app served by `vite preview`, as
       # production serves it, not the dev server: ~40% shorter job. The build
       # is made once here (`playwright.config.mjs` only serves it).
@@ -362,7 +360,6 @@ jobs:
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
-
 
       # Builds the production bundle, serves it with `vite preview` and opens
       # the public screens of the fan, organizer and admin entries and every
@@ -539,7 +536,20 @@ jobs:
   ci-success:
     name: CI Success
     runs-on: ubuntu-latest
-    needs: [lint, test, cache-headers, security, ci-image, smoke, e2e, prod-build, caddy, storybook-test, browser-test]
+    needs:
+      [
+        lint,
+        test,
+        cache-headers,
+        security,
+        ci-image,
+        smoke,
+        e2e,
+        prod-build,
+        caddy,
+        storybook-test,
+        browser-test,
+      ]
     if: always()
     steps:
       - uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # release/v1

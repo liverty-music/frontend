@@ -1,4 +1,5 @@
 import { expect, waitFor } from 'storybook/test'
+
 import {
 	clickPointer,
 	hoverPointer,

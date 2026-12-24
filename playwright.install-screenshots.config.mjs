@@ -1,6 +1,8 @@
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+
 import { defineConfig, devices } from '@playwright/test'
+
 import { APP_ORIGIN, E2E_PORT } from './e2e/support/app-origin.ts'
 
 /* The fonts the screens are drawn in (see `fonts.conf`). */

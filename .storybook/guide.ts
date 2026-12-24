@@ -1,4 +1,5 @@
 import { Registration } from 'aurelia'
+
 import { IGuideService } from '../src/services/guide-service'
 
 /**

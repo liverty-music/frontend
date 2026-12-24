@@ -1,27 +1,28 @@
-import stylelint from 'stylelint';
-import { getLayerContext } from '../utils/get-layer-context.js';
+import stylelint from 'stylelint'
+
+import { getLayerContext } from '../utils/get-layer-context.js'
 
 const {
 	createPlugin,
 	utils: { report, ruleMessages, validateOptions },
-} = stylelint;
+} = stylelint
 
-const ruleName = 'cube/data-attr-naming';
+const ruleName = 'cube/data-attr-naming'
 
 const messages = ruleMessages(ruleName, {
 	rejected: (attr) =>
 		`Unexpected data attribute "${attr}" in exception layer. Only data-state, data-variant, and data-theme are allowed.`,
-});
+})
 
 const meta = {
 	url: 'https://cube.fyi/exception.html',
 	fixable: false,
-};
+}
 
-const DEFAULT_ALLOWED = new Set(['data-state', 'data-variant', 'data-theme']);
+const DEFAULT_ALLOWED = new Set(['data-state', 'data-variant', 'data-theme'])
 
 // Match [data-*] attribute selectors, with or without value
-const DATA_ATTR_REGEX = /\[(data-[\w-]+)(?:[~|^$*]?=)?/g;
+const DATA_ATTR_REGEX = /\[(data-[\w-]+)(?:[~|^$*]?=)?/g
 
 /** @type {import('stylelint').Rule} */
 const ruleFunction = (primary, secondaryOptions) => {
@@ -37,33 +38,33 @@ const ruleFunction = (primary, secondaryOptions) => {
 				},
 				optional: true,
 			},
-		);
+		)
 
-		if (!validOptions) return;
+		if (!validOptions) return
 
 		// Build the allowed attributes set
-		let allowed = DEFAULT_ALLOWED;
+		let allowed = DEFAULT_ALLOWED
 
 		if (secondaryOptions?.additionalAttributes) {
 			allowed = new Set([
 				...DEFAULT_ALLOWED,
 				...secondaryOptions.additionalAttributes,
-			]);
+			])
 		}
 
 		root.walkRules((ruleNode) => {
-			const layer = getLayerContext(ruleNode);
+			const layer = getLayerContext(ruleNode)
 
-			if (layer !== 'exception') return;
+			if (layer !== 'exception') return
 
-			const selector = ruleNode.selector;
-			let match;
+			const selector = ruleNode.selector
+			let match
 
 			// Reset regex lastIndex for each selector
-			DATA_ATTR_REGEX.lastIndex = 0;
+			DATA_ATTR_REGEX.lastIndex = 0
 
 			while ((match = DATA_ATTR_REGEX.exec(selector)) !== null) {
-				const attrName = match[1];
+				const attrName = match[1]
 
 				if (!allowed.has(attrName)) {
 					report({
@@ -71,15 +72,15 @@ const ruleFunction = (primary, secondaryOptions) => {
 						node: ruleNode,
 						result,
 						ruleName,
-					});
+					})
 				}
 			}
-		});
-	};
-};
+		})
+	}
+}
 
-ruleFunction.ruleName = ruleName;
-ruleFunction.messages = messages;
-ruleFunction.meta = meta;
+ruleFunction.ruleName = ruleName
+ruleFunction.messages = messages
+ruleFunction.meta = meta
 
-export default createPlugin(ruleName, ruleFunction);
+export default createPlugin(ruleName, ruleFunction)

@@ -1,29 +1,29 @@
-import stylelint from 'stylelint';
-import { getLayerContext } from '../utils/get-layer-context.js';
+import stylelint from 'stylelint'
+
+import { getLayerContext } from '../utils/get-layer-context.js'
 import {
-	containsVar,
 	containsCalc,
+	containsVar,
 	isStructuralValue,
-} from '../utils/is-var-function.js';
+} from '../utils/is-var-function.js'
 
 const {
 	createPlugin,
 	utils: { report, ruleMessages, validateOptions },
-} = stylelint;
+} = stylelint
 
-const ruleName = 'cube/require-token-variables';
+const ruleName = 'cube/require-token-variables'
 
 const messages = ruleMessages(ruleName, {
-	rejected: (prop) =>
-		`Property '${prop}' must use a design token via var().`,
+	rejected: (prop) => `Property '${prop}' must use a design token via var().`,
 	rejectedCalc: (prop) =>
 		`Property '${prop}': calc() must reference at least one design token via var().`,
-});
+})
 
 const meta = {
 	url: 'https://github.com/liverty-music/frontend/tree/main/stylelint-plugin-cube-css/lib/rules/require-token-variables.md',
 	fixable: false,
-};
+}
 
 const DEFAULT_PROPERTIES = [
 	'padding',
@@ -55,9 +55,9 @@ const DEFAULT_PROPERTIES = [
 	'box-shadow',
 	'transition-duration',
 	'animation-duration',
-];
+]
 
-const DEFAULT_IGNORE_LAYERS = ['reset', 'tokens', 'global'];
+const DEFAULT_IGNORE_LAYERS = ['reset', 'tokens', 'global']
 
 const ruleFunction = (primary, secondaryOptions) => {
 	return (root, result) => {
@@ -76,35 +76,35 @@ const ruleFunction = (primary, secondaryOptions) => {
 				},
 				optional: true,
 			},
-		);
+		)
 
-		if (!validOptions) return;
+		if (!validOptions) return
 
 		const properties = new Set(
 			secondaryOptions?.properties ?? DEFAULT_PROPERTIES,
-		);
+		)
 		const ignoreLayers = new Set(
 			secondaryOptions?.ignoreLayers ?? DEFAULT_IGNORE_LAYERS,
-		);
+		)
 
 		root.walkDecls((decl) => {
-			const layer = getLayerContext(decl);
+			const layer = getLayerContext(decl)
 
 			// Skip declarations not in any layer, or in ignored layers
-			if (!layer || ignoreLayers.has(layer)) return;
+			if (!layer || ignoreLayers.has(layer)) return
 
-			const prop = decl.prop.toLowerCase();
+			const prop = decl.prop.toLowerCase()
 
 			// Only check enforced properties
-			if (!properties.has(prop)) return;
+			if (!properties.has(prop)) return
 
-			const value = decl.value;
+			const value = decl.value
 
 			// Structural values are always allowed
-			if (isStructuralValue(value)) return;
+			if (isStructuralValue(value)) return
 
 			// Values using var() are allowed
-			if (containsVar(value)) return;
+			if (containsVar(value)) return
 
 			// calc() without var() is an error
 			if (containsCalc(value)) {
@@ -113,8 +113,8 @@ const ruleFunction = (primary, secondaryOptions) => {
 					node: decl,
 					result,
 					ruleName,
-				});
-				return;
+				})
+				return
 			}
 
 			// Raw value without var() is an error
@@ -123,13 +123,13 @@ const ruleFunction = (primary, secondaryOptions) => {
 				node: decl,
 				result,
 				ruleName,
-			});
-		});
-	};
-};
+			})
+		})
+	}
+}
 
-ruleFunction.ruleName = ruleName;
-ruleFunction.messages = messages;
-ruleFunction.meta = meta;
+ruleFunction.ruleName = ruleName
+ruleFunction.messages = messages
+ruleFunction.meta = meta
 
-export default createPlugin(ruleName, ruleFunction);
+export default createPlugin(ruleName, ruleFunction)

@@ -6,13 +6,13 @@
 # run the package.json scripts and the repository scripts; Node still executes the tools.
 export PATH := $(CURDIR)/node_modules/.bin:$(PATH)
 
-# What `bun lint` and `bun fmt` cover.
-CODE_DIRS := src admin organizer reception shared test e2e scripts
+# `bun lint` and `bun fmt` take no paths here: bunfig.toml alone says what they
+# cover, so the bare command run by hand covers the same files.
 
 ## lint: bun lint + format check + stylelint + typecheck + brand-vocabulary + import-boundaries + route-loading + e2e-coverage (matches CI)
 lint: lint-installed-dependencies lint-ci-image lint-bun-version lint-brand-vocabulary lint-boundaries lint-route-loading lint-e2e-coverage
-	bun lint $(CODE_DIRS)
-	bun fmt --check $(CODE_DIRS)
+	bun lint
+	bun fmt --check
 	bun run lint:css
 	# tsconfig.json covers the apps (src, admin, organizer, reception, shared);
 	# e2e/tsconfig.json covers the Playwright specs, which use BigInt literals
@@ -67,8 +67,8 @@ lint-e2e-coverage:
 
 ## fix: auto-fix formatting and lint issues
 fix:
-	bun lint --fix $(CODE_DIRS)
-	bun fmt $(CODE_DIRS)
+	bun lint --fix
+	bun fmt
 
 ## test: unit + scripts projects with coverage (Vitest 4 test.projects layout)
 ## The `storybook` browser project is gated separately in CI (test-storybook).

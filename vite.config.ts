@@ -1,6 +1,8 @@
 import { fileURLToPath } from 'node:url'
+
 import aurelia from '@aurelia/vite-plugin'
 import { defineConfig, loadEnv } from 'vite'
+
 import { csp } from './scripts/vite-plugin-csp'
 import { ossLicenses } from './scripts/vite-plugin-oss-licenses'
 import { zoneNames } from './scripts/vite-plugin-zone-names'

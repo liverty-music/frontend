@@ -3,22 +3,22 @@
  * Returns the layer name string or null if the node is not inside any @layer.
  */
 export function getLayerContext(node) {
-	let current = node.parent;
+	let current = node.parent
 
 	while (current) {
 		if (current.type === 'atrule' && current.name === 'layer') {
 			// @layer block has params like "block" or "composition"
-			const layerName = current.params?.trim();
+			const layerName = current.params?.trim()
 
 			if (layerName) {
-				return layerName;
+				return layerName
 			}
 		}
 
-		current = current.parent;
+		current = current.parent
 	}
 
-	return null;
+	return null
 }
 
 /** Canonical CUBE CSS layer order. */
@@ -30,7 +30,7 @@ export const CUBE_LAYERS = [
 	'utility',
 	'block',
 	'exception',
-];
+]
 
 /** Set for quick membership checks. */
-export const CUBE_LAYER_SET = new Set(CUBE_LAYERS);
+export const CUBE_LAYER_SET = new Set(CUBE_LAYERS)

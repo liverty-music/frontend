@@ -1,51 +1,51 @@
-import stylelint from 'stylelint';
+import stylelint from 'stylelint'
 
 const {
 	createPlugin,
 	utils: { report, ruleMessages, validateOptions },
-} = stylelint;
+} = stylelint
 
-const ruleName = 'cube/require-container-name';
+const ruleName = 'cube/require-container-name'
 
 const messages = ruleMessages(ruleName, {
 	rejected: () =>
 		'Expected a "container-name" declaration (or "container" shorthand) alongside "container-type".',
-});
+})
 
 const meta = {
 	url: 'https://github.com/liverty-music/frontend/tree/main/stylelint-plugin-cube-css/lib/rules/require-container-name.md',
 	fixable: false,
-};
+}
 
 const ruleFunction = (primary) => {
 	return (root, result) => {
 		const validOptions = validateOptions(result, ruleName, {
 			actual: primary,
 			possible: [true],
-		});
+		})
 
-		if (!validOptions) return;
+		if (!validOptions) return
 
 		root.walkDecls('container-type', (decl) => {
 			// "normal" resets container-type — no name required.
 			if (decl.value.trim().toLowerCase() === 'normal') {
-				return;
+				return
 			}
 
-			const parent = decl.parent;
+			const parent = decl.parent
 
-			if (!parent) return;
+			if (!parent) return
 
-			let hasContainerName = false;
+			let hasContainerName = false
 
 			// Iterate direct children only — walkDecls would deep-walk into
 			// nested rules and produce false negatives with CSS nesting.
 			for (const node of parent.nodes) {
-				if (node.type !== 'decl') continue;
-				const prop = node.prop.toLowerCase();
+				if (node.type !== 'decl') continue
+				const prop = node.prop.toLowerCase()
 
 				if (prop === 'container-name' || prop === 'container') {
-					hasContainerName = true;
+					hasContainerName = true
 				}
 			}
 
@@ -55,14 +55,14 @@ const ruleFunction = (primary) => {
 					node: decl,
 					result,
 					ruleName,
-				});
+				})
 			}
-		});
-	};
-};
+		})
+	}
+}
 
-ruleFunction.ruleName = ruleName;
-ruleFunction.messages = messages;
-ruleFunction.meta = meta;
+ruleFunction.ruleName = ruleName
+ruleFunction.messages = messages
+ruleFunction.meta = meta
 
-export default createPlugin(ruleName, ruleFunction);
+export default createPlugin(ruleName, ruleFunction)

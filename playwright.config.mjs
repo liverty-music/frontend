@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test'
+
 import { APP_ORIGIN, E2E_PORT } from './e2e/support/app-origin.ts'
 
 /**

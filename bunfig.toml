@@ -1,19 +1,27 @@
 # Bun type checks (`bun check`), lints (`bun lint`), formats (`bun fmt`) and
 # runs the unit specs (`bun test`). Stylelint lints the CSS; `bun lint` covers
 # only JavaScript and TypeScript. docs/toolchain.md says who runs what.
+#
+# Without paths, `bun lint` and `bun fmt` cover every file of the repository
+# except what .gitignore and their `ignorePatterns` below exclude. `make lint`
+# passes no paths either, so there is no list of directories to keep in step.
 
 [lint]
 # A warning fails the run too, so that none is left to pile up.
 maxWarnings = 0
 # The Playwright rules of e2e/** (below); `bun lint` has none built in.
 plugins = ["eslint-plugin-playwright"]
-ignorePatterns = [".claude/", "tmp/", "dist/", "dist-reception/", "storybook-static/"]
+# Agent settings and files of the local tools, not code of this repository.
+ignorePatterns = [".claude/"]
 
 [lint.rules]
 "@typescript-eslint/no-explicit-any" = "error"
 # `export interface IFooClient extends FooClient {}` is how a DI token gets the
 # type of the client it resolves to.
-"@typescript-eslint/no-empty-object-type" = ["error", { allowInterfaces = "with-single-extends" }]
+"@typescript-eslint/no-empty-object-type" = [
+	"error",
+	{ allowInterfaces = "with-single-extends" },
+]
 
 [[lint.overrides]]
 # Specs reach into private state and stub loosely typed APIs.
@@ -26,9 +34,13 @@ rules = { "playwright/missing-playwright-await" = "error", "playwright/valid-des
 
 [fmt]
 # Tabs, single quotes, no semicolons.
-# The HTML templates are left as written: grep-based template lints
-# (`make lint-templates`) and specs read them line by line.
-ignorePatterns = ["**/*.html"]
+# Left as written:
+# - HTML templates: grep-based template lints (`make lint-templates`) and specs
+#   read them line by line.
+# - Markdown: the formatter moves some nested lists out of their list item.
+# - .claude/: settings.local.json is a personal file; a global gitignore may
+#   hide it from Git, but `bun fmt` does not read that one.
+ignorePatterns = ["**/*.html", "**/*.md", ".claude/"]
 useTabs = true
 singleQuote = true
 semi = false
@@ -53,4 +65,10 @@ preload = ["./test/bun/preload.ts", "./test/setup.ts"]
 # The Playwright specs and the specs of other worktrees under .claude/ are not
 # unit specs, and `*.browser.spec.ts` runs in Vitest's `browser` project
 # (vitest.config.ts excludes them the same way).
-pathIgnorePatterns = [".claude/**", "e2e/**", "tmp/**", "node_modules/**", "**/*.browser.spec.ts"]
+pathIgnorePatterns = [
+	".claude/**",
+	"e2e/**",
+	"tmp/**",
+	"node_modules/**",
+	"**/*.browser.spec.ts",
+]
