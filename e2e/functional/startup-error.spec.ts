@@ -89,7 +89,7 @@ test(`@spec ${SHELL} "The app's files load slowly"`, async ({ page }) => {
 		if (
 			held ||
 			request.resourceType() !== 'script' ||
-			request.url().endsWith('/config-prefetch.js')
+			/\/(config-prefetch|start-guard)\.js$/.test(request.url())
 		)
 			return route.fallback()
 		// The app's entry script.

@@ -42,6 +42,7 @@ const unhashedFiles = [
 	unhashed('/favicon.ico'),
 	unhashed('/manifest.webmanifest'),
 	unhashed('/config-prefetch.js'),
+	unhashed('/start-guard.js'),
 ]
 const missingAsset: Expectation = {
 	path: '/assets/gone-0000.js',
@@ -118,6 +119,7 @@ function standInBuild(entry: string): string {
 		'favicon.ico',
 		'manifest.webmanifest',
 		'config-prefetch.js',
+		'start-guard.js',
 	]) {
 		writeFileSync(join(root, name), '// stand-in')
 	}

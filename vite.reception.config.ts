@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+
 import aurelia from '@aurelia/vite-plugin'
 import { defineConfig, type Plugin } from 'vite'
 
@@ -20,22 +21,27 @@ const fromRoot = (path: string): string =>
 	fileURLToPath(new URL(path, import.meta.url))
 
 /**
- * The site icons `reception.html` links to, shared with the other entries.
+ * The files of the consumer `public/` that `reception.html` names: the site
+ * icons and the script that reports an entry script that cannot be loaded.
  * (`favicon.ico` is not listed: Vite bundles it from the repository root.)
  */
-const ICONS = ['favicon-96x96.png', 'apple-touch-icon.png']
+const SHARED_PUBLIC_FILES = [
+	'favicon-96x96.png',
+	'apple-touch-icon.png',
+	'start-guard.js',
+]
 
 /**
- * Copies the site icons from the consumer `public/` into the output. The
+ * Copies `SHARED_PUBLIC_FILES` from the consumer `public/` into the output. The
  * reception `publicDir` holds only its own `config.json`, so the rest of the
  * consumer public files (manifest, consumer config) never reach this origin.
  */
-function receptionIcons(): Plugin {
+function sharedPublicFiles(): Plugin {
 	return {
-		name: 'reception-icons',
+		name: 'reception-shared-public-files',
 		apply: 'build',
 		generateBundle() {
-			for (const fileName of ICONS) {
+			for (const fileName of SHARED_PUBLIC_FILES) {
 				this.emitFile({
 					type: 'asset',
 					fileName,
@@ -75,6 +81,6 @@ export default defineConfig({
 			useDev: process.env.NODE_ENV !== 'production',
 			include: ['reception/**/*.{ts,js,html}', 'shared/**/*.{ts,js,html}'],
 		}),
-		receptionIcons(),
+		sharedPublicFiles(),
 	],
 })

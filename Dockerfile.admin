@@ -38,6 +38,7 @@ RUN mkdir -p /admin-srv/assets \
 	&& cp -r /app/dist/assets/. /admin-srv/assets/ \
 	&& cp /app/dist/admin.html /admin-srv/admin.html \
 	&& cp /app/dist/config.json /admin-srv/config.json \
+	&& cp /app/dist/start-guard.js /admin-srv/start-guard.js \
 	&& cp /app/dist/favicon.ico /admin-srv/favicon.ico \
 	&& cp /app/dist/favicon-96x96.png /admin-srv/favicon-96x96.png \
 	&& cp /app/dist/apple-touch-icon.png /admin-srv/apple-touch-icon.png \
