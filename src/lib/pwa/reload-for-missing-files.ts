@@ -7,8 +7,6 @@ import {
 const RELOAD_AGAIN_AFTER_MS = 60_000
 
 type ReloadableWindow = {
-	addEventListener(type: string, listener: () => void): void
-	removeEventListener(type: string, listener: () => void): void
 	navigator: { onLine: boolean }
 	location: { reload(): void }
 }
@@ -28,21 +26,4 @@ export function reloadForMissingFiles(win: ReloadableWindow = window): void {
 	if (last !== null && Date.now() - last < RELOAD_AGAIN_AFTER_MS) return
 	if (!savePreloadReloadTime(Date.now())) return
 	win.location.reload()
-}
-
-/**
- * Until the returned function is called, reload for any file that fails to
- * load: while the app starts, every file is needed and the fan has entered
- * nothing a reload would lose. Vite reports the failure as `vite:preloadError`
- * (https://vite.dev/guide/build.html#load-error-handling).
- *
- * After start-up the same event also fires for files fetched ahead of need, so
- * only opening a screen reloads then (`createRouteModules`).
- */
-export function reloadWhileStarting(
-	win: ReloadableWindow = window,
-): () => void {
-	const reload = () => reloadForMissingFiles(win)
-	win.addEventListener('vite:preloadError', reload)
-	return () => win.removeEventListener('vite:preloadError', reload)
 }

@@ -115,7 +115,7 @@ const BOTTOM_NAV = 'bottom-nav-bar'
  * Renders the real AppShell (template, route table and fallback) under the
  * real router. These are the assertions an Aurelia upgrade would most
  * plausibly break — template compilation, `if.bind` evaluation, viewport
- * registration and the router's navigation model — and Aurelia automerge is
+ * registration and the router's record of the current route — and Aurelia automerge is
  * gated on them (OpenSpec change `automate-dependency-updates`, design D17).
  * Do not re-skip.
  */

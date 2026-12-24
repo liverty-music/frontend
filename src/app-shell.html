@@ -30,7 +30,7 @@
      Artists' Done bar). Empty, it takes no height. -->
 <div class="app-dock" ref="dockSlot.element" floating-control></div>
 
-<bottom-nav-bar if.bind="showNav"></bottom-nav-bar>
+<bottom-nav-bar if.bind="showNav" tabs.bind="tabs"></bottom-nav-bar>
 
 <!-- Top-layer overlays: rendered via popover/dialog in browser top layer,
      DOM position is irrelevant. Placed outside viewport to avoid grid interference. -->

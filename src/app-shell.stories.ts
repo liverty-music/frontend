@@ -1,9 +1,4 @@
-import {
-	ICurrentRoute,
-	IRouteContext,
-	IRouter,
-	IRouterEvents,
-} from '@aurelia/router'
+import { ICurrentRoute, IRouter, IRouterEvents } from '@aurelia/router'
 import {
 	defineAureliaStory,
 	type Meta,
@@ -21,7 +16,7 @@ import { withSafeArea } from '../.storybook/gestures'
 import { atSize } from '../.storybook/viewport'
 import { Snack, type SnackSeverity } from '../shared/ui/snack-bar/snack'
 import { ILocalStorage } from './adapter/storage/local-storage'
-import { AppShell } from './app-shell'
+import { AppShell, tabs } from './app-shell'
 import { BottomNavBar } from './components/bottom-nav-bar/bottom-nav-bar'
 import { HomeAreaSelector } from './components/home-area-selector/home-area-selector'
 import { PageHeader } from './components/page-header/page-header'
@@ -55,19 +50,6 @@ import { IUserStore } from './services/user-store'
 // engine or the app's web font stays in the end-to-end suite.
 
 const noop = () => {}
-
-/** The four tab routes, as the router's navigation model gives them. */
-const TABS = [
-	{ id: 'timetable', icon: 'home', labelKey: 'nav.timetable', active: true },
-	{ id: 'discovery', icon: 'discovery', labelKey: 'nav.discovery' },
-	{ id: 'my-artists', icon: 'my-artists', labelKey: 'nav.myArtists' },
-	{ id: 'tickets', icon: 'ticket', labelKey: 'nav.tickets' },
-].map((t) => ({
-	id: t.id,
-	path: [t.id],
-	isActive: !!t.active,
-	data: { icon: t.icon, labelKey: t.labelKey },
-}))
 
 /** The timetable's own launcher actions; the shell adds Settings after them. */
 const TIMETABLE_ACTIONS: MenuAction[] = [
@@ -143,19 +125,21 @@ function shell({
 	const fakes: Record<string, [unknown, object]> = {
 		router: [IRouter, { routeTree: null, load: async () => true }],
 		routerEvents: [IRouterEvents, { subscribe: () => ({ dispose: noop }) }],
-		routeContext: [
-			IRouteContext,
-			{
-				routeConfigContext: {
-					navigationModel: { resolve: () => undefined, routes: TABS },
-				},
-			},
-		],
 		// The displayed route: the header's title and the FAB's Settings item
 		// read it, as the router updates it at navigation-end.
 		currentRoute: [
 			ICurrentRoute,
-			{ parameterInformation: [{ config: { nav: tab, data: { titleKey } } }] },
+			{
+				parameterInformation: [
+					{
+						// The route the title names: a shell tab, or another screen.
+						config: {
+							id: tabs.find((t) => t.labelKey === titleKey)?.id,
+							data: { titleKey, tabIcon: tab ? 'home' : undefined },
+						},
+					},
+				],
+			},
 		],
 		// The data the chrome follows (whether the header and the navigation
 		// bar show), as ShellRouteHook sets it while a route loads.

@@ -1,18 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import {
-	reloadForMissingFiles,
-	reloadWhileStarting,
-} from './reload-for-missing-files'
+import { reloadForMissingFiles } from './reload-for-missing-files'
 
 function fakeWindow(online = true) {
-	const target = new EventTarget()
 	return {
-		addEventListener: target.addEventListener.bind(target),
-		removeEventListener: target.removeEventListener.bind(target),
 		navigator: { onLine: online },
 		location: { reload: vi.fn() },
-		fail: () => target.dispatchEvent(new Event('vite:preloadError')),
 	}
 }
 
@@ -74,18 +67,5 @@ describe('reloadForMissingFiles', () => {
 		reloadForMissingFiles(win)
 
 		expect(win.location.reload).not.toHaveBeenCalled()
-	})
-
-	it('reloads for a failed file only until start-up has finished', () => {
-		const win = fakeWindow()
-		const started = reloadWhileStarting(win)
-		win.fail()
-		expect(win.location.reload).toHaveBeenCalledOnce()
-		vi.advanceTimersByTime(60_000)
-
-		started()
-		win.fail()
-
-		expect(win.location.reload).toHaveBeenCalledOnce()
 	})
 })

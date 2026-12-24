@@ -1,5 +1,10 @@
 import { I18nConfiguration } from '@aurelia/i18n'
-import { IRouter, route, RouterConfiguration } from '@aurelia/router'
+import {
+	IRouter,
+	NavigationStrategy,
+	route,
+	RouterConfiguration,
+} from '@aurelia/router'
 import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import { CustomElement } from 'aurelia'
@@ -7,31 +12,34 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { SvgIcon } from '../svg-icon/svg-icon'
 import { BottomNavBar } from './bottom-nav-bar'
+import type { NavTab } from './bottom-nav-tab/bottom-nav-tab'
 
 const page = (name: string) =>
 	CustomElement.define({ name, template: `<p>${name}</p>` }, class {})
-// A lazily-imported route, as the app's route table declares them.
-const lazy = (name: string) => Promise.resolve({ [name]: page(name) })
+// A route loaded on demand, as the app's route table declares them.
+const lazy = (name: string) =>
+	new NavigationStrategy(async () => ({ [name]: page(name) }))
 
 @route({
 	routes: [
 		{ path: '', redirectTo: 'a' },
+		{ id: 'a', path: 'a', component: lazy('route-a') },
 		{
-			path: ['a', 'a-detail/:id'],
-			component: lazy('route-a'),
-			nav: true,
-			data: { icon: 'home', labelKey: 'nav.a' },
+			id: 'a-detail',
+			path: 'a/:id',
+			component: lazy('route-a-detail'),
+			data: { section: 'a' },
 		},
-		{ path: 'hidden', component: lazy('route-hidden'), nav: false },
-		{
-			path: 'b',
-			component: page('route-b'),
-			nav: true,
-			data: { icon: 'settings', labelKey: 'nav.b' },
-		},
+		{ id: 'hidden', path: 'hidden', component: lazy('route-hidden') },
+		{ id: 'b', path: 'b', component: lazy('route-b') },
 	],
 })
-class Root {}
+class Root {
+	public readonly tabs: NavTab[] = [
+		{ id: 'a', path: 'a', icon: 'home', labelKey: 'nav.a' },
+		{ id: 'b', path: 'b', icon: 'settings', labelKey: 'nav.b' },
+	]
+}
 
 describe('BottomNavBar', () => {
 	let fixture: Awaited<ReturnType<typeof createFixture>['started']>
@@ -42,7 +50,7 @@ describe('BottomNavBar', () => {
 	beforeEach(async () => {
 		window.history.replaceState(null, '', '/')
 		fixture = await createFixture(
-			'<au-viewport></au-viewport><bottom-nav-bar></bottom-nav-bar>',
+			'<au-viewport></au-viewport><bottom-nav-bar tabs.bind="tabs"></bottom-nav-bar>',
 			Root,
 			[
 				RouterConfiguration,
@@ -58,7 +66,7 @@ describe('BottomNavBar', () => {
 			],
 		).started
 		router = fixture.container.get(IRouter)
-		await vi.waitFor(() => expect(tabs()).toHaveLength(2))
+		await tasksSettled()
 	})
 
 	afterEach(async () => {
@@ -87,17 +95,17 @@ describe('BottomNavBar', () => {
 		expect(other.defaultPrevented).toBe(false)
 	})
 
-	it('renders one tab per `nav: true` route, in route order, named by route id', () => {
+	it('renders the tabs it is given in their order, named by route id', () => {
 		expect(tabs().map((t) => t.getAttribute('data-nav'))).toEqual(['a', 'b'])
 	})
 
-	it('links each tab to its route’s first path', () => {
+	it('links each tab to its route’s path', () => {
 		expect(
 			tabs().map((t) => new URL(t.getAttribute('href') ?? '').pathname),
 		).toEqual(['/a', '/b'])
 	})
 
-	it('renders the icon and label from the route data', () => {
+	it('renders the icon and label of the tab', () => {
 		const [first] = tabs()
 		const icon = CustomElement.for<SvgIcon>(
 			first.querySelector('svg-icon') as HTMLElement,
@@ -107,7 +115,7 @@ describe('BottomNavBar', () => {
 		expect(first.querySelector('.nav-label')?.textContent).toBe('nav.a')
 	})
 
-	it('binds data-active to the router’s isActive, including a second path', async () => {
+	it('highlights the tab of the displayed route or of its section, and no other', async () => {
 		await router.load('b')
 		await tasksSettled()
 		expect(tabs().map((t) => t.getAttribute('data-active'))).toEqual([
@@ -115,7 +123,7 @@ describe('BottomNavBar', () => {
 			'true',
 		])
 
-		await router.load('a-detail/1')
+		await router.load('a/1')
 		await tasksSettled()
 		expect(tabs().map((t) => t.getAttribute('data-active'))).toEqual([
 			'true',

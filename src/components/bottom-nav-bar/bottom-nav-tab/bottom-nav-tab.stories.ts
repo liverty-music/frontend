@@ -24,9 +24,9 @@ type Story = StoryObj<typeof meta>
 
 const TAB = {
 	id: 'timetable',
-	path: ['timetable'],
-	isActive: false,
-	data: { icon: 'home', labelKey: 'nav.timetable' },
+	path: 'timetable',
+	icon: 'home',
+	labelKey: 'nav.timetable',
 }
 
 /**

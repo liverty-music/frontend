@@ -4,7 +4,7 @@ import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { routes } from '../../src/app-shell'
+import { routes, tabs as shellTabs } from '../../src/app-shell'
 import { BottomNavBar } from '../../src/components/bottom-nav-bar/bottom-nav-bar'
 import { SvgIcon } from '../../src/components/svg-icon/svg-icon'
 
@@ -45,7 +45,9 @@ vi.mock('../../src/routes/tickets/tickets-route', stub('TicketsRoute'))
 vi.mock('../../src/routes/order/order-route', stub('OrderRoute'))
 
 @route({ routes })
-class Root {}
+class Root {
+	public readonly tabs = shellTabs
+}
 
 describe('BottomNavBar (fixture, app route table)', () => {
 	let fixture: Awaited<ReturnType<typeof render>>
@@ -53,7 +55,7 @@ describe('BottomNavBar (fixture, app route table)', () => {
 
 	async function render() {
 		const f = createFixture(
-			'<au-viewport></au-viewport><bottom-nav-bar></bottom-nav-bar>',
+			'<au-viewport></au-viewport><bottom-nav-bar tabs.bind="tabs"></bottom-nav-bar>',
 			Root,
 			[
 				RouterConfiguration,
@@ -88,8 +90,6 @@ describe('BottomNavBar (fixture, app route table)', () => {
 		fixture = await render()
 		router = fixture.container.get(IRouter)
 		await go('discovery')
-		// The tabs appear once the lazily-imported route configs resolve.
-		await vi.waitFor(() => expect(tabs()).toHaveLength(4))
 	})
 
 	afterEach(async () => {

@@ -35,7 +35,7 @@ describe('main landmark of every fan route', () => {
 	it('reads the routes from the shell', () => {
 		// A change of the route table's shape must not silently empty the check.
 		expect(routeModules.length).toBeGreaterThan(25)
-		expect(dirname(routeModules[0])).toBe('./routes/welcome')
+		expect(dirname(routeModules[0])).toBe('./routes/timetable')
 	})
 
 	for (const module of routeModules) {
