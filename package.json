@@ -36,7 +36,7 @@
 		"matter-js": "^0.20.0",
 		"oidc-client-ts": "^3.4.1",
 		"pixi-filters": "6.1.5",
-		"pixi.js": "8.23.0",
+		"pixi.js": "8.24.0",
 		"posthog-js": "^1.390.2",
 		"qr": "0.7.2",
 		"web-vitals": "^6.0.1",
