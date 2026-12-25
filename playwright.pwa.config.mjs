@@ -1,5 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 
+import { viteWebServer } from './e2e/support/vite-web-server.ts'
+
 /**
  * Dedicated Playwright config for PWA / service-worker tests.
  *
@@ -54,10 +56,5 @@ export default defineConfig({
 	// actually exists. The build is part of the command because the preview
 	// server serves whatever `dist/` already holds, which would otherwise be
 	// a stale or absent bundle.
-	webServer: {
-		command: 'bun run build && bun run preview',
-		port: 9100,
-		reuseExistingServer: !process.env.CI,
-		timeout: 180_000,
-	},
+	webServer: viteWebServer('bun run build && bun run preview', 180_000),
 })

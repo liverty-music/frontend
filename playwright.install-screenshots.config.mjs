@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig, devices } from '@playwright/test'
 
 import { APP_ORIGIN, E2E_PORT } from './e2e/support/app-origin.ts'
+import { viteWebServer } from './e2e/support/vite-web-server.ts'
 
 /* The fonts the screens are drawn in (see `fonts.conf`). */
 const fontsConf = fileURLToPath(
@@ -58,10 +59,8 @@ export default defineConfig({
 	],
 	outputDir: 'test-results/install-screenshots/',
 	/* The production build, so the screens are the ones fans see. */
-	webServer: {
-		command: `bun run build && bun run vite preview --port ${E2E_PORT} --strictPort`,
-		port: E2E_PORT,
-		reuseExistingServer: false,
-		timeout: 180_000,
-	},
+	webServer: viteWebServer(
+		`bun run build && bun run vite preview --port ${E2E_PORT} --strictPort`,
+		180_000,
+	),
 })

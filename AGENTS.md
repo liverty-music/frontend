@@ -177,7 +177,7 @@ Setup (prod test user, `bun run auth:capture:password:prod`, expired storageStat
 - Run several specs against a build with two workers: `NODE_ENV=development bun scripts/build.ts && E2E_SERVER=preview bun run playwright test --workers=2 <specs>`. On the dev server, four workers and on-demand compiling starve the app under other sessions' load and fail tests with "App failed to start".
 - Rebuild before a preview run: the pre-push gate (`make check`) leaves a production build in `dist/`.
 - WebKit projects fail on WSL for missing system libraries; CI runs them.
-- Another checkout may already serve port 9000 (`reuseExistingServer` would test it): use `E2E_PORT=<free port>`.
+- A run always starts its own server and fails when the port is taken, by another checkout or by your own `bun run start`: use `E2E_PORT=<free port>`.
 - Set `trace: 'retain-on-first-failure'` per spec file (`test.use`), not suite-wide: it records every first run and slowed one deep-scroll test from 5 s to over 60 s.
 - A canvas, WebGL or worker feature counts as verified only in the app (dev or preview server, which send the production Content-Security-Policy of `Caddyfile`, or prod), never in Storybook alone, which sends none. Assert the real state (`data-drawn="true"`), not one a fallback also reaches, and log a renderer start's failure instead of a bare `catch {}` (the v1.159.0 virtual ticket shipped with no effects that way).
 

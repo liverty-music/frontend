@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 
 import { APP_ORIGIN, E2E_PORT } from './e2e/support/app-origin.ts'
+import { viteWebServer } from './e2e/support/vite-web-server.ts'
 
 /**
  * Read environment variables from file.
@@ -253,25 +254,15 @@ export default defineConfig({
      smoke spec runs from a dedicated config (playwright.smoke.config.mjs)
      so it never starts a webServer — this file is for local-dev / CI
      tests only. */
-	webServer: preview
-		? {
-				/* The app built into `dist/` by
+	webServer: viteWebServer(
+		preview
+			? /* The app built into `dist/` by
        `NODE_ENV=development bun scripts/build.ts` (run it first; CI builds once per
        job). `NODE_ENV=development` keeps `import.meta.env.DEV` true in the
        bundle (`--mode development` alone leaves NODE_ENV=production), so
        dev-only hooks such as `?devPreview=1` stay and the service worker stays
        unregistered. */
-				command: `bun run vite preview --port ${E2E_PORT} --strictPort`,
-				port: E2E_PORT,
-				/* Never reuse: the default port is the one `bun run start` listens on, and a
-       dev server found there would be tested in place of the build. */
-				reuseExistingServer: false,
-			}
-		: {
-				/* `--strictPort`: if E2E_PORT is taken, vite exits instead of moving to
-       another port that Playwright would never find. */
-				command: `bun run start -- --port ${E2E_PORT} --strictPort`,
-				port: E2E_PORT,
-				reuseExistingServer: !process.env.CI,
-			},
+				`bun run vite preview --port ${E2E_PORT} --strictPort`
+			: `bun run start -- --port ${E2E_PORT} --strictPort`,
+	),
 })
