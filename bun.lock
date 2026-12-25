@@ -64,7 +64,7 @@
         "dependency-cruiser": "18.9.1",
         "eslint-plugin-playwright": "2.12.3",
         "fake-indexeddb": "6.2.9",
-        "hog": "1.3.1",
+        "hog": "1.3.4",
         "jsdom": "31.3.0",
         "postcss": "8.5.35",
         "sharp": "0.35.6",
@@ -640,21 +640,21 @@
 
     "@posthog/core": ["@posthog/core@1.73.3", "", { "dependencies": { "@posthog/types": "^1.429.0" } }, "sha512-I9ubfhjJKSYHrVYHP5rlJlYi9CGWrfoLRlqkmHY2Pv+LdpXy69Xuc1d97jq3PkRvom3keBz90xIvvEt0ksC2Cg=="],
 
-    "@posthog/hog-darwin-arm64": ["@posthog/hog-darwin-arm64@1.3.1", "", { "os": "darwin", "cpu": "arm64" }, "sha512-XE4jS7AvJme/X6QyoIZVyGnfXNlfr6Ef7T+4pT5lTlHvA7JZc9xcmvn4DiiXLGQ5Bnd9l7t0eCIxSHs3Li2bOA=="],
+    "@posthog/hog-darwin-arm64": ["@posthog/hog-darwin-arm64@1.3.4", "", { "os": "darwin", "cpu": "arm64" }, "sha512-/vgYaOHtyz9mYPE/CxltegTPYZMU+YFQWpsRhFx7dTyBmVl9RYq1Br8b2kLLmaJ+1wy0pPFPzr5wjQ2GBkFMXg=="],
 
-    "@posthog/hog-darwin-x64": ["@posthog/hog-darwin-x64@1.3.1", "", { "os": "darwin", "cpu": "x64" }, "sha512-RjxYnkbOFQe3PliJQxre0MFdx5AXc14oXBJ2gUiRjqpv4pR9+MeeOwUWKU6PcSVQjZDxsQSf8JViZM5lnWI5eQ=="],
+    "@posthog/hog-darwin-x64": ["@posthog/hog-darwin-x64@1.3.4", "", { "os": "darwin", "cpu": "x64" }, "sha512-DOFe6lxTkiFPvFVgnVSGwH90bHzCzpxhw0NE5eRFzh0CwqFmUgjX30JgrQfZJk9cjWEk5560ZhyXN0wsg+nHmA=="],
 
-    "@posthog/hog-linux-arm64": ["@posthog/hog-linux-arm64@1.3.1", "", { "os": "linux", "cpu": "arm64", "libc": "glibc" }, "sha512-JNVZzFj2Q1kKuL2KY2DDCJrgiUKhgKxV6UND3gLmfJ/2iX47dw4yedrkuPCbnOjLMvlLgvKy5pFny2ASWaT49Q=="],
+    "@posthog/hog-linux-arm64": ["@posthog/hog-linux-arm64@1.3.4", "", { "os": "linux", "cpu": "arm64", "libc": "glibc" }, "sha512-aQE/tuqKA+FRVGTxbC+O/k4oboNlhp66+EfbbDnUUXyON0mMDTEyk6FAvxDN5GrseiB9YxoMCQNpN/fDUfAR7g=="],
 
-    "@posthog/hog-linux-arm64-musl": ["@posthog/hog-linux-arm64-musl@1.3.1", "", { "os": "linux", "cpu": "arm64", "libc": "musl" }, "sha512-W0psCq75GmABXiTrGDDrAKMdezta4CkgjSuHf2DV9wT/koyAAwomQuOdX1KKlRJK0lMX/D9tXHt3mz0FJVhZuQ=="],
+    "@posthog/hog-linux-arm64-musl": ["@posthog/hog-linux-arm64-musl@1.3.4", "", { "os": "linux", "cpu": "arm64", "libc": "musl" }, "sha512-UcXo8DYraHmXLozRf618aQ7cFdHmbMnDGZQ50uGrZoVH7y6poDhkQQ9Cy0BWPDEPFsjHsj1rVBAqCKEcoNugpw=="],
 
-    "@posthog/hog-linux-x64": ["@posthog/hog-linux-x64@1.3.1", "", { "os": "linux", "cpu": "x64", "libc": "glibc" }, "sha512-xEPEzBb7Z0280mENOwh//TRF+co0OFVLLqH37rb9KFmgiWgqcxbqnfLRu99avnvZtS+URuPLXg3Ix8w2KpaD4w=="],
+    "@posthog/hog-linux-x64": ["@posthog/hog-linux-x64@1.3.4", "", { "os": "linux", "cpu": "x64", "libc": "glibc" }, "sha512-uCFsIrB3/VLWOtY2cNbLLj/TPS2gXNQxkxFstgoh2JBIS2RSCno9pS0RLftVLM/K8j+mzJrTHKWAYJdjyLzl4Q=="],
 
-    "@posthog/hog-linux-x64-musl": ["@posthog/hog-linux-x64-musl@1.3.1", "", { "os": "linux", "cpu": "x64", "libc": "musl" }, "sha512-5i+yLeFc2PIHT9FadibCywlXr/57W3ixyJuJAe5nnWTrV4k2aUKLz2UvVs4+ssolo4470pWjRlbzz80DXXnSug=="],
+    "@posthog/hog-linux-x64-musl": ["@posthog/hog-linux-x64-musl@1.3.4", "", { "os": "linux", "cpu": "x64", "libc": "musl" }, "sha512-RWE/dGPb59jd0aNdcX0S6c11JS3E5xnj+1BXQYYJ1lc63VuFIq27h5dDbTiD6ruJB4fV1DP+bp6KB3Ks9BMRTg=="],
 
-    "@posthog/hog-windows-arm64": ["@posthog/hog-windows-arm64@1.3.1", "", { "os": "win32", "cpu": "arm64" }, "sha512-SvGfovOgZOtJgi1+eQ9LvqipIxjhpoLwHAiJcZN+ffx3YYn5s6GlsZczQFtNom0FS+/12Dg+VwTlRV/6549hJA=="],
+    "@posthog/hog-windows-arm64": ["@posthog/hog-windows-arm64@1.3.4", "", { "os": "win32", "cpu": "arm64" }, "sha512-f/8dPiyzNeObzDOBgXsLjJigqpC+HThCZs+yaLDsCei5m9NNFlJNqqOr4eOyl8iEcRUkbEe4tPNi1SUhhlv6nw=="],
 
-    "@posthog/hog-windows-x64": ["@posthog/hog-windows-x64@1.3.1", "", { "os": "win32", "cpu": "x64" }, "sha512-+oIPoUNi0QfqVFikG13uZxHba/v5kWBcZCoH9y0Ct6z/G3CiwHEB/yLONJcJh/nnCTgLofO48gNwHwfX74n0hw=="],
+    "@posthog/hog-windows-x64": ["@posthog/hog-windows-x64@1.3.4", "", { "os": "win32", "cpu": "x64" }, "sha512-ZHUvnMybJlxU07Onp6xTVQmvBiI2zZV32V/4NtTbpdzpcNTHnk7x1EaZQLGLw3y5PiQo9kGZ2B6/FYxzjbhZFA=="],
 
     "@posthog/types": ["@posthog/types@1.429.0", "", {}, "sha512-PjlCxurkPXpBjozGGR560r7qEfFXGQqYd5f2JHTH0Y5u9YCa6BJjSHQ1kt983pdBk27z/HLpSpxx3F4nvRmkSw=="],
 
@@ -1144,7 +1144,7 @@
 
     "hasown": ["hasown@2.0.4", "", { "dependencies": { "function-bind": "^1.1.2" } }, "sha512-T2UbfbBEF32wiepXIsMlTW9+dDYC6wMh/t/vYA4tuOMKqWz/n3vr1NFSxQiyP+zk2mXsoMA/i/7qV6LKut1t1A=="],
 
-    "hog": ["hog@1.3.1", "", { "optionalDependencies": { "@posthog/hog-darwin-arm64": "1.3.1", "@posthog/hog-darwin-x64": "1.3.1", "@posthog/hog-linux-arm64": "1.3.1", "@posthog/hog-linux-arm64-musl": "1.3.1", "@posthog/hog-linux-x64": "1.3.1", "@posthog/hog-linux-x64-musl": "1.3.1", "@posthog/hog-windows-arm64": "1.3.1", "@posthog/hog-windows-x64": "1.3.1" }, "bin": { "hog": "bin/hog.cjs" } }, "sha512-MOrqlT6qPzvNd2nUFFz30XRTHuH1PXDdqfk5ZpjBhsTkVYHTAkMLVs5xf4GQYjW7jh3W95cYBOwgtRN/SIYm9g=="],
+    "hog": ["hog@1.3.4", "", { "optionalDependencies": { "@posthog/hog-darwin-arm64": "1.3.4", "@posthog/hog-darwin-x64": "1.3.4", "@posthog/hog-linux-arm64": "1.3.4", "@posthog/hog-linux-arm64-musl": "1.3.4", "@posthog/hog-linux-x64": "1.3.4", "@posthog/hog-linux-x64-musl": "1.3.4", "@posthog/hog-windows-arm64": "1.3.4", "@posthog/hog-windows-x64": "1.3.4" }, "bin": { "hog": "bin/hog.cjs" } }, "sha512-42TGZpfgrYcLgh15lDHsu3JLLMGNHOA8I9zn9Ju9JJpUn2upy/tqmZ/lR9LMisvTSdkQxf/kOjRVRvrz302Tbw=="],
 
     "hookified": ["hookified@3.3.1", "", {}, "sha512-ORUEDMQ9CkwDKKg4hAwMiCQ4famgD9kSsVzpfsDlyviBRWJ1As3M9yaJvpIH702Ru7MJGFnOLeabeHKxwqE/5A=="],
 
