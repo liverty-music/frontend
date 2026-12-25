@@ -57,7 +57,7 @@
 		"@storybook/addon-docs": "11.0.7",
 		"@storybook/addon-vitest": "11.0.7",
 		"@storybook/builder-vite": "11.0.7",
-		"@swc/core": "1.16.31",
+		"@swc/core": "1.16.32",
 		"@types/matter-js": "0.20.2",
 		"@types/node": "26.6.12",
 		"@vitest/browser": "5.1.2",
