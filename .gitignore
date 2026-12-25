@@ -44,7 +44,6 @@ e2e/__screenshots__/
 
 tmp/*
 !tmp/.gitkeep
-!tmp/ticket-journey-stub.js
 
 # Authenticated browser state for E2E testing.
 # Directory-glob form (`.auth/*`) is required so the README negation
