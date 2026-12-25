@@ -1,5 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 
+import { viteWebServer } from './e2e/support/vite-web-server.ts'
+
 /**
  * Rendered checks against the PRODUCTION build (`bun run build` + `vite preview`).
  *
@@ -68,10 +70,5 @@ export default defineConfig({
 
 	// `vite preview` serves whatever `dist/` holds, so the build is part of the
 	// command; otherwise a stale or absent bundle would be checked.
-	webServer: {
-		command: 'bun run build && bun run preview',
-		port: 9100,
-		reuseExistingServer: !process.env.CI,
-		timeout: 180_000,
-	},
+	webServer: viteWebServer('bun run build && bun run preview', 180_000),
 })
