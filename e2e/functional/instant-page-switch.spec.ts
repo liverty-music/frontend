@@ -45,10 +45,14 @@ test.describe('Timetable tab (guest)', () => {
 	test('the timetable view replaces Discovery while its data is still in flight', async ({
 		page,
 	}) => {
+		let sendData: () => void = () => {}
+		const dataSent = new Promise<void>((resolve) => {
+			sendData = resolve
+		})
 		await page.route('**/liverty_music.rpc.**', async (route) => {
 			if (route.request().url().includes('ListByArtists')) {
 				// Hold the timetable's data back: the view must not wait for it.
-				await new Promise((resolve) => setTimeout(resolve, 1500))
+				await dataSent
 				return route.fulfill({
 					status: 200,
 					contentType: 'application/json',
@@ -75,6 +79,7 @@ test.describe('Timetable tab (guest)', () => {
 		).toBeVisible()
 		await expect(page.locator('discovery-route')).toHaveCount(0)
 		// Once the data arrives, the loading state clears.
+		sendData()
 		await expect(
 			page.locator('timetable-route [data-testid="timetable-loading"]').first(),
 		).toBeHidden({ timeout: 10_000 })

@@ -390,7 +390,7 @@ test.describe('Discovery swap tile', () => {
 		await publishSnack(
 			page,
 			'BAND 1 の開催予定のライブが見つかりました！',
-			4000,
+			60_000,
 		)
 		const snack = page.locator('.snack-item:popover-open')
 		await expect(snack).toBeVisible()

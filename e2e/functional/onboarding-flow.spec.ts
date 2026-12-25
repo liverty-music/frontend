@@ -180,14 +180,22 @@ test.describe('Onboarding flow (single-flag model)', () => {
 
 	// Advance the guided demo (notification → interactive timetable) by tapping
 	// the mock push notification. Motion is enabled by default in CI, so the
-	// notification phase renders before the timetable.
+	// notification phase renders before the timetable. `reveal` brings the demo
+	// into view; from then on the demo leaves the notification by itself after 5 s,
+	// so the page's clock stands still until the notification is tapped.
 	async function advanceDemoToTimetable(
 		page: import('@playwright/test').Page,
+		reveal: () => Promise<void> = () =>
+			page.locator('[data-testid="welcome-demo"]').scrollIntoViewIfNeeded(),
 	): Promise<void> {
-		await page.locator('[data-testid="welcome-demo"]').scrollIntoViewIfNeeded()
 		const notification = page.locator('.welcome-notification-trigger')
+		await expect(notification).toBeAttached({ timeout: 10_000 })
+		await page.clock.install()
+		await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000))
+		await reveal()
 		await expect(notification).toBeVisible({ timeout: 10_000 })
 		await notification.click()
+		await page.clock.resume()
 		await expect(page.locator('[data-testid="welcome-timetable"]')).toBeVisible(
 			{
 				timeout: 6000,
@@ -225,8 +233,9 @@ test.describe('Onboarding flow (single-flag model)', () => {
 		await page.goto('/')
 
 		// Tap the scroll affordance to reveal the guided demo below the hero.
-		await page.getByTestId('welcome-see-preview').click()
-		await advanceDemoToTimetable(page)
+		await advanceDemoToTimetable(page, () =>
+			page.getByTestId('welcome-see-preview').click(),
+		)
 
 		// The timetable's primary CTA is visible and navigates to Discovery.
 		const getStarted = page
@@ -257,8 +266,9 @@ test.describe('Onboarding flow (single-flag model)', () => {
 			)
 		})
 		await page.goto('/')
-		await page.getByTestId('welcome-see-preview').click()
-		await advanceDemoToTimetable(page)
+		await advanceDemoToTimetable(page, () =>
+			page.getByTestId('welcome-see-preview').click(),
+		)
 		await page
 			.getByTestId('welcome-timetable')
 			.getByTestId('welcome-get-started')
@@ -362,12 +372,14 @@ test.describe('Onboarding flow (single-flag model)', () => {
 
 		// The demo says where the timetable comes from before showing it:
 		// following artists is enough, and a new concert arrives as a notification.
-		await page.locator('[data-testid="welcome-demo"]').scrollIntoViewIfNeeded()
-		await expect(page.locator('.welcome-demo-lead')).toBeVisible({
-			timeout: 10_000,
+		await advanceDemoToTimetable(page, async () => {
+			await page
+				.locator('[data-testid="welcome-demo"]')
+				.scrollIntoViewIfNeeded()
+			await expect(page.locator('.welcome-demo-lead')).toBeVisible({
+				timeout: 10_000,
+			})
 		})
-
-		await advanceDemoToTimetable(page)
 
 		// The preview is present and renders at least one event card.
 		const preview = page.locator('[data-testid="welcome-preview"]')
