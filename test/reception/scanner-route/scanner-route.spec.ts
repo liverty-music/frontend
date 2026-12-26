@@ -468,7 +468,6 @@ describe('ScannerRoute', () => {
 
 		it('says a ticket being resold waits for the payment, to be scanned again', async () => {
 			// @spec components/infrastructure/organizer/web/route/scanner "Ticket being resold"
-			// @spec stories/enter-a-venue-with-a-ticket "Sale ends without a charge"
 			const { route, text } = await scan(
 				admitResponse({
 					admittedTicketCount: 0,
