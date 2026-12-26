@@ -40,7 +40,7 @@ import type { VenueField, VenuePick } from '../ui/venue-field/venue-field'
 import {
 	type ConcertFormErrors,
 	type ConcertFormModel,
-	dropPrefilledTimes,
+	dropSuggestedTimes,
 	emptyEventRow,
 	emptyFormModel,
 	type EventFormRow,
@@ -49,6 +49,7 @@ import {
 	nextEventRow,
 	parseIsoDate,
 	parseWallTime,
+	suggestTimes,
 	toSeriesDraftInput,
 	validateConcertForm,
 } from './concert-form'
@@ -312,7 +313,7 @@ export class ConcertEditorRoute {
 					publishState: e.publishState,
 					discoveredEventId: '',
 					inCatalog: e.inCatalog,
-					prefilledTimes: false,
+					suggestedTimes: null,
 					// The place the date was matched to is kept on save.
 					// A published or cancelled date resends its listed venue name,
 					// which Update compares to keep its venue fixed, even when no
@@ -420,14 +421,17 @@ export class ConcertEditorRoute {
 
 	/** The question was shown: times the member did not enter are not theirs. */
 	public concertsFound(row: EventFormRow): void {
-		dropPrefilledTimes(row)
+		if (!row.discoveredEventId) dropSuggestedTimes(row)
 	}
 
 	/** この公演です: the date's empty times are filled from the concert. */
 	public concertConfirmed(row: EventFormRow, concert: FoundConcert): void {
-		dropPrefilledTimes(row)
-		row.openTime ||= concert.openTime
-		row.startTime ||= concert.startTime
+		suggestTimes(row, concert)
+	}
+
+	/** The venue or date changed: the answer's times are not this date's. */
+	public concertWithdrawn(row: EventFormRow): void {
+		dropSuggestedTimes(row)
 	}
 
 	/** The questions on screen, in the order of the dates. */

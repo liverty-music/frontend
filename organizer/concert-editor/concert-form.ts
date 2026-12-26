@@ -64,10 +64,11 @@ export interface EventFormRow {
 	/** Fans already see the date's concert (`Event.in_catalog`). */
 	inCatalog: boolean
 	/**
-	 * The times are still the ones a new concert's first date starts with,
-	 * which the member did not enter.
+	 * The times the app put in the row (the defaults, or those of the concert
+	 * the member answered with), '' for a time it did not put there. The member
+	 * entered none of them until the row says something else.
 	 */
-	prefilledTimes: boolean
+	suggestedTimes: SuggestedTimes | null
 }
 
 /** The editable model of the whole series form. */
@@ -98,6 +99,11 @@ export interface ConcertFormErrors {
 	rows: EventRowErrors[]
 }
 
+export interface SuggestedTimes {
+	openTime: string
+	startTime: string
+}
+
 export interface EventRowErrors {
 	venueName?: string
 	venueArea?: string
@@ -123,7 +129,7 @@ export function emptyEventRow(): EventFormRow {
 		perAccountLimit: String(DEFAULT_PER_ACCOUNT_LIMIT),
 		discoveredEventId: '',
 		inCatalog: false,
-		prefilledTimes: false,
+		suggestedTimes: null,
 	}
 }
 
@@ -137,7 +143,10 @@ export function firstEventRow(): EventFormRow {
 		...emptyEventRow(),
 		openTime: DEFAULT_OPEN_TIME,
 		startTime: DEFAULT_START_TIME,
-		prefilledTimes: true,
+		suggestedTimes: {
+			openTime: DEFAULT_OPEN_TIME,
+			startTime: DEFAULT_START_TIME,
+		},
 	}
 }
 
@@ -158,15 +167,28 @@ export function nextEventRow(previous: EventFormRow | undefined): EventFormRow {
 		localDate: previous.localDate,
 		openTime: previous.openTime,
 		startTime: previous.startTime,
+		// A time the app put there stays the app's when a date copies it.
+		suggestedTimes: previous.suggestedTimes,
 	}
 }
 
 /** The times of a row that the member did not enter, emptied. */
-export function dropPrefilledTimes(row: EventFormRow): void {
-	if (!row.prefilledTimes) return
-	if (row.openTime === DEFAULT_OPEN_TIME) row.openTime = ''
-	if (row.startTime === DEFAULT_START_TIME) row.startTime = ''
-	row.prefilledTimes = false
+export function dropSuggestedTimes(row: EventFormRow): void {
+	const suggested = row.suggestedTimes
+	if (!suggested) return
+	if (row.openTime === suggested.openTime) row.openTime = ''
+	if (row.startTime === suggested.startTime) row.startTime = ''
+	row.suggestedTimes = null
+}
+
+/** Fills the empty times of a row from those given, in place of earlier ones. */
+export function suggestTimes(row: EventFormRow, times: SuggestedTimes): void {
+	dropSuggestedTimes(row)
+	const openTime = row.openTime ? '' : times.openTime
+	const startTime = row.startTime ? '' : times.startTime
+	row.openTime ||= openTime
+	row.startTime ||= startTime
+	row.suggestedTimes = { openTime, startTime }
 }
 
 /** Returns a blank form model (a SINGLE, PUBLIC draft with its first date). */

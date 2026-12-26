@@ -96,6 +96,9 @@ export class SameConcertQuestion {
 
 	@watch((q: SameConcertQuestion) => q.key)
 	public keyChanged(): void {
+		if (this.answer) {
+			this.host.dispatchEvent(new CustomEvent('concert-withdrawn'))
+		}
 		this.separate = false
 		this.answer = ''
 		this.refresh()

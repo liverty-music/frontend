@@ -563,6 +563,28 @@ describe('ArtistConcertsRoute', () => {
 			expect(button(fixture, 'confirm-merge')).toBeNull()
 		})
 
+		it('says a merge failed on the row when its dialog was closed meanwhile', async () => {
+			const c = clients([source()])
+			c.concert.listMergeTargets.mockResolvedValue([target()])
+			let fail: (err: unknown) => void = () => {}
+			c.concert.merge.mockReturnValue(
+				new Promise((_, reject) => {
+					fail = reject
+				}),
+			)
+			const { fixture, vm } = await openMerge(c)
+
+			await chooseAndConfirm(fixture)
+			// Escape closes the dialog while the call runs.
+			vm.mergeDialog?.close()
+			fail(new ConnectError('down', Code.Unavailable))
+			await vi.waitFor(() => expect(vm.merging).toBe(false))
+			await tasksSettled()
+
+			expect(rowText(fixture)).toContain('Failed to merge the concerts.')
+			expect(vm.pendingMerge).toBeNull()
+		})
+
 		it(`@spec ${SPEC} "Merge refused"`, async () => {
 			const c = clients([source()])
 			c.concert.listMergeTargets.mockResolvedValue([target()])

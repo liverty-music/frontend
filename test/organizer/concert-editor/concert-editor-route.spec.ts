@@ -1127,5 +1127,44 @@ describe('concert editor', () => {
 			expect(m.createSeries).toHaveBeenCalledTimes(1)
 			await m.fixture.tearDown()
 		})
+
+		it('empties the untouched times a copied date took from the first one', async () => {
+			const listByPlace = vi
+				.fn()
+				.mockResolvedValueOnce([])
+				.mockResolvedValue([discovered('18:00')])
+			const m = await mount({ listByPlace })
+			await pickDate(m)
+			controlNamed(m.host, '公演日を追加')?.click()
+			await tasksSettled()
+			fillField(row(m, 1), '日付', '2027-03-02')
+			await vi.waitFor(() => expect(shownTime(row(m, 1), '開演')).toBe(''))
+
+			expect(shownTime(row(m, 1), '開場')).toBe('')
+			await m.fixture.tearDown()
+		})
+
+		it('takes back the times of the concert chosen before', async () => {
+			const listByPlace = vi.fn(async () => [
+				discovered('13:00', 'e-noon'),
+				discovered('18:00', 'e-evening'),
+			])
+			const m = await mount({ listByPlace })
+			await pickDate(m)
+			await asked(m)
+
+			answers(m)[0].click()
+			await tasksSettled()
+			expect(shownTime(row(m, 0), '開演')).toBe('13:00')
+			answers(m)[1].click()
+			await tasksSettled()
+			expect(shownTime(row(m, 0), '開演')).toBe('18:00')
+
+			// Another date asks again: nothing of the answer stays behind.
+			listByPlace.mockResolvedValue([])
+			fillField(row(m, 0), '日付', '2027-03-02')
+			await vi.waitFor(() => expect(shownTime(row(m, 0), '開演')).toBe(''))
+			await m.fixture.tearDown()
+		})
 	})
 })

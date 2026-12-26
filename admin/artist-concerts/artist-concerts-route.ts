@@ -416,6 +416,11 @@ export class ArtistConcertsRoute {
 				targetEventId: this.mergeTargetId,
 				err,
 			})
+			// Escape closed the dialog during the call: the row says it instead.
+			if (!this.mergeDialog?.open) {
+				row.actionError = this.mergeError
+				this.pendingMerge = null
+			}
 			return
 		} finally {
 			row.busy = false

@@ -93,14 +93,14 @@ describe('a new concert and an added date (design D19)', () => {
 			perAccountLimit: '6',
 			discoveredEventId: '',
 			inCatalog: true,
-			prefilledTimes: false,
+			suggestedTimes: null,
 		}
 		const next = nextEventRow(previous)
 		expect(next).toEqual({
 			eventId: '',
 			discoveredEventId: '',
 			inCatalog: false,
-			prefilledTimes: false,
+			suggestedTimes: null,
 			publishState: PublishState.DRAFT,
 			venue: previous.venue,
 			place: previous.place,
