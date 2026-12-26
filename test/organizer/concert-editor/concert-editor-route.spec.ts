@@ -916,12 +916,15 @@ describe('concert editor', () => {
 
 	describe('a concert fans already see', () => {
 		/** A discovered concert at Zepp Haneda, as ConcertClient returns it. */
-		function discovered(start?: string, id = 'e-found') {
+		function discovered(start?: string, id = 'e-found', open?: string) {
 			const [hours, minutes] = (start ?? '0:0').split(':').map(Number)
 			return {
 				event: create(EventSchema, {
 					id: { value: id },
 					...(start ? { startTime: { value: { hours, minutes } } } : {}),
+					...(open
+						? { openTime: { value: { hours: Number(open), minutes: 0 } } }
+						: {}),
 				}),
 				series: create(SeriesSchema, { title: { value: 'XX TOUR 2027' } }),
 				artists: artistsNamed('Band A'),
@@ -1164,6 +1167,37 @@ describe('concert editor', () => {
 			listByPlace.mockResolvedValue([])
 			fillField(row(m, 0), '日付', '2027-03-02')
 			await vi.waitFor(() => expect(shownTime(row(m, 0), '開演')).toBe(''))
+			await m.fixture.tearDown()
+		})
+
+		it("takes a concert's times back when the date changes after 別の公演です", async () => {
+			const listByPlace = vi.fn(async () => [
+				discovered('18:00', 'e-found', '17'),
+			])
+			const m = await mount({ listByPlace })
+			await pickDate(m)
+			await asked(m)
+			answers(m)[0].click()
+			await tasksSettled()
+			expect(shownTime(row(m, 0), '開場')).toBe('17:00')
+			const start = deepAll(row(m, 0), 'console-time-field')
+				.map(
+					(el) =>
+						CustomElement.for<ConsoleTimeField>(el)
+							.viewModel as ConsoleTimeField,
+				)
+				.find((field) => field.label === '開演') as ConsoleTimeField
+			start.value = '19:30'
+			await tasksSettled()
+			answers(m)[1].click()
+			await tasksSettled()
+
+			listByPlace.mockResolvedValue([])
+			fillField(row(m, 0), '日付', '2027-03-02')
+			await vi.waitFor(() => expect(shownTime(row(m, 0), '開場')).toBe(''))
+
+			// The start the member typed stays.
+			expect(shownTime(row(m, 0), '開演')).toBe('19:30')
 			await m.fixture.tearDown()
 		})
 	})

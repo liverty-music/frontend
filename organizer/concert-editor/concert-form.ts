@@ -102,6 +102,8 @@ export interface ConcertFormErrors {
 export interface SuggestedTimes {
 	openTime: string
 	startTime: string
+	/** A concert's times, which hold only for its venue and date. */
+	fromConcert: boolean
 }
 
 export interface EventRowErrors {
@@ -146,6 +148,7 @@ export function firstEventRow(): EventFormRow {
 		suggestedTimes: {
 			openTime: DEFAULT_OPEN_TIME,
 			startTime: DEFAULT_START_TIME,
+			fromConcert: false,
 		},
 	}
 }
@@ -182,13 +185,16 @@ export function dropSuggestedTimes(row: EventFormRow): void {
 }
 
 /** Fills the empty times of a row from those given, in place of earlier ones. */
-export function suggestTimes(row: EventFormRow, times: SuggestedTimes): void {
+export function suggestTimes(
+	row: EventFormRow,
+	times: Pick<SuggestedTimes, 'openTime' | 'startTime'>,
+): void {
 	dropSuggestedTimes(row)
 	const openTime = row.openTime ? '' : times.openTime
 	const startTime = row.startTime ? '' : times.startTime
 	row.openTime ||= openTime
 	row.startTime ||= startTime
-	row.suggestedTimes = { openTime, startTime }
+	row.suggestedTimes = { openTime, startTime, fromConcert: true }
 }
 
 /** Returns a blank form model (a SINGLE, PUBLIC draft with its first date). */
