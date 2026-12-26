@@ -96,7 +96,7 @@ export class SameConcertQuestion {
 
 	@watch((q: SameConcertQuestion) => q.key)
 	public keyChanged(): void {
-		this.host.dispatchEvent(new CustomEvent('question-changed'))
+		this.withdraw()
 		this.separate = false
 		this.answer = ''
 		this.refresh()
@@ -147,6 +147,7 @@ export class SameConcertQuestion {
 				openTime: wallTime(event.openTime?.value),
 			}))
 			if (!this.concerts.some((c) => c.eventId === this.answer)) {
+				if (this.answer) this.withdraw()
 				this.answer = ''
 			}
 			if (announce && this.concerts.length > 0) {
@@ -171,6 +172,12 @@ export class SameConcertQuestion {
 	public chooseSeparate(): void {
 		this.separate = true
 		this.answer = ''
+		this.withdraw()
+	}
+
+	/** A concert's times filled into the date no longer hold for it. */
+	private withdraw(): void {
+		this.host.dispatchEvent(new CustomEvent('concert-withdrawn'))
 	}
 
 	public focus(): void {

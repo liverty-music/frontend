@@ -429,8 +429,8 @@ export class ConcertEditorRoute {
 		suggestTimes(row, concert)
 	}
 
-	/** The venue or date changed: a concert's times are not this date's. */
-	public venueOrDateChanged(row: EventFormRow): void {
+	/** The date is no longer that concert's: neither are its times. */
+	public concertWithdrawn(row: EventFormRow): void {
 		if (row.suggestedTimes?.fromConcert) dropSuggestedTimes(row)
 	}
 

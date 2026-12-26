@@ -142,7 +142,7 @@
           answer.bind="row.discoveredEventId"
           concerts-found.trigger="concertsFound(row)"
           concert-confirmed.trigger="concertConfirmed(row, $event.detail)"
-          question-changed.trigger="venueOrDateChanged(row)"
+          concert-withdrawn.trigger="concertWithdrawn(row)"
         ></same-concert-question>
         <!-- After the times: the venue zone's name and, for a zone other than Japan's, the start in Japan time. -->
         <p if.bind="row.place.timeZone" class="[ note ] [ md-typescale-body-medium ]" data-testid="row-zone">${zoneText(row.localDate, row.startTime, row.place.timeZone, language.current)}</p>

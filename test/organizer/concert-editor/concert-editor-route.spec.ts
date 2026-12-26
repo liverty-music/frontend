@@ -1191,6 +1191,8 @@ describe('concert editor', () => {
 			await tasksSettled()
 			answers(m)[1].click()
 			await tasksSettled()
+			// Another show does not open when the concert does.
+			expect(shownTime(row(m, 0), '開場')).toBe('')
 
 			listByPlace.mockResolvedValue([])
 			fillField(row(m, 0), '日付', '2027-03-02')
@@ -1198,6 +1200,31 @@ describe('concert editor', () => {
 
 			// The start the member typed stays.
 			expect(shownTime(row(m, 0), '開演')).toBe('19:30')
+			await m.fixture.tearDown()
+		})
+
+		it("takes a concert's times back when a refused save no longer finds it", async () => {
+			const listByPlace = vi.fn(async () => [
+				discovered('18:00', 'e-found', '17'),
+			])
+			const create_ = vi
+				.fn()
+				.mockRejectedValue(
+					new ConnectError('in the way', Code.FailedPrecondition),
+				)
+			const m = await mount({ listByPlace, create: create_ })
+			await pickDate(m)
+			await asked(m)
+			answers(m)[0].click()
+			await tasksSettled()
+			expect(shownTime(row(m, 0), '開場')).toBe('17:00')
+
+			// Another member merged the concert away meanwhile.
+			listByPlace.mockResolvedValue([])
+			await save(m, '公演をつくる')
+
+			await vi.waitFor(() => expect(shownTime(row(m, 0), '開演')).toBe(''))
+			expect(shownTime(row(m, 0), '開場')).toBe('')
 			await m.fixture.tearDown()
 		})
 	})
