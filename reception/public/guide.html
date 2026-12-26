@@ -367,7 +367,7 @@ details.t[open] > summary::after { content: "−"; }
     <div class="sec-head">
       <span class="eyebrow">How to</span>
       <h2 id="steps-h">受付の3ステップ</h2>
-      <p>受付できるのは、開場の3時間前（開場時刻がない公演は開演の3時間前）から、公演日の翌朝4時までです。</p>
+      <p>受付できるのは、開演の3時間前（開場時刻には関係ありません）から、公演日の翌朝4時までです。</p>
     </div>
     <ol class="steps">
       <li class="step">
@@ -526,6 +526,15 @@ details.t[open] > summary::after { content: "−"; }
           <span class="verdict-line"><span class="badge stop">通さない</span></span>
           <p class="cause">よくある原因: 日付や公演の違うチケット</p>
           <p class="say">この公演のチケットか確認してください。</p>
+        </div>
+      </article>
+      <article class="reason" id="ng-being-sold">
+        <div class="reason-top"><span class="ng">NG</span><span class="msg">公式リセールの決済処理中です</span></div>
+        <div class="reason-body">
+          <span class="verdict-line"><span class="badge stop">通さない</span><span class="badge retry">数分後にもう一度読み取る</span></span>
+          <p class="cause">よくある原因: 出品されたチケットが公式リセールの抽選で別の方に当選し、支払いの手続き中</p>
+          <p class="say">このチケットはリセールの手続き中です。少しお待ちください。</p>
+          <p class="next"><b>次に:</b> 数分待ってからもう一度読み取ります。支払いがなければ入場でき、支払いが済むと「無効なチケットです」になります。続くときは主催者に連絡します。</p>
         </div>
       </article>
       <article class="reason" id="ng-void">

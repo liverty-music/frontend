@@ -1,8 +1,3 @@
-import {
-	instantToWall,
-	wallToInstant,
-} from '../../shared/lib/zoned-time/zoned-time'
-
 /**
  * Where a fan's official resale (公式リセール) listing stands when read. A
  * listing still listed at its close time is read as `expired`.
@@ -43,23 +38,15 @@ export interface ResaleListing {
 	readonly refundTime?: Date
 }
 
-/** The hour, at the event's Venue, of every resale draw. */
-export const RESALE_DRAW_HOUR = 12
-
-/** The last draw runs at the latest this long before the start time. */
-export const RESALE_DEADLINE_LEAD_MS = 3 * 60 * 60 * 1000
+/** Listing and applying for resale close this long before the start time. */
+export const RESALE_DEADLINE_LEAD_MS = 4 * 60 * 60 * 1000
 
 /**
- * The resale deadline of an event starting at `start` at a Venue in `zone`:
- * its last draw, at 12:00 at the Venue on the event's day or 3 hours before
- * the start time, whichever is earlier. Listing and applying close then.
+ * The resale deadline of an event starting at `start`: 4 hours before the
+ * start time, when the last draw runs. Listing and applying close then.
  */
-export function resaleDeadline(start: Date, zone: string): Date {
-	const day = instantToWall(start, zone)
-	const noon =
-		wallToInstant({ ...day, hour: RESALE_DRAW_HOUR, minute: 0 }, zone) ?? start
-	const lead = new Date(start.getTime() - RESALE_DEADLINE_LEAD_MS)
-	return lead < noon ? lead : noon
+export function resaleDeadline(start: Date): Date {
+	return new Date(start.getTime() - RESALE_DEADLINE_LEAD_MS)
 }
 
 /** The resale fee rate stated on the listing screen. */

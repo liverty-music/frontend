@@ -466,6 +466,21 @@ describe('ScannerRoute', () => {
 			expect(text()).toContain('開き直して')
 		})
 
+		it('says a ticket being resold waits for the payment, to be scanned again', async () => {
+			// @spec components/infrastructure/organizer/web/route/scanner "Ticket being resold"
+			const { route, text } = await scan(
+				admitResponse({
+					admittedTicketCount: 0,
+					rejectedTickets: [{ reason: RejectedScanReason.BEING_SOLD }],
+				}),
+			)
+			expect(route.verdict?.tone).toBe('ng')
+			expect(text()).toContain('NG')
+			expect(text()).toContain('公式リセールの決済処理中です')
+			expect(text()).toContain('別の方が公式リセールで当選')
+			expect(text()).toContain('もう一度スキャン')
+		})
+
 		it('shows how many to let in and why the rest are refused', async () => {
 			const { route, text } = await scan(
 				admitResponse({

@@ -69,6 +69,11 @@ const COPY: Record<ReturnedReason, ReasonCopy> = {
 		reason: '無効なチケットです（払い戻し・リセール済み）',
 		nextStep: 'このチケットでは入場できません。主催者に確認してください。',
 	},
+	[RejectedScanReason.BEING_SOLD]: {
+		reason: '公式リセールの決済処理中です',
+		nextStep:
+			'別の方が公式リセールで当選し、支払いの手続き中です。少し待ってから、もう一度スキャンしてください。',
+	},
 	[RejectedScanReason.ALREADY_ADMITTED]: {
 		reason: '使用済みです',
 		nextStep: 'このチケットはすでに入場済みです。主催者に確認してください。',

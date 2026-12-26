@@ -166,9 +166,7 @@ export function resaleDeadlineLabel(
 /** The instant listing and applying for resale close, or undefined without a start time and zone. */
 export function resaleDeadlineOf(event: ConcertPageConcert): Date | undefined {
 	const start = eventInstant(clockOf(event), event.startTime)
-	return start && event.timeZone
-		? resaleDeadline(start, event.timeZone)
-		: undefined
+	return start && event.timeZone ? resaleDeadline(start) : undefined
 }
 
 /** The event's wall-clock times as the formatting module reads them. */
