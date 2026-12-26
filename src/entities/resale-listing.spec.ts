@@ -7,24 +7,17 @@ function jst(day: number, hour: number): Date {
 	return new Date(Date.UTC(2026, 10, day, hour - 9))
 }
 
+/** @spec components/entity/resale-listing "Resale closes at the resale deadline" */
 describe('resaleDeadline', () => {
-	it('is 3 hours before an afternoon start', () => {
-		expect(resaleDeadline(jst(10, 14), 'Asia/Tokyo')).toEqual(jst(10, 11))
+	it('is 4 hours before an afternoon start', () => {
+		expect(resaleDeadline(jst(10, 14))).toEqual(jst(10, 10))
 	})
 
-	it('is 12:00 on the day of an evening start', () => {
-		expect(resaleDeadline(jst(10, 19), 'Asia/Tokyo')).toEqual(jst(10, 12))
+	it('is 4 hours before an evening start, past the 12:00 draw', () => {
+		expect(resaleDeadline(jst(10, 19))).toEqual(jst(10, 15))
 	})
 
-	it("is 12:00 at the venue's zone, whatever the zone", () => {
-		// 19:30 in London on 20 February: the last draw is 12:00 London time.
-		expect(
-			resaleDeadline(new Date('2027-02-20T19:30:00Z'), 'Europe/London'),
-		).toEqual(new Date('2027-02-20T12:00:00Z'))
-	})
-
-	it("is 12:00 on the venue's day even when that day is the UTC day before", () => {
-		// 08:00 JST on 10 November is 23:00 UTC on 9 November.
-		expect(resaleDeadline(jst(10, 8), 'Asia/Tokyo')).toEqual(jst(10, 5))
+	it('can fall on the day before the event', () => {
+		expect(resaleDeadline(jst(10, 2))).toEqual(jst(9, 22))
 	})
 })

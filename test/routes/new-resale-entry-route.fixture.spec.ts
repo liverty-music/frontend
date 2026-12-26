@@ -203,7 +203,7 @@ describe('NewResaleEntryRoute applying (fixture)', () => {
 		)
 		const how = byTestId(host, 'resale-entry-how')?.textContent ?? ''
 		expect(how).toContain('毎日、会場の現地時間の12:00')
-		expect(how).toContain('開演3時間前')
+		expect(how).toContain('開演の4時間前')
 		expect(how).toContain('すべてまとめて')
 		expect(how).toContain('当選したときだけ')
 
@@ -291,7 +291,7 @@ describe('NewResaleEntryRoute 特商法 final confirmation (fixture)', () => {
 		expect(text('resale-entry-confirm-draws')).toContain(
 			'毎日、会場の現地時間の12:00',
 		)
-		expect(text('resale-entry-confirm-draws')).toContain('11月10日(火) 11:00')
+		expect(text('resale-entry-confirm-draws')).toContain('11月10日(火) 10:00')
 		expect(text('resale-entry-confirm-allocation')).toContain('すべてまとめて')
 		expect(text('resale-entry-confirm-delivery')).toContain('「チケット」画面')
 		expect(text('resale-entry-confirm-withdrawal')).toContain('取り消せます')

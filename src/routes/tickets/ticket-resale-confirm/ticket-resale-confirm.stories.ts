@@ -23,7 +23,7 @@ const meta = {
 		price: '5,000',
 		fee: '500',
 		refund: '4,500',
-		deadline: '11月20日(金) 12:00',
+		deadline: '11月20日(金) 14:30',
 		busy: false,
 	},
 	globals: { viewport: { value: 'mobile1' } },

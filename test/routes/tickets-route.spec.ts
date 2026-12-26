@@ -124,7 +124,7 @@ function protoConcert(
 			openTime: { value: tokyoTimeOfDay(jst(day, 17, 30)) },
 			startTime: {
 				value: abroad
-					? { hours: 19, minutes: 30 }
+					? { hours: 16, minutes: 0 }
 					: tokyoTimeOfDay(jst(day, 18, 30)),
 			},
 			listedVenueName: { value: 'Shibuya WWW' },
@@ -1627,10 +1627,9 @@ describe('TicketsRoute', () => {
 			expect(sut.yen(price)).toBe('5,000')
 			expect(sut.yen(sut.listingFee(price))).toBe('500')
 			expect(sut.yen(price - sut.listingFee(price))).toBe('4,500')
-			// The event starts at 18:30, so listing closes at the 12:00 draw
-			// that day, earlier than 3 hours before the start.
+			// The event starts at 18:30, so listing closes 4 hours before it.
 			expect(sut.listingDeadlineLabel(sut.listingGroup)).toBe(
-				'11月20日(金) 12:00',
+				'11月20日(金) 14:30',
 			)
 			expect(ja.tickets.resale.termRefund).toContain('購入時のカード')
 			expect(ja.tickets.resale.termNotGuaranteed).toContain('保証はありません')
@@ -1860,7 +1859,7 @@ describe('TicketsRoute', () => {
 			expect(state()).toBe('出品中')
 			expect($('tickets-virtual-list-for-resale')).toBeNull()
 			expect($('tickets-listed-note')?.textContent).toContain(
-				'11月20日(金) 12:00',
+				'11月20日(金) 14:30',
 			)
 			// Focus is back on the ticket's resale button, now withdraw.
 			await vi.waitFor(() =>
