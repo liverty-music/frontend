@@ -229,7 +229,8 @@
 		"cancelled": "公演を中止しました",
 		"draftsRemoved": "下書きの公演を削除しました",
 		"dayNoStartTime": "{{day, eventDay}} · $t(event.noStartTime)",
-		"summary": "概要"
+		"summary": "概要",
+		"publishRefused": "選んだ公演日のうち、このままでは公開できないものがあります。公演の編集で、足りない項目を確認してください。"
 	},
 	"event": {
 		"noStartTime": "開始時刻なし",
@@ -248,7 +249,7 @@
 		"cancelledNote": "この公演日は中止されました。",
 		"published": "公開しました",
 		"publishFailed": "公開できませんでした",
-		"publishSlotUsed": "同じ会場・日時の公演日がほかの公演にあるか、中止した公演日があるため公開できませんでした。公演の編集で日付か開始時刻を変えてください",
+		"publishRefused": "この公演日はこのままでは公開できません。公演の編集で、足りない項目を確認してください。",
 		"cancelled": "中止しました",
 		"draftRemoved": "下書きの公演日を削除しました",
 		"cancelFailed": "中止できませんでした",
@@ -258,6 +259,7 @@
 		"cancelConfirmTitle": "{{title}} のこの公演日を中止しますか？",
 		"cancelConfirmPublished": "公演日は中止になり、ファンに中止が知らされます。元に戻せません。",
 		"cancelConfirmDraft": "下書きの公演日は削除されます。元に戻せません。",
+		"cancelConfirmDraftInCatalog": "下書きの公演日はこの公演から削除されます。ファンには、今表示されている内容がそのまま表示されます。元に戻せません。",
 		"fanPage": "ファンページ",
 		"editConcert": "公演を編集"
 	},
@@ -369,7 +371,7 @@
 		"saved": "変更を保存しました",
 		"created": "公演をつくりました",
 		"saveFailed": "保存できませんでした",
-		"saveRejected": "この変更は保存できませんでした。公開済みの公演日の会場・日付、種類、公開範囲は変更できません。",
+		"saveRejected": "この会場と日付にはすでに公演があるため、保存できませんでした。別の公演の場合は Liverty Music にご連絡ください。",
 		"error": {
 			"title": "公演名を入力してください",
 			"type": "種類を選んでください",
@@ -397,7 +399,7 @@
 			"badType": "JPEG・PNG・WebPの画像を選んでください",
 			"tooLarge": "10 MiB以下の画像を選んでください"
 		},
-		"startTimeOnSale": "チケットの販売が始まった公演日の開始時刻は変更できないため、保存していません。まだ販売していない場合は、同じ会場・時刻をほかの公演が使っています。",
+		"startTimeOnSale": "チケットの販売が始まった公演日の開始時刻は変更できないため、保存していません。まだ販売していない場合は、この会場と日付にすでに公演があります。別の公演の場合は Liverty Music にご連絡ください。",
 		"visibilityPublic": "ファン向けの一覧に表示し、公開したときに出演者のフォロワーへ通知します。",
 		"visibilityUnlisted": "ファン向けの一覧に表示しません。公開してもフォロワーには通知しません。",
 		"visibilityFixed": "公開または中止した公演日があるため、公開範囲は変更できません。",
@@ -406,7 +408,20 @@
 		},
 		"perAccountLimit": "1アカウントの上限",
 		"perAccountLimitHint": "1〜10枚。この公演日のすべての販売・席種・公式リセールを合わせて、1つのアカウントが持てる枚数です。",
-		"perAccountLimitFixed": "公演日を公開すると変えられません。"
+		"perAccountLimitFixed": "公演日を公開すると変えられません。",
+		"inCatalogNote": "ファンにはすでにこの公演が表示されているため、会場と日付は変更できません。入力した内容は、公開するまで表示されません。",
+		"concertFound": "この会場と日付の公演が見つかりました。「この公演ですか？」に答えてから保存してください。",
+		"sameConcert": {
+			"question": "この公演ですか？",
+			"yes": "この公演です",
+			"no": "別の公演です",
+			"startUnknown": "開演時間未定",
+			"needsStartTime": "同じ日の2つ目の公演には、この公演と違う開演時刻が必要です。",
+			"confirmed": "この公演はすでにファンに表示されています。入力した内容は、公開するまで表示されません。",
+			"confirmedPublished": "保存すると、この公演日とまとめて1つの公演になります。",
+			"unanswered": "どちらかを選んでください",
+			"loadFailed": "この会場の公演を確認できませんでした"
+		}
 	},
 	"lotteryEditor": {
 		"newTitle": "抽選で販売する",

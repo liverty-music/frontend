@@ -71,6 +71,17 @@
           Refund all
         </button>
         <button
+          if.bind="row.state === 'Discovered'"
+          type="button"
+          class="artist-concerts-btn"
+          data-action="merge"
+          aria-haspopup="dialog"
+          disabled.bind="row.busy"
+          click.trigger="requestMerge(row)"
+        >
+          Merge
+        </button>
+        <button
           type="button"
           class="artist-concerts-btn"
           data-variant="danger"
@@ -126,6 +137,67 @@
           click.trigger="confirmRefundAll()"
         >
           Refund all
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog
+    ref="mergeDialog"
+    class="artist-concerts-dialog"
+    aria-labelledby="artist-concerts-merge-title"
+    close.trigger="onMergeDialogClose()"
+  >
+    <div class="[ artist-concerts-dialog-body ] [ flow ]">
+      <h2 id="artist-concerts-merge-title" class="artist-concerts-dialog-title">
+        Merge concert
+      </h2>
+      <p class="artist-concerts-dialog-target">
+        ${pendingMerge.date} · ${pendingMerge.seriesTitle} · ${pendingMerge.venueName}
+      </p>
+      <output if.bind="mergePhase === 'loading'" class="artist-concerts-status" role="status">
+        Loading concerts…
+      </output>
+      <p if.bind="mergePhase === 'ready' && mergeTargets.length === 0">
+        No other concert on this date to merge with.
+      </p>
+      <fieldset if.bind="mergeTargets.length > 0" class="[ artist-concerts-targets ] [ flow ]">
+        <legend>
+          The chosen concert is kept. This one is removed, and its fans'
+          tracking moves to the chosen concert.
+        </legend>
+        <label repeat.for="target of mergeTargets" class="artist-concerts-target">
+          <input type="radio" name="merge-target" model.bind="target.eventId" checked.bind="mergeTargetId">
+          <span class="artist-concerts-target-text">
+            <span>${target.startTime} · ${target.venueName}</span>
+            <span>${target.performers}</span>
+            <span>${target.seriesTitle} · ${target.state}</span>
+          </span>
+        </label>
+      </fieldset>
+      <p if.bind="mergeError" class="artist-concerts-error" role="alert">
+        ${mergeError}
+      </p>
+      <div class="[ artist-concerts-dialog-actions ] [ cluster ]">
+        <button
+          ref="mergeCancelButton"
+          type="button"
+          class="artist-concerts-btn"
+          autofocus
+          click.trigger="cancelMerge()"
+        >
+          Cancel
+        </button>
+        <button
+          if.bind="mergeTargets.length > 0"
+          type="button"
+          class="artist-concerts-btn"
+          data-variant="danger"
+          data-action="confirm-merge"
+          disabled.bind="merging || !mergeTargetId"
+          click.trigger="confirmMerge()"
+        >
+          ${merging ? 'Merging…' : 'Merge'}
         </button>
       </div>
     </div>

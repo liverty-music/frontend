@@ -116,10 +116,10 @@ describe('concert page publish', () => {
 		vi.restoreAllMocks()
 	})
 
-	it('@spec components/infrastructure/organizer/web/route/concert "Date already used by another concert"', async () => {
+	it('@spec components/infrastructure/organizer/web/route/concert "Publish refused"', async () => {
 		const publish = vi
 			.fn()
-			.mockRejectedValue(new ConnectError('slot held', Code.FailedPrecondition))
+			.mockRejectedValue(new ConnectError('refused', Code.FailedPrecondition))
 		const { vm, list, snackbar, root, done } = await mount(publish)
 		const showError = vi.spyOn(snackbar, 'showError')
 
@@ -128,12 +128,12 @@ describe('concert page publish', () => {
 
 		expect(publish).toHaveBeenCalledWith('s-1', ['e-1'])
 		expect(showError).toHaveBeenCalledTimes(1)
-		expect(showError).toHaveBeenCalledWith('event.publishSlotUsed')
+		expect(showError).toHaveBeenCalledWith('concert.publishRefused')
 		expect(root.querySelector('.snack-message')?.textContent?.trim()).toBe(
-			ja.event.publishSlotUsed,
+			ja.concert.publishRefused,
 		)
-		expect(ja.event.publishSlotUsed).toBe(
-			'同じ会場・日時の公演日がほかの公演にあるか、中止した公演日があるため公開できませんでした。公演の編集で日付か開始時刻を変えてください',
+		expect(ja.concert.publishRefused).toBe(
+			'選んだ公演日のうち、このままでは公開できないものがあります。公演の編集で、足りない項目を確認してください。',
 		)
 		expect(root.querySelector('.snack-action-btn')).toBeNull()
 		// The page reads the concert again and still shows the date as a draft.

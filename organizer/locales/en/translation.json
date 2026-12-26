@@ -229,7 +229,8 @@
 		"cancelled": "Concert cancelled",
 		"draftsRemoved": "Draft concert removed",
 		"dayNoStartTime": "{{day, eventDay}} · $t(event.noStartTime)",
-		"summary": "Summary"
+		"summary": "Summary",
+		"publishRefused": "A chosen date cannot be published as it is. The concert editor shows what is missing."
 	},
 	"event": {
 		"noStartTime": "No start time",
@@ -248,7 +249,7 @@
 		"cancelledNote": "This date is cancelled.",
 		"published": "Published",
 		"publishFailed": "Could not publish",
-		"publishSlotUsed": "Could not publish: another concert already has a date at this venue, date and start time, or a cancelled date is there. Change the date or start time in the concert editor.",
+		"publishRefused": "This date cannot be published as it is. The concert editor shows what is missing.",
 		"cancelled": "Cancelled",
 		"draftRemoved": "Draft date removed",
 		"cancelFailed": "Could not cancel",
@@ -258,6 +259,7 @@
 		"cancelConfirmTitle": "Cancel this date of {{title}}?",
 		"cancelConfirmPublished": "The date will be cancelled and fans will be told. This cannot be undone.",
 		"cancelConfirmDraft": "The draft date will be removed. This cannot be undone.",
+		"cancelConfirmDraftInCatalog": "The draft date is removed from the concert. Fans keep seeing what they see now. This cannot be undone.",
 		"fanPage": "Fan page",
 		"editConcert": "Edit concert"
 	},
@@ -369,7 +371,7 @@
 		"saved": "Changes saved",
 		"created": "Concert created",
 		"saveFailed": "Could not save",
-		"saveRejected": "This change could not be saved: a published date’s venue and date, the type and the visibility are fixed.",
+		"saveRejected": "This venue and date already have a concert, so nothing was saved. If yours is another one, ask Liverty Music.",
 		"error": {
 			"title": "Enter a title",
 			"type": "Choose a type",
@@ -397,7 +399,7 @@
 			"badType": "Choose a JPEG, PNG or WebP image",
 			"tooLarge": "Choose an image of 10 MiB or less"
 		},
-		"startTimeOnSale": "The start time of a date is fixed once its tickets are on sale, so nothing was saved. If no tickets are on sale yet, another concert already holds that venue and time.",
+		"startTimeOnSale": "Nothing was saved: the start time of a date on sale cannot change. If it is not on sale yet, this venue and date already have a concert; if yours is another one, ask Liverty Music.",
 		"visibilityPublic": "Shown in fan lists; followers are notified when it is published.",
 		"visibilityUnlisted": "Not shown in fan lists; no follower is notified when it is published.",
 		"visibilityFixed": "This concert has published or cancelled dates, so its visibility is fixed.",
@@ -406,7 +408,20 @@
 		},
 		"perAccountLimit": "Limit per account",
 		"perAccountLimitHint": "1 to 10. The most tickets one account may hold for this date, across every sale, seat type and official resale.",
-		"perAccountLimitFixed": "Fixed once the date is published."
+		"perAccountLimitFixed": "Fixed once the date is published.",
+		"inCatalogNote": "Fans already see this concert, so its venue and date cannot change. What you enter stays hidden until you publish it.",
+		"concertFound": "A concert was found at this venue on this date. Answer “Is it this concert?” and save again.",
+		"sameConcert": {
+			"question": "Is it this concert?",
+			"yes": "Yes, this concert",
+			"no": "No, another concert",
+			"startUnknown": "Start time not announced",
+			"needsStartTime": "A second concert on the day needs a start time of its own.",
+			"confirmed": "Fans already see this concert. What you enter stays hidden until you publish it.",
+			"confirmedPublished": "Saving makes this date and that concert one.",
+			"unanswered": "Choose one",
+			"loadFailed": "Could not check the concerts at this venue"
+		}
 	},
 	"lotteryEditor": {
 		"newTitle": "Sell by lottery",

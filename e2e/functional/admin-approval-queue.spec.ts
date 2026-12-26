@@ -1,4 +1,5 @@
 import { installAdmin } from '../support/admin'
+import { flowShot } from '../support/flow-shot'
 import type { RpcLog } from '../support/organizer'
 import { expect, type Page, test } from '../support/test'
 
@@ -171,7 +172,7 @@ test('a reviewer reads the conflict dialog and keeps the existing event', async 
 	})
 	await expect(dialog).toBeVisible()
 	await expect(dialog).toContainText(
-		"Either choice keeps that one event and lists the candidate's artist as one of its performers",
+		"Keep existing and Adopt candidate keep one event and list the candidate's artist as one of its performers",
 	)
 	await expect(dialog).toContainText('京セラドーム大阪')
 	await dialog.getByRole('button', { name: 'Keep existing' }).click()
@@ -184,3 +185,65 @@ test('a reviewer reads the conflict dialog and keeps the existing event', async 
 		approvals().map((c) => c.body.resolution ?? 'RESOLUTION_UNSPECIFIED'),
 	).toEqual(['RESOLUTION_UNSPECIFIED', 'RESOLUTION_KEEP_EXISTING'])
 })
+
+test(
+	'@spec components/infrastructure/admin/web/route/approval-queue "Two shows on one day"',
+	{ tag: '@flow' },
+	async ({ page }) => {
+		const show = {
+			...candidate('c-two', 'Dome Night', 'JP-13'),
+			timeZone: { value: 'Asia/Tokyo' },
+			startTime: { value: { hours: 18 } },
+		}
+		const log = await installAdmin(page, {
+			'ConcertCandidateService/List': { concertCandidates: [show] },
+			'ConcertCandidateService/Approve': (req) =>
+				req.resolution === 'RESOLUTION_PUBLISH_SEPARATELY'
+					? { body: {} }
+					: {
+							body: {
+								conflict: {
+									existing: {
+										eventId: {
+											value: '019a0000-0000-7000-8000-0000000000e1',
+										},
+										title: { value: 'Dome Night' },
+										localDate: { value: { year: 2027, month: 3, day: 14 } },
+										startTime: { value: { hours: 13 } },
+									},
+									concertCandidate: show,
+									separateShowPossible: true,
+								},
+							},
+						},
+			'AreaService/Resolve': () => ({ body: { area: AREAS['東京都'] } }),
+			'AreaService/ListByCountry': (req) => ({
+				body: COUNTRIES[(req.countryCode as { value: string }).value] ?? {},
+			}),
+		})
+		await page.goto('/approval-queue')
+
+		await page.locator('summary', { hasText: 'Dome Night' }).click()
+		await rowOf(page, 'Dome Night')
+			.getByRole('button', { name: 'Approve' })
+			.click()
+		const dialog = page.getByRole('dialog', {
+			name: 'Duplicate concert detected',
+		})
+		await expect(dialog).toBeVisible()
+		await flowShot(page, 'the conflict dialog offers another show')
+		await dialog
+			.getByRole('button', { name: 'Publish as another show' })
+			.click()
+
+		await expect(dialog).toBeHidden()
+		await expect(
+			page.locator('summary', { hasText: 'Dome Night' }),
+		).toHaveCount(0)
+		expect(
+			log.calls
+				.filter((c) => c.method === 'ConcertCandidateService/Approve')
+				.at(-1)?.body,
+		).toMatchObject({ resolution: 'RESOLUTION_PUBLISH_SEPARATELY' })
+	},
+)

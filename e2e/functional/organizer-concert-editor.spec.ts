@@ -1,3 +1,4 @@
+import { flowShot } from '../support/flow-shot'
 import {
 	brandColoredControls,
 	chooseTime,
@@ -586,5 +587,89 @@ test.describe('confirming a new venue', () => {
 		await expect(
 			row(page, 0).locator('venue-confirm select, venue-confirm input'),
 		).toHaveCount(0)
+	})
+
+	test.describe('a concert fans already see', () => {
+		const place = { placeId: 'ChIJ-haneda', name: 'Zepp Haneda (TOKYO)' }
+		const untimed: ConcertSpec = {
+			...XX_SOLO,
+			events: [
+				{
+					id: 'e-found',
+					date: '2027-03-01',
+					venue: place.name,
+					placeId: place.placeId,
+				},
+			],
+		}
+		const saved: ConcertSpec = {
+			...XX_SOLO,
+			id: 's-new',
+			title: 'XX 冬の単独公演',
+			performers: [{ id: 'a-1', name: 'Band A' }],
+			events: [
+				{
+					id: 'e-found',
+					date: '2027-03-01',
+					start: '18:00',
+					venue: place.name,
+					placeId: place.placeId,
+					inCatalog: true,
+				},
+			],
+		}
+
+		test(
+			`@spec ${SPEC} "Member confirms"`,
+			{ tag: '@flow' },
+			async ({ page }) => {
+				let created = false
+				const log = await openEditor(page, `${SERIES}/new`, {
+					'SeriesService/List': () => ({
+						body: seriesList(created ? [saved] : []),
+					}),
+					...VENUE_RPC,
+					'ConcertService/ListByPlace': seriesList([untimed]),
+					'SeriesService/Create': () => {
+						created = true
+						return { body: oneSeries(saved) }
+					},
+				})
+
+				await titleField(page).fill('XX 冬の単独公演')
+				await row(page, 0)
+					.getByRole('combobox', { name: '会場' })
+					.fill('Zepp Haneda')
+				await page.getByRole('option', { name: /Zepp Haneda/ }).click()
+				await row(page, 0).getByLabel('日付').fill('2027-03-01')
+
+				const question = row(page, 0).getByRole('group', {
+					name: 'この公演ですか？',
+				})
+				await expect(question).toContainText('開演時間未定')
+				await expect(
+					question.getByRole('radio', { name: '別の公演です' }),
+				).toBeDisabled()
+				await flowShot(page, 'the editor asks whether it is this concert')
+
+				await question.getByRole('radio', { name: /この公演です/ }).check()
+				await expect(question).toContainText(
+					'この公演はすでにファンに表示されています。',
+				)
+				await chooseTime(row(page, 0), '開演', '18:00')
+				await flowShot(page, 'confirmed, with the start time entered')
+				await page.getByRole('button', { name: '公演をつくる' }).click()
+				await expect(page).toHaveURL(/\/series\/s-new$/)
+				const [create] = calls(log, 'SeriesService/Create')
+				expect(
+					(create.body as unknown as DraftBody).draft.events[0],
+				).toMatchObject({ discoveredEventId: { value: 'e-found' } })
+
+				await page.goto(`${SERIES}/s-new/edit`)
+				await expect(row(page, 0)).toContainText('会場と日付は変更できません。')
+				await expect(row(page, 0).getByLabel('日付')).not.toBeEditable()
+				await flowShot(page, 'reopened: the venue and date are fixed')
+			},
+		)
 	})
 })
