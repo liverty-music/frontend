@@ -6,8 +6,12 @@ import {
 	CountrySchema,
 	TimeZoneOptionSchema,
 } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/area_pb.js'
+import { EventSchema } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/event_pb.js'
 import { OrganizerSchema } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/organizer_pb.js'
-import { Visibility } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/series_pb.js'
+import {
+	SeriesSchema,
+	Visibility,
+} from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/series_pb.js'
 import { create } from '@bufbuild/protobuf'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { CustomElement, Registration } from 'aurelia'
@@ -17,6 +21,7 @@ import { ConcertEditorRoute } from '../../../organizer/concert-editor/concert-ed
 import { ConsoleI18nConfiguration } from '../../../organizer/i18n/console-language'
 import { ConsoleFormatters } from '../../../organizer/i18n/converters'
 import { IArtistClient } from '../../../organizer/services/artist-client'
+import { IConcertClient } from '../../../organizer/services/concert-client'
 import { IOrganizerClient } from '../../../organizer/services/organizer-client'
 import { ISeriesClient } from '../../../organizer/services/series-client'
 import { ISeriesImageClient } from '../../../organizer/services/series-image-client'
@@ -104,6 +109,8 @@ interface Options {
 	seriesImages?: Record<string, ReturnType<typeof vi.fn>>
 	setCoverImage?: ReturnType<typeof vi.fn>
 	resolvePlace?: ReturnType<typeof vi.fn>
+	create?: ReturnType<typeof vi.fn>
+	listByPlace?: ReturnType<typeof vi.fn>
 }
 
 /** The countries and Japan's Areas the venue confirmation reads. */
@@ -164,7 +171,8 @@ async function mount(opts: Options = {}) {
 		performers: [{ id: 'a-1', name: 'Band A' }],
 		events: [{ id: 'e-1201', date: '2026-12-01', venue: HANEDA.name }],
 	})
-	const createSeries = vi.fn(async () => created)
+	const createSeries = opts.create ?? vi.fn(async () => created)
+	const listByPlace = opts.listByPlace ?? vi.fn(async () => [])
 	const update = opts.update ?? vi.fn(async () => undefined)
 	const setCoverImage = opts.setCoverImage ?? vi.fn(async () => undefined)
 	const search = vi.fn(async () => [HANEDA])
@@ -192,6 +200,7 @@ async function mount(opts: Options = {}) {
 				update,
 				setCoverImage,
 			}),
+			Registration.instance(IConcertClient, { listByPlace }),
 			Registration.instance(ISeriesImageClient, opts.seriesImages ?? {}),
 			Registration.instance(IVenueClient, {
 				search,
@@ -233,6 +242,7 @@ async function mount(opts: Options = {}) {
 		vm,
 		list,
 		createSeries,
+		listByPlace,
 		update,
 		setCoverImage,
 		search,
@@ -316,6 +326,9 @@ async function save(m: Mounted, name = '保存する'): Promise<void> {
 		).toBe(true),
 	)
 	controlNamed(m.host, name)?.click()
+	// The save first waits for the questions in flight, then calls; a task
+	// later its answer is handled.
+	await new Promise((done) => setTimeout(done))
 	await tasksSettled()
 }
 
@@ -897,6 +910,221 @@ describe('concert editor', () => {
 				Array.from({ length: 24 }, (_, h) => String(h).padStart(2, '0')),
 			)
 			expect(deepText(field)).not.toMatch(/AM|PM|午前|午後/)
+			await m.fixture.tearDown()
+		})
+	})
+
+	describe('a concert fans already see', () => {
+		/** A discovered concert at Zepp Haneda, as ConcertClient returns it. */
+		function discovered(start?: string, id = 'e-found') {
+			const [hours, minutes] = (start ?? '0:0').split(':').map(Number)
+			return {
+				event: create(EventSchema, {
+					id: { value: id },
+					...(start ? { startTime: { value: { hours, minutes } } } : {}),
+				}),
+				series: create(SeriesSchema, { title: { value: 'XX TOUR 2027' } }),
+				artists: artistsNamed('Band A'),
+			}
+		}
+
+		const question = (m: Mounted) =>
+			row(m, 0).querySelector('same-concert-question') as HTMLElement
+
+		const answers = (m: Mounted) =>
+			[
+				...question(m).querySelectorAll<HTMLInputElement>(
+					'input[type="radio"]',
+				),
+			] as HTMLInputElement[]
+
+		/** A new concert with Zepp Haneda picked for 2027-03-01. */
+		async function pickDate(m: Mounted): Promise<void> {
+			fillNewConcert(m)
+			fillField(row(m, 0), '日付', '2027-03-01')
+			pickVenue(row(m, 0))
+			await tasksSettled()
+		}
+
+		const asked = (m: Mounted) =>
+			vi.waitFor(() => expect(answers(m).length).toBeGreaterThan(0))
+
+		const sentDate = (call: unknown) =>
+			(
+				call as [
+					{
+						events: Array<{ discoveredEventId?: string; startTime?: unknown }>
+					},
+				]
+			)[0].events[0]
+
+		it(`@spec ${SPEC} "Discovered concert without a start time"`, async () => {
+			const listByPlace = vi.fn(async () => [discovered()])
+			const m = await mount({ listByPlace })
+			await pickDate(m)
+			await asked(m)
+
+			const text = deepText(question(m))
+			expect(text).toContain('この公演ですか？')
+			expect(text).toContain('XX TOUR 2027')
+			expect(text).toContain('Band A')
+			expect(text).toContain('開演時間未定')
+			expect(answers(m).map((r) => r.disabled)).toEqual([false, true])
+			expect(listByPlace).toHaveBeenLastCalledWith(
+				'ChIJ-haneda',
+				{ year: 2027, month: 3, day: 1 },
+				expect.anything(),
+			)
+			await m.fixture.tearDown()
+		})
+
+		it(`@spec ${SPEC} "Member confirms"`, async () => {
+			const stored = authored({
+				id: 's-new',
+				title: 'XX 冬の単独公演',
+				performers: [{ id: 'a-1', name: 'Band A' }],
+				events: [
+					{
+						id: 'e-found',
+						date: '2027-03-01',
+						start: '18:00',
+						venue: HANEDA.name,
+						placeId: HANEDA.placeId,
+						inCatalog: true,
+					},
+				],
+			})
+			const m = await mount({ listByPlace: vi.fn(async () => [discovered()]) })
+			await pickDate(m)
+			await asked(m)
+			answers(m)[0].click()
+			await tasksSettled()
+			// The chosen answer stays selected.
+			expect(answers(m).map((r) => r.checked)).toEqual([true, false])
+			expect(deepText(question(m))).toContain(
+				'この公演はすでにファンに表示されています。',
+			)
+			chooseTime(row(m, 0), '開演', '18:00')
+			await save(m, '公演をつくる')
+
+			const date = sentDate(m.createSeries.mock.calls[0])
+			expect(date.discoveredEventId).toBe('e-found')
+			expect(date.startTime).toEqual({ hour: 18, minute: 0 })
+			await m.fixture.tearDown()
+
+			const reopened = await mount({
+				edit: { ...XX_SOLO, id: 's-new' },
+				list: vi.fn(async () => [stored]),
+			})
+			const first = row(reopened, 0)
+			expect(first.querySelector('venue-field')).toBeNull()
+			expect(first.querySelector('same-concert-question')).toBeNull()
+			expect(deepText(first)).toContain(
+				'会場と日付は変更できません。入力した内容は、公開するまで表示されません。',
+			)
+			expect(fieldNamed(first, '日付')?.input.readOnly).toBe(true)
+			await reopened.fixture.tearDown()
+		})
+
+		it(`@spec ${SPEC} "Two shows on one day"`, async () => {
+			const m = await mount({
+				listByPlace: vi.fn(async () => [discovered('13:00')]),
+			})
+			await pickDate(m)
+			await asked(m)
+			chooseTime(row(m, 0), '開演', '18:00')
+			await tasksSettled()
+			answers(m)[1].click()
+			await tasksSettled()
+			expect(answers(m).map((r) => r.checked)).toEqual([false, true])
+			await save(m, '公演をつくる')
+
+			expect(
+				sentDate(m.createSeries.mock.calls[0]).discoveredEventId,
+			).toBeUndefined()
+			await m.fixture.tearDown()
+		})
+
+		it(`@spec ${SPEC} "Question not answered"`, async () => {
+			const m = await mount({
+				listByPlace: vi.fn(async () => [discovered()]),
+			})
+			await pickDate(m)
+			await asked(m)
+			await save(m, '公演をつくる')
+
+			expect(m.createSeries).not.toHaveBeenCalled()
+			await vi.waitFor(() => expect(document.activeElement).toBe(answers(m)[0]))
+			expect(deepText(question(m))).toContain('どちらかを選んでください')
+			await m.fixture.tearDown()
+		})
+
+		it(`@spec ${SPEC} "Concert found while editing"`, async () => {
+			const listByPlace = vi
+				.fn()
+				.mockResolvedValueOnce([])
+				.mockResolvedValue([discovered()])
+			const create_ = vi
+				.fn()
+				.mockRejectedValue(
+					new ConnectError('in the way', Code.FailedPrecondition),
+				)
+			const m = await mount({ listByPlace, create: create_ })
+			await pickDate(m)
+			await save(m, '公演をつくる')
+			await asked(m)
+
+			expect(create_).toHaveBeenCalledTimes(1)
+			expect(deepText(question(m))).toContain('この公演ですか？')
+			expect(shownTime(row(m, 0), '開演')).toBe('19:00')
+			expect(m.load).not.toHaveBeenCalled()
+			await m.fixture.tearDown()
+		})
+
+		it(`@spec ${SPEC} "Start time of a published date corrected"`, async () => {
+			const listByPlace = vi.fn(async () => [discovered('18:00')])
+			const published: ConcertSpec = {
+				...XX_SOLO,
+				events: [
+					{
+						id: 'e-pub',
+						date: '2027-03-01',
+						start: '17:00',
+						venue: HANEDA.name,
+						placeId: HANEDA.placeId,
+						state: 'PUBLISHED',
+					},
+				],
+			}
+			const m = await mount({
+				edit: published,
+				list: vi.fn(async () => [authored(published)]),
+				listByPlace,
+			})
+			await tasksSettled()
+			expect(listByPlace).not.toHaveBeenCalled()
+
+			chooseTime(row(m, 0), '開演', '18:00')
+			await asked(m)
+			answers(m)[0].click()
+			await save(m)
+
+			const call = m.update.mock.calls[0] as unknown[]
+			expect(sentDate([call[1]]).discoveredEventId).toBe('e-found')
+			expect(sentDate([call[1]]).startTime).toEqual({ hour: 18, minute: 0 })
+			await m.fixture.tearDown()
+		})
+
+		it(`@spec ${SPEC} "Nothing there"`, async () => {
+			const listByPlace = vi.fn(async () => [])
+			const m = await mount({ listByPlace })
+			await pickDate(m)
+			await vi.waitFor(() => expect(listByPlace).toHaveBeenCalled())
+			await tasksSettled()
+
+			expect(question(m).querySelector('fieldset')).toBeNull()
+			await save(m, '公演をつくる')
+			expect(m.createSeries).toHaveBeenCalledTimes(1)
 			await m.fixture.tearDown()
 		})
 	})

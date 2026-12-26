@@ -27,7 +27,7 @@ export const VENUE_NOT_ACCEPTED =
 	'地域またはタイムゾーンが受け付けられませんでした'
 /** Shown when Approve refuses adopting a candidate onto an Organizer's event. */
 export const ORGANIZER_EVENT_KEPT =
-	"This is an Organizer's event: it keeps its listed venue name and times. Choose Keep existing, or cancel and reject the candidate."
+	'This event keeps its venue, listed venue name and times. Choose Keep existing, or cancel and reject the candidate.'
 
 /** One entry of a row's time zone select. */
 export interface ZoneOption {
@@ -143,10 +143,17 @@ export interface ConflictView {
 	readonly existingLocalDate: string
 	readonly existingStartTime: string
 	readonly existingOpenTime: string
+	/** Whether a second event can exist beside the existing one. */
+	readonly separateShowPossible: boolean
 }
 
-function toConflictView(row: QueueRow, existing: ExistingEvent): ConflictView {
+function toConflictView(
+	row: QueueRow,
+	existing: ExistingEvent,
+	separateShowPossible: boolean,
+): ConflictView {
 	return {
+		separateShowPossible,
 		candidateTitle: row.title,
 		candidateListedVenueName: row.listedVenueName,
 		candidateLocalDate: row.localDate,
@@ -343,7 +350,11 @@ export class ApprovalQueueRoute {
 			// silently dropping or dead-ending.
 			if (response.conflict?.existing) {
 				this.activeConflict = { group, series, row }
-				this.conflictView = toConflictView(row, response.conflict.existing)
+				this.conflictView = toConflictView(
+					row,
+					response.conflict.existing,
+					response.conflict.separateShowPossible,
+				)
 				this.conflictError = ''
 				row.busy = false
 				refreshApprovable(row)
@@ -377,6 +388,12 @@ export class ApprovalQueueRoute {
 	 */
 	public async adoptCandidate(): Promise<void> {
 		await this.resolveConflict(Resolution.ADOPT_CANDIDATE)
+	}
+
+	/** Reviewer chose to add the candidate as a second event: two shows a day. */
+	public async publishSeparately(): Promise<void> {
+		if (!this.conflictView?.separateShowPossible) return
+		await this.resolveConflict(Resolution.PUBLISH_SEPARATELY)
 	}
 
 	/** Dismisses the conflict dialog without resolving; the row stays in the queue. */

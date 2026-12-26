@@ -28,6 +28,8 @@ export const SERIES = `${ORG}/artists/a-1/series`
 
 /** The shell's reads every console screen makes. */
 const SHELL_RPC: RpcMocks = {
+	// The concert editor asks what fans already see at a picked venue.
+	'ConcertService/ListByPlace': {},
 	'OrganizerService/Get': organizer(),
 	'ArtistService/List': artistList('Band A'),
 }

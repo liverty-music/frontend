@@ -371,9 +371,9 @@ export class ConcertRoute {
 		} catch (err) {
 			this.logger.warn('Publish failed', err)
 			if (err instanceof ConnectError && err.code === Code.FailedPrecondition) {
-				// A used slot fails the same way on every retry: say how to fix
-				// it and show the dates as they now are.
-				this.snackbar.showError('event.publishSlotUsed')
+				// A refused publish fails the same way on every retry: say where
+				// to look and show the dates as they now are.
+				this.snackbar.showError('concert.publishRefused')
 				await this.load()
 			} else {
 				this.snackbar.showError('event.publishFailed')

@@ -187,10 +187,10 @@ describe('event page publish', () => {
 		await done()
 	})
 
-	it('@spec components/infrastructure/organizer/web/route/event "Publish refused for a used slot"', async () => {
+	it('@spec components/infrastructure/organizer/web/route/event "Publish refused"', async () => {
 		const publish = vi
 			.fn()
-			.mockRejectedValue(new ConnectError('slot held', Code.FailedPrecondition))
+			.mockRejectedValue(new ConnectError('refused', Code.FailedPrecondition))
 		const { vm, d, snackbar, root, done } = await mount({ publish })
 		const showError = vi.spyOn(snackbar, 'showError')
 
@@ -198,9 +198,9 @@ describe('event page publish', () => {
 		await tasksSettled()
 
 		expect(showError).toHaveBeenCalledTimes(1)
-		expect(showError).toHaveBeenCalledWith('event.publishSlotUsed')
+		expect(showError).toHaveBeenCalledWith('event.publishRefused')
 		expect(root.querySelector('.snack-message')?.textContent?.trim()).toBe(
-			'同じ会場・日時の公演日がほかの公演にあるか、中止した公演日があるため公開できませんでした。公演の編集で日付か開始時刻を変えてください',
+			'この公演日はこのままでは公開できません。公演の編集で、足りない項目を確認してください。',
 		)
 		expect(root.querySelector('.snack-action-btn')).toBeNull()
 		// The page reads the event again and still shows it as a draft.

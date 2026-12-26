@@ -946,12 +946,33 @@ describe('OrganizersRoute status and lifecycle', () => {
 			expect(detail?.textContent).not.toContain('an event has')
 		})
 
-		it(`@spec ${ROUTE_SPEC} "Delete fails otherwise"`, async () => {
+		it(`@spec ${ROUTE_SPEC} "Delete still running"`, async () => {
 			const client = createMockOrganizerClient({
 				list: vi.fn().mockResolvedValue(fanTest()),
 				delete: vi
 					.fn()
 					.mockRejectedValue(new ConnectError('try later', Code.Unavailable)),
+			})
+			const { fixture, vm } = await openDialog(client)
+
+			await vm.confirmDelete()
+			await tasksSettled()
+
+			expect(vm.organizers.map((o) => o.id)).toContain('o2')
+			expect(vm.selected?.id).toBe('o2')
+			expect(
+				fixture.appHost.querySelector('.organizers-detail')?.textContent,
+			).toContain(
+				'The organizer is still being deleted. Reload in a moment to see whether it is gone.',
+			)
+		})
+
+		it(`@spec ${ROUTE_SPEC} "Delete fails otherwise"`, async () => {
+			const client = createMockOrganizerClient({
+				list: vi.fn().mockResolvedValue(fanTest()),
+				delete: vi
+					.fn()
+					.mockRejectedValue(new ConnectError('try later', Code.Internal)),
 			})
 			const { fixture, vm } = await openDialog(client)
 

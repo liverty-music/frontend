@@ -25,7 +25,7 @@ export interface IConcertClient extends ConcertClient {}
  * Mirrors the shape of the consumer's `ConcertRpcClient` (DI-registered
  * interface, logger-scoped, error propagation) but is built entirely from
  * admin/shared modules — it never imports the consumer `src/`. It covers
- * published-catalog management (list, one artist's concerts, delete); the pending-review queue is on
+ * published-catalog management (list, one artist's concerts, merge, delete); the pending-review queue is on
  * `ConcertCandidateClient`. The wrapper only owns transport construction, request
  * marshalling, logging, and error surfacing.
  */
@@ -73,6 +73,55 @@ export class ConcertClient {
 			return resolveConcerts(response)
 		} catch (err) {
 			this.logger.warn('listByArtist failed', { artistId, error: err })
+			throw err
+		}
+	}
+
+	/**
+	 * The concerts one concert may be the same as: the others on its local date
+	 * at its venue or with one of its artists, earliest first.
+	 */
+	public async listMergeTargets(
+		eventId: string,
+		signal?: AbortSignal,
+	): Promise<ResolvedConcert[]> {
+		this.logger.info('Listing merge targets', { eventId })
+		try {
+			const response = await this.client.listMergeTargets(
+				{ eventId: { value: eventId } },
+				{ signal },
+			)
+			return resolveConcerts(response)
+		} catch (err) {
+			this.logger.warn('listMergeTargets failed', { eventId, error: err })
+			throw err
+		}
+	}
+
+	/**
+	 * Makes one concert of two: removes the source, keeps the target, and moves
+	 * everything that refers to the source.
+	 */
+	public async merge(
+		sourceEventId: string,
+		targetEventId: string,
+		signal?: AbortSignal,
+	): Promise<void> {
+		this.logger.info('Merging concerts', { sourceEventId, targetEventId })
+		try {
+			await this.client.merge(
+				{
+					sourceEventId: { value: sourceEventId },
+					targetEventId: { value: targetEventId },
+				},
+				{ signal },
+			)
+		} catch (err) {
+			this.logger.warn('merge failed', {
+				sourceEventId,
+				targetEventId,
+				error: err,
+			})
 			throw err
 		}
 	}

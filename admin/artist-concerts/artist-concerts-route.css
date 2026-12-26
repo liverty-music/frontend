@@ -156,5 +156,29 @@
 		.artist-concerts-dialog-actions {
 			justify-content: flex-end;
 		}
+
+		/* The fieldset only groups the radios: no frame of its own. */
+		.artist-concerts-targets {
+			--flow-space: var(--space-xs);
+
+			margin-inline: 0;
+			padding: 0;
+			border: 0;
+		}
+
+		.artist-concerts-target {
+			display: flex;
+			gap: var(--space-s);
+			align-items: flex-start;
+
+			padding: var(--space-xs);
+			border: 1px solid var(--_border);
+			border-radius: var(--_radius);
+		}
+
+		.artist-concerts-target-text {
+			display: grid;
+			overflow-wrap: anywhere;
+		}
 	}
 }

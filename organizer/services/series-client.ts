@@ -110,6 +110,8 @@ export interface EventDraftInput {
 	readonly openTime?: WallTime
 	/** The most tickets one account may hold for the date (1 to 10); the server's default is 4. */
 	readonly perAccountLimit?: number
+	/** The discovered Event the member said this date is the same concert as. */
+	readonly discoveredEventId?: string
 }
 
 /** The plain, transport-agnostic authoring payload shared by create + update. */
@@ -149,6 +151,9 @@ function toEventDraft(input: EventDraftInput): ProtoEventDraft {
 			: {}),
 		...(input.perAccountLimit !== undefined
 			? { perAccountLimit: input.perAccountLimit }
+			: {}),
+		...(input.discoveredEventId
+			? { discoveredEventId: { value: input.discoveredEventId } }
 			: {}),
 	})
 }

@@ -24,6 +24,8 @@ export interface EventSpec {
 	state?: PublishStateName
 	/** The date's per-account limit; the server sends 4 when none was given. */
 	perAccountLimit?: number
+	/** Fans already see the date; a published or cancelled one by default. */
+	inCatalog?: boolean
 }
 
 export interface ConcertSpec {
@@ -59,6 +61,7 @@ function event(seriesId: string, e: EventSpec): Json {
 				}
 			: {}),
 		publishState: `PUBLISH_STATE_${e.state ?? 'DRAFT'}`,
+		inCatalog: e.inCatalog ?? (e.state ?? 'DRAFT') !== 'DRAFT',
 		...(e.perAccountLimit !== undefined
 			? { perAccountLimit: e.perAccountLimit }
 			: {}),

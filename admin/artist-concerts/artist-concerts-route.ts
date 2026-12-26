@@ -23,7 +23,34 @@ export type ConcertState = 'Published' | 'Cancelled' | 'Discovered'
 export const DELETE_BLOCKED =
 	'This concert cannot be deleted while it has a paid order, a settlement that is not reversed, or a purchase in progress.'
 
+/** Copy for a Merge refused with FailedPrecondition. */
+export const MERGE_REFUSED = 'These two concerts cannot be merged.'
+
 const UNTITLED_SERIES = 'Untitled series'
+
+/** One Concert the merged one can be kept as. */
+export interface MergeTarget {
+	readonly eventId: string
+	readonly startTime: string
+	readonly venueName: string
+	readonly performers: string
+	readonly seriesTitle: string
+	readonly state: ConcertState
+}
+
+function toTarget(concert: ResolvedConcert): MergeTarget {
+	const time = concert.event.startTime?.value
+	return {
+		eventId: concert.event.id?.value ?? '',
+		startTime: time
+			? `${String(time.hours).padStart(2, '0')}:${String(time.minutes).padStart(2, '0')}`
+			: EMPTY,
+		venueName: concert.event.venue?.name?.value ?? EMPTY,
+		performers: concert.artists.map((a) => a.name?.value ?? '').join(', '),
+		seriesTitle: concert.series?.title?.value ?? UNTITLED_SERIES,
+		state: stateOf(concert),
+	}
+}
 
 /**
  * One Concert of the Artist with the per-row state the screen needs. An
@@ -99,7 +126,12 @@ export function formatYen(amount: number): string {
  * confirmation it refunds each Paid Order for 中止 one at a time, re-reads the
  * Orders after every call, and stops at the first failure; running it again
  * refunds only the Orders still Paid. Every Concert offers Delete after a
- * modal confirmation. Both dialogs focus Cancel first, and Escape closes them
+ * modal confirmation.
+ *
+ * A Discovered Concert offers Merge: a modal dialog lists the Concerts it may
+ * be the same as (ConcertService.ListMergeTargets); the chosen one is kept and
+ * the row's is removed (ConcertService.Merge), and the list is read again. The
+ * refund and delete dialogs focus Cancel first, and Escape closes them
  * without a call.
  */
 export class ArtistConcertsRoute {
@@ -120,6 +152,18 @@ export class ArtistConcertsRoute {
 	public deleteDialog?: HTMLDialogElement
 	public deleteCancelButton?: HTMLButtonElement
 
+	/** Merge dialog state. */
+	public pendingMerge: ConcertRow | null = null
+	public mergeTargets: MergeTarget[] = []
+	public mergeTargetId = ''
+	public mergePhase: 'loading' | 'ready' | 'error' = 'loading'
+	public mergeError = ''
+	public merging = false
+	public mergeDialog?: HTMLDialogElement
+	public mergeCancelButton?: HTMLButtonElement
+	/** Aborts the read of targets for a dialog since closed or reopened. */
+	private mergeAbort: AbortController | null = null
+
 	private readonly artistClient = resolve(IArtistClient)
 	private readonly concertClient = resolve(IConcertClient)
 	private readonly orderClient = resolve(IOrderClient)
@@ -138,6 +182,7 @@ export class ArtistConcertsRoute {
 
 	public detaching(): void {
 		this.abortController?.abort()
+		this.mergeAbort?.abort()
 	}
 
 	public async load(): Promise<void> {
@@ -303,6 +348,82 @@ export class ArtistConcertsRoute {
 			this.closeDialog(this.deleteDialog)
 			this.pendingDelete = null
 		}
+	}
+
+	// --- Merge --------------------------------------------------------------
+
+	/** Opens the merge dialog for a row and reads its targets; merges nothing. */
+	public async requestMerge(row: ConcertRow): Promise<void> {
+		if (row.busy || this.merging) return
+		this.pendingMerge = row
+		this.mergeTargets = []
+		this.mergeTargetId = ''
+		this.mergeError = ''
+		this.mergePhase = 'loading'
+		row.actionError = ''
+		this.openDialog(this.mergeDialog, this.mergeCancelButton)
+		this.mergeAbort?.abort()
+		const abort = new AbortController()
+		this.mergeAbort = abort
+		try {
+			const found = await this.concertClient.listMergeTargets(
+				row.eventId,
+				abort.signal,
+			)
+			if (abort.signal.aborted) return
+			this.mergeTargets = found.map(toTarget)
+			this.mergePhase = 'ready'
+		} catch (err) {
+			if (abort.signal.aborted) return
+			this.mergeError = toUserMessage(
+				err,
+				'Failed to load the concerts to merge with.',
+			)
+			this.mergePhase = 'error'
+			this.logger.error('Failed to load merge targets', {
+				eventId: row.eventId,
+				err,
+			})
+		}
+	}
+
+	public cancelMerge(): void {
+		this.closeDialog(this.mergeDialog)
+		this.onMergeDialogClose()
+	}
+
+	/** Runs on every close of the merge dialog, Escape included. */
+	public onMergeDialogClose(): void {
+		if (this.merging) return
+		this.mergeAbort?.abort()
+		this.pendingMerge = null
+	}
+
+	public async confirmMerge(): Promise<void> {
+		const row = this.pendingMerge
+		if (!row || !this.mergeTargetId || this.merging) return
+		this.merging = true
+		this.mergeError = ''
+		row.busy = true
+		try {
+			await this.concertClient.merge(row.eventId, this.mergeTargetId)
+		} catch (err) {
+			this.mergeError = toUserMessage(err, 'Failed to merge the concerts.', {
+				[Code.FailedPrecondition]: MERGE_REFUSED,
+			})
+			this.logger.error('Merge concerts failed', {
+				sourceEventId: row.eventId,
+				targetEventId: this.mergeTargetId,
+				err,
+			})
+			return
+		} finally {
+			row.busy = false
+			this.merging = false
+		}
+		this.closeDialog(this.mergeDialog)
+		this.pendingMerge = null
+		await this.load()
 	}
 
 	private openDialog(
