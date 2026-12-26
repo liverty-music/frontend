@@ -21,10 +21,9 @@ export interface AdmissionWindowTimes {
 
 /**
  * The event's admission window, as entity.v1.AdmissionWindow defines it from
- * the event's current local date, open time and start time at its Venue: from
- * 3 hours before the open time (or before the start time when the event has no
- * open time) until 04:00 on the day after the local date, in the Venue's time
- * zone. Null when the event has no start time (it then has no admission
+ * the event's current local date and start time at its Venue: from 3 hours
+ * before the start time (the open time does not affect it) until 04:00 on the
+ * day after the local date, in the Venue's time zone. Null when the event has no start time (it then has no admission
  * window) or no date.
  *
  * The console shows it beside the Scanners; the scanner device gets the
@@ -36,14 +35,13 @@ export function admissionWindowOf(event: Event): AdmissionWindowTimes | null {
 	if (!start || !date) return null
 	const zone = eventZone(event)
 	const read = zone ?? 'UTC'
-	const doors = event.openTime?.value ?? start
-	const doorsAt = wallToInstant(
+	const startAt = wallToInstant(
 		{
 			year: date.year,
 			month: date.month,
 			day: date.day,
-			hour: doors.hours,
-			minute: doors.minutes,
+			hour: start.hours,
+			minute: start.minutes,
 		},
 		read,
 	)
@@ -57,8 +55,8 @@ export function admissionWindowOf(event: Event): AdmissionWindowTimes | null {
 	const closeAt =
 		wallToInstant(addWallMinutes(nextMorning, 0), read) ??
 		wallToInstant(addWallMinutes(nextMorning, 60), read)
-	if (!doorsAt || !closeAt) return null
-	const open = new Date(doorsAt.getTime() - 3 * HOUR_MS)
+	if (!startAt || !closeAt) return null
+	const open = new Date(startAt.getTime() - 3 * HOUR_MS)
 	return {
 		open,
 		close: closeAt,
