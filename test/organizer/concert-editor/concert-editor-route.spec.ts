@@ -1131,7 +1131,7 @@ describe('concert editor', () => {
 			await m.fixture.tearDown()
 		})
 
-		it('empties the untouched times a copied date took from the first one', async () => {
+		it(`@spec ${SPEC} "Default times copied to another date"`, async () => {
 			const listByPlace = vi
 				.fn()
 				.mockResolvedValueOnce([])
@@ -1147,7 +1147,7 @@ describe('concert editor', () => {
 			await m.fixture.tearDown()
 		})
 
-		it('takes back the times of the concert chosen before', async () => {
+		it(`@spec ${SPEC} "Another concert chosen"`, async () => {
 			const listByPlace = vi.fn(async () => [
 				discovered('13:00', 'e-noon'),
 				discovered('18:00', 'e-evening'),
@@ -1170,7 +1170,7 @@ describe('concert editor', () => {
 			await m.fixture.tearDown()
 		})
 
-		it("takes a concert's times back when the date changes after 別の公演です", async () => {
+		it(`@spec ${SPEC} "Another show after all"`, async () => {
 			const listByPlace = vi.fn(async () => [
 				discovered('18:00', 'e-found', '17'),
 			])
@@ -1203,7 +1203,7 @@ describe('concert editor', () => {
 			await m.fixture.tearDown()
 		})
 
-		it("takes a concert's times back when a refused save no longer finds it", async () => {
+		it(`@spec ${SPEC} "Chosen concert gone"`, async () => {
 			const listByPlace = vi.fn(async () => [
 				discovered('18:00', 'e-found', '17'),
 			])

@@ -563,7 +563,7 @@ describe('ArtistConcertsRoute', () => {
 			expect(button(fixture, 'confirm-merge')).toBeNull()
 		})
 
-		it('says a merge failed on the row when its dialog was closed meanwhile', async () => {
+		it(`@spec ${SPEC} "Dialog closed while merging"`, async () => {
 			const c = clients([source()])
 			c.concert.listMergeTargets.mockResolvedValue([target()])
 			let fail: (err: unknown) => void = () => {}
