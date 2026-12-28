@@ -8,6 +8,13 @@
 			"groupName": "aurelia"
 		},
 		{
+			"description": "While Aurelia is a release candidate, a person merges its updates. Renovate counts the step from 2.0.0-rc.2 to the final 2.0.0 as a patch, which would merge itself, although Aurelia's router migration guide already announces breaking changes after rc.2. package.json declares the exact version, because a range would let the lock file maintenance, which this rule does not match, move Aurelia instead. This rule matches the current version, so it stops applying by itself once package.json holds a final version.",
+			"matchPackageNames": ["aurelia", "@aurelia/**"],
+			"matchCurrentValue": "/-(alpha|beta|rc)/",
+			"automerge": false,
+			"rebaseWhen": "conflicted"
+		},
+		{
 			"description": "stylelint and its plugins/configs move together. Unlike the families above, no upstream preset groups them — the Aurelia rule once claimed one did, and the first major wave disproved it: stylelint 17 and stylelint-config-standard 40 arrived as separate pull requests, and because each new major's peer range excludes the other's current version (`stylelint-config-standard@40` peers `stylelint@^17`), neither could produce an installable lock file on its own and both failed `npm ci`. This is real version coupling through peer dependencies, not noise reduction.",
 			"matchPackageNames": ["stylelint", "stylelint-*"],
 			"groupName": "stylelint"
