@@ -676,6 +676,7 @@ describe('OrganizersRoute status and lifecycle', () => {
 		await expectDeactivateOffered(0, 'Provisioning')
 	})
 
+	// @spec stories/retire-an-organizer "Deactivated Organizer is shown deactivated"
 	it(`@spec ${ROUTE_SPEC} "Deactivated Organizer"`, async () => {
 		const client = createMockOrganizerClient({
 			list: vi.fn().mockResolvedValue(everyStatus()),

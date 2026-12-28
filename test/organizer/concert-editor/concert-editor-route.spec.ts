@@ -1079,7 +1079,10 @@ describe('concert editor', () => {
 
 			expect(create_).toHaveBeenCalledTimes(1)
 			expect(deepText(question(m))).toContain('この公演ですか？')
-			expect(shownTime(row(m, 0), '開演')).toBe('19:00')
+			// What the member entered stays; the default times are not theirs.
+			expect(fieldNamed(m.host, '公演名')?.input.value).toBe('XX 冬の単独公演')
+			expect(shownTime(row(m, 0), '開場')).toBe('')
+			expect(shownTime(row(m, 0), '開演')).toBe('')
 			expect(m.load).not.toHaveBeenCalled()
 			await m.fixture.tearDown()
 		})
@@ -1115,6 +1118,36 @@ describe('concert editor', () => {
 			const call = m.update.mock.calls[0] as unknown[]
 			expect(sentDate([call[1]]).discoveredEventId).toBe('e-found')
 			expect(sentDate([call[1]]).startTime).toEqual({ hour: 18, minute: 0 })
+			await m.fixture.tearDown()
+		})
+
+		it(`@spec ${SPEC} "Published date confirmed"`, async () => {
+			const published: ConcertSpec = {
+				...XX_SOLO,
+				events: [
+					{
+						id: 'e-pub',
+						date: '2027-03-01',
+						start: '17:00',
+						venue: HANEDA.name,
+						placeId: HANEDA.placeId,
+						state: 'PUBLISHED',
+					},
+				],
+			}
+			const m = await mount({
+				edit: published,
+				list: vi.fn(async () => [authored(published)]),
+				listByPlace: vi.fn(async () => [discovered('18:00')]),
+			})
+			chooseTime(row(m, 0), '開演', '18:00')
+			await asked(m)
+			answers(m)[0].click()
+			await tasksSettled()
+
+			expect(deepText(question(m))).toContain(
+				'保存すると、この公演日とまとめて1つの公演になります。',
+			)
 			await m.fixture.tearDown()
 		})
 

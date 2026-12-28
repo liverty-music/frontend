@@ -46,6 +46,24 @@ const draftConcert = authoredSeries({
 	performers: [{ id: { value: 'a-1' } }],
 })
 
+const publishedConcert = authoredSeries({
+	series: {
+		id: { value: 's-1' },
+		title: { value: 'XX Tour 2026' },
+		visibility: Visibility.PUBLIC,
+	},
+	events: [
+		{
+			id: { value: 'e-1' },
+			publishState: PublishState.PUBLISHED,
+			localDate: { value: { year: 2026, month: 12, day: 11 } },
+			startTime: { value: timeOfDayAt(DRAFT_START) },
+			venue: venueIn('Zepp Haneda'),
+		},
+	],
+	performers: [{ id: { value: 'a-1' } }],
+})
+
 /**
  * The concert page built from the fixture's container with its clients
  * stubbed; the console's real snackbar host is rendered so a message is read
@@ -122,6 +140,8 @@ describe('concert page publish', () => {
 			.mockRejectedValue(new ConnectError('refused', Code.FailedPrecondition))
 		const { vm, list, snackbar, root, done } = await mount(publish)
 		const showError = vi.spyOn(snackbar, 'showError')
+		// Another member published the date a moment before.
+		list.mockResolvedValue([publishedConcert])
 
 		await vm.publish()
 		await tasksSettled()
@@ -136,10 +156,10 @@ describe('concert page publish', () => {
 			'選んだ公演日のうち、このままでは公開できないものがあります。公演の編集で、足りない項目を確認してください。',
 		)
 		expect(root.querySelector('.snack-action-btn')).toBeNull()
-		// The page reads the concert again and still shows the date as a draft.
+		// The page reads the concert again and shows the date published.
 		expect(list).toHaveBeenCalledTimes(2)
 		expect(vm.rows[0]?.cells.state).toMatchObject({
-			labelKey: 'publishState.draft',
+			labelKey: 'publishState.published',
 		})
 		expect(vm.publishing).toBe(false)
 		await done()

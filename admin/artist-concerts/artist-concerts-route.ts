@@ -38,6 +38,10 @@ export interface MergeTarget {
 	readonly state: ConcertState
 }
 
+function performersOf(concert: ResolvedConcert): string {
+	return concert.artists.map((a) => a.name?.value ?? '').join(', ')
+}
+
 function toTarget(concert: ResolvedConcert): MergeTarget {
 	const time = concert.event.startTime?.value
 	return {
@@ -46,7 +50,7 @@ function toTarget(concert: ResolvedConcert): MergeTarget {
 			? `${String(time.hours).padStart(2, '0')}:${String(time.minutes).padStart(2, '0')}`
 			: EMPTY,
 		venueName: concert.event.venue?.name?.value ?? EMPTY,
-		performers: concert.artists.map((a) => a.name?.value ?? '').join(', '),
+		performers: performersOf(concert),
 		seriesTitle: concert.series?.title?.value ?? UNTITLED_SERIES,
 		state: stateOf(concert),
 	}
@@ -62,6 +66,8 @@ export interface ConcertRow {
 	readonly date: string
 	readonly seriesTitle: string
 	readonly venueName: string
+	/** The names of the Artists performing at the Concert. */
+	readonly performers: string
 	readonly state: ConcertState
 	/** Whether the Concert belongs to an Organizer's Series. */
 	readonly firstParty: boolean
@@ -93,6 +99,7 @@ function toRow(concert: ResolvedConcert): ConcertRow {
 		date: formatDateValue(concert.event.localDate?.value),
 		seriesTitle: concert.series?.title?.value ?? UNTITLED_SERIES,
 		venueName: concert.event.venue?.name?.value ?? EMPTY,
+		performers: performersOf(concert),
 		state: stateOf(concert),
 		firstParty: concert.series?.organizerId !== undefined,
 		paidOrderIds: [],

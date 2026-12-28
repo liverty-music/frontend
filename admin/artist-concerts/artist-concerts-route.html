@@ -49,6 +49,7 @@
           ${row.state}
         </span>
       </div>
+      <p class="artist-concerts-performers">${row.performers}</p>
       <!-- Unread Orders show no counts: 0 would read as none paid. -->
       <p if.bind="row.firstParty && !row.ordersError" class="artist-concerts-orders">
         <span class="artist-concerts-paid-count">${row.paidOrderIds.length} Paid Orders</span>
@@ -76,7 +77,7 @@
           class="artist-concerts-btn"
           data-action="merge"
           aria-haspopup="dialog"
-          disabled.bind="row.busy"
+          disabled.bind="row.busy || merging"
           click.trigger="requestMerge(row)"
         >
           Merge
