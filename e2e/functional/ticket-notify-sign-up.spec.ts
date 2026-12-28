@@ -10,6 +10,7 @@ import {
 	mockIdentityProvider,
 	type RpcCall,
 } from '../support/fan-auth'
+import { settle } from '../support/fan-shell'
 import { flowShot } from '../support/flow-shot'
 import { expect, type Page, test } from '../support/test'
 import { clickCard } from '../support/timetable'
@@ -462,15 +463,17 @@ test.describe('ticket section layout', () => {
 
 		const row = sheet(page).locator('.journey-row')
 		await expect(row).toBeVisible()
+		// A rect taken while the sheet slides in is off by a rounding error.
+		await settle(page, 'concert-sheet')
 		const layout = await row.evaluate((el) => {
 			const buttons = [...el.querySelectorAll('button')]
 			return {
 				overflow: el.scrollWidth - el.clientWidth,
 				rows: new Set(buttons.map((b) => b.getBoundingClientRect().top)).size,
 				right: Math.max(...buttons.map((b) => b.getBoundingClientRect().right)),
-				// The laid-out height: the sheet may still be sliding in, and a
-				// rect taken in motion is off by a rounding error (47.9999).
-				smallest: Math.min(...buttons.map((b) => b.offsetHeight)),
+				smallest: Math.min(
+					...buttons.map((b) => b.getBoundingClientRect().height),
+				),
 			}
 		})
 		// The row wraps onto more lines instead of overflowing the screen.
