@@ -14,6 +14,9 @@
 		--artist-lit-spill: oklch(60% 0.3 var(--artist-hue) / 25%);
 		--artist-beam-top: oklch(95% 0.1 var(--artist-hue) / 80%);
 		--artist-beam-mid: oklch(80% 0.2 var(--artist-hue) / 40%);
+		--artist-laser-from: oklch(74% 0.26 var(--artist-hue) / 14%);
+		--artist-laser-to: oklch(63% 0.247 calc(var(--artist-hue) + 40) / 14%);
+		--artist-laser-edge: oklch(80% 0.4 var(--artist-hue) / 25%);
 		--artist-accent: oklch(75% 0.26 var(--artist-hue));
 		--artist-halo: oklch(15% 0.04 var(--artist-hue));
 		--artist-halo-soft: oklch(15% 0.04 var(--artist-hue) / 60%);
