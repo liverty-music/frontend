@@ -130,6 +130,9 @@ const scriptsProject = defineProject({
 			'stylelint-plugin-cube-css/test/**/*.node.spec.js',
 		],
 		root: fileURLToPath(new URL('./', import.meta.url)),
+		// As in the unit projects: a spec that starts a Vite server passed 5 s,
+		// Vitest's default, on a loaded machine.
+		testTimeout: 30_000,
 	},
 })
 
