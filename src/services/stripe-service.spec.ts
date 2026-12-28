@@ -174,6 +174,30 @@ describe('StripeService', () => {
 		})
 	})
 
+	describe('confirmPlanPayment', () => {
+		it('names the screen to return to, which Stripe.js requires of a form created without a payment', async () => {
+			const confirmPayment = vi.fn(async () => ({
+				paymentIntent: { id: 'pi_1', status: 'succeeded' },
+			}))
+
+			const result = await new StripeService().confirmPlanPayment(
+				fakeStripe({ confirmPayment }),
+				noopElements,
+				'cs_1',
+			)
+
+			expect(result).toEqual({})
+			expect(confirmPayment).toHaveBeenCalledExactlyOnceWith({
+				elements: noopElements,
+				clientSecret: 'cs_1',
+				confirmParams: {
+					return_url: `${window.location.origin}/settings/plan`,
+				},
+				redirect: 'if_required',
+			})
+		})
+	})
+
 	describe('completeSavedCardPayment', () => {
 		const complete = async (
 			status: string,

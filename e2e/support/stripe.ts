@@ -72,6 +72,7 @@ const STRIPE_JS = `
 				clientSecret = (options && options.clientSecret) || ''
 				stub.clientSecrets.push(clientSecret)
 				return {
+					deferred: Boolean(options && options.mode),
 					async submit() {
 						return {}
 					},
@@ -120,6 +121,16 @@ const STRIPE_JS = `
 				}
 			},
 			async confirmPayment(options) {
+				// As the real Stripe.js does (read in v3 on 2026-12-28).
+				if (
+					options.elements &&
+					options.elements.deferred &&
+					!(options.confirmParams && options.confirmParams.return_url)
+				) {
+					throw new Error(
+						'confirmParams.return_url is required when using automatic payment methods',
+					)
+				}
 				if (window.__stripeAuthenticate) await authenticate()
 				const secret = (options && options.clientSecret) || clientSecret
 				return {

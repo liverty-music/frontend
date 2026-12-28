@@ -18,6 +18,7 @@ import { loadStripe } from '@stripe/stripe-js/pure'
 import { DI, ILogger, resolve } from 'aurelia'
 
 import { IAppConfig } from '../config/app-config'
+import { pathOf } from '../route-specs'
 import { currentLanguage } from '../util/change-locale'
 import { tokenColorHex } from '../util/css-color'
 
@@ -337,6 +338,11 @@ export class StripeService {
 			await stripe.confirmPayment({
 				elements,
 				clientSecret,
+				// Stripe.js requires it of a form created without a payment. Cards
+				// never leave the page; a method that does returns to the Plan screen.
+				confirmParams: {
+					return_url: `${window.location.origin}/${pathOf('plan')}`,
+				},
 				redirect: 'if_required',
 			}),
 		)
