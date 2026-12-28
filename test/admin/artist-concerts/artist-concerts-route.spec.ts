@@ -585,6 +585,38 @@ describe('ArtistConcertsRoute', () => {
 			expect(vm.pendingMerge).toBeNull()
 		})
 
+		it(`@spec ${SPEC} "Shared bill"`, async () => {
+			const shared = source()
+			shared.artists = ['HYDE', "L'Arc〜en〜Ciel"].map((name) =>
+				create(ArtistSchema, { name: { value: name } }),
+			)
+			const { fixture } = await build(clients([shared]))
+
+			await vi.waitFor(() =>
+				expect(rowText(fixture)).toContain("HYDE, L'Arc〜en〜Ciel"),
+			)
+		})
+
+		it('disables the other rows Merge while a merge is in flight', async () => {
+			const other = source()
+			other.event.id = create(EventSchema, { id: { value: 'e-other' } }).id
+			const c = clients([source(), other])
+			c.concert.listMergeTargets.mockResolvedValue([target()])
+			c.concert.merge.mockReturnValue(new Promise(() => {}))
+			const { fixture, vm } = await openMerge(c)
+
+			await chooseAndConfirm(fixture)
+			await tasksSettled()
+
+			expect(vm.merging).toBe(true)
+			const buttons = [
+				...fixture.appHost.querySelectorAll<HTMLButtonElement>(
+					'[data-action="merge"]',
+				),
+			]
+			expect(buttons.map((b) => b.disabled)).toEqual([true, true])
+		})
+
 		it(`@spec ${SPEC} "Merge refused"`, async () => {
 			const c = clients([source()])
 			c.concert.listMergeTargets.mockResolvedValue([target()])

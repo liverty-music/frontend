@@ -113,23 +113,18 @@ export class SameConcertQuestion {
 	 */
 	public async reload(): Promise<boolean> {
 		const shown = new Set(this.concerts.map((c) => c.eventId))
-		// What was entered stays, so this read is not announced.
-		await this.refresh(false)
+		await this.refresh()
 		return this.blocking || this.concerts.some((c) => !shown.has(c.eventId))
 	}
 
-	public refresh(announce = true): Promise<void> {
+	public refresh(): Promise<void> {
 		this.abort.abort()
 		this.abort = new AbortController()
-		this.reading = this.read(this.key, announce, this.abort.signal)
+		this.reading = this.read(this.key, this.abort.signal)
 		return this.reading
 	}
 
-	private async read(
-		key: string,
-		announce: boolean,
-		signal: AbortSignal,
-	): Promise<void> {
+	private async read(key: string, signal: AbortSignal): Promise<void> {
 		this.failed = false
 		const date = parseIsoDate(this.date)
 		if (!key || !this.placeId || !date) {
@@ -150,7 +145,7 @@ export class SameConcertQuestion {
 				if (this.answer) this.withdraw()
 				this.answer = ''
 			}
-			if (announce && this.concerts.length > 0) {
+			if (this.concerts.length > 0) {
 				this.host.dispatchEvent(new CustomEvent('concerts-found'))
 			}
 		} catch (err) {

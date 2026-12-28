@@ -194,6 +194,9 @@ describe('event page publish', () => {
 		const { vm, d, snackbar, root, done } = await mount({ publish })
 		const showError = vi.spyOn(snackbar, 'showError')
 
+		// Another member published the date a moment before.
+		d.list.mockResolvedValue([concertOf(PublishState.PUBLISHED)])
+
 		await vm.publish()
 		await tasksSettled()
 
@@ -203,9 +206,9 @@ describe('event page publish', () => {
 			'この公演日はこのままでは公開できません。公演の編集で、足りない項目を確認してください。',
 		)
 		expect(root.querySelector('.snack-action-btn')).toBeNull()
-		// The page reads the event again and still shows it as a draft.
+		// The page reads the event again and shows it published.
 		expect(d.list).toHaveBeenCalledTimes(2)
-		expect(vm.badge.labelKey).toBe('publishState.draft')
+		expect(vm.badge.labelKey).toBe('publishState.published')
 		expect(publish).toHaveBeenCalledTimes(1)
 		await done()
 	})

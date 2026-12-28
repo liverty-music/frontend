@@ -41,6 +41,12 @@
     class="[ approved-concerts-artist-group ] [ flow ]"
   >
     <h2 class="approved-concerts-artist">${group.artistName}</h2>
+    <a
+      if.bind="group.artistId"
+      load="../artists/${group.artistId}/concerts"
+      class="approved-concerts-artist-link"
+      data-action="artist-concerts"
+    >All concerts of ${group.artistName}</a>
 
     <details
       repeat.for="series of group.series"
