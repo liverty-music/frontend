@@ -2,7 +2,7 @@ import { Code, ConnectError } from '@connectrpc/connect'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
-	createAuthRetryInterceptor,
+	createFanAuthInterceptor,
 	createRetryInterceptor,
 } from '../../src/services/connect-error-router'
 import { createMockAuth } from '../helpers/mock-auth'
@@ -15,7 +15,7 @@ function makeRequest() {
 	} as any
 }
 
-describe('createAuthRetryInterceptor', () => {
+describe('createFanAuthInterceptor', () => {
 	let mockAuth: ReturnType<typeof createMockAuth>
 
 	beforeEach(() => {
@@ -26,10 +26,46 @@ describe('createAuthRetryInterceptor', () => {
 		vi.restoreAllMocks()
 	})
 
+	it("sends the auth service's token", async () => {
+		const next = vi.fn().mockResolvedValue({ message: 'ok' })
+		mockAuth.getAccessToken = vi.fn().mockResolvedValue('valid-token')
+		const req = makeRequest()
+
+		await createFanAuthInterceptor(mockAuth as any)(next)(req)
+
+		expect(req.header.get('Authorization')).toBe('Bearer valid-token')
+	})
+
+	it('sends no token without a session', async () => {
+		const next = vi.fn().mockResolvedValue({ message: 'ok' })
+		const req = makeRequest()
+
+		await createFanAuthInterceptor(mockAuth as any)(next)(req)
+
+		expect(req.header.has('Authorization')).toBe(false)
+	})
+
+	it('forces re-auth when the renewal before the request signed the fan out', async () => {
+		const next = vi
+			.fn()
+			.mockRejectedValue(new ConnectError('exp', Code.Unauthenticated))
+		mockAuth.user = { access_token: 'expired' } as any
+		mockAuth.getAccessToken = vi.fn().mockImplementation(async () => {
+			mockAuth.user = null
+			return 'expired'
+		})
+
+		await expect(
+			createFanAuthInterceptor(mockAuth as any)(next)(makeRequest()),
+		).rejects.toThrow()
+
+		expect(mockAuth.prepareForcedReauth).toHaveBeenCalledTimes(1)
+	})
+
 	it('should pass through successful requests', async () => {
 		const response = { message: 'ok' }
 		const next = vi.fn().mockResolvedValue(response)
-		const interceptor = createAuthRetryInterceptor(mockAuth as any)
+		const interceptor = createFanAuthInterceptor(mockAuth as any)
 		const handler = interceptor(next)
 
 		const result = await handler(makeRequest())
@@ -53,7 +89,7 @@ describe('createAuthRetryInterceptor', () => {
 			.fn()
 			.mockResolvedValue({ access_token: 'new-token' })
 
-		const interceptor = createAuthRetryInterceptor(mockAuth as any)
+		const interceptor = createFanAuthInterceptor(mockAuth as any)
 		const handler = interceptor(next)
 		const req = makeRequest()
 
@@ -77,7 +113,7 @@ describe('createAuthRetryInterceptor', () => {
 			.fn()
 			.mockResolvedValue({ access_token: 'new-token' })
 
-		const interceptor = createAuthRetryInterceptor(mockAuth as any)
+		const interceptor = createFanAuthInterceptor(mockAuth as any)
 		const handler = interceptor(next)
 
 		await expect(handler(makeRequest())).rejects.toThrow()
@@ -110,7 +146,7 @@ describe('createAuthRetryInterceptor', () => {
 			.fn()
 			.mockResolvedValue({ access_token: 'new-token' })
 
-		const interceptor = createAuthRetryInterceptor(mockAuth as any)
+		const interceptor = createFanAuthInterceptor(mockAuth as any)
 		const handler = interceptor(next)
 
 		await expect(handler(makeRequest())).rejects.toBe(deadline)
@@ -128,11 +164,11 @@ describe('createAuthRetryInterceptor', () => {
 		// auth.user is null (guest/onboarding mode)
 		mockAuth.user = null
 
-		const interceptor = createAuthRetryInterceptor(mockAuth as any)
+		const interceptor = createFanAuthInterceptor(mockAuth as any)
 		const handler = interceptor(next)
 
 		await expect(handler(makeRequest())).rejects.toThrow(error)
-		expect(mockAuth.getUserManager).not.toHaveBeenCalled()
+		expect(mockAuth.ensureFreshToken).not.toHaveBeenCalled()
 	})
 
 	it('should force graceful re-auth and rethrow when token refresh fails', async () => {
@@ -147,7 +183,7 @@ describe('createAuthRetryInterceptor', () => {
 		// Refresh fails (refresh token expired/invalid) → null
 		mockAuth.ensureFreshToken = vi.fn().mockResolvedValue(null)
 
-		const interceptor = createAuthRetryInterceptor(mockAuth as any)
+		const interceptor = createFanAuthInterceptor(mockAuth as any)
 		const handler = interceptor(next)
 
 		await expect(handler(makeRequest())).rejects.toThrow()
@@ -162,18 +198,18 @@ describe('createAuthRetryInterceptor', () => {
 		const error = new ConnectError('not found', Code.NotFound)
 		const next = vi.fn().mockRejectedValue(error)
 
-		const interceptor = createAuthRetryInterceptor(mockAuth as any)
+		const interceptor = createFanAuthInterceptor(mockAuth as any)
 		const handler = interceptor(next)
 
 		await expect(handler(makeRequest())).rejects.toThrow(error)
-		expect(mockAuth.getUserManager).not.toHaveBeenCalled()
+		expect(mockAuth.ensureFreshToken).not.toHaveBeenCalled()
 	})
 
 	it('should re-throw non-ConnectError errors', async () => {
 		const error = new TypeError('network failure')
 		const next = vi.fn().mockRejectedValue(error)
 
-		const interceptor = createAuthRetryInterceptor(mockAuth as any)
+		const interceptor = createFanAuthInterceptor(mockAuth as any)
 		const handler = interceptor(next)
 
 		await expect(handler(makeRequest())).rejects.toThrow(error)

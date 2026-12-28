@@ -93,8 +93,8 @@ function createSettings(config: AppConfig): UserManagerSettings {
 		// and issues a new one. The background timer races with a SW-triggered page
 		// reload: both the old and new page call signinSilent() with the same refresh
 		// token, and Zitadel rejects the second with RefreshTokenInvalid. Disable the
-		// timer; token refresh occurs on-demand only (boot via restoreSession, 401 via
-		// connect-error-router).
+		// timer; a token is renewed when it is needed: at boot, on return to the
+		// foreground and before a request (getAccessToken).
 		automaticSilentRenew: false,
 	}
 }
@@ -223,6 +223,9 @@ export interface IAuthService extends AuthService {}
 
 /** Refresh the token when it expires within this many seconds (skew window). */
 const EXPIRY_SKEW_SEC = 60
+
+/** The Web Lock a tab holds while it renews the session. */
+const REFRESH_LOCK = 'auth-refresh'
 /** sessionStorage key holding the in-app location to return to after an
  *  involuntary re-authentication. Value is JSON `{ loc, exp }`. Exported so
  *  tests assert against a single source of truth rather than a copied string. */
@@ -276,10 +279,9 @@ export class AuthService {
 			})
 
 		// Resume-time refresh: the background renewal timer is disabled, so a token
-		// that goes cold while the tab is idle would 401 the first foreground RPC.
-		// Refresh proactively when the tab returns to the foreground, before the
-		// user's next action — the same "refresh-if-expired-before-any-call" the
-		// boot restore does (which is why a manual reload recovers the session).
+		// that goes cold while the tab is idle would make the first foreground RPC
+		// wait for a renewal. Start it when the tab returns to the foreground,
+		// before the user's next action; a request sent meanwhile joins it.
 		if (typeof document !== 'undefined') {
 			document.addEventListener('visibilitychange', this.onVisibilityChange)
 		}
@@ -310,10 +312,33 @@ export class AuthService {
 	}
 
 	/**
+	 * The access token to send with a request, or `null` when no session is
+	 * stored. Every request takes its token from here. A token that is expired or
+	 * about to expire is renewed first, and the caller waits for the new one.
+	 *
+	 * When the renewal fails, the old token is returned: the request then fails
+	 * as the connection or the server decides, and the caller handles it like
+	 * any other refused token. Never throws.
+	 */
+	public async getAccessToken(): Promise<string | null> {
+		let user: User | null
+		try {
+			user = await this.userManager.getUser()
+		} catch (err) {
+			this.logger.error('Could not read the stored session', { error: err })
+			return null
+		}
+		if (!user?.access_token) return null
+		if (!isExpiringWithinSkew(user)) return user.access_token
+		const fresh = await this.ensureFreshToken()
+		return (fresh ?? user).access_token
+	}
+
+	/**
 	 * Single-flight silent refresh. Concurrent callers (boot restore, resume
-	 * hook, reactive interceptors) share ONE `signinSilent()` call and all
-	 * observe its result. Returns the refreshed user, or `null` if the refresh
-	 * failed (e.g. the refresh token itself is expired/invalid). Never throws.
+	 * hook, requests) share ONE renewal and all observe its result. Returns the
+	 * refreshed user, or `null` if the refresh failed (e.g. the refresh token
+	 * itself is expired/invalid) or no session is stored. Never throws.
 	 *
 	 * When the provider rejects the refresh token itself (`invalid_grant`: it
 	 * was revoked, expired, or already used — Zitadel rotates it on every use,
@@ -324,8 +349,7 @@ export class AuthService {
 	 */
 	public async ensureFreshToken(): Promise<User | null> {
 		if (this.refreshInFlight) return this.refreshInFlight
-		this.refreshInFlight = this.userManager
-			.signinSilent()
+		this.refreshInFlight = this.renewOnce()
 			.catch(async (err: unknown) => {
 				this.logger.info('Silent refresh failed', err)
 				if (isInvalidGrant(err)) {
@@ -341,6 +365,27 @@ export class AuthService {
 				this.refreshInFlight = null
 			})
 		return this.refreshInFlight
+	}
+
+	/**
+	 * Renew the session, one tab at a time. The tabs of the app share the stored
+	 * session, and its refresh token works once: a tab that used it after another
+	 * would be refused, and would remove the session the first one had just
+	 * stored. A tab that waited finds the new session and takes it.
+	 */
+	private renewOnce(): Promise<User | null> {
+		return navigator.locks.request(REFRESH_LOCK, async () => {
+			const stored = await this.userManager.getUser()
+			if (!stored) return null
+			const renewedElsewhere =
+				stored.access_token !== this.user?.access_token &&
+				!isExpiringWithinSkew(stored)
+			if (renewedElsewhere) {
+				this.updateState(stored)
+				return stored
+			}
+			return this.userManager.signinSilent()
+		})
 	}
 
 	/**
@@ -467,8 +512,9 @@ export class AuthService {
 	 * {@link ensureFreshToken}. A failed read keeps the last known value.
 	 */
 	public async refreshEmailVerified(): Promise<void> {
-		const token = this.user?.access_token
-		if (!token) return
+		if (!this.user) return
+		const token = await this.getAccessToken()
+		if (token === null) return
 		try {
 			const endpoint =
 				await this.userManager.metadataService.getUserInfoEndpoint()

@@ -1,7 +1,7 @@
 import { Code, ConnectError } from '@connectrpc/connect'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { createAdminAuthRetryInterceptor } from '../../../admin/services/admin-auth-retry-interceptor'
+import { createAdminAuthInterceptor } from '../../../admin/services/admin-auth-interceptor'
 import { createMockAuth } from '../../helpers/mock-auth'
 
 function makeRequest() {
@@ -12,7 +12,7 @@ function makeRequest() {
 	} as any
 }
 
-describe('createAdminAuthRetryInterceptor', () => {
+describe('createAdminAuthInterceptor', () => {
 	let mockAuth: ReturnType<typeof createMockAuth>
 
 	beforeEach(() => {
@@ -26,7 +26,7 @@ describe('createAdminAuthRetryInterceptor', () => {
 	it('passes through successful requests without touching auth', async () => {
 		const response = { message: 'ok' }
 		const next = vi.fn().mockResolvedValue(response)
-		const handler = createAdminAuthRetryInterceptor(mockAuth as any)(next)
+		const handler = createAdminAuthInterceptor(mockAuth as any)(next)
 
 		const result = await handler(makeRequest())
 
@@ -48,7 +48,7 @@ describe('createAdminAuthRetryInterceptor', () => {
 			.fn()
 			.mockResolvedValue({ access_token: 'fresh-token' })
 
-		const handler = createAdminAuthRetryInterceptor(mockAuth as any)(next)
+		const handler = createAdminAuthInterceptor(mockAuth as any)(next)
 		const req = makeRequest()
 
 		const result = await handler(req)
@@ -67,7 +67,7 @@ describe('createAdminAuthRetryInterceptor', () => {
 
 		mockAuth.ensureFreshToken = vi.fn().mockResolvedValue(null)
 
-		const handler = createAdminAuthRetryInterceptor(mockAuth as any)(next)
+		const handler = createAdminAuthInterceptor(mockAuth as any)(next)
 
 		await expect(handler(makeRequest())).rejects.toThrow(error)
 		expect(mockAuth.prepareForcedReauth).toHaveBeenCalledTimes(1)
@@ -87,7 +87,7 @@ describe('createAdminAuthRetryInterceptor', () => {
 			.fn()
 			.mockResolvedValue({ access_token: 'fresh-token' })
 
-		const handler = createAdminAuthRetryInterceptor(mockAuth as any)(next)
+		const handler = createAdminAuthInterceptor(mockAuth as any)(next)
 
 		await expect(handler(makeRequest())).rejects.toThrow()
 		// initial + exactly one retry, no loop
@@ -100,7 +100,7 @@ describe('createAdminAuthRetryInterceptor', () => {
 	it('propagates non-Unauthenticated errors unchanged', async () => {
 		const error = new ConnectError('boom', Code.Internal)
 		const next = vi.fn().mockRejectedValue(error)
-		const handler = createAdminAuthRetryInterceptor(mockAuth as any)(next)
+		const handler = createAdminAuthInterceptor(mockAuth as any)(next)
 
 		await expect(handler(makeRequest())).rejects.toThrow(error)
 		expect(mockAuth.ensureFreshToken).not.toHaveBeenCalled()

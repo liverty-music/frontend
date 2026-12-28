@@ -4,17 +4,17 @@ import { currentInAppLocation } from '../utils/return-to'
 import type { IAuthService } from './auth-service'
 
 /**
- * Per-entry customization for {@link createTokenRefreshInterceptor}. The refresh
- * mechanics (single-flight refresh, retry-once, graceful forced re-auth) are
- * identical across the consumer, admin, and organizer entries — only the guest
- * policy and the terminal redirect differ, so those are the only knobs.
+ * Per-entry customization for {@link createAuthInterceptor}. How a request gets
+ * its token is identical across the fan, admin and organizer entries; only the
+ * guest policy and the terminal redirect differ, so those are the only knobs.
  */
-export interface TokenRefreshOptions {
+export interface AuthInterceptorOptions {
 	/**
-	 * Propagate `Unauthenticated` WITHOUT refreshing when there is no stored user.
-	 * The consumer sets this because it has a guest/onboarding mode whose 401s are
-	 * handled locally (there is no session to recover). Admin and organizer have
-	 * no guest state, so they leave it unset and always attempt recovery.
+	 * Propagate `Unauthenticated` WITHOUT refreshing when nobody was signed in
+	 * when the request started. The fan app sets this because it has a
+	 * guest/onboarding mode whose 401s are handled locally (there is no session
+	 * to recover). Admin and organizer have no guest state, so they leave it
+	 * unset and always attempt recovery.
 	 */
 	propagateWhenNoUser?: boolean
 	/**
@@ -28,22 +28,19 @@ export interface TokenRefreshOptions {
 }
 
 /**
- * Shared factory for the auth-retry Connect interceptor used by every app entry.
+ * The Connect interceptor that authenticates the requests of every app entry.
  *
- * The shared AuthService sets `automaticSilentRenew: false` (the background
- * renew timer is disabled because Zitadel's refresh-token rotation races a
- * service-worker-triggered page reload). Token refresh is therefore on-demand:
- * at boot (`restoreSession`), on foreground resume (`visibilitychange`), and
- * here, on an `Unauthenticated` RPC. All of these share the single-flight
- * {@link IAuthService.ensureFreshToken}, so concurrent triggers perform at most
- * one `signinSilent()` — the direct antidote to the rotation race.
+ * It asks {@link IAuthService.getAccessToken} for the token of each request, so
+ * a token that is about to expire is renewed first and the request waits for
+ * the new one.
  *
- * On `Unauthenticated`, it runs the single-flight refresh, retries the request
- * ONCE with the fresh token, and — if the refresh yields no usable token, or the
+ * A server can still refuse a token the device holds for valid (it was revoked,
+ * or the clocks differ). On `Unauthenticated` the interceptor renews the token,
+ * retries the request ONCE and — if the renewal yields no usable token, or the
  * retry is *still* `Unauthenticated` — clears the session gracefully via
  * {@link IAuthService.prepareForcedReauth} (publishes `SignedOut` so
  * user-specific stores self-clear + preserves the return-to location) and runs
- * {@link TokenRefreshOptions.onUnrecoverable}.
+ * {@link AuthInterceptorOptions.onUnrecoverable}.
  *
  * Any OTHER error from the retried request is a genuine downstream failure and
  * is propagated unchanged — this deliberately INCLUDES a `DeadlineExceeded` /
@@ -53,18 +50,17 @@ export interface TokenRefreshOptions {
  * correct, and forcing a sign-out on it would wrongly eject a user with a
  * healthy session on a slow network. A truly dead session re-enters this path
  * (and recovers gracefully) on the next RPC, resume, or boot restore.
- *
- * Each entry (consumer `src/`, admin `admin/`, organizer `organizer/`) wraps
- * this with its own options and re-exports under an entry-specific name. Keeping
- * the mechanics here — rather than copied per entry — means a fix to the refresh
- * or retry semantics lands once for all three, closing the divergence that let
- * one entry drift onto a private, un-unified refresh guard.
  */
-export const createTokenRefreshInterceptor = (
+export const createAuthInterceptor = (
 	auth: IAuthService,
-	options: TokenRefreshOptions,
+	options: AuthInterceptorOptions,
 ): Interceptor => {
 	return (next) => async (req) => {
+		// Read before the token: a renewal the provider refuses signs the user
+		// out, and that request must still end in the forced re-auth.
+		const signedIn = auth.user !== null
+		const token = await auth.getAccessToken()
+		if (token !== null) req.header.set('Authorization', `Bearer ${token}`)
 		try {
 			return await next(req)
 		} catch (err) {
@@ -72,7 +68,7 @@ export const createTokenRefreshInterceptor = (
 			if (err.code !== Code.Unauthenticated) throw err
 
 			// Guest/onboarding caller has no session to recover — propagate.
-			if (options.propagateWhenNoUser && !auth.user) throw err
+			if (options.propagateWhenNoUser && !signedIn) throw err
 
 			// Single-flight refresh shared with boot restore, resume, and any
 			// concurrent 401s. Retry the original request ONCE with the new token.
@@ -82,13 +78,9 @@ export const createTokenRefreshInterceptor = (
 				try {
 					return await next(req)
 				} catch (retryErr) {
-					// The retry is bounded to once. A non-auth failure is a genuine
-					// downstream error — propagate it. This includes a `DeadlineExceeded`
-					// / `Canceled` abort from the shared call deadline: that is a timeout
-					// on a just-refreshed (presumed-valid) token, NOT an auth failure, so
-					// it must NOT trigger a forced sign-out. Only a retried-still-
-					// `Unauthenticated` (e.g. clock skew, immediate re-expiry) falls
-					// through to the unrecoverable path rather than looping.
+					// Only a retried-still-`Unauthenticated` (e.g. clock skew, immediate
+					// re-expiry) falls through to the unrecoverable path rather than
+					// looping; see above for every other error.
 					if (
 						!(retryErr instanceof ConnectError) ||
 						retryErr.code !== Code.Unauthenticated

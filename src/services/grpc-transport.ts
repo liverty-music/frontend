@@ -11,7 +11,7 @@ import {
 } from '../lib/analytics/rpc-telemetry'
 import type { IAuthService } from './auth-service'
 import {
-	createAuthRetryInterceptor,
+	createFanAuthInterceptor,
 	createRetryInterceptor,
 } from './connect-error-router'
 import { recordRpcFailureStep, rememberRpcSpan } from './rpc-failure-trace'
@@ -47,23 +47,6 @@ export const createTransport = (
 	logger: ILogger,
 	config: AppConfig,
 ) => {
-	/**
-	 * Interceptor to inject JWT token from OIDC UserManager.
-	 */
-	const authInterceptor: Interceptor = (next) => async (req) => {
-		try {
-			const user = await auth.getUserManager().getUser()
-
-			if (user?.access_token) {
-				req.header.set('Authorization', `Bearer ${user.access_token}`)
-			}
-		} catch (err) {
-			logger.error('Failed to get user from UserManager', err)
-		}
-
-		return await next(req)
-	}
-
 	/**
 	 * Interceptor that logs Connect-RPC requests and responses.
 	 */
@@ -169,8 +152,7 @@ export const createTransport = (
 			// After logging so a locally rejected request is still traced and
 			// logged; before auth/retry so it is never authenticated or retried.
 			createValidateInterceptor(loadSharedValidator, logger),
-			authInterceptor,
-			createAuthRetryInterceptor(auth),
+			createFanAuthInterceptor(auth),
 			createRetryInterceptor(),
 		],
 	})

@@ -38,8 +38,8 @@ describe('admin-transport', () => {
 
 			const call = mockCreateConnectTransport.mock.calls.at(-1)?.[0]
 			expect(call.baseUrl).toBe('https://api.admin.test.local')
-			// logging + auth + auth-retry — no consumer OTEL/transient-retry.
-			expect(call.interceptors).toHaveLength(3)
+			// logging + auth — no consumer OTEL/transient-retry.
+			expect(call.interceptors).toHaveLength(2)
 		})
 
 		it('falls back to apiBaseUrl when adminApiBaseUrl is absent', () => {

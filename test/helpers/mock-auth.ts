@@ -40,6 +40,9 @@ export function createMockAuth(
 		getUserManager: vi.fn().mockReturnValue({
 			getUser: vi.fn().mockResolvedValue(null),
 		}),
+		getAccessToken: vi
+			.fn()
+			.mockResolvedValue(config.user?.access_token ?? null),
 		// Single-flight silent refresh (graceful-session-reauth). Defaults to a
 		// failed refresh (null); tests override with the refreshed user.
 		ensureFreshToken: vi.fn().mockResolvedValue(null),

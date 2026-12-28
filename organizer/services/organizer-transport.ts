@@ -5,7 +5,7 @@ import type { ILogger } from 'aurelia'
 import type { AppConfig } from '../../shared/config/app-config'
 import type { IAuthService } from '../../shared/services/auth-service'
 import type { IConsoleLanguage } from '../i18n/console-language'
-import { createOrganizerAuthRetryInterceptor } from './organizer-auth-retry-interceptor'
+import { createOrganizerAuthInterceptor } from './organizer-auth-interceptor'
 
 /** Logs each Connect-RPC request/response with its wall-clock duration. */
 const createLoggingInterceptor =
@@ -28,19 +28,14 @@ const createLoggingInterceptor =
 	}
 
 /**
- * Creates a Connect transport for the organizer console with authentication,
- * token-refresh-on-401, and logging interceptors.
+ * Creates a Connect transport for the organizer console with authentication and
+ * logging interceptors.
  *
  * Deliberately organizer-local and minimal: it must NOT import the consumer's
  * `src/services/grpc-transport.ts` nor the sibling admin transport
  * (bundle-isolation / import-boundary rule — organizer code may only cross into
- * `shared/`). It keeps the three interceptors an organizer reviewer needs:
- * bearer-token injection, request/response logging, and
- * silent-refresh-and-retry on `Unauthenticated`. The auth-retry interceptor is
- * required because the shared AuthService disables background silent-renew
- * (`automaticSilentRenew: false`); without it an expired access token is resent
- * indefinitely and every organizer RPC fails with `unauthenticated: "exp" not
- * satisfied` until a full page reload.
+ * `shared/`). It keeps the two interceptors an organizer reviewer needs:
+ * authentication (`organizer-auth-interceptor.ts`) and request/response logging.
  *
  * Accepts `IAuthService`, `ILogger`, and `AppConfig` as parameters rather than
  * calling `resolve()` internally so it can run outside a DI resolution context
@@ -56,7 +51,7 @@ const createLoggingInterceptor =
  * @param config - Resolved runtime AppConfig providing `apiBaseUrl`
  * @param language - The console language, read when a forced re-auth starts
  *   so the hosted login opens in it
- * @returns A configured Connect transport with logging, auth, and auth-retry interceptors
+ * @returns A configured Connect transport with logging and auth interceptors
  */
 export const createOrganizerTransport = (
 	auth: IAuthService,
@@ -64,25 +59,11 @@ export const createOrganizerTransport = (
 	config: AppConfig,
 	language: Pick<IConsoleLanguage, 'current'>,
 ) => {
-	/** Injects the OIDC access token as a bearer token on every request. */
-	const authInterceptor: Interceptor = (next) => async (req) => {
-		try {
-			const user = await auth.getUserManager().getUser()
-			if (user?.access_token) {
-				req.header.set('Authorization', `Bearer ${user.access_token}`)
-			}
-		} catch (err) {
-			logger.error('Failed to get user from UserManager', err)
-		}
-		return await next(req)
-	}
-
 	const loggingInterceptor = createLoggingInterceptor(logger)
 
-	// Order (outer → inner): logging wraps everything; authInterceptor injects
-	// the current token; the auth-retry interceptor (innermost, closest to the
-	// call) catches Unauthenticated, silently refreshes, and retries with the
-	// fresh token. Mirrors the admin transport's auth/retry ordering.
+	// Order (outer → inner): logging wraps everything; the auth interceptor,
+	// closest to the call, sends a valid token and retries once on
+	// Unauthenticated.
 	return createConnectTransport({
 		baseUrl: config.apiBaseUrl,
 		// Shared client-side RPC deadline (see `AppConfig.rpcTimeoutMs`), applied
@@ -90,8 +71,7 @@ export const createOrganizerTransport = (
 		defaultTimeoutMs: config.rpcTimeoutMs,
 		interceptors: [
 			loggingInterceptor,
-			authInterceptor,
-			createOrganizerAuthRetryInterceptor(auth, language),
+			createOrganizerAuthInterceptor(auth, language),
 		],
 	})
 }

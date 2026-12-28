@@ -1,16 +1,15 @@
 import { Code, ConnectError, type Interceptor } from '@connectrpc/connect'
 
-import { createTokenRefreshInterceptor } from '../../shared/services/auth-retry-interceptor'
+import { createAuthInterceptor } from '../../shared/services/auth-interceptor'
 import type { IAuthService } from './auth-service'
 
 /**
- * Consumer auth-retry interceptor. Delegates the shared refresh/retry mechanics
- * to {@link createTokenRefreshInterceptor}; the consumer specifics are its
- * guest/onboarding mode (401s without a session propagate for local handling)
- * and its unrecoverable-expiry redirect to the landing page.
+ * Authenticates the fan app's requests ({@link createAuthInterceptor}). Its
+ * specifics are the guest/onboarding mode (401s without a session propagate for
+ * local handling) and the unrecoverable-expiry redirect to the landing page.
  */
-export const createAuthRetryInterceptor = (auth: IAuthService): Interceptor =>
-	createTokenRefreshInterceptor(auth, {
+export const createFanAuthInterceptor = (auth: IAuthService): Interceptor =>
+	createAuthInterceptor(auth, {
 		propagateWhenNoUser: true,
 		onUnrecoverable: () => {
 			window.location.href = '/welcome'

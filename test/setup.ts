@@ -29,6 +29,25 @@ vi.waitFor = ((callback, options) =>
 
 const hasDOM = typeof window !== 'undefined'
 
+// jsdom has no Web Locks. Run the holders of a lock one after another, as a
+// browser does.
+if (hasDOM && !navigator.locks) {
+	const tails = new Map<string, Promise<unknown>>()
+	Object.defineProperty(navigator, 'locks', {
+		configurable: true,
+		value: {
+			request: <T>(name: string, hold: () => Promise<T>): Promise<T> => {
+				const held = (tails.get(name) ?? Promise.resolve()).then(hold)
+				tails.set(
+					name,
+					held.catch(() => {}),
+				)
+				return held
+			},
+		},
+	})
+}
+
 if (hasDOM) {
 	// Node.js 25+ installs a non-functional experimental-webstorage `localStorage`
 	// stub that shadows jsdom's working Web Storage on BOTH `globalThis` and

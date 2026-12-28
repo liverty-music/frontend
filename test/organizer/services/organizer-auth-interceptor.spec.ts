@@ -1,7 +1,7 @@
 import { Code, ConnectError } from '@connectrpc/connect'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { createOrganizerAuthRetryInterceptor } from '../../../organizer/services/organizer-auth-retry-interceptor'
+import { createOrganizerAuthInterceptor } from '../../../organizer/services/organizer-auth-interceptor'
 import type { IAuthService } from '../../../shared/services/auth-service'
 import { createMockAuth } from '../../helpers/mock-auth'
 
@@ -13,7 +13,7 @@ function makeRequest() {
 	} as never
 }
 
-describe('createOrganizerAuthRetryInterceptor', () => {
+describe('createOrganizerAuthInterceptor', () => {
 	let mockAuth: ReturnType<typeof createMockAuth>
 
 	beforeEach(() => {
@@ -27,7 +27,7 @@ describe('createOrganizerAuthRetryInterceptor', () => {
 		const language = { current: 'en' as const }
 		const error = new ConnectError('exp not satisfied', Code.Unauthenticated)
 		const next = vi.fn().mockRejectedValue(error)
-		const handler = createOrganizerAuthRetryInterceptor(
+		const handler = createOrganizerAuthInterceptor(
 			mockAuth as unknown as IAuthService,
 			language,
 		)(next)
@@ -44,7 +44,7 @@ describe('createOrganizerAuthRetryInterceptor', () => {
 		const next = vi
 			.fn()
 			.mockRejectedValue(new ConnectError('exp', Code.Unauthenticated))
-		const handler = createOrganizerAuthRetryInterceptor(
+		const handler = createOrganizerAuthInterceptor(
 			mockAuth as unknown as IAuthService,
 			language,
 		)(next)
