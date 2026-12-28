@@ -1,3 +1,15 @@
+{
+	# The load balancer keeps an idle connection to this server for 600 seconds
+	# and may send a request on it until then. A server that closes first (Caddy
+	# does after 5 minutes by default) turns that request into a 502 or 503.
+	# e2e/caddy/idle-timeout.spec.ts checks it.
+	servers {
+		timeouts {
+			idle 620s
+		}
+	}
+}
+
 :80 {
 	root * /srv
 
