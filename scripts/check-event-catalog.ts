@@ -12,18 +12,14 @@ import { env, exit } from 'node:process'
 
 import { Events } from '../src/services/analytics-events'
 import { uncataloguedEvents } from './check-event-catalog.lib'
+import { fetchText } from './fetch-text.lib'
 
 const CATALOG_URL =
 	'https://raw.githubusercontent.com/liverty-music/specification/main/docs/analytics/event-catalog.md'
-const FETCH_TIMEOUT_MS = 30_000
 
 async function read(source: string): Promise<string> {
 	if (!/^https?:\/\//.test(source)) return readFileSync(source, 'utf8')
-	const response = await fetch(source, {
-		signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-	})
-	if (!response.ok) throw new Error(`fetch failed: HTTP ${response.status}`)
-	return response.text()
+	return fetchText(source)
 }
 
 const source = env.EVENT_CATALOG || CATALOG_URL

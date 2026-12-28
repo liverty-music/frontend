@@ -19,6 +19,8 @@ import {
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
+import { pullImage } from './pull-image.lib'
+
 const IMMUTABLE = 'public, max-age=31536000, immutable'
 const REVALIDATE = 'no-cache'
 
@@ -142,6 +144,8 @@ async function waitForServer(origin: string): Promise<void> {
 		}
 	}
 }
+
+await pullImage(image)
 
 const failures: string[] = []
 for (const app of apps) {
