@@ -82,7 +82,7 @@ const PRIVACY_COLLECTED = {
 			'プランのお支払いの受付、更新、変更および解約の処理',
 			'どの紹介リンクから購入されたかの計測、および紹介コードごとの購入数の公演の主催者への報告',
 		],
-		lastUpdated: '2026年12月28日',
+		lastUpdated: '2026年12月29日',
 	},
 	en: {
 		categories: [
@@ -103,7 +103,7 @@ const PRIVACY_COLLECTED = {
 			'Taking the payment for a plan, and processing its renewal, change and cancellation',
 			'Measuring which referral links led to purchases, and reporting the number of purchases per referral code to the organizer of the event',
 		],
-		lastUpdated: 'December 28, 2026',
+		lastUpdated: 'December 29, 2026',
 	},
 } as const
 
@@ -141,7 +141,6 @@ const PRIVACY_DISCLOSURES = {
 			'Resend（メール配信）',
 			'Google（Firebase Cloud Messaging / Web Push によるプッシュ通知配信）',
 			'Google（Gemini / Vertex AI によるライブ情報の検索）',
-			'ListenBrainz (似ているアーティストの取得)。MetaBrainz Foundation が運営します。当方のサーバーから通信します。アーティストの MusicBrainz ID (MBID) を送信し',
 			'送信先：Google (Google Fonts)',
 			'送信先：Stripe (プランのお支払い、購入手続き、抽選申込および公式リセール申込の画面)',
 		],
@@ -170,7 +169,6 @@ const PRIVACY_DISCLOSURES = {
 			'Resend (email delivery)',
 			'Google (push notification delivery via Firebase Cloud Messaging / Web Push)',
 			'Google (concert information search via Gemini / Vertex AI)',
-			"ListenBrainz (similar artists), run by the MetaBrainz Foundation. Our server communicates with it: it sends artists' MusicBrainz IDs (MBIDs)",
 			'Recipient: Google (Google Fonts)',
 			'Recipient: Stripe (on the plan payment, checkout, lottery entry and official resale entry screens)',
 		],
@@ -213,6 +211,9 @@ describe('Privacy Policy discloses recipients, transfers and rights', () => {
 				expect(text).toContain(recipient)
 			}
 			expect(text).not.toContain(expected.notSent)
+			// Similar artists are read from our database, so nothing is sent to
+			// ListenBrainz (OpenSpec change keep-similar-artists-in-own-db).
+			expect(text).not.toContain('ListenBrainz')
 			expect(text).toContain(expected.crossBorder)
 		})
 
