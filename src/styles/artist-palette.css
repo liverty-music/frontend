@@ -19,6 +19,15 @@
 		--artist-halo-soft: oklch(15% 0.04 var(--artist-hue) / 60%);
 		--artist-poster-name: oklch(90% 0.1 var(--artist-hue));
 		--artist-poster-glow: oklch(65% 0.28 var(--artist-hue));
+		--artist-bubble-film-centre: oklch(84% 0.221 var(--artist-hue) / 21%);
+		--artist-bubble-film-inner: oklch(85% 0.247 var(--artist-hue) / 31.5%);
+		--artist-bubble-film-body: oklch(87% 0.26 var(--artist-hue) / 51.8%);
+		--artist-bubble-film-edge: oklch(
+			88% 0.247 calc(var(--artist-hue) + 8) / 58.8%
+		);
+		--artist-bubble-film-fade: oklch(
+			90% 0.221 calc(var(--artist-hue) + 12) / 28%
+		);
 		--artist-bubble-core: oklch(94% 0.156 var(--artist-hue) / 92%);
 		--artist-bubble-mid: oklch(78% 0.26 var(--artist-hue) / 85%);
 		--artist-bubble-edge: oklch(58% 0.229 calc(var(--artist-hue) + 30) / 70%);

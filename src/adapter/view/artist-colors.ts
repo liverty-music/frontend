@@ -63,8 +63,16 @@ export const ARTIST_COLORS = {
 	// The live lineup poster's glowing names.
 	'poster-name': spec(90, 0.1),
 	'poster-glow': spec(65, 0.28),
-	// A Discovery bubble: the body's radial stops from the lit core to the rim,
-	// at the card fill's lightness and chroma around the middle, and its glow.
+	// A Discovery bubble's body: a pale film, see-through at its centre and
+	// coloured towards its edge, from the centre outwards (route/discovery
+	// "Artist bubbles look like soft foam").
+	'bubble-film-centre': spec(84, 0.221, 0, 21),
+	'bubble-film-inner': spec(85, 0.247, 0, 31.5),
+	'bubble-film-body': spec(87, 0.26, 0, 51.8),
+	'bubble-film-edge': spec(88, 0.247, 8, 58.8),
+	'bubble-film-fade': spec(90, 0.221, 12, 28),
+	// The bubble's burst, its particles and the orb's colour layers, and the
+	// glow a bubble bleeds in from.
 	'bubble-core': spec(94, 0.156, 0, 92),
 	'bubble-mid': spec(78, 0.26, 0, 85),
 	'bubble-edge': spec(58, 0.229, 30, 70),
@@ -120,7 +128,13 @@ export function artistPaletteCss(): string {
 		const hue =
 			dh === 0 ? 'var(--artist-hue)' : `calc(var(--artist-hue) + ${dh})`
 		const alpha = a === undefined ? '' : ` / ${a}%`
-		return `\t--artist-${use}: oklch(${l}% ${c} ${hue}${alpha});`
+		const color = `${l}% ${c} ${hue}${alpha}`
+		const line = `\t--artist-${use}: oklch(${color});`
+		// Wrapped where `bun fmt` wraps: past 80 columns, the block's tab and
+		// the line's counting two each.
+		return line.length + 3 <= 80
+			? line
+			: `\t--artist-${use}: oklch(\n\t\t\t${color}\n\t\t);`
 	})
 	// design.md decision 6: two tight shadows carry the contrast, the soft one
 	// shapes the look. Written as one list, so a text-shadow takes it whole.
