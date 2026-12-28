@@ -799,9 +799,6 @@ export const BeamsByDefault = {
 		const host = canvasElement.querySelector<HTMLElement>('timetable-grid')
 		const scroll = canvasElement.querySelector<HTMLElement>('.concert-scroll')
 		if (!host || !scroll) throw new Error('timetable-grid not rendered')
-		await new Promise((r) =>
-			requestAnimationFrame(() => requestAnimationFrame(r)),
-		)
 		await dealtIn(canvasElement)
 
 		const beams = [
@@ -812,34 +809,45 @@ export const BeamsByDefault = {
 			canvasElement.querySelectorAll('.concert-card[data-matched]').length,
 		)
 
-		const top = scroll.getBoundingClientRect().top
-		let lit = 0
-		for (const beam of beams) {
-			const card = cardFor(canvasElement, beam.dataset.beamTimeline ?? '')
-			if (!card) throw new Error('a beam has no card')
-			const rect = beam.getBoundingClientRect()
-			if (rect.height <= 1) continue
-			lit += 1
-			await expect(Math.abs(rect.top - top)).toBeLessThan(1)
-			await expect(
-				Math.abs(rect.bottom - card.getBoundingClientRect().top),
-			).toBeLessThan(1)
+		// Per lit beam, how far its head is from the top of the lanes and its foot
+		// from its card. Waited for: the foot meets a card once it is dealt in.
+		const gaps = () => {
+			const top = scroll.getBoundingClientRect().top
+			return beams.flatMap((beam) => {
+				const rect = beam.getBoundingClientRect()
+				if (rect.height <= 1) return []
+				const card = cardFor(canvasElement, beam.dataset.beamTimeline ?? '')
+				if (!card) throw new Error('a beam has no card')
+				return [
+					Math.max(
+						Math.abs(rect.top - top),
+						Math.abs(rect.bottom - card.getBoundingClientRect().top),
+					),
+				]
+			})
 		}
-		await expect(lit).toBeGreaterThan(0)
+		await waitFor(() => expect(gaps().length).toBeGreaterThan(0))
+		await waitFor(() => expect(Math.max(...gaps())).toBeLessThan(1))
 
-		// No script writes to a beam as the list scrolls.
-		const writes = new MutationObserver(() => {})
+		// No script writes to a beam as the list scrolls. The callback keeps the
+		// records: without it they are gone before the story can ask for them.
+		const written: MutationRecord[] = []
+		const writes = new MutationObserver((records) => written.push(...records))
 		for (const beam of beams) {
 			writes.observe(beam, { attributes: true })
 		}
 		const heights = () =>
 			beams.map((beam) => beam.getBoundingClientRect().height)
 		const before = heights()
+		const scrolled = new Promise((r) =>
+			scroll.addEventListener('scrollend', r, { once: true }),
+		)
 		scroll.scrollBy({ top: 120, behavior: 'instant' })
-		await new Promise((r) => setTimeout(r, 200))
-		await expect(heights()).not.toEqual(before)
-		await expect(writes.takeRecords()).toHaveLength(0)
+		await scrolled
+		await waitFor(() => expect(heights()).not.toEqual(before))
+		written.push(...writes.takeRecords())
 		writes.disconnect()
+		await expect(written).toHaveLength(0)
 
 		// A fixed child of the grid is placed against the viewport, not the grid.
 		const probe = document.createElement('div')
