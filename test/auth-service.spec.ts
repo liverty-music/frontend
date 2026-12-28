@@ -1,3 +1,4 @@
+import { Code, ConnectError } from '@connectrpc/connect'
 import { IEventAggregator, Registration } from 'aurelia'
 import {
 	type User,
@@ -18,6 +19,7 @@ import {
 	resolveAuthReturnTo,
 	resolveAuthTrackEventId,
 } from '../src/services/auth-service'
+import { createFanAuthInterceptor } from '../src/services/connect-error-router'
 import { AuthStarted } from '../src/services/events/auth-started'
 import { createTestContainer } from './helpers/create-container'
 
@@ -690,17 +692,29 @@ describe('AuthService', () => {
 			await renewal
 		})
 
-		it('renews again after the connection cut off the renewal', async () => {
+		it('renews once more and retries a request sent after the connection cut off its renewal', async () => {
 			// @spec stories/maintain-authenticated-session "Refresh before a request cut off by the connection"
 			const s = await signedIn(-10)
 			userManagerMock.signinSilent
 				.mockRejectedValueOnce(new TypeError('Failed to fetch'))
 				.mockResolvedValue(session('fresh', 1800))
-			await expect(s.getAccessToken()).resolves.toBe('held')
-
-			await expect(s.ensureFreshToken()).resolves.toMatchObject({
-				access_token: 'fresh',
+			const sent: (string | null)[] = []
+			const next = vi.fn(async (req: { header: Headers }) => {
+				sent.push(req.header.get('Authorization'))
+				if (sent.length === 1)
+					throw new ConnectError('exp', Code.Unauthenticated)
+				return { message: 'ok' }
 			})
+
+			await expect(
+				createFanAuthInterceptor(s)(next as any)({
+					header: new Headers(),
+					signal: new AbortController().signal,
+				} as any),
+			).resolves.toEqual({ message: 'ok' })
+
+			expect(sent).toEqual(['Bearer held', 'Bearer fresh'])
+			expect(userManagerMock.signinSilent).toHaveBeenCalledTimes(2)
 		})
 
 		it('gives no token without a stored session, or when it cannot be read', async () => {
