@@ -850,7 +850,7 @@
 		},
 		"privacy": {
 			"title": "Privacy Policy",
-			"lastUpdated": "December 23, 2026",
+			"lastUpdated": "December 28, 2026",
 			"intro": "pannpers.dev (\"we\" or \"us\") establishes this Privacy Policy (the \"Policy\") regarding the handling of users' personal information in the application \"Liverty Music\" (the \"Service\"), as set out below. We comply with Japan's Act on the Protection of Personal Information (the \"APPI\") and other applicable laws.",
 			"sections": [
 				{
@@ -890,6 +890,7 @@
 						"- Identifying the account and providing related features (including the generation and management of the wallet address)",
 						"- Issuing tickets, checking the buyer's identity at entry, and handling refunds, using the purchase information",
 						"- Taking the payment for a plan, and processing its renewal, change and cancellation",
+						"- Sending emails about payments (receipts, and a notice when a payment fails)",
 						"- Measuring which referral links led to purchases, and reporting the number of purchases per referral code to the organizer of the event"
 					]
 				},
@@ -899,7 +900,7 @@
 						"In providing the Service, we entrust the handling of personal information to, or integrate with, the following external services:",
 						"- PostHog (product analytics and error reports), operated by Klant Solutions B.V. in the Netherlands",
 						"- Resend (email delivery)",
-						"- Stripe (payment processing and fraud prevention), run by Stripe Japan, Inc. and Stripe, LLC (United States)",
+						"- Stripe (payment processing, fraud prevention and emails about payments), run by Stripe Japan, Inc. and Stripe, LLC (United States)",
 						"- Google (push notification delivery via Firebase Cloud Messaging / Web Push)",
 						"- Google (concert information search via Gemini / Vertex AI)",
 						"- ListenBrainz (similar artists), run by the MetaBrainz Foundation. Our server communicates with it: it sends artists' MusicBrainz IDs (MBIDs), but neither information identifying you nor your IP address",
@@ -921,7 +922,7 @@
 						"The Service transfers usage analytics data and error reports to PostHog Cloud EU, operated by Klant Solutions B.V. in the Netherlands. PostHog handles this data as our processor — on our behalf and under our instructions (an entrustment of handling, not provision to an independent third party). Because the processor is located in a foreign country (the Netherlands), this cross-border transfer is subject to Article 28 of the APPI and relies on Japan's designation of the EU, which includes the Netherlands, as providing an equivalent standard of personal-data protection.",
 						"For this transfer, the categories of data transferred are interaction / usage events captured via cookies and localStorage, and error reports (what failed, on which screen, and the steps just before it); the purposes of the transfer are product analytics: improving the Service and measuring its effectiveness, and detecting and fixing defects.",
 						"While both \"Share usage\" and \"Share screen interaction logs\" are on in Settings, recordings of your screens (session replay) are also transferred to PostHog together with the usage analytics data above. In a recording, all text on screen and every input value are masked, and the checkout, lottery entry, identity verification and Settings screens are never recorded. Recordings are used to improve the Service. Turning off \"Share screen interaction logs\" in Settings stops recording.",
-						"The Service transfers personal data to Stripe, LLC in the United States for processing payments and preventing fraudulent use. The categories of data transferred are the payment details you enter (such as card details), your user ID and your billing history; the purposes of the transfer are processing payments and preventing fraudulent use.",
+						"The Service transfers personal data to Stripe, LLC in the United States for processing payments, preventing fraudulent use and sending you emails about payments. The categories of data transferred are the payment details you enter (such as card details), your email address, your user ID and your billing history; the purposes of the transfer are processing payments, preventing fraudulent use and sending you emails about payments.",
 						"In addition, some of the external services above handle personal information on servers located in the United States or the United Kingdom.",
 						"We ensure the appropriate handling of personal data by confirming, through contracts and other means, that these transfer recipients have established systems conforming to the standards required by Japan's APPI."
 					]
