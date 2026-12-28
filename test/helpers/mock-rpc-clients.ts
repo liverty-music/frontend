@@ -49,7 +49,6 @@ export function createMockFollowStore(): Partial<IFollowStore> {
 		// (GuestService dissolved); expose an empty default so consumers reading
 		// `guestFollows` during onboarding don't throw.
 		guestFollows: [],
-		hydrate: vi.fn(),
 		listFollowed: vi.fn().mockResolvedValue([]),
 		ensureLoaded: vi.fn().mockResolvedValue([]),
 		atLimit: vi.fn().mockResolvedValue(false),

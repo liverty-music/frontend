@@ -300,15 +300,6 @@ export class DiscoveryRoute {
 		// draw even ghost bubbles before it loads. A failure surfaces at init.
 		preloadPhysics().catch(() => undefined)
 
-		// Synchronous onboarding hydrate prelude runs before the fetch so seeded
-		// follows are present when the bubble field loads.
-		if (this.isOnboarding) {
-			const persisted = this.followStore.guestFollows
-			if (persisted.length > 0) {
-				this.followStore.hydrate(persisted.map((f) => f.artist))
-			}
-		}
-
 		// Per-visit reset (re-detect country); the field owner keeps its cached
 		// field across the route churn.
 		this.bubbleStore.enterRoute()
@@ -338,7 +329,9 @@ export class DiscoveryRoute {
 		// Read the plan ahead, so a bubble tap can check the limit at once.
 		void this.followStore.atLimit()
 
-		// Resume concert search for pre-seeded follows (fire concurrently)
+		// The onboarding progress counts the follows with a concert, and a page
+		// load forgets the lookups: make them again. Nothing else reads them, so a
+		// guest past onboarding gets no lookup (and no notice of its result).
 		if (this.isOnboarding) {
 			for (const f of this.followStore.guestFollows) {
 				void this.searchConcertsForArtist(f.artist.id, f.artist.name)
@@ -350,11 +343,11 @@ export class DiscoveryRoute {
 	 * Kick off the background field refresh on route entry. Returns a Promise so
 	 * production fires it non-blocking (`void`) while tests await it
 	 * deterministically. Waits for the fan's follows first (usually already
-	 * loaded at boot by `FollowPrefetchTask`), so a signed-in fan who opens
-	 * Discovery directly gets seed-similar bubbles without their followed
-	 * artists. Then delegates to the field owner, which reuses the fresh
-	 * in-session field with a non-destructive delta (or reloads when stale). A
-	 * failure surfaces a Snack and is swallowed.
+	 * loaded at boot by `FollowPrefetchTask`), so a fan who opens Discovery
+	 * directly gets seed-similar bubbles without their followed artists. Then
+	 * delegates to the field owner, which reuses the fresh in-session field with
+	 * a non-destructive delta (or reloads when stale). A failure surfaces a Snack
+	 * and is swallowed.
 	 */
 	public async refreshField(): Promise<void> {
 		try {

@@ -196,6 +196,18 @@ describe('DiscoveryRoute', () => {
 		return route
 	}
 
+	/** Follows a guest kept on the device, as the store restores them. */
+	function keepGuestFollows(artists: Artist[]): void {
+		;(mockFollowClient as { guestFollows: unknown[] }).guestFollows =
+			artists.map((artist) => ({ artist, hype: 'nearby' }))
+		;(
+			mockFollowClient.ensureLoaded as ReturnType<typeof vi.fn>
+		).mockImplementation(async () => {
+			for (const a of artists) simulateFollow(mockFollowClient, a)
+			return []
+		})
+	}
+
 	beforeEach(() => {
 		vi.useFakeTimers()
 		resetRevealEntryForTests()
@@ -340,22 +352,15 @@ describe('DiscoveryRoute', () => {
 		it('restores persisted guest follows before the field loads and excludes them from it', async () => {
 			mockOnboarding.isOnboarding = true
 			const restored = makeArtist('g1', 'Guest Artist')
-			;(mockFollowClient as { guestFollows: unknown[] }).guestFollows = [
-				{ artist: restored, hype: 'nearby' },
-			]
-			;(
-				mockFollowClient.hydrate as ReturnType<typeof vi.fn>
-			).mockImplementation((artists: Artist[]) => {
-				for (const a of artists) simulateFollow(mockFollowClient, a)
-			})
+			keepGuestFollows([restored])
 			;(
 				mockArtistClient.listSimilar as ReturnType<typeof vi.fn>
 			).mockResolvedValue([restored, makeArtist('s1', 'Similar')])
 
 			sut.loading()
 			// @spec components/infrastructure/fan/web/global/app-shell "Prelude state is set before first paint"
-			// Hydrated by the time the hook returns, ahead of the field's read.
-			expect(mockFollowClient.hydrate).toHaveBeenCalledWith([restored])
+			// Restored by the time the hook returns, ahead of the field's read.
+			expect(sut.followedIds.has('g1')).toBe(true)
 			expect(mockArtistClient.listSimilar).not.toHaveBeenCalled()
 			await vi.runAllTimersAsync()
 
@@ -373,12 +378,11 @@ describe('DiscoveryRoute', () => {
 				makeArtist('g1', 'Guest Artist'),
 				makeArtist('g2', 'Second Guest'),
 			]
-			;(mockFollowClient as { guestFollows: unknown[] }).guestFollows =
-				restored.map((artist) => ({ artist, hype: 'nearby' }))
+			keepGuestFollows(restored)
 
 			await sut.loading()
 
-			expect(mockFollowClient.hydrate).toHaveBeenCalledWith(restored)
+			expect(sut.followedCount).toBe(2)
 			expect(mockConcert.listByArtist).toHaveBeenCalledWith('g1')
 			expect(mockConcert.listByArtist).toHaveBeenCalledWith('g2')
 		})
@@ -1447,13 +1451,7 @@ describe('DiscoveryRoute', () => {
 		// @spec components/infrastructure/fan/web/route/discovery "Initial page load with existing guest data"
 		it('reflects the follows a guest restores on entry, ready at 5', async () => {
 			const restored = ['g1', 'g2', 'g3'].map((id) => makeArtist(id, id))
-			;(mockFollowClient as { guestFollows: unknown[] }).guestFollows =
-				restored.map((artist) => ({ artist, hype: 'nearby' }))
-			;(
-				mockFollowClient.hydrate as ReturnType<typeof vi.fn>
-			).mockImplementation((artists: Artist[]) => {
-				for (const a of artists) simulateFollow(mockFollowClient, a)
-			})
+			keepGuestFollows(restored)
 
 			sut.loading()
 			await vi.runAllTimersAsync()
@@ -1467,8 +1465,7 @@ describe('DiscoveryRoute', () => {
 			)
 			mockFollowClient.followedArtists = []
 			;(mockFollowClient.followedIds as Set<string>).clear()
-			;(mockFollowClient as { guestFollows: unknown[] }).guestFollows =
-				ready.map((artist) => ({ artist, hype: 'nearby' }))
+			keepGuestFollows(ready)
 			sut.loading()
 			await vi.runAllTimersAsync()
 
@@ -1626,13 +1623,7 @@ describe('DiscoveryRoute', () => {
 			// Three stored follows, each with a concert in the catalog: ready only
 			// once the lookups made on entry have answered.
 			const restored = ['g1', 'g2', 'g3'].map((id) => makeArtist(id, id))
-			;(mockFollowClient as { guestFollows: unknown[] }).guestFollows =
-				restored.map((artist) => ({ artist, hype: 'nearby' }))
-			;(
-				mockFollowClient.hydrate as ReturnType<typeof vi.fn>
-			).mockImplementation((artists: Artist[]) => {
-				for (const a of artists) simulateFollow(mockFollowClient, a)
-			})
+			keepGuestFollows(restored)
 			;(mockConcert.listByArtist as ReturnType<typeof vi.fn>).mockResolvedValue(
 				[{ id: 'c1' }],
 			)
