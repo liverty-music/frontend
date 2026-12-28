@@ -1,0 +1,30 @@
+/* Faint shafts of light from above, the rippling light of the surface and tiny
+   rising air bubbles behind the Artists view (route/discovery "The Artists view
+   looks like it is under water"). Only `transform` and `opacity` move, which
+   the compositor runs without the main thread, so the canvas of bubbles gets
+   no extra work. The values are the owner's (design `calm-artist-colours`,
+   decision 7). */
+@layer block {
+	@scope (discovery-water) {
+		/* Covers the Discovery layout (its positioned parent) behind the rows, in
+		   tree order. What moves here is painted with the positioned elements,
+		   above any non-positioned row after it; so every row of the layout is
+		   positioned (position: relative), and
+		   e2e/functional/discovery-background.spec.ts checks each one. */
+		:scope {
+			pointer-events: none;
+			position: absolute;
+			inset: 0;
+			overflow: hidden;
+		}
+
+		/* Not under the text of the search results or the Concerts view. */
+		:where(
+				.discovery-layout[data-search-mode="true"],
+				.discovery-layout[data-view="concerts"]
+			)
+			:scope {
+			display: none;
+		}
+	}
+}

@@ -1,14 +1,4 @@
 @layer utility {
-	@keyframes starfield-twinkle {
-		0% {
-			opacity: 0.6;
-		}
-
-		100% {
-			opacity: 1;
-		}
-	}
-
 	/* ── Skeleton loading placeholder (M3) ──
 	   Layout-preserving block; consumers size it (inline-size/block-size) so the
 	   swap to real content is shift-free. Shimmer via a moving gradient using

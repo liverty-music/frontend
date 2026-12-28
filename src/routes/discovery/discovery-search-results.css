@@ -9,7 +9,7 @@
 			display: contents;
 		}
 
-		/* Positioned, like every row after the starfield (discovery-starfield.css).
+		/* Positioned, like every row after the water (discovery-water.css).
 		   The results fade in when search starts and out when it ends (M3 search
 		   motion; effects spring): the route hides them with `display: none` and
 		   `opacity: 0` outside search, and `display` flips after the exit. 0 ms

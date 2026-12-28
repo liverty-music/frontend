@@ -1,0 +1,136 @@
+/* Tiny air bubbles rising, in three layers. */
+@layer block {
+	/* stylelint-disable-next-line cube/block-max-lines -- the sixteen dots are listed one by one; a second block would split one layer's list */
+	@scope (water-air) {
+		:scope {
+			position: absolute;
+			inset: 0;
+			opacity: 0.48;
+			mask-image: linear-gradient(
+				transparent,
+				black 18%,
+				black 92%,
+				transparent
+			);
+		}
+
+		.water-air-layer {
+			position: absolute;
+			inset: 0 0 -800px;
+			background-size: 100% 800px;
+			animation: water-air-rise var(--_rise) linear infinite;
+		}
+
+		/* 9, 15 and 22 px a second. */
+		.water-air-layer:nth-child(1) {
+			--_rise: 89s;
+
+			background-image:
+				radial-gradient(
+					circle at 7.5% 20px,
+					oklch(92.7% 0.046 226.7deg) 0.5px,
+					oklch(92.7% 0.046 226.7deg / 0%) 1.4px
+				),
+				radial-gradient(
+					circle at 78.2% 332px,
+					oklch(92.7% 0.046 226.7deg) 0.95px,
+					oklch(92.7% 0.046 226.7deg / 0%) 1.85px
+				),
+				radial-gradient(
+					circle at 48.8% 645px,
+					oklch(92.7% 0.046 226.7deg) 1.4px,
+					oklch(92.7% 0.046 226.7deg / 0%) 2.3px
+				),
+				radial-gradient(
+					circle at 19.4% 197px,
+					oklch(92.7% 0.046 226.7deg) 1.85px,
+					oklch(92.7% 0.046 226.7deg / 0%) 2.75px
+				),
+				radial-gradient(
+					circle at 90% 509px,
+					oklch(92.7% 0.046 226.7deg) 2.3px,
+					oklch(92.7% 0.046 226.7deg / 0%) 3.2px
+				),
+				radial-gradient(
+					circle at 60.7% 62px,
+					oklch(92.7% 0.046 226.7deg) 0.5px,
+					oklch(92.7% 0.046 226.7deg / 0%) 1.4px
+				);
+		}
+
+		.water-air-layer:nth-child(2) {
+			--_rise: 53s;
+
+			background-image:
+				radial-gradient(
+					circle at 31.1% 124px,
+					oklch(92.7% 0.046 226.7deg) 1.4px,
+					oklch(92.7% 0.046 226.7deg / 0%) 2.3px
+				),
+				radial-gradient(
+					circle at 1.7% 436px,
+					oklch(92.7% 0.046 226.7deg) 1.85px,
+					oklch(92.7% 0.046 226.7deg / 0%) 2.75px
+				),
+				radial-gradient(
+					circle at 72.3% 749px,
+					oklch(92.7% 0.046 226.7deg) 2.3px,
+					oklch(92.7% 0.046 226.7deg / 0%) 3.2px
+				),
+				radial-gradient(
+					circle at 43% 301px,
+					oklch(92.7% 0.046 226.7deg) 0.5px,
+					oklch(92.7% 0.046 226.7deg / 0%) 1.4px
+				),
+				radial-gradient(
+					circle at 13.6% 614px,
+					oklch(92.7% 0.046 226.7deg) 0.95px,
+					oklch(92.7% 0.046 226.7deg / 0%) 1.85px
+				);
+		}
+
+		.water-air-layer:nth-child(3) {
+			--_rise: 36s;
+
+			background-image:
+				radial-gradient(
+					circle at 54.6% 228px,
+					oklch(92.7% 0.046 226.7deg) 2.3px,
+					oklch(92.7% 0.046 226.7deg / 0%) 3.2px
+				),
+				radial-gradient(
+					circle at 25.2% 541px,
+					oklch(92.7% 0.046 226.7deg) 0.5px,
+					oklch(92.7% 0.046 226.7deg / 0%) 1.4px
+				),
+				radial-gradient(
+					circle at 95.9% 93px,
+					oklch(92.7% 0.046 226.7deg) 0.95px,
+					oklch(92.7% 0.046 226.7deg / 0%) 1.85px
+				),
+				radial-gradient(
+					circle at 66.5% 405px,
+					oklch(92.7% 0.046 226.7deg) 1.4px,
+					oklch(92.7% 0.046 226.7deg / 0%) 2.3px
+				),
+				radial-gradient(
+					circle at 37.1% 718px,
+					oklch(92.7% 0.046 226.7deg) 1.85px,
+					oklch(92.7% 0.046 226.7deg / 0%) 2.75px
+				);
+		}
+
+		/* Animation off (route/settings "The fan can stop the decorative
+		   motion"): the picture stays and stands still. Last in the scope, so it
+		   wins over each `animation` above. */
+		:where(:root[data-animation="off"]) :scope * {
+			animation-play-state: paused;
+		}
+
+		@keyframes water-air-rise {
+			to {
+				transform: translateY(-800px);
+			}
+		}
+	}
+}
