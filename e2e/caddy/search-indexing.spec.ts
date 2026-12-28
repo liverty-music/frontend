@@ -13,6 +13,7 @@ import { resolve } from 'node:path'
 
 import { expect, test } from '@playwright/test'
 
+import { pullImage } from '../../scripts/pull-image.lib'
 import { ROUTE_SPECS, type RouteName } from '../../src/route-specs'
 import { caddyImageOf } from './caddy-image'
 
@@ -46,7 +47,7 @@ let container = ''
 let base = ''
 
 test.beforeAll(async () => {
-	// The first `docker run` on a machine downloads the image, which took over
+	// The first pull on a machine downloads the image, which took over
 	// 70 seconds on a CI runner; how fast the registry answers is not under test.
 	test.setTimeout(5 * 60 * 1000)
 	upstream = createServer((req, res) => {
@@ -67,6 +68,7 @@ test.beforeAll(async () => {
 	const { port } = upstream.address() as AddressInfo
 
 	const image = caddyImageOf('Dockerfile')
+	await pullImage(image)
 	container = execFileSync('docker', [
 		'run',
 		'--detach',
