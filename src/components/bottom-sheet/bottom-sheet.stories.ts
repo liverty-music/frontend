@@ -542,6 +542,37 @@ export const CloseOnAStalledPage = {
 	},
 } satisfies Story
 
+// The same stall, and a scroll that starts only some frames after it: how soon
+// the first `scroll` event comes is up to the browser and the machine. The
+// frames before it are not silence enough to hide a sheet still on screen.
+export const CloseWhenTheScrollStartsLate = {
+	render: behaviour,
+	args: { open: false },
+	play: async ({ canvasElement }) => {
+		const dialog = dialogOf(canvasElement)
+		const hides = watchHide(canvasElement)
+		await open(canvasElement)
+
+		const area = scrollAreaOf(canvasElement)
+		const scrollTo = area.scrollTo.bind(area) as (...a: unknown[]) => void
+		area.scrollTo = ((...a: unknown[]) => {
+			let frames = 6
+			const start = () => {
+				if (frames-- > 0) requestAnimationFrame(start)
+				else scrollTo(...a)
+			}
+			start()
+			const until = performance.now() + 1700
+			while (performance.now() < until);
+		}) as typeof area.scrollTo
+
+		vmOf(canvasElement).open = false
+		await waitFor(() => expect(dialog.matches(':popover-open')).toBe(false))
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "Basic open/close via bindable"
+		await expect(hides[0].visible).toBeLessThanOrEqual(0.1)
+	},
+} satisfies Story
+
 // The sheet's parts and how it is named: a popover="manual" dialog inside the
 // host, a scroll container of the window's height with the dismiss zone and the
 // body in it, and the backdrop on the popover itself. The dialog element gives
@@ -711,7 +742,8 @@ export const InitialSnap = {
 		const frames: string[] = []
 		const raf = window.requestAnimationFrame.bind(window)
 		window.requestAnimationFrame = (cb: FrameRequestCallback) => {
-			if (new Error().stack?.includes('bottom-sheet')) frames.push('sheet')
+			// The component's own file: this one is in every stack read here.
+			if (new Error().stack?.includes('/bottom-sheet.ts')) frames.push('sheet')
 			return raf(cb)
 		}
 		try {
