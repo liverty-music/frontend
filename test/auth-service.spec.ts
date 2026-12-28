@@ -1,3 +1,4 @@
+import { Code, ConnectError } from '@connectrpc/connect'
 import { IEventAggregator, Registration } from 'aurelia'
 import {
 	type User,
@@ -9,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
 	RETURN_TO_KEY,
 	RETURN_TO_TTL_MS,
+	SessionRejectedError,
 } from '../shared/services/auth-service'
 import {
 	AuthService,
@@ -17,6 +19,7 @@ import {
 	resolveAuthReturnTo,
 	resolveAuthTrackEventId,
 } from '../src/services/auth-service'
+import { createFanAuthInterceptor } from '../src/services/connect-error-router'
 import { AuthStarted } from '../src/services/events/auth-started'
 import { createTestContainer } from './helpers/create-container'
 
@@ -114,11 +117,14 @@ describe('AuthService', () => {
 		const signedIn = (emailVerified: boolean, sub = 'fan-1') => {
 			const userLoadedCallback =
 				userManagerMock.events.addUserLoaded.mock.calls[0][0]
-			userLoadedCallback({
+			const user = {
 				expired: false,
 				access_token: 'access-token',
+				expires_at: nowSec() + 1800,
 				profile: { sub, email_verified: emailVerified },
-			})
+			}
+			userManagerMock.getUser.mockResolvedValue(user)
+			userLoadedCallback(user)
 		}
 
 		afterEach(() => {
@@ -522,9 +528,9 @@ describe('AuthService', () => {
 
 		const p1 = freshSut.ensureFreshToken()
 		const p2 = freshSut.ensureFreshToken()
-		await Promise.resolve()
-
-		expect(userManagerMock.signinSilent).toHaveBeenCalledTimes(1)
+		await vi.waitFor(() =>
+			expect(userManagerMock.signinSilent).toHaveBeenCalledTimes(1),
+		)
 		resolveSignin({ access_token: 'x' })
 		const [u1, u2] = await Promise.all([p1, p2])
 		expect(u1).toEqual({ access_token: 'x' })
@@ -572,15 +578,192 @@ describe('AuthService', () => {
 		await s.ready
 		// Authenticate with a token expiring within the skew window (~60s).
 		const loaded = userManagerMock.events.addUserLoaded.mock.calls.at(-1)?.[0]
-		loaded?.({ expired: false, expires_at: nowSec() + 5, profile: {} })
+		const stale = { expired: false, expires_at: nowSec() + 5, profile: {} }
+		loaded?.(stale)
+		userManagerMock.getUser.mockResolvedValue(stale)
 		userManagerMock.signinSilent.mockClear()
 
 		setVisible(true)
 		fire()
-		await Promise.resolve()
-		await Promise.resolve()
 
-		expect(userManagerMock.signinSilent).toHaveBeenCalledTimes(1)
+		await vi.waitFor(() =>
+			expect(userManagerMock.signinSilent).toHaveBeenCalledTimes(1),
+		)
+	})
+
+	describe('getAccessToken', () => {
+		const session = (token: string, expiresIn: number) => ({
+			access_token: token,
+			expired: expiresIn <= 0,
+			expires_at: nowSec() + expiresIn,
+			profile: {},
+		})
+
+		/** A signed-in service whose stored token expires in `expiresIn` seconds. */
+		const signedIn = async (expiresIn: number): Promise<IAuthService> => {
+			userManagerMock.getUser.mockResolvedValue(session('held', 1800))
+			const s = buildSut()
+			await s.ready
+			userManagerMock.getUser.mockResolvedValue(session('held', expiresIn))
+			return s
+		}
+
+		it('gives a valid token without renewing it', async () => {
+			const s = await signedIn(600)
+
+			await expect(s.getAccessToken()).resolves.toBe('held')
+			expect(userManagerMock.signinSilent).not.toHaveBeenCalled()
+		})
+
+		it('renews a token about to expire once, and every caller waits for it', async () => {
+			const s = await signedIn(30)
+			userManagerMock.signinSilent.mockResolvedValue(session('fresh', 1800))
+
+			await expect(
+				Promise.all([
+					s.getAccessToken(),
+					s.getAccessToken(),
+					s.getAccessToken(),
+				]),
+			).resolves.toEqual(['fresh', 'fresh', 'fresh'])
+			expect(userManagerMock.signinSilent).toHaveBeenCalledTimes(1)
+		})
+
+		it('gives the held token when the renewal fails', async () => {
+			const s = await signedIn(-10)
+			userManagerMock.signinSilent.mockRejectedValue(
+				new TypeError('Failed to fetch'),
+			)
+
+			await expect(s.getAccessToken()).resolves.toBe('held')
+		})
+
+		it('does not renew again after the refresh token was rejected', async () => {
+			// @spec stories/maintain-authenticated-session "Refresh token rejected before a request"
+			const s = await signedIn(-10)
+			userManagerMock.removeUser.mockImplementation(async () => {
+				userManagerMock.getUser.mockResolvedValue(null)
+			})
+			userManagerMock.signinSilent.mockRejectedValue(
+				Object.assign(new Error('invalid_grant'), { error: 'invalid_grant' }),
+			)
+			await expect(s.getAccessToken()).rejects.toThrow(SessionRejectedError)
+			expect(s.user).toBeNull()
+
+			// The next request learns it too, until the forced re-auth begins.
+			await expect(s.getAccessToken()).rejects.toThrow(SessionRejectedError)
+			await s.prepareForcedReauth()
+			await expect(s.getAccessToken()).resolves.toBeNull()
+			expect(userManagerMock.signinSilent).toHaveBeenCalledTimes(1)
+		})
+
+		it('leaves a guest when the session is rejected at boot', async () => {
+			// @spec stories/maintain-authenticated-session "Boot with expired access token"
+			userManagerMock.getUser.mockResolvedValue(session('held', -10))
+			userManagerMock.removeUser.mockImplementation(async () => {
+				userManagerMock.getUser.mockResolvedValue(null)
+			})
+			userManagerMock.signinSilent.mockRejectedValue(
+				Object.assign(new Error('invalid_grant'), { error: 'invalid_grant' }),
+			)
+			const s = buildSut()
+			await s.ready
+
+			await expect(s.getAccessToken()).resolves.toBeNull()
+		})
+
+		it('removes a rejected session before a waiting tab reads it', async () => {
+			const s = await signedIn(-10)
+			let stored = true
+			userManagerMock.removeUser.mockImplementation(async () => {
+				await new Promise((done) => setTimeout(done))
+				stored = false
+			})
+			userManagerMock.signinSilent.mockRejectedValue(
+				Object.assign(new Error('invalid_grant'), { error: 'invalid_grant' }),
+			)
+			const renewal = s.ensureFreshToken()
+			const waitingTab = navigator.locks.request(
+				'auth-refresh',
+				async () => stored,
+			)
+
+			await expect(waitingTab).resolves.toBe(false)
+			await renewal
+		})
+
+		it('renews once more and retries a request sent after the connection cut off its renewal', async () => {
+			// @spec stories/maintain-authenticated-session "Refresh before a request cut off by the connection"
+			const s = await signedIn(-10)
+			userManagerMock.signinSilent
+				.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+				.mockResolvedValue(session('fresh', 1800))
+			const sent: (string | null)[] = []
+			const next = vi.fn(async (req: { header: Headers }) => {
+				sent.push(req.header.get('Authorization'))
+				if (sent.length === 1)
+					throw new ConnectError('exp', Code.Unauthenticated)
+				return { message: 'ok' }
+			})
+
+			await expect(
+				createFanAuthInterceptor(s)(next as any)({
+					header: new Headers(),
+					signal: new AbortController().signal,
+				} as any),
+			).resolves.toEqual({ message: 'ok' })
+
+			expect(sent).toEqual(['Bearer held', 'Bearer fresh'])
+			expect(userManagerMock.signinSilent).toHaveBeenCalledTimes(2)
+		})
+
+		it('gives no token without a stored session, or when it cannot be read', async () => {
+			userManagerMock.getUser.mockResolvedValue(null)
+			const s = buildSut()
+			await s.ready
+			await expect(s.getAccessToken()).resolves.toBeNull()
+
+			userManagerMock.getUser.mockRejectedValue(new Error('corrupt'))
+			await expect(s.getAccessToken()).resolves.toBeNull()
+			expect(userManagerMock.signinSilent).not.toHaveBeenCalled()
+		})
+
+		it('renews a token of another tab that the server refused', async () => {
+			const s = await signedIn(1800)
+			userManagerMock.getUser.mockResolvedValue(session('theirs', 1800))
+			userManagerMock.signinSilent.mockResolvedValue(session('fresh', 1800))
+
+			await expect(s.getAccessToken()).resolves.toBe('theirs')
+			expect(s.user?.access_token).toBe('theirs')
+			await expect(s.ensureFreshToken()).resolves.toMatchObject({
+				access_token: 'fresh',
+			})
+		})
+
+		it('takes the session another tab renewed instead of using its refresh token again', async () => {
+			const s = await signedIn(30)
+			// The other tab holds the lock and stores the new session.
+			let release = () => {}
+			const otherTab = navigator.locks.request(
+				'auth-refresh',
+				() =>
+					new Promise<void>((done) => {
+						release = done
+					}),
+			)
+			const token = s.getAccessToken()
+			await vi.waitFor(() =>
+				expect(userManagerMock.getUser.mock.calls.length).toBeGreaterThan(1),
+			)
+			expect(userManagerMock.signinSilent).not.toHaveBeenCalled()
+			userManagerMock.getUser.mockResolvedValue(session('theirs', 1800))
+			release()
+			await otherTab
+
+			await expect(token).resolves.toBe('theirs')
+			expect(s.user?.access_token).toBe('theirs')
+			expect(userManagerMock.signinSilent).not.toHaveBeenCalled()
+		})
 	})
 
 	it('resume does NOT refresh a still-fresh token', async () => {
