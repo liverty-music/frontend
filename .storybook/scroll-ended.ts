@@ -1,3 +1,5 @@
+import { quietPeriod } from '../src/lib/dom/quiet-period'
+
 /**
  * Runs `action` (a scroll) and resolves when the browser sends `scrollend` on
  * `scroll`, so a story reads the list at rest without counting frames. The
@@ -44,7 +46,8 @@ const QUIET_MS = 1500
  *
  * A `scrollend` does not always come (a snap on a sheet that has just opened
  * has gone without one on CI), so a long silence after the last `scroll` also
- * counts as rest, as the bottom sheet's own dismiss does.
+ * counts as rest, by the same `quietPeriod` as the bottom sheet's own dismiss:
+ * a stall of the page is not silence.
  *
  * It listens on the window in the capture phase (these events do not bubble),
  * not on `scroll` itself, so a story that records the listeners a component
@@ -55,21 +58,28 @@ export function watchScrollRest(scroll: Element): {
 	stop: () => void
 } {
 	const view = scroll.ownerDocument.defaultView as Window
-	// When the last `scroll` without its `scrollend` was seen.
-	let movedAt: number | null = null
+	let atRest = true
+	const wait = quietPeriod(QUIET_MS, () => {
+		atRest = true
+	})
 	const onScroll = (e: Event) => {
-		if (e.target === scroll) movedAt = performance.now()
+		if (e.target !== scroll) return
+		atRest = false
+		wait.restart()
 	}
 	const onEnd = (e: Event) => {
-		if (e.target === scroll) movedAt = null
+		if (e.target !== scroll) return
+		atRest = true
+		wait.cancel()
 	}
 	view.addEventListener('scroll', onScroll, true)
 	view.addEventListener('scrollend', onEnd, true)
 	return {
 		get atRest() {
-			return movedAt === null || performance.now() - movedAt >= QUIET_MS
+			return atRest
 		},
 		stop() {
+			wait.cancel()
 			view.removeEventListener('scroll', onScroll, true)
 			view.removeEventListener('scrollend', onEnd, true)
 		},
