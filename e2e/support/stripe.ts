@@ -8,8 +8,16 @@ import type { Page } from './test'
  * `createConfirmationToken`, as the first-come checkout reads it) and whose
  * `confirmPayment` authorizes the card at once (`requires_capture`). Each Elements group's client secret is recorded on
  * `window.__stripeStub.clientSecrets`, in order. No traffic leaves the machine.
+ *
+ * With `authenticate`, `confirmPayment` first asks for the cardholder's 3D
+ * Secure code in a window of its own, placed as Stripe.js places it (read in
+ * js.stripe.com/endive on 2026-12-28): a modal dialog when the page has a
+ * `dialog[open]`, otherwise a fixed element with the highest z-index.
  */
-export async function stubStripe(page: Page): Promise<void> {
+export async function stubStripe(
+	page: Page,
+	{ authenticate = false }: { authenticate?: boolean } = {},
+): Promise<void> {
 	await page.route('**/config.json', async (route) => {
 		const response = await route.fetch()
 		const config = (await response.json()) as Record<string, unknown>
@@ -22,7 +30,7 @@ export async function stubStripe(page: Page): Promise<void> {
 		route.fulfill({
 			status: 200,
 			contentType: 'application/javascript',
-			body: STRIPE_JS,
+			body: `window.__stripeAuthenticate = ${authenticate};${STRIPE_JS}`,
 		}),
 	)
 }
@@ -40,6 +48,22 @@ const STRIPE_JS = `
 (() => {
 	const stub = { clientSecrets: [] }
 	window.__stripeStub = stub
+	const authenticate = () =>
+		new Promise((resolve) => {
+			const modal = document.querySelector('dialog[open]') !== null
+			const win = document.createElement(modal ? 'dialog' : 'div')
+			win.style.cssText =
+				'position:fixed;inset:0;z-index:2147483647;background:#fff'
+			const done = document.createElement('button')
+			done.textContent = 'Submit code (stub)'
+			done.onclick = () => {
+				win.remove()
+				resolve()
+			}
+			win.appendChild(done)
+			document.body.prepend(win)
+			if (modal) win.showModal()
+		})
 	function Stripe() {
 		let clientSecret = ''
 		return {
@@ -78,11 +102,14 @@ const STRIPE_JS = `
 				}
 			},
 			async confirmPayment(options) {
+				if (window.__stripeAuthenticate) await authenticate()
 				const secret = (options && options.clientSecret) || clientSecret
 				return {
 					paymentIntent: {
 						id: secret.split('_secret_')[0],
-						status: 'requires_capture',
+						status: window.__stripeAuthenticate
+							? 'succeeded'
+							: 'requires_capture',
 					},
 				}
 			},
