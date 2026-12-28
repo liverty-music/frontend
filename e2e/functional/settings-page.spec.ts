@@ -1,5 +1,11 @@
 import { OIDC_AUTHORITY } from '../support/auth-mocks'
-import { callsOf, FAN_EMAIL, FAN_SUB, mockFanRpc } from '../support/fan-auth'
+import {
+	callsOf,
+	FAN_EMAIL,
+	FAN_SUB,
+	type FanRpcAnswer,
+	mockFanRpc,
+} from '../support/fan-auth'
 import { box, openShell, seedSignedInFan, tapTab } from '../support/fan-shell'
 import { expect, type Locator, type Page, test } from '../support/test'
 
@@ -34,6 +40,7 @@ async function openAsFan(
 	page: Page,
 	details: { fullName?: string; phoneNumber?: string } = {},
 	language: 'ja' | 'en' = 'ja',
+	answers: Record<string, FanRpcAnswer> = {},
 ) {
 	await seedSignedInFan(page, { language })
 	const user = {
@@ -64,6 +71,7 @@ async function openAsFan(
 				},
 			}
 		},
+		...answers,
 	})
 	await openShell(page, '/settings')
 	await expect(page.locator('settings-route')).toBeVisible()
@@ -498,6 +506,18 @@ test.describe('the Animation switch', () => {
 	const toggle = (page: Page) =>
 		page.getByRole('switch', { name: 'アニメーション' })
 
+	/** Opens Settings with a field of bubbles to look at on Discovery. */
+	const openWithBubbles = (page: Page) =>
+		openAsFan(page, {}, 'ja', {
+			'ArtistService/ListTop': {
+				artists: ['Vaundy', 'SUPER BEAVER', 'UVERworld'].map((name, i) => ({
+					id: { value: `00000000-0000-4000-8000-00000000000${i}` },
+					name: { value: name },
+					mbid: { value: '' },
+				})),
+			},
+		})
+
 	/** The running idle animation of each equalizer bar, or 'none'. */
 	const sway = async (page: Page) => {
 		await tapTab(page, 'timetable')
@@ -514,32 +534,72 @@ test.describe('the Animation switch', () => {
 	]
 	const STILL = ['none', 'none', 'none']
 
+	/** How many loops of Discovery's water run. */
+	const water = async (page: Page) => {
+		await tapTab(page, 'discovery')
+		const element = page.locator('discovery-water')
+		await expect(element).toBeVisible()
+		return element.evaluate(
+			(el) =>
+				el
+					.getAnimations({ subtree: true })
+					.filter((animation) => animation.playState === 'running').length,
+		)
+	}
+	const WATER_LOOPS = 14
+
+	/** Whether two pictures of the bubble field in a row are the same. */
+	const bubblesStill = async (page: Page) => {
+		const field = await box(page.locator('artist-bubbles'))
+		const picture = () =>
+			page.screenshot({
+				// Above the orb, whose particles the switch does not stop.
+				clip: { ...field, height: field.height - 120 },
+				style: 'discovery-water { visibility: hidden }',
+			})
+		const first = await picture()
+		return first.equals(await picture())
+	}
+	/** The bubbles come to rest and stay there. */
+	const expectBubblesStill = (page: Page) =>
+		expect.poll(() => bubblesStill(page), { timeout: 30_000 }).toBe(true)
+
 	test(`@spec ${SETTINGS} "Turned off"`, async ({ page }) => {
-		await openAsFan(page)
+		await openWithBubbles(page)
 		await expect(toggle(page)).toHaveAttribute('aria-checked', 'true')
 		await toggle(page).click()
 		await expect(toggle(page)).toHaveAttribute('aria-checked', 'false')
 		expect(await sway(page)).toEqual(STILL)
+		expect(await water(page)).toBe(0)
+		await expectBubblesStill(page)
 
 		// Opened again.
 		await page.reload()
+		expect(await water(page)).toBe(0)
+		await expectBubblesStill(page)
 		expect(await sway(page)).toEqual(STILL)
 	})
 
 	test(`@spec ${SETTINGS} "Device asks to reduce motion"`, async ({ page }) => {
 		await page.emulateMedia({ reducedMotion: 'reduce' })
-		await openAsFan(page)
+		await openWithBubbles(page)
 		await expect(toggle(page)).toHaveAttribute('aria-checked', 'false')
 		expect(await sway(page)).toEqual(STILL)
+		expect(await water(page)).toBe(0)
+		await expectBubblesStill(page)
 	})
 
 	test(`@spec ${SETTINGS} "Chosen over the device setting"`, async ({
 		page,
 	}) => {
 		await page.emulateMedia({ reducedMotion: 'reduce' })
-		await openAsFan(page)
+		await openWithBubbles(page)
 		await toggle(page).click()
 		await expect(toggle(page)).toHaveAttribute('aria-checked', 'true')
 		expect(await sway(page)).toEqual(SWAYING)
+		expect(await water(page)).toBe(WATER_LOOPS)
+		// The drift itself is checked at rest in
+		// test/components/artist-bubbles.spec.ts.
+		await expect.poll(() => bubblesStill(page)).toBe(false)
 	})
 })
