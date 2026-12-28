@@ -5,11 +5,22 @@
 // lottery apply flow), so home and other routes stay Stripe-free. The types are
 // a type-only import (erased at build time — no runtime side effect).
 
-import type { Stripe, StripeElements, StripeError } from '@stripe/stripe-js'
+import { I18N } from '@aurelia/i18n'
+import type {
+	Appearance,
+	PaymentIntent,
+	Stripe,
+	StripeElementLocale,
+	StripeElements,
+	StripeError,
+} from '@stripe/stripe-js'
 import { loadStripe } from '@stripe/stripe-js/pure'
 import { DI, ILogger, resolve } from 'aurelia'
 
 import { IAppConfig } from '../config/app-config'
+import { pathOf } from '../route-specs'
+import { currentLanguage } from '../util/change-locale'
+import { tokenColorHex } from '../util/css-color'
 
 export const IStripeService = DI.createInterface<IStripeService>(
 	'IStripeService',
@@ -30,14 +41,25 @@ export type PaymentErrorKey =
 	| 'payment.error.declined'
 	| 'payment.error.failed'
 
+/** What Stripe.js answers about the payment of a plan. */
+interface PlanPaymentAnswer {
+	readonly paymentIntent?: PaymentIntent
+	readonly error?: StripeError
+}
+
 /**
  * Maps a Stripe.js error to its {@link PaymentErrorKey} by its `type`:
  * `validation_error` (the card details), `card_error` (declines and failed
  * issuer authentication), anything else or no error.
  */
 export function paymentErrorKey(
-	error: Pick<StripeError, 'type'> | undefined,
+	error: Pick<StripeError, 'type' | 'code'> | undefined,
 ): PaymentErrorKey {
+	// A failed 3D Secure is an `invalid_request_error`, though the card is what
+	// did not pay (seen with Stripe.js v3 on 2026-12-28).
+	if (error?.code === 'payment_intent_authentication_failure') {
+		return 'payment.error.declined'
+	}
 	switch (error?.type) {
 		case 'validation_error':
 			return 'payment.error.cardDetails'
@@ -98,6 +120,7 @@ export const ACCEPTED_CARD_BRANDS = [
 export class StripeService {
 	private readonly logger = resolve(ILogger).scopeTo('StripeService')
 	private readonly config = resolve(IAppConfig)
+	private readonly i18n = resolve(I18N)
 	private stripePromise: Promise<Stripe | null> | null = null
 
 	/**
@@ -143,7 +166,7 @@ export class StripeService {
 	): Promise<{ stripe: Stripe; elements: StripeElements } | null> {
 		const stripe = await this.getStripe()
 		if (!stripe) return null
-		const elements = stripe.elements({ clientSecret })
+		const elements = stripe.elements({ ...this.cardFormLook(), clientSecret })
 		return { stripe, elements }
 	}
 
@@ -159,12 +182,63 @@ export class StripeService {
 		const stripe = await this.getStripe()
 		if (!stripe) return null
 		const elements = stripe.elements({
+			...this.cardFormLook(),
 			mode: 'payment',
 			amount: amountYen,
 			currency: 'jpy',
 			captureMethod: 'manual',
 		})
 		return { stripe, elements }
+	}
+
+	/**
+	 * Creates an Elements group for a follow plan payment before the payment
+	 * exists (deferred intent), so opening the form starts nothing at the
+	 * payment provider. `subscription` mode also saves the card for the next
+	 * months. Returns null when Stripe is unavailable.
+	 */
+	public async createPlanElements(
+		amountYen: number,
+	): Promise<{ stripe: Stripe; elements: StripeElements } | null> {
+		const stripe = await this.getStripe()
+		if (!stripe) return null
+		const elements = stripe.elements({
+			...this.cardFormLook(),
+			mode: 'subscription',
+			amount: amountYen,
+			currency: 'jpy',
+		})
+		return { stripe, elements }
+	}
+
+	/**
+	 * Every card form is in the app's language and colours; Stripe.js would
+	 * follow the browser's language and its own light theme.
+	 */
+	private cardFormLook(): {
+		locale: StripeElementLocale
+		appearance: Appearance
+	} {
+		return {
+			locale: currentLanguage(this.i18n) === 'ja' ? 'ja' : 'en',
+			appearance: {
+				theme: 'night',
+				variables: {
+					colorPrimary: tokenColorHex('--color-brand-primary'),
+					colorBackground: tokenColorHex(
+						'--md-sys-color-surface-container-highest',
+					),
+					colorText: tokenColorHex('--md-sys-color-on-surface'),
+					colorTextSecondary: tokenColorHex(
+						'--md-sys-color-on-surface-variant',
+					),
+					colorTextPlaceholder: tokenColorHex(
+						'--md-sys-color-on-surface-variant',
+					),
+					colorDanger: tokenColorHex('--md-sys-color-error'),
+				},
+			},
+		}
 	}
 
 	/**
@@ -239,22 +313,74 @@ export class StripeService {
 	}
 
 	/**
-	 * Confirms the first payment of a follow plan subscription with the mounted
-	 * Elements (bound to the payment confirmation secret), completing 3D Secure
-	 * in the page. Succeeds when the payment went through (`succeeded`, or
+	 * Checks the card details before the payment is started, as Stripe.js
+	 * requires of a deferred card form.
+	 */
+	public async submitCardForm(
+		elements: StripeElements,
+	): Promise<{ errorKey?: PaymentErrorKey }> {
+		const { error } = await elements.submit()
+		if (!error) return {}
+		this.logger.warn('Card form submit failed', {
+			type: error.type,
+			code: error.code,
+		})
+		return { errorKey: paymentErrorKey(error) }
+	}
+
+	/**
+	 * Pays for a follow plan with the card in the form, completing 3D Secure in
+	 * the page. Succeeds when the payment went through (`succeeded`, or
 	 * `processing` while the card network settles); the plan itself changes
 	 * when the payment provider reports it to the server.
 	 */
 	public async confirmPlanPayment(
 		stripe: Stripe,
 		elements: StripeElements,
+		clientSecret: string,
 	): Promise<{ errorKey?: PaymentErrorKey }> {
-		const { paymentIntent, error } = await stripe.confirmPayment({
-			elements,
-			redirect: 'if_required',
-		})
+		return this.planPaymentResult(
+			await stripe.confirmPayment({
+				elements,
+				clientSecret,
+				// Stripe.js requires it of a form created without a payment. Cards
+				// never leave the page; a method that does returns to the Plan screen.
+				confirmParams: {
+					return_url: `${window.location.origin}/${pathOf('plan')}`,
+				},
+				redirect: 'if_required',
+			}),
+		)
+	}
+
+	/**
+	 * Completes the payment of an upgrade that the saved card did not pay at
+	 * once: opens the card issuer's authentication when the payment waits for
+	 * it. `payment.error.declined` means the fan has to pay with another card;
+	 * any other `errorKey`, that the payment's outcome is not known.
+	 */
+	public async completeSavedCardPayment(
+		clientSecret: string,
+	): Promise<{ errorKey?: PaymentErrorKey }> {
+		const stripe = await this.getStripe()
+		if (!stripe) return { errorKey: 'payment.error.failed' }
+		const read = await stripe.retrievePaymentIntent(clientSecret)
+		if (read.paymentIntent?.status === 'requires_payment_method') {
+			return { errorKey: 'payment.error.declined' }
+		}
+		if (read.paymentIntent?.status !== 'requires_action') {
+			return this.planPaymentResult(read)
+		}
+		return this.planPaymentResult(
+			await stripe.handleNextAction({ clientSecret }),
+		)
+	}
+
+	private planPaymentResult({ paymentIntent, error }: PlanPaymentAnswer): {
+		errorKey?: PaymentErrorKey
+	} {
 		if (error) {
-			this.logger.warn('Plan payment confirmation failed', {
+			this.logger.warn('Plan payment failed', {
 				type: error.type,
 				code: error.code,
 				declineCode: error.decline_code,
@@ -265,7 +391,7 @@ export class StripeService {
 			paymentIntent?.status !== 'succeeded' &&
 			paymentIntent?.status !== 'processing'
 		) {
-			this.logger.warn('Plan payment not completed after confirm', {
+			this.logger.warn('Plan payment not completed', {
 				status: paymentIntent?.status,
 			})
 			return { errorKey: 'payment.error.failed' }

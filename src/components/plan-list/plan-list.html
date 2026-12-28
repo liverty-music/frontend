@@ -80,7 +80,7 @@
       </div>
     </dl>
     <p class="[ plan-list-sheet-body ] [ md-typescale-body-medium ]" t="planList.pay.terms"></p>
-    <div ref="paymentElementHost" class="plan-list-payment" data-testid="plan-payment-element"></div>
+    <div ref="payCardHost" class="plan-list-payment" data-testid="plan-payment-element"></div>
     <p if.bind="errorKey" class="[ plan-list-error ] [ md-typescale-body-medium ]" role="alert" t.bind="errorKey" data-testid="plan-pay-error"></p>
     <div class="[ sheet-actions ]">
       <button
@@ -100,7 +100,8 @@
   </section>
 </bottom-sheet>
 
-<!-- Upgrade between paid tiers: charged at once to the card on file. -->
+<!-- Upgrade between paid tiers: charged at once to the card on file. When that
+     card does not pay, the sheet takes another one for the same amount. -->
 <bottom-sheet
   open.bind="sheet === 'upgrade'"
   heading.bind="'planList.upgrade.title' | t: { tier: targetSpec?.label }"
@@ -108,60 +109,54 @@
   sheet-closed.trigger="closeSheet()"
 >
   <section class="[ plan-list-sheet ] [ stack ]" data-testid="plan-upgrade-sheet">
-    <template if.bind="!upgradeRefused">
+    <p
+      class="[ plan-list-sheet-body ] [ md-typescale-body-medium ]"
+      t="planList.upgrade.body"
+      t-params.bind="{ tier: targetSpec?.label, limit: targetSpec?.followLimit, price: targetSpec?.monthlyPriceYen }"
+    ></p>
+    <p if.bind="quoteUpdated && quote" class="[ plan-list-sheet-body ] [ md-typescale-body-medium ]" role="status" t="planList.upgrade.quoteUpdated" data-testid="plan-quote-updated"></p>
+    <!-- What the fan pays, as the server quotes it. -->
+    <template if.bind="quote">
+      <dl class="[ summary-list ]" data-testid="plan-upgrade-quote">
+        <div>
+          <dt t="planList.upgrade.todayLabel"></dt>
+          <dd t="planList.upgrade.amount" t-params.bind="{ amount: chargeLabel }" data-testid="plan-upgrade-today"></dd>
+        </div>
+        <div>
+          <dt t="planList.upgrade.nextLabel"></dt>
+          <dd t="planList.upgrade.next" t-params.bind="{ date: nextChargeDateLabel, amount: nextChargeLabel }" data-testid="plan-upgrade-next"></dd>
+        </div>
+      </dl>
       <p
-        class="[ plan-list-sheet-body ] [ md-typescale-body-medium ]"
-        t="planList.upgrade.body"
-        t-params.bind="{ tier: targetSpec?.label, limit: targetSpec?.followLimit, price: targetSpec?.monthlyPriceYen }"
+        class="[ plan-list-sheet-body ] [ md-typescale-body-small ]"
+        t.bind="quote.chargeAmountYen > 0 ? 'planList.upgrade.prorated' : 'planList.upgrade.deferred'"
+        t-params.bind="{ date: nextChargeDateLabel }"
+        data-testid="plan-upgrade-note"
       ></p>
-      <p if.bind="quoteUpdated && quote" class="[ plan-list-sheet-body ] [ md-typescale-body-medium ]" role="status" t="planList.upgrade.quoteUpdated" data-testid="plan-quote-updated"></p>
-      <!-- What the fan pays, as the server quotes it. -->
-      <template if.bind="quote">
-        <dl class="[ summary-list ]" data-testid="plan-upgrade-quote">
-          <div>
-            <dt t="planList.upgrade.todayLabel"></dt>
-            <dd t="planList.upgrade.amount" t-params.bind="{ amount: chargeLabel }" data-testid="plan-upgrade-today"></dd>
-          </div>
-          <div>
-            <dt t="planList.upgrade.nextLabel"></dt>
-            <dd t="planList.upgrade.next" t-params.bind="{ date: nextChargeDateLabel, amount: nextChargeLabel }" data-testid="plan-upgrade-next"></dd>
-          </div>
-        </dl>
-        <p
-          class="[ plan-list-sheet-body ] [ md-typescale-body-small ]"
-          t.bind="quote.chargeAmountYen > 0 ? 'planList.upgrade.prorated' : 'planList.upgrade.deferred'"
-          t-params.bind="{ date: nextChargeDateLabel }"
-          data-testid="plan-upgrade-note"
-        ></p>
-      </template>
-      <template else>
-        <p if.bind="!quoteFailed" class="[ plan-list-sheet-body ] [ md-typescale-body-medium ]" role="status" t="planList.upgrade.loading" data-testid="plan-quote-loading"></p>
-        <template else>
-          <p class="[ plan-list-error ] [ md-typescale-body-medium ]" role="alert" t="planList.upgrade.quoteFailed" data-testid="plan-quote-failed"></p>
-          <button type="button" class="[ button ] [ state-layer ]" data-variant="outlined" click.trigger="retryQuote()" t="planList.upgrade.retry" data-testid="plan-quote-retry"></button>
-        </template>
-      </template>
-      <p
-        class="[ plan-list-sheet-body ] [ md-typescale-body-medium ]"
-        t="planList.upgrade.terms"
-        t-params.bind="{ tier: targetSpec?.label, total: yearlyTotal }"
-      ></p>
-      <div class="[ sheet-actions ]">
-        <button type="button" class="[ button ] [ state-layer ]" disabled.bind="!quote" busy-on-click.bind="() => confirmChange()" t="planList.upgrade.confirm" t-params.bind="{ tier: targetSpec?.label }" data-testid="plan-upgrade-confirm"></button>
-        <button type="button" class="[ button ] [ state-layer ]" data-variant="outlined" disabled.bind="busy" click.trigger="closeSheet()" t="planList.cancel"></button>
-      </div>
-      <p class="[ plan-list-links ] [ cluster ] [ md-typescale-body-small ]">
-        <a class="text-link" href="/legal/commercial-transactions" click.trigger:prevent="openLegal('/legal/commercial-transactions')" t="planList.commercialTransactions"></a>
-        <a class="text-link" href="/legal/terms" click.trigger:prevent="openLegal('/legal/terms')" t="planList.terms"></a>
-      </p>
     </template>
     <template else>
-      <p class="[ plan-list-error ] [ md-typescale-body-medium ]" role="alert" t="planList.upgrade.refused" data-testid="plan-upgrade-refused"></p>
-      <div class="[ sheet-actions ]">
-        <button type="button" class="[ button ] [ state-layer ]" busy-on-click.bind="() => openBillingPage()" t="planList.updateCard" data-testid="plan-update-card"></button>
-        <button type="button" class="[ button ] [ state-layer ]" data-variant="outlined" click.trigger="closeSheet()" t="planList.close"></button>
-      </div>
+      <p if.bind="!quoteFailed" class="[ plan-list-sheet-body ] [ md-typescale-body-medium ]" role="status" t="planList.upgrade.loading" data-testid="plan-quote-loading"></p>
+      <template else>
+        <p class="[ plan-list-error ] [ md-typescale-body-medium ]" role="alert" t="planList.upgrade.quoteFailed" data-testid="plan-quote-failed"></p>
+        <button type="button" class="[ button ] [ state-layer ]" data-variant="outlined" click.trigger="retryQuote()" t="planList.upgrade.retry" data-testid="plan-quote-retry"></button>
+      </template>
     </template>
+    <p
+      class="[ plan-list-sheet-body ] [ md-typescale-body-medium ]"
+      t="planList.upgrade.terms"
+      t-params.bind="{ tier: targetSpec?.label, total: yearlyTotal }"
+    ></p>
+    <div ref="upgradeCardHost" class="plan-list-payment" data-testid="plan-upgrade-card"></div>
+    <p if.bind="errorKey" class="[ plan-list-error ] [ md-typescale-body-medium ]" role="alert" t.bind="errorKey" data-testid="plan-upgrade-error"></p>
+    <div class="[ sheet-actions ]">
+      <button if.bind="upgradeSecret" type="button" class="[ button ] [ state-layer ]" disabled.bind="!paymentReady" busy-on-click.bind="() => pay()" t="planList.pay.submit" data-testid="plan-upgrade-pay"></button>
+      <button else type="button" class="[ button ] [ state-layer ]" disabled.bind="!quote" busy-on-click.bind="() => confirmChange()" t="planList.upgrade.confirm" t-params.bind="{ tier: targetSpec?.label }" data-testid="plan-upgrade-confirm"></button>
+      <button type="button" class="[ button ] [ state-layer ]" data-variant="outlined" disabled.bind="busy" click.trigger="closeSheet()" t="planList.cancel"></button>
+    </div>
+    <p class="[ plan-list-links ] [ cluster ] [ md-typescale-body-small ]">
+      <a class="text-link" href="/legal/commercial-transactions" click.trigger:prevent="openLegal('/legal/commercial-transactions')" t="planList.commercialTransactions"></a>
+      <a class="text-link" href="/legal/terms" click.trigger:prevent="openLegal('/legal/terms')" t="planList.terms"></a>
+    </p>
   </section>
 </bottom-sheet>
 

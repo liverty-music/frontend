@@ -47,7 +47,6 @@
 	"src/services/follow-reconcile-task.spec.ts",
 	"src/services/haptic-service.spec.ts",
 	"src/services/push-service.spec.ts",
-	"src/services/stripe-service.spec.ts",
 	"src/services/ticket-journey-store.spec.ts",
 	"src/services/user-hydration-task.spec.ts",
 	"src/util/change-locale.spec.ts",

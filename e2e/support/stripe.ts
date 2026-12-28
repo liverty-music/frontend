@@ -12,7 +12,8 @@ import type { Page } from './test'
  * With `authenticate`, `confirmPayment` first asks for the cardholder's 3D
  * Secure code in a window of its own, placed as Stripe.js places it (read in
  * js.stripe.com/endive on 2026-12-28): a modal dialog when the page has a
- * `dialog[open]`, otherwise a fixed element with the highest z-index.
+ * `dialog[open]`, otherwise a fixed element with the highest z-index. A payment
+ * read by its secret always waits for that code, and `handleNextAction` asks it.
  */
 export async function stubStripe(
 	page: Page,
@@ -71,6 +72,7 @@ const STRIPE_JS = `
 				clientSecret = (options && options.clientSecret) || ''
 				stub.clientSecrets.push(clientSecret)
 				return {
+					deferred: Boolean(options && options.mode),
 					async submit() {
 						return {}
 					},
@@ -101,7 +103,34 @@ const STRIPE_JS = `
 					},
 				}
 			},
+			async retrievePaymentIntent(secret) {
+				return {
+					paymentIntent: {
+						id: secret.split('_secret_')[0],
+						status: 'requires_action',
+					},
+				}
+			},
+			async handleNextAction({ clientSecret }) {
+				await authenticate()
+				return {
+					paymentIntent: {
+						id: clientSecret.split('_secret_')[0],
+						status: 'succeeded',
+					},
+				}
+			},
 			async confirmPayment(options) {
+				// As the real Stripe.js does (read in v3 on 2026-12-28).
+				if (
+					options.elements &&
+					options.elements.deferred &&
+					!(options.confirmParams && options.confirmParams.return_url)
+				) {
+					throw new Error(
+						'confirmParams.return_url is required when using automatic payment methods',
+					)
+				}
 				if (window.__stripeAuthenticate) await authenticate()
 				const secret = (options && options.clientSecret) || clientSecret
 				return {
