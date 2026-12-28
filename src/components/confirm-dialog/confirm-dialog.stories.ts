@@ -237,8 +237,8 @@ export const FadesOnClose = {
 			.getAnimations()
 			.find((a) => (a as CSSTransition).transitionProperty === 'opacity')
 		await expect(fade?.playState).toBe('running')
-		await fade?.finished
-		await new Promise((r) => requestAnimationFrame(() => r(null)))
+		// Every transition of the close, `display`'s included.
+		await transitionsEnded(dialog)
 		await expect(getComputedStyle(dialog).display).toBe('none')
 	},
 } satisfies Story

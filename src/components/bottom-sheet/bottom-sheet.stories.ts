@@ -371,8 +371,6 @@ function countEvents(root: HTMLElement, type: string): { n: number } {
 	return seen
 }
 
-const pause = (ms: number) => new Promise((r) => setTimeout(r, ms))
-
 /**
  * Runs `action` (a scroll) and waits until the sheet's scroll area is at rest
  * again: a paint for the scroll to begin, then the `scrollend` that follows the
@@ -385,6 +383,22 @@ async function restAfter(area: HTMLElement, action: () => void): Promise<void> {
 	await nextPaint()
 	await waitFor(() => expect(rest.atRest).toBe(true), { timeout: 10_000 })
 	rest.stop()
+}
+
+/**
+ * Resolves once an IntersectionObserver made now has reported where the sheet
+ * body is. The browser notifies observers in one rendering step, the earlier
+ * ones first, so the sheet's own has then heard of the same position: a dismiss
+ * it would take has been taken.
+ */
+function bodyReported(root: HTMLElement): Promise<void> {
+	return new Promise((resolve) => {
+		const observer = new IntersectionObserver(() => {
+			observer.disconnect()
+			resolve()
+		})
+		observer.observe(bodyOf(root))
+	})
 }
 
 /** Maximum scrollTop of the sheet's scroll area: the body's height. */
@@ -711,13 +725,12 @@ export const StableWhileContentChanges = {
 		// @spec components/infrastructure/fan/web/global/bottom-sheet "Layout stability with dynamic sheet content"
 		await expect(getComputedStyle(bodyOf(canvasElement)).contain).toBe('layout')
 		for (const shown of [true, false, true]) {
-			await userEvent.click(toggle)
+			// A re-snap the guard failed to prevent begins when the new content is
+			// laid out; any scroll it started has come to rest.
+			await restAfter(area, () => toggle.click())
 			await waitFor(() =>
 				expect(canvasElement.querySelector('#extra') !== null).toBe(shown),
 			)
-			// A bounded absence window: a re-snap the guard failed to prevent starts
-			// within it, and no signal marks the end of something that must not happen.
-			await pause(150)
 			await expect(flush()).toBeLessThan(1)
 			await expect(area.getBoundingClientRect().top).toBeCloseTo(0, 0)
 		}
@@ -904,8 +917,11 @@ export const NoRatioHeuristics = {
 		// @spec components/infrastructure/fan/web/global/bottom-sheet "Early close on pointerup at dismiss threshold"
 		// The old pointerup rule closed below a quarter of the scroll range.
 		await restAfter(area, () => jumpTo(area, maxScroll(area) * 0.2))
-		area.dispatchEvent(new Event('pointerup'))
-		await pause(400)
+		// A close taken on this would lift the inert as it began, then scroll the
+		// sheet away.
+		await restAfter(area, () => area.dispatchEvent(new Event('pointerup')))
+		await expect(outsideOf(canvasElement).inert).toBe(true)
+		await bodyReported(canvasElement)
 		await expect(dialog.matches(':popover-open')).toBe(true)
 		await expect(getComputedStyle(area).pointerEvents).not.toBe('none')
 		await expect(closed.n).toBe(0)
@@ -933,9 +949,8 @@ export const IgnoresProgrammaticScroll = {
 		await expect(dialog.matches(':popover-open')).toBe(true)
 		// A script moves the sheet to the dismiss zone: still no dismiss.
 		await restAfter(area, () => jumpTo(area, 0))
-		// Nothing may follow: a dismiss, if one were wrongly taken, comes within
-		// this bounded window.
-		await pause(500)
+		// Nothing may follow: a dismiss is taken on the observer's report.
+		await bodyReported(canvasElement)
 		await expect(dialog.matches(':popover-open')).toBe(true)
 		await expect(closed.n).toBe(0)
 		// A person touches it: the body settles again, then leaves, and that closes.
@@ -1017,7 +1032,9 @@ export const NoBounceBack = {
 
 		await dismiss(canvasElement)
 		window.scrollBy(0, -200)
-		await pause(300)
+		// A scroll is dispatched in a frame's rendering step, so a paint is the
+		// moment a reopening would follow it.
+		await nextPaint()
 		await expect(dialog.matches(':popover-open')).toBe(false)
 	},
 } satisfies Story
@@ -1160,9 +1177,12 @@ export const TapOutside = {
 		const vm = vmOf(canvasElement)
 		vm.dismissable = false
 		await open(canvasElement)
-		// Not a pointer click: the zone takes no pointer events.
-		zoneOf(canvasElement).click()
-		await pause(600)
+		// Not a pointer click: the zone takes no pointer events. A dismiss would
+		// lift the inert as it began, and scroll the sheet away.
+		await restAfter(scrollAreaOf(canvasElement), () =>
+			zoneOf(canvasElement).click(),
+		)
+		await expect(outsideOf(canvasElement).inert).toBe(true)
 		await expect(dialog.matches(':popover-open')).toBe(true)
 		await expect(closed.n).toBe(1)
 		await expect(hides).toHaveLength(1)
@@ -1263,9 +1283,10 @@ export const NotDismissable = {
 			'end',
 		)
 		await userEvent.keyboard('{Escape}')
-		// Not a pointer click: the zone takes no pointer events.
+		// Not a pointer click: the zone takes no pointer events. Both are handled
+		// by the time the calls return: a dismiss would already have called
+		// `scrollTo` and lifted the inert.
 		zone.click()
-		await pause(600)
 		await expect(dialog.matches(':popover-open')).toBe(true)
 		await expect(outsideOf(canvasElement).inert).toBe(true)
 		await expect(scrolls).toHaveLength(0)
@@ -1445,8 +1466,8 @@ export const DetachCleanup = {
 		await expect(disconnects).toBeGreaterThanOrEqual(1)
 		// The dismiss zone no longer reacts to a tap, nor the document to Escape.
 		zone.click()
+		// Both events are handled before the dispatch returns.
 		document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
-		await pause(200)
 		await expect(scrolls).toHaveLength(0)
 		await expect(closed.n).toBe(0)
 		await expect(dialog.matches(':popover-open')).toBe(false)
@@ -1607,7 +1628,8 @@ export const CloseEvents = {
 		} finally {
 			window.removeEventListener('popstate', onPopState)
 		}
-		await pause(300)
+		// `sheet-closed` would have been sent before `sheet-hidden`, in the same
+		// call.
 		await expect(closed.n).toBe(3)
 		await expect(hidden.n).toBe(4)
 		// By then the sheet had finished closing: hidden, page live again.

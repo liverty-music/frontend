@@ -1,4 +1,5 @@
 import { ICurrentRoute, IRouter, IRouterEvents } from '@aurelia/router'
+import { tasksSettled } from '@aurelia/runtime'
 import {
 	defineAureliaStory,
 	type Meta,
@@ -11,6 +12,7 @@ import { resolveColor } from '../../../.storybook/contrast'
 import { hoverPointer } from '../../../.storybook/gestures'
 import { expectScreenshot } from '../../../.storybook/screenshot'
 import { expectTargets } from '../../../.storybook/target-size'
+import { transitionsEnded } from '../../../.storybook/transitions-ended'
 import { atWidth } from '../../../.storybook/viewport'
 import { IActionMenuService } from '../../services/action-menu-service'
 import { BottomNavBar } from './bottom-nav-bar'
@@ -297,7 +299,10 @@ export const SelectionIgnoresHover = {
 		// @spec components/infrastructure/fan/web/global/bottom-nav-bar "Selection is driven by state, not hover"
 		const hovered = await hoverPointer(discovery)
 		if (hovered) await expect(discovery.matches(':hover')).toBe(true)
-		await new Promise((r) => setTimeout(r, 500))
+		// What a hover would have changed is at its end value: a transition it
+		// started has run out.
+		await tasksSettled()
+		await transitionsEnded(discovery)
 		await expect(discovery.dataset.active).toBe('false')
 		await expect(pillStyle(discovery).opacity).toBe('0')
 		await expect(getComputedStyle(discovery).color).toBe(color)

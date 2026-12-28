@@ -64,8 +64,16 @@ it runs, such as `reduced-motion`.
   `hidden`); a state the component changes later, `waitFor(...)` in a story (it and `findBy*`
   fail after 10 s, set in `.storybook/preview.ts`; do not pass a shorter `timeout`) and a web-first assertion (`expect(locator)...`) in
   Playwright. A story does not count frames or `pause(n)` to wait for something to finish;
-  `nextPaint()` (`.storybook/motion.ts`) is for reading what has been painted. A wait that
-  proves something does *not* happen stays a bounded absence check.
+  `nextPaint()` (`.storybook/motion.ts`) is for reading what has been painted.
+- **A View Transition** starts its animations in the browser's own time: watch for it before
+  the action (`watchViewTransition`, `.storybook/view-transition.ts`), which reads the
+  pseudo-elements when they are `ready` and hands back `finished`.
+- **A wait that proves something does *not* happen** ends at the moment it would have
+  happened: a snack's display time on a `StoryClock` (`.storybook/story-clock.ts`), the
+  `scrollend` or observer report that would act, `nextTask()` (`.storybook/motion.ts`) once
+  the promise that would act has settled, or nothing at all when the handler runs inside the
+  call. Only where nothing marks that moment does it stay a fixed window, with a comment that
+  says why.
 - **Change the window's size with `atSize` / `atWidth`** (`.storybook/viewport.ts`), not with
   `page.viewport` alone: `page.viewport` can resolve before the story has rendered at the new size,
   so a component's `ResizeObserver` or `resize` listener may never hear of it. The helpers wait for

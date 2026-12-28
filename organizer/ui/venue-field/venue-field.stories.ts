@@ -1,3 +1,4 @@
+import { tasksSettled } from '@aurelia/runtime'
 import {
 	defineAureliaStory,
 	type Meta,
@@ -7,6 +8,7 @@ import { Registration } from 'aurelia'
 import { expect, fn, waitFor } from 'storybook/test'
 import { userEvent } from 'vitest/browser'
 
+import { nextTask } from '../../../.storybook/motion'
 import { IVenueClient } from '../../services/venue-client'
 import {
 	canvasOf,
@@ -86,9 +88,14 @@ function venueStory(
 const combobox = (root: HTMLElement) =>
 	canvasOf(root).getByRole('combobox', { name: /会場/ })
 
-/** Waits longer than the field's pause, so a search would have started. */
-const pause = () =>
-	new Promise((resolve) => setTimeout(resolve, SEARCH_DELAY_MS + 300))
+/**
+ * Resolves once a search the last keystroke scheduled would have started. It
+ * is a timer of the field's own delay, set after the field's: timers of equal
+ * delay fire in the order they were set (HTML, "run steps after a timeout"),
+ * so however busy the machine, the field's has run.
+ */
+const searchDelayPassed = () =>
+	new Promise((resolve) => setTimeout(resolve, SEARCH_DELAY_MS))
 
 /** The list open with its options, after the pause and the answer. */
 async function openList(root: HTMLElement): Promise<HTMLElement[]> {
@@ -128,7 +135,7 @@ export const TypingShortLatin = {
 	play: async ({ canvasElement }) => {
 		// @spec components/infrastructure/organizer/web/route/concert-editor "Short Latin text"
 		await userEvent.fill(combobox(canvasElement), 'Zepp')
-		await pause()
+		await searchDelayPassed()
 		await expect(shortLatin.client.search).not.toHaveBeenCalled()
 		await expect(combobox(canvasElement).element()).toHaveAttribute(
 			'aria-expanded',
@@ -313,7 +320,7 @@ export const Picked = {
 			'typed',
 		)
 		// Changing does not search by itself; typing does.
-		await pause()
+		await searchDelayPassed()
 		await expect(picked.client.search).not.toHaveBeenCalled()
 	},
 } satisfies Story
@@ -349,7 +356,9 @@ export const StaleAnswerDropped = {
 		await openList(canvasElement)
 		// The first answer arrives after the second one and is not shown.
 		pending.get('LIQUID')?.([HANEDA, DIVERCITY])
-		await pause()
+		// The field has handled the answer and written what it would show.
+		await nextTask()
+		await tasksSettled()
 		const options = deepQueryAll(canvasElement, '[role="option"]')
 		await expect(options).toHaveLength(1)
 		await expect(options[0]).toHaveTextContent('LIQUIDROOM')

@@ -7,7 +7,6 @@ import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import {
 	finishMotion,
-	nextPaint,
 	pausableAnimations,
 	seekMotion,
 } from '../../../.storybook/motion'
@@ -142,7 +141,6 @@ export const DescriptionOpensAndCloses = {
 			expanded: false,
 		})
 		disclosure.click()
-		await nextPaint()
 		const motion = (property: string) =>
 			pausableAnimations(description).filter(
 				(a) =>
@@ -182,7 +180,6 @@ export const DescriptionOpensAndCloses = {
 		canvas
 			.getByRole('button', { name: /アナリティクス/, expanded: true })
 			.click()
-		await nextPaint()
 		await waitFor(() => expect(motion('height')).toHaveLength(1))
 		const closing = [...motion('height'), ...motion('opacity')]
 		await expect(closing.length).toBeGreaterThan(0)
