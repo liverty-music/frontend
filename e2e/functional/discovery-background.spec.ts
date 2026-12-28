@@ -17,7 +17,7 @@ const DISCOVERY = 'components/infrastructure/fan/web/route/discovery'
 
 /** The loops of the light shafts, the rippling light and the air bubbles. */
 const LOOPS = [
-	...Array<string>(3).fill('water-air-rise'),
+	...Array<string>(16).fill('water-air-rise'),
 	'water-ripple-a',
 	'water-ripple-a-back',
 	'water-ripple-b',

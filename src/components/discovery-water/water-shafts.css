@@ -18,18 +18,11 @@
 			inline-size: calc(150px * var(--_size));
 			block-size: 860px;
 
-			background-image: linear-gradient(
-				90deg,
-				oklch(88.2% 0.07 232.4deg / 0%),
-				oklch(88.2% 0.07 232.4deg / 90%),
-				oklch(88.2% 0.07 232.4deg / 0%)
-			);
-
-			mask-image: linear-gradient(
-				black,
-				oklch(0% 0 0deg / 35%) 60%,
-				transparent
-			);
+			/* A shaft's light across and its fade downward, drawn in one picture:
+			   as two layers of CSS, the fade is a mask, applied to the swaying
+			   shaft again in every frame. */
+			background-image: url("./water-shaft.svg");
+			background-size: 100% 100%;
 
 			animation:
 				water-shaft-sway var(--_sway) ease-in-out infinite alternate,

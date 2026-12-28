@@ -546,7 +546,7 @@ test.describe('the Animation switch', () => {
 					.filter((animation) => animation.playState === 'running').length,
 		)
 	}
-	const WATER_LOOPS = 14
+	const WATER_LOOPS = 27
 
 	/** Whether two pictures of the bubble field in a row are the same. */
 	const bubblesStill = async (page: Page) => {
