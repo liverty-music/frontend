@@ -329,7 +329,12 @@ export class AuthService {
 			return null
 		}
 		if (!user?.access_token) return null
-		if (!isExpiringWithinSkew(user)) return user.access_token
+		if (!isExpiringWithinSkew(user)) {
+			// Another tab may have renewed the session: keep the one in use, so that
+			// a refusal of this token renews it (renewOnce).
+			if (user.access_token !== this.user?.access_token) this.updateState(user)
+			return user.access_token
+		}
 		const fresh = await this.ensureFreshToken()
 		return (fresh ?? user).access_token
 	}

@@ -646,6 +646,18 @@ describe('AuthService', () => {
 			expect(userManagerMock.signinSilent).not.toHaveBeenCalled()
 		})
 
+		it('renews a token of another tab that the server refused', async () => {
+			const s = await signedIn(1800)
+			userManagerMock.getUser.mockResolvedValue(session('theirs', 1800))
+			userManagerMock.signinSilent.mockResolvedValue(session('fresh', 1800))
+
+			await expect(s.getAccessToken()).resolves.toBe('theirs')
+			expect(s.user?.access_token).toBe('theirs')
+			await expect(s.ensureFreshToken()).resolves.toMatchObject({
+				access_token: 'fresh',
+			})
+		})
+
 		it('takes the session another tab renewed instead of using its refresh token again', async () => {
 			const s = await signedIn(30)
 			// The other tab holds the lock and stores the new session.
