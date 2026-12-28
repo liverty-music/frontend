@@ -2,6 +2,10 @@
 
 import { describe, expect, it, vi } from 'vitest'
 
+import {
+	filmStops,
+	recordingGradients,
+} from '../../../test/helpers/recording-gradients'
 import { AbsorptionAnimator } from './absorption-animator'
 
 function stubContext() {
@@ -35,6 +39,17 @@ function absorbing(): AbsorptionAnimator {
 	sut.update(100)
 	return sut
 }
+
+describe('AbsorptionAnimator body drawing', () => {
+	it('@spec components/infrastructure/fan/web/route/discovery "A tapped bubble flies into the orb"', () => {
+		const sut = absorbing()
+		const { ctx, gradients } = recordingGradients()
+
+		sut.render(ctx)
+
+		expect(gradients).toContainEqual(filmStops(120))
+	})
+})
 
 describe('AbsorptionAnimator name drawing', () => {
 	it('pastes the bubble’s own label through drawLabel when one is ready', () => {

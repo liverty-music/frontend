@@ -1,5 +1,6 @@
 import { artistColor } from '../../adapter/view/artist-colors'
 import { easeInBack, easeInCubic } from './easing'
+import { paintBubbleBody } from './sprite-paint'
 
 interface TrailPoint {
 	x: number
@@ -233,21 +234,8 @@ export class AbsorptionAnimator {
 			ctx.arc(x, y, radius * 1.5, 0, Math.PI * 2)
 			ctx.fill()
 
-			// Bubble body
-			const grad = ctx.createRadialGradient(
-				x - radius * 0.3,
-				y - radius * 0.3,
-				0,
-				x,
-				y,
-				radius,
-			)
-			grad.addColorStop(0, artistColor('bubble-core', anim.hue, 0.9))
-			grad.addColorStop(1, artistColor('bubble-edge', anim.hue, 0.7))
-			ctx.fillStyle = grad
-			ctx.beginPath()
-			ctx.arc(x, y, radius, 0, Math.PI * 2)
-			ctx.fill()
+			// The bubble itself, the same film it showed in the field.
+			paintBubbleBody(ctx, x, y, radius, anim.hue)
 
 			// Artist name
 			if (
