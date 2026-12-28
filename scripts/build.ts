@@ -43,7 +43,7 @@ import {
 import { basename, dirname, join, resolve } from 'node:path'
 
 import {
-	FONT_LOADERS,
+	FILE_LOADERS,
 	leakedSource,
 	stripSourceMapReference,
 	unusedStylesheets,
@@ -130,7 +130,7 @@ for (const { name, chunks } of apps) {
 		},
 		sourcemap: 'external',
 		define: metaEnv(),
-		loader: FONT_LOADERS,
+		loader: FILE_LOADERS,
 		plugins: [viteEquivalents({ mode: 'build', workerUrls })],
 	})
 	if (!result.success) {
@@ -189,7 +189,13 @@ async function buildWorkers(): Promise<Map<string, string>> {
 			minify: true,
 			sourcemap: 'external',
 			define: metaEnv(),
-			naming: 'assets/[name]-[hash].[ext]',
+			// A string names only the entry; a file the worker imports would land
+			// at the root of `dist/`.
+			naming: {
+				entry: 'assets/[name]-[hash].[ext]',
+				chunk: 'assets/[name]-[hash].[ext]',
+				asset: 'assets/[name]-[hash].[ext]',
+			},
 			plugins: [viteEquivalents({ mode: 'build' })],
 		})
 		if (!result.success) {
@@ -300,8 +306,9 @@ async function buildServiceWorker(): Promise<void> {
 		globDirectory: dist,
 		// The fonts too: a virtual ticket keeps its design's typefaces without a
 		// connection. Every supported browser reads WOFF2, so the `.woff` copies
-		// the stylesheets also name stay out.
-		globPatterns: ['**/*.{js,css,html,woff2}'],
+		// the stylesheets also name stay out. The WebP files are the patterns of
+		// Discovery's rippling light, which the screen would lack offline.
+		globPatterns: ['**/*.{js,css,html,woff2,webp}'],
 		globIgnores: [
 			'**/admin.html',
 			'**/admin/**',

@@ -92,14 +92,33 @@ describe('artistHue', () => {
 })
 
 describe('artistColor', () => {
-	it('returns the values the old formulas gave for the colours that stay', () => {
-		expect(artistColor('card-fill-from', 210)).toBe('oklch(75% 0.3 210)')
-		expect(artistColor('card-fill-to', 350)).toBe('oklch(75% 0.3 30)')
-		expect(artistColor('lit-fill-from', 10)).toBe('oklch(62% 0.3 10)')
+	it('returns the values the table gives at a hue', () => {
+		expect(artistColor('card-fill-from', 210)).toBe('oklch(80% 0.26 210)')
+		expect(artistColor('card-fill-to', 350)).toBe('oklch(74% 0.26 30)')
+		expect(artistColor('lit-fill-from', 10)).toBe('oklch(74% 0.26 10)')
 		expect(artistColor('lit-glow', 10)).toBe('oklch(75% 0.4 10 / 50%)')
 		expect(artistColor('ticket-paper', 120)).toBe('oklch(96% 0.03 120)')
 		expect(artistColor('ticket-ink', 120)).toBe('oklch(22% 0.04 120)')
 		expect(artistColor('ticket-rule', 120)).toBe('oklch(22% 0.04 120 / 18%)')
+	})
+})
+
+describe('the chroma limit', () => {
+	const limited = (Object.keys(ARTIST_COLORS) as ArtistColorUse[]).filter(
+		(use) => /^(card-fill|lit-fill|bubble)-|^accent$/.test(use),
+	)
+
+	// @spec components/infrastructure/fan/web/global/design-tokens "Every fill is within the limit"
+	it('keeps the card fills, the accent and the bubble at 0.26 or less on every hue', () => {
+		const over = new Set<string>()
+		for (let hue = 0; hue < 360; hue++) {
+			for (const use of limited) {
+				const chroma = Number(artistColor(use, hue).split(' ')[1])
+				if (!(chroma <= 0.26)) over.add(`${use}: ${chroma}`)
+			}
+		}
+		expect(limited).toContain('accent')
+		expect([...over]).toEqual([])
 	})
 })
 

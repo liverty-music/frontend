@@ -110,7 +110,7 @@ describe('BubbleSprites with a worker', () => {
 		worker.answer(worker.posted[0])
 		expect(sut.glow(40, 200)).not.toBeNull()
 		expect(sut.glow(40, 90)).not.toBeNull()
-		// The glow reaches 1.6 times the radius, like the body's rim.
+		// The glow reaches 1.6 times the radius, the box every body sprite has.
 		expect(spriteHalf('glow', 40)).toBe(64)
 		// A label's halo reaches past the circle: 1.4 r holds 0.8 r of text and 0.6 of a font size.
 		expect(spriteHalf('label', 40)).toBe(56)

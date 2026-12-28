@@ -37,6 +37,8 @@ vi.mock('matter-js', () => ({
 }))
 
 // Import after mocking
+const { driftOffset } =
+	await import('../../src/components/artist-bubbles/drift')
 const { ArtistBubbles } =
 	await import('../../src/components/artist-bubbles/artist-bubbles')
 const { fieldLayout } =
@@ -185,6 +187,9 @@ describe('ArtistBubbles', () => {
 
 		// Wire up the canvas ref (normally Aurelia template binding does this)
 		;(sut as any).canvas = mockCanvas
+		// Animation off, so a bubble is drawn at its body's place; "the drift at
+		// rest" turns it on.
+		;(sut as any).animation.enabled = false
 	})
 
 	afterEach(() => {
@@ -1345,6 +1350,183 @@ describe('ArtistBubbles', () => {
 		it('should delegate to physics.bubbleCount', () => {
 			vi.spyOn((sut as any).physics, 'bubbleCount', 'get').mockReturnValue(42)
 			expect(sut.bubbleCount).toBe(42)
+		})
+	})
+
+	describe('the drift at rest', () => {
+		const DISCOVERY = 'components/infrastructure/fan/web/route/discovery'
+		const RADIUS = 40
+		// The sides of the sprites the worker double paints for this radius.
+		const BODY = RADIUS * 1.6 * 2
+		const LABEL = RADIUS * 2
+
+		const resting = (id: string, x: number, y: number, ghost = false) => ({
+			body: { position: { x, y } },
+			artist: ghost
+				? { id, name: '', mbid: '', isGhost: true }
+				: makeArtist(id, id),
+			radius: RADIUS,
+			scale: 1,
+			opacity: 1,
+			isSpawning: false,
+			spawnProgress: 1,
+			isFadingOut: false,
+			fadeOutProgress: 0,
+		})
+
+		/** Put `bubbles` on an attached field, their sprites painted. */
+		async function field(...bubbles: ReturnType<typeof resting>[]) {
+			const worker = installSprites(sut)
+			await sut.attached()
+			for (const b of bubbles) {
+				;(sut as any).physics.bubbleMap.set(b.artist.id, b)
+			}
+			;(sut as any).render()
+			worker.answerAll()
+			dispatchedEvents.length = 0
+		}
+
+		/**
+		 * Run 60 s of frames; every paste of a sprite as its centre and its sides,
+		 * frame by frame.
+		 */
+		function watch() {
+			const paste = mockCtx.drawImage as ReturnType<typeof vi.fn>
+			;(sut as any).lastTime = 0
+			return Array.from({ length: 60 * 60 }, (_, i) => {
+				paste.mockClear()
+				;(sut as any).loop(((i + 1) * 1000) / 60)
+				return paste.mock.calls.map(([, x, y, w, h]) => ({
+					x: x + w / 2,
+					y: y + h / 2,
+					w: w as number,
+					h: h as number,
+				}))
+			})
+		}
+
+		const range = (values: number[]) =>
+			Math.max(...values) - Math.min(...values)
+
+		it(`@spec ${DISCOVERY} "The fan only watches"`, async () => {
+			;(sut as any).animation.enabled = true
+			await field(resting('Ado', 120, 80), resting('g', 260, 300, true))
+
+			const frames = watch()
+
+			// The ghost's body, then the artist's body and name, in field order.
+			for (const [index, rest] of [
+				[0, { x: 120, y: 80 }],
+				[2, { x: 260, y: 300 }],
+			] as const) {
+				const seen = frames.map((frame) => frame[index])
+				for (const p of seen) {
+					expect(Math.abs(p.x - rest.x)).toBeLessThanOrEqual(6)
+					expect(Math.abs(p.y - rest.y)).toBeLessThanOrEqual(6)
+					expect(Math.abs(p.w / BODY - 1)).toBeLessThanOrEqual(0.02)
+					expect(Math.abs(p.h / BODY - 1)).toBeLessThanOrEqual(0.02)
+				}
+				expect(range(seen.map((p) => p.x))).toBeGreaterThan(4)
+				expect(range(seen.map((p) => p.y))).toBeGreaterThan(4)
+				expect(range(seen.map((p) => p.w))).toBeGreaterThan(1)
+			}
+			// The name drifts with its body and is not stretched.
+			for (const frame of frames) {
+				const [body, name] = frame
+				expect([name.w, name.h]).toEqual([LABEL, LABEL])
+				expect(name.x).toBeCloseTo(body.x, 6)
+				expect(name.y).toBeCloseTo(body.y, 6)
+			}
+		})
+
+		it(`@spec ${DISCOVERY} "Animation off"`, async () => {
+			await field(resting('Ado', 120, 80), resting('g', 260, 300, true))
+
+			const frames = watch()
+
+			expect(frames[0]).toEqual([
+				{ x: 120, y: 80, w: BODY, h: BODY },
+				{ x: 120, y: 80, w: LABEL, h: LABEL },
+				{ x: 260, y: 300, w: BODY, h: BODY },
+			])
+			for (const frame of frames) expect(frame).toEqual(frames[0])
+		})
+
+		it('drifts a bubble resting against an edge away from it only', async () => {
+			;(sut as any).animation.enabled = true
+			// Against the left and top edges, and against the right edge of the
+			// 400 px wide field.
+			await field(
+				resting('g', RADIUS, RADIUS, true),
+				resting('h', 400 - RADIUS, 300, true),
+			)
+
+			const frames = watch()
+
+			const corner = frames.map((frame) => frame[0])
+			const right = frames.map((frame) => frame[1])
+			expect(Math.min(...corner.map((p) => p.x))).toBeCloseTo(RADIUS, 6)
+			expect(Math.min(...corner.map((p) => p.y))).toBeCloseTo(RADIUS, 6)
+			expect(Math.max(...right.map((p) => p.x))).toBeCloseTo(400 - RADIUS, 6)
+			// Away from the edge it still drifts.
+			expect(range(corner.map((p) => p.x))).toBeGreaterThan(2)
+			expect(range(right.map((p) => p.x))).toBeGreaterThan(2)
+		})
+
+		/** Turn the drift to a moment that shows a bubble at (`x`, `y`) far right. */
+		function driftRight(x: number, y: number) {
+			let t = 0
+			while (driftOffset(x, y, t).dx < 5.5) t += 0.01
+			;(sut as any).driftClock = t
+			const { dx, dy } = driftOffset(x, y, t)
+			return { x: x + dx, y: y + dy }
+		}
+
+		it(`@spec ${DISCOVERY} "Tap on a drifting bubble"`, async () => {
+			;(sut as any).animation.enabled = true
+			await field(resting('Ado', 120, 200))
+			const shown = driftRight(120, 200)
+			const press = vi.spyOn((sut as any).tapEffects, 'addPress')
+			const rupture = vi.spyOn((sut as any).tapEffects, 'addRupture')
+			const burst = vi.spyOn((sut as any).absorptionAnimator, 'spawnBurst')
+			const absorb = vi.spyOn(
+				(sut as any).absorptionAnimator,
+				'startAbsorption',
+			)
+
+			// Just inside the right edge of the bubble as shown: outside the
+			// circle of its body.
+			;(sut as any).onPointerDown({
+				clientX: shown.x + RADIUS - 0.5,
+				clientY: shown.y,
+			})
+			;(sut as any).tapEffects.update(1000)
+
+			expect(dispatchedEvents.map((e) => e.type)).toEqual([
+				'artist-selected',
+				'need-more-bubbles',
+			])
+			for (const event of dispatchedEvents) {
+				expect(event.detail.position).toEqual(shown)
+			}
+			expect(press.mock.calls[0].slice(0, 2)).toEqual([shown.x, shown.y])
+			expect(rupture.mock.calls[0].slice(0, 2)).toEqual([shown.x, shown.y])
+			expect(burst.mock.calls[0].slice(0, 2)).toEqual([shown.x, shown.y])
+			expect(absorb.mock.calls[0].slice(2, 4)).toEqual([shown.x, shown.y])
+		})
+
+		it('selects a drifting bubble by keyboard where it is shown', async () => {
+			;(sut as any).animation.enabled = true
+			await field(resting('Ado', 120, 200))
+			const shown = driftRight(120, 200)
+			const key = (k: string) =>
+				(sut as any).onKeyDown({ key: k, preventDefault: vi.fn() })
+
+			key('ArrowRight')
+			key('Enter')
+
+			expect(dispatchedEvents[0].type).toBe('artist-selected')
+			expect(dispatchedEvents[0].detail.position).toEqual(shown)
 		})
 	})
 

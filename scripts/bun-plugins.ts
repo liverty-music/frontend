@@ -6,7 +6,7 @@ import { preprocess } from '@aurelia/plugin-conventions'
 import type { BunPlugin } from 'bun'
 
 import {
-	FONT_LOADERS,
+	FILE_LOADERS,
 	inlineDefaultCssImports,
 	rewriteWorkerUrls,
 } from './build.lib'
@@ -81,7 +81,7 @@ async function bundledStylesheet(path: string): Promise<string> {
 	const result = await Bun.build({
 		entrypoints: [path],
 		minify: true,
-		loader: FONT_LOADERS,
+		loader: FILE_LOADERS,
 	})
 	if (!result.success) {
 		throw new Error(`Cannot bundle ${path}: ${result.logs.join('\n')}`)

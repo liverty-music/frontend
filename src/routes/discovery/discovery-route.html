@@ -6,7 +6,7 @@
   <import from="../../components/onboarding-progress/onboarding-progress"></import>
   <import from="../../components/discovery-concerts/discovery-concerts"></import>
   <import from="../../components/swap-tile/swap-tile"></import>
-  <import from="./discovery-starfield"></import>
+  <import from="../../components/discovery-water/discovery-water"></import>
   <import from="./discovery-search-bar"></import>
   <import from="./discovery-search-results"></import>
   <import from="./namesake-sheet"></import>
@@ -35,8 +35,8 @@
 
   <main class="[ discovery-layout ]" data-search-mode.bind="search.isSearchMode" data-view.bind="view" data-revealing.bind="revealing">
 
-    <!-- Decorative stars behind the rows -->
-    <discovery-starfield aria-hidden="true"></discovery-starfield>
+    <!-- The water behind the rows of the Artists view -->
+    <discovery-water aria-hidden="true"></discovery-water>
 
     <!-- The search bar, with Reset or Clear in its trailing slot. -->
     <discovery-search-bar

@@ -7,7 +7,14 @@
  *
  * Options:
  *   --dist <dir>       build to serve (default: dist)
- *   --runs <n>         rounds, each in a fresh browser context (default: 5)
+ *   --build <name>=<dir>
+ *                      a build to compare, in place of --dist; repeat it. Each
+ *                      round runs every build once, in turn, in the same
+ *                      browser, so the swings of the computer hit all of them
+ *   --hide <name>=<selector>
+ *                      do not display what the selector matches in that build;
+ *                      it matches the page's document, not inside a shadow root
+ *   --runs <n>         rounds, each run in a fresh browser context (default: 5)
  *   --cdp <url>        drive an already running Chrome over the DevTools
  *                      protocol (e.g. http://127.0.0.1:9222) instead of
  *                      launching Playwright's Chromium; see "Measuring
@@ -21,14 +28,19 @@
  *                      drawn without sprites) and save them as .rgba and .png
  *                      in <dir>
  *   --compare <a> <b>  compare the still frames of two --stills directories
- *   --label <text>     name printed with the results (default: the dist dir)
- *   --json <file>      append one JSON line per round to <file>
+ *   --label <text>     name of the --dist build (default: the dir)
+ *   --json <file>      append one JSON line per run to <file>
  *
  * Setup (the frame reference setup of the discovery spec): a 412 x 1,200 px
  * viewport, where the bubble field is tall enough to show 50 bubbles, CPU
  * throttled 4x, the network mocked (50 top artists, 30 similar artists per
  * tap, analytics and sign-in answered locally), `config.json` served with
  * `logLevel: info` as in production, and no service worker.
+ *
+ * Before the runs the script stops when the computer is not fit to measure on:
+ * it runs on battery (Chrome's Energy Saver lowers the refresh rate), or the
+ * idle field of the first build, unthrottled, does not hold the median
+ * interval the bound asks of the throttled one.
  */
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
@@ -48,6 +60,8 @@ const { values: args, positionals } = parseArgs({
 	allowPositionals: true,
 	options: {
 		dist: { type: 'string', default: 'dist' },
+		build: { type: 'string', multiple: true },
+		hide: { type: 'string', multiple: true },
 		runs: { type: 'string', default: '5' },
 		cdp: { type: 'string' },
 		throttle: { type: 'string', default: '4' },
@@ -60,11 +74,9 @@ const { values: args, positionals } = parseArgs({
 	},
 })
 
-const DIST = resolve(args.dist ?? 'dist')
 const RUNS = Number(args.runs)
 const THROTTLE = Number(args.throttle)
 const DPR = Number(args.dpr)
-const LABEL = args.label ?? args.dist ?? 'dist'
 // Tall enough that the field shows 50 bubbles (the count follows its area).
 const VIEWPORT = { width: 412, height: 1200 }
 const IDLE_MS = 6000
@@ -72,6 +84,50 @@ const IDLE_MS = 6000
 // 1,060 ms of entrance); the entrance window is a little longer.
 const ENTRANCE_MS = 2200
 const TAP_WINDOW_MS = 2500
+// The bounds of "Physics-Based Bubble Animation", in ms and frames.
+const IDLE_P50_BOUND = 17
+const P95_BOUND = 34
+const TAP_MAX_BOUND = 200
+const TAP_OVER50_BOUND = 5
+
+// -- Builds ----------------------------------------------------------------------
+
+interface Build {
+	name: string
+	dir: string
+	/** What is not displayed in this build. */
+	hide?: string
+}
+
+/** `name=value`, split at the first `=`. */
+function pair(option: string, text: string): [string, string] {
+	const at = text.indexOf('=')
+	if (at < 1 || at === text.length - 1)
+		throw new Error(`${option} takes <name>=<value>, not "${text}"`)
+	return [text.slice(0, at), text.slice(at + 1)]
+}
+
+/** The builds to measure: those of --build, else the one of --dist. */
+function builds(): Build[] {
+	const list: Build[] = (args.build ?? []).map((text) => {
+		const [name, dir] = pair('--build', text)
+		return { name, dir: resolve(dir) }
+	})
+	if (list.length === 0) {
+		const dir = args.dist ?? 'dist'
+		list.push({ name: args.label ?? dir, dir: resolve(dir) })
+	}
+	// The results are grouped by name.
+	if (new Set(list.map((b) => b.name)).size !== list.length)
+		throw new Error('Each --build needs a name of its own')
+	for (const text of args.hide ?? []) {
+		const [name, selector] = pair('--hide', text)
+		const build = list.find((b) => b.name === name)
+		if (!build) throw new Error(`--hide names no build: "${name}"`)
+		build.hide = selector
+	}
+	return list
+}
 
 // -- Mocked data ---------------------------------------------------------------
 
@@ -407,7 +463,11 @@ async function runningAnimations(page: Page) {
 	})
 }
 
-async function round(browser: Browser, port: number, n: number) {
+/** A build served on a local port. */
+type Served = Build & { port: number }
+
+/** A new browser context with the build's field entered and at rest. */
+async function openField(browser: Browser, build: Served, throttle: number) {
 	similarCalls = 0
 	const context = await browser.newContext({
 		viewport: VIEWPORT,
@@ -418,6 +478,15 @@ async function round(browser: Browser, port: number, n: number) {
 		locale: 'ja-JP',
 	})
 	await mockNetwork(context)
+	if (build.hide) {
+		await context.addInitScript((selector) => {
+			addEventListener('DOMContentLoaded', () => {
+				const style = document.createElement('style')
+				style.textContent = `${selector} { display: none !important }`
+				document.head.append(style)
+			})
+		}, build.hide)
+	}
 	await context.addInitScript(probe)
 	await context.addInitScript(entranceProbe, ENTRANCE_MS)
 	const page = await context.newPage()
@@ -427,9 +496,9 @@ async function round(browser: Browser, port: number, n: number) {
 		if (m.type() === 'error') errors.push(m.text())
 	})
 	const cdp = await context.newCDPSession(page)
-	await cdp.send('Emulation.setCPUThrottlingRate', { rate: THROTTLE })
+	await cdp.send('Emulation.setCPUThrottlingRate', { rate: throttle })
 
-	await page.goto(`http://localhost:${port}/discovery`)
+	await page.goto(`http://localhost:${build.port}/discovery`)
 	await page.waitForFunction(
 		() => performance.getEntriesByName('discovery:all-names').length > 0,
 		null,
@@ -454,29 +523,77 @@ async function round(browser: Browser, port: number, n: number) {
 		() => (window as unknown as Window_).__entrance as Sample,
 	)
 	await page.waitForTimeout(1500)
+	// A build that hides nothing would be compared with itself, so the effect is
+	// read: a selector can match and its rule still be dropped (an unclosed
+	// bracket), and no rule reaches into a shadow root.
+	if (
+		build.hide &&
+		!(await page.evaluate((selector) => {
+			const element = document.querySelector(selector)
+			return element !== null && getComputedStyle(element).display === 'none'
+		}, build.hide))
+	) {
+		throw new Error(`${build.name} hides nothing with ${build.hide}`)
+	}
+	return { context, page, errors, marks, entrance }
+}
+
+/** The frames of an untouched field. */
+async function idleWindow(page: Page): Promise<Sample> {
+	await page.evaluate(() => (window as unknown as Window_).__probe.start())
+	await page.waitForTimeout(IDLE_MS)
+	return page.evaluate(() => (window as unknown as Window_).__probe.stop())
+}
+
+/** Stop the measurement on a computer whose numbers would judge nothing. */
+async function checkComputer(browser: Browser, build: Served): Promise<void> {
+	const { context, page } = await openField(browser, build, 1)
+	const onBattery = await page.evaluate(async () => {
+		const battery = await (
+			navigator as Navigator & {
+				getBattery(): Promise<{ charging: boolean }>
+			}
+		).getBattery()
+		return !battery.charging
+	})
+	if (onBattery) {
+		throw new Error(
+			'The computer runs on battery: Chrome lowers the refresh rate to save energy. Connect mains power and run again.',
+		)
+	}
+	const p50 = summarize(await idleWindow(page)).p50
+	await context.close()
+	if (p50 === null || p50 > IDLE_P50_BOUND) {
+		throw new Error(
+			`The idle field of ${build.name}, unthrottled, has a median frame interval of ${p50} ms, over ${IDLE_P50_BOUND} ms: the computer is too busy, Chrome saves energy, or it does not draw on the GPU. Numbers taken now would judge nothing.`,
+		)
+	}
+}
+
+async function round(browser: Browser, build: Served, n: number) {
+	const { context, page, errors, marks, entrance } = await openField(
+		browser,
+		build,
+		THROTTLE,
+	)
 	if (args.stills) {
 		await saveStills(page, args.stills)
 		await context.close()
 		return null
 	}
 
-	const idleWindow = async () => {
-		await page.evaluate(() => (window as unknown as Window_).__probe.start())
-		await page.waitForTimeout(IDLE_MS)
-		return page.evaluate(() => (window as unknown as Window_).__probe.stop())
-	}
 	let trace: Record<string, number> | undefined
 	let animations: Awaited<ReturnType<typeof runningAnimations>> | undefined
 	let idle: Sample
 	if (args.trace) {
 		let sample: Sample | undefined
 		trace = await traceCounts(browser, page, async () => {
-			sample = await idleWindow()
+			sample = await idleWindow(page)
 		})
 		idle = sample as Sample
 		animations = await runningAnimations(page)
 	} else {
-		idle = await idleWindow()
+		idle = await idleWindow(page)
 	}
 
 	const canvas = page.locator('artist-bubbles canvas')
@@ -499,7 +616,7 @@ async function round(browser: Browser, port: number, n: number) {
 	})
 	await context.close()
 	return {
-		label: LABEL,
+		label: build.name,
 		round: n + 1,
 		marks,
 		entrance: summarize(entrance),
@@ -667,6 +784,52 @@ function median(values: (number | null)[]): number | null {
 	return v.length % 2 ? v[mid] : round1((v[mid - 1] + v[mid]) / 2)
 }
 
+type Result = NonNullable<Awaited<ReturnType<typeof round>>>
+
+/** The medians of each build's runs, one column per build. */
+function printMedians(measured: Served[], results: Result[]): void {
+	const rows: [string, (r: Result) => number | null | undefined][] = [
+		[`idle  median interval ms (bound ${IDLE_P50_BOUND})`, (r) => r.idle.p50],
+		[`idle  p95 interval ms (bound ${P95_BOUND})`, (r) => r.idle.p95],
+		['idle  fps', (r) => r.idle.fps],
+		['idle  script per frame ms', (r) => r.idle.scriptP50],
+		[`tap   longest frame ms (bound ${TAP_MAX_BOUND})`, (r) => r.tap.max],
+		[`tap   frames > 50 ms (bound ${TAP_OVER50_BOUND})`, (r) => r.tap.over50],
+		['tap   fps', (r) => r.tap.fps],
+		['entrance  median interval ms', (r) => r.entrance.p50],
+		[`entrance  p95 interval ms (bound ${P95_BOUND})`, (r) => r.entrance.p95],
+		['entrance  longest frame ms', (r) => r.entrance.max],
+		['entrance  fps', (r) => r.entrance.fps],
+	]
+	if (args.trace) {
+		rows.push(
+			['idle  layout per second', (r) => r.trace?.layoutPerSec],
+			['idle  style per second', (r) => r.trace?.stylePerSec],
+			['idle  paint per second', (r) => r.trace?.paintPerSec],
+		)
+	}
+	const width = Math.max(10, ...measured.map((b) => b.name.length + 2))
+	const column = (text: string) => text.padStart(width)
+	console.log(
+		`\nMedians over ${RUNS} runs (GPU: ${results[0]?.gpu || 'unknown'})`,
+	)
+	console.log(''.padEnd(40) + measured.map((b) => column(b.name)).join(''))
+	for (const [title, pick] of rows) {
+		const cells = measured.map((b) =>
+			column(
+				String(
+					median(
+						results
+							.filter((r) => r.label === b.name)
+							.map((r) => pick(r) ?? null),
+					),
+				),
+			),
+		)
+		console.log(title.padEnd(40) + cells.join(''))
+	}
+}
+
 async function main(): Promise<void> {
 	if (args.compare) {
 		const [a, b] = positionals
@@ -674,53 +837,49 @@ async function main(): Promise<void> {
 		compareStills(a, b)
 		return
 	}
-	await stat(join(DIST, 'index.html')).catch(() => {
-		throw new Error(`No build at ${DIST}; run bun run build first`)
-	})
-	const server = await serve(DIST)
-	const { port } = server.address() as AddressInfo
+	const list = builds()
+	if (args.stills && list.length > 1) {
+		throw new Error('--stills draws one build; give it with --dist')
+	}
+	for (const { dir } of list) {
+		await stat(join(dir, 'index.html')).catch(() => {
+			throw new Error(`No build at ${dir}; run bun run build first`)
+		})
+	}
+	const servers: Server[] = []
+	const measured: Served[] = []
+	for (const build of list) {
+		const server = await serve(build.dir)
+		servers.push(server)
+		measured.push({ ...build, port: (server.address() as AddressInfo).port })
+	}
 	const browser = args.cdp
 		? await chromium.connectOverCDP(args.cdp)
 		: await chromium.launch()
-	const results: NonNullable<Awaited<ReturnType<typeof round>>>[] = []
+	const results: Result[] = []
 	try {
+		if (!args.stills) await checkComputer(browser, measured[0])
 		for (let n = 0; n < RUNS; n++) {
-			const r = await round(browser, port, n)
-			if (!r) {
-				console.log(`${LABEL}: still frames saved in ${args.stills}`)
-				return
+			for (const build of measured) {
+				const r = await round(browser, build, n)
+				if (!r) {
+					console.log(`${build.name}: still frames saved in ${args.stills}`)
+					return
+				}
+				results.push(r)
+				if (args.json) appendFileSync(args.json, `${JSON.stringify(r)}\n`)
+				const { idle, tap, entrance } = r
+				console.log(
+					`${r.label} #${r.round}  first-name ${r.marks['first-name']} ms | ENTRANCE p50 ${entrance.p50} p95 ${entrance.p95} max ${entrance.max} fps ${entrance.fps} | IDLE p50 ${idle.p50} p95 ${idle.p95} fps ${idle.fps} script p50 ${idle.scriptP50} rects ${idle.rectCalls} | TAP max ${tap.max} >50ms ${tap.over50} fps ${tap.fps} script p95 ${tap.scriptP95}${r.trace ? ` | idle layout/s ${r.trace.layoutPerSec} (${r.trace.layoutMsPerSec} ms) style/s ${r.trace.stylePerSec} (${r.trace.styleMsPerSec} ms) paint/s ${r.trace.paintPerSec} (${r.trace.paintMsPerSec} ms) prepaint ${r.trace.prePaintMsPerSec} ms commit ${r.trace.commitMsPerSec} ms layerize ${r.trace.layerizeMsPerSec} ms raster ${r.trace.rasterMsPerSec} ms | animations ${r.animations?.running} running ${r.animations?.infinite} infinite [${r.animations?.targets.join('; ')}]` : ''}${r.errors.length ? ` | ${r.errors.length} console errors` : ''}`,
+				)
 			}
-			results.push(r)
-			if (args.json) appendFileSync(args.json, `${JSON.stringify(r)}\n`)
-			const { idle, tap, entrance } = r
-			console.log(
-				`${LABEL} #${r.round}  first-name ${r.marks['first-name']} ms | ENTRANCE p50 ${entrance.p50} p95 ${entrance.p95} max ${entrance.max} fps ${entrance.fps} | IDLE p50 ${idle.p50} p95 ${idle.p95} fps ${idle.fps} script p50 ${idle.scriptP50} rects ${idle.rectCalls} | TAP max ${tap.max} >50ms ${tap.over50} fps ${tap.fps} script p95 ${tap.scriptP95}${r.trace ? ` | idle layout/s ${r.trace.layoutPerSec} (${r.trace.layoutMsPerSec} ms) style/s ${r.trace.stylePerSec} (${r.trace.styleMsPerSec} ms) paint/s ${r.trace.paintPerSec} (${r.trace.paintMsPerSec} ms) prepaint ${r.trace.prePaintMsPerSec} ms commit ${r.trace.commitMsPerSec} ms layerize ${r.trace.layerizeMsPerSec} ms raster ${r.trace.rasterMsPerSec} ms | animations ${r.animations?.running} running ${r.animations?.infinite} infinite [${r.animations?.targets.join('; ')}]` : ''}${r.errors.length ? ` | ${r.errors.length} console errors` : ''}`,
-			)
 		}
 	} finally {
 		if (!args.cdp) await browser.close()
 		else await browser.close().catch(() => {})
-		server.close()
+		for (const server of servers) server.close()
 	}
-	const m = (pick: (r: (typeof results)[number]) => number | null) =>
-		median(results.map(pick))
-	console.log(
-		`\n${LABEL}: medians over ${results.length} runs (GPU: ${results[0]?.gpu || 'unknown'})`,
-	)
-	console.log(
-		`  entrance  median interval ${m((r) => r.entrance.p50)} ms | p95 interval ${m((r) => r.entrance.p95)} ms (bound 34) | longest ${m((r) => r.entrance.max)} ms | fps ${m((r) => r.entrance.fps)}`,
-	)
-	console.log(
-		`  idle   median interval ${m((r) => r.idle.p50)} ms (bound 17) | p95 interval ${m((r) => r.idle.p95)} ms (bound 34) | fps ${m((r) => r.idle.fps)} | script/frame p50 ${m((r) => r.idle.scriptP50)} ms`,
-	)
-	console.log(
-		`  tap    longest frame ${m((r) => r.tap.max)} ms (bound 200) | frames > 50 ms ${m((r) => r.tap.over50)} (bound 5) | fps ${m((r) => r.tap.fps)}`,
-	)
-	if (results[0]?.trace) {
-		console.log(
-			`  idle trace  layout ${m((r) => r.trace?.layoutPerSec ?? null)}/s | style ${m((r) => r.trace?.stylePerSec ?? null)}/s | paint ${m((r) => r.trace?.paintPerSec ?? null)}/s`,
-		)
-	}
+	printMedians(measured, results)
 }
 
 await main()

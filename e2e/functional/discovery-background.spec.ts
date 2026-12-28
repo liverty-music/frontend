@@ -1,3 +1,4 @@
+import { StorageKeys } from '../../src/constants/storage-keys'
 import { openShell, seedSignedInFan } from '../support/fan-shell'
 import { expect, type Page, test } from '../support/test'
 
@@ -6,33 +7,36 @@ test.describe.configure({ timeout: 60_000 })
 test.use({ viewport: { width: 390, height: 844 } })
 
 /**
- * Discovery's background: a starfield behind the rows that adds depth without
- * drawing the eye or the finger away from them. Its twinkle animates opacity,
- * which paints it with the positioned elements, so every row after it must be
- * positioned; each test below brings in the rows only its mode shows.
+ * Discovery's background: the water behind the rows of the Artists view (shafts
+ * of light, rippling light, rising air bubbles), drawn in one canvas by a
+ * worker. It is painted with the positioned elements, so every row after it
+ * must be positioned; the tests below check each row in view.
  */
 
 const DISCOVERY = 'components/infrastructure/fan/web/route/discovery'
 
-interface Look {
-	image: string
-	pointerEvents: string
-	coversWidth: boolean
-	/** The rendered boxes after the starfield that were checked. */
-	checked: string[]
-	/** Those the starfield is painted over. */
-	covered: string[]
+const water = (page: Page) => page.locator('discovery-water')
+const canvas = (page: Page) => page.locator('discovery-water canvas')
+
+/** The water as it is on screen now, read back from its canvas. */
+function picture(page: Page): Promise<string> {
+	return canvas(page).evaluate((source: HTMLCanvasElement) => {
+		const copy = document.createElement('canvas')
+		copy.width = source.clientWidth
+		copy.height = source.clientHeight
+		copy.getContext('2d')?.drawImage(source, 0, 0, copy.width, copy.height)
+		return copy.toDataURL()
+	})
 }
 
-/** Read the starfield's look and which rows it is painted under. */
-function look(page: Page): Promise<Look> {
-	return page.locator('discovery-starfield').evaluate((el) => {
-		const style = getComputedStyle(el)
-		const rect = el.getBoundingClientRect()
-		// Paint order: let the starfield be hit-tested for a moment, then ask
-		// what lies at the centre of each visible box after it in the layout,
-		// topmost first. Each must be painted above the starfield.
-		const pointerEvents = style.pointerEvents
+/** The boxes after the water that render, and those it is painted over. */
+function paintOrder(
+	page: Page,
+): Promise<{ checked: string[]; covered: string[] }> {
+	return water(page).evaluate((el) => {
+		// Paint order: let the water be hit-tested for a moment, then ask what
+		// lies at the centre of each visible box after it in the layout, topmost
+		// first. Each must be painted above the water.
 		;(el as HTMLElement).style.pointerEvents = 'auto'
 		const checked: string[] = []
 		const covered: string[] = []
@@ -68,58 +72,115 @@ function look(page: Page): Promise<Look> {
 				r.top + r.height / 2,
 			)
 			const content = stack.findIndex((n) => box.contains(n))
-			const stars = stack.indexOf(el)
+			const behind = stack.findIndex((n) => el.contains(n))
 			checked.push(name(box))
-			if (stars !== -1 && (content === -1 || stars < content)) {
+			if (behind !== -1 && (content === -1 || behind < content)) {
 				covered.push(name(box))
 			}
 		}
 		;(el as HTMLElement).style.pointerEvents = ''
-		return {
-			image: style.backgroundImage,
-			pointerEvents,
-			coversWidth: rect.width >= window.innerWidth - 1,
-			checked,
-			covered,
-		}
+		return { checked, covered }
 	})
 }
 
-/** The starfield is under every row in view, the `rows` named among them. */
+/** The water is under every row in view, the `rows` named among them. */
 async function expectUnderRows(page: Page, rows: string[]): Promise<void> {
-	const seen = await look(page)
+	const seen = await paintOrder(page)
 	expect(seen.checked).toEqual(expect.arrayContaining(rows))
 	expect(seen.covered).toEqual([])
 }
 
-test(`@spec ${DISCOVERY} "Background visual depth"`, async ({ page }) => {
+test(`@spec ${DISCOVERY} "The bubble field is shown" @spec ${DISCOVERY} "Background visual depth"`, async ({
+	page,
+}) => {
 	await seedSignedInFan(page)
 	await openShell(page, '/discovery')
 
-	const starfield = page.locator('discovery-starfield')
-	await expect(starfield).toBeAttached()
-	await expect(starfield).toHaveAttribute('aria-hidden', 'true')
-	const seen = await look(page)
+	await expect(water(page)).toHaveAttribute('aria-hidden', 'true')
+	// Drawn by its worker, the cell patterns of the rippling light included.
+	await expect(canvas(page)).toHaveAttribute('data-drawn', 'true')
 
-	// Depth: many small star gradients over the whole layout.
-	expect(seen.coversWidth).toBe(true)
-	// Subtle: every star is a dot of at most 1.5 px and at most 50% white.
-	const sizes = [...seen.image.matchAll(/radial-gradient\(([\d.]+)px/g)].map(
-		([, size]) => Number(size),
-	)
-	const alphas = [...seen.image.matchAll(/\/\s*([\d.]+)\)/g)].map(([, alpha]) =>
-		Number(alpha),
-	)
-	expect(sizes.length).toBeGreaterThanOrEqual(5)
-	expect(alphas.length).toBeGreaterThanOrEqual(5)
-	expect(Math.max(...sizes)).toBeLessThanOrEqual(1.5)
-	expect(Math.max(...alphas)).toBeLessThanOrEqual(0.5)
-	// It never takes a tap and is drawn under the rows of the Artists view.
-	expect(seen.pointerEvents).toBe('none')
+	// It covers the layout, behind the search bar and the bubbles.
+	const layout = await page.locator('.discovery-layout').boundingBox()
+	expect(await water(page).boundingBox()).toEqual(layout)
+	expect(await canvas(page).boundingBox()).toEqual(layout)
 	await expectUnderRows(page, ['.search-bar', '.bubble-area'])
+
+	// It moves.
+	await expect(canvas(page)).toHaveAttribute('data-running', 'true')
+	const first = await picture(page)
+	await expect.poll(() => picture(page)).not.toBe(first)
+
+	// Nothing of it takes a tap: a tap over the bubbles reaches their field.
+	const taken = await water(page).evaluate((el) =>
+		[el, ...el.querySelectorAll('*')].filter(
+			(part) => getComputedStyle(part).pointerEvents !== 'none',
+		),
+	)
+	expect(taken).toEqual([])
+	const reached = await page.locator('.bubble-area').evaluate((area) => {
+		const r = area.getBoundingClientRect()
+		return [0.1, 0.5, 0.9].map((at) =>
+			area.contains(
+				document.elementFromPoint(r.left + r.width * at, r.top + r.height * at),
+			),
+		)
+	})
+	expect(reached).toEqual([true, true, true])
+
+	// Its worker ends with the screen.
+	const workers = () =>
+		page.workers().filter((w) => w.url().includes('water-worker')).length
+	expect(workers()).toBe(1)
+	await page.getByRole('link', { name: 'My Artists' }).click()
+	await expect.poll(workers).toBe(0)
 })
 
-test(`@spec ${DISCOVERY} "Background visual depth" (onboarding and search)`, async ({
+test(`@spec ${DISCOVERY} "Water with Animation off"`, async ({ page }) => {
+	await seedSignedInFan(page)
+	await page.addInitScript(
+		(key) => localStorage.setItem(key, 'off'),
+		StorageKeys.animation,
+	)
+	await openShell(page, '/discovery')
+
+	await expect(canvas(page)).toHaveAttribute('data-drawn', 'true')
+	await expect(canvas(page)).toHaveAttribute('data-running', 'false')
+	// Longer than many of its frames: the picture stays as it is.
+	const first = await picture(page)
+	await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 500)))
+	expect(await picture(page)).toBe(first)
+})
+
+test(`@spec ${DISCOVERY} "Search and the Concerts view"`, async ({ page }) => {
+	await seedSignedInFan(page)
+	await openShell(page, '/discovery')
+	await expect(water(page)).toBeVisible()
+	const running = () =>
+		expect(canvas(page)).toHaveAttribute('data-running', 'true')
+	const stopped = () =>
+		expect(canvas(page)).toHaveAttribute('data-running', 'false')
+	await running()
+
+	await page.locator('.search-input').fill('a')
+	await expect(page.locator('.search-results')).toBeVisible()
+	await expect(water(page)).toBeHidden()
+	await stopped()
+	await page.locator('.clear-button').click()
+	await expect(water(page)).toBeVisible()
+	await running()
+
+	const swap = page.getByTestId('discovery-swap')
+	await swap.click()
+	await expect(page.locator('discovery-concerts')).toBeAttached()
+	await expect(water(page)).toBeHidden()
+	await stopped()
+	await swap.click()
+	await expect(water(page)).toBeVisible()
+	await running()
+})
+
+test(`@spec ${DISCOVERY} "The bubble field is shown" (onboarding)`, async ({
 	page,
 }) => {
 	await page.addInitScript(() => {
@@ -131,19 +192,4 @@ test(`@spec ${DISCOVERY} "Background visual depth" (onboarding and search)`, asy
 		timeout: 30_000,
 	})
 	await expectUnderRows(page, ['.search-bar', '.bubble-area'])
-
-	await page.locator('.search-input').fill('a')
-	await expect(page.locator('.search-results')).toBeVisible()
-	// The results fade in; the look counts only what is painted (opacity > 0).
-	await expect(page.locator('.search-results')).toHaveCSS('opacity', '1')
-	await expectUnderRows(page, ['.search-bar', '.search-results'])
-})
-
-test(`@spec ${DISCOVERY} "Background visual depth" (Concerts view)`, async ({
-	page,
-}) => {
-	await seedSignedInFan(page)
-	await openShell(page, '/discovery?view=concerts')
-	await expect(page.locator('discovery-concerts')).toBeAttached()
-	await expectUnderRows(page, ['.concerts-view', '.swap-tile-slot'])
 })
