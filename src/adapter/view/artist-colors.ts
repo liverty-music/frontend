@@ -41,11 +41,11 @@ const spec = (l: number, c: number, dh = 0, a?: number): ColorSpec => ({
 export const ARTIST_COLORS = {
 	// The card fill, diagonal from `from` to `to`: the timetable's unmatched
 	// card, the Tier view's card and the images' cards.
-	'card-fill-from': spec(75, 0.3),
-	'card-fill-to': spec(75, 0.3, 40),
+	'card-fill-from': spec(80, 0.26),
+	'card-fill-to': spec(74, 0.26, 40),
 	// The matched card's fill, and its border, glow and beam.
-	'lit-fill-from': spec(62, 0.3),
-	'lit-fill-to': spec(62, 0.3, 40),
+	'lit-fill-from': spec(74, 0.26),
+	'lit-fill-to': spec(63, 0.247, 40),
 	'lit-white': spec(98, 0.05),
 	'lit-bright': spec(80, 0.4),
 	'lit-mid': spec(65, 0.3),
@@ -55,7 +55,7 @@ export const ARTIST_COLORS = {
 	'beam-top': spec(95, 0.1, 0, 80),
 	'beam-mid': spec(80, 0.2, 0, 40),
 	// The list view's 🔥 dots and the light that spreads from them.
-	accent: spec(75, 0.3),
+	accent: spec(75, 0.26),
 	// The dark ring behind white text on a fill of the artist's hue.
 	halo: spec(15, 0.04),
 	// The halo's soft outer shadow; the contrast check ignores it.
@@ -65,10 +65,10 @@ export const ARTIST_COLORS = {
 	'poster-glow': spec(65, 0.28),
 	// A Discovery bubble: the body's radial stops from the lit core to the rim,
 	// at the card fill's lightness and chroma around the middle, and its glow.
-	'bubble-core': spec(88, 0.18, 0, 90),
-	'bubble-mid': spec(75, 0.3, 0, 80),
-	'bubble-edge': spec(58, 0.26, 20, 60),
-	'bubble-glow': spec(80, 0.3, 0, 60),
+	'bubble-core': spec(94, 0.156, 0, 92),
+	'bubble-mid': spec(78, 0.26, 0, 85),
+	'bubble-edge': spec(58, 0.229, 30, 70),
+	'bubble-glow': spec(80, 0.26, 0, 60),
 	// The virtual ticket and the tear tickets.
 	'ticket-paper': spec(96, 0.03),
 	'ticket-ink': spec(22, 0.04),

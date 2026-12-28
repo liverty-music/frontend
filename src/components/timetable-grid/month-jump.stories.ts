@@ -145,8 +145,8 @@ export const MonthJumpOverLitCard = {
 			// the neon border, and the beam's top over the card's gradient.
 			const border = getComputedStyle(card).borderTopColor
 			const beam = composite(
-				resolveColor(card, `oklch(62% 0.3 ${hue})`),
-				resolveColor(card, `oklch(95% 0.1 ${hue} / 80%)`),
+				resolveColor(card, 'var(--artist-lit-fill-from)'),
+				resolveColor(card, 'var(--artist-beam-top)'),
 			)
 			for (const glow of [composite(border), beam]) {
 				const glowCss = `rgb(${glow.join(' ')})`
