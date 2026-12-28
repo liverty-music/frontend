@@ -58,7 +58,11 @@
 			align-items: center;
 			justify-content: space-between;
 
-			inline-size: var(--_column);
+			/* As wide as the tickets at their largest scale (1.125), whatever
+			   the scale is now: a footer that followed the scale could wrap
+			   onto one more row, which takes height from the stage and so
+			   changes the scale again. */
+			inline-size: min(100%, 22.5rem);
 			min-block-size: var(--md-sys-target-size);
 		}
 
