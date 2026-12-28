@@ -5,7 +5,8 @@
    - row      12px between the control and the label, centred, small corners
    - padding  16px at the sides; --choice-padding-inline sets another
    - control  20 px, in `primary`
-   - disabled a disabled control's row shows the not-allowed cursor
+   - disabled a disabled control's row shows the not-allowed cursor, its label
+              `on-surface` at 38 %
    The row sets no colour, fill or block padding: the caller's. */
 @layer block {
 	@scope (.choice) {
@@ -23,6 +24,11 @@
 
 		:scope:has(input:disabled) {
 			cursor: not-allowed;
+			color: color-mix(
+				in oklch,
+				var(--md-sys-color-on-surface) 38%,
+				transparent
+			);
 		}
 
 		input {

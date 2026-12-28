@@ -93,3 +93,21 @@ test('@spec components/infrastructure/admin/web/route/approved-concerts "Artist 
 	await expect(page).toHaveURL(/\/artists\/a-1\/concerts$/)
 	await expect(page.locator('[data-event-id="e-1"]')).toContainText('HYDE')
 })
+
+test('leads back to Approved Concerts, where it was opened from', async ({
+	page,
+}) => {
+	const shown = concert('e-1', '東京ドーム', ['a-1'])
+	await installAdmin(page, {
+		'ConcertService/List': response(shown),
+		'ArtistService/Get': {
+			artist: { id: { value: 'a-1' }, name: { value: 'HYDE' } },
+		},
+		'ConcertService/ListByArtist': response(shown),
+	})
+	await page.goto('/artists/a-1/concerts')
+
+	await page.getByRole('link', { name: 'Back to approved concerts' }).click()
+
+	await expect(page).toHaveURL(/\/approved-concerts$/)
+})

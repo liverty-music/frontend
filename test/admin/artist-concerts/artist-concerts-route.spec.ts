@@ -585,6 +585,43 @@ describe('ArtistConcertsRoute', () => {
 			expect(vm.pendingMerge).toBeNull()
 		})
 
+		it(`@spec ${SPEC} "Two shows of one day"`, async () => {
+			const evening = source()
+			evening.event.startTime = create(EventSchema, {
+				startTime: { value: { hours: 18, minutes: 0 } },
+			}).startTime
+			const noon = target()
+			noon.event.startTime = create(EventSchema, {
+				startTime: { value: { hours: 13, minutes: 0 } },
+			}).startTime
+			const c = clients([evening])
+			c.concert.listMergeTargets.mockResolvedValue([noon])
+			const { fixture } = await openMerge(c)
+
+			const named = fixture.appHost.querySelector(
+				'[aria-labelledby="artist-concerts-merge-title"] .artist-concerts-dialog-target',
+			)
+			expect(named?.textContent).toContain('18:00')
+			expect(rowText(fixture)).toContain('18:00')
+			await vi.waitFor(() =>
+				expect(
+					fixture.appHost.querySelector('.artist-concerts-target')?.textContent,
+				).toContain('13:00'),
+			)
+		})
+
+		it('says a row has no start time, and links back to Approved Concerts', async () => {
+			const { fixture } = await build(clients([source()]))
+
+			await vi.waitFor(() =>
+				expect(rowText(fixture)).toContain('Start time unknown'),
+			)
+			const back = fixture.appHost.querySelector(
+				'[data-action="back-to-approved"]',
+			)
+			expect(back?.getAttribute('load')).toBe('../approved-concerts')
+		})
+
 		it(`@spec ${SPEC} "Shared bill"`, async () => {
 			const shared = source()
 			shared.artists = ['HYDE', "L'Arc〜en〜Ciel"].map((name) =>

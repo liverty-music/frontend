@@ -42,13 +42,17 @@ function performersOf(concert: ResolvedConcert): string {
 	return concert.artists.map((a) => a.name?.value ?? '').join(', ')
 }
 
-function toTarget(concert: ResolvedConcert): MergeTarget {
+function startTimeOf(concert: ResolvedConcert): string {
 	const time = concert.event.startTime?.value
+	return time
+		? `${String(time.hours).padStart(2, '0')}:${String(time.minutes).padStart(2, '0')}`
+		: 'Start time unknown'
+}
+
+function toTarget(concert: ResolvedConcert): MergeTarget {
 	return {
 		eventId: concert.event.id?.value ?? '',
-		startTime: time
-			? `${String(time.hours).padStart(2, '0')}:${String(time.minutes).padStart(2, '0')}`
-			: EMPTY,
+		startTime: startTimeOf(concert),
 		venueName: concert.event.venue?.name?.value ?? EMPTY,
 		performers: performersOf(concert),
 		seriesTitle: concert.series?.title?.value ?? UNTITLED_SERIES,
@@ -64,6 +68,8 @@ function toTarget(concert: ResolvedConcert): MergeTarget {
 export interface ConcertRow {
 	readonly eventId: string
 	readonly date: string
+	/** `18:00`, or that it is unknown: the two shows of one day differ by it. */
+	readonly startTime: string
 	readonly seriesTitle: string
 	readonly venueName: string
 	/** The names of the Artists performing at the Concert. */
@@ -97,6 +103,7 @@ function toRow(concert: ResolvedConcert): ConcertRow {
 	return {
 		eventId: concert.event.id?.value ?? '',
 		date: formatDateValue(concert.event.localDate?.value),
+		startTime: startTimeOf(concert),
 		seriesTitle: concert.series?.title?.value ?? UNTITLED_SERIES,
 		venueName: concert.event.venue?.name?.value ?? EMPTY,
 		performers: performersOf(concert),
