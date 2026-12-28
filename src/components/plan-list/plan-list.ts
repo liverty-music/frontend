@@ -36,6 +36,7 @@ import {
 import { tierProperty } from '../../lib/analytics/follow-properties'
 import { IFollowPlanStore } from '../../services/follow-plan-store'
 import {
+	CARD_FORM_OPTIONS,
 	IStripeService,
 	type PaymentErrorKey,
 } from '../../services/stripe-service'
@@ -377,7 +378,10 @@ export class PlanList {
 			this.errorKey = 'payment.error.failed'
 			return
 		}
-		this.paymentElement = this.stripeHandles.elements.create('payment')
+		this.paymentElement = this.stripeHandles.elements.create(
+			'payment',
+			CARD_FORM_OPTIONS,
+		)
 		this.paymentElement.mount(target)
 		this.paymentReady = true
 	}

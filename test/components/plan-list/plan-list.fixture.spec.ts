@@ -303,6 +303,28 @@ describe('PlanList', () => {
 		await r.fixture.stop(true)
 	})
 
+	it(`@spec ${SPEC} "The form's text on future charges"`, async () => {
+		const r = await render(plan('liveHouse'), 'limit')
+		await r.tap(r.action('hall'))
+
+		expect(r.stripe.createElement).toHaveBeenCalledExactlyOnceWith(
+			'payment',
+			expect.objectContaining({ business: { name: 'Liverty Music' } }),
+		)
+		await r.fixture.stop(true)
+	})
+
+	it(`@spec ${SPEC} "No sign-up in the card form"`, async () => {
+		const r = await render(plan('liveHouse'), 'limit')
+		await r.tap(r.action('hall'))
+
+		expect(r.stripe.createElement).toHaveBeenCalledExactlyOnceWith(
+			'payment',
+			expect.objectContaining({ wallets: { link: 'never' } }),
+		)
+		await r.fixture.stop(true)
+	})
+
 	it(`@spec ${SPEC} "Fan pays for HALL"`, async () => {
 		const r = await render(plan('liveHouse'), 'limit')
 		await r.tap(r.action('hall'))
