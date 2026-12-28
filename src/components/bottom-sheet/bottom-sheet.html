@@ -3,8 +3,9 @@
 <!-- Non-modal popover host: a native <dialog> shown via showPopover() (NOT
      showModal()) for Top-Layer promotion and the ::backdrop WITHOUT a modal's
      pointer-blocking backdrop. Using <dialog> keeps the native dialog role; the
-     view-model manages focus-trap, background `inert`, and the Escape close
-     request, which a non-modal popover does not provide. -->
+     view-model manages focus-trap, background `inert`, the Escape close
+     request and the `open` attribute, which a non-modal popover does not
+     provide. -->
 <dialog
   ref="popoverEl"
   class="sheet-popover"

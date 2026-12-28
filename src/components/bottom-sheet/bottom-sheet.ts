@@ -197,6 +197,12 @@ export class BottomSheet {
 			this.previouslyFocused =
 				(document.activeElement as HTMLElement | null) ?? null
 			this.popoverEl.showPopover()
+			// showPopover() leaves `open` unset, and Stripe.js looks for
+			// `dialog[open]` to decide whether its 3D Secure window must enter the
+			// top layer. Without it the window opens behind the sheet, out of
+			// reach. Set after showPopover(), which older engines refuse on a
+			// dialog that is already open.
+			this.popoverEl.setAttribute('open', '')
 			this.showing = true
 			this.tracker.opened(this)
 			this.tracker.takeScreen(this)
@@ -292,6 +298,7 @@ export class BottomSheet {
 	}
 
 	private hide(): void {
+		this.popoverEl?.removeAttribute('open')
 		try {
 			this.popoverEl?.hidePopover()
 		} catch {
