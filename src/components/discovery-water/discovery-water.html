@@ -1,7 +1,4 @@
 <import from="./discovery-water.css"></import>
-<import from="./water-ripple"></import>
-<import from="./water-shafts"></import>
-<import from="./water-air"></import>
-<water-ripple></water-ripple>
-<water-shafts></water-shafts>
-<water-air></water-air>
+<!-- One canvas, drawn in a worker: the water's many moving parts would each be
+     a layer the main thread keeps in every frame. -->
+<canvas ref="canvas" class="[ discovery-water-canvas ]"></canvas>

@@ -534,19 +534,13 @@ test.describe('the Animation switch', () => {
 	]
 	const STILL = ['none', 'none', 'none']
 
-	/** How many loops of Discovery's water run. */
-	const water = async (page: Page) => {
+	/** Discovery's water has drawn its picture, and moves or stands still. */
+	const expectWater = async (page: Page, moving: boolean) => {
 		await tapTab(page, 'discovery')
-		const element = page.locator('discovery-water')
-		await expect(element).toBeVisible()
-		return element.evaluate(
-			(el) =>
-				el
-					.getAnimations({ subtree: true })
-					.filter((animation) => animation.playState === 'running').length,
-		)
+		const canvas = page.locator('discovery-water canvas')
+		await expect(canvas).toHaveAttribute('data-drawn', 'true')
+		await expect(canvas).toHaveAttribute('data-running', String(moving))
 	}
-	const WATER_LOOPS = 27
 
 	/** Whether two pictures of the bubble field in a row are the same. */
 	const bubblesStill = async (page: Page) => {
@@ -570,12 +564,12 @@ test.describe('the Animation switch', () => {
 		await toggle(page).click()
 		await expect(toggle(page)).toHaveAttribute('aria-checked', 'false')
 		expect(await sway(page)).toEqual(STILL)
-		expect(await water(page)).toBe(0)
+		await expectWater(page, false)
 		await expectBubblesStill(page)
 
 		// Opened again.
 		await page.reload()
-		expect(await water(page)).toBe(0)
+		await expectWater(page, false)
 		await expectBubblesStill(page)
 		expect(await sway(page)).toEqual(STILL)
 	})
@@ -585,7 +579,7 @@ test.describe('the Animation switch', () => {
 		await openWithBubbles(page)
 		await expect(toggle(page)).toHaveAttribute('aria-checked', 'false')
 		expect(await sway(page)).toEqual(STILL)
-		expect(await water(page)).toBe(0)
+		await expectWater(page, false)
 		await expectBubblesStill(page)
 	})
 
@@ -597,7 +591,7 @@ test.describe('the Animation switch', () => {
 		await toggle(page).click()
 		await expect(toggle(page)).toHaveAttribute('aria-checked', 'true')
 		expect(await sway(page)).toEqual(SWAYING)
-		expect(await water(page)).toBe(WATER_LOOPS)
+		await expectWater(page, true)
 		// The drift itself is checked at rest in
 		// test/components/artist-bubbles.spec.ts.
 		await expect.poll(() => bubblesStill(page)).toBe(false)

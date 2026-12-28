@@ -36,16 +36,12 @@
 			inline-size: 100%;
 			block-size: 100%;
 
-			/* Named, so that the water can lay it over its own light
-			   (water-ripple.css). */
-			--gradient-discovery: linear-gradient(
+			background: linear-gradient(
 				to bottom,
 				var(--_bg-dark),
 				var(--_bg-mid),
 				var(--_bg-dark)
 			);
-
-			background: var(--gradient-discovery);
 		}
 
 		.bubble-area {

@@ -8,49 +8,25 @@ test.use({ viewport: { width: 390, height: 844 } })
 
 /**
  * Discovery's background: the water behind the rows of the Artists view (shafts
- * of light, rippling light, rising air bubbles). What moves in it is painted
- * with the positioned elements, so every row after it must be positioned; the
- * tests below check each row in view.
+ * of light, rippling light, rising air bubbles), drawn in one canvas by a
+ * worker. It is painted with the positioned elements, so every row after it
+ * must be positioned; the tests below check each row in view.
  */
 
 const DISCOVERY = 'components/infrastructure/fan/web/route/discovery'
 
-/** The loops of the light shafts, the rippling light and the air bubbles. */
-const LOOPS = [
-	...Array<string>(16).fill('water-air-rise'),
-	'water-ripple-a',
-	'water-ripple-a-back',
-	'water-ripple-b',
-	...Array<string>(4).fill('water-shaft-glint'),
-	...Array<string>(4).fill('water-shaft-sway'),
-]
-
 const water = (page: Page) => page.locator('discovery-water')
-const PARTS = ['water-ripple', 'water-shafts', 'water-air']
+const canvas = (page: Page) => page.locator('discovery-water canvas')
 
-/** The water's CSS animations in one play state, by name. */
-function loops(page: Page, state: 'running' | 'paused'): Promise<string[]> {
-	return water(page).evaluate(
-		(el, state) =>
-			el
-				.getAnimations({ subtree: true })
-				.filter((animation) => animation.playState === state)
-				.map((animation) => (animation as CSSAnimation).animationName)
-				.sort(),
-		state,
-	)
-}
-
-/** Where every part of the water is now, and how bright. */
+/** The water as it is on screen now, read back from its canvas. */
 function picture(page: Page): Promise<string> {
-	return water(page).evaluate((el) =>
-		[...el.querySelectorAll('*')]
-			.map((part) => {
-				const { transform, opacity } = getComputedStyle(part)
-				return `${transform} ${opacity}`
-			})
-			.join('|'),
-	)
+	return canvas(page).evaluate((source: HTMLCanvasElement) => {
+		const copy = document.createElement('canvas')
+		copy.width = source.clientWidth
+		copy.height = source.clientHeight
+		copy.getContext('2d')?.drawImage(source, 0, 0, copy.width, copy.height)
+		return copy.toDataURL()
+	})
 }
 
 /** The boxes after the water that render, and those it is painted over. */
@@ -117,26 +93,21 @@ async function expectUnderRows(page: Page, rows: string[]): Promise<void> {
 test(`@spec ${DISCOVERY} "The bubble field is shown" @spec ${DISCOVERY} "Background visual depth"`, async ({
 	page,
 }) => {
-	const patterns: string[] = []
-	page.on('response', (response) => {
-		if (/\/water-cells-[ab][\w-]*\.webp/.test(response.url()) && response.ok())
-			patterns.push(response.headers()['content-type'] ?? '')
-	})
 	await seedSignedInFan(page)
 	await openShell(page, '/discovery')
 
 	await expect(water(page)).toHaveAttribute('aria-hidden', 'true')
-	for (const part of PARTS) await expect(page.locator(part)).toBeVisible()
-	// The two patterns of the rippling light arrive as images.
-	await expect.poll(() => patterns).toEqual(['image/webp', 'image/webp'])
+	// Drawn by its worker, the cell patterns of the rippling light included.
+	await expect(canvas(page)).toHaveAttribute('data-drawn', 'true')
 
 	// It covers the layout, behind the search bar and the bubbles.
 	const layout = await page.locator('.discovery-layout').boundingBox()
 	expect(await water(page).boundingBox()).toEqual(layout)
+	expect(await canvas(page).boundingBox()).toEqual(layout)
 	await expectUnderRows(page, ['.search-bar', '.bubble-area'])
 
-	// Every loop runs, and the picture changes.
-	await expect.poll(() => loops(page, 'running')).toEqual(LOOPS)
+	// It moves.
+	await expect(canvas(page)).toHaveAttribute('data-running', 'true')
 	const first = await picture(page)
 	await expect.poll(() => picture(page)).not.toBe(first)
 
@@ -156,6 +127,13 @@ test(`@spec ${DISCOVERY} "The bubble field is shown" @spec ${DISCOVERY} "Backgro
 		)
 	})
 	expect(reached).toEqual([true, true, true])
+
+	// Its worker ends with the screen.
+	const workers = () =>
+		page.workers().filter((w) => w.url().includes('water-worker')).length
+	expect(workers()).toBe(1)
+	await page.getByRole('link', { name: 'My Artists' }).click()
+	await expect.poll(workers).toBe(0)
 })
 
 test(`@spec ${DISCOVERY} "Water with Animation off"`, async ({ page }) => {
@@ -166,28 +144,40 @@ test(`@spec ${DISCOVERY} "Water with Animation off"`, async ({ page }) => {
 	)
 	await openShell(page, '/discovery')
 
-	for (const part of PARTS) await expect(page.locator(part)).toBeVisible()
-	await expect.poll(() => loops(page, 'paused')).toEqual(LOOPS)
-	expect(await loops(page, 'running')).toEqual([])
+	await expect(canvas(page)).toHaveAttribute('data-drawn', 'true')
+	await expect(canvas(page)).toHaveAttribute('data-running', 'false')
+	// Longer than many of its frames: the picture stays as it is.
+	const first = await picture(page)
+	await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 500)))
+	expect(await picture(page)).toBe(first)
 })
 
 test(`@spec ${DISCOVERY} "Search and the Concerts view"`, async ({ page }) => {
 	await seedSignedInFan(page)
 	await openShell(page, '/discovery')
 	await expect(water(page)).toBeVisible()
+	const running = () =>
+		expect(canvas(page)).toHaveAttribute('data-running', 'true')
+	const stopped = () =>
+		expect(canvas(page)).toHaveAttribute('data-running', 'false')
+	await running()
 
 	await page.locator('.search-input').fill('a')
 	await expect(page.locator('.search-results')).toBeVisible()
 	await expect(water(page)).toBeHidden()
+	await stopped()
 	await page.locator('.clear-button').click()
 	await expect(water(page)).toBeVisible()
+	await running()
 
 	const swap = page.getByTestId('discovery-swap')
 	await swap.click()
 	await expect(page.locator('discovery-concerts')).toBeAttached()
 	await expect(water(page)).toBeHidden()
+	await stopped()
 	await swap.click()
 	await expect(water(page)).toBeVisible()
+	await running()
 })
 
 test(`@spec ${DISCOVERY} "The bubble field is shown" (onboarding)`, async ({

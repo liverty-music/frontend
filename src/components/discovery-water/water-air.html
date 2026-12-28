@@ -1,9 +1,0 @@
-<import from="./water-air.css"></import>
-<!-- One narrow strip for each dot: the compositor blends every layer's whole
-     area in each frame, so a layer as wide as the field costs far more than the
-     dot it shows. -->
-<span
-  repeat.for="dot of dots"
-  class="[ water-air-dot ]"
-  style="--dot-x: ${dot.x}; --dot-y: ${dot.y}; --dot-radius: ${dot.radius}; --dot-rise: ${dot.rise}"
-></span>
