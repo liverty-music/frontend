@@ -468,9 +468,9 @@ test.describe('ticket section layout', () => {
 				overflow: el.scrollWidth - el.clientWidth,
 				rows: new Set(buttons.map((b) => b.getBoundingClientRect().top)).size,
 				right: Math.max(...buttons.map((b) => b.getBoundingClientRect().right)),
-				smallest: Math.min(
-					...buttons.map((b) => b.getBoundingClientRect().height),
-				),
+				// The laid-out height: the sheet may still be sliding in, and a
+				// rect taken in motion is off by a rounding error (47.9999).
+				smallest: Math.min(...buttons.map((b) => b.offsetHeight)),
 			}
 		})
 		// The row wraps onto more lines instead of overflowing the screen.
