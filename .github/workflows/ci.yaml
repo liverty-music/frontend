@@ -432,6 +432,27 @@ jobs:
       - name: Run Caddy tests
         run: bun run test:caddy
 
+  # Builds the four production images as push-image.yaml does after the merge.
+  # The other jobs run Bun and Node from glibc builds; these images use the
+  # alpine ones, so only this job sees an update of `oven/bun`, `node` or `caddy`
+  # that breaks them. Renovate merges those by itself. One job, not a matrix:
+  # the images share most of their layers.
+  app-images:
+    name: App images
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Build every app image
+        run: |
+          for dockerfile in Dockerfile Dockerfile.*; do
+            echo "::group::$dockerfile"
+            docker build --file "$dockerfile" .
+            echo "::endgroup::"
+          done
+
   storybook-test:
     name: Storybook Component Tests
     runs-on: ubuntu-latest
@@ -547,6 +568,7 @@ jobs:
         e2e,
         prod-build,
         caddy,
+        app-images,
         storybook-test,
         browser-test,
       ]
