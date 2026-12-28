@@ -82,7 +82,7 @@ const PRIVACY_COLLECTED = {
 			'プランのお支払いの受付、更新、変更および解約の処理',
 			'どの紹介リンクから購入されたかの計測、および紹介コードごとの購入数の公演の主催者への報告',
 		],
-		lastUpdated: '2026年12月23日',
+		lastUpdated: '2026年12月28日',
 	},
 	en: {
 		categories: [
@@ -103,7 +103,7 @@ const PRIVACY_COLLECTED = {
 			'Taking the payment for a plan, and processing its renewal, change and cancellation',
 			'Measuring which referral links led to purchases, and reporting the number of purchases per referral code to the organizer of the event',
 		],
-		lastUpdated: 'December 23, 2026',
+		lastUpdated: 'December 28, 2026',
 	},
 } as const
 
@@ -324,20 +324,20 @@ describe('Privacy Policy discloses what remains after withdrawal', () => {
 // transfer, the screens that send data to it and the retention of records.
 const STRIPE_DISCLOSURES = {
 	ja: [
-		'Stripe (決済の処理と不正利用の防止)',
+		'Stripe (決済の処理、不正利用の防止およびお支払いに関するメールの送信)',
 		'ストライプジャパン株式会社および米国の Stripe, LLC が運営します',
 		'米国の Stripe, LLC に個人データを移転します',
-		'利用者が入力した決済情報 (カード情報等)、ユーザーIDおよび請求の履歴',
-		'移転の目的は決済の処理と不正利用の防止です',
+		'利用者が入力した決済情報 (カード情報等)、メールアドレス、ユーザーIDおよび請求の履歴',
+		'移転の目的は決済の処理、不正利用の防止およびお支払いに関するメールの送信です',
 		'送信先：Stripe (プランのお支払い、',
 		'決済に関する記録は、会計および税務への対応のため、取引があった年の翌年3月15日の翌日から7年間保管します',
 	],
 	en: [
-		'Stripe (payment processing and fraud prevention)',
+		'Stripe (payment processing, fraud prevention and emails about payments)',
 		'run by Stripe Japan, Inc. and Stripe, LLC (United States)',
 		'transfers personal data to Stripe, LLC in the United States',
-		'the payment details you enter (such as card details), your user ID and your billing history',
-		'for processing payments and preventing fraudulent use',
+		'the payment details you enter (such as card details), your email address, your user ID and your billing history',
+		'for processing payments, preventing fraudulent use and sending you emails about payments',
 		'Recipient: Stripe (on the plan payment,',
 		'Payment records are kept for 7 years from the day after March 15 of the year following the transaction',
 	],
@@ -347,6 +347,7 @@ describe('Privacy Policy discloses Stripe', () => {
 	for (const lng of ['ja', 'en'] as const) {
 		it(`names the processor, the transfer, the plan payment and the retention in ${lng}`, async () => {
 			// @spec components/infrastructure/fan/web/global/legal-document "Stripe disclosed before a plan is paid"
+			// @spec components/infrastructure/fan/web/global/legal-document "Transfer to the United States"
 			const text = await privacyText(lng)
 			for (const part of STRIPE_DISCLOSURES[lng]) {
 				expect(text).toContain(part)
