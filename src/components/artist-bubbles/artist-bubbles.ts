@@ -31,6 +31,7 @@ import {
 	randomSpawnPoint,
 } from './bubble-physics'
 import { BubbleSprites, type Sprite } from './bubble-sprites'
+import { driftOffset, stretch } from './drift'
 import { type FieldLayout, fieldLayout } from './field-layout'
 import { FrameTimings } from './frame-timings'
 import { OrbRenderer } from './orb-renderer'
@@ -138,6 +139,9 @@ export class ArtistBubbles {
 	private readonly frameTimings = new FrameTimings()
 	// The next frame follows a (re)start of the loop: its interval is not a frame.
 	private loopRestarted = true
+	// Seconds of drift. It adds up only while the frame loop runs, so a pause
+	// (search, the Concerts view, a hidden page) leaves no jump.
+	private driftClock = 0
 	// Pending `audio.prepare()` (an idle callback id, or a timer id as a fallback).
 	private audioPrepareHandle = 0
 	private audioPrepareIsTimer = false
@@ -755,8 +759,7 @@ export class ArtistBubbles {
 					this.focusedBubbleIndex >= 0 &&
 					this.focusedBubbleIndex < bubbles.length
 				) {
-					const bubble = bubbles[this.focusedBubbleIndex]
-					const pos = bubble.body.position
+					const pos = this.shownAt(bubbles[this.focusedBubbleIndex])
 					this.handleInteraction(pos.x, pos.y)
 					this.focusedBubbleIndex = Math.min(
 						this.focusedBubbleIndex,
@@ -773,13 +776,13 @@ export class ArtistBubbles {
 		if (this.isProcessing) return false
 		this.isProcessing = true
 		try {
-			const bubble = this.physics.getBubbleAt(x, y)
+			const bubble = this.physics.getBubbleAt(x, y, this.shownAt)
 			if (!bubble) {
 				this.isProcessing = false
 				return false
 			}
 
-			const pos = bubble.body.position
+			const pos = this.shownAt(bubble)
 			const artist = bubble.artist
 			const artistId = artist.id
 			const artistName = artist.name
@@ -856,6 +859,7 @@ export class ArtistBubbles {
 		const elapsed = time - this.lastTime
 		const delta = Math.min(elapsed, 32) // Cap at ~30fps min to prevent physics explosions on tab-switch/GC pauses
 		this.lastTime = time
+		this.driftClock += Math.max(0, delta) / 1000
 		// The first frame after a (re)start measures the wait for it, not a frame.
 		if (this.loopRestarted) this.loopRestarted = false
 		else this.frameTimings.record(elapsed)
@@ -973,6 +977,23 @@ export class ArtistBubbles {
 		}
 	}
 
+	/**
+	 * Where a bubble is shown: its body's place, lower while it bleeds in, and
+	 * drifting around that place while Animation is on (route/discovery
+	 * "Bubbles at rest drift"). The renderer, the hit test, the keyboard, the
+	 * events and the tap's effects all read this; the body itself never moves
+	 * for it.
+	 */
+	private readonly shownAt = (
+		bubble: PhysicsBubble,
+	): { x: number; y: number } => {
+		const { x, y } = bubble.body.position
+		const rise = bubble.entrance?.frame?.rise ?? 0
+		if (!this.animation.enabled) return { x, y: y + rise }
+		const { dx, dy } = driftOffset(x, y, this.driftClock)
+		return { x: x + dx, y: y + rise + dy }
+	}
+
 	/** Memoized per-artist hue (keyed by id, falling back to name). */
 	private artistHue(artist: Artist): number {
 		const key = artist.id || artist.name
@@ -991,12 +1012,15 @@ export class ArtistBubbles {
 	 * waits for its sprites. Returns what reached the screen.
 	 */
 	private renderBubble(bubble: PhysicsBubble, focused: boolean): Drawn {
-		const { body, artist, radius, scale, opacity } = bubble
-		const x = body.position.x
-		// A bubble bleeding in rises into place: drawn lower than its body.
+		const { artist, radius, scale, opacity } = bubble
+		const { x, y } = this.shownAt(bubble)
 		const frame = bubble.entrance?.frame
-		const y = body.position.y + (frame?.rise ?? 0)
 		const r = radius * scale
+		// The body stretches, the name does not. A bubble's radius is its own
+		// and stays when a ghost turns into an artist, so it sets the phase.
+		const squeeze = this.animation.enabled
+			? stretch(this.driftClock, radius)
+			: 0
 
 		// The glow comes before the body, so it is drawn while the body is unseen.
 		const glowDrawn = frame ? this.drawGlow(bubble, frame, x, y) : false
@@ -1015,7 +1039,7 @@ export class ArtistBubbles {
 			if (!sprite && !direct) return 'nothing'
 			ctx.save()
 			ctx.globalAlpha = opacity * GHOST_OPACITY
-			if (sprite) this.drawSprite(sprite, x, y, scale)
+			if (sprite) this.drawSprite(sprite, x, y, scale, squeeze)
 			else paintGhostBody(ctx, x, y, r)
 			ctx.restore()
 			return 'body'
@@ -1041,7 +1065,7 @@ export class ArtistBubbles {
 			ctx.setLineDash([])
 		}
 
-		if (bodySprite) this.drawSprite(bodySprite, x, y, scale)
+		if (bodySprite) this.drawSprite(bodySprite, x, y, scale, squeeze)
 		else paintBubbleBody(ctx, x, y, r, hue)
 
 		// Artist name fades in during the second half of the spawn so color
@@ -1090,18 +1114,21 @@ export class ArtistBubbles {
 	}
 
 	/**
-	 * Paste `sprite` centered on (`x`, `y`), scaled by `scale`. At full size
-	 * it is pasted pixel for pixel on the device pixel grid (moving it by under
-	 * half a device pixel), so it is not resampled and its name stays as crisp
-	 * as when drawn directly.
+	 * Paste `sprite` centered on (`x`, `y`), scaled by `scale`, and `squeeze`
+	 * wider and lower. At full size and with Animation off it is pasted pixel
+	 * for pixel on the device pixel grid (moving it by under half a device
+	 * pixel), so it is not resampled and its name stays as crisp as when drawn
+	 * directly. A drifting sprite is pasted where it is: snapped, it would move
+	 * in steps, and the name against its body.
 	 */
 	private drawSprite(
 		sprite: Sprite,
 		x: number,
 		y: number,
 		scale: number,
+		squeeze = 0,
 	): void {
-		if (scale === 1) {
+		if (scale === 1 && !this.animation.enabled) {
 			const dpr = this.dpr
 			this.ctx.drawImage(
 				sprite.image,
@@ -1112,9 +1139,15 @@ export class ArtistBubbles {
 			)
 			return
 		}
-		const half = sprite.half * scale
-		const size = sprite.size * scale
-		this.ctx.drawImage(sprite.image, x - half, y - half, size, size)
+		const wide = scale * (1 + squeeze)
+		const high = scale * (1 - squeeze)
+		this.ctx.drawImage(
+			sprite.image,
+			x - sprite.half * wide,
+			y - sprite.half * high,
+			sprite.size * wide,
+			sprite.size * high,
+		)
 	}
 
 	/**

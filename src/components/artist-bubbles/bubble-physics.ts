@@ -605,8 +605,18 @@ export class BubblePhysics {
 		})
 	}
 
-	public getBubbleAt(x: number, y: number): PhysicsBubble | undefined {
-		return findClosestBubble(Array.from(this.bubbleMap.values()), x, y)
+	/** The bubble hit at (`x`, `y`), each taken where `positionOf` shows it. */
+	public getBubbleAt(
+		x: number,
+		y: number,
+		positionOf?: (bubble: PhysicsBubble) => { x: number; y: number },
+	): PhysicsBubble | undefined {
+		return findClosestBubble(
+			Array.from(this.bubbleMap.values()),
+			x,
+			y,
+			positionOf,
+		)
 	}
 
 	/**
@@ -780,7 +790,8 @@ export class BubblePhysics {
 }
 
 /**
- * Find the bubble whose center is closest to the given point,
+ * Find the bubble whose center, as `positionOf` shows it, is closest to the
+ * given point,
  * among those whose hit radius contains the point.
  * Excludes ghost placeholders, fading-out bubbles, zero-scale bubbles and
  * bubbles of the first field that have not appeared yet (the entrance's turn
@@ -790,6 +801,8 @@ export function findClosestBubble(
 	bubbles: readonly PhysicsBubble[],
 	x: number,
 	y: number,
+	positionOf: (bubble: PhysicsBubble) => { x: number; y: number } = (b) =>
+		b.body.position,
 ): PhysicsBubble | undefined {
 	let closest: PhysicsBubble | undefined
 	let closestDist = Number.POSITIVE_INFINITY
@@ -800,7 +813,7 @@ export function findClosestBubble(
 		const hitRadius = bubble.radius * bubble.scale
 		if (hitRadius <= 0) continue
 
-		const pos = bubble.body.position
+		const pos = positionOf(bubble)
 		const dx = pos.x - x
 		const dy = pos.y - y
 		const dist = Math.sqrt(dx * dx + dy * dy)
