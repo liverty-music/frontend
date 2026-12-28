@@ -31,10 +31,24 @@ const caddyfiles = readdirSync(resolve('.')).filter((name) =>
 	/^Caddyfile(\.|$)/.test(name),
 )
 
+const dockerfileOf = (caddyfile: string) =>
+	caddyfile.replace('Caddyfile', 'Dockerfile')
+
+test.beforeAll(() => {
+	// The first `docker run` on a machine downloads the image, which took over
+	// 70 seconds on a CI runner; how fast the registry answers is not under test.
+	test.setTimeout(5 * 60 * 1000)
+	for (const image of new Set(
+		caddyfiles.map((name) => caddyImageOf(dockerfileOf(name))),
+	)) {
+		execFileSync('docker', ['run', '--rm', image, 'true'])
+	}
+})
+
 for (const caddyfile of caddyfiles) {
 	test(`${caddyfile} keeps an idle connection longer than the load balancer`, () => {
 		// @spec components/infrastructure/fan/web/global/page-delivery "Page opened after a quiet period"
-		const image = caddyImageOf(caddyfile.replace('Caddyfile', 'Dockerfile'))
+		const image = caddyImageOf(dockerfileOf(caddyfile))
 		const config = JSON.parse(
 			execFileSync('docker', [
 				'run',
