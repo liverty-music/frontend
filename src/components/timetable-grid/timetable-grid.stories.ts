@@ -706,6 +706,35 @@ export const HideAwayTwoLane = {
  * from the name the card carries — and `animation-timeline` on the beam. It deliberately does not assert beam geometry — that is now the
  * browser's job, and there is no script left to verify.
  */
+/** The `[lightness, chroma, hue]` of every oklch colour in a computed value. */
+function oklchs(value: string): number[][] {
+	return [...value.matchAll(/oklch\(([\d.]+) ([\d.]+) ([\d.]+)/g)].map((m) =>
+		m.slice(1).map(Number),
+	)
+}
+
+/**
+ * A beam is its card's light: its body is the card's fill, side by side, and
+ * its two edges are the card's border.
+ */
+async function expectBeamColours(
+	root: HTMLElement,
+	beams: HTMLElement[],
+): Promise<void> {
+	for (const beam of beams) {
+		const card = cardFor(root, beam.dataset.beamTimeline ?? '')
+		if (!card) throw new Error('a beam has no card')
+		const style = getComputedStyle(card)
+		const body = oklchs(getComputedStyle(beam).backgroundImage)
+		await expect(body).toEqual(oklchs(style.backgroundImage))
+		for (const edge of ['::before', '::after']) {
+			await expect(
+				oklchs(getComputedStyle(beam, edge).backgroundColor),
+			).toEqual(oklchs(style.borderTopColor))
+		}
+	}
+}
+
 export const BeamsEnabled = {
 	render: () => highwayStory(DATE_GROUPS),
 	play: async ({ canvasElement }) => {
@@ -732,7 +761,13 @@ const EVERY_LANE: DateGroup[] = [
 		nearby: [
 			ev('Mrs. GREEN APPLE', 'nearby', true, '2026-07-15T19:00:00+09:00'),
 		],
-		away: [ev('YOASOBI', 'away', true, '2026-07-15T19:00:00+09:00')],
+		// Hue 0, the one a "no hue" default would swallow.
+		away: [
+			{
+				...ev('YOASOBI', 'away', true, '2026-07-15T19:00:00+09:00'),
+				artistHue: 0,
+			},
+		],
 	},
 ]
 
@@ -744,6 +779,8 @@ export const BeamsInEveryLane = {
 		]
 		await expect(beams.length).toBe(3)
 		await expectBeamWiring(canvasElement, beams)
+		// @spec components/infrastructure/fan/web/global/timetable-grid "A laser beam has its card's colours"
+		await expectBeamColours(canvasElement, beams)
 		for (const lane of ['home', 'nearby', 'away']) {
 			const card = canvasElement.querySelector<HTMLElement>(
 				`[data-live-card][data-lane="${lane}"]`,

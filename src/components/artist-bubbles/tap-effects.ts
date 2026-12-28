@@ -1,5 +1,6 @@
 import { artistColor } from '../../adapter/view/artist-colors'
 import { easeOutQuad } from './easing'
+import { paintBubbleBody } from './sprite-paint'
 
 interface RuptureRing {
 	x: number
@@ -145,18 +146,11 @@ export class TapEffects {
 		}
 
 		for (const p of this.inflations) {
-			// Swell uniformly toward the rupture peak, fading out as it pops.
+			// The bubble's own film swells toward the rupture peak, fading as it pops.
 			const scale = 1 + INFLATE_PEAK * p.progress
-			const radius = p.radius * scale
-			const alpha = 0.95 * (1 - p.progress * 0.5)
 			ctx.save()
-			const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, radius)
-			grad.addColorStop(0, artistColor('bubble-core', p.hue, alpha))
-			grad.addColorStop(1, artistColor('bubble-edge', p.hue, alpha * 0.7))
-			ctx.fillStyle = grad
-			ctx.beginPath()
-			ctx.arc(p.x, p.y, radius, 0, Math.PI * 2)
-			ctx.fill()
+			ctx.globalAlpha = 1 - p.progress * 0.5
+			paintBubbleBody(ctx, p.x, p.y, p.radius * scale, p.hue)
 			ctx.restore()
 		}
 	}

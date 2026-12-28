@@ -13,13 +13,13 @@
 				var(--artist-lit-fill-to) 100%
 			);
 
-			/* Massive multi-layer outer glow — festival spotlight spill */
+			/* The festival spotlight's spill, in layers around the card. */
 			/* stylelint-disable declaration-property-value-allowed-list -- the matched card's glow in the artist's own hue is spec-defined (timetable-grid "Matched event card glow opacity"); a hue set per card cannot be a root token */
 			box-shadow:
-				0 -8px 20px var(--artist-lit-bright),
-				0 -4px 40px var(--artist-lit-glow),
-				0 0 15px var(--artist-lit-bright),
-				0 0 40px var(--artist-lit-glow),
+				0 -8px 20px var(--artist-lit-glow),
+				0 -4px 40px var(--artist-lit-spill),
+				0 0 15px var(--artist-lit-glow),
+				0 0 40px var(--artist-lit-spill),
 				0 0 80px var(--artist-lit-spill),
 				inset 0 4px 30px var(--artist-lit-mid);
 			/* stylelint-enable declaration-property-value-allowed-list */

@@ -54,6 +54,11 @@ export const ARTIST_COLORS = {
 	'lit-spill': spec(60, 0.3, 0, 25),
 	'beam-top': spec(95, 0.1, 0, 80),
 	'beam-mid': spec(80, 0.2, 0, 40),
+	// The laser beam down to a matched card: its body is the card's fill, side
+	// by side, and its two edges the card's border.
+	'laser-from': spec(74, 0.26, 0, 14),
+	'laser-to': spec(63, 0.247, 40, 14),
+	'laser-edge': spec(80, 0.4, 0, 25),
 	// The list view's 🔥 dots and the light that spreads from them.
 	accent: spec(75, 0.26),
 	// The dark ring behind white text on a fill of the artist's hue.
