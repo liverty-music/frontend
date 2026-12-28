@@ -523,16 +523,17 @@ async function openField(browser: Browser, build: Served, throttle: number) {
 		() => (window as unknown as Window_).__entrance as Sample,
 	)
 	await page.waitForTimeout(1500)
-	// A selector that matches nothing would compare a build with itself. It is
-	// looked up as the stylesheet matches it: no shadow root is pierced.
+	// A build that hides nothing would be compared with itself, so the effect is
+	// read: a selector can match and its rule still be dropped (an unclosed
+	// bracket), and no rule reaches into a shadow root.
 	if (
 		build.hide &&
-		!(await page.evaluate(
-			(selector) => document.querySelector(selector) !== null,
-			build.hide,
-		))
+		!(await page.evaluate((selector) => {
+			const element = document.querySelector(selector)
+			return element !== null && getComputedStyle(element).display === 'none'
+		}, build.hide))
 	) {
-		throw new Error(`${build.name} has nothing that matches ${build.hide}`)
+		throw new Error(`${build.name} hides nothing with ${build.hide}`)
 	}
 	return { context, page, errors, marks, entrance }
 }
