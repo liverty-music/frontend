@@ -101,10 +101,6 @@ export class PlanRoute {
 		return `${Math.round(percent)}%`
 	}
 
-	public get isPaid(): boolean {
-		return !!this.plan && this.plan.tier !== 'liveHouse'
-	}
-
 	public get paymentFailed(): boolean {
 		return this.plan?.status === 'paymentFailed'
 	}

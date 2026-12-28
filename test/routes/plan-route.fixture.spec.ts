@@ -134,6 +134,20 @@ describe('PlanRoute', () => {
 		await r.fixture.stop(true)
 	})
 
+	it(`@spec ${SPEC} "Fan back on LIVE HOUSE reads past receipts"`, async () => {
+		const r = await render(
+			plan('liveHouse', { billingPageAvailable: true }),
+			28,
+		)
+
+		await r.tap(r.q('plan-billing'))
+
+		expect(r.location.assign).toHaveBeenCalledWith(
+			'https://billing.example/session',
+		)
+		await r.fixture.stop(true)
+	})
+
 	it(`@spec ${SPEC} "Return to LIVE HOUSE scheduled with 45 follows"`, async () => {
 		const r = await render(
 			plan('hall', { nextTier: 'liveHouse', periodEndTime: PERIOD_END }),

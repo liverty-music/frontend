@@ -94,7 +94,12 @@ function items(
 		router?: { load: (path: string) => Promise<boolean> }
 	} = {},
 ) {
-	const plan = { tier, status: 'active', keptArtistIds: [] }
+	const plan = {
+		tier,
+		status: 'active',
+		keptArtistIds: [],
+		billingPageAvailable: tier !== 'liveHouse',
+	}
 	return [
 		Registration.instance(IFollowPlanStore, {
 			plan,

@@ -65,7 +65,7 @@
           keep-picker-requested.trigger="onKeepPickerRequested($event)"
         ></plan-list>
 
-        <button if.bind="isPaid" type="button" busy-on-click.bind="() => openBillingPage()" class="[ button ] [ state-layer ]" data-variant="outlined" t="plan.billing" data-testid="plan-billing"></button>
+        <button if.bind="plan.billingPageAvailable" type="button" busy-on-click.bind="() => openBillingPage()" class="[ button ] [ state-layer ]" data-variant="outlined" t="plan.billing" data-testid="plan-billing"></button>
       </template>
 
       <!-- The keep picker -->
