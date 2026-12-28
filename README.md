@@ -110,6 +110,22 @@ script sends into the page, and they fail there):
     bun run build
     node scripts/measure-discovery-frames.ts --runs 5
 
+Before the runs the script checks the computer and stops with a message when it
+runs on battery (Chrome's Energy Saver lowers the refresh rate), or when the idle
+field, unthrottled, does not hold a median frame interval of 17 ms. Numbers
+taken in either state judge nothing. Close other work too: the check reads one
+moment, and the load of the computer changes during the runs.
+
+To judge a change, compare the builds instead of measuring one after the other.
+Each `--build <name>=<dir>` is one column of the result; every round runs each
+build once, in turn, in the same Chrome. `--hide <name>=<selector>` displays
+nothing the selector matches in that build, to tell what one element costs:
+
+    node scripts/measure-discovery-frames.ts --cdp http://127.0.0.1:9222 --runs 5 \
+      --build prod=../prod/dist \
+      --build no-water=dist --hide no-water=discovery-water \
+      --build new=dist
+
 Playwright's Chromium in WSL draws with SwiftShader (the GPU emulated on the
 CPU), so its frame rates are far lower than a phone's. Measure the bounds in a
 Chrome with a real GPU instead. On Windows, start a separate Chrome profile with
