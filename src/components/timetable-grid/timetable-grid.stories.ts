@@ -1610,22 +1610,25 @@ export const MonthJumpIgnoresAnEarlierScrollEnd = {
 		)
 		if (!next) throw new Error('no next-month button')
 		const rest = watchScrollRest(scroll)
-		// Once the smooth scroll has begun, a `scrollend` that is not its own.
-		// It is sent from the `scroll` event itself: the scroll can be over
-		// before a poll looks at it.
-		let stillScrolling: boolean | undefined
-		const sendStrayEnd = () => {
-			if (scroll.scrollTop <= 50) return
-			scroll.removeEventListener('scroll', sendStrayEnd)
-			stillScrolling = !rest.atRest
-			scroll.dispatchEvent(new Event('scrollend'))
-		}
-		scroll.addEventListener('scroll', sendStrayEnd)
+		// The jump's smooth scroll is held back, so the list is certainly short
+		// of the month when a `scrollend` that is not its own arrives. A browser
+		// left to run it may finish in one frame.
+		const scrollTo = scroll.scrollTo
+		let smooth: ScrollToOptions | undefined
+		scroll.scrollTo = ((options: ScrollToOptions) => {
+			if (options.behavior === 'auto') smooth = options
+			else scrollTo.call(scroll, options)
+		}) as typeof scroll.scrollTo
 		next.click()
-		await waitFor(
-			() => expect(stillScrolling, 'the jump is still scrolling').toBe(true),
-			{ timeout: 10_000 },
-		)
+		scroll.scrollTo = scrollTo
+		if (!smooth) throw new Error('the jump asked for no smooth scroll')
+		// The component takes a `scrollend` as the jump's from the next frame on
+		// and reports nothing when it starts to. Its frame callback was asked for
+		// first, so it has run by now.
+		await nextPaint()
+		await expect(topKey(), 'the jump has not landed').not.toBe('2026-12-01')
+		scroll.dispatchEvent(new Event('scrollend'))
+		scroll.scrollTo(smooth)
 		await waitFor(
 			() => {
 				expect(topKey(), 'the list lands on the next month').toBe('2026-12-01')
