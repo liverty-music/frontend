@@ -214,6 +214,14 @@ function isExpiringWithinSkew(user: User): boolean {
 	return user.expires_at - nowSec <= EXPIRY_SKEW_SEC
 }
 
+/** The provider rejected the refresh token: the session cannot be renewed. */
+export class SessionRejectedError extends Error {
+	constructor(options?: ErrorOptions) {
+		super('The session can no longer be renewed', options)
+		this.name = 'SessionRejectedError'
+	}
+}
+
 export const IAuthService = DI.createInterface<IAuthService>(
 	'IAuthService',
 	(x) => x.singleton(AuthService),
@@ -316,9 +324,12 @@ export class AuthService {
 	 * stored. Every request takes its token from here. A token that is expired or
 	 * about to expire is renewed first, and the caller waits for the new one.
 	 *
-	 * When the renewal fails, the old token is returned: the request then fails
-	 * as the connection or the server decides, and the caller handles it like
-	 * any other refused token. Never throws.
+	 * When the connection cuts the renewal off, the old token is returned: the
+	 * request then fails as the connection or the server decides, and the caller
+	 * handles it like any other refused token.
+	 *
+	 * @throws {SessionRejectedError} The provider rejected the refresh token, so
+	 *   the session is over and has been removed.
 	 */
 	public async getAccessToken(): Promise<string | null> {
 		let user: User | null
@@ -335,8 +346,12 @@ export class AuthService {
 			if (user.access_token !== this.user?.access_token) this.updateState(user)
 			return user.access_token
 		}
-		const fresh = await this.ensureFreshToken()
-		return (fresh ?? user).access_token
+		try {
+			return (await this.renew())?.access_token ?? null
+		} catch (err) {
+			if (err instanceof SessionRejectedError) throw err
+			return user.access_token
+		}
 	}
 
 	/**
@@ -353,11 +368,15 @@ export class AuthService {
 	 * keeps the session, so an offline start still has the stored tickets.
 	 */
 	public async ensureFreshToken(): Promise<User | null> {
-		if (this.refreshInFlight) return this.refreshInFlight
-		this.refreshInFlight = this.renewOnce()
+		return this.renew().catch(() => null)
+	}
+
+	/** The renewal under way, or a new one; every caller shares its outcome. */
+	private renew(): Promise<User | null> {
+		this.refreshInFlight ??= this.renewOnce()
 			.catch((err: unknown) => {
 				this.logger.info('Silent refresh failed', err)
-				return null
+				throw err
 			})
 			.finally(() => {
 				this.refreshInFlight = null
@@ -393,6 +412,7 @@ export class AuthService {
 					)
 					await this.userManager.removeUser().catch(() => undefined)
 					this.updateState(null)
+					throw new SessionRejectedError({ cause: err })
 				}
 				throw err
 			}
@@ -524,9 +544,9 @@ export class AuthService {
 	 */
 	public async refreshEmailVerified(): Promise<void> {
 		if (!this.user) return
-		const token = await this.getAccessToken()
-		if (token === null) return
 		try {
+			const token = await this.getAccessToken()
+			if (token === null) return
 			const endpoint =
 				await this.userManager.metadataService.getUserInfoEndpoint()
 			const resp = await fetch(endpoint, {

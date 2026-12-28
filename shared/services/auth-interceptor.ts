@@ -2,7 +2,7 @@ import { Code, ConnectError, type Interceptor } from '@connectrpc/connect'
 
 import { currentInAppLocation } from '../utils/return-to'
 import { untilAborted } from '../utils/until-aborted'
-import type { IAuthService } from './auth-service'
+import { type IAuthService, SessionRejectedError } from './auth-service'
 
 /**
  * Per-entry customization for {@link createAuthInterceptor}. How a request gets
@@ -33,12 +33,15 @@ export interface AuthInterceptorOptions {
  *
  * It asks {@link IAuthService.getAccessToken} for the token of each request, so
  * a token that is about to expire is renewed first and the request waits for
- * the new one, within its own deadline.
+ * the new one. When the provider rejects that renewal the session is over: the
+ * request is not sent, and the forced re-auth starts.
  *
  * A server can still refuse a token the device holds for valid (it was revoked,
- * or the clocks differ). On `Unauthenticated` the interceptor renews the token,
- * retries the request ONCE and — if the renewal yields no usable token, or the
- * retry is *still* `Unauthenticated` — clears the session gracefully via
+ * or the clocks differ). On `Unauthenticated` the interceptor renews the token
+ * and retries the request ONCE. If the renewal yields no usable token, or the
+ * retry is *still* `Unauthenticated`, the forced re-auth starts.
+ *
+ * The forced re-auth clears the session gracefully via
  * {@link IAuthService.prepareForcedReauth} (publishes `SignedOut` so
  * user-specific stores self-clear + preserves the return-to location) and runs
  * {@link AuthInterceptorOptions.onUnrecoverable}.
@@ -49,69 +52,83 @@ export interface AuthInterceptorOptions {
  * `frontend-network-timeouts`). Such an abort is a timeout, not an auth failure:
  * the just-refreshed token is presumed valid, so surfacing the timeout is
  * correct, and forcing a sign-out on it would wrongly eject a user with a
- * healthy session on a slow network. A truly dead session re-enters this path
- * (and recovers gracefully) on the next RPC, resume, or boot restore.
+ * healthy session on a slow network.
+ *
+ * A caller whose request is aborted gets its answer at once. The renewal, and
+ * the forced re-auth if it comes to that, still run to their end: no other
+ * request may be there to notice that the session is over.
  */
 export const createAuthInterceptor = (
 	auth: IAuthService,
 	options: AuthInterceptorOptions,
 ): Interceptor => {
-	return (next) => async (req) => {
-		// Whether this request belongs to a session. The user alone does not tell:
-		// it is not set yet while the app restores the session at boot, and a
-		// renewal the provider refuses clears it, although that request must still
-		// end in the forced re-auth.
-		const token = await untilAborted(auth.getAccessToken(), req.signal)
-		const signedIn = token !== null || auth.user !== null
-		if (token !== null) req.header.set('Authorization', `Bearer ${token}`)
+	/**
+	 * Clear the session the same way a voluntary sign-out does and hand off to
+	 * the entry-specific terminal action. The single-shot latch ensures only the
+	 * first of N concurrent requests runs it.
+	 */
+	const forceReauth = async (): Promise<void> => {
+		if (!(await auth.prepareForcedReauth(currentInAppLocation()))) return
 		try {
-			return await next(req)
-		} catch (err) {
-			if (!(err instanceof ConnectError)) throw err
-			if (err.code !== Code.Unauthenticated) throw err
-
-			// Guest/onboarding caller has no session to recover — propagate.
-			if (options.propagateWhenNoUser && !signedIn) throw err
-
-			// Single-flight refresh shared with boot restore, resume, and any
-			// concurrent 401s. Retry the original request ONCE with the new token.
-			const user = await untilAborted(auth.ensureFreshToken(), req.signal)
-			if (user?.access_token) {
-				req.header.set('Authorization', `Bearer ${user.access_token}`)
-				try {
-					return await next(req)
-				} catch (retryErr) {
-					// Only a retried-still-`Unauthenticated` (e.g. clock skew, immediate
-					// re-expiry) falls through to the unrecoverable path rather than
-					// looping; see above for every other error.
-					if (
-						!(retryErr instanceof ConnectError) ||
-						retryErr.code !== Code.Unauthenticated
-					) {
-						throw retryErr
-					}
-				}
-			}
-
-			// Unrecoverable (refresh token expired/invalid, or the retry still
-			// returned Unauthenticated): clear the session the same way a voluntary
-			// sign-out does (publish SignedOut so stores self-clear), preserve
-			// return-to, and hand off to the entry-specific terminal action. The
-			// single-shot latch ensures only the first of N concurrent 401s runs it.
-			if (await auth.prepareForcedReauth(currentInAppLocation())) {
-				try {
-					await options.onUnrecoverable()
-				} catch {
-					// The terminal hand-off failed to navigate away (e.g.
-					// signinRedirect() rejected, or a CSP blocked the redirect). Release
-					// the latch so a later 401 can retry the hand-off rather than leaving
-					// the app signed-out-but-mounted forever, and fall through to rethrow
-					// the ORIGINAL Unauthenticated error (not the hand-off failure) so
-					// the in-flight caller's error handling stays consistent.
-					auth.releaseForcedReauthLatch()
-				}
-			}
-			throw err
+			await options.onUnrecoverable()
+		} catch {
+			// The terminal hand-off failed to navigate away (e.g. signinRedirect()
+			// rejected, or a CSP blocked the redirect). Release the latch so a later
+			// request can retry the hand-off rather than leaving the app
+			// signed-out-but-mounted forever.
+			auth.releaseForcedReauthLatch()
 		}
 	}
+
+	const authenticate =
+		(next: Parameters<Interceptor>[0]): ReturnType<Interceptor> =>
+		async (req) => {
+			const hadUser = auth.user !== null
+			try {
+				const token = await auth.getAccessToken()
+				if (token !== null) req.header.set('Authorization', `Bearer ${token}`)
+			} catch (err) {
+				if (!(err instanceof SessionRejectedError)) throw err
+				// A session rejected while the app restores it at boot leaves a guest,
+				// whose request goes out without a token.
+				if (hadUser || !options.propagateWhenNoUser) {
+					await forceReauth()
+					throw new ConnectError(err.message, Code.Unauthenticated)
+				}
+			}
+
+			try {
+				return await next(req)
+			} catch (err) {
+				if (!(err instanceof ConnectError)) throw err
+				if (err.code !== Code.Unauthenticated) throw err
+
+				// Guest/onboarding caller has no session to recover — propagate. The
+				// user is read again: at boot it is restored after the request began.
+				const signedIn = hadUser || auth.user !== null
+				if (options.propagateWhenNoUser && !signedIn) throw err
+
+				const user = await auth.ensureFreshToken()
+				if (user?.access_token) {
+					req.header.set('Authorization', `Bearer ${user.access_token}`)
+					try {
+						return await next(req)
+					} catch (retryErr) {
+						// Only a retried-still-`Unauthenticated` (e.g. clock skew, immediate
+						// re-expiry) falls through to the forced re-auth.
+						if (
+							!(retryErr instanceof ConnectError) ||
+							retryErr.code !== Code.Unauthenticated
+						) {
+							throw retryErr
+						}
+					}
+				}
+
+				await forceReauth()
+				throw err
+			}
+		}
+
+	return (next) => (req) => untilAborted(authenticate(next)(req), req.signal)
 }

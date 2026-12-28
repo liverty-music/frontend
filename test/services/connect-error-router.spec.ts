@@ -1,6 +1,7 @@
 import { Code, ConnectError } from '@connectrpc/connect'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { SessionRejectedError } from '../../shared/services/auth-service'
 import {
 	createFanAuthInterceptor,
 	createRetryInterceptor,
@@ -51,9 +52,11 @@ describe('createFanAuthInterceptor', () => {
 			.fn()
 			.mockRejectedValueOnce(new ConnectError('exp', Code.Unauthenticated))
 			.mockResolvedValue({ message: 'ok' })
-		// The stored session gives a token, and the user is not restored yet.
 		mockAuth.user = null
-		mockAuth.getAccessToken = vi.fn().mockResolvedValue('stored-token')
+		mockAuth.getAccessToken = vi.fn().mockImplementation(async () => {
+			mockAuth.user = { access_token: 'stored-token' } as any
+			return 'stored-token'
+		})
 		mockAuth.ensureFreshToken = vi
 			.fn()
 			.mockResolvedValue({ access_token: 'new-token' })
@@ -64,37 +67,64 @@ describe('createFanAuthInterceptor', () => {
 		expect(req.header.get('Authorization')).toBe('Bearer new-token')
 	})
 
-	it('stops waiting for a token when the request is aborted', async () => {
-		const next = vi.fn()
-		mockAuth.getAccessToken = vi.fn().mockReturnValue(new Promise(() => {}))
-		const controller = new AbortController()
-		const deadline = new ConnectError('late', Code.DeadlineExceeded)
-
-		const sent = createFanAuthInterceptor(mockAuth as any)(next)({
-			...makeRequest(),
-			signal: controller.signal,
-		})
-		controller.abort(deadline)
-
-		await expect(sent).rejects.toBe(deadline)
-		expect(next).not.toHaveBeenCalled()
-	})
-
-	it('forces re-auth when the renewal before the request signed the fan out', async () => {
-		const next = vi
-			.fn()
-			.mockRejectedValue(new ConnectError('exp', Code.Unauthenticated))
-		mockAuth.user = { access_token: 'expired' } as any
-		mockAuth.getAccessToken = vi.fn().mockImplementation(async () => {
+	describe('when the provider rejects the renewal before a request', () => {
+		/** Clears the user, as AuthService does, and rejects. */
+		const rejectRenewal = async () => {
 			mockAuth.user = null
-			return 'expired'
+			throw new SessionRejectedError()
+		}
+
+		it('forces re-auth instead of sending the request', async () => {
+			// @spec stories/maintain-authenticated-session "Refresh token rejected before a request"
+			const next = vi.fn()
+			mockAuth.user = { access_token: 'expired' } as any
+			mockAuth.getAccessToken = vi.fn().mockImplementation(rejectRenewal)
+
+			await expect(
+				createFanAuthInterceptor(mockAuth as any)(next)(makeRequest()),
+			).rejects.toMatchObject({ code: Code.Unauthenticated })
+
+			expect(next).not.toHaveBeenCalled()
+			expect(mockAuth.prepareForcedReauth).toHaveBeenCalledTimes(1)
 		})
 
-		await expect(
-			createFanAuthInterceptor(mockAuth as any)(next)(makeRequest()),
-		).rejects.toThrow()
+		it('sends the request as a guest while the session is restored at boot', async () => {
+			const next = vi.fn().mockResolvedValue({ message: 'ok' })
+			mockAuth.user = null
+			mockAuth.getAccessToken = vi.fn().mockImplementation(rejectRenewal)
+			const req = makeRequest()
 
-		expect(mockAuth.prepareForcedReauth).toHaveBeenCalledTimes(1)
+			await createFanAuthInterceptor(mockAuth as any)(next)(req)
+
+			expect(req.header.has('Authorization')).toBe(false)
+			expect(mockAuth.prepareForcedReauth).not.toHaveBeenCalled()
+		})
+
+		it('answers an aborted request at once and still forces re-auth', async () => {
+			let settle = () => {}
+			mockAuth.user = { access_token: 'expired' } as any
+			mockAuth.getAccessToken = vi.fn().mockImplementation(async () => {
+				await new Promise<void>((done) => {
+					settle = done
+				})
+				return rejectRenewal()
+			})
+			const controller = new AbortController()
+			const deadline = new ConnectError('late', Code.DeadlineExceeded)
+
+			const sent = createFanAuthInterceptor(mockAuth as any)(vi.fn())({
+				...makeRequest(),
+				signal: controller.signal,
+			})
+			controller.abort(deadline)
+			await expect(sent).rejects.toBe(deadline)
+			expect(mockAuth.prepareForcedReauth).not.toHaveBeenCalled()
+
+			settle()
+			await vi.waitFor(() =>
+				expect(mockAuth.prepareForcedReauth).toHaveBeenCalledTimes(1),
+			)
+		})
 	})
 
 	it('should pass through successful requests', async () => {

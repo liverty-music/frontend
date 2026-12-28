@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
 	RETURN_TO_KEY,
 	RETURN_TO_TTL_MS,
+	SessionRejectedError,
 } from '../shared/services/auth-service'
 import {
 	AuthService,
@@ -644,10 +645,10 @@ describe('AuthService', () => {
 			userManagerMock.signinSilent.mockRejectedValue(
 				Object.assign(new Error('invalid_grant'), { error: 'invalid_grant' }),
 			)
-			await expect(s.getAccessToken()).resolves.toBe('held')
+			await expect(s.getAccessToken()).rejects.toThrow(SessionRejectedError)
+			expect(s.user).toBeNull()
 
-			// The server refuses the request sent with it.
-			await expect(s.ensureFreshToken()).resolves.toBeNull()
+			await expect(s.getAccessToken()).resolves.toBeNull()
 			expect(userManagerMock.signinSilent).toHaveBeenCalledTimes(1)
 		})
 
@@ -655,6 +656,7 @@ describe('AuthService', () => {
 			const s = await signedIn(-10)
 			let stored = true
 			userManagerMock.removeUser.mockImplementation(async () => {
+				await new Promise((done) => setTimeout(done))
 				stored = false
 			})
 			userManagerMock.signinSilent.mockRejectedValue(
