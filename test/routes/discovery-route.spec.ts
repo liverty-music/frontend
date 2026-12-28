@@ -1136,6 +1136,7 @@ describe('DiscoveryRoute', () => {
 		})
 
 		// @spec components/infrastructure/fan/web/route/discovery "Similar artists fully deduplicated"
+		// @spec stories/discover-artists "Artist few people listen to"
 		it('should fall back to top artists when similar returns empty', async () => {
 			;(
 				mockArtistClient.listSimilar as ReturnType<typeof vi.fn>
