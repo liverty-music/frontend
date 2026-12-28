@@ -362,13 +362,13 @@ const LIABILITY = {
 		limit:
 			'当方の軽過失による損害賠償責任は、利用者に現実に生じた直接かつ通常の損害に限定されるものとします',
 		free: '無償',
-		lastUpdated: '2026年12月26日',
+		lastUpdated: '2026年12月28日',
 	},
 	en: {
 		limit:
 			'limited to the direct and ordinary damages actually incurred by the user',
 		free: 'free of charge',
-		lastUpdated: 'December 26, 2026',
+		lastUpdated: 'December 28, 2026',
 	},
 } as const
 
@@ -461,8 +461,8 @@ const TERMS_RESALE = {
 		'第7条 (公式リセール)',
 		'その席種が完売した場合にのみ開始されます',
 		'完売しなかった席種には公式リセールはなく',
-		'毎日、会場の現地時間の12:00の抽選で割り当てます',
-		'締切の時刻（開演の4時間前）に行う抽選が最後の抽選です',
+		'公演日の前日まで毎日、会場の現地時間の12:00に行い',
+		'最後の抽選を公式リセールの締切（開演の4時間前）に行います',
 		'すべてまとめて割り当てるか、まったく割り当てないか',
 		'当選した場合にのみ請求され',
 		'抽選を待っている間は取り消せます',
@@ -478,8 +478,8 @@ const TERMS_RESALE = {
 		'7. Official Resale',
 		'opens for a seat type of a concert only when that seat type sells out',
 		'A seat type that does not sell out has no official resale',
-		'allocated by a draw every day at 12:00 local time at the venue',
-		'4 hours before the start time, and the draw at the deadline is the last one',
+		'allocated by a draw every day at 12:00 local time at the venue up to the day before the event',
+		'a last time at the resale deadline, 4 hours before the start time',
 		'allocated all together or not at all',
 		'it is charged only if you win',
 		'withdraw an application while it waits for a draw',

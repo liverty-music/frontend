@@ -264,6 +264,31 @@ describe('NewResaleEntryRoute applying (fixture)', () => {
 })
 
 describe('NewResaleEntryRoute 特商法 final confirmation (fixture)', () => {
+	it('promises no 12:00 draw on the day of an evening show', async () => {
+		// @spec components/infrastructure/fan/web/route/new-resale-entry "Draw times of an evening show"
+		const evening = {
+			...concert,
+			event: create(EventSchema, {
+				...concert.event,
+				startTime: { value: tokyoTimeOfDay(jst(10, 19)) },
+			}),
+		}
+		const { fixture, vm } = await render({
+			concertGet: vi.fn().mockResolvedValue(evening),
+		})
+		await toConfirmation(vm)
+		const host = fixture.appHost
+		const draws =
+			byTestId(host, 'resale-entry-confirm-draws')?.textContent ?? ''
+
+		expect(draws).toContain('公演日の前日まで毎日、会場の現地時間の12:00')
+		expect(draws).toContain('11月10日(火) 15:00')
+		expect(byTestId(host, 'resale-entry-how')?.textContent).toContain(
+			'公演日の前日まで毎日、会場の現地時間の12:00',
+		)
+		await fixture.stop(true)
+	})
+
 	it('shows every item on the card step and the action with the amount charged on a win', async () => {
 		// @spec components/infrastructure/fan/web/route/new-resale-entry "Final confirmation shown"
 		const { fixture, vm } = await render()
