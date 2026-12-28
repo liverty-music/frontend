@@ -32,7 +32,7 @@
 		"@opentelemetry/semantic-conventions": "^1.39.0",
 		"@stripe/stripe-js": "^10.0.0",
 		"aurelia": "2.0.0-rc.2",
-		"cldr-dates-full": "49.0.0",
+		"cldr-dates-full": "49.1.0",
 		"i18next-browser-languagedetector": "^8.2.1",
 		"inapp-spy": "^5.0.10",
 		"matter-js": "^0.20.0",
