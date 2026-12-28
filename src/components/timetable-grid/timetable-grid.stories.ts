@@ -1610,13 +1610,22 @@ export const MonthJumpIgnoresAnEarlierScrollEnd = {
 		)
 		if (!next) throw new Error('no next-month button')
 		const rest = watchScrollRest(scroll)
-		next.click()
 		// Once the smooth scroll has begun, a `scrollend` that is not its own.
-		await waitFor(() => expect(scroll.scrollTop).toBeGreaterThan(50), {
-			timeout: 10_000,
-		})
-		await expect(rest.atRest, 'the jump is still scrolling').toBe(false)
-		scroll.dispatchEvent(new Event('scrollend'))
+		// It is sent from the `scroll` event itself: the scroll can be over
+		// before a poll looks at it.
+		let stillScrolling: boolean | undefined
+		const sendStrayEnd = () => {
+			if (scroll.scrollTop <= 50) return
+			scroll.removeEventListener('scroll', sendStrayEnd)
+			stillScrolling = !rest.atRest
+			scroll.dispatchEvent(new Event('scrollend'))
+		}
+		scroll.addEventListener('scroll', sendStrayEnd)
+		next.click()
+		await waitFor(
+			() => expect(stillScrolling, 'the jump is still scrolling').toBe(true),
+			{ timeout: 10_000 },
+		)
 		await waitFor(
 			() => {
 				expect(topKey(), 'the list lands on the next month').toBe('2026-12-01')
