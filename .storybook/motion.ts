@@ -16,6 +16,14 @@ export function pausableAnimations(root: Element): Animation[] {
 		)
 }
 
+/**
+ * Resolves in a later task: every microtask queued by now has run, so what a
+ * promise already settled would have done is done.
+ */
+export function nextTask(): Promise<void> {
+	return new Promise((resolve) => setTimeout(resolve, 0))
+}
+
 /** Waits for two frames, so what was measured is what has been painted. */
 export function nextPaint(): Promise<void> {
 	return new Promise((resolve) =>

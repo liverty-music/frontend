@@ -1,16 +1,8 @@
-import { bindable, DI, INode, resolve } from 'aurelia'
+import { bindable, INode, resolve } from 'aurelia'
 
-import { DisplayTimer, pageClock, type TimerClock } from './display-timer'
+import { DisplayTimer } from './display-timer'
 import type { Snack } from './snack'
-
-/**
- * The clock a shown snack's display time runs on: the page's, unless a story
- * registers its own, so a story can move the time itself instead of waiting
- * for it on a runner of unknown speed.
- */
-export const ISnackClock = DI.createInterface<TimerClock>('ISnackClock', (x) =>
-	x.instance(pageClock),
-)
+import { ISnackClock } from './snack-clock'
 
 /**
  * At or below this visible fraction of the surface, a swipe has carried the
