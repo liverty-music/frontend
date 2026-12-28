@@ -20,7 +20,7 @@ describe('createOrganizerAuthInterceptor', () => {
 	beforeEach(() => {
 		mockAuth = createMockAuth()
 		// The refresh token can no longer be renewed.
-		mockAuth.ensureFreshToken = vi.fn().mockResolvedValue(null)
+		mockAuth.renewSession = vi.fn().mockResolvedValue(null)
 	})
 
 	// @spec components/infrastructure/organizer/web/global/i18n "Member who chose English on a Japanese browser"

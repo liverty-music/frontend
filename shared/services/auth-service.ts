@@ -250,6 +250,12 @@ export class AuthService {
 	private readonly ea = resolve(IEventAggregator)
 	private readyResolve?: () => void
 	public readonly ready: Promise<void>
+	/** True while the app restores the stored session at boot, until `ready`. */
+	public restoring = true
+	/** The rejection that ended the session, until the forced re-auth or a new
+	 *  session: a renewal can run with no request waiting (resume), and the next
+	 *  request has to learn that it is not a guest's. */
+	private rejection: SessionRejectedError | null = null
 	/** Single in-flight refresh shared by boot restore, the resume hook, and the
 	 *  reactive interceptors, so at most one `signinSilent()` runs at a time —
 	 *  the antidote to Zitadel's refresh-token rotation race. */
@@ -280,6 +286,7 @@ export class AuthService {
 			})
 			.then((user) => {
 				this.updateState(user)
+				this.restoring = false
 				// Resolve the ready promise only after the boot-time renewal
 				// attempt (if any) has settled, so route guards observe a stable
 				// auth state.
@@ -339,7 +346,10 @@ export class AuthService {
 			this.logger.error('Could not read the stored session', { error: err })
 			return null
 		}
-		if (!user?.access_token) return null
+		if (!user?.access_token) {
+			if (this.rejection) throw this.rejection
+			return null
+		}
 		if (!isExpiringWithinSkew(user)) {
 			// Another tab may have renewed the session: keep the one in use, so that
 			// a refusal of this token renews it (renewOnce).
@@ -347,7 +357,7 @@ export class AuthService {
 			return user.access_token
 		}
 		try {
-			return (await this.renew())?.access_token ?? null
+			return (await this.renewSession())?.access_token ?? null
 		} catch (err) {
 			if (err instanceof SessionRejectedError) throw err
 			return user.access_token
@@ -368,11 +378,19 @@ export class AuthService {
 	 * keeps the session, so an offline start still has the stored tickets.
 	 */
 	public async ensureFreshToken(): Promise<User | null> {
-		return this.renew().catch(() => null)
+		return this.renewSession().catch(() => null)
 	}
 
-	/** The renewal under way, or a new one; every caller shares its outcome. */
-	private renew(): Promise<User | null> {
+	/**
+	 * The renewal under way, or a new one; every caller shares its outcome, which
+	 * is `null` when no session is stored. {@link ensureFreshToken} for a caller
+	 * that has to tell why a renewal failed.
+	 *
+	 * @throws {SessionRejectedError} The provider rejected the refresh token, so
+	 *   the session is over and has been removed. Any other error is one of the
+	 *   connection, and the session is kept.
+	 */
+	public renewSession(): Promise<User | null> {
 		this.refreshInFlight ??= this.renewOnce()
 			.catch((err: unknown) => {
 				this.logger.info('Silent refresh failed', err)
@@ -412,7 +430,10 @@ export class AuthService {
 					)
 					await this.userManager.removeUser().catch(() => undefined)
 					this.updateState(null)
-					throw new SessionRejectedError({ cause: err })
+					const rejection = new SessionRejectedError({ cause: err })
+					// At boot a rejected session leaves a guest.
+					if (!this.restoring) this.rejection = rejection
+					throw rejection
 				}
 				throw err
 			}
@@ -434,6 +455,7 @@ export class AuthService {
 	public async prepareForcedReauth(returnTo?: string): Promise<boolean> {
 		if (this.reauthInFlight) return false
 		this.reauthInFlight = true
+		this.rejection = null
 		this.logger.info('Forced re-auth: clearing session', { returnTo })
 		if (returnTo) {
 			try {
@@ -528,6 +550,7 @@ export class AuthService {
 			!!user && !!this.user && user.profile.sub === this.user.profile.sub
 		this.emailVerified = sameIdentity ? this.emailVerified || claim : claim
 		this.user = user
+		if (user) this.rejection = null
 		this.logger.info('Auth state updated', {
 			isAuthenticated: this.isAuthenticated,
 			user: user?.profile.preferred_username,

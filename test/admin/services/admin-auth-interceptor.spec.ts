@@ -33,7 +33,7 @@ describe('createAdminAuthInterceptor', () => {
 
 		expect(result).toBe(response)
 		expect(next).toHaveBeenCalledTimes(1)
-		expect(mockAuth.ensureFreshToken).not.toHaveBeenCalled()
+		expect(mockAuth.renewSession).not.toHaveBeenCalled()
 	})
 
 	it('silently refreshes and retries with the fresh token on Unauthenticated', async () => {
@@ -45,7 +45,7 @@ describe('createAdminAuthInterceptor', () => {
 			)
 			.mockResolvedValue(response)
 
-		mockAuth.ensureFreshToken = vi
+		mockAuth.renewSession = vi
 			.fn()
 			.mockResolvedValue({ access_token: 'fresh-token' })
 
@@ -55,7 +55,7 @@ describe('createAdminAuthInterceptor', () => {
 		const result = await handler(req)
 
 		expect(result).toBe(response)
-		expect(mockAuth.ensureFreshToken).toHaveBeenCalledTimes(1)
+		expect(mockAuth.renewSession).toHaveBeenCalledTimes(1)
 		expect(req.header.get('Authorization')).toBe('Bearer fresh-token')
 		expect(next).toHaveBeenCalledTimes(2)
 		expect(mockAuth.signIn).not.toHaveBeenCalled()
@@ -66,7 +66,7 @@ describe('createAdminAuthInterceptor', () => {
 		const error = new ConnectError('exp not satisfied', Code.Unauthenticated)
 		const next = vi.fn().mockRejectedValue(error)
 
-		mockAuth.ensureFreshToken = vi.fn().mockResolvedValue(null)
+		mockAuth.renewSession = vi.fn().mockResolvedValue(null)
 
 		const handler = createAdminAuthInterceptor(mockAuth as any)(next)
 
@@ -84,7 +84,7 @@ describe('createAdminAuthInterceptor', () => {
 				new ConnectError('exp not satisfied', Code.Unauthenticated),
 			)
 
-		mockAuth.ensureFreshToken = vi
+		mockAuth.renewSession = vi
 			.fn()
 			.mockResolvedValue({ access_token: 'fresh-token' })
 
@@ -93,7 +93,7 @@ describe('createAdminAuthInterceptor', () => {
 		await expect(handler(makeRequest())).rejects.toThrow()
 		// initial + exactly one retry, no loop
 		expect(next).toHaveBeenCalledTimes(2)
-		expect(mockAuth.ensureFreshToken).toHaveBeenCalledTimes(1)
+		expect(mockAuth.renewSession).toHaveBeenCalledTimes(1)
 		expect(mockAuth.prepareForcedReauth).toHaveBeenCalledTimes(1)
 		expect(mockAuth.signIn).toHaveBeenCalledTimes(1)
 	})
@@ -104,7 +104,7 @@ describe('createAdminAuthInterceptor', () => {
 		const handler = createAdminAuthInterceptor(mockAuth as any)(next)
 
 		await expect(handler(makeRequest())).rejects.toThrow(error)
-		expect(mockAuth.ensureFreshToken).not.toHaveBeenCalled()
+		expect(mockAuth.renewSession).not.toHaveBeenCalled()
 		expect(next).toHaveBeenCalledTimes(1)
 	})
 })

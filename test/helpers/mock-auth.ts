@@ -46,6 +46,8 @@ export function createMockAuth(
 		// Single-flight silent refresh (graceful-session-reauth). Defaults to a
 		// failed refresh (null); tests override with the refreshed user.
 		ensureFreshToken: vi.fn().mockResolvedValue(null),
+		renewSession: vi.fn().mockResolvedValue(null),
+		restoring: false,
 		// Involuntary-logout cleanup (publishes SignedOut + captures return-to).
 		// Returns true = this caller should perform the redirect (single-shot latch).
 		prepareForcedReauth: vi.fn().mockResolvedValue(true),

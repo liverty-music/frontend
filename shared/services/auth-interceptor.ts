@@ -11,11 +11,10 @@ import { type IAuthService, SessionRejectedError } from './auth-service'
  */
 export interface AuthInterceptorOptions {
 	/**
-	 * Propagate `Unauthenticated` WITHOUT refreshing when nobody was signed in
-	 * when the request started. The fan app sets this because it has a
-	 * guest/onboarding mode whose 401s are handled locally (there is no session
-	 * to recover). Admin and organizer have no guest state, so they leave it
-	 * unset and always attempt recovery.
+	 * Propagate `Unauthenticated` WITHOUT refreshing when nobody is signed in.
+	 * The fan app sets this because it has a guest/onboarding mode whose 401s are
+	 * handled locally (there is no session to recover). Admin and organizer have
+	 * no guest state, so they leave it unset and always attempt recovery.
 	 */
 	propagateWhenNoUser?: boolean
 	/**
@@ -38,8 +37,9 @@ export interface AuthInterceptorOptions {
  *
  * A server can still refuse a token the device holds for valid (it was revoked,
  * or the clocks differ). On `Unauthenticated` the interceptor renews the token
- * and retries the request ONCE. If the renewal yields no usable token, or the
- * retry is *still* `Unauthenticated`, the forced re-auth starts.
+ * and retries the request ONCE. If the provider rejects the renewal, or the
+ * retry is *still* `Unauthenticated`, the forced re-auth starts. A renewal the
+ * connection cut off keeps the session, and the request fails as refused.
  *
  * The forced re-auth clears the session gracefully via
  * {@link IAuthService.prepareForcedReauth} (publishes `SignedOut` so
@@ -83,15 +83,16 @@ export const createAuthInterceptor = (
 	const authenticate =
 		(next: Parameters<Interceptor>[0]): ReturnType<Interceptor> =>
 		async (req) => {
-			const hadUser = auth.user !== null
+			const atBoot = auth.restoring
+			let token: string | null = null
 			try {
-				const token = await auth.getAccessToken()
+				token = await auth.getAccessToken()
 				if (token !== null) req.header.set('Authorization', `Bearer ${token}`)
 			} catch (err) {
 				if (!(err instanceof SessionRejectedError)) throw err
 				// A session rejected while the app restores it at boot leaves a guest,
 				// whose request goes out without a token.
-				if (hadUser || !options.propagateWhenNoUser) {
+				if (!atBoot || !options.propagateWhenNoUser) {
 					await forceReauth()
 					throw new ConnectError(err.message, Code.Unauthenticated)
 				}
@@ -103,12 +104,17 @@ export const createAuthInterceptor = (
 				if (!(err instanceof ConnectError)) throw err
 				if (err.code !== Code.Unauthenticated) throw err
 
-				// Guest/onboarding caller has no session to recover — propagate. The
-				// user is read again: at boot it is restored after the request began.
-				const signedIn = hadUser || auth.user !== null
+				// Guest/onboarding caller has no session to recover — propagate. A
+				// token was sent for a stored session, also when the user could not be
+				// restored from it (an offline start); the user alone is left when
+				// another tab signed out.
+				const signedIn = token !== null || auth.user !== null
 				if (options.propagateWhenNoUser && !signedIn) throw err
 
-				const user = await auth.ensureFreshToken()
+				const user = await auth.renewSession().catch((failure: unknown) => {
+					if (failure instanceof SessionRejectedError) return null
+					throw err
+				})
 				if (user?.access_token) {
 					req.header.set('Authorization', `Bearer ${user.access_token}`)
 					try {

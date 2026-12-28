@@ -648,8 +648,26 @@ describe('AuthService', () => {
 			await expect(s.getAccessToken()).rejects.toThrow(SessionRejectedError)
 			expect(s.user).toBeNull()
 
+			// The next request learns it too, until the forced re-auth begins.
+			await expect(s.getAccessToken()).rejects.toThrow(SessionRejectedError)
+			await s.prepareForcedReauth()
 			await expect(s.getAccessToken()).resolves.toBeNull()
 			expect(userManagerMock.signinSilent).toHaveBeenCalledTimes(1)
+		})
+
+		it('leaves a guest when the session is rejected at boot', async () => {
+			// @spec stories/maintain-authenticated-session "Boot with expired access token"
+			userManagerMock.getUser.mockResolvedValue(session('held', -10))
+			userManagerMock.removeUser.mockImplementation(async () => {
+				userManagerMock.getUser.mockResolvedValue(null)
+			})
+			userManagerMock.signinSilent.mockRejectedValue(
+				Object.assign(new Error('invalid_grant'), { error: 'invalid_grant' }),
+			)
+			const s = buildSut()
+			await s.ready
+
+			await expect(s.getAccessToken()).resolves.toBeNull()
 		})
 
 		it('removes a rejected session before a waiting tab reads it', async () => {

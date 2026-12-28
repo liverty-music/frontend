@@ -57,7 +57,7 @@ describe('createFanAuthInterceptor', () => {
 			mockAuth.user = { access_token: 'stored-token' } as any
 			return 'stored-token'
 		})
-		mockAuth.ensureFreshToken = vi
+		mockAuth.renewSession = vi
 			.fn()
 			.mockResolvedValue({ access_token: 'new-token' })
 		const req = makeRequest()
@@ -91,6 +91,7 @@ describe('createFanAuthInterceptor', () => {
 		it('sends the request as a guest while the session is restored at boot', async () => {
 			const next = vi.fn().mockResolvedValue({ message: 'ok' })
 			mockAuth.user = null
+			;(mockAuth as { restoring: boolean }).restoring = true
 			mockAuth.getAccessToken = vi.fn().mockImplementation(rejectRenewal)
 			const req = makeRequest()
 
@@ -98,6 +99,17 @@ describe('createFanAuthInterceptor', () => {
 
 			expect(req.header.has('Authorization')).toBe(false)
 			expect(mockAuth.prepareForcedReauth).not.toHaveBeenCalled()
+		})
+
+		it('forces re-auth after an offline start, which restores no user', async () => {
+			mockAuth.user = null
+			mockAuth.getAccessToken = vi.fn().mockImplementation(rejectRenewal)
+
+			await expect(
+				createFanAuthInterceptor(mockAuth as any)(vi.fn())(makeRequest()),
+			).rejects.toMatchObject({ code: Code.Unauthenticated })
+
+			expect(mockAuth.prepareForcedReauth).toHaveBeenCalledTimes(1)
 		})
 
 		it('answers an aborted request at once and still forces re-auth', async () => {
@@ -150,7 +162,7 @@ describe('createFanAuthInterceptor', () => {
 
 		// auth.user must be truthy to attempt silent refresh
 		mockAuth.user = { access_token: 'old-token' } as any
-		mockAuth.ensureFreshToken = vi
+		mockAuth.renewSession = vi
 			.fn()
 			.mockResolvedValue({ access_token: 'new-token' })
 
@@ -161,7 +173,7 @@ describe('createFanAuthInterceptor', () => {
 		const result = await handler(req)
 
 		expect(result).toBe(response)
-		expect(mockAuth.ensureFreshToken).toHaveBeenCalledTimes(1)
+		expect(mockAuth.renewSession).toHaveBeenCalledTimes(1)
 		expect(req.header.get('Authorization')).toBe('Bearer new-token')
 		expect(next).toHaveBeenCalledTimes(2)
 	})
@@ -174,7 +186,7 @@ describe('createFanAuthInterceptor', () => {
 			)
 
 		mockAuth.user = { access_token: 'old-token' } as any
-		mockAuth.ensureFreshToken = vi
+		mockAuth.renewSession = vi
 			.fn()
 			.mockResolvedValue({ access_token: 'new-token' })
 
@@ -184,7 +196,7 @@ describe('createFanAuthInterceptor', () => {
 		await expect(handler(makeRequest())).rejects.toThrow()
 		// Bounded to once: initial + exactly one retry, no loop.
 		expect(next).toHaveBeenCalledTimes(2)
-		expect(mockAuth.ensureFreshToken).toHaveBeenCalledTimes(1)
+		expect(mockAuth.renewSession).toHaveBeenCalledTimes(1)
 		// Retried-still-401 is treated as unrecoverable → forced re-auth cleanup.
 		expect(mockAuth.prepareForcedReauth).toHaveBeenCalledTimes(1)
 	})
@@ -207,7 +219,7 @@ describe('createFanAuthInterceptor', () => {
 			.mockRejectedValueOnce(deadline)
 
 		mockAuth.user = { access_token: 'old-token' } as any
-		mockAuth.ensureFreshToken = vi
+		mockAuth.renewSession = vi
 			.fn()
 			.mockResolvedValue({ access_token: 'new-token' })
 
@@ -217,7 +229,7 @@ describe('createFanAuthInterceptor', () => {
 		await expect(handler(makeRequest())).rejects.toBe(deadline)
 		// initial + exactly one retry; the deadline abort is propagated.
 		expect(next).toHaveBeenCalledTimes(2)
-		expect(mockAuth.ensureFreshToken).toHaveBeenCalledTimes(1)
+		expect(mockAuth.renewSession).toHaveBeenCalledTimes(1)
 		// A timeout is not an auth failure → no forced sign-out.
 		expect(mockAuth.prepareForcedReauth).not.toHaveBeenCalled()
 	})
@@ -233,7 +245,24 @@ describe('createFanAuthInterceptor', () => {
 		const handler = interceptor(next)
 
 		await expect(handler(makeRequest())).rejects.toThrow(error)
-		expect(mockAuth.ensureFreshToken).not.toHaveBeenCalled()
+		expect(mockAuth.renewSession).not.toHaveBeenCalled()
+	})
+
+	it('keeps the session when the connection cuts off the renewal', async () => {
+		// @spec stories/maintain-authenticated-session "Connection cuts off the refresh"
+		const refused = new ConnectError('exp', Code.Unauthenticated)
+		const next = vi.fn().mockRejectedValue(refused)
+		mockAuth.user = { access_token: 'old-token' } as any
+		mockAuth.renewSession = vi
+			.fn()
+			.mockRejectedValue(new TypeError('Failed to fetch'))
+
+		await expect(
+			createFanAuthInterceptor(mockAuth as any)(next)(makeRequest()),
+		).rejects.toBe(refused)
+
+		expect(next).toHaveBeenCalledTimes(1)
+		expect(mockAuth.prepareForcedReauth).not.toHaveBeenCalled()
 	})
 
 	it('should force graceful re-auth and rethrow when token refresh fails', async () => {
@@ -246,7 +275,9 @@ describe('createFanAuthInterceptor', () => {
 		// auth.user must be truthy to attempt silent refresh
 		mockAuth.user = { access_token: 'old-token' } as any
 		// Refresh fails (refresh token expired/invalid) → null
-		mockAuth.ensureFreshToken = vi.fn().mockResolvedValue(null)
+		mockAuth.renewSession = vi
+			.fn()
+			.mockRejectedValue(new SessionRejectedError())
 
 		const interceptor = createFanAuthInterceptor(mockAuth as any)
 		const handler = interceptor(next)
@@ -267,7 +298,7 @@ describe('createFanAuthInterceptor', () => {
 		const handler = interceptor(next)
 
 		await expect(handler(makeRequest())).rejects.toThrow(error)
-		expect(mockAuth.ensureFreshToken).not.toHaveBeenCalled()
+		expect(mockAuth.renewSession).not.toHaveBeenCalled()
 	})
 
 	it('should re-throw non-ConnectError errors', async () => {
@@ -281,7 +312,7 @@ describe('createFanAuthInterceptor', () => {
 	})
 
 	// Note: the single-flight dedup guarantee moved into AuthService
-	// (`ensureFreshToken`), which the interceptor delegates to. Concurrency is
+	// (`renewSession`), which the interceptor delegates to. Concurrency is
 	// covered by the AuthService single-flight test, not here.
 })
 
