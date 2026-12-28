@@ -650,6 +650,14 @@ test.describe('confirming a new venue', () => {
 				await expect(
 					question.getByRole('radio', { name: '別の公演です' }),
 				).toBeDisabled()
+				// A label that cannot be chosen does not read like one that can.
+				const colorOf = (label: string) =>
+					question
+						.getByText(label, { exact: true })
+						.evaluate((el) => getComputedStyle(el).color)
+				expect(await colorOf('別の公演です')).not.toBe(
+					await colorOf('この公演です'),
+				)
 				await flowShot(page, 'the editor asks whether it is this concert')
 
 				await question.getByRole('radio', { name: /この公演です/ }).check()

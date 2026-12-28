@@ -6,7 +6,14 @@
       Every concert this artist performs in. Refund the fans of a cancelled
       concert, then delete it.
     </p>
-    <a load="../organizers" class="artist-concerts-back-link">← Back to organizers</a>
+    <p class="[ cluster ]">
+      <a load="../organizers" class="artist-concerts-back-link">← Back to organizers</a>
+      <a
+        load="../approved-concerts"
+        class="artist-concerts-back-link"
+        data-action="back-to-approved"
+      >← Back to approved concerts</a>
+    </p>
   </header>
 
   <output
@@ -43,6 +50,7 @@
     >
       <div class="artist-concerts-row-head">
         <span class="artist-concerts-date">${row.date}</span>
+        <span class="artist-concerts-time">${row.startTime}</span>
         <span class="artist-concerts-series">${row.seriesTitle}</span>
         <span class="artist-concerts-venue">${row.venueName}</span>
         <span class="artist-concerts-state-label" data-state.bind="row.state">
@@ -154,7 +162,7 @@
         Merge concert
       </h2>
       <p class="artist-concerts-dialog-target">
-        ${pendingMerge.date} · ${pendingMerge.seriesTitle} · ${pendingMerge.venueName}
+        ${pendingMerge.date} · ${pendingMerge.startTime} · ${pendingMerge.seriesTitle} · ${pendingMerge.venueName}
       </p>
       <output if.bind="mergePhase === 'loading'" class="artist-concerts-status" role="status">
         Loading concerts…
