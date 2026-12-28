@@ -839,11 +839,9 @@ export const BeamsByDefault = {
 		const heights = () =>
 			beams.map((beam) => beam.getBoundingClientRect().height)
 		const before = heights()
-		const scrolled = new Promise((r) =>
-			scroll.addEventListener('scrollend', r, { once: true }),
+		await scrollEnded(scroll, () =>
+			scroll.scrollBy({ top: 120, behavior: 'instant' }),
 		)
-		scroll.scrollBy({ top: 120, behavior: 'instant' })
-		await scrolled
 		await waitFor(() => expect(heights()).not.toEqual(before))
 		written.push(...writes.takeRecords())
 		writes.disconnect()
