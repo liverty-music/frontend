@@ -10,6 +10,10 @@ export interface PlatformFont {
 /**
  * The fonts that drew the text of the element matching `selector` and of what is
  * inside it. Chromium only: its DevTools protocol alone reports them.
+ *
+ * The element has to stay where it is while this reads it: the protocol names it
+ * by a node id, which ends when the element is removed or moved. Wait for the
+ * screen's own signal that it has settled first.
  */
 export async function renderedFonts(
 	page: Page,
@@ -23,6 +27,8 @@ export async function renderedFonts(
 		nodeId: root.nodeId,
 		selector,
 	})
+	// The protocol answers "no match" with the id 0.
+	if (nodeId === 0) throw new Error(`no element ${selector}`)
 	const { fonts } = await cdp.send('CSS.getPlatformFontsForNode', { nodeId })
 	await cdp.detach()
 	// The variable Noto Sans JP names itself after its default instance
