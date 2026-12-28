@@ -9,7 +9,10 @@ import { execFileSync } from 'node:child_process'
 import { type RetryOptions, withRetry } from './retry.lib'
 
 const run = (args: string[]): void => {
-	execFileSync('docker', args, { stdio: ['ignore', 'ignore', 'inherit'] })
+	// `image inspect` fails for an image to be pulled, which is not an error:
+	// only a pull's message belongs in the log.
+	const stderr = args[0] === 'pull' ? 'inherit' : 'ignore'
+	execFileSync('docker', args, { stdio: ['ignore', 'ignore', stderr] })
 }
 
 /**
