@@ -70,6 +70,7 @@
 	"test/adapter/rpc/client/follow-plan-client.spec.ts",
 	"test/adapter/rpc/client/wallet-public-key-client.spec.ts",
 	"test/adapter/rpc/mapper/deletion-blocker-mapper.spec.ts",
+	"test/adapter/rpc/mapper/follow-plan-mapper.spec.ts",
 	"test/adapter/rpc/mapper/ticket-sale-mapper.spec.ts",
 	"test/adapter/storage/wallet-storage.spec.ts",
 	"test/adapter/zitadel/passkey-client.spec.ts",

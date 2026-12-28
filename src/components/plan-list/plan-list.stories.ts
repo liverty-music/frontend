@@ -40,6 +40,7 @@ function story(
 				tier,
 				status: 'active',
 				keptArtistIds: [],
+				billingPageAvailable: tier !== 'liveHouse',
 				periodEndTime: PERIOD_END,
 			},
 		},

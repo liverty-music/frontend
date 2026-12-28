@@ -52,7 +52,13 @@ export function plan(
 	tier: FollowPlanTier,
 	extra: Partial<FollowPlan> = {},
 ): FollowPlan {
-	return { tier, status: 'active', keptArtistIds: [], ...extra }
+	return {
+		tier,
+		status: 'active',
+		keptArtistIds: [],
+		billingPageAvailable: tier !== 'liveHouse',
+		...extra,
+	}
 }
 
 /** 2027-01-07 00:00 JST, the end of the paid period in the specs. */

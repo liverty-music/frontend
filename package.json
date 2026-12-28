@@ -12,7 +12,7 @@
 		"@aurelia/kernel": "2.0.0-rc.2",
 		"@aurelia/router": "2.0.0-rc.2",
 		"@aurelia/runtime": "2.0.0-rc.2",
-		"@buf/liverty-music_schema.bufbuild_es": "2.17.0-20261226094346-cae44dee4c27.1",
+		"@buf/liverty-music_schema.bufbuild_es": "2.17.0-20261228090701-c141156ef2a9.1",
 		"@bufbuild/protobuf": "^2.14.1",
 		"@bufbuild/protovalidate": "^1.3.0",
 		"@connectrpc/connect": "^2.2.0",

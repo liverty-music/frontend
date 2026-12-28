@@ -80,7 +80,13 @@ export function createMockFollowPlanStore(
 	plan: Partial<NonNullable<IFollowPlanStore['plan']>> = {},
 ): Partial<IFollowPlanStore> {
 	return {
-		plan: { tier: 'liveHouse', status: 'active', keptArtistIds: [], ...plan },
+		plan: {
+			tier: 'liveHouse',
+			status: 'active',
+			keptArtistIds: [],
+			billingPageAvailable: false,
+			...plan,
+		},
 		followLimit: undefined,
 		ensureLoaded: vi.fn().mockResolvedValue(undefined),
 		refresh: vi.fn().mockResolvedValue(undefined),

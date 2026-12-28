@@ -18,6 +18,7 @@ const liveHouse: FollowPlan = {
 	tier: 'liveHouse',
 	status: 'active',
 	keptArtistIds: [],
+	billingPageAvailable: false,
 }
 
 describe('FollowPlanStore.awaitPaidTier', () => {
