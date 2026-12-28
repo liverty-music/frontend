@@ -14,6 +14,7 @@ import {
 import { hoverPointer } from '../../.storybook/gestures'
 import { expectScreenshot } from '../../.storybook/screenshot'
 import { expectTargets } from '../../.storybook/target-size'
+import { transitionsEnded } from '../../.storybook/transitions-ended'
 
 /**
  * Foundations story for the shared chip (`src/styles/chip.css`), a Material 3
@@ -374,7 +375,9 @@ export const SelectionWithoutShapeMorph = {
 		// @spec components/infrastructure/fan/web/global/bottom-nav-bar "Selection is driven by state, not hover"
 		const hovered = await hoverPointer(chip)
 		if (hovered) await expect(chip.matches(':hover')).toBe(true)
-		await new Promise((r) => setTimeout(r, 400))
+		// What a hover would have changed is at its end value: the fill's
+		// transition has run out.
+		await transitionsEnded(chip)
 		await expect(input.checked).toBe(false)
 		await expect(getComputedStyle(chip).backgroundColor).toBe(
 			'rgba(0, 0, 0, 0)',

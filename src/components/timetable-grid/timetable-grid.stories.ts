@@ -188,15 +188,28 @@ function highwayStory(dateGroups: DateGroup[], hideAway = false, beams = true) {
  * not waited for.
  */
 async function dealtIn(root: HTMLElement): Promise<void> {
-	await new Promise((r) => requestAnimationFrame(() => r(null)))
-	await Promise.all(
-		root
+	const scroll = root.querySelector<HTMLElement>('.concert-scroll')
+	if (!scroll) throw new Error('concert-scroll not rendered')
+	const dealIns = (el: Element) =>
+		el
 			.getAnimations({ subtree: true })
-			.filter(
-				(a) =>
-					(a as CSSAnimation).animationName === 'deal-in' &&
-					a.playState === 'running',
-			)
+			.filter((a) => (a as CSSAnimation).animationName === 'deal-in')
+	// A row wholly in view is certainly dealt. Once those have started, the
+	// triggers have been evaluated for every row at this position.
+	await waitFor(() => {
+		const box = scroll.getBoundingClientRect()
+		const waiting = [...scroll.querySelectorAll<HTMLElement>('.date-group')]
+			.filter((row) => {
+				const at = row.getBoundingClientRect()
+				return at.top >= box.top - 0.5 && at.bottom <= box.bottom + 0.5
+			})
+			.flatMap(dealIns)
+			.filter((a) => a.playState === 'paused')
+		expect(waiting).toHaveLength(0)
+	})
+	await Promise.all(
+		dealIns(root)
+			.filter((a) => a.playState === 'running')
 			.map((a) => a.finished.catch(() => undefined)),
 	)
 }
@@ -1043,12 +1056,6 @@ export const BeamsDarkOffScreen = {
 		const scroll = canvasElement.querySelector<HTMLElement>('.concert-scroll')
 		if (!scroll) throw new Error('concert-scroll not rendered')
 
-		// A view timeline can only be declared while its group is being rendered,
-		// so the component re-declares them once the browser has settled which
-		// groups those are. Let that frame happen before measuring.
-		await new Promise((r) =>
-			requestAnimationFrame(() => requestAnimationFrame(r)),
-		)
 		// The beam lands where the card settles; measure once it has.
 		await dealtIn(canvasElement)
 
@@ -1101,9 +1108,6 @@ export const BeamsTrackScroll = {
 		// @spec components/infrastructure/fan/web/global/timetable-grid "Beams track scroll position without scripting"
 		const scroll = canvasElement.querySelector<HTMLElement>('.concert-scroll')
 		if (!scroll) throw new Error('concert-scroll not rendered')
-		await new Promise((r) =>
-			requestAnimationFrame(() => requestAnimationFrame(r)),
-		)
 		await dealtIn(canvasElement)
 		const litBeam = () =>
 			[...canvasElement.querySelectorAll<HTMLElement>('.laser-beam')].find(
@@ -1128,9 +1132,12 @@ export const BeamsTrackScroll = {
 		}
 		try {
 			counting = true
-			scroll.scrollBy({ top: 120, behavior: 'instant' })
-			// The window in which no card may be measured: a delayed scroll
-			// handler would read within it.
+			await scrollEnded(scroll, () =>
+				scroll.scrollBy({ top: 120, behavior: 'instant' }),
+			)
+			// A fixed window on purpose, opened once the scroll's events have
+			// been delivered: a handler that reads later (a debounce) does so
+			// within it, and nothing reports a read that never comes.
 			await new Promise((r) => setTimeout(r, 200))
 			counting = false
 		} finally {
@@ -1218,10 +1225,10 @@ export const ScrollAnchorSurvivesRerender = {
 		const scroll = canvasElement.querySelector<HTMLElement>('.concert-scroll')
 		if (!scroll) throw new Error('concert-scroll not rendered')
 
-		const settle = async () => {
-			for (let i = 0; i < 3; i++) {
-				await new Promise((r) => requestAnimationFrame(() => r(null)))
-			}
+		/** The window has finished growing toward both edges in reach. */
+		const grown = async () => {
+			await growsInReach(scroll, UNEVEN_GROUPS, 'top')
+			await growsInReach(scroll, UNEVEN_GROUPS, 'bottom')
 		}
 		const topDateKey = () => {
 			const edge = scroll.getBoundingClientRect().top
@@ -1238,8 +1245,10 @@ export const ScrollAnchorSurvivesRerender = {
 		// Scroll the way a fan does, a screen at a time, so the window grows the
 		// way it does in use.
 		for (let i = 1; i <= 8; i++) {
-			scroll.scrollTo({ top: i * scroll.clientHeight, behavior: 'instant' })
-			await settle()
+			await scrollEnded(scroll, () =>
+				scroll.scrollTo({ top: i * scroll.clientHeight, behavior: 'instant' }),
+			)
+			await grown()
 		}
 		const left = topDateKey()
 		await expect(left).toBeDefined()
@@ -1253,13 +1262,14 @@ export const ScrollAnchorSurvivesRerender = {
 		// the window is built afresh around the remembered date — the way the
 		// timetable hands it over on re-entry — so that date exists to land on.
 		vm.dateGroups = []
-		await settle()
+		await waitFor(() => expect(builtKeys(canvasElement)).toHaveLength(0))
 		vm.initialAnchor = saved ?? null
 		vm.dateGroups = UNEVEN_GROUPS
-		await settle()
+		await waitFor(() => expect(builtKeys(canvasElement)).toContain(left))
+		await grown()
 
 		vm.scrollAnchor = saved
-		await settle()
+		await grown()
 
 		await expect(topDateKey()).toBe(left)
 	},
@@ -1600,13 +1610,25 @@ export const MonthJumpIgnoresAnEarlierScrollEnd = {
 		)
 		if (!next) throw new Error('no next-month button')
 		const rest = watchScrollRest(scroll)
+		// The jump's smooth scroll is held back, so the list is certainly short
+		// of the month when a `scrollend` that is not its own arrives. A browser
+		// left to run it may finish in one frame.
+		const scrollTo = scroll.scrollTo
+		let smooth: ScrollToOptions | undefined
+		scroll.scrollTo = ((options: ScrollToOptions) => {
+			if (options.behavior === 'auto') smooth = options
+			else scrollTo.call(scroll, options)
+		}) as typeof scroll.scrollTo
 		next.click()
-		// Once the smooth scroll has begun, a `scrollend` that is not its own.
-		await waitFor(() => expect(scroll.scrollTop).toBeGreaterThan(50), {
-			timeout: 10_000,
-		})
-		await expect(rest.atRest, 'the jump is still scrolling').toBe(false)
+		scroll.scrollTo = scrollTo
+		if (!smooth) throw new Error('the jump asked for no smooth scroll')
+		// The component takes a `scrollend` as the jump's from the next frame on
+		// and reports nothing when it starts to. Its frame callback was asked for
+		// first, so it has run by now.
+		await nextPaint()
+		await expect(topKey(), 'the jump has not landed').not.toBe('2026-12-01')
 		scroll.dispatchEvent(new Event('scrollend'))
+		scroll.scrollTo(smooth)
 		await waitFor(
 			() => {
 				expect(topKey(), 'the list lands on the next month').toBe('2026-12-01')
@@ -2358,7 +2380,8 @@ export const DealInStartsAtFortyPercent = {
 
 		// @spec components/infrastructure/fan/web/global/timetable-grid "The deal-in starts at 40% of the row"
 		await showPx(height * 0.4 - 16)
-		// A bounded absence check: a few paints in, the row has not started.
+		// A bounded absence check, in paints because a trigger is evaluated once
+		// a frame and nothing reports one that did not fire.
 		for (let i = 0; i < 5; i++) await nextPaint()
 		await expect(motion()?.playState).toBe('paused')
 		await showPx(height * 0.4 + 16)

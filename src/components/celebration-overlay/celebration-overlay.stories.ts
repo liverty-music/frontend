@@ -1,3 +1,4 @@
+import { tasksSettled } from '@aurelia/runtime'
 import {
 	defineAureliaStory,
 	type Meta,
@@ -509,9 +510,9 @@ export const HoldsTheGuideMoment = {
 
 		const user = userEvent.setup()
 		await user.pointer({ keys: '[MouseLeft>]', target: overlay })
-		// A finger held longer than the exit takes (600 ms at most): a bounded
-		// check that pressing alone starts nothing.
-		await new Promise((done) => setTimeout(done, 700))
+		// Pressing alone starts nothing: a dismiss taken on the press would have
+		// started the exit by now.
+		await tasksSettled()
 		await expect(overlay.dataset.state).toBe('active')
 		await expect(guide.current).toBe(null)
 		await user.pointer({ keys: '[/MouseLeft]', target: overlay })
