@@ -189,7 +189,13 @@ async function buildWorkers(): Promise<Map<string, string>> {
 			minify: true,
 			sourcemap: 'external',
 			define: metaEnv(),
-			naming: 'assets/[name]-[hash].[ext]',
+			// A string names only the entry; a file the worker imports would land
+			// at the root of `dist/`.
+			naming: {
+				entry: 'assets/[name]-[hash].[ext]',
+				chunk: 'assets/[name]-[hash].[ext]',
+				asset: 'assets/[name]-[hash].[ext]',
+			},
 			plugins: [viteEquivalents({ mode: 'build' })],
 		})
 		if (!result.success) {
