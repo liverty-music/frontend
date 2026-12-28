@@ -53,8 +53,13 @@ interface PlanPaymentAnswer {
  * issuer authentication), anything else or no error.
  */
 export function paymentErrorKey(
-	error: Pick<StripeError, 'type'> | undefined,
+	error: Pick<StripeError, 'type' | 'code'> | undefined,
 ): PaymentErrorKey {
+	// A failed 3D Secure is an `invalid_request_error`, though the card is what
+	// did not pay (seen with Stripe.js v3 on 2026-12-28).
+	if (error?.code === 'payment_intent_authentication_failure') {
+		return 'payment.error.declined'
+	}
 	switch (error?.type) {
 		case 'validation_error':
 			return 'payment.error.cardDetails'
@@ -351,7 +356,8 @@ export class StripeService {
 	/**
 	 * Completes the payment of an upgrade that the saved card did not pay at
 	 * once: opens the card issuer's authentication when the payment waits for
-	 * it. An `errorKey` means the fan has to pay with a card in the form.
+	 * it. `payment.error.declined` means the fan has to pay with another card;
+	 * any other `errorKey`, that the payment's outcome is not known.
 	 */
 	public async completeSavedCardPayment(
 		clientSecret: string,

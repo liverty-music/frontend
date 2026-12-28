@@ -230,7 +230,7 @@ describe('StripeService', () => {
 		it('gives the declined key when the authentication fails', async () => {
 			const { result } = await complete('requires_action', {
 				error: {
-					type: 'card_error',
+					type: 'invalid_request_error',
 					code: 'payment_intent_authentication_failure',
 				},
 			})

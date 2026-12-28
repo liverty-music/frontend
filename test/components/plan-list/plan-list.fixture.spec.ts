@@ -809,6 +809,26 @@ describe('PlanList', () => {
 		await r.fixture.stop(true)
 	})
 
+	it(`@spec ${SPEC} "The network drops during an upgrade"`, async () => {
+		const r = await render(plan('hall', { periodEndTime: PERIOD_END }), 'plan')
+		await r.tap(r.action('arena'))
+		r.store.upgradeSecret = 'pi_upgrade_secret'
+		r.stripe.savedCardResult = { errorKey: 'payment.error.failed' }
+
+		await r.tap(r.byTestId('plan-upgrade-confirm'))
+
+		expect(r.byTestId('plan-upgrade-error')).not.toBeNull()
+		expect(r.stripe.createPlanElements).not.toHaveBeenCalled()
+
+		r.stripe.savedCardResult = {}
+		await r.tap(r.byTestId('plan-upgrade-confirm'))
+
+		expect(r.store.setTier).toHaveBeenCalledTimes(2)
+		expect(r.byTestId('plan-upgrade-sheet')).toBeNull()
+		expect(r.snacks.map((s) => s.message)).toEqual(['ARENA になりました'])
+		await r.fixture.stop(true)
+	})
+
 	it('starts a new upgrade after the fan left one unpaid', async () => {
 		const r = await render(plan('hall', { periodEndTime: PERIOD_END }), 'plan')
 		await r.tap(r.action('arena'))

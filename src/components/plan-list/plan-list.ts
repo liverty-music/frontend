@@ -385,7 +385,9 @@ export class PlanList {
 	/**
 	 * The saved card did not pay the upgrade: open the card issuer's
 	 * authentication when it is asked for, otherwise take another card in the
-	 * same sheet for the same amount.
+	 * same sheet for the same amount. When the outcome is not known (the network
+	 * dropped), the sheet keeps its confirm button: a new SetTier voids the
+	 * waiting payment, or finds the upgrade already paid.
 	 */
 	private async completeUpgrade(
 		tier: FollowPlanTier,
@@ -406,6 +408,7 @@ export class PlanList {
 			return
 		}
 		this.errorKey = errorKey
+		if (errorKey !== 'payment.error.declined') return
 		this.upgradeSecret = secret
 		await this.mountCardForm(
 			this.quote?.chargeAmountYen ?? 0,
@@ -419,6 +422,7 @@ export class PlanList {
 	): Promise<void> {
 		const before = this.plan?.tier
 		this.busy = true
+		this.errorKey = null
 		try {
 			const { plan, paymentSecret } = await this.store.setTier(tier, quoteTime)
 			if (paymentSecret) {
