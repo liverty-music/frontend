@@ -1452,6 +1452,27 @@ describe('ArtistBubbles', () => {
 			for (const frame of frames) expect(frame).toEqual(frames[0])
 		})
 
+		it('drifts a bubble resting against an edge away from it only', async () => {
+			;(sut as any).animation.enabled = true
+			// Against the left and top edges, and against the right edge of the
+			// 400 px wide field.
+			await field(
+				resting('g', RADIUS, RADIUS, true),
+				resting('h', 400 - RADIUS, 300, true),
+			)
+
+			const frames = watch()
+
+			const corner = frames.map((frame) => frame[0])
+			const right = frames.map((frame) => frame[1])
+			expect(Math.min(...corner.map((p) => p.x))).toBeCloseTo(RADIUS, 6)
+			expect(Math.min(...corner.map((p) => p.y))).toBeCloseTo(RADIUS, 6)
+			expect(Math.max(...right.map((p) => p.x))).toBeCloseTo(400 - RADIUS, 6)
+			// Away from the edge it still drifts.
+			expect(range(corner.map((p) => p.x))).toBeGreaterThan(2)
+			expect(range(right.map((p) => p.x))).toBeGreaterThan(2)
+		})
+
 		/** Turn the drift to a moment that shows a bubble at (`x`, `y`) far right. */
 		function driftRight(x: number, y: number) {
 			let t = 0

@@ -32,6 +32,23 @@ export function driftOffset(
 }
 
 /**
+ * `at + offset` on one axis of a field `size` wide, for a bubble of `radius`.
+ * The drift never takes a bubble further past an edge than it rests, so the
+ * canvas's edge does not cut its film.
+ */
+export function keptInField(
+	at: number,
+	offset: number,
+	radius: number,
+	size: number,
+): number {
+	return Math.min(
+		Math.max(at + offset, Math.min(at, radius)),
+		Math.max(at, size - radius),
+	)
+}
+
+/**
  * The share a body is wider, and lower, than its size at `t` seconds: a bubble
  * squeezes one way as it stretches the other. Each bubble has its own `phase`.
  */

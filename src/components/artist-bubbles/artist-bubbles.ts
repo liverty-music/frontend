@@ -31,7 +31,7 @@ import {
 	randomSpawnPoint,
 } from './bubble-physics'
 import { BubbleSprites, type Sprite } from './bubble-sprites'
-import { driftOffset, stretch } from './drift'
+import { driftOffset, keptInField, stretch } from './drift'
 import { type FieldLayout, fieldLayout } from './field-layout'
 import { FrameTimings } from './frame-timings'
 import { OrbRenderer } from './orb-renderer'
@@ -991,7 +991,12 @@ export class ArtistBubbles {
 		const rise = bubble.entrance?.frame?.rise ?? 0
 		if (!this.animation.enabled) return { x, y: y + rise }
 		const { dx, dy } = driftOffset(x, y, this.driftClock)
-		return { x: x + dx, y: y + rise + dy }
+		const { radius } = bubble
+		const { width, height } = this.physics
+		return {
+			x: keptInField(x, dx, radius, width),
+			y: keptInField(y, dy, radius, height) + rise,
+		}
 	}
 
 	/** Memoized per-artist hue (keyed by id, falling back to name). */

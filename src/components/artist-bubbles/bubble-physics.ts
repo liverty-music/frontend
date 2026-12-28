@@ -139,8 +139,8 @@ export class BubblePhysics {
 	private walls: Matter.Body[] = []
 	private bubbleMap = new Map<string, PhysicsBubble>()
 
-	private width = 0
-	private height = 0
+	private fieldWidth = 0
+	private fieldHeight = 0
 	// The floor no bubble crosses, in px from the field's top.
 	private floorY = 0
 	private initPromise: Promise<void> | null = null
@@ -151,6 +151,15 @@ export class BubblePhysics {
 	private updatesSinceOverlapCheck = 0
 	/** Under reduced motion an entrance only fades, and no bubble waits. */
 	public reducedMotion = false
+
+	/** The field's size in CSS px, from the last `init`. */
+	public get width(): number {
+		return this.fieldWidth
+	}
+
+	public get height(): number {
+		return this.fieldHeight
+	}
 
 	/**
 	 * Size the field to `width` × `height` with its floor at `floorY` px from
@@ -163,14 +172,14 @@ export class BubblePhysics {
 		floorY: number,
 	): Promise<void> {
 		if (this.initPromise) {
-			this.width = width
-			this.height = height
+			this.fieldWidth = width
+			this.fieldHeight = height
 			this.floorY = floorY
 			return this.initPromise
 		}
 
-		this.width = width
-		this.height = height
+		this.fieldWidth = width
+		this.fieldHeight = height
 		this.floorY = floorY
 		const gen = ++this.initGeneration
 		const promise = (async () => {
@@ -186,9 +195,9 @@ export class BubblePhysics {
 				this.world = this.engine.world
 			}
 
-			// Use this.width/this.height so concurrent callers' updates are picked up
-			const w = this.width
-			const h = this.height
+			// Use this.fieldWidth/this.fieldHeight so concurrent callers' updates are picked up
+			const w = this.fieldWidth
+			const h = this.fieldHeight
 			const floorY = this.floorY
 
 			for (const wall of this.walls) {
@@ -297,7 +306,10 @@ export class BubblePhysics {
 		// The floor's top edge: its centre less half the wall thickness (50).
 		const floor = this.bottomWall.position.y - 25
 		for (const { body, radius } of this.bubbleMap.values()) {
-			const x = Math.min(Math.max(body.position.x, radius), this.width - radius)
+			const x = Math.min(
+				Math.max(body.position.x, radius),
+				this.fieldWidth - radius,
+			)
 			const y = Math.min(Math.max(body.position.y, radius), floor - radius)
 			if (x !== body.position.x || y !== body.position.y) {
 				this.Matter.Body.setPosition(body, { x, y })
@@ -342,7 +354,8 @@ export class BubblePhysics {
 				continue
 			}
 
-			const { x, y } = position ?? randomSpawnPoint(this.width, this.floorY)
+			const { x, y } =
+				position ?? randomSpawnPoint(this.fieldWidth, this.floorY)
 			const body = this.Matter?.Bodies.circle(x, y, radius, {
 				restitution: 0.6,
 				friction: 0.1,
