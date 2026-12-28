@@ -94,7 +94,6 @@ async function render(
 				store,
 				stripe,
 				router,
-				undefined,
 				analytics,
 				opts.stripePublishableKey
 					? createMockAppConfig({
@@ -465,6 +464,7 @@ describe('FollowLimitSheet', () => {
 		)
 
 		await r.tap(r.q('plan-action-hall'))
+		await r.tap(r.q('plan-pay-submit'))
 
 		expect(r.store.plan?.tier).toBe('hall')
 		expect(r.followStore.follow).toHaveBeenCalledWith(ARTIST)

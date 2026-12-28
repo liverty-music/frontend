@@ -1,8 +1,7 @@
 import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
-import { TierChangeRefusedError } from '../../../src/adapter/rpc/client/follow-plan-client'
 import {
 	type KeepPickerRequestedDetail,
 	PlanList,
@@ -129,7 +128,7 @@ async function render(
 				keepRequests.push(detail)
 			}
 		},
-		[...planListDeps(store, stripe, undefined, { assign: vi.fn() }), PlanList],
+		[...planListDeps(store, stripe), PlanList],
 	).started
 	const snacks = snacksOf(fixture.container)
 	const q = (id: string) =>
@@ -197,13 +196,14 @@ describe('plan changes: a first paid tier', () => {
 			expect(r.q('plan-pay-sheet')?.textContent).toContain(
 				`月${tierSpec(tier).monthlyPriceYen}円 (税込)`,
 			)
-			expect(r.store.subscribe).toHaveBeenCalledExactlyOnceWith(tier)
+			expect(r.store.subscribe).not.toHaveBeenCalled()
 			expect(r.store.setTier).not.toHaveBeenCalled()
 			expect(r.stripe.confirmPlanPayment).not.toHaveBeenCalled()
 			r.expectFilled()
 
 			await r.tap('plan-pay-submit')
 
+			expect(r.store.subscribe).toHaveBeenCalledExactlyOnceWith(tier)
 			expect(r.stripe.confirmPlanPayment).toHaveBeenCalledOnce()
 			expect(r.snacks.map((s) => s.message)).toEqual([
 				`${tierSpec(tier).label} になりました`,
@@ -243,17 +243,29 @@ describe('plan changes: upgrades', () => {
 	)
 
 	it.each(cellsOf('upgrade'))(
-		'%s to %s with a declined card changes nothing',
+		'%s to %s with a declined card changes nothing and takes another card',
 		async (_, __, state, tier) => {
 			const r = await render(state)
-			r.store.setTierError = new TierChangeRefusedError(new Error('declined'))
+			r.store.upgradeSecret = 'pi_upgrade_secret'
+			r.stripe.savedCardResult = { errorKey: 'payment.error.declined' }
 			await r.tap(`plan-action-${tier}`)
 
 			await r.tap('plan-upgrade-confirm')
 
-			expect(r.q('plan-upgrade-refused')).not.toBeNull()
+			expect(r.q('plan-upgrade-error')).not.toBeNull()
+			expect(r.q('plan-upgrade-pay')).not.toBeNull()
 			expect(r.store.plan).toEqual(state.plan)
+			expect(r.store.subscribe).not.toHaveBeenCalled()
 			expect(r.snacks).toEqual([])
+
+			await r.tap('plan-upgrade-pay')
+
+			expect(r.stripe.confirmPlanPayment).toHaveBeenCalledOnce()
+			expect(r.store.subscribe).not.toHaveBeenCalled()
+			expect(r.q('plan-upgrade-sheet')).toBeNull()
+			expect(r.snacks.map((s) => s.message)).toEqual([
+				`${tierSpec(tier).label} になりました`,
+			])
 			await r.fixture.stop(true)
 		},
 	)

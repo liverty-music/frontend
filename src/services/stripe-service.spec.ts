@@ -19,6 +19,13 @@ const scopedLogger = {
 const mockLogger = { scopeTo: () => scopedLogger }
 const mockConfig = { stripePublishableKey: 'pk_test_x' as string }
 
+// jsdom has no canvas: the colours have their own test.
+vi.mock('../util/css-color', () => ({
+	tokenColorHex: (token: string) => `hex(${token})`,
+}))
+
+const mockI18n = { getLocale: () => 'ja' }
+
 vi.mock('aurelia', async (importOriginal) => {
 	const actual = await importOriginal<typeof import('aurelia')>()
 	return {
@@ -27,6 +34,7 @@ vi.mock('aurelia', async (importOriginal) => {
 			const map: Record<string, unknown> = {
 				ILogger: mockLogger,
 				IAppConfig: mockConfig,
+				I18N: mockI18n,
 			}
 			const tokenAny = token as { friendlyName?: string }
 			return map[tokenAny.friendlyName ?? ''] ?? {}
@@ -116,13 +124,122 @@ describe('StripeService', () => {
 			expect(result).toEqual({ stripe, elements })
 			expect(
 				(stripe as unknown as { elements: ReturnType<typeof vi.fn> }).elements,
-			).toHaveBeenCalledWith({ clientSecret: 'cs_test_1' })
+			).toHaveBeenCalledWith(
+				expect.objectContaining({ clientSecret: 'cs_test_1', locale: 'ja' }),
+			)
 		})
 
 		it('returns null when Stripe is unavailable', async () => {
 			mockConfig.stripePublishableKey = ''
 
 			expect(await new StripeService().createElements('cs_test_1')).toBeNull()
+		})
+	})
+
+	describe('the look of a card form', () => {
+		it(`@spec components/infrastructure/fan/web/global/plan-list "Japanese app in an English browser"`, async () => {
+			const elements = vi.fn((_options: Record<string, unknown>) => ({}))
+			loadStripe.mockResolvedValue(fakeStripe({ elements }))
+			const svc = new StripeService()
+
+			await svc.createPlanElements(300)
+			await svc.createElements('cs_test_1')
+			await svc.createCheckoutElements(5000)
+
+			// Every form the app opens, not only the plan's.
+			expect(elements).toHaveBeenCalledTimes(3)
+			for (const [options] of elements.mock.calls) {
+				expect(options).toMatchObject({
+					locale: 'ja',
+					appearance: {
+						variables: { colorText: 'hex(--md-sys-color-on-surface)' },
+					},
+				})
+			}
+		})
+
+		it('creates the plan form without a payment, for a subscription', async () => {
+			const elements = vi.fn((_options: Record<string, unknown>) => ({}))
+			loadStripe.mockResolvedValue(fakeStripe({ elements }))
+
+			await new StripeService().createPlanElements(300)
+
+			const options = elements.mock.calls[0][0]
+			expect(options).toMatchObject({
+				mode: 'subscription',
+				amount: 300,
+				currency: 'jpy',
+			})
+			expect(options).not.toHaveProperty('clientSecret')
+		})
+	})
+
+	describe('completeSavedCardPayment', () => {
+		const complete = async (
+			status: string,
+			next: Record<string, unknown> = {},
+		) => {
+			const handleNextAction = vi.fn(async () => next)
+			loadStripe.mockResolvedValue(
+				fakeStripe({
+					retrievePaymentIntent: vi.fn(async () => ({
+						paymentIntent: { id: 'pi_1', status },
+					})),
+					handleNextAction,
+				}),
+			)
+			const result = await new StripeService().completeSavedCardPayment('cs_1')
+			return { result, handleNextAction }
+		}
+
+		it('opens the issuer authentication when the payment waits for it', async () => {
+			const { result, handleNextAction } = await complete('requires_action', {
+				paymentIntent: { status: 'succeeded' },
+			})
+
+			expect(handleNextAction).toHaveBeenCalledExactlyOnceWith({
+				clientSecret: 'cs_1',
+			})
+			expect(result).toEqual({})
+		})
+
+		it('gives the declined key when the authentication fails', async () => {
+			const { result } = await complete('requires_action', {
+				error: {
+					type: 'card_error',
+					code: 'payment_intent_authentication_failure',
+				},
+			})
+
+			expect(result).toEqual({ errorKey: 'payment.error.declined' })
+		})
+
+		it('gives the declined key when the saved card was declined', async () => {
+			const { result, handleNextAction } = await complete(
+				'requires_payment_method',
+			)
+
+			expect(handleNextAction).not.toHaveBeenCalled()
+			expect(result).toEqual({ errorKey: 'payment.error.declined' })
+		})
+
+		it('succeeds when the payment already went through', async () => {
+			expect((await complete('succeeded')).result).toEqual({})
+			expect((await complete('processing')).result).toEqual({})
+		})
+
+		it('gives the failed key when the payment cannot be read', async () => {
+			loadStripe.mockResolvedValue(
+				fakeStripe({
+					retrievePaymentIntent: vi.fn(async () => ({
+						error: { type: 'api_connection_error' },
+					})),
+				}),
+			)
+
+			expect(
+				await new StripeService().completeSavedCardPayment('cs_1'),
+			).toEqual({ errorKey: 'payment.error.failed' })
 		})
 	})
 

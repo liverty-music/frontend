@@ -39,16 +39,16 @@ export class AlreadyPayingError extends Error {
 	}
 }
 
-/**
- * The payment provider refused to charge the saved card for a bigger tier:
- * it was declined or needs the fan to confirm it (`SetTier` FailedPrecondition).
- * The fan fixes the card on the billing page.
- */
-export class TierChangeRefusedError extends Error {
-	public constructor(cause: unknown) {
-		super('the charge for the bigger tier was refused', { cause })
-		this.name = 'TierChangeRefusedError'
-	}
+/** What SetTier answered. */
+export interface TierChange {
+	/** The stored plan afterwards. */
+	readonly plan: FollowPlan
+	/**
+	 * Set when the saved card did not pay an upgrade (declined, or its issuer
+	 * asks the fan to authenticate): the payment confirmation secret the fan
+	 * completes the payment with. The plan stays at its tier until then.
+	 */
+	readonly paymentSecret?: string
 }
 
 /**
@@ -122,27 +122,24 @@ export class FollowPlanRpcClient {
 	}
 
 	/**
-	 * Move a paying fan to another tier; returns the stored plan afterwards.
-	 * `quoteTime`, from the quote the fan confirmed, makes an upgrade charge
-	 * what was shown. A refused charge for a bigger tier is a
-	 * {@link TierChangeRefusedError}, a quote too old to use a
-	 * {@link QuoteExpiredError}.
+	 * Move a paying fan to another tier. `quoteTime`, from the quote the fan
+	 * confirmed, makes an upgrade charge what was shown; a quote too old to use
+	 * is a {@link QuoteExpiredError}.
 	 */
 	public async setTier(
 		tier: FollowPlanTier,
 		quoteTime?: Date,
-	): Promise<FollowPlan> {
+	): Promise<TierChange> {
 		try {
 			const response = await this.client.setTier({
 				tier: tierTo(tier),
 				quoteTime: quoteTime && timestampFromDate(quoteTime),
 			})
-			return followPlanFrom(response.followPlan)
-		} catch (err) {
-			if (err instanceof ConnectError && err.code === Code.FailedPrecondition) {
-				this.logger.warn('SetTier refused', { tier, error: err })
-				throw new TierChangeRefusedError(err)
+			return {
+				plan: followPlanFrom(response.followPlan),
+				paymentSecret: response.paymentConfirmationSecret?.value,
 			}
+		} catch (err) {
 			if (err instanceof ConnectError && err.code === Code.Aborted) {
 				this.logger.info('SetTier refused: the quote expired', { tier })
 				throw new QuoteExpiredError(err)

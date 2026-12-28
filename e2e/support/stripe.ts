@@ -12,7 +12,8 @@ import type { Page } from './test'
  * With `authenticate`, `confirmPayment` first asks for the cardholder's 3D
  * Secure code in a window of its own, placed as Stripe.js places it (read in
  * js.stripe.com/endive on 2026-12-28): a modal dialog when the page has a
- * `dialog[open]`, otherwise a fixed element with the highest z-index.
+ * `dialog[open]`, otherwise a fixed element with the highest z-index. A payment
+ * read by its secret always waits for that code, and `handleNextAction` asks it.
  */
 export async function stubStripe(
 	page: Page,
@@ -98,6 +99,23 @@ const STRIPE_JS = `
 						payment_method_preview: {
 							card: { brand: 'visa', last4: '4242' },
 						},
+					},
+				}
+			},
+			async retrievePaymentIntent(secret) {
+				return {
+					paymentIntent: {
+						id: secret.split('_secret_')[0],
+						status: 'requires_action',
+					},
+				}
+			},
+			async handleNextAction({ clientSecret }) {
+				await authenticate()
+				return {
+					paymentIntent: {
+						id: clientSecret.split('_secret_')[0],
+						status: 'succeeded',
 					},
 				}
 			},

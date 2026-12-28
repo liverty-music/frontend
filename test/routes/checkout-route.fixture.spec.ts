@@ -37,6 +37,10 @@ import { createMockAnalytics } from '../helpers/mock-analytics'
 import { createMockErrorBoundary } from '../helpers/mock-error-boundary'
 import { routeNodeWithQuery } from '../helpers/route-node'
 
+// jsdom loads no stylesheet, so no design token resolves; the card form's
+// colours are tested in a browser (src/util/css-color.browser.spec.ts).
+vi.mock('../../src/util/css-color', () => ({ tokenColorHex: () => '#000000' }))
+
 const EVENT_ID = 'event-1'
 
 /** The event's first-come sale, open now, that admits JPKI-verified fans only. */

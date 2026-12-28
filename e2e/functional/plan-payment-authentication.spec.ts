@@ -45,3 +45,52 @@ test(`@spec components/infrastructure/fan/web/global/plan-list "The bank asks fo
 		'true',
 	)
 })
+
+test(`@spec components/infrastructure/fan/web/global/plan-list "The bank asks for a code on an upgrade"`, async ({
+	page,
+}) => {
+	let paid = false
+	const periodEndTime = '2099-01-07T00:00:00Z'
+	await seedSignedInFan(
+		page,
+		{ language: 'ja' },
+		{
+			'FollowPlanService/Get': async () => ({
+				body: {
+					followPlan: {
+						tier: paid ? 'FOLLOW_PLAN_TIER_ARENA' : 'FOLLOW_PLAN_TIER_HALL',
+						periodEndTime,
+					},
+				},
+			}),
+			'FollowPlanService/PreviewTier': {
+				quote: {
+					chargeAmount: '200',
+					nextChargeAmount: '700',
+					nextChargeTime: periodEndTime,
+					quoteTime: '2098-12-22T03:04:05Z',
+				},
+			},
+			// The saved card did not pay yet: still HALL, with the payment secret.
+			'FollowPlanService/SetTier': {
+				followPlan: { tier: 'FOLLOW_PLAN_TIER_HALL', periodEndTime },
+				paymentConfirmationSecret: { value: 'pi_e2e_secret_e2e' },
+			},
+		},
+	)
+	await stubStripe(page, { authenticate: true })
+	await openShell(page, '/settings/plan')
+	await page.getByTestId('plan-action-arena').click()
+	await page.getByTestId('plan-upgrade-confirm').click()
+
+	const submitCode = page.getByRole('button', { name: 'Submit code (stub)' })
+	await expect(submitCode).toBeVisible()
+	paid = true
+	await submitCode.click({ timeout: 5_000 })
+
+	await expect(page.getByTestId('plan-upgrade-sheet')).toBeHidden()
+	await expect(page.getByTestId('plan-tier-arena')).toHaveAttribute(
+		'data-current',
+		'true',
+	)
+})

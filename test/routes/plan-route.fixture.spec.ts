@@ -3,6 +3,7 @@ import { createFixture } from '@aurelia/testing'
 import { CustomElement, Registration } from 'aurelia'
 import { describe, expect, it, vi } from 'vitest'
 
+import { IDocumentLocation } from '../../src/adapter/browser/document-location'
 import { PlanList } from '../../src/components/plan-list/plan-list'
 import { StatePlaceholder } from '../../src/components/state-placeholder/state-placeholder'
 import type { FollowedArtist, Hype } from '../../src/entities/follow'
@@ -52,7 +53,8 @@ async function render(
 	const fixture = await createFixture
 		.html('<plan-route></plan-route>')
 		.deps(
-			...planListDeps(store, stripe, undefined, location),
+			...planListDeps(store, stripe),
+			Registration.instance(IDocumentLocation, location),
 			Registration.instance(IAuthService, auth),
 			Registration.instance(IFollowStore, {
 				listFollowed: vi.fn(async () => follows(followCount)),

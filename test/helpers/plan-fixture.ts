@@ -4,7 +4,6 @@ import { CustomElement, IEventAggregator, Registration } from 'aurelia'
 import { vi } from 'vitest'
 
 import { Snack } from '../../shared/ui/snack-bar/snack'
-import { IDocumentLocation } from '../../src/adapter/browser/document-location'
 import { type AppConfig, IAppConfig } from '../../src/config/app-config'
 import { BusyOnClickCustomAttribute } from '../../src/custom-attributes/busy-on-click'
 import type {
@@ -80,6 +79,8 @@ export function fakePlanStore(initial: FollowPlan) {
 		paymentPending: false,
 		setTierResult: null as ((tier: FollowPlanTier) => FollowPlan) | null,
 		setTierError: null as Error | null,
+		/** The saved card did not pay the upgrade: SetTier answers with this. */
+		upgradeSecret: undefined as string | undefined,
 		ensureLoaded: vi.fn(async () => store.plan),
 		refresh: vi.fn(async () => store.plan),
 		subscribe: vi.fn(async (_tier: FollowPlanTier) => 'pi_secret'),
@@ -97,11 +98,14 @@ export function fakePlanStore(initial: FollowPlan) {
 		}),
 		setTier: vi.fn(async (tier: FollowPlanTier, _quoteTime?: Date) => {
 			if (store.setTierError) throw store.setTierError
+			if (store.upgradeSecret && store.plan) {
+				return { plan: store.plan, paymentSecret: store.upgradeSecret }
+			}
 			const next = store.setTierResult
 				? store.setTierResult(tier)
 				: plan(tier, { periodEndTime: PERIOD_END })
 			store.plan = next
-			return next
+			return { plan: next }
 		}),
 		setKeptArtists: vi.fn(async (ids: readonly string[]) => {
 			if (store.plan) store.plan = { ...store.plan, keptArtistIds: [...ids] }
@@ -127,11 +131,19 @@ export function fakeStripe() {
 		paymentElement,
 		/** What confirming the payment returns: `{}` succeeds. */
 		confirmResult: {} as { errorKey?: string },
-		createElements: vi.fn(async (_secret: string) => ({
+		/** What checking the card details returns: `{}` accepts them. */
+		submitResult: {} as { errorKey?: string },
+		/** What the saved card's waiting payment returns: `{}` succeeds. */
+		savedCardResult: {} as { errorKey?: string },
+		createPlanElements: vi.fn(async (_amountYen: number) => ({
 			stripe: {},
 			elements: { create: vi.fn(() => paymentElement) },
 		})),
+		submitCardForm: vi.fn(async () => stripe.submitResult),
 		confirmPlanPayment: vi.fn(async () => stripe.confirmResult),
+		completeSavedCardPayment: vi.fn(
+			async (_secret: string) => stripe.savedCardResult,
+		),
 	}
 	return stripe
 }
@@ -141,7 +153,6 @@ export function planListDeps(
 	store: ReturnType<typeof fakePlanStore>,
 	stripe: ReturnType<typeof fakeStripe>,
 	router = { load: vi.fn(async () => true) },
-	location = { assign: vi.fn() },
 	analytics = createMockAnalytics(),
 	config: AppConfig = createMockAppConfig(),
 ) {
@@ -151,7 +162,6 @@ export function planListDeps(
 		jaI18n(),
 		BottomSheetStub,
 		BusyOnClickCustomAttribute,
-		Registration.instance(IDocumentLocation, location),
 		Registration.instance(IFollowPlanStore, store),
 		Registration.instance(IStripeService, stripe),
 		Registration.instance(IRouter, router),
