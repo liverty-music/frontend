@@ -3,6 +3,7 @@
 // discovery "The Artists view looks like it is under water"). The values are
 // the owner's (design `calm-artist-colours`, decision 7). The canvas has one
 // pixel for each CSS px and is drawn 30 times a second: the light is soft.
+import { shaftPivotX } from './shaft-pivot'
 import cellsA from './water-cells-a.webp'
 import cellsB from './water-cells-b.webp'
 
@@ -128,7 +129,7 @@ function draw(t: number): void {
 	}
 	for (const [x, size, light, sway, glint] of SHAFTS) {
 		g.save()
-		g.translate(((x + 60) / 412) * width, -60)
+		g.translate(shaftPivotX(x, size, width), -60)
 		g.rotate(((9.7 + 3.5 * swing(t, sway)) * Math.PI) / 180)
 		g.globalAlpha = light * (0.55 + 0.9 * swing(t, glint))
 		g.drawImage(shaft, -75 * size, 0, 150 * size, 860)
