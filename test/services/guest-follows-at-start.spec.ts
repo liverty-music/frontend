@@ -69,6 +69,9 @@ describe('A guest’s follows at the start of the app', () => {
 
 		// @spec components/infrastructure/fan/web/route/discovery "User has followed artists (Step 1-b)"
 		// @spec components/infrastructure/fan/web/route/discovery "Follow state hydration on page reload"
+		// The app only reaches our API, so the listening service of this scenario
+		// has no counterpart here: every followed artist's similar artists show.
+		// @spec stories/discover-artists "Listening service down"
 		it(`seeds Discovery from every kept follow ${when} onboarding`, async () => {
 			const container = start(isOnboarding)
 

@@ -1,6 +1,6 @@
 import { fakeId } from '../support/fake-id'
 import { callsOf, mockFanRpc } from '../support/fan-auth'
-import { expect, test } from '../support/test'
+import { expect, type Page, test } from '../support/test'
 
 /**
  * A page load of Discovery by a guest who follows artists, in the running app
@@ -18,6 +18,25 @@ const FOLLOWED = Array.from({ length: 5 }, (_, i) => ({
 	name: `FOLLOWED ${i}`,
 	mbid: '',
 }))
+
+const similarTo = (seed: string) =>
+	Array.from({ length: 10 }, (_, i) => fakeId(`similar-${seed}-${i}`))
+
+/** The followed artists whose similar artists the bubble field holds. */
+async function seedsOnField(page: Page): Promise<string[]> {
+	const shown = await page.evaluate(() => {
+		const el = document.querySelector('artist-bubbles') as
+			(HTMLElement & { $au: Record<string, { viewModel: unknown }> }) | null
+		if (!el?.$au) return []
+		const vm = el.$au['au:resource:custom-element'].viewModel as {
+			artists: { id: string }[]
+		}
+		return vm.artists.map((a) => a.id)
+	})
+	return FOLLOWED.map((a) => a.id).filter((id) =>
+		similarTo(id).some((s) => shown.includes(s)),
+	)
+}
 
 for (const onboarding of ['during', 'after']) {
 	test(`@spec ${CAPABILITY} "User has followed artists (Step 1-b)" (a guest ${onboarding} onboarding)`, async ({
@@ -56,9 +75,10 @@ for (const onboarding of ['during', 'after']) {
 				const seed = (body.artistId as { value: string }).value
 				return {
 					body: {
-						artists: Array.from({ length: 10 }, (_, i) => ({
-							id: { value: fakeId(`similar-${seed}-${i}`) },
-							name: { value: `SIMILAR ${i}` },
+						artists: similarTo(seed).map((id, i) => ({
+							id: { value: id },
+							// The field drops a second artist of the same name.
+							name: { value: `LIKE ${seed.slice(-4)} ${i}` },
 							mbid: { value: '' },
 						})),
 					},
@@ -68,11 +88,8 @@ for (const onboarding of ['during', 'after']) {
 
 		await page.goto('/discovery')
 		await expect
-			.poll(() => callsOf(calls, 'ArtistService/ListSimilar').length, {
-				timeout: 30_000,
-			})
-			.toBe(FOLLOWED.length)
-
+			.poll(() => seedsOnField(page), { timeout: 30_000 })
+			.toEqual(FOLLOWED.map((a) => a.id))
 		expect(
 			callsOf(calls, 'ArtistService/ListSimilar')
 				.map((c) => (c.body.artistId as { value: string }).value)
