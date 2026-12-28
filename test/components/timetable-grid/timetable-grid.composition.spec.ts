@@ -244,10 +244,12 @@ describe('TimetableGrid composition', () => {
 		).started
 		fixture = result as any
 
-		// Click an event card
-		const card = result.appHost.querySelector('concert-card')
+		// Click an event card: its handler sits on the card inside the element.
+		const card = result.appHost.querySelector<HTMLElement>(
+			'concert-card [data-live-card]',
+		)
 		expect(card).not.toBeNull()
-		card!.dispatchEvent(new Event('click', { bubbles: true }))
+		card!.click()
 
 		expect(handler).not.toHaveBeenCalled()
 	})

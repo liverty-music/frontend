@@ -5,7 +5,7 @@ import {
 	type StoryObj,
 } from '@aurelia/storybook'
 import { CustomElement, Registration } from 'aurelia'
-import { expect, waitFor } from 'storybook/test'
+import { expect, fn, userEvent, waitFor } from 'storybook/test'
 
 import { composite, contrast, resolveColor } from '../../../.storybook/contrast'
 import { noGuide } from '../../../.storybook/guide'
@@ -163,7 +163,7 @@ function highwayStory(dateGroups: DateGroup[], hideAway = false, beams = true) {
 		// A sized grid host so the highway (block-size: 100%) lays out its lanes.
 		template: `
 			<div style="block-size: 560px; display: grid;">
-				<timetable-grid date-groups.bind="dateGroups" show-beams.bind="beams" readonly.bind="true" hide-away.bind="hideAway"></timetable-grid>
+				<timetable-grid date-groups.bind="dateGroups" show-beams.bind="beams" hide-away.bind="hideAway"></timetable-grid>
 			</div>
 		`,
 		props: { dateGroups, hideAway, beams },
@@ -298,6 +298,38 @@ export const PopulatedTimetable = {
 		await expect(groups.length).toBe(DATE_GROUPS.length)
 
 		await assertLanesAlignWithStageHeader(canvasElement, 3)
+
+		// @spec components/infrastructure/fan/web/global/timetable-grid "Render date groups with 3-column layout"
+		await expect(
+			[...canvasElement.querySelectorAll('.stage-header > span')].map((span) =>
+				span.textContent?.trim(),
+			),
+		).toEqual(['HOME', 'NEAR', 'AWAY'])
+		for (const [i, group] of [...groups].entries()) {
+			const date = group.querySelector<HTMLElement>('.date-separator')
+			const lanes = group.querySelector<HTMLElement>('.lane-grid')
+			if (!date || !lanes) throw new Error('date group not rendered')
+			await expect(getComputedStyle(date).position).toBe('sticky')
+			// The separator comes first, the lanes follow it.
+			await expect(
+				date.compareDocumentPosition(lanes) & Node.DOCUMENT_POSITION_FOLLOWING,
+			).toBeTruthy()
+			const columns = [...lanes.querySelectorAll<HTMLElement>(':scope > .lane')]
+			await expect(columns.map((lane) => lane.dataset.lane)).toEqual([
+				'home',
+				'near',
+				'away',
+			])
+			await expect(
+				columns.map(
+					(lane) => lane.querySelectorAll(':scope > concert-card').length,
+				),
+			).toEqual([
+				DATE_GROUPS[i].home.length,
+				DATE_GROUPS[i].nearby.length,
+				DATE_GROUPS[i].away.length,
+			])
+		}
 
 		// @spec components/infrastructure/fan/web/global/timetable-grid "Festival-style color-coded STAGE headers"
 		for (const span of canvasElement.querySelectorAll<HTMLElement>(
@@ -735,6 +767,200 @@ async function expectBeamColours(
 	}
 }
 
+/**
+ * A timetable as a screen uses it: no `show-beams`, no `is-readonly`. What a
+ * tap selects is heard on an element around the grid.
+ */
+function screenStory(
+	dateGroups: DateGroup[],
+	onSelected: (event: CustomEvent) => void = () => {},
+	readonly = false,
+) {
+	return defineAureliaStory({
+		template: `
+			<div style="block-size: 560px; display: grid;" event-selected.trigger="onSelected($event)">
+				<timetable-grid date-groups.bind="dateGroups" is-readonly.bind="readonly"></timetable-grid>
+			</div>
+		`,
+		props: { dateGroups, onSelected, readonly },
+		register: [TimetableGrid, ConcertCard, BeamVarsCustomAttribute],
+	})
+}
+
+/**
+ * The beams as a screen gets them: on without being asked for, from the top of
+ * the lanes down to each matched card, moved by the scroll alone, and with
+ * nothing on the grid that would trap a `position: fixed` child.
+ */
+export const BeamsByDefault = {
+	render: () => screenStory(MANY_GROUPS),
+	play: async ({ canvasElement }) => {
+		// @spec components/infrastructure/fan/web/global/timetable-grid "Laser beam effects for matched events"
+		const host = canvasElement.querySelector<HTMLElement>('timetable-grid')
+		const scroll = canvasElement.querySelector<HTMLElement>('.concert-scroll')
+		if (!host || !scroll) throw new Error('timetable-grid not rendered')
+		await dealtIn(canvasElement)
+
+		const beams = [
+			...canvasElement.querySelectorAll<HTMLElement>('.laser-beam'),
+		]
+		await expect(beams.length).toBeGreaterThan(0)
+		await expect(beams.length).toBe(
+			canvasElement.querySelectorAll('.concert-card[data-matched]').length,
+		)
+
+		// Per lit beam, how far its head is from the top of the lanes and its foot
+		// from its card. Waited for: the foot meets a card once it is dealt in.
+		const gaps = () => {
+			const top = scroll.getBoundingClientRect().top
+			return beams.flatMap((beam) => {
+				const rect = beam.getBoundingClientRect()
+				if (rect.height <= 1) return []
+				const card = cardFor(canvasElement, beam.dataset.beamTimeline ?? '')
+				if (!card) throw new Error('a beam has no card')
+				return [
+					Math.max(
+						Math.abs(rect.top - top),
+						Math.abs(rect.bottom - card.getBoundingClientRect().top),
+					),
+				]
+			})
+		}
+		await waitFor(() => expect(gaps().length).toBeGreaterThan(0))
+		await waitFor(() => expect(Math.max(...gaps())).toBeLessThan(1))
+
+		// No script writes to a beam as the list scrolls. The callback keeps the
+		// records: without it they are gone before the story can ask for them.
+		const written: MutationRecord[] = []
+		const writes = new MutationObserver((records) => written.push(...records))
+		for (const beam of beams) {
+			writes.observe(beam, { attributes: true })
+		}
+		const heights = () =>
+			beams.map((beam) => beam.getBoundingClientRect().height)
+		const before = heights()
+		await scrollEnded(scroll, () =>
+			scroll.scrollBy({ top: 120, behavior: 'instant' }),
+		)
+		await waitFor(() => expect(heights()).not.toEqual(before))
+		written.push(...writes.takeRecords())
+		writes.disconnect()
+		await expect(written).toHaveLength(0)
+
+		// A fixed child of the grid is placed against the viewport, not the grid.
+		const probe = document.createElement('div')
+		probe.style.cssText = 'position: fixed; inset: 0; pointer-events: none;'
+		host.append(probe)
+		const box = probe.getBoundingClientRect()
+		probe.remove()
+		const viewport = document.documentElement
+		await expect([box.left, box.top, box.width, box.height]).toEqual([
+			0,
+			0,
+			viewport.clientWidth,
+			viewport.clientHeight,
+		])
+		// The check tells the two apart: the grid is not the viewport.
+		await expect(host.getBoundingClientRect().height).not.toBe(
+			viewport.clientHeight,
+		)
+	},
+} satisfies Story
+
+/** The `concert-card` elements of a story, with their view models. */
+function concertCards(root: HTMLElement) {
+	return [...root.querySelectorAll<HTMLElement>('concert-card')].map(
+		(element) => ({
+			element,
+			vm: CustomElement.for<ConcertCard>(element).viewModel,
+		}),
+	)
+}
+
+const onReadonlySelected = fn()
+
+export const ReadonlyIgnoresTaps = {
+	render: () => screenStory(DATE_GROUPS, onReadonlySelected, true),
+	play: async ({ canvasElement }) => {
+		// @spec components/infrastructure/fan/web/global/timetable-grid "Readonly mode suppresses card interaction"
+		onReadonlySelected.mockClear()
+		await dealtIn(canvasElement)
+		const cards = concertCards(canvasElement)
+		await expect(cards.length).toBeGreaterThan(0)
+		for (const { element, vm } of cards) {
+			await expect(vm.readonly).toBe(true)
+			const card = element.querySelector<HTMLElement>('[data-live-card]')
+			if (!card) throw new Error('concert-card not rendered')
+			await userEvent.click(card)
+		}
+		await expect(onReadonlySelected).not.toHaveBeenCalled()
+	},
+} satisfies Story
+
+const onSelected = fn()
+
+export const TappingSelectsTheConcert = {
+	render: () => screenStory(DATE_GROUPS, onSelected),
+	play: async ({ canvasElement }) => {
+		// @spec components/infrastructure/fan/web/global/timetable-grid "Interactive mode dispatches event selection"
+		onSelected.mockClear()
+		await dealtIn(canvasElement)
+		const card = canvasElement.querySelector<HTMLElement>(
+			'[data-live-card][data-lane="nearby"]',
+		)
+		if (!card) throw new Error('no nearby card')
+		await userEvent.click(card)
+		// Heard outside the grid, so it bubbled up from it.
+		await expect(onSelected).toHaveBeenCalledTimes(1)
+		const event = onSelected.mock.calls[0][0] as CustomEvent<{
+			event: Concert
+		}>
+		await expect(event.type).toBe('event-selected')
+		await expect(event.detail.event).toEqual(DATE_GROUPS[0].nearby[0])
+	},
+} satisfies Story
+
+/** Three dates, each with a different lane that has no concert. */
+const ONE_LANE_EMPTY: DateGroup[] = (['home', 'nearby', 'away'] as const).map(
+	(empty, i) => {
+		const date = `2026-07-${15 + i}`
+		const at = `${date}T19:00:00+09:00`
+		return {
+			label: `7月${15 + i}日`,
+			dateKey: date,
+			isFirstOfMonth: i === 0,
+			monthSeparatorLabel: i === 0 ? '2026年7月' : '',
+			home: empty === 'home' ? [] : [ev('VAUNDY', 'home', false, at)],
+			nearby: empty === 'nearby' ? [] : [ev('Aimer', 'nearby', false, at)],
+			away: empty === 'away' ? [] : [ev('King Gnu', 'away', false, at)],
+		}
+	},
+)
+
+export const EmptyLanes = {
+	render: () => highwayStory(ONE_LANE_EMPTY),
+	play: async ({ canvasElement }) => {
+		// @spec components/infrastructure/fan/web/global/timetable-grid "Empty lane display"
+		const groups = [
+			...canvasElement.querySelectorAll<HTMLElement>(
+				'.concert-scroll > .date-group',
+			),
+		]
+		await expect(groups).toHaveLength(3)
+		const dashes = groups.map((group) =>
+			[...group.querySelectorAll<HTMLElement>('.lane')].map(
+				(lane) => getComputedStyle(lane, '::after').content,
+			),
+		)
+		const dash = '"—"'
+		await expect(dashes).toEqual([
+			[dash, 'none', 'none'],
+			['none', dash, 'none'],
+			['none', 'none', dash],
+		])
+	},
+} satisfies Story
+
 export const BeamsEnabled = {
 	render: () => highwayStory(DATE_GROUPS),
 	play: async ({ canvasElement }) => {
@@ -1051,7 +1277,7 @@ export const LoadingPlaceholder = {
 		defineAureliaStory({
 			template: `
 				<div style="block-size: 560px; display: grid;">
-					<timetable-grid date-groups.bind="[]" loading.bind="true" readonly.bind="true"></timetable-grid>
+					<timetable-grid date-groups.bind="[]" loading.bind="true"></timetable-grid>
 				</div>
 			`,
 			props: {},
@@ -1107,7 +1333,7 @@ function monthJumpStory(dateKey: string | null) {
 	return defineAureliaStory({
 		template: `
 			<div style="block-size: min(560px, 100dvh); display: grid;">
-				<timetable-grid date-groups.bind="dateGroups" initial-anchor.bind="anchor" show-beams.bind="false" readonly.bind="true"></timetable-grid>
+				<timetable-grid date-groups.bind="dateGroups" initial-anchor.bind="anchor" show-beams.bind="false"></timetable-grid>
 			</div>
 		`,
 		props: {
@@ -1788,7 +2014,7 @@ export const MonthJumpHiddenWhileFabOpen = {
 		defineAureliaStory({
 			template: `
 				<div style="block-size: 560px; display: grid;">
-					<timetable-grid date-groups.bind="dateGroups" initial-anchor.bind="anchor" show-beams.bind="false" readonly.bind="true"></timetable-grid>
+					<timetable-grid date-groups.bind="dateGroups" initial-anchor.bind="anchor" show-beams.bind="false"></timetable-grid>
 				</div>
 				<action-menu></action-menu>
 			`,
@@ -2038,7 +2264,7 @@ export const ScrollingUpFromRestoredDate = {
 		defineAureliaStory({
 			template: `
 				<div style="block-size: 560px; display: grid;">
-					<timetable-grid date-groups.bind="dateGroups" initial-anchor.bind="anchor" show-beams.bind="false" readonly.bind="true"></timetable-grid>
+					<timetable-grid date-groups.bind="dateGroups" initial-anchor.bind="anchor" show-beams.bind="false"></timetable-grid>
 				</div>
 			`,
 			props: {
