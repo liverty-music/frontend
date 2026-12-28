@@ -45,6 +45,8 @@
 		}
 
 		.app-dock {
+			/* Read by --bottom-floating-clearance (tokens.css). */
+			anchor-name: --app-dock;
 			grid-area: dock;
 		}
 

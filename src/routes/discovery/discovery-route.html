@@ -1,5 +1,4 @@
 <template>
-  <import from="../../custom-attributes/floating-control"></import>
   <import from="./discovery-route.css"></import>
   <import from="./discovery-swap.css"></import>
   <import from="../../components/swap-tile/swap-tile-slot.css"></import>
@@ -87,7 +86,6 @@
       if.bind="showsSwapTile"
       guide-target="discovery.swap"
       class="swap-tile-slot"
-      floating-control
       data-handed.bind="actionMenu.handed"
       view.bind="view"
       label-key.bind="view === 'concerts' ? 'discovery.swap.toArtists' : 'discovery.swap.toConcerts'"

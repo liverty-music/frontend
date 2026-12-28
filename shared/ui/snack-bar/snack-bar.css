@@ -27,14 +27,15 @@
 					var(--space-s)
 			);
 
-			/* The fan app publishes the highest top edge of the controls over the
-			   bottom of the screen as --bottom-floating-clearance; the snack sits one step above it, so the control
-			   never moves (M3 nudges snackbars up, not other components). Unset,
-			   this is invalid and the fallback applies. */
+			/* An app with controls floating over the bottom of the screen sets
+			   --bottom-floating-clearance to the distance from the window's
+			   bottom to the highest one's top edge; the snack sits one step
+			   above it, so the control never moves (M3 nudges snackbars up, not
+			   other components). */
 			--_above-floating: calc(
-				var(--bottom-floating-clearance) + var(--space-3xs)
+				var(--bottom-floating-clearance, 0px) + var(--space-3xs)
 			);
-			--_inset-end: var(--_above-floating, var(--_above-nav));
+			--_inset-end: max(var(--_above-nav), var(--_above-floating));
 		}
 
 		/* Holds the shown snack's item, itself a top-layer popover. */

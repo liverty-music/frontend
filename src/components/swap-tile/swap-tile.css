@@ -27,6 +27,10 @@
 		   (`state-layer`, ::before) lies over it: hover, focus and press, with
 		   no scale (Material 3). */
 		.swap-tile {
+			/* Read by --bottom-floating-clearance (tokens.css). On the button,
+			   because a guide moment gives the host its own anchor name. */
+			anchor-name: --swap-tile;
+
 			display: grid;
 
 			inline-size: var(--swap-tile-size);
