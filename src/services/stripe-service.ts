@@ -13,6 +13,7 @@ import type {
 	StripeElementLocale,
 	StripeElements,
 	StripeError,
+	StripePaymentElementOptions,
 } from '@stripe/stripe-js'
 import { loadStripe } from '@stripe/stripe-js/pure'
 import { DI, ILogger, resolve } from 'aurelia'
@@ -94,6 +95,19 @@ export interface CheckoutCard {
 	readonly last4: string
 	/** `apple_pay` or `google_pay` when a card wallet was used. */
 	readonly wallet?: string
+}
+
+/**
+ * How every Payment Element is created.
+ *
+ * - `business`: the text on future charges names who charges the fan; by
+ *   default that is the Stripe account's name, which fans do not know.
+ * - `wallets.link`: Link adds a sign-up form (email, phone number, name) for
+ *   Stripe's own service between the card and the pay button.
+ */
+export const CARD_FORM_OPTIONS: StripePaymentElementOptions = {
+	business: { name: 'Liverty Music' },
+	wallets: { link: 'never' },
 }
 
 /**

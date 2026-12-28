@@ -49,6 +49,7 @@ import { INotificationManager } from '../../services/notification-manager'
 import { IPushService } from '../../services/push-service'
 import { IPwaInstallService } from '../../services/pwa-install-service'
 import {
+	CARD_FORM_OPTIONS,
 	type CheckoutCard,
 	IStripeService,
 } from '../../services/stripe-service'
@@ -629,7 +630,10 @@ export class CheckoutRoute implements IRouteViewModel {
 		if (this.signal?.aborted) return
 		if (!this.stripeHandles || !this.paymentElementHost) return
 		if (this.paymentElementHost.childElementCount > 0) return
-		this.paymentElement = this.stripeHandles.elements.create('payment')
+		this.paymentElement = this.stripeHandles.elements.create(
+			'payment',
+			CARD_FORM_OPTIONS,
+		)
 		this.paymentElement.mount(this.paymentElementHost)
 	}
 

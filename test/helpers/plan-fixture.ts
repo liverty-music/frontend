@@ -127,8 +127,12 @@ export function fakePlanStore(initial: FollowPlan) {
 
 export function fakeStripe() {
 	const paymentElement = { mount: vi.fn(), destroy: vi.fn() }
+	const createElement = vi.fn(
+		(_type: string, _options?: unknown) => paymentElement,
+	)
 	const stripe = {
 		paymentElement,
+		createElement,
 		/** What confirming the payment returns: `{}` succeeds. */
 		confirmResult: {} as { errorKey?: string },
 		/** What checking the card details returns: `{}` accepts them. */
@@ -137,7 +141,7 @@ export function fakeStripe() {
 		savedCardResult: {} as { errorKey?: string },
 		createPlanElements: vi.fn(async (_amountYen: number) => ({
 			stripe: {},
-			elements: { create: vi.fn(() => paymentElement) },
+			elements: { create: createElement },
 		})),
 		submitCardForm: vi.fn(async () => stripe.submitResult),
 		confirmPlanPayment: vi.fn(async () => stripe.confirmResult),
