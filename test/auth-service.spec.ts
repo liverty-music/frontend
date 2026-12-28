@@ -635,6 +635,35 @@ describe('AuthService', () => {
 			await expect(s.getAccessToken()).resolves.toBe('held')
 		})
 
+		it('does not renew again after the refresh token was rejected', async () => {
+			// @spec stories/maintain-authenticated-session "Refresh token rejected before a request"
+			const s = await signedIn(-10)
+			userManagerMock.removeUser.mockImplementation(async () => {
+				userManagerMock.getUser.mockResolvedValue(null)
+			})
+			userManagerMock.signinSilent.mockRejectedValue(
+				Object.assign(new Error('invalid_grant'), { error: 'invalid_grant' }),
+			)
+			await expect(s.getAccessToken()).resolves.toBe('held')
+
+			// The server refuses the request sent with it.
+			await expect(s.ensureFreshToken()).resolves.toBeNull()
+			expect(userManagerMock.signinSilent).toHaveBeenCalledTimes(1)
+		})
+
+		it('renews again after the connection cut off the renewal', async () => {
+			// @spec stories/maintain-authenticated-session "Refresh before a request cut off by the connection"
+			const s = await signedIn(-10)
+			userManagerMock.signinSilent
+				.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+				.mockResolvedValue(session('fresh', 1800))
+			await expect(s.getAccessToken()).resolves.toBe('held')
+
+			await expect(s.ensureFreshToken()).resolves.toMatchObject({
+				access_token: 'fresh',
+			})
+		})
+
 		it('gives no token without a stored session, or when it cannot be read', async () => {
 			userManagerMock.getUser.mockResolvedValue(null)
 			const s = buildSut()
