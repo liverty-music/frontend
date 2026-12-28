@@ -12,7 +12,8 @@
  *                      round runs every build once, in turn, in the same
  *                      browser, so the swings of the computer hit all of them
  *   --hide <name>=<selector>
- *                      do not display what the selector matches in that build
+ *                      do not display what the selector matches in that build;
+ *                      it matches the page's document, not inside a shadow root
  *   --runs <n>         rounds, each run in a fresh browser context (default: 5)
  *   --cdp <url>        drive an already running Chrome over the DevTools
  *                      protocol (e.g. http://127.0.0.1:9222) instead of
@@ -116,6 +117,9 @@ function builds(): Build[] {
 		const dir = args.dist ?? 'dist'
 		list.push({ name: args.label ?? dir, dir: resolve(dir) })
 	}
+	// The results are grouped by name.
+	if (new Set(list.map((b) => b.name)).size !== list.length)
+		throw new Error('Each --build needs a name of its own')
 	for (const text of args.hide ?? []) {
 		const [name, selector] = pair('--hide', text)
 		const build = list.find((b) => b.name === name)
@@ -519,8 +523,15 @@ async function openField(browser: Browser, build: Served, throttle: number) {
 		() => (window as unknown as Window_).__entrance as Sample,
 	)
 	await page.waitForTimeout(1500)
-	// A selector that matches nothing would compare a build with itself.
-	if (build.hide && (await page.locator(build.hide).count()) === 0) {
+	// A selector that matches nothing would compare a build with itself. It is
+	// looked up as the stylesheet matches it: no shadow root is pierced.
+	if (
+		build.hide &&
+		!(await page.evaluate(
+			(selector) => document.querySelector(selector) !== null,
+			build.hide,
+		))
+	) {
 		throw new Error(`${build.name} has nothing that matches ${build.hide}`)
 	}
 	return { context, page, errors, marks, entrance }

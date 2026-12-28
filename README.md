@@ -119,7 +119,8 @@ moment, and the load of the computer changes during the runs.
 To judge a change, compare the builds instead of measuring one after the other.
 Each `--build <name>=<dir>` is one column of the result; every round runs each
 build once, in turn, in the same Chrome. `--hide <name>=<selector>` displays
-nothing the selector matches in that build, to tell what one element costs:
+nothing the selector matches in that build (outside shadow roots), to tell what
+one element costs:
 
     node scripts/measure-discovery-frames.ts --cdp http://127.0.0.1:9222 --runs 5 \
       --build prod=../prod/dist \
