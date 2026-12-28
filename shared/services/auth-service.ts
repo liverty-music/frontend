@@ -355,15 +355,8 @@ export class AuthService {
 	public async ensureFreshToken(): Promise<User | null> {
 		if (this.refreshInFlight) return this.refreshInFlight
 		this.refreshInFlight = this.renewOnce()
-			.catch(async (err: unknown) => {
+			.catch((err: unknown) => {
 				this.logger.info('Silent refresh failed', err)
-				if (isInvalidGrant(err)) {
-					this.logger.warn(
-						'Refresh token rejected; removing the stored session',
-					)
-					await this.userManager.removeUser().catch(() => undefined)
-					this.updateState(null)
-				}
 				return null
 			})
 			.finally(() => {
@@ -389,7 +382,20 @@ export class AuthService {
 				this.updateState(stored)
 				return stored
 			}
-			return this.userManager.signinSilent()
+			try {
+				return await this.userManager.signinSilent()
+			} catch (err) {
+				// Before the lock is released, so that a waiting tab does not find the
+				// spent session, and a session stored later is not the one removed.
+				if (isInvalidGrant(err)) {
+					this.logger.warn(
+						'Refresh token rejected; removing the stored session',
+					)
+					await this.userManager.removeUser().catch(() => undefined)
+					this.updateState(null)
+				}
+				throw err
+			}
 		})
 	}
 

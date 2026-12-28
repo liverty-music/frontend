@@ -8,6 +8,7 @@ import { createMockAuth } from '../../helpers/mock-auth'
 function makeRequest() {
 	return {
 		header: new Headers(),
+		signal: new AbortController().signal,
 		service: { typeName: 'OrganizerService' },
 		method: { name: 'Get' },
 	} as never

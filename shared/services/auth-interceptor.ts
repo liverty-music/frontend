@@ -1,6 +1,7 @@
 import { Code, ConnectError, type Interceptor } from '@connectrpc/connect'
 
 import { currentInAppLocation } from '../utils/return-to'
+import { untilAborted } from '../utils/until-aborted'
 import type { IAuthService } from './auth-service'
 
 /**
@@ -32,7 +33,7 @@ export interface AuthInterceptorOptions {
  *
  * It asks {@link IAuthService.getAccessToken} for the token of each request, so
  * a token that is about to expire is renewed first and the request waits for
- * the new one.
+ * the new one, within its own deadline.
  *
  * A server can still refuse a token the device holds for valid (it was revoked,
  * or the clocks differ). On `Unauthenticated` the interceptor renews the token,
@@ -56,10 +57,12 @@ export const createAuthInterceptor = (
 	options: AuthInterceptorOptions,
 ): Interceptor => {
 	return (next) => async (req) => {
-		// Read before the token: a renewal the provider refuses signs the user
-		// out, and that request must still end in the forced re-auth.
-		const signedIn = auth.user !== null
-		const token = await auth.getAccessToken()
+		// Whether this request belongs to a session. The user alone does not tell:
+		// it is not set yet while the app restores the session at boot, and a
+		// renewal the provider refuses clears it, although that request must still
+		// end in the forced re-auth.
+		const token = await untilAborted(auth.getAccessToken(), req.signal)
+		const signedIn = token !== null || auth.user !== null
 		if (token !== null) req.header.set('Authorization', `Bearer ${token}`)
 		try {
 			return await next(req)
@@ -72,7 +75,7 @@ export const createAuthInterceptor = (
 
 			// Single-flight refresh shared with boot restore, resume, and any
 			// concurrent 401s. Retry the original request ONCE with the new token.
-			const user = await auth.ensureFreshToken()
+			const user = await untilAborted(auth.ensureFreshToken(), req.signal)
 			if (user?.access_token) {
 				req.header.set('Authorization', `Bearer ${user.access_token}`)
 				try {

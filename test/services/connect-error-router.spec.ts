@@ -10,6 +10,7 @@ import { createMockAuth } from '../helpers/mock-auth'
 function makeRequest() {
 	return {
 		header: new Headers(),
+		signal: new AbortController().signal,
 		service: { typeName: 'TestService' },
 		method: { name: 'TestMethod' },
 	} as any
@@ -43,6 +44,40 @@ describe('createFanAuthInterceptor', () => {
 		await createFanAuthInterceptor(mockAuth as any)(next)(req)
 
 		expect(req.header.has('Authorization')).toBe(false)
+	})
+
+	it('recovers a request sent while the app still restores the session at boot', async () => {
+		const next = vi
+			.fn()
+			.mockRejectedValueOnce(new ConnectError('exp', Code.Unauthenticated))
+			.mockResolvedValue({ message: 'ok' })
+		// The stored session gives a token, and the user is not restored yet.
+		mockAuth.user = null
+		mockAuth.getAccessToken = vi.fn().mockResolvedValue('stored-token')
+		mockAuth.ensureFreshToken = vi
+			.fn()
+			.mockResolvedValue({ access_token: 'new-token' })
+		const req = makeRequest()
+
+		await createFanAuthInterceptor(mockAuth as any)(next)(req)
+
+		expect(req.header.get('Authorization')).toBe('Bearer new-token')
+	})
+
+	it('stops waiting for a token when the request is aborted', async () => {
+		const next = vi.fn()
+		mockAuth.getAccessToken = vi.fn().mockReturnValue(new Promise(() => {}))
+		const controller = new AbortController()
+		const deadline = new ConnectError('late', Code.DeadlineExceeded)
+
+		const sent = createFanAuthInterceptor(mockAuth as any)(next)({
+			...makeRequest(),
+			signal: controller.signal,
+		})
+		controller.abort(deadline)
+
+		await expect(sent).rejects.toBe(deadline)
+		expect(next).not.toHaveBeenCalled()
 	})
 
 	it('forces re-auth when the renewal before the request signed the fan out', async () => {

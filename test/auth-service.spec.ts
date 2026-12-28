@@ -651,6 +651,25 @@ describe('AuthService', () => {
 			expect(userManagerMock.signinSilent).toHaveBeenCalledTimes(1)
 		})
 
+		it('removes a rejected session before a waiting tab reads it', async () => {
+			const s = await signedIn(-10)
+			let stored = true
+			userManagerMock.removeUser.mockImplementation(async () => {
+				stored = false
+			})
+			userManagerMock.signinSilent.mockRejectedValue(
+				Object.assign(new Error('invalid_grant'), { error: 'invalid_grant' }),
+			)
+			const renewal = s.ensureFreshToken()
+			const waitingTab = navigator.locks.request(
+				'auth-refresh',
+				async () => stored,
+			)
+
+			await expect(waitingTab).resolves.toBe(false)
+			await renewal
+		})
+
 		it('renews again after the connection cut off the renewal', async () => {
 			// @spec stories/maintain-authenticated-session "Refresh before a request cut off by the connection"
 			const s = await signedIn(-10)
