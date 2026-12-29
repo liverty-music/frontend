@@ -144,6 +144,8 @@ describe('createErrorReporter', () => {
 
 	// @spec components/infrastructure/fan/web/global/analytics "Error report on a referral link"
 	it('keeps no query of an address that an error message quotes', async () => {
+		window.history.replaceState(null, '', '/concerts/x?ref=member-a')
+
 		await createErrorReporter()(
 			new Error(
 				`Failed to load ${location.origin}/concerts/x?state=1&ref=member-a`,
@@ -155,6 +157,9 @@ describe('createErrorReporter', () => {
 		expect(sent().properties.$exception_list[0].value).toBe(
 			`Failed to load ${location.origin}/concerts/x`,
 		)
+		expect(sent().properties.$current_url).toBe(`${location.origin}/concerts/x`)
+		expect(sent().properties.has_ref).toBe(true)
+		expect(fetch.mock.calls[0][1].body).not.toContain('member-a')
 	})
 
 	it('asks PostHog to derive no location from the address it connects from', async () => {

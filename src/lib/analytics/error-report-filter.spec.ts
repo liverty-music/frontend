@@ -6,7 +6,7 @@ const ORIGIN = 'https://liverty-music.app'
 const ISSUER = 'https://auth.liverty-music.app'
 
 describe('filterAnalyticsEvent', () => {
-	// @spec components/infrastructure/fan/web/global/analytics "Error report on a referral link"
+	// The whole report of a referral link is checked in analytics-service.spec.ts.
 	it('keeps no query of an address that an error message quotes', () => {
 		const event = {
 			event: '$exception',
@@ -29,6 +29,7 @@ describe('filterAnalyticsEvent', () => {
 		const filtered = filterAnalyticsEvent(event, ORIGIN, ISSUER)
 
 		expect(JSON.stringify(filtered)).not.toContain('member-a')
+		expect(filtered?.properties?.$current_url).toBe(`${ORIGIN}/concerts/x`)
 		expect(filtered?.properties?.$exception_list).toEqual([
 			{
 				type: 'Error',
