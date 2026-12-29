@@ -52,5 +52,6 @@ export function followPlanFrom(proto: ProtoFollowPlan | undefined): FollowPlan {
 			? timestampDate(proto.periodEndTime)
 			: undefined,
 		keptArtistIds: proto.keptArtistIds.map((id) => id.value),
+		billingPageAvailable: proto.billingPageAvailable,
 	}
 }

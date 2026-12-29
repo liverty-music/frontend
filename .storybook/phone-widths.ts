@@ -1,6 +1,8 @@
 import { I18N } from '@aurelia/i18n'
+import { tasksSettled } from '@aurelia/runtime'
 import { CustomElement } from 'aurelia'
 
+import { nextPaint } from './motion'
 import { atWidth } from './viewport'
 
 /** The phone widths a screen is checked at: 320 px up to a large phone. */
@@ -21,9 +23,8 @@ export async function atEveryPhoneWidthAndLanguage(
 			for (const language of ['ja', 'en'] as const) {
 				await atWidth(width, async () => {
 					await i18n.setLocale(language)
-					await new Promise((r) =>
-						requestAnimationFrame(() => requestAnimationFrame(r)),
-					)
+					await tasksSettled()
+					await nextPaint()
 					await check(language)
 				})
 			}

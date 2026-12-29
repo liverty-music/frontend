@@ -17,7 +17,7 @@
 
     <section class="part" aria-labelledby="settings-artists">
       <h2 id="settings-artists" class="[ section-title ] [ md-typescale-title-large ]">${'settings.artistsTitle' & t}</h2>
-      <ul if.bind="artistNames.length" class="artists">
+      <ul if.bind="artistNames.length" class="artists" role="list">
         <li repeat.for="artist of artistNames" class="[ artist ] [ md-typescale-body-large ]">${artist}</li>
       </ul>
       <p else class="note">${'settings.noArtists' & t}</p>

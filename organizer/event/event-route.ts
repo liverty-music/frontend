@@ -174,6 +174,11 @@ export class EventRoute {
 		return !!this.page.event && isDraft(this.page.event)
 	}
 
+	/** A draft date of a concert fans already see. */
+	public get inCatalog(): boolean {
+		return !!this.page.event?.inCatalog
+	}
+
 	public get unlisted(): boolean {
 		return this.page.concert?.series.visibility === Visibility.UNLISTED
 	}
@@ -262,11 +267,11 @@ export class EventRoute {
 	}
 
 	/**
-	 * A refused publish (the date's slot is used) fails the same way on every
-	 * retry: say how to fix it, offer no retry, and show the event as it now is.
+	 * A refused publish (the date cannot be published as it is) fails the same
+	 * way on every retry: say where to look, offer no retry, and show the event as it now is.
 	 */
 	private async showRefused(): Promise<void> {
-		this.snackbar.showError('event.publishSlotUsed')
+		this.snackbar.showError('event.publishRefused')
 		await this.page.reload()
 	}
 

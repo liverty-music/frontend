@@ -27,6 +27,10 @@ export const CREATE_OVERRIDES: Partial<Record<Code, string>> = {
 export const DELETE_REFUSED =
 	'This organizer cannot be deleted while it has a paid order, a settlement that is not reversed, a purchase in progress, or a payout account.'
 
+/** Delete Unavailable copy: the deletion goes on after the call gave up. */
+export const DELETE_RUNNING =
+	'The organizer is still being deleted. Reload in a moment to see whether it is gone.'
+
 const ORGANIZER_DEFAULTS: Partial<Record<Code, string>> = {
 	[Code.NotFound]: 'The organizer or artist no longer exists.',
 	[Code.FailedPrecondition]:
@@ -47,9 +51,13 @@ export function toOrganizerMessage(
 	return toUserMessage(err, fallback, { ...ORGANIZER_DEFAULTS, ...overrides })
 }
 
-/** Maps a Delete failure to copy; FailedPrecondition gives {@link DELETE_REFUSED}. */
+/**
+ * Maps a Delete failure to copy; FailedPrecondition gives {@link DELETE_REFUSED}
+ * and Unavailable {@link DELETE_RUNNING}.
+ */
 export function toDeleteMessage(err: unknown): string {
 	return toOrganizerMessage(err, 'Failed to delete the organizer.', {
 		[Code.FailedPrecondition]: DELETE_REFUSED,
+		[Code.Unavailable]: DELETE_RUNNING,
 	})
 }

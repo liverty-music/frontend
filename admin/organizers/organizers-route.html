@@ -103,7 +103,7 @@
         <p>No organizers yet. Create one to get started.</p>
       </section>
 
-      <ul if.bind="phase === 'ready'" class="organizers-list">
+      <ul if.bind="phase === 'ready'" class="organizers-list" role="list">
         <li repeat.for="row of organizers">
           <button
             type="button"
@@ -210,7 +210,7 @@
 
           <ul
             if.bind="detailPhase === 'ready' && artists.length > 0"
-            class="organizers-roster-list"
+            class="organizers-roster-list" role="list"
           >
             <li repeat.for="artist of artists" class="organizers-roster-item">
               <a
@@ -267,7 +267,7 @@
             ${associateError}
           </p>
 
-          <ul if.bind="hasSearchResults" class="organizers-results-list">
+          <ul if.bind="hasSearchResults" class="organizers-results-list" role="list">
             <li repeat.for="result of searchResults" class="organizers-result-item">
               <span>${result.name}</span>
               <button

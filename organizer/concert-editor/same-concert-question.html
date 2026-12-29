@@ -1,0 +1,32 @@
+<import from="./same-concert-question.css"></import>
+
+<div if.bind="failed" class="[ cluster ]" role="alert">
+  <p class="[ error ] [ md-typescale-body-small ]"><console-icon name="error"></console-icon><span>${'concertEditor.sameConcert.loadFailed' & t}</span></p>
+  <console-button variant="text" click.trigger="refresh()">${'common.retry' & t}</console-button>
+</div>
+
+<fieldset
+  if.bind="concerts.length > 0"
+  ref="group"
+  class="question"
+  aria-describedby.bind="submitted && blocking ? name + '-error' : null"
+>
+  <legend class="[ legend ] [ md-typescale-title-medium ]">${'concertEditor.sameConcert.question' & t}</legend>
+  <label repeat.for="concert of concerts" class="[ choice answer ] [ state-layer ]">
+    <input type="radio" name.bind="name" model.bind="concert.eventId" checked.to-view="choice" change.trigger="choose(concert)">
+    <span class="answer-text">
+      <span class="[ md-typescale-title-small ]">${'concertEditor.sameConcert.yes' & t}</span>
+      <span class="[ md-typescale-body-medium ]">${concert.title}</span>
+      <span class="[ detail ] [ md-typescale-body-small ]">${concert.performers}</span>
+      <span if.bind="concert.startTime" class="[ detail ] [ md-typescale-body-small ]">${'concertEditor.startTime' & t} ${concert.startTime}</span>
+      <span else class="[ detail ] [ md-typescale-body-small ]">${'concertEditor.sameConcert.startUnknown' & t}</span>
+    </span>
+  </label>
+  <label class="[ choice answer ] [ state-layer ]">
+    <input type="radio" name.bind="name" model.bind="SEPARATE" checked.to-view="choice" disabled.bind="!separatePossible" change.trigger="chooseSeparate()">
+    <span class="[ md-typescale-title-small ]">${'concertEditor.sameConcert.no' & t}</span>
+  </label>
+  <p if.bind="!separatePossible" class="[ detail ] [ md-typescale-body-small ]">${'concertEditor.sameConcert.needsStartTime' & t}</p>
+  <p if.bind="answer" class="[ md-typescale-body-medium ]" role="status">${(published ? 'concertEditor.sameConcert.confirmedPublished' : 'concertEditor.sameConcert.confirmed') & t}</p>
+  <p if.bind="submitted && blocking" id.bind="name + '-error'" class="[ error ] [ md-typescale-body-small ]"><console-icon name="error"></console-icon><span>${'concertEditor.sameConcert.unanswered' & t}</span></p>
+</fieldset>

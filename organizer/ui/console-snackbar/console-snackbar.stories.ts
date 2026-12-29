@@ -1,13 +1,16 @@
 import { I18N } from '@aurelia/i18n'
+import { tasksSettled } from '@aurelia/runtime'
 import {
 	defineAureliaStory,
 	type Meta,
 	type StoryObj,
 } from '@aurelia/storybook'
-import { CustomElement } from 'aurelia'
+import { CustomElement, Registration } from 'aurelia'
 import { expect, waitFor, within } from 'storybook/test'
 import { page, userEvent } from 'vitest/browser'
 
+import { StoryClock } from '../../../.storybook/story-clock'
+import { ISnackClock } from '../../../shared/ui/snack-bar/snack-clock'
 import { consoleStoryParameters, deepQueryAll } from '../story-support'
 import { ConsoleSnackbar } from './console-snackbar'
 import { ISnackbar } from './snackbar'
@@ -21,15 +24,21 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-const render: Story['render'] = () =>
-	defineAureliaStory({
+/** The clock the current story's snacks run on; `render` makes a new one. */
+let clock = new StoryClock()
+
+const render: Story['render'] = () => {
+	clock = new StoryClock()
+	return defineAureliaStory({
 		template: `
 			<main style="min-block-size:100vh; background:var(--md-sys-color-surface); color:var(--md-sys-color-on-surface)">
 				<nav data-testid="nav-bar" style="position:fixed; inset-inline:0; inset-block-end:0; block-size:80px; background:var(--md-sys-color-surface-container)" aria-label="ナビゲーション"></nav>
 				<console-snackbar></console-snackbar>
 			</main>
 		`,
+		items: [Registration.instance(ISnackClock, clock)],
 	})
+}
 
 /** The console's snackbar service, from the story app's container. */
 function snackbarOf(root: HTMLElement): ISnackbar {
@@ -104,7 +113,6 @@ export const SaveSucceeded = {
 	render,
 	play: async ({ canvasElement }) => {
 		// @spec components/infrastructure/organizer/web/global/snack-bar "Save succeeded"
-		const shownAt = performance.now()
 		snackbarOf(canvasElement).show('concertEditor.saved')
 		await waitFor(() =>
 			expect(openSnacks(canvasElement)[0]).toHaveTextContent(
@@ -119,10 +127,14 @@ export const SaveSucceeded = {
 			).toBeVisible(),
 		)
 
-		await waitFor(() => expect(openSnacks(canvasElement)).toHaveLength(0))
-		const shownFor = performance.now() - shownAt
-		await expect(shownFor).toBeGreaterThan(3500)
-		await expect(shownFor).toBeLessThan(5500)
+		// It goes after 4 seconds, not before.
+		clock.advance(3999)
+		await expect(openSnacks(canvasElement)).toHaveLength(1)
+		clock.advance(1)
+		// Once the queued DOM writes are made, not after a wait: the page's own
+		// clock, had the snack run on it, would not have run out yet.
+		await tasksSettled()
+		await expect(openSnacks(canvasElement)).toHaveLength(0)
 		await snacksGone(canvasElement)
 	},
 } satisfies Story
@@ -143,8 +155,8 @@ export const SaveFailed = {
 			).toBeVisible(),
 		)
 
-		// Still shown well past the 4 s of a success message.
-		await new Promise((resolve) => setTimeout(resolve, 5000))
+		// Still shown long past the 4 s of a success message.
+		clock.advance(60_000)
 		await expect(openSnacks(canvasElement)).toHaveLength(1)
 
 		// Closed only by the member.

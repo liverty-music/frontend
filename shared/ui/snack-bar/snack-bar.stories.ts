@@ -1,3 +1,4 @@
+import { tasksSettled } from '@aurelia/runtime'
 import {
 	defineAureliaStory,
 	type Meta,
@@ -25,13 +26,13 @@ import {
 	releasePointer,
 	swipeSideways,
 } from '../../../.storybook/gestures'
-import { nextPaint } from '../../../.storybook/motion'
+import { nextPaint, nextTask } from '../../../.storybook/motion'
 import { expectScreenshot } from '../../../.storybook/screenshot'
+import { StoryClock } from '../../../.storybook/story-clock'
 import { atWidth } from '../../../.storybook/viewport'
-import type { TimerClock } from './display-timer'
 import { Snack, type SnackSeverity } from './snack'
 import { SnackBar } from './snack-bar'
-import { ISnackClock } from './snack-item'
+import { ISnackClock } from './snack-clock'
 
 /** What the snacks' callbacks did, for the stories to assert. */
 const record = { dismissals: 0, actions: 0 }
@@ -105,8 +106,6 @@ const meta = {
 
 export default meta
 type Story = StoryObj<typeof meta>
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 /** The open snack's popover and the surface the fan sees inside it. */
 async function openSnack(canvasElement: HTMLElement) {
@@ -429,7 +428,9 @@ export const ExitMotion = {
 		await expect(opacity).toBeGreaterThan(0)
 		await expect(opacity).toBeLessThan(1)
 		// Held, it stays in the document: the removal waits for the motion.
-		await new Promise((r) => requestAnimationFrame(() => r(null)))
+		// A removal that did not wait for the motion would follow from the
+		// dismissal's own promises, which have all run by the next task.
+		await nextTask()
 		await expect(item.isConnected).toBe(true)
 		for (const a of exit) a.play()
 		await Promise.all(exit.map((a) => a.finished))
@@ -504,7 +505,9 @@ export const SwipePastHalf = {
 			await expect(leftmost).toBeLessThan(before.left - before.width / 2)
 		}
 		await waitFor(() => expect(item.isConnected).toBe(false))
-		// A late event aimed at the removed snack would surface here.
+		// A late event aimed at the removed snack would surface here: `scroll` and
+		// `scrollend` are dispatched in a frame's rendering step, so a paint is
+		// the moment one would arrive.
 		await nextPaint()
 		scroller?.removeEventListener('scroll', track)
 		scroller?.removeEventListener('scroll', onMove)
@@ -539,67 +542,31 @@ export const ShortSwipe = {
 		const { item, surface } = await openSnack(canvasElement)
 		await settled(item)
 		const before = surface.getBoundingClientRect()
+		// The swipe's `scrollend` is where the snack judges it, so it marks the
+		// moment a dismiss would happen. It does not bubble: a capturing listener
+		// on the window hears it before the item's own.
+		const scroller = item.querySelector<HTMLElement>('.snack-swipe')
+		let rested = false
+		const onRest = (e: Event) => {
+			if (e.target === scroller) rested = true
+		}
+		window.addEventListener('scrollend', onRest, true)
 
 		if (!(await swipeSideways('.snack-surface', -0.3 * before.width))) return
 
 		// @spec components/infrastructure/fan/web/global/snack-bar "Short swipe"
-		// The snack scrolls back to its place.
-		await waitFor(() =>
+		// The snack scrolls back to its place, and has been told it rests there.
+		await waitFor(() => {
+			expect(rested).toBe(true)
 			expect(
 				Math.abs(surface.getBoundingClientRect().left - before.left),
-			).toBeLessThan(1),
-		)
-		await sleep(300)
+			).toBeLessThan(1)
+		})
+		window.removeEventListener('scrollend', onRest, true)
 		await expect(item.matches(':popover-open')).toBe(true)
 		await expect(record.dismissals).toBe(0)
 	},
 } satisfies Story
-
-/**
- * A clock that moves only when the story advances it. A snack shown on it
- * keeps its time however slowly the runner paints, presses and asserts, so a
- * story checks the display time to the millisecond without waiting for it.
- */
-class StoryClock implements TimerClock {
-	private time = 0
-	private nextId = 1
-	private readonly due = new Map<number, { at: number; run: () => void }>()
-
-	public now(): number {
-		return this.time
-	}
-
-	public setTimeout(
-		callback: () => void,
-		ms: number,
-	): ReturnType<typeof setTimeout> {
-		const id = this.nextId++
-		this.due.set(id, { at: this.time + ms, run: callback })
-		return id as unknown as ReturnType<typeof setTimeout>
-	}
-
-	public clearTimeout(handle: ReturnType<typeof setTimeout>): void {
-		this.due.delete(handle as unknown as number)
-	}
-
-	/** Moves the time on by `ms`, running each callback that falls due. */
-	public advance(ms: number): void {
-		const end = this.time + ms
-		for (;;) {
-			let next: [number, { at: number; run: () => void }] | undefined
-			for (const entry of this.due) {
-				if (entry[1].at <= end && (!next || entry[1].at < next[1].at)) {
-					next = entry
-				}
-			}
-			if (!next) break
-			this.due.delete(next[0])
-			this.time = next[1].at
-			next[1].run()
-		}
-		this.time = end
-	}
-}
 
 const holdClock = new StoryClock()
 
@@ -644,7 +611,10 @@ export const HoldPausesTimer = {
 		holdClock.advance(2999)
 		await expect(item.matches(':popover-open')).toBe(true)
 		holdClock.advance(1)
-		await waitFor(() => expect(item.matches(':popover-open')).toBe(false))
+		// Once the queued DOM writes are made, not after a wait: the page's own
+		// clock, had the snack run on it, would not have run out yet.
+		await tasksSettled()
+		await expect(item.matches(':popover-open')).toBe(false)
 	},
 } satisfies Story
 
@@ -703,18 +673,13 @@ export const RisesAndSinks = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement)
 		// @spec components/infrastructure/fan/web/global/snack-bar "CSS entry animation"
-		const opened = new Promise<HTMLElement>((resolve) => {
-			const poll = () => {
-				const el = canvasElement.querySelector<HTMLElement>(
-					'.snack-item:popover-open',
-				)
-				if (el && el.getAnimations().length > 0) resolve(el)
-				else requestAnimationFrame(poll)
-			}
-			poll()
-		})
-		await userEvent.click(canvas.getByRole('button', { name: 'Show snack' }))
-		const item = await opened
+		// Shown and read in one task, as the exit below: no frame can advance the
+		// entry before it is read.
+		canvas.getByRole('button', { name: 'Show snack' }).click()
+		const item = canvasElement.querySelector<HTMLElement>(
+			'.snack-item:popover-open',
+		)
+		if (!item) throw new Error('no open snack')
 		const enter = transitionEnds(item)
 		// Rises from 1rem below its place into place, fading in.
 		await expect(enter.fromY).toBeCloseTo(16, 0)

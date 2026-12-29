@@ -9,6 +9,7 @@ import {
 } from 'aurelia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import discoveryConcerts from '../../../src/components/discovery-concerts/discovery-concerts.html?raw'
 import { ConcertCard } from '../../../src/components/timetable-grid/concert-card'
 import { TimetableGrid } from '../../../src/components/timetable-grid/timetable-grid'
 import { BeamVarsCustomAttribute } from '../../../src/custom-attributes/beam-vars'
@@ -226,30 +227,35 @@ describe('TimetableGrid composition', () => {
 		expect([...host.querySelectorAll('[data-live-card]')]).toEqual(cardsBefore)
 	})
 
-	it('does not dispatch event-selected in readonly mode', async () => {
-		const groups: DateGroup[] = [makeDateGroup()]
-		const handler = vi.fn()
+	// @spec components/infrastructure/fan/web/global/timetable-grid "The Concerts view shows no laser beam"
+	it('shows no laser beam on a matched concert as the Concerts view mounts it', async () => {
+		// The grid with the bindings the Concerts view's own template gives it.
+		const grid = new DOMParser()
+			.parseFromString(discoveryConcerts, 'text/html')
+			.querySelector('timetable-grid')
+		expect(grid).not.toBeNull()
 
 		const result = await createFixture(
-			`<timetable-grid
-				date-groups.bind="groups"
-				is-readonly="true"
-				event-selected.trigger="handler($event)"
-			></timetable-grid>`,
+			grid!.outerHTML,
 			class App {
-				groups = groups
-				handler = handler
+				dateGroups = [
+					makeDateGroup({
+						home: [makeConcert({ id: 'h1', matched: true })],
+						nearby: [makeConcert({ id: 'n1', matched: true })],
+						away: [],
+					}),
+				]
+				onEventSelected(): void {}
 			},
 			sharedDeps,
 		).started
 		fixture = result as any
+		runTasks()
 
-		// Click an event card
-		const card = result.appHost.querySelector('concert-card')
-		expect(card).not.toBeNull()
-		card!.dispatchEvent(new Event('click', { bubbles: true }))
-
-		expect(handler).not.toHaveBeenCalled()
+		expect(
+			result.appHost.querySelectorAll('[data-live-card][data-matched]'),
+		).toHaveLength(2)
+		expect(result.appHost.querySelector('.laser-beam')).toBeNull()
 	})
 
 	it('cleans up scroll listener and rAF on detaching', async () => {

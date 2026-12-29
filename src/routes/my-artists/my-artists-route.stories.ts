@@ -1,4 +1,5 @@
 import { IRouter } from '@aurelia/router'
+import { tasksSettled } from '@aurelia/runtime'
 import {
 	defineAureliaStory,
 	type Meta,
@@ -17,11 +18,12 @@ import { expectAriaTree } from '../../../.storybook/aria'
 import { resolveColor } from '../../../.storybook/contrast'
 import { hoverPointer } from '../../../.storybook/gestures'
 import { noGuide } from '../../../.storybook/guide'
-import { nextPaint, seekMotion } from '../../../.storybook/motion'
+import { nextTask, seekMotion } from '../../../.storybook/motion'
 import { capturePixels, expectScreenshot } from '../../../.storybook/screenshot'
 import { scrollEnded } from '../../../.storybook/scroll-ended'
 import { expectTargets } from '../../../.storybook/target-size'
 import { transitionsEnded } from '../../../.storybook/transitions-ended'
+import { watchViewTransition } from '../../../.storybook/view-transition'
 import { IHistory } from '../../adapter/browser/history'
 import { artistColor, artistHue } from '../../adapter/view/artist-colors'
 import { HomeAreaSelector } from '../../components/home-area-selector/home-area-selector'
@@ -94,7 +96,12 @@ function items(
 		router?: { load: (path: string) => Promise<boolean> }
 	} = {},
 ) {
-	const plan = { tier, status: 'active', keptArtistIds: [] }
+	const plan = {
+		tier,
+		status: 'active',
+		keptArtistIds: [],
+		billingPageAvailable: tier !== 'liveHouse',
+	}
 	return [
 		Registration.instance(IFollowPlanStore, {
 			plan,
@@ -366,14 +373,16 @@ export const RemoveWhileScrolled = {
 	play: async ({ canvasElement }) => {
 		const { thead, scroller } = await rendered(canvasElement, 40)
 		const edit = await editAction()
+		// Entering edit mode is a view transition: until it ends, the header's
+		// old snapshot is still fading out over what is captured below.
+		const entering = watchViewTransition()
 		edit.invoke()
+		await (
+			await entering
+		).finished
 		await waitFor(() =>
 			expect(canvasElement.querySelector('.artist-remove-btn')).not.toBeNull(),
 		)
-		// Entering edit mode is a view transition: until it ends, the header's
-		// old snapshot is still fading out over what is captured below.
-		await nextPaint()
-		await transitionsEnded(document.documentElement)
 		scroller.scrollTop = 300
 		await waitFor(() => expect(scroller.scrollTop).toBe(300))
 
@@ -388,13 +397,12 @@ export const RemoveWhileScrolled = {
 		// so that it holds only the header.
 		const headerOnly = { blockEndInset: 1 }
 		const before = await capturePixels(thead, headerOnly)
-		await userEvent.click(remove)
 
 		// @spec components/infrastructure/fan/web/route/my-artists "Header stays clear while a row animates out"
 		// The view transition's snapshots are drawn above the page, where a hit
 		// test cannot see them. Hold the transition at its first frame and
 		// compare the header's pixels with those before the removal.
-		const animations = await waitFor(() => {
+		const removing = watchViewTransition(() => {
 			const found = document
 				.getAnimations()
 				.filter((a) =>
@@ -402,13 +410,15 @@ export const RemoveWhileScrolled = {
 						'::view-transition',
 					),
 				)
-			if (found.length === 0) throw new Error('no view transition yet')
+			for (const a of found) {
+				a.pause()
+				a.currentTime = 0
+			}
 			return found
 		})
-		for (const a of animations) {
-			a.pause()
-			a.currentTime = 0
-		}
+		await userEvent.click(remove)
+		const { read: animations } = await removing
+		await expect(animations.length).toBeGreaterThan(0)
 		const during = await capturePixels(thead, headerOnly)
 		for (const a of animations) a.finish()
 		await expect(during).toBe(before)
@@ -541,6 +551,9 @@ function hypeRow(root: ParentNode, id: string) {
 	}
 }
 
+/** The saves of artist-2 still waiting for the story to fail them. */
+const failing: (() => void)[] = []
+
 /**
  * A fan picks a hype level by tapping a dot of a row. The route accepts the
  * pick (the save succeeds) or reverts it (the save fails twice), and the dot
@@ -549,6 +562,7 @@ function hypeRow(root: ParentNode, id: string) {
 export const PickingHypeLevels = {
 	render: () => {
 		saved.length = 0
+		failing.length = 0
 		return defineAureliaStory({
 			template: frame(375, 600),
 			register,
@@ -557,9 +571,10 @@ export const PickingHypeLevels = {
 					saved.push(`${artistId}:${hype}`)
 					// artist-2 cannot be saved.
 					if (artistId === 'artist-2') {
-						// Late enough for the story to see the pick before the revert.
-						await new Promise((r) => setTimeout(r, 150))
-						throw new Error('save failed')
+						// Held until the story has seen the pick.
+						await new Promise<void>((_, reject) => {
+							failing.push(() => reject(new Error('save failed')))
+						})
 					}
 				},
 			}),
@@ -627,7 +642,8 @@ export const PickingHypeLevels = {
 		// The route keeps the pick: the save succeeded, and the dot stays.
 		await waitFor(() => expect(saved).toContain('artist-1:nearby'))
 		await expect(first.active()).toBe('nearby')
-		await new Promise((r) => setTimeout(r, 50))
+		// The route has handled the save's success: a revert would be written.
+		await nextTask()
 		await expect(first.active()).toBe('nearby')
 		await expect(first.radios[2]?.checked).toBe(true)
 
@@ -644,6 +660,11 @@ export const PickingHypeLevels = {
 			false,
 			true,
 		])
+		// Fail the save, then its one retry.
+		for (let attempt = 0; attempt < 2; attempt++) {
+			await waitFor(() => expect(failing.length).toBeGreaterThan(attempt))
+			failing[attempt]()
+		}
 		await waitFor(() => expect(second.active()).toBe('home'))
 		// The previous level's radio is the checked one again, the tapped one
 		// is not.
@@ -653,8 +674,9 @@ export const PickingHypeLevels = {
 			false,
 			false,
 		])
-		// The revert is a programmatic update: no second `change` event.
-		await new Promise((r) => setTimeout(r, 50))
+		// The revert is a programmatic update: no second `change` event. One sent
+		// by the revert, queued or not, has arrived by the next task.
+		await nextTask()
 		await expect(changes).toEqual(['hype-artist-2:true'])
 		await expect(saved.filter((s) => s.startsWith('artist-2:'))).toEqual([
 			'artist-2:away',
@@ -957,8 +979,9 @@ export const EditModeAndUndoMotion = {
 		const edit = await editAction()
 
 		// @spec components/infrastructure/fan/web/route/my-artists "Entering edit mode"
+		const entering = watchViewTransition()
 		edit.invoke()
-		await nextPaint()
+		const enteringTransition = await entering
 		const row = (n: number) => `artist-artist-${n}`
 		for (const n of [1, 2, 3]) {
 			// Old and new snapshots of the row both fade: a cross-fade.
@@ -969,29 +992,27 @@ export const EditModeAndUndoMotion = {
 		await waitFor(() =>
 			expect(canvasElement.querySelector('.artist-remove-btn')).not.toBeNull(),
 		)
-		// A paint first, so the view transition's pseudo-elements and their
-		// animations exist; they are under the root's `getAnimations`.
-		await nextPaint()
-		await transitionsEnded(document.documentElement)
+		await enteringTransition.finished
 
 		// Remove the second artist, then undo it.
+		const removing = watchViewTransition()
 		await userEvent.click(
 			canvasElement.querySelectorAll<HTMLElement>('.artist-remove-btn')[1],
 		)
 		await waitFor(() =>
 			expect(canvasElement.querySelectorAll('.artist-row')).toHaveLength(5),
 		)
-		// A paint first, so the view transition's pseudo-elements and their
-		// animations exist; they are under the root's `getAnimations`.
-		await nextPaint()
-		await transitionsEnded(document.documentElement)
+		await (
+			await removing
+		).finished
 		const host = canvasElement.querySelector('my-artists-route') as Element
 		const route = CustomElement.for<MyArtistsRoute>(host)
 			.viewModel as unknown as { undo(): void }
 
 		// @spec components/infrastructure/fan/web/route/my-artists "Undo restores a row without a jump"
+		const restoring = watchViewTransition()
 		route.undo()
-		await nextPaint()
+		const restoringTransition = await restoring
 		// The restored row fades in (it has no old snapshot to fade out) ...
 		await expect(fades(`::view-transition-new(${row(2)})`)).toBe(true)
 		await expect(
@@ -1009,10 +1030,7 @@ export const EditModeAndUndoMotion = {
 			expect(canvasElement.querySelector('.artist-remove-btn')).not.toBeNull(),
 		)
 		await expect(canvasElement.querySelectorAll('.artist-row')).toHaveLength(6)
-		// A paint first, so the view transition's pseudo-elements and their
-		// animations exist; they are under the root's `getAnimations`.
-		await nextPaint()
-		await transitionsEnded(document.documentElement)
+		await restoringTransition.finished
 	},
 } satisfies Story
 
@@ -1118,7 +1136,7 @@ export const GuestWithNoFollowedArtist = {
 		).toHaveTextContent('アーティストを探す')
 		// A guest is offered the sign-up card; an empty list has nowhere for it.
 		await expect(route.promptCard).toBe('sign_up')
-		await nextPaint()
+		await tasksSettled()
 		await expect(canvasElement.querySelector('prompt-card')).toBeNull()
 	},
 } satisfies Story
@@ -1177,9 +1195,9 @@ export const PlentyRemaining = {
 		}),
 	play: async ({ canvasElement }) => {
 		await rendered(canvasElement, 30)
-		// A bounded absence window: the card's binding can follow the rows, and
-		// no signal marks the end of something that must not happen.
-		await new Promise((r) => setTimeout(r, 150))
+		// The fake plan is read at once, so the card's binding has nothing left
+		// to wait for but the queued DOM writes.
+		await tasksSettled()
 		// @spec components/infrastructure/fan/web/route/my-artists "Plenty remaining"
 		await expect(planCard(canvasElement)).toBeNull()
 	},

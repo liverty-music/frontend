@@ -73,13 +73,19 @@ export function inlineDefaultCssImports(code: string): string {
 }
 
 /**
- * Fonts a stylesheet names stay files of their own. Bun embeds a file under
- * 128 KiB that a `url()` names into the stylesheet as base64 (`add_url_for_css`
- * in Bun 1.5.0, not configurable), so every fan downloaded the virtual ticket's
- * fonts, 840 kB with brotli, before the first screen (v1.206.6 to v1.210.2).
- * The `copy` loader never embeds (https://bun.com/docs/bundler/loaders#copy).
+ * Fonts and images a stylesheet names stay files of their own. Bun embeds a
+ * file under 128 KiB that a `url()` names into the stylesheet as base64
+ * (`add_url_for_css` in Bun 1.5.0, not configurable), so every fan downloaded
+ * the virtual ticket's fonts, 840 kB with brotli, before the first screen
+ * (v1.206.6 to v1.210.2). Discovery's water patterns are the same case: as
+ * files they are fetched by the screen that draws them. The `copy` loader never
+ * embeds (https://bun.com/docs/bundler/loaders#copy).
  */
-export const FONT_LOADERS = { '.woff2': 'copy', '.woff': 'copy' } as const
+export const FILE_LOADERS = {
+	'.woff2': 'copy',
+	'.woff': 'copy',
+	'.webp': 'copy',
+} as const
 
 /**
  * The stylesheets no page and no script names. Bun puts the CSS of everything

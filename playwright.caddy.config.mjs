@@ -1,9 +1,9 @@
 import { defineConfig } from '@playwright/test'
 
 /**
- * The production build behind the Caddy image the Dockerfile ships, for what
- * only the Caddyfile does (headers, templates, proxies). The spec starts the
- * container itself; it needs Docker, so it has its own config and CI job.
+ * What only a Caddyfile does (headers, templates, proxies, timeouts), checked
+ * on the Caddy image the app's Dockerfile ships. Each spec starts its
+ * containers itself; they need Docker, so they have their own config and CI job.
  *
  * Usage:
  *   bun run build && bun run test:caddy
@@ -11,7 +11,7 @@ import { defineConfig } from '@playwright/test'
 export default defineConfig({
 	testDir: './e2e/caddy',
 	timeout: 60 * 1000,
-	// One container for the whole run.
+	// One container at a time.
 	workers: 1,
 	forbidOnly: !!process.env.CI,
 	reporter: 'list',

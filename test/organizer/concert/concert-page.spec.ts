@@ -475,6 +475,33 @@ describe('concert page', () => {
 			await m.fixture.tearDown()
 		})
 
+		it(`@spec ${SPEC} "Concert with a draft date cancelled"`, async () => {
+			const [first, second] = XX_TOUR.events
+			const m = await mount({
+				concert: {
+					...XX_TOUR,
+					events: [
+						{ ...first, state: 'PUBLISHED' },
+						{ ...second, state: 'DRAFT' },
+					],
+				},
+			})
+
+			await press(
+				m.header().querySelector('overflow-menu') as HTMLElement,
+				'公演を中止',
+			)
+
+			const said = deepText(theDialog(m.host))
+			expect(said).toContain('ファンに1回知らされます')
+			expect(said).toContain('下書きの公演日は削除されます')
+			expect(said).toContain('元に戻せません')
+			expect(m.cancel).not.toHaveBeenCalled()
+			await confirm(m.host)
+			await vi.waitFor(() => expect(m.cancel).toHaveBeenCalledTimes(1))
+			await m.fixture.tearDown()
+		})
+
 		it(`@spec ${SPEC} "Nothing to publish"`, async () => {
 			const m = await mount({ concert: XX_TOUR })
 

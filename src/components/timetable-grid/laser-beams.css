@@ -33,9 +33,6 @@
 		   every frame, the exact cost this component deleted its beam script to
 		   avoid. */
 		.laser-beam {
-			/* The beam's hue, set per beam from its artist (beam-vars). */
-			--_hue: var(--beam-hue, 180);
-
 			position: absolute;
 			inset-block-start: 0;
 			inset-inline: 0;
@@ -50,12 +47,16 @@
 
 			block-size: 100%;
 
+			/* The card's own colours (beam-vars gives the beam its artist's hue):
+			   the two ends of its fill, each at the side of the foot where the
+			   card has it. */
+			/* stylelint-disable declaration-property-custom-property-allowed-list -- --beam-left and --beam-right are not colours: they are this beam's foot, data from beam-vars, where each end of the fill belongs */
 			background: linear-gradient(
-				to bottom,
-				oklch(70% 0.15 var(--_hue) / 12%) 0%,
-				oklch(60% 0.1 var(--_hue) / 7%) 60%,
-				oklch(50% 0.08 var(--_hue) / 3%) 100%
+				to right,
+				var(--artist-laser-from) var(--beam-left, 34%),
+				var(--artist-laser-to) var(--beam-right, 66%)
 			);
+			/* stylelint-enable declaration-property-custom-property-allowed-list */
 
 			/* Both edges land on 100%, which IS the card's top edge. The shape used
 			   to need a third, per-card ratio saying where that edge fell inside the
@@ -65,9 +66,8 @@
 				var(--beam-left, 34%) 100%,
 				var(--beam-right, 66%) 100%
 			);
-			filter: drop-shadow(0 0 4px oklch(85% 0.3 var(--_hue) / 55%))
-				drop-shadow(0 0 12px oklch(75% 0.25 var(--_hue) / 28%))
-				drop-shadow(0 0 28px oklch(65% 0.2 var(--_hue) / 10%));
+			filter: drop-shadow(0 0 4px var(--artist-lit-glow))
+				drop-shadow(0 0 12px var(--artist-lit-spill));
 
 			mask-image: linear-gradient(to bottom, black 65%, transparent);
 		}
@@ -81,7 +81,7 @@
 			position: absolute;
 			inset: 0;
 
-			background: oklch(85% 0.25 var(--_hue) / 25%);
+			background: var(--artist-laser-edge);
 		}
 
 		.laser-beam::before {

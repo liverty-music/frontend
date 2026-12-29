@@ -1,6 +1,9 @@
 import { DI, IEventAggregator, ILogger, observable, resolve } from 'aurelia'
 
-import { IFollowPlanRpcClient } from '../adapter/rpc/client/follow-plan-client'
+import {
+	IFollowPlanRpcClient,
+	type TierChange,
+} from '../adapter/rpc/client/follow-plan-client'
 import {
 	type FollowPlan,
 	type FollowPlanQuote,
@@ -85,18 +88,19 @@ export class FollowPlanStore {
 		return this.rpc.subscribe(tier)
 	}
 
-	/** Change a paid tier and keep the plan the server returns. */
+	/** What moving to the bigger tier charges, now and next. */
 	public previewTier(tier: FollowPlanTier): Promise<FollowPlanQuote> {
 		return this.rpc.previewTier(tier)
 	}
 
+	/** Change a paid tier and keep the plan the server returns. */
 	public async setTier(
 		tier: FollowPlanTier,
 		quoteTime?: Date,
-	): Promise<FollowPlan> {
-		const plan = await this.rpc.setTier(tier, quoteTime)
-		this.plan = plan
-		return plan
+	): Promise<TierChange> {
+		const change = await this.rpc.setTier(tier, quoteTime)
+		this.plan = change.plan
+		return change
 	}
 
 	/** Store the picks and keep them on the plan shown. */

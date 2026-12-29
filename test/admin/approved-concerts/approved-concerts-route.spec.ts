@@ -287,3 +287,35 @@ describe('ApprovedConcertsRoute', () => {
 		expect(vm.groups).toHaveLength(1)
 	})
 })
+
+describe('ApprovedConcertsRoute: the artist link', () => {
+	it('@spec components/infrastructure/admin/web/route/approved-concerts "Artist no Organizer represents"', async () => {
+		const hall = concert({
+			eventId: 'e-1',
+			artist: 'HYDE',
+			seriesId: 's-1',
+			seriesTitle: 'Tour',
+			venue: 'Zepp Haneda',
+			day: 1,
+		})
+		hall.artists = [
+			create(ArtistSchema, {
+				id: { value: 'artist-hyde' },
+				name: { value: 'HYDE' },
+			}),
+		]
+		const fixture = await build(
+			createMockClient({ list: vi.fn().mockResolvedValue([hall]) }),
+		)
+		await tasksSettled()
+
+		const link = fixture.appHost.querySelector<HTMLAnchorElement>(
+			'[data-action="artist-concerts"]',
+		)
+		// The router's `load` binding, unregistered here, lands as a property.
+		expect((link as unknown as { load: string }).load).toBe(
+			'../artists/artist-hyde/concerts',
+		)
+		expect(link?.textContent?.trim()).toBe('All concerts of HYDE')
+	})
+})

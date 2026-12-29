@@ -1,12 +1,11 @@
 import { IRouter } from '@aurelia/router'
 import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import {
 	AlreadyPayingError,
 	QuoteExpiredError,
-	TierChangeRefusedError,
 } from '../../../src/adapter/rpc/client/follow-plan-client'
 import {
 	type KeepPickerRequestedDetail,
@@ -15,6 +14,7 @@ import {
 } from '../../../src/components/plan-list/plan-list'
 import type { AppConfig } from '../../../src/config/app-config'
 import type { FollowPlan } from '../../../src/entities/follow-plan'
+import translation from '../../../src/locales/ja/translation.json'
 import { createMockAnalytics } from '../../helpers/mock-analytics'
 import { createMockAppConfig } from '../../helpers/mock-app-config'
 import {
@@ -42,7 +42,6 @@ async function render(
 ) {
 	const store = fakePlanStore(initial)
 	const stripe = fakeStripe()
-	const location = { assign: vi.fn() }
 	const analytics = createMockAnalytics()
 	const keepRequests: KeepPickerRequestedDetail[] = []
 	const planChanged: string[] = []
@@ -61,10 +60,7 @@ async function render(
 				planChanged.push(tier)
 			}
 		},
-		[
-			...planListDeps(store, stripe, undefined, location, analytics, config),
-			PlanList,
-		],
+		[...planListDeps(store, stripe, undefined, analytics, config), PlanList],
 	).started
 	const snacks = snacksOf(fixture.container)
 	const host = fixture.appHost
@@ -85,7 +81,6 @@ async function render(
 		fixture,
 		store,
 		stripe,
-		location,
 		analytics,
 		snacks,
 		keepRequests,
@@ -308,6 +303,28 @@ describe('PlanList', () => {
 		await r.fixture.stop(true)
 	})
 
+	it(`@spec ${SPEC} "The form's text on future charges"`, async () => {
+		const r = await render(plan('liveHouse'), 'limit')
+		await r.tap(r.action('hall'))
+
+		expect(r.stripe.createElement).toHaveBeenCalledExactlyOnceWith(
+			'payment',
+			expect.objectContaining({ business: { name: 'Liverty Music' } }),
+		)
+		await r.fixture.stop(true)
+	})
+
+	it(`@spec ${SPEC} "No sign-up in the card form"`, async () => {
+		const r = await render(plan('liveHouse'), 'limit')
+		await r.tap(r.action('hall'))
+
+		expect(r.stripe.createElement).toHaveBeenCalledExactlyOnceWith(
+			'payment',
+			expect.objectContaining({ wallets: { link: 'never' } }),
+		)
+		await r.fixture.stop(true)
+	})
+
 	it(`@spec ${SPEC} "Fan pays for HALL"`, async () => {
 		const r = await render(plan('liveHouse'), 'limit')
 		await r.tap(r.action('hall'))
@@ -321,17 +338,67 @@ describe('PlanList', () => {
 		expect(sheet?.textContent).toContain('Plan 画面から変更・解約')
 		expect(sheet?.textContent).toContain('特定商取引法に基づく表記')
 		expect(sheet?.textContent).toContain('利用規約')
-		expect(r.store.subscribe).toHaveBeenCalledWith('hall')
-		expect(r.stripe.createElements).toHaveBeenCalledWith('pi_secret')
+		expect(r.stripe.createPlanElements).toHaveBeenCalledWith(300)
 		expect(r.stripe.paymentElement.mount).toHaveBeenCalled()
 
 		await r.tap(r.byTestId('plan-pay-submit'))
+
+		expect(r.store.subscribe).toHaveBeenCalledExactlyOnceWith('hall')
+		expect(r.stripe.confirmPlanPayment).toHaveBeenCalledExactlyOnceWith(
+			expect.anything(),
+			expect.anything(),
+			'pi_secret',
+		)
 
 		expect(r.store.awaitPaidTier).toHaveBeenCalledWith('hall')
 		expect(r.byTestId('plan-pay-sheet')).toBeNull()
 		expect(r.snacks.map((s) => s.message)).toContain('HALL になりました')
 		expect(r.planChanged).toEqual(['hall'])
 		expect(r.card('hall')?.textContent).toContain('今のプラン')
+		await r.fixture.stop(true)
+	})
+
+	it(`@spec ${SPEC} "Fan leaves the card form"`, async () => {
+		const r = await render(plan('liveHouse'), 'limit')
+		await r.tap(r.action('hall'))
+		expect(r.stripe.paymentElement.mount).toHaveBeenCalled()
+
+		await r.tap(
+			[...(r.byTestId('plan-pay-sheet')?.querySelectorAll('button') ?? [])]
+				.filter((b) => b.textContent === 'やめる')
+				.at(0) ?? null,
+		)
+
+		expect(r.byTestId('plan-pay-sheet')).toBeNull()
+		expect(r.store.subscribe).not.toHaveBeenCalled()
+		expect(r.stripe.confirmPlanPayment).not.toHaveBeenCalled()
+		await r.fixture.stop(true)
+	})
+
+	it(`@spec ${SPEC} "Card details incomplete"`, async () => {
+		const r = await render(plan('liveHouse'), 'plan')
+		await r.tap(r.action('hall'))
+		r.stripe.submitResult = { errorKey: 'payment.error.cardDetails' }
+
+		await r.tap(r.byTestId('plan-pay-submit'))
+
+		expect(r.byTestId('plan-pay-error')?.textContent).toBe(
+			translation.payment.error.cardDetails,
+		)
+		expect(r.store.subscribe).not.toHaveBeenCalled()
+		await r.fixture.stop(true)
+	})
+
+	it('says so when the card form cannot be shown', async () => {
+		const r = await render(plan('liveHouse'), 'plan')
+		r.stripe.createPlanElements.mockRejectedValueOnce(new Error('blocked'))
+
+		await r.tap(r.action('hall'))
+
+		expect(r.byTestId('plan-pay-error')).not.toBeNull()
+		expect((r.byTestId('plan-pay-submit') as HTMLButtonElement).disabled).toBe(
+			true,
+		)
 		await r.fixture.stop(true)
 	})
 
@@ -399,8 +466,9 @@ describe('PlanList', () => {
 		)
 
 		await r.tap(r.action('hall'))
+		await r.tap(r.byTestId('plan-pay-submit'))
 
-		expect(r.stripe.createElements).not.toHaveBeenCalled()
+		expect(r.stripe.confirmPlanPayment).not.toHaveBeenCalled()
 		expect(r.store.awaitPaidTier).toHaveBeenCalledWith(null)
 		expect(r.byTestId('plan-pay-sheet')).toBeNull()
 		expect(r.byTestId('plan-pay-error')).toBeNull()
@@ -417,6 +485,7 @@ describe('PlanList', () => {
 		r.store.paidTier = 'hall'
 
 		await r.tap(r.action('arena'))
+		await r.tap(r.byTestId('plan-pay-submit'))
 
 		expect(r.snacks.map((s) => s.message)).toEqual(['HALL になりました'])
 		expect(r.planChanged).toEqual(['hall'])
@@ -431,6 +500,7 @@ describe('PlanList', () => {
 		r.store.paidTierShows = false
 
 		await r.tap(r.action('hall'))
+		await r.tap(r.byTestId('plan-pay-submit'))
 
 		expect(r.byTestId('plan-pay-sheet')).toBeNull()
 		expect(r.snacks.map((s) => [s.message, s.severity])).toEqual([
@@ -688,29 +758,117 @@ describe('PlanList', () => {
 	it(`@spec ${SPEC} "Upgrade refused by the card"`, async () => {
 		const r = await render(plan('hall', { periodEndTime: PERIOD_END }), 'plan')
 		await r.tap(r.action('arena'))
-		r.store.setTierError = new TierChangeRefusedError(new Error('declined'))
+		r.store.upgradeSecret = 'pi_upgrade_secret'
+		r.stripe.savedCardResult = { errorKey: 'payment.error.declined' }
 
 		await r.tap(r.byTestId('plan-upgrade-confirm'))
 
-		expect(r.byTestId('plan-upgrade-refused')?.textContent).toContain(
-			'カードで支払えませんでした',
+		expect(r.stripe.completeSavedCardPayment).toHaveBeenCalledWith(
+			'pi_upgrade_secret',
 		)
-		expect(r.byTestId('plan-update-card')?.textContent).toBe('カードを更新する')
+		expect(r.byTestId('plan-upgrade-error')?.textContent).toBe(
+			'カードを利用できませんでした。',
+		)
+		// The card form takes the amount the fan confirmed.
+		expect(r.stripe.createPlanElements).toHaveBeenCalledExactlyOnceWith(200)
+		expect(r.stripe.paymentElement.mount).toHaveBeenCalledExactlyOnceWith(
+			r.byTestId('plan-upgrade-card'),
+		)
+		expect(r.byTestId('plan-upgrade-today')?.textContent).toBe('200円 (税込)')
+		expect(r.byTestId('plan-upgrade-confirm')).toBeNull()
 		expect(r.store.plan?.tier).toBe('hall')
 		await r.fixture.stop(true)
 	})
 
-	it('opens the billing page from カードを更新する', async () => {
+	it(`@spec ${SPEC} "Another card pays the upgrade"`, async () => {
 		const r = await render(plan('hall', { periodEndTime: PERIOD_END }), 'plan')
 		await r.tap(r.action('arena'))
-		r.store.setTierError = new TierChangeRefusedError(new Error('declined'))
+		r.store.upgradeSecret = 'pi_upgrade_secret'
+		r.stripe.savedCardResult = { errorKey: 'payment.error.declined' }
 		await r.tap(r.byTestId('plan-upgrade-confirm'))
-		await r.tap(r.byTestId('plan-update-card'))
 
-		expect(r.store.openBillingPage).toHaveBeenCalled()
-		expect(r.location.assign).toHaveBeenCalledWith(
-			'https://billing.example/session',
+		await r.tap(r.byTestId('plan-upgrade-pay'))
+
+		expect(r.stripe.confirmPlanPayment).toHaveBeenCalledExactlyOnceWith(
+			expect.anything(),
+			expect.anything(),
+			'pi_upgrade_secret',
 		)
+		expect(r.store.subscribe).not.toHaveBeenCalled()
+		expect(r.store.awaitPaidTier).toHaveBeenCalledExactlyOnceWith('arena')
+		expect(r.byTestId('plan-upgrade-sheet')).toBeNull()
+		expect(r.snacks.map((s) => s.message)).toEqual(['ARENA になりました'])
+		await r.fixture.stop(true)
+	})
+
+	it('waits for ARENA once the saved card is authenticated', async () => {
+		const r = await render(plan('hall', { periodEndTime: PERIOD_END }), 'plan')
+		await r.tap(r.action('arena'))
+		r.store.upgradeSecret = 'pi_upgrade_secret'
+
+		await r.tap(r.byTestId('plan-upgrade-confirm'))
+
+		expect(r.stripe.createPlanElements).not.toHaveBeenCalled()
+		expect(r.store.awaitPaidTier).toHaveBeenCalledExactlyOnceWith('arena')
+		expect(r.byTestId('plan-upgrade-sheet')).toBeNull()
+		expect(r.snacks.map((s) => s.message)).toEqual(['ARENA になりました'])
+		await r.fixture.stop(true)
+	})
+
+	it(`@spec ${SPEC} "Authentication failed"`, async () => {
+		const r = await render(plan('hall', { periodEndTime: PERIOD_END }), 'plan')
+		await r.tap(r.action('arena'))
+		r.store.upgradeSecret = 'pi_upgrade_secret'
+		r.stripe.savedCardResult = { errorKey: 'payment.error.declined' }
+
+		await r.tap(r.byTestId('plan-upgrade-confirm'))
+
+		expect(r.byTestId('plan-upgrade-error')?.textContent).toBe(
+			'カードを利用できませんでした。',
+		)
+		expect(r.stripe.paymentElement.mount).toHaveBeenCalledOnce()
+		expect(r.byTestId('plan-upgrade-pay')).not.toBeNull()
+		await r.fixture.stop(true)
+	})
+
+	it(`@spec ${SPEC} "The network drops during an upgrade"`, async () => {
+		const r = await render(plan('hall', { periodEndTime: PERIOD_END }), 'plan')
+		await r.tap(r.action('arena'))
+		r.store.upgradeSecret = 'pi_upgrade_secret'
+		r.stripe.savedCardResult = { errorKey: 'payment.error.failed' }
+
+		await r.tap(r.byTestId('plan-upgrade-confirm'))
+
+		expect(r.byTestId('plan-upgrade-error')).not.toBeNull()
+		expect(r.stripe.createPlanElements).not.toHaveBeenCalled()
+
+		r.stripe.savedCardResult = {}
+		await r.tap(r.byTestId('plan-upgrade-confirm'))
+
+		expect(r.store.setTier).toHaveBeenCalledTimes(2)
+		expect(r.byTestId('plan-upgrade-sheet')).toBeNull()
+		expect(r.snacks.map((s) => s.message)).toEqual(['ARENA になりました'])
+		await r.fixture.stop(true)
+	})
+
+	it('starts a new upgrade after the fan left one unpaid', async () => {
+		const r = await render(plan('hall', { periodEndTime: PERIOD_END }), 'plan')
+		await r.tap(r.action('arena'))
+		r.store.upgradeSecret = 'pi_upgrade_secret'
+		r.stripe.savedCardResult = { errorKey: 'payment.error.declined' }
+		await r.tap(r.byTestId('plan-upgrade-confirm'))
+		await r.tap(
+			[...(r.byTestId('plan-upgrade-sheet')?.querySelectorAll('button') ?? [])]
+				.filter((b) => b.textContent === 'やめる')
+				.at(0) ?? null,
+		)
+		expect(r.store.plan?.tier).toBe('hall')
+
+		await r.tap(r.action('arena'))
+
+		expect(r.byTestId('plan-upgrade-error')).toBeNull()
+		expect(r.byTestId('plan-upgrade-pay')).toBeNull()
+		expect(r.byTestId('plan-upgrade-confirm')).not.toBeNull()
 		await r.fixture.stop(true)
 	})
 
@@ -721,7 +879,7 @@ describe('PlanList', () => {
 			40,
 		)
 		await r.tap(r.action('hall'))
-		r.store.setTierError = new TierChangeRefusedError(new Error('refused'))
+		r.store.setTierError = new Error('refused')
 
 		await r.tap(r.byTestId('plan-downgrade-confirm'))
 

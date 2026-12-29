@@ -91,7 +91,7 @@ describe('sprite worker message contract', () => {
 		}
 	})
 
-	it('sizes a body sprite to hold the rim blur, and a label sprite to hold its halo, at the device pixel ratio', () => {
+	it('sizes a body sprite to hold its film, and a label sprite to hold its halo, at the device pixel ratio', () => {
 		paintSprites(
 			[request(0, { kind: 'body', key: 'body|40|200', hue: 200 }), request(1)],
 			() => {},

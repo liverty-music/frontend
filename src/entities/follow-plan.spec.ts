@@ -54,6 +54,7 @@ describe('the tier table', () => {
 			tier: 'liveHouse',
 			status: 'active',
 			keptArtistIds: [],
+			billingPageAvailable: false,
 		})
 	})
 })

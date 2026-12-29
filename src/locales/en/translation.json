@@ -47,7 +47,8 @@
 		},
 		"notification": {
 			"mockTitle": "Vaundy",
-			"mockText": "1 new concert found"
+			"mockText": "1 new concert found",
+			"mockNow": "now"
 		},
 		"error": {
 			"navigation": "Navigation failed. Please try again.",
@@ -223,6 +224,14 @@
 		"concertsCta": "Find concerts",
 		"error": {
 			"load": "Failed to load live events"
+		},
+		"filter": {
+			"title": "Filter",
+			"clearAll": "Clear all",
+			"artists": "Artists",
+			"done": "Done",
+			"pastConcerts": "Show past concerts",
+			"fromDate": "Show from this date"
 		}
 	},
 	"notificationPrompt": {
@@ -330,7 +339,8 @@
 		"swap": {
 			"toConcerts": "Concerts",
 			"toArtists": "Artists"
-		}
+		},
+		"bubbleField": "Artist discovery bubbles. Use arrow keys to navigate between artists, Enter or Space to follow."
 	},
 	"errorBanner": {
 		"reportCooldown": "Please wait a moment before opening the email again.",
@@ -454,7 +464,7 @@
 		"leftHanded": "Left-handed mode",
 		"leftHandedDesc": "Open the action menu toward your left hand",
 		"animation": "Animation",
-		"animationDesc": "Keep the action menu and the ticket stage moving",
+		"animationDesc": "Keep the action menu, the ticket stage and Discovery moving",
 		"passkeys": "Passkeys",
 		"plan": "Plan",
 		"commercialTransactions": "Commercial Disclosure"
@@ -565,7 +575,7 @@
 			"refundAmount": "Refund",
 			"yen": "¥{{amount}} (tax included)",
 			"termRefund": "When another fan buys it, the refund goes to the card you paid with.",
-			"termDeadline": "Listing closes at the resale deadline ({{deadline}}).",
+			"termDeadline": "Listing closes at the resale deadline, 4 hours before the start time ({{deadline}}).",
 			"termNotGuaranteed": "A sale is not guaranteed. An unsold ticket stays valid for entry.",
 			"termWithdraw": "You can withdraw the listing until it is sold or listing closes.",
 			"termInvalid": "A ticket that sells is no longer valid for entry.",
@@ -651,7 +661,8 @@
 		},
 		"error": {
 			"title": "Failed to load order",
-			"retry": "Retry"
+			"retry": "Retry",
+			"load": "We couldn't load your order. Please try again later."
 		},
 		"payment": {
 			"title": "Payment",
@@ -661,7 +672,12 @@
 			"card": "Card"
 		},
 		"status": {
-			"refundedDesc": "This order has been refunded. All tickets have been voided."
+			"refundedDesc": "This order has been refunded. All tickets have been voided.",
+			"paid": "Paid",
+			"refunded": "Refunded",
+			"pending": "Payment pending",
+			"void": "Void",
+			"unknown": "Status unknown"
 		},
 		"tickets": {
 			"title": "Issued Tickets",
@@ -669,6 +685,11 @@
 				"eventId": "Event",
 				"fullName": "Name",
 				"issueTime": "Issued"
+			},
+			"status": {
+				"issued": "Issued",
+				"voided": "Void",
+				"unknown": "—"
 			}
 		}
 	},
@@ -754,7 +775,7 @@
 		"lastUpdatedLabel": "Last updated",
 		"terms": {
 			"title": "Terms of Service",
-			"lastUpdated": "December 22, 2026",
+			"lastUpdated": "December 28, 2026",
 			"intro": "These Terms of Service (the \"Terms\") govern your use of the application \"Liverty Music\" (the \"Service\") provided by pannpers.dev (\"we\" or \"us\"). By using the Service, you are deemed to have agreed to these Terms.",
 			"sections": [
 				{
@@ -802,9 +823,9 @@
 					"body": [
 						"The organizer consents to the transfer of tickets only through official resale on the Service at face value. Resale by any other means is prohibited.",
 						"Official resale opens for a seat type of a concert only when that seat type sells out. A seat type that does not sell out has no official resale, and if you can no longer attend there is no refund unless the concert is cancelled.",
-						"Official resale tickets are not sold first come, first served: they are allocated by a draw every day at 12:00 local time at the venue. On the day of the concert, the draw at 12:00 or 3 hours before the start time, whichever is earlier, is the last draw and the resale deadline. The tickets of one application are allocated all together or not at all. The total of an application is held on your card from when you apply until the application wins, expires, loses or is withdrawn; it is charged only if you win, and the hold is released otherwise.",
-						"You can withdraw an application while it waits for a draw. An application whose hold on your card would expire before it could be charged ends, and you can apply again. If the card of a winning application cannot be charged, the win is cancelled.",
-						"Listing closes at the resale deadline. A ticket that has not been allocated by then stays yours and remains valid for entry. You can withdraw a listing until a draw allocates it. A sale of a listed ticket is not guaranteed.",
+						"Official resale tickets are not sold first come, first served: they are allocated by a draw every day at 12:00 local time at the venue up to the day before the event, and a last time at the resale deadline, 4 hours before the start time. The tickets of one application are allocated all together or not at all. The total of an application is held on your card from when you apply until the application wins, expires, loses or is withdrawn; it is charged only if you win, and the hold is released otherwise.",
+						"You can withdraw an application while it waits for a draw. An application whose hold on your card would expire before it could be charged ends, and you can apply again. If the card of a winning application cannot be charged before admission opens, 3 hours before the start time, the win is cancelled.",
+						"Listing closes at the resale deadline, 4 hours before the start time. A ticket that has not been allocated by then stays yours and remains valid for entry. You can withdraw a listing until a draw allocates it. A sale of a listed ticket is not guaranteed. A listed ticket that a draw allocated cannot be used for entry unless the sale ends without a charge.",
 						"When a listed ticket is allocated and the winning user is charged, it becomes invalid and a new ticket is issued to the winning user. You are refunded the face value minus a resale fee of 10% to the card you paid with.",
 						"If the concert is cancelled after an official resale is completed, the resale fee is not refunded."
 					]
@@ -850,7 +871,7 @@
 		},
 		"privacy": {
 			"title": "Privacy Policy",
-			"lastUpdated": "December 23, 2026",
+			"lastUpdated": "December 29, 2026",
 			"intro": "pannpers.dev (\"we\" or \"us\") establishes this Privacy Policy (the \"Policy\") regarding the handling of users' personal information in the application \"Liverty Music\" (the \"Service\"), as set out below. We comply with Japan's Act on the Protection of Personal Information (the \"APPI\") and other applicable laws.",
 			"sections": [
 				{
@@ -890,6 +911,7 @@
 						"- Identifying the account and providing related features (including the generation and management of the wallet address)",
 						"- Issuing tickets, checking the buyer's identity at entry, and handling refunds, using the purchase information",
 						"- Taking the payment for a plan, and processing its renewal, change and cancellation",
+						"- Sending emails about payments (receipts, and a notice when a payment fails)",
 						"- Measuring which referral links led to purchases, and reporting the number of purchases per referral code to the organizer of the event"
 					]
 				},
@@ -899,10 +921,9 @@
 						"In providing the Service, we entrust the handling of personal information to, or integrate with, the following external services:",
 						"- PostHog (product analytics and error reports), operated by Klant Solutions B.V. in the Netherlands",
 						"- Resend (email delivery)",
-						"- Stripe (payment processing and fraud prevention), run by Stripe Japan, Inc. and Stripe, LLC (United States)",
+						"- Stripe (payment processing, fraud prevention and emails about payments), run by Stripe Japan, Inc. and Stripe, LLC (United States)",
 						"- Google (push notification delivery via Firebase Cloud Messaging / Web Push)",
 						"- Google (concert information search via Gemini / Vertex AI)",
-						"- ListenBrainz (similar artists), run by the MetaBrainz Foundation. Our server communicates with it: it sends artists' MusicBrainz IDs (MBIDs), but neither information identifying you nor your IP address",
 						"Our authentication platform (Zitadel) is operated on servers we manage ourselves and does not constitute provision to a third party."
 					]
 				},
@@ -921,7 +942,7 @@
 						"The Service transfers usage analytics data and error reports to PostHog Cloud EU, operated by Klant Solutions B.V. in the Netherlands. PostHog handles this data as our processor — on our behalf and under our instructions (an entrustment of handling, not provision to an independent third party). Because the processor is located in a foreign country (the Netherlands), this cross-border transfer is subject to Article 28 of the APPI and relies on Japan's designation of the EU, which includes the Netherlands, as providing an equivalent standard of personal-data protection.",
 						"For this transfer, the categories of data transferred are interaction / usage events captured via cookies and localStorage, and error reports (what failed, on which screen, and the steps just before it); the purposes of the transfer are product analytics: improving the Service and measuring its effectiveness, and detecting and fixing defects.",
 						"While both \"Share usage\" and \"Share screen interaction logs\" are on in Settings, recordings of your screens (session replay) are also transferred to PostHog together with the usage analytics data above. In a recording, all text on screen and every input value are masked, and the checkout, lottery entry, identity verification and Settings screens are never recorded. Recordings are used to improve the Service. Turning off \"Share screen interaction logs\" in Settings stops recording.",
-						"The Service transfers personal data to Stripe, LLC in the United States for processing payments and preventing fraudulent use. The categories of data transferred are the payment details you enter (such as card details), your user ID and your billing history; the purposes of the transfer are processing payments and preventing fraudulent use.",
+						"The Service transfers personal data to Stripe, LLC in the United States for processing payments, preventing fraudulent use and sending you emails about payments. The categories of data transferred are the payment details you enter (such as card details), your email address, your user ID and your billing history; the purposes of the transfer are processing payments, preventing fraudulent use and sending you emails about payments.",
 						"In addition, some of the external services above handle personal information on servers located in the United States or the United Kingdom.",
 						"We ensure the appropriate handling of personal data by confirming, through contracts and other means, that these transfer recipients have established systems conforming to the standards required by Japan's APPI."
 					]
@@ -1128,7 +1149,7 @@
 		"officialResale": "Official resale",
 		"price": "¥{{price}} per ticket (tax included, face value)",
 		"how": {
-			"draws": "Tickets are allocated by a draw every day at 12:00 local time at the venue. On the event's day, the last draw is at 12:00 or 3 hours before the start, whichever is earlier.",
+			"draws": "Tickets are allocated by a draw every day at 12:00 local time at the venue up to the day before the event, and a last time at the deadline, 4 hours before the start.",
 			"allOrNothing": "The tickets you apply for are allocated all together or not at all.",
 			"chargedOnWin": "Your card is charged only if you win."
 		},
@@ -1165,7 +1186,7 @@
 			"payment": "Payment",
 			"paymentValue": "Credit card. ¥{{total}} is held on your card when you apply and charged only if you win. A hold that is not charged is released.",
 			"draws": "Draws and deadline",
-			"drawsValue": "A draw runs every day at 12:00 local time at the venue. On the event's day, the last draw is at 12:00 or 3 hours before the start, whichever is earlier. Resale for this event closes at {{deadline}} (the last draw).",
+			"drawsValue": "A draw runs every day at 12:00 local time at the venue up to the day before the event, and a last time at the deadline, 4 hours before the start. Resale for this event closes at {{deadline}} (the last draw).",
 			"allocation": "Allocation",
 			"allocationValue": "The tickets you apply for are allocated all together or not at all.",
 			"delivery": "Getting your tickets",
@@ -1609,8 +1630,6 @@
 		"commercialTransactions": "Commercial Disclosure",
 		"terms": "Terms of Service",
 		"cancel": "Cancel",
-		"close": "Close",
-		"updateCard": "Update card",
 		"changed": "You're on {{tier}} now",
 		"changeFailed": "We couldn't change your plan. Please try again.",
 		"billingFailed": "We couldn't open the billing page. Please try again.",
@@ -1631,7 +1650,6 @@
 			"body": "{{tier}} lets you follow up to {{limit}} artists. It costs ¥{{price}} a month (tax included), charged to your saved card.",
 			"terms": "{{tier}} renews automatically every month until you cancel (¥{{total}} a year, tax incl.). You can change or cancel it at any time on the Plan screen; the rest of a period is not refunded.",
 			"confirm": "Switch to {{tier}}",
-			"refused": "We couldn't charge your card. Please update your card and try again.",
 			"todayLabel": "Due today",
 			"nextLabel": "Next payment",
 			"amount": "¥{{amount}} (tax included)",
@@ -1751,5 +1769,8 @@
 		"loadFailed": "The concerts could not be loaded",
 		"saveFailed": "Could not save it. Tear it again",
 		"removeFailed": "Could not put the stub back"
+	},
+	"about": {
+		"body": "This page is routed via @aurelia/router."
 	}
 }

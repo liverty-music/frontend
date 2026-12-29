@@ -53,13 +53,13 @@ describe('runFollowPrefetch', () => {
 		expect(mockFollowStore.ensureLoaded).toHaveBeenCalledOnce()
 	})
 
-	it('does nothing for a guest', async () => {
+	it('loads a guest’s follow list too', async () => {
 		mockAuth.isAuthenticated = false
 
 		runFollowPrefetch(container)
 		await flush()
 
-		expect(mockFollowStore.ensureLoaded).not.toHaveBeenCalled()
+		expect(mockFollowStore.ensureLoaded).toHaveBeenCalledOnce()
 	})
 
 	it('logs a failed load instead of rejecting', async () => {

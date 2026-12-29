@@ -1,0 +1,33 @@
+/* The water behind the Artists view (route/discovery "The Artists view looks
+   like it is under water"): one canvas, drawn in a worker (water-worker.ts). */
+@layer block {
+	@scope (discovery-water) {
+		/* Covers the Discovery layout (its positioned parent) behind the rows, in
+		   tree order. It is painted with the positioned elements, above any
+		   non-positioned row after it; so every row of the layout is
+		   positioned (position: relative), and
+		   e2e/functional/discovery-background.spec.ts checks each one. */
+		:scope {
+			pointer-events: none;
+			position: absolute;
+			inset: 0;
+			overflow: hidden;
+		}
+
+		.discovery-water-canvas {
+			position: absolute;
+			inset: 0;
+			inline-size: 100%;
+			block-size: 100%;
+		}
+
+		/* Not under the text of the search results or the Concerts view. */
+		:where(
+				.discovery-layout[data-search-mode="true"],
+				.discovery-layout[data-view="concerts"]
+			)
+			:scope {
+			display: none;
+		}
+	}
+}

@@ -1,4 +1,5 @@
 <import from="./concert-editor-route.css"></import>
+<import from="./same-concert-question"></import>
 
 <section class="editor">
   <h1 class="page-title">${(isEdit ? 'concertEditor.editTitle' : 'concertEditor.newTitle') & t}</h1>
@@ -12,7 +13,7 @@
     <console-button variant="tonal" href.bind="concertsHref">${'concert.toConcerts' & t}</console-button>
   </div>
 
-  <form if.bind="state === 'ready'" class="form" novalidate submit.trigger="false">
+  <form if.bind="state === 'ready'" ref="form" class="form" novalidate submit.trigger="false">
     <p class="note">${'common.requiredNote' & t}</p>
     <p if.bind="isCorrection" class="note">${'concertEditor.correctionNote' & t}</p>
 
@@ -78,9 +79,10 @@
         </header>
         <p if.bind="row.publishState === PublishState.PUBLISHED" class="note">${'concertEditor.publishedNote' & t}</p>
         <p if.bind="row.publishState === PublishState.CANCELLED" class="note">${'concertEditor.cancelledNote' & t}</p>
+        <p if.bind="row.publishState === PublishState.DRAFT && row.inCatalog" class="note">${'concertEditor.inCatalogNote' & t}</p>
 
         <venue-field
-          if.bind="row.publishState === PublishState.DRAFT"
+          if.bind="row.publishState === PublishState.DRAFT && !row.inCatalog"
           component.ref="venueFields[$index]"
           label.bind="'concertEditor.venue' & t"
           required.bind="true"
@@ -95,7 +97,7 @@
         </div>
         <!-- After the fixed venue, so that block's else stays paired with the venue field's if. -->
         <venue-confirm
-          if.bind="row.publishState === PublishState.DRAFT && row.venue"
+          if.bind="row.publishState === PublishState.DRAFT && !row.inCatalog && row.venue"
           pick.bind="row.venue"
           confirmation.bind="row.place"
           name-error.bind="error(errors.rows[$index].venueName === 'concertEditor.error.venueNotPicked' ? '' : errors.rows[$index].venueName, submitted)"
@@ -110,7 +112,7 @@
             label.bind="'concertEditor.date' & t"
             value.bind="row.localDate"
             required.bind="true"
-            readonly.bind="row.publishState !== PublishState.DRAFT"
+            readonly.bind="row.publishState !== PublishState.DRAFT || row.inCatalog"
             error.bind="error(errors.rows[$index].localDate, submitted)"
           ></console-field>
           <console-time-field
@@ -128,6 +130,20 @@
             error.bind="error(errors.rows[$index].time, submitted)"
           ></console-time-field>
         </div>
+        <!-- After the times, which decide whether a second concert can be saved beside one found. -->
+        <same-concert-question
+          if.bind="asks(row.publishState, row.inCatalog)"
+          active.bind="askNow(row.eventId, row.publishState, row.startTime)"
+          place-id.bind="row.venue.placeId"
+          date.bind="row.localDate"
+          start-time.bind="row.startTime"
+          published.bind="row.publishState === PublishState.PUBLISHED"
+          submitted.bind="submitted"
+          answer.bind="row.discoveredEventId"
+          concerts-found.trigger="concertsFound(row)"
+          concert-confirmed.trigger="concertConfirmed(row, $event.detail)"
+          concert-withdrawn.trigger="concertWithdrawn(row)"
+        ></same-concert-question>
         <!-- After the times: the venue zone's name and, for a zone other than Japan's, the start in Japan time. -->
         <p if.bind="row.place.timeZone" class="[ note ] [ md-typescale-body-medium ]" data-testid="row-zone">${zoneText(row.localDate, row.startTime, row.place.timeZone, language.current)}</p>
         <console-field

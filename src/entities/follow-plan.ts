@@ -65,11 +65,21 @@ export interface FollowPlan {
 	readonly periodEndTime?: Date
 	/** The artists the fan chose to keep when the limit drops. */
 	readonly keptArtistIds: readonly string[]
+	/**
+	 * Whether the fan can open the billing page: once the fan has started
+	 * paying, and still after the paid plan ends.
+	 */
+	readonly billingPageAvailable: boolean
 }
 
 /** The plan of a fan who never paid. */
 export function newFollowPlan(): FollowPlan {
-	return { tier: 'liveHouse', status: 'active', keptArtistIds: [] }
+	return {
+		tier: 'liveHouse',
+		status: 'active',
+		keptArtistIds: [],
+		billingPageAvailable: false,
+	}
 }
 
 const HYPE_ORDER: readonly Hype[] = ['away', 'nearby', 'home', 'watch']

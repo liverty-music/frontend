@@ -4,7 +4,6 @@
 <import from="./components/notification-bell/notification-bell"></import>
 <import from="./components/guide-screen/guide-screen"></import>
 <import from="./components/browser-handoff-gate/browser-handoff-gate"></import>
-<import from="./custom-attributes/floating-control"></import>
 
 <!-- Single shell-hosted page header, positioned in the shell grid's `header`
      area (the CE sets its own `grid-area: header`). Whether it shows follows the
@@ -28,7 +27,7 @@
 
 <!-- Where a route docks a control at the bottom of its screen (IDockSlot; My
      Artists' Done bar). Empty, it takes no height. -->
-<div class="app-dock" ref="dockSlot.element" floating-control></div>
+<div class="app-dock" ref="dockSlot.element"></div>
 
 <bottom-nav-bar if.bind="showNav" tabs.bind="tabs"></bottom-nav-bar>
 

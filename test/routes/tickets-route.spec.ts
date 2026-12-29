@@ -124,7 +124,7 @@ function protoConcert(
 			openTime: { value: tokyoTimeOfDay(jst(day, 17, 30)) },
 			startTime: {
 				value: abroad
-					? { hours: 19, minutes: 30 }
+					? { hours: 16, minutes: 0 }
 					: tokyoTimeOfDay(jst(day, 18, 30)),
 			},
 			listedVenueName: { value: 'Shibuya WWW' },
@@ -1589,7 +1589,7 @@ describe('TicketsRoute', () => {
 				refundAmount: 4500,
 				status: 'listed',
 				createTime: jst(9, 12),
-				closeTime: jst(20, 15, 30),
+				closeTime: jst(20, 14, 30),
 				...o,
 			}
 		}
@@ -1627,10 +1627,9 @@ describe('TicketsRoute', () => {
 			expect(sut.yen(price)).toBe('5,000')
 			expect(sut.yen(sut.listingFee(price))).toBe('500')
 			expect(sut.yen(price - sut.listingFee(price))).toBe('4,500')
-			// The event starts at 18:30, so listing closes at the 12:00 draw
-			// that day, earlier than 3 hours before the start.
+			// The event starts at 18:30, so listing closes 4 hours before it.
 			expect(sut.listingDeadlineLabel(sut.listingGroup)).toBe(
-				'11月20日(金) 12:00',
+				'11月20日(金) 14:30',
 			)
 			expect(ja.tickets.resale.termRefund).toContain('購入時のカード')
 			expect(ja.tickets.resale.termNotGuaranteed).toContain('保証はありません')
@@ -1678,6 +1677,36 @@ describe('TicketsRoute', () => {
 
 			expect(sut.offersListing(group.tickets[0])).toBe(false)
 			expect(sut.explainsNoResale(group, group.tickets[0])).toBe(false)
+		})
+
+		it('offers no listing once resale closed, before admission opens', async () => {
+			// @spec components/infrastructure/fan/web/route/tickets "Resale closed"
+			// The event starts at 18:30: resale closed at 14:30, admission
+			// opens at 15:30.
+			vi.setSystemTime(jst(20, 15))
+			ticketClient.list.mockResolvedValue([protoTicket(1)])
+			saleClient.listByEvent.mockResolvedValue(firstCome({ resaleOpen: false }))
+			const sut = await open()
+			const group = sut.groups[0]
+
+			expect(sut.offersListing(group.tickets[0])).toBe(false)
+			// Closed, not "never sold out": the screen does not say why.
+			expect(sut.explainsNoResale(group, group.tickets[0])).toBe(false)
+		})
+
+		it('keeps a ticket being sold shown as 出品中 after the deadline', async () => {
+			// @spec components/infrastructure/fan/web/route/tickets "Sale being completed"
+			vi.setSystemTime(jst(20, 15))
+			ticketClient.list.mockResolvedValue([protoTicket(1)])
+			saleClient.listByEvent.mockResolvedValue(firstCome({ resaleOpen: false }))
+			// A listing being sold is returned Listed, past its close time.
+			resaleClient.list.mockResolvedValue([listing(1)])
+			const sut = await open()
+			const ticket = sut.groups[0].tickets[0]
+
+			expect(sut.shownState(ticket)).toBe('listed')
+			expect(ja.tickets.state.listed).toBe('出品中')
+			expect(sut.offersListing(ticket)).toBe(false)
 		})
 
 		it('shows a withdrawn ticket as 未入場 again', async () => {
@@ -1860,7 +1889,7 @@ describe('TicketsRoute', () => {
 			expect(state()).toBe('出品中')
 			expect($('tickets-virtual-list-for-resale')).toBeNull()
 			expect($('tickets-listed-note')?.textContent).toContain(
-				'11月20日(金) 12:00',
+				'11月20日(金) 14:30',
 			)
 			// Focus is back on the ticket's resale button, now withdraw.
 			await vi.waitFor(() =>

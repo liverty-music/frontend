@@ -29,13 +29,6 @@ export class ConcertCard {
 		return this.event.isFirstParty && (this.event.purchasedTicketCount ?? 0) > 0
 	}
 
-	public get formattedDate(): string {
-		return this.event.date.toLocaleDateString('ja-JP', {
-			month: 'short',
-			day: 'numeric',
-		})
-	}
-
 	/**
 	 * The card is a `div` with the button role, so the browser does not turn a
 	 * key into a click: Space and Enter open it, as they do a native button
@@ -48,11 +41,7 @@ export class ConcertCard {
 		}
 	}
 
-	/** When true, tap/click does not fire event-selected (preview mode). */
-	@bindable public readonly = false
-
 	public onClick(): void {
-		if (this.readonly) return
 		this.element.dispatchEvent(
 			new CustomEvent('event-selected', {
 				detail: { event: this.event },

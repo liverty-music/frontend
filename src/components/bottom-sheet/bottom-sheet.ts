@@ -5,11 +5,11 @@ import { IAnimationPreference } from '../../services/animation-preference'
 import { IBottomSheetTracker } from '../../services/bottom-sheet-tracker'
 
 /**
- * How long a dismiss scroll may stay silent (no `scroll` event) before the
- * close is finished without a `scrollend`. The timer is only a safety net for a
- * `scrollend` that never comes (a scroll that moves nothing, a sheet removed
- * mid-scroll), so the period is long: a busy page can go quiet for longer than
- * a short one while the sheet is still moving.
+ * How long a dismiss scroll may stay silent (no `scroll` event while the page
+ * renders) before the close is finished without a `scrollend`. The wait is only
+ * a safety net for a `scrollend` that never comes (a scroll that moves nothing,
+ * a sheet removed mid-scroll), so the period is long: a busy page can go quiet
+ * for longer than a short one while the sheet is still moving.
  */
 const SCROLL_QUIET_MS = 1500
 
@@ -197,6 +197,12 @@ export class BottomSheet {
 			this.previouslyFocused =
 				(document.activeElement as HTMLElement | null) ?? null
 			this.popoverEl.showPopover()
+			// showPopover() leaves `open` unset, and Stripe.js looks for
+			// `dialog[open]` to decide whether its 3D Secure window must enter the
+			// top layer. Without it the window opens behind the sheet, out of
+			// reach. Set after showPopover(), which older engines refuse on a
+			// dialog that is already open.
+			this.popoverEl.setAttribute('open', '')
 			this.showing = true
 			this.tracker.opened(this)
 			this.tracker.takeScreen(this)
@@ -235,10 +241,11 @@ export class BottomSheet {
 			return
 		}
 		// Smooth scroll: finalize when it settles. `scrollend` ends the wait. A
-		// quiet-period timer stands in where it never comes (a scroll that moves nothing because the sheet is already at the
-		// top, or a sheet removed mid-scroll). Every `scroll` event restarts the
-		// timer, so a scroll that outlasts it on a busy page is not cut short:
-		// a fixed timer from the start closed the sheet while it was on screen.
+		// quiet period stands in where it never comes (a scroll that moves
+		// nothing because the sheet is already at the top, or a sheet removed
+		// mid-scroll). Every `scroll` event restarts it, so a scroll that outlasts
+		// it on a busy page is not cut short: a fixed timer from the start closed
+		// the sheet while it was on screen.
 		const finish = (): void => {
 			this.clearScrollWatch()
 			if (this.dismissing) this.finalizeClose()
@@ -292,6 +299,7 @@ export class BottomSheet {
 	}
 
 	private hide(): void {
+		this.popoverEl?.removeAttribute('open')
 		try {
 			this.popoverEl?.hidePopover()
 		} catch {

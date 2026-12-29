@@ -105,7 +105,7 @@
       <section class="tickets" aria-labelledby="first-come-tickets">
         <h2 id="first-come-tickets" class="[ section-title ] [ md-typescale-title-large ]">${'firstComeEditor.sections.tickets' & t}</h2>
         <p class="note">${'saleEditor.sellsEveryStock' & t:{ limit: perAccountLimit }}</p>
-        <ul class="stock-list">
+        <ul class="stock-list" role="list">
           <li repeat.for="stock of stocks; key: id" class="stock" data-stock.bind="stock.id">
             <span class="[ stock-name ] [ md-typescale-title-small ]">${stock.name}</span>
             <span>${stock.price | yen} ${'stock.taxIncluded' & t} · ${'sale.quantity' & t:{ tickets: stock.quantity }}</span>

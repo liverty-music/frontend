@@ -1,3 +1,15 @@
+{
+	# The load balancer keeps an idle connection to this server for 600 seconds
+	# and may send a request on it until then. A server that closes first (Caddy
+	# does after 5 minutes by default) turns that request into a 502 or 503.
+	# e2e/caddy/idle-timeout.spec.ts checks it.
+	servers {
+		timeouts {
+			idle 620s
+		}
+	}
+}
+
 :80 {
 	root * /srv
 
@@ -14,7 +26,7 @@
 	# worker script the header would restrict the worker itself.
 	header {
 		match header Content-Type text/html*
-		Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://beat.liverty-music.app https://eu-assets.i.posthog.com https://js.stripe.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://*.zitadel.cloud https://*.liverty-music.app https://eu.i.posthog.com https://eu-assets.i.posthog.com https://api.stripe.com; img-src 'self' data: blob: https://beat.liverty-music.app https://eu.i.posthog.com https://cdn.liverty-music.app https://cdn.dev.liverty-music.app; frame-src https://*.zitadel.cloud https://js.stripe.com https://hooks.stripe.com; worker-src 'self' blob:"
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://beat.liverty-music.app https://eu-assets.i.posthog.com https://js.stripe.com https://*.js.stripe.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://*.zitadel.cloud https://*.liverty-music.app https://eu.i.posthog.com https://eu-assets.i.posthog.com https://api.stripe.com https://link.com https://*.link.com; img-src 'self' data: blob: https://beat.liverty-music.app https://eu.i.posthog.com https://cdn.liverty-music.app https://cdn.dev.liverty-music.app https://*.link.com; frame-src https://*.zitadel.cloud https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com https://link.com https://*.link.com; worker-src 'self' blob:"
 	}
 
 	@config path /config.json

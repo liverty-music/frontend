@@ -1,7 +1,11 @@
 // Pure layout and painting of a bubble, shared by the canvas (direct draws and
 // main-thread sprites) and the sprite worker. No Aurelia or DOM import: the
 // worker loads this module too.
-import { artistColor, artistHue } from '../../adapter/view/artist-colors'
+import {
+	ARTIST_COLORS,
+	artistColor,
+	artistHue,
+} from '../../adapter/view/artist-colors'
 import { drawHaloText } from '../../lib/share/halo-text'
 
 /** A 2D context on a page canvas or on an OffscreenCanvas. */
@@ -165,12 +169,44 @@ export function wrapText(
 	return lines.length > 0 ? lines : [text]
 }
 
+// The film's stops, as shares of its reach from the centre (design
+// `calm-artist-colours`, decision 5). The film reaches a little past the
+// bubble's radius and fades out there, so it has no line at its edge.
+const FILM_REACH = 1.09
+const FILM_STOPS = [
+	[0, 'bubble-film-centre'],
+	[0.45, 'bubble-film-inner'],
+	[0.76, 'bubble-film-body'],
+	[0.86, 'bubble-film-edge'],
+	[0.94, 'bubble-film-fade'],
+] as const
+
+type FilmUse = (typeof FILM_STOPS)[number][1]
+
 /**
- * An artist bubble's body at (`x`, `y`) with radius `r`: the per-artist
- * radial gradient and the soft rim. `shadowBlur` blooms the rim stroke
- * outward, the way a real soap bubble has a glowing, blurry edge rather than a
- * hard line.
+ * A film centred on (`x`, `y`) for a bubble of radius `r`, the same in every
+ * direction: `colorAt` gives the colour of a stop, at the stop's own alpha or
+ * at `alpha`.
  */
+function paintFilm(
+	ctx: Paint2D,
+	x: number,
+	y: number,
+	r: number,
+	colorAt: (use: FilmUse, alpha?: number) => string,
+): void {
+	const reach = r * FILM_REACH
+	const grad = ctx.createRadialGradient(x, y, 0, x, y, reach)
+	for (const [offset, use] of FILM_STOPS)
+		grad.addColorStop(offset, colorAt(use))
+	grad.addColorStop(1, colorAt('bubble-film-fade', 0))
+	ctx.fillStyle = grad
+	ctx.beginPath()
+	ctx.arc(x, y, reach, 0, Math.PI * 2)
+	ctx.fill()
+}
+
+/** An artist bubble's body at (`x`, `y`) with radius `r`, in the artist's hue. */
 export function paintBubbleBody(
 	ctx: Paint2D,
 	x: number,
@@ -178,22 +214,7 @@ export function paintBubbleBody(
 	r: number,
 	hue: number,
 ): void {
-	const grad = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, 0, x, y, r)
-	grad.addColorStop(0, artistColor('bubble-core', hue))
-	grad.addColorStop(0.7, artistColor('bubble-mid', hue))
-	grad.addColorStop(1, artistColor('bubble-edge', hue))
-	ctx.fillStyle = grad
-	ctx.beginPath()
-	ctx.arc(x, y, r, 0, Math.PI * 2)
-	ctx.fill()
-	paintRim(
-		ctx,
-		x,
-		y,
-		r,
-		'rgba(255, 255, 255, 0.35)',
-		'rgba(255, 255, 255, 0.06)',
-	)
+	paintFilm(ctx, x, y, r, (use, alpha) => artistColor(use, hue, alpha))
 }
 
 /**
@@ -212,48 +233,17 @@ export function paintGlow(ctx: Paint2D, r: number, hue: number): void {
 	ctx.fill()
 }
 
-/** A ghost placeholder's body: a translucent violet gradient and rim. */
+/** A ghost placeholder's body: the same film in its own violet. */
 export function paintGhostBody(
 	ctx: Paint2D,
 	x: number,
 	y: number,
 	r: number,
 ): void {
-	const grad = ctx.createRadialGradient(x - r * 0.25, y - r * 0.25, 0, x, y, r)
-	grad.addColorStop(0, 'hsla(260, 40%, 65%, 0.6)')
-	grad.addColorStop(0.7, 'hsla(250, 30%, 45%, 0.4)')
-	grad.addColorStop(1, 'hsla(240, 20%, 30%, 0.2)')
-	ctx.fillStyle = grad
-	ctx.beginPath()
-	ctx.arc(x, y, r, 0, Math.PI * 2)
-	ctx.fill()
-	paintRim(
-		ctx,
-		x,
-		y,
-		r,
-		'rgba(180, 160, 255, 0.25)',
-		'rgba(180, 160, 255, 0.05)',
-	)
-}
-
-function paintRim(
-	ctx: Paint2D,
-	x: number,
-	y: number,
-	r: number,
-	shadowColor: string,
-	strokeColor: string,
-): void {
-	ctx.save()
-	ctx.shadowBlur = r * 0.35
-	ctx.shadowColor = shadowColor
-	ctx.strokeStyle = strokeColor
-	ctx.lineWidth = 2
-	ctx.beginPath()
-	ctx.arc(x, y, r, 0, Math.PI * 2)
-	ctx.stroke()
-	ctx.restore()
+	paintFilm(ctx, x, y, r, (use, alpha) => {
+		const opacity = alpha ?? ARTIST_COLORS[use].a / 100
+		return `hsla(260, 40%, 65%, ${opacity})`
+	})
 }
 
 /**
@@ -309,8 +299,8 @@ export interface SpriteRequest {
 }
 
 /**
- * Half the side of a sprite in CSS px. A body leaves room for the rim's blur
- * around the circle; a label leaves room for its halo, whose soft shadow
+ * Half the side of a sprite in CSS px. A body leaves room for its film, which
+ * fades out past the radius; a label leaves room for its halo, whose soft shadow
  * reaches 0.6 of the font size past the ends of the longest line (0.8 of the
  * radius from the centre).
  */

@@ -115,7 +115,7 @@ export class BubbleSprites {
 		this.clear()
 	}
 
-	/** An artist bubble's body (gradient and rim), or null until painted. */
+	/** An artist bubble's body (its film), or null until painted. */
 	public body(radius: number, hue: number): Sprite | null {
 		return this.lookup('body', radius, hue, '', hue)
 	}

@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { artistColor, artistHue } from '../../adapter/view/artist-colors'
+import {
+	ARTIST_COLORS,
+	artistColor,
+	artistHue,
+} from '../../adapter/view/artist-colors'
 import { paintBubbleBody, paintLabel } from './sprite-paint'
 
 /** A context that keeps the colours of its gradients and of what it writes. */
@@ -43,10 +47,17 @@ describe('an artist bubble', () => {
 		const hue = artistHue('Vaundy')
 		// The radial look in the artist's bubble colours.
 		expect(body('Vaundy')).toEqual([
-			artistColor('bubble-core', hue),
-			artistColor('bubble-mid', hue),
-			artistColor('bubble-edge', hue),
+			artistColor('bubble-film-centre', hue),
+			artistColor('bubble-film-inner', hue),
+			artistColor('bubble-film-body', hue),
+			artistColor('bubble-film-edge', hue),
+			artistColor('bubble-film-fade', hue),
+			artistColor('bubble-film-fade', hue, 0),
 		])
+		// With the card fill's chroma where its colour is strongest.
+		expect(ARTIST_COLORS['bubble-film-body'].c).toBe(
+			ARTIST_COLORS['card-fill-from'].c,
+		)
 
 		const { ctx, written } = context()
 		paintLabel(

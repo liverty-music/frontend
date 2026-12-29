@@ -293,8 +293,8 @@ describe('FollowStore', () => {
 		})
 
 		it('refuses a signed-in follow at the tier limit without asking the server', async () => {
-			sut.hydrate(
-				Array.from({ length: 30 }, (_, i) => makeArtist(`a${i}`, `A${i}`)),
+			sut.followedArtists = Array.from({ length: 30 }, (_, i) =>
+				makeArtist(`a${i}`, `A${i}`),
 			)
 
 			await expect(sut.follow(makeArtist('new', 'New'))).rejects.toBeInstanceOf(

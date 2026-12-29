@@ -1,4 +1,5 @@
 import { IRouter, type Params } from '@aurelia/router'
+import { tasksSettled } from '@aurelia/runtime'
 import type { Artist } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/artist_pb.js'
 import {
 	PublishState,
@@ -6,7 +7,7 @@ import {
 	Visibility,
 } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/series_pb.js'
 import { Code, ConnectError } from '@connectrpc/connect'
-import { ILogger, resolve } from 'aurelia'
+import { CustomElement, ILogger, resolve } from 'aurelia'
 
 import { timeKey } from '../../shared/lib/zoned-time/zoned-time'
 import { IConsoleLanguage } from '../i18n/console-language'
@@ -39,17 +40,21 @@ import type { VenueField, VenuePick } from '../ui/venue-field/venue-field'
 import {
 	type ConcertFormErrors,
 	type ConcertFormModel,
+	dropSuggestedTimes,
 	emptyEventRow,
 	emptyFormModel,
+	type EventFormRow,
 	hasFixedVenueAndDate,
 	isFormValid,
 	nextEventRow,
 	parseIsoDate,
 	parseWallTime,
+	suggestTimes,
 	toSeriesDraftInput,
 	validateConcertForm,
 } from './concert-form'
 import { MAX_IMAGE_BYTES, validateCoverImage } from './cover-image'
+import { type FoundConcert, SameConcertQuestion } from './same-concert-question'
 
 /** A performer option for the checkboxes, from the represented artists. */
 export interface PerformerOption {
@@ -83,6 +88,10 @@ function timeOfDay(t: { hours: number; minutes: number }) {
  * Each date carries its own publish state: a PUBLISHED date keeps its venue
  * and date and cannot be removed, a CANCELLED date is read only, and once the
  * concert has one of those its type and visibility are fixed.
+ *
+ * A date fans already see keeps its venue and date too. A new or draft date
+ * with a venue and date, and a published date whose start time changes, is
+ * asked whether it is a concert discovery found there (`same-concert-question`).
  *
  * Times are entered on a 24-hour clock (design D19): a new concert's first
  * date starts with 開場 17:00 and 開演 19:00, and 日程を追加 copies the
@@ -120,6 +129,7 @@ export class ConcertEditorRoute {
 	public startTimeFields: ConsoleTimeField[] = []
 	public openTimeFields: ConsoleTimeField[] = []
 	public limitFields: ConsoleField[] = []
+	public form!: HTMLFormElement
 
 	/** The served cover, the picked image while it is processed, and the upload in flight. */
 	public coverImageUrl = ''
@@ -301,6 +311,9 @@ export class ConcertEditorRoute {
 				return {
 					eventId: e.id?.value ?? '',
 					publishState: e.publishState,
+					discoveredEventId: '',
+					inCatalog: e.inCatalog,
+					suggestedTimes: null,
 					// The place the date was matched to is kept on save.
 					// A published or cancelled date resends its listed venue name,
 					// which Update compares to keep its venue fixed, even when no
@@ -317,7 +330,7 @@ export class ConcertEditorRoute {
 							}
 						: null,
 					venue:
-						e.publishState !== PublishState.DRAFT
+						e.publishState !== PublishState.DRAFT || e.inCatalog
 							? {
 									placeId,
 									name: e.listedVenueName?.value || e.venue?.name?.value || '',
@@ -384,6 +397,51 @@ export class ConcertEditorRoute {
 		this.saved = JSON.stringify(this.model)
 	}
 
+	/**
+	 * Whether a date can be asked about: fans do not see it yet, or it is
+	 * published and its start time may still change. Everything it reads is
+	 * passed in, so the binding re-evaluates when one of them does.
+	 */
+	public asks(state: PublishState, inCatalog: boolean): boolean {
+		if (state === PublishState.DRAFT) return !inCatalog
+		return state === PublishState.PUBLISHED
+	}
+
+	/** A published date is asked about only once its start time differs. */
+	public askNow(
+		eventId: string,
+		state: PublishState,
+		startTime: string,
+	): boolean {
+		return (
+			state !== PublishState.PUBLISHED ||
+			this.publishedStartTimes.get(eventId) !== startTime
+		)
+	}
+
+	/** The question was shown: times the member did not enter are not theirs. */
+	public concertsFound(row: EventFormRow): void {
+		if (!row.discoveredEventId) dropSuggestedTimes(row)
+	}
+
+	/** この公演です: the date's empty times are filled from the concert. */
+	public concertConfirmed(row: EventFormRow, concert: FoundConcert): void {
+		suggestTimes(row, concert)
+	}
+
+	/** The date is no longer that concert's: neither are its times. */
+	public concertWithdrawn(row: EventFormRow): void {
+		if (row.suggestedTimes?.fromConcert) dropSuggestedTimes(row)
+	}
+
+	/** The questions on screen, in the order of the dates. */
+	private questions(): SameConcertQuestion[] {
+		return Array.from(
+			this.form?.querySelectorAll('same-concert-question') ?? [],
+			(el) => CustomElement.for<SameConcertQuestion>(el).viewModel,
+		)
+	}
+
 	public togglePerformer(option: PerformerOption): void {
 		option.selected = !option.selected
 		this.model.artistIds = this.performers
@@ -409,6 +467,12 @@ export class ConcertEditorRoute {
 			queueMicrotask(() => this.focusFirstError())
 			return
 		}
+		await Promise.all(this.questions().map((q) => q.settled()))
+		const unanswered = this.questions().find((q) => q.blocking)
+		if (unanswered) {
+			unanswered.focus()
+			return
+		}
 		const draft = toSeriesDraftInput(this.model)
 		try {
 			if (this.isEdit) {
@@ -425,17 +489,37 @@ export class ConcertEditorRoute {
 			}
 		} catch (err) {
 			this.logger.warn('Save failed', err)
-			const precondition =
-				err instanceof ConnectError && err.code === Code.FailedPrecondition
-			this.snackbar.showError(
-				!precondition
-					? 'concertEditor.saveFailed'
-					: this.publishedStartTimeChanged()
-						? 'concertEditor.startTimeOnSale'
-						: 'concertEditor.saveRejected',
-				precondition ? {} : { retry: () => void this.save() },
-			)
+			if (err instanceof ConnectError && err.code === Code.FailedPrecondition) {
+				await this.explainRefusal()
+				return
+			}
+			this.snackbar.showError('concertEditor.saveFailed', {
+				retry: () => void this.save(),
+			})
 		}
+	}
+
+	/**
+	 * A refused save: another event may be in the way of a date. The concerts
+	 * there are read again, and the question is shown when there is one to
+	 * answer; otherwise the reason is said. What was entered stays.
+	 */
+	private async explainRefusal(): Promise<void> {
+		const questions = this.questions()
+		const asking = await Promise.all(questions.map((q) => q.reload()))
+		const question = questions[asking.indexOf(true)]
+		if (question) {
+			this.snackbar.showError('concertEditor.concertFound', {})
+			await tasksSettled()
+			question.focus()
+			return
+		}
+		this.snackbar.showError(
+			this.publishedStartTimeChanged()
+				? 'concertEditor.startTimeOnSale'
+				: 'concertEditor.saveRejected',
+			{},
+		)
 	}
 
 	/**

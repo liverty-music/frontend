@@ -58,7 +58,7 @@
         confirm-key="event.cancel"
         confirm-variant="danger"
       >
-        <p if.bind="draft">${'event.cancelConfirmDraft' & t}</p>
+        <p if.bind="draft">${(inCatalog ? 'event.cancelConfirmDraftInCatalog' : 'event.cancelConfirmDraft') & t}</p>
         <p else>${'event.cancelConfirmPublished' & t}</p>
       </confirm-dialog>
 

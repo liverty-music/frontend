@@ -1,4 +1,3 @@
-<import from="../../custom-attributes/floating-control"></import>
 <import from="./done-bar.css"></import>
 <import from="./my-artists-route.css"></import>
 <import from="./my-artists-swap.css"></import>
@@ -78,7 +77,6 @@
   <swap-tile
     if.bind="!isLoading && artists.length > 0 && !editing"
     class="swap-tile-slot"
-    floating-control
     data-handed.bind="actionMenu.handed"
     view.bind="view"
     label-key.bind="view === 'tier' ? 'myArtists.swap.toList' : 'myArtists.swap.toTier'"
@@ -90,7 +88,7 @@
 <!-- Edit-mode action bar: docked just above the bottom nav (the shell's dock),
      thumb-reachable. The FAB is hidden while editing, so this is the sole (and
      unambiguous) exit. Shown only in edit mode. -->
-<div if.bind="editing && dockSlot.element" portal="target.bind: dockSlot.element" class="edit-action-bar" role="toolbar" aria-label="編集">
+<div if.bind="editing && dockSlot.element" portal="target.bind: dockSlot.element" class="edit-action-bar" role="toolbar" t="[aria-label]myArtists.edit">
   <button type="button" class="[ button ] [ state-layer ]" click.trigger="toggleEditing()">
     <svg-icon name="check" size="sm" aria-hidden="true"></svg-icon>
     <span t="myArtists.done"></span>

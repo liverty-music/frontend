@@ -248,6 +248,44 @@ test(`@spec ${ROUTE} "The third stub"`, { tag: '@flow' }, async ({ page }) => {
 	expect(saved).toHaveLength(3)
 })
 
+// The stage's size sets the tickets' scale. Were the scale to change the stage's
+// size in turn, the browser would report "ResizeObserver loop completed with
+// undelivered notifications" as an error, and the error banner would open.
+for (const [width, height] of [
+	[1280, 632],
+	[375, 667],
+]) {
+	test.describe(`the screen for picking concerts at ${width}x${height}`, () => {
+		test.use({ viewport: { width, height } })
+
+		test(`opens on three stubs without an error (${width}x${height})`, async ({
+			page,
+		}) => {
+			await page.addInitScript(() => {
+				window.addEventListener('error', (event) => {
+					const seen = window as { errorEvents?: string[] }
+					seen.errorEvents = [...(seen.errorEvents ?? []), event.message]
+				})
+			})
+			await openTimetable(page)
+			await page.goto('/timetable/pick')
+			await expect(page.locator('.pick-place tear-stub')).toHaveCount(3)
+			await expect(page.locator('.pick-to-poster')).toBeVisible()
+			await expect(
+				page.locator('tear-ticket .tear-ticket-card:not([data-under])'),
+			).toBeVisible()
+			await settle(page, 'timetable-pick-route')
+
+			expect(
+				await page.evaluate(
+					() => (window as { errorEvents?: string[] }).errorEvents ?? [],
+				),
+			).toEqual([])
+			await expect(page.locator('error-banner .error-content')).toBeHidden()
+		})
+	})
+}
+
 test.describe('on a desktop browser without file sharing', () => {
 	test.use({ viewport: { width: 1280, height: 800 } })
 

@@ -81,6 +81,8 @@ interface Clients {
 	concert: {
 		listByArtist: ReturnType<typeof vi.fn>
 		delete: ReturnType<typeof vi.fn>
+		listMergeTargets: ReturnType<typeof vi.fn>
+		merge: ReturnType<typeof vi.fn>
 	}
 	order: {
 		listByEvent: ReturnType<typeof vi.fn>
@@ -112,6 +114,8 @@ function clients(
 		concert: {
 			listByArtist: vi.fn().mockResolvedValue(concerts),
 			delete: vi.fn().mockResolvedValue(undefined),
+			listMergeTargets: vi.fn().mockResolvedValue([]),
+			merge: vi.fn().mockResolvedValue(undefined),
 		},
 		order: {
 			listByEvent: vi.fn(async () =>
@@ -489,5 +493,184 @@ describe('ArtistConcertsRoute', () => {
 		const { fixture } = await build(c)
 
 		expect(button(fixture, 'refund-all')).toBeNull()
+	})
+
+	describe('merge', () => {
+		/** The kept Concert, with a second performer. */
+		const target = (): ResolvedConcert => ({
+			...concert('e2', PublishState.UNSPECIFIED, false),
+			artists: [
+				create(ArtistSchema, {
+					id: { value: 'artist-2' },
+					name: { value: "L'Arc~en~Ciel" },
+				}),
+			],
+		})
+		const source = () => concert('e1', PublishState.UNSPECIFIED, false)
+		const dialogText = (
+			fixture: Awaited<ReturnType<typeof build>>['fixture'],
+		) =>
+			fixture.appHost.querySelector('[aria-labelledby$="merge-title"]')
+				?.textContent ?? ''
+
+		async function openMerge(c: Clients) {
+			const built = await build(c)
+			button(built.fixture, 'merge')?.click()
+			await vi.waitFor(() => expect(built.vm.mergePhase).not.toBe('loading'))
+			await tasksSettled()
+			return built
+		}
+
+		async function chooseAndConfirm(
+			fixture: Awaited<ReturnType<typeof build>>['fixture'],
+		) {
+			fixture.appHost
+				.querySelector<HTMLInputElement>('input[name="merge-target"]')
+				?.click()
+			await tasksSettled()
+			button(fixture, 'confirm-merge')?.click()
+		}
+
+		it(`@spec ${SPEC} "Merged into another Artist's concert"`, async () => {
+			const c = clients([source()])
+			c.concert.listMergeTargets.mockResolvedValue([target()])
+			const { fixture, vm } = await openMerge(c)
+			c.concert.listByArtist.mockResolvedValue([
+				{
+					...target(),
+					artists: [...source().artists, ...target().artists],
+				},
+			])
+
+			expect(dialogText(fixture)).toContain("L'Arc~en~Ciel")
+			expect(button(fixture, 'confirm-merge')?.disabled).toBe(true)
+			await chooseAndConfirm(fixture)
+			await vi.waitFor(() => expect(vm.rows[0]?.eventId).toBe('e2'))
+
+			expect(c.concert.merge).toHaveBeenCalledTimes(1)
+			expect(c.concert.merge).toHaveBeenCalledWith('e1', 'e2')
+			expect(vm.pendingMerge).toBeNull()
+			expect(vm.rows).toHaveLength(1)
+		})
+
+		it(`@spec ${SPEC} "Nothing to merge with"`, async () => {
+			const c = clients([source()])
+			const { fixture } = await openMerge(c)
+
+			expect(dialogText(fixture)).toContain(
+				'No other concert on this date to merge with.',
+			)
+			expect(button(fixture, 'confirm-merge')).toBeNull()
+		})
+
+		it(`@spec ${SPEC} "Dialog closed while merging"`, async () => {
+			const c = clients([source()])
+			c.concert.listMergeTargets.mockResolvedValue([target()])
+			let fail: (err: unknown) => void = () => {}
+			c.concert.merge.mockReturnValue(
+				new Promise((_, reject) => {
+					fail = reject
+				}),
+			)
+			const { fixture, vm } = await openMerge(c)
+
+			await chooseAndConfirm(fixture)
+			// Escape closes the dialog while the call runs.
+			vm.mergeDialog?.close()
+			fail(new ConnectError('down', Code.Unavailable))
+			await vi.waitFor(() => expect(vm.merging).toBe(false))
+			await tasksSettled()
+
+			expect(rowText(fixture)).toContain('Failed to merge the concerts.')
+			expect(vm.pendingMerge).toBeNull()
+		})
+
+		it(`@spec ${SPEC} "Two shows of one day"`, async () => {
+			const evening = source()
+			evening.event.startTime = create(EventSchema, {
+				startTime: { value: { hours: 18, minutes: 0 } },
+			}).startTime
+			const noon = target()
+			noon.event.startTime = create(EventSchema, {
+				startTime: { value: { hours: 13, minutes: 0 } },
+			}).startTime
+			const c = clients([evening])
+			c.concert.listMergeTargets.mockResolvedValue([noon])
+			const { fixture } = await openMerge(c)
+
+			const named = fixture.appHost.querySelector(
+				'[aria-labelledby="artist-concerts-merge-title"] .artist-concerts-dialog-target',
+			)
+			expect(named?.textContent).toContain('18:00')
+			expect(rowText(fixture)).toContain('18:00')
+			await vi.waitFor(() =>
+				expect(
+					fixture.appHost.querySelector('.artist-concerts-target')?.textContent,
+				).toContain('13:00'),
+			)
+		})
+
+		it('says a row has no start time, and links back to Approved Concerts', async () => {
+			const { fixture } = await build(clients([source()]))
+
+			await vi.waitFor(() =>
+				expect(rowText(fixture)).toContain('Start time unknown'),
+			)
+			const back = fixture.appHost.querySelector(
+				'[data-action="back-to-approved"]',
+			)
+			expect(back?.getAttribute('load')).toBe('../approved-concerts')
+		})
+
+		it(`@spec ${SPEC} "Shared bill"`, async () => {
+			const shared = source()
+			shared.artists = ['HYDE', "L'Arc〜en〜Ciel"].map((name) =>
+				create(ArtistSchema, { name: { value: name } }),
+			)
+			const { fixture } = await build(clients([shared]))
+
+			await vi.waitFor(() =>
+				expect(rowText(fixture)).toContain("HYDE, L'Arc〜en〜Ciel"),
+			)
+		})
+
+		it('disables the other rows Merge while a merge is in flight', async () => {
+			const other = source()
+			other.event.id = create(EventSchema, { id: { value: 'e-other' } }).id
+			const c = clients([source(), other])
+			c.concert.listMergeTargets.mockResolvedValue([target()])
+			c.concert.merge.mockReturnValue(new Promise(() => {}))
+			const { fixture, vm } = await openMerge(c)
+
+			await chooseAndConfirm(fixture)
+			await tasksSettled()
+
+			expect(vm.merging).toBe(true)
+			const buttons = [
+				...fixture.appHost.querySelectorAll<HTMLButtonElement>(
+					'[data-action="merge"]',
+				),
+			]
+			expect(buttons.map((b) => b.disabled)).toEqual([true, true])
+		})
+
+		it(`@spec ${SPEC} "Merge refused"`, async () => {
+			const c = clients([source()])
+			c.concert.listMergeTargets.mockResolvedValue([target()])
+			c.concert.merge.mockRejectedValue(
+				new ConnectError('both prepared', Code.FailedPrecondition),
+			)
+			const { fixture, vm } = await openMerge(c)
+
+			await chooseAndConfirm(fixture)
+			await vi.waitFor(() => expect(vm.merging).toBe(false))
+			await tasksSettled()
+
+			expect(dialogText(fixture)).toContain(
+				'These two concerts cannot be merged.',
+			)
+			expect(vm.pendingMerge).not.toBeNull()
+			expect(vm.rows).toHaveLength(1)
+		})
 	})
 })

@@ -46,7 +46,7 @@ function makeEvent(overrides: Partial<Concert> = {}): Concert {
 // real template, the way the timetable mounts it.
 function cardStory(event: Concert, lane: LaneType = 'home') {
 	return defineAureliaStory({
-		template: `<concert-card event.bind="event" lane.bind="lane" readonly.bind="true"></concert-card>`,
+		template: `<concert-card event.bind="event" lane.bind="lane"></concert-card>`,
 		props: { event, lane },
 		register: [ConcertCard],
 	})
@@ -160,6 +160,16 @@ export const Matched = {
 		await expect(style.borderTopWidth).toBe('2px')
 		await expect(style.boxShadow).not.toBe('none')
 		await expect(style.boxShadow).toContain('inset')
+		// @spec components/infrastructure/fan/web/global/timetable-grid "Matched card glow is visually subdued"
+		// No layer of the glow around the card is stronger than 50% alpha.
+		const around = style.boxShadow
+			.split(/,(?![^()]*\))/)
+			.filter((layer) => !layer.includes('inset'))
+		await expect(around.length).toBeGreaterThan(0)
+		for (const layer of around) {
+			const alpha = Number(layer.match(/\/ ([\d.]+)\)/)?.[1] ?? 1)
+			await expect(alpha).toBeLessThanOrEqual(0.5)
+		}
 
 		// @spec components/infrastructure/fan/web/global/timetable-grid "Matched card has a light beam from above"
 		// A narrow cone anchored at the centre of the top edge, fading downward.

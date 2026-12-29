@@ -49,7 +49,6 @@ export function createMockFollowStore(): Partial<IFollowStore> {
 		// (GuestService dissolved); expose an empty default so consumers reading
 		// `guestFollows` during onboarding don't throw.
 		guestFollows: [],
-		hydrate: vi.fn(),
 		listFollowed: vi.fn().mockResolvedValue([]),
 		ensureLoaded: vi.fn().mockResolvedValue([]),
 		atLimit: vi.fn().mockResolvedValue(false),
@@ -80,7 +79,13 @@ export function createMockFollowPlanStore(
 	plan: Partial<NonNullable<IFollowPlanStore['plan']>> = {},
 ): Partial<IFollowPlanStore> {
 	return {
-		plan: { tier: 'liveHouse', status: 'active', keptArtistIds: [], ...plan },
+		plan: {
+			tier: 'liveHouse',
+			status: 'active',
+			keptArtistIds: [],
+			billingPageAvailable: false,
+			...plan,
+		},
 		followLimit: undefined,
 		ensureLoaded: vi.fn().mockResolvedValue(undefined),
 		refresh: vi.fn().mockResolvedValue(undefined),

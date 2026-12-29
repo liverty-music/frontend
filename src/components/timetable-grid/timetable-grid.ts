@@ -15,8 +15,8 @@ export const WINDOW_SIZE = 12
 export const WINDOW_CONTEXT = 2
 /**
  * How long a month jump may stay silent (no `scroll` event, no `scrollend`)
- * before it lets the window grow again. The timer is only a safety net for a
- * `scrollend` that never comes, so the period is long: a busy page can go quiet
+ * while the page renders before it lets the window grow again. The wait is only
+ * a safety net for a `scrollend` that never comes, so the period is long: a busy page can go quiet
  * for longer than a short one while the list is still moving.
  */
 export const JUMP_SETTLE_MS = 1500
@@ -46,7 +46,6 @@ export class TimetableGrid {
 	 * the first paint already shows that date. Null opens at the first date.
 	 */
 	@bindable public initialAnchor: TimetableAnchor | null = null
-	@bindable public isReadonly: boolean = false
 	/** The prompt card the list opens with, or null for none (prompt-card). */
 	@bindable public promptCard: PromptCardKind | null = null
 	@bindable public showBeams: boolean = true
@@ -286,7 +285,7 @@ export class TimetableGrid {
 		const frame = requestAnimationFrame(() => {
 			this.jumpArmed = true
 		})
-		// A quiet-period timer stands in where `scrollend` never comes (a jump that
+		// A quiet period stands in where `scrollend` never comes (a jump that
 		// moves nothing such as reduced motion, a list already in place or too
 		// short to scroll). Every `scroll` event restarts it, so a jump that
 		// outlasts it on a busy page is not cut short: a fixed timer from the
@@ -605,7 +604,7 @@ export class TimetableGrid {
 		this.laserBeams = beams
 
 		// Each beam is animated by a view timeline declared on its anchor card, but
-		// the beams live in a viewport-fixed overlay that is a SIBLING of the scroll
+		// the beams live in an overlay that is a SIBLING of the scroll
 		// container, not a descendant of any card. A named timeline only resolves
 		// across that boundary if a common ancestor puts the name in scope, so the
 		// host element carries `timeline-scope` for the whole current beam set.

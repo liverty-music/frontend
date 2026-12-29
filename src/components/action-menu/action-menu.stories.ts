@@ -1,4 +1,5 @@
 import { IRouterEvents } from '@aurelia/router'
+import { tasksSettled } from '@aurelia/runtime'
 import {
 	defineAureliaStory,
 	type Meta,
@@ -506,7 +507,9 @@ export const IdleGlyph = {
 	play: async ({ canvasElement }) => {
 		// @spec components/infrastructure/fan/web/global/action-menu "Idle glyph is still"
 		await waitFor(() => expect(fab(canvasElement)).not.toBeNull())
-		await new Promise((r) => setTimeout(r, 1000))
+		// A CSS animation on the bars exists as soon as styles are computed,
+		// which `getAnimations` does; nothing starts one later.
+		await tasksSettled()
 		const running = canvasElement
 			.querySelector('action-menu .fab-equalizer')
 			?.getAnimations({ subtree: true }).length

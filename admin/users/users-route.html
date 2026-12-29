@@ -58,7 +58,7 @@
 
     <section class="[ users-blockers ] [ flow ]">
       <h3 class="users-subsection-title">Deletion blockers</h3>
-      <ul if.bind="found.blockers.length > 0" class="users-blocker-list" data-testid="users-blockers">
+      <ul if.bind="found.blockers.length > 0" class="users-blocker-list" role="list" data-testid="users-blockers">
         <li repeat.for="blocker of found.blockers" data-testid="users-blocker">
           ${blocker.label}: ${blocker.count}
         </li>

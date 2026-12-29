@@ -1,3 +1,13 @@
+{
+	# Longer than the 600 seconds for which the load balancer keeps an idle
+	# connection (see Caddyfile).
+	servers {
+		timeouts {
+			idle 620s
+		}
+	}
+}
+
 :80 {
 	root * /srv
 

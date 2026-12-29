@@ -15,8 +15,11 @@ export class StatePlaceholder {
 	 * shape of its content so the layout does not move when the content arrives.
 	 */
 	@bindable public variant: 'text' | 'item' | 'card' = 'text'
-	/** What the pending region is called to a screen reader (the screen's own loading text). */
-	@bindable public label = 'Loading…'
+	/**
+	 * What the pending region is called to a screen reader (the screen's own
+	 * loading text). Empty takes the catalog's common loading text.
+	 */
+	@bindable public label = ''
 
 	// Pure computed: Aurelia memoizes it against its only dependency (`rows`) and
 	// re-evaluates solely when `rows` changes, so there is no per-tick churn — a

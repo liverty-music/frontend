@@ -7,14 +7,15 @@
  *   bun run build && bun run test:caddy
  */
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { resolve } from 'node:path'
 
 import { expect, test } from '@playwright/test'
 
+import { pullImage } from '../../scripts/pull-image.lib'
 import { ROUTE_SPECS, type RouteName } from '../../src/route-specs'
+import { caddyImageOf } from './caddy-image'
 
 const ORIGIN = 'https://liverty-music.app'
 const EVENT_ID = '0190a000-0000-7000-8000-000000000001'
@@ -46,6 +47,9 @@ let container = ''
 let base = ''
 
 test.beforeAll(async () => {
+	// The first pull on a machine downloads the image, which took over
+	// 70 seconds on a CI runner; how fast the registry answers is not under test.
+	test.setTimeout(5 * 60 * 1000)
 	upstream = createServer((req, res) => {
 		if (req.url === '/sitemap.xml') {
 			res.writeHead(200, {
@@ -63,10 +67,8 @@ test.beforeAll(async () => {
 	await new Promise<void>((done) => upstream.listen(0, '0.0.0.0', done))
 	const { port } = upstream.address() as AddressInfo
 
-	const image = /^FROM (caddy:\S+)$/m.exec(
-		readFileSync(resolve('Dockerfile'), 'utf8'),
-	)?.[1]
-	if (!image) throw new Error('No Caddy image in the Dockerfile')
+	const image = caddyImageOf('Dockerfile')
+	await pullImage(image)
 	container = execFileSync('docker', [
 		'run',
 		'--detach',

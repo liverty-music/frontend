@@ -64,6 +64,7 @@ export function authored(spec: ConcertSpec): AuthoredSeries {
 						}
 					: {}),
 				publishState: publishState(e.state),
+				inCatalog: e.inCatalog ?? (e.state ?? 'DRAFT') !== 'DRAFT',
 				...(e.perAccountLimit !== undefined
 					? { perAccountLimit: e.perAccountLimit }
 					: {}),

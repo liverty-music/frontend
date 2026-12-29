@@ -8,6 +8,13 @@
 			"groupName": "aurelia"
 		},
 		{
+			"description": "While Aurelia is a release candidate, a person merges its updates. Renovate counts the step from 2.0.0-rc.2 to the final 2.0.0 as a patch, which would merge itself, although Aurelia's router migration guide already announces breaking changes after rc.2. package.json declares the exact version, because a range would let the lock file maintenance, which this rule does not match, move Aurelia instead. This rule matches the current version, so it stops applying by itself once package.json holds a final version.",
+			"matchPackageNames": ["aurelia", "@aurelia/**"],
+			"matchCurrentValue": "/-(alpha|beta|rc)/",
+			"automerge": false,
+			"rebaseWhen": "conflicted"
+		},
+		{
 			"description": "stylelint and its plugins/configs move together. Unlike the families above, no upstream preset groups them — the Aurelia rule once claimed one did, and the first major wave disproved it: stylelint 17 and stylelint-config-standard 40 arrived as separate pull requests, and because each new major's peer range excludes the other's current version (`stylelint-config-standard@40` peers `stylelint@^17`), neither could produce an installable lock file on its own and both failed `npm ci`. This is real version coupling through peer dependencies, not noise reduction.",
 			"matchPackageNames": ["stylelint", "stylelint-*"],
 			"groupName": "stylelint"
@@ -15,8 +22,7 @@
 		{
 			"description": "The Bun version lives in two places that cannot read each other: `.tool-versions` (CI's setup-bun and mise read it; the asdf manager updates it from the oven-sh/bun releases) and the `oven/bun` tag in the four Dockerfiles (the docker manager updates it). One pull request moves both, and `make lint` (scripts/check-bun-version.ts) fails when they differ. When a release adds branch coverage to `bun test`, see liverty-music/frontend#1356.",
 			"matchPackageNames": ["bun", "oven-sh/bun", "oven/bun"],
-			"groupName": "bun",
-			"automerge": false
+			"groupName": "bun"
 		},
 		{
 			"description": "HOLD vite below 8. Two independent breaks, both seen in Renovate's Vite 8 pull request (#667). (1) Vite 8 transforms TypeScript with Oxc instead of esbuild, and Oxc does not lower native (TC39 2023-11) decorators yet — the Vite 8 migration guide says so and offers a Babel or SWC plugin as the workaround. Every Aurelia component is declared with native decorators, so this is the production build, not only the ten unit suites that failed with `SyntaxError: Invalid or unexpected token` on an inline `@customElement`. (2) Vite 8 minifies CSS with Lightning CSS, which rejects a rule in our stylesheets (`[lightningcss minify] Invalid qualified rule`), so `vite build` — and with it the E2E web server — fails. Adding a Babel/SWC pass to every build for a Vite upgrade that delivers nothing on its own was judged not worth it. REMOVE THIS RULE when Oxc lowers native decorators (then fix the Lightning CSS rejection, or set `build.cssMinify: 'esbuild'`), or when a decision is made to adopt the Babel/SWC workaround.",

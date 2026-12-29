@@ -1,3 +1,4 @@
+import { FollowPlanTier } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/follow_plan_pb.js'
 import { timestampFromDate } from '@bufbuild/protobuf/wkt'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { describe, expect, it, vi } from 'vitest'
@@ -96,5 +97,28 @@ describe('FollowPlanRpcClient quotes', () => {
 		expect(setTier).toHaveBeenCalledWith(
 			expect.objectContaining({ quoteTime: timestampFromDate(quoteTime) }),
 		)
+	})
+
+	it('gives the payment secret of an upgrade the fan still has to pay', async () => {
+		const setTier = vi.fn(async () => ({
+			followPlan: { tier: FollowPlanTier.HALL, keptArtistIds: [] },
+			paymentConfirmationSecret: { value: 'pi_1_secret_1' },
+		}))
+
+		const change = await client({ setTier }).setTier('arena')
+
+		expect(change.plan.tier).toBe('hall')
+		expect(change.paymentSecret).toBe('pi_1_secret_1')
+	})
+
+	it('gives no payment secret when the tier changed', async () => {
+		const setTier = vi.fn(async () => ({
+			followPlan: { tier: FollowPlanTier.ARENA, keptArtistIds: [] },
+		}))
+
+		const change = await client({ setTier }).setTier('arena')
+
+		expect(change.plan.tier).toBe('arena')
+		expect(change.paymentSecret).toBeUndefined()
 	})
 })

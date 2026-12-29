@@ -354,7 +354,7 @@ details.t[open] > summary::after { content: "−"; }
       <span class="eyebrow">Before</span>
       <h2 id="prep-h">受付の前にやること</h2>
     </div>
-    <ul class="check">
+    <ul class="check" role="list">
       <li><div><span class="when">前日まで</span><p>主催者から届いた<strong>受付リンクを、受付に使うスマホで開く</strong></p><small>開いた端末だけで使えます。人に転送しても使えません。</small></div></li>
       <li><div><span class="when">前日まで</span><p>iPhoneは<strong>Safari</strong>、Androidは<strong>Chrome</strong>で開く</p><small>ホーム画面には追加しないでください。カメラの許可を何度も聞かれます。</small></div></li>
       <li><div><span class="when">当日</span><p>受付用のスマホを<strong>電波かWi-Fiのある場所</strong>で使う</p><small>読み取るたびにサーバーで判定します。お客様のスマホは電波がなくても大丈夫です。</small></div></li>
@@ -367,9 +367,9 @@ details.t[open] > summary::after { content: "−"; }
     <div class="sec-head">
       <span class="eyebrow">How to</span>
       <h2 id="steps-h">受付の3ステップ</h2>
-      <p>受付できるのは、開場の3時間前（開場時刻がない公演は開演の3時間前）から、公演日の翌朝4時までです。</p>
+      <p>受付できるのは、開演の3時間前（開場時刻には関係ありません）から、公演日の翌朝4時までです。</p>
     </div>
-    <ol class="steps">
+    <ol class="steps" role="list">
       <li class="step">
         <div>
           <div class="step-head"><div><h3>受付リンクを開く</h3><p>「受付1」のように番号が出たら準備完了。受付時間の前は「受付は ○○ から始まります」と出ます。</p></div></div>
@@ -388,7 +388,7 @@ details.t[open] > summary::after { content: "−"; }
       <li class="step">
         <div>
           <div class="step-head"><div><h3>スキャンを開始 → QRを映す</h3><p>カメラの許可は「許可」。お客様のチケット画面のQRコードを映すと、自動で「判定中…」になります。</p></div></div>
-          <ul class="tips" style="margin-top: var(--space-s)">
+          <ul class="tips" role="list" style="margin-top: var(--space-s)">
             <li>QRコードは15秒ごとに変わります。映したままでOK。</li>
             <li>読み取れないときは <a href="#scan-tips">読み取りのコツ</a></li>
           </ul>
@@ -406,7 +406,7 @@ details.t[open] > summary::after { content: "−"; }
       <li class="step">
         <div>
           <div class="step-head"><div><h3>判定を見て、その人数だけ通す</h3><p>緑の「OK 3名」なら3人通します。それ以外は <a href="#verdict">判定の見方</a> へ。</p></div></div>
-          <ul class="tips" style="margin-top: var(--space-s)">
+          <ul class="tips" role="list" style="margin-top: var(--space-s)">
             <li>終わったら「スキャンを停止」。画面を閉じてもカメラは止まります。</li>
           </ul>
         </div>
@@ -528,6 +528,15 @@ details.t[open] > summary::after { content: "−"; }
           <p class="say">この公演のチケットか確認してください。</p>
         </div>
       </article>
+      <article class="reason" id="ng-being-sold">
+        <div class="reason-top"><span class="ng">NG</span><span class="msg">公式リセールの決済処理中です</span></div>
+        <div class="reason-body">
+          <span class="verdict-line"><span class="badge stop">通さない</span><span class="badge retry">数分後にもう一度読み取る</span></span>
+          <p class="cause">よくある原因: 出品されたチケットが公式リセールの抽選で別の方に当選し、支払いの手続き中</p>
+          <p class="say">このチケットはリセールの手続き中です。少しお待ちください。</p>
+          <p class="next"><b>次に:</b> 数分待ってからもう一度読み取ります。支払いがなければ入場でき、支払いが済むと「無効なチケットです」になります。続くときは主催者に連絡します。</p>
+        </div>
+      </article>
       <article class="reason" id="ng-void">
         <div class="reason-top"><span class="ng">NG</span><span class="msg">無効なチケットです（払い戻し・リセール済み）</span></div>
         <div class="reason-body">
@@ -554,41 +563,41 @@ details.t[open] > summary::after { content: "−"; }
       <p class="group-label">受付画面に出ている</p>
       <details class="t" id="t-unusable">
         <summary><span class="t-q"><span class="shown">画面の表示</span><span class="text">この受付リンクはもう使えません</span></span></summary>
-        <div class="t-a"><ol><li>スマホの<b>日付と時刻を自動設定</b>にして、開き直す</li><li>直らなければ、<b>主催者に新しい受付リンク</b>を発行してもらう</li></ol></div>
+        <div class="t-a"><ol role="list"><li>スマホの<b>日付と時刻を自動設定</b>にして、開き直す</li><li>直らなければ、<b>主催者に新しい受付リンク</b>を発行してもらう</li></ol></div>
       </details>
       <details class="t" id="t-in-use">
         <summary><span class="t-q"><span class="shown">画面の表示</span><span class="text">この受付リンクは別の端末で使用中です</span></span></summary>
-        <div class="t-a"><ol><li>リンクは最初に開いたスマホでしか使えません</li><li>このスマホで受付するなら、主催者に<b>「取り消して再発行」</b>してもらう</li></ol></div>
+        <div class="t-a"><ol role="list"><li>リンクは最初に開いたスマホでしか使えません</li><li>このスマホで受付するなら、主催者に<b>「取り消して再発行」</b>してもらう</li></ol></div>
       </details>
       <details class="t" id="t-network">
         <summary><span class="t-q"><span class="shown">画面の表示</span><span class="text">サーバーに接続できませんでした</span></span></summary>
-        <div class="t-a"><ol><li><b>まだ通さない</b></li><li>電波やWi-Fiを確認して「もう一度試す」、またはもう一度読み取る</li></ol></div>
+        <div class="t-a"><ol role="list"><li><b>まだ通さない</b></li><li>電波やWi-Fiを確認して「もう一度試す」、またはもう一度読み取る</li></ol></div>
       </details>
       <details class="t" id="t-window">
         <summary><span class="t-q"><span class="shown">画面の表示</span><span class="text">受付は ○○ から始まります／受付は ○○ に終了しました</span></span></summary>
-        <div class="t-a"><ol><li>受付時間の外です。開始時刻になったら<b>「もう一度確認する」</b></li></ol></div>
+        <div class="t-a"><ol role="list"><li>受付時間の外です。開始時刻になったら<b>「もう一度確認する」</b></li></ol></div>
       </details>
       <details class="t" id="t-no-window">
         <summary><span class="t-q"><span class="shown">画面の表示</span><span class="text">受付時間が決まっていません</span></span></summary>
-        <div class="t-a"><ol><li>公演の開始時刻が未設定です。<b>主催者に確認</b></li></ol></div>
+        <div class="t-a"><ol role="list"><li>公演の開始時刻が未設定です。<b>主催者に確認</b></li></ol></div>
       </details>
       <details class="t" id="t-throttle">
         <summary><span class="t-q"><span class="shown">画面の表示</span><span class="text">しばらく開けません</span></span></summary>
-        <div class="t-a"><ol><li><b>10分ほど待って</b>開き直す</li><li>続くときは主催者に連絡</li></ol></div>
+        <div class="t-a"><ol role="list"><li><b>10分ほど待って</b>開き直す</li><li>続くときは主催者に連絡</li></ol></div>
       </details>
 
       <p class="group-label">スマホ・お客様のこと</p>
       <details class="t" id="t-lost">
         <summary><span class="t-q"><span class="shown">受付用スマホ</span><span class="text">なくした・壊れた・電池切れ</span></span></summary>
-        <div class="t-a"><ol><li><b>すぐ主催者に連絡</b>。主催者がリンクを取り消すと、なくしたスマホでは受付できなくなります</li><li>主催者から新しいリンクをもらい、別のスマホで開く</li></ol></div>
+        <div class="t-a"><ol role="list"><li><b>すぐ主催者に連絡</b>。主催者がリンクを取り消すと、なくしたスマホでは受付できなくなります</li><li>主催者から新しいリンクをもらい、別のスマホで開く</li></ol></div>
       </details>
       <details class="t" id="t-other-device">
         <summary><span class="t-q"><span class="shown">お客様の画面</span><span class="text">「別の端末に設定されています」と出ている</span></span></summary>
-        <div class="t-a"><ol><li>電波のある場所で、お客様にチケット画面の<b>「この端末で入場する」</b>を押してもらう</li><li>表示されたQRを読み取る</li></ol></div>
+        <div class="t-a"><ol role="list"><li>電波のある場所で、お客様にチケット画面の<b>「この端末で入場する」</b>を押してもらう</li><li>表示されたQRを読み取る</li></ol></div>
       </details>
       <details class="t" id="t-no-qr">
         <summary><span class="t-q"><span class="shown">お客様</span><span class="text">「QRコードが出ない」と言われた</span></span></summary>
-        <div class="t-a"><ol><li>チケット画面は、電波のある場所で一度開いておく必要があります</li><li>入口の外など<b>電波の届く場所</b>で、一度チケット画面を開いてもらう</li></ol></div>
+        <div class="t-a"><ol role="list"><li>チケット画面は、電波のある場所で一度開いておく必要があります</li><li>入口の外など<b>電波の届く場所</b>で、一度チケット画面を開いてもらう</li></ol></div>
       </details>
     </div>
 
@@ -633,7 +642,7 @@ details.t[open] > summary::after { content: "−"; }
       <span class="eyebrow">For organizers</span>
       <h2 id="org-h">主催者の準備</h2>
     </div>
-    <ol>
+    <ol role="list">
       <li>公演を公開し、<b>開始時刻を設定</b>する（開始時刻がないと受付リンクを発行できません）</li>
       <li>主催者コンソールの公演一覧で <span class="key">Scanners</span> を開き、<b>受付用スマホ1台につき1つ</b> <span class="key">受付リンクを発行</span>（受付1、受付2…）</li>
       <li><span class="key">URLをコピー</span> か <span class="key">共有</span> で、このガイドと一緒にスタッフへ渡す</li>

@@ -43,7 +43,7 @@ const render: Story['render'] = () =>
 	defineAureliaStory({
 		template: `
 			<div style="position: relative; inline-size: 320px; padding: 16px">
-				<concert-card event.bind="event" lane="home" readonly.bind="true"></concert-card>
+				<concert-card event.bind="event" lane="home"></concert-card>
 				<div style="position: absolute; inset: 16px; display: grid; align-content: end">
 					<div
 						as-element="month-jump"
@@ -145,8 +145,8 @@ export const MonthJumpOverLitCard = {
 			// the neon border, and the beam's top over the card's gradient.
 			const border = getComputedStyle(card).borderTopColor
 			const beam = composite(
-				resolveColor(card, `oklch(62% 0.3 ${hue})`),
-				resolveColor(card, `oklch(95% 0.1 ${hue} / 80%)`),
+				resolveColor(card, 'var(--artist-lit-fill-from)'),
+				resolveColor(card, 'var(--artist-beam-top)'),
 			)
 			for (const glow of [composite(border), beam]) {
 				const glowCss = `rgb(${glow.join(' ')})`

@@ -117,6 +117,10 @@ test('@spec components/infrastructure/fan/web/route/tickets "A design never show
 	await page.getByTestId('tickets-row').first().click()
 	const face = page.getByTestId('virtual-ticket')
 	await expect(face).toContainText('Autumn Tour 2026')
+	// The ticket is first shown as plain DOM; once WebGL has started, the card is
+	// moved into the renderer's canvas. The fonts are read after that move, from
+	// the ticket as it is drawn.
+	await expect(face).toHaveAttribute('data-drawn', 'true', { timeout: 30_000 })
 
 	const designs = page.getByTestId('virtual-ticket-preset')
 	await expect(designs).toHaveCount(Object.keys(DESIGN_TYPEFACES).length + 1)

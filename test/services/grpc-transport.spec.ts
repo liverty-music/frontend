@@ -58,7 +58,7 @@ vi.mock('@opentelemetry/api', () => ({
 }))
 
 vi.mock('../../src/services/connect-error-router', () => ({
-	createAuthRetryInterceptor: vi
+	createFanAuthInterceptor: vi
 		.fn()
 		.mockReturnValue(
 			(next: (req: unknown) => unknown) => (req: unknown) => next(req),
@@ -102,7 +102,7 @@ describe('grpc-transport', () => {
 
 			expect(mockCreateConnectTransport).toHaveBeenCalledTimes(1)
 			const call = mockCreateConnectTransport.mock.calls[0][0]
-			expect(call.interceptors).toHaveLength(6)
+			expect(call.interceptors).toHaveLength(5)
 		})
 
 		it('applies the configured rpcTimeoutMs as the default RPC deadline', () => {
@@ -129,8 +129,7 @@ describe('grpc-transport', () => {
 	describe('telemetry recording', () => {
 		afterEach(() => setRpcTelemetrySink(null))
 
-		// Extracts the loggingInterceptor (index 1: otel, logging, validate, auth, authRetry,
-		// retry), which records via the module recordRpcCall seam.
+		// Extracts the loggingInterceptor (index 1: otel, logging, validate, auth, retry), which records via the module recordRpcCall seam.
 		const buildLoggingInterceptor = () => {
 			const mockLogger = {
 				scopeTo: vi.fn().mockReturnThis(),
@@ -244,134 +243,6 @@ describe('grpc-transport', () => {
 
 			expect(rpcSpanOf(err)).toBeUndefined()
 			expect(steps).not.toHaveBeenCalled()
-		})
-	})
-
-	describe('authInterceptor', () => {
-		it('should inject Bearer token when user has access_token', async () => {
-			const mockUser = {
-				access_token: 'test-jwt-token',
-				profile: { preferred_username: 'test' },
-			}
-			const mockAuth = createMockAuth({ isAuthenticated: true })
-			;(mockAuth.getUserManager as ReturnType<typeof vi.fn>).mockReturnValue({
-				getUser: vi.fn().mockResolvedValue(mockUser),
-			})
-
-			const mockLogger = {
-				scopeTo: vi.fn().mockReturnThis(),
-				debug: vi.fn(),
-				info: vi.fn(),
-				warn: vi.fn(),
-				error: vi.fn(),
-			}
-
-			createTransport(mockAuth as any, mockLogger as any, createMockAppConfig())
-
-			// Extract the authInterceptor (3rd in the array: otel, logging, auth, authRetry, retry)
-			const interceptors =
-				mockCreateConnectTransport.mock.calls[
-					mockCreateConnectTransport.mock.calls.length - 1
-				][0].interceptors
-
-			const authInterceptor = interceptors[3]
-
-			const mockHeaders = new Map<string, string>()
-			const mockReq = {
-				header: {
-					set: (key: string, value: string) => mockHeaders.set(key, value),
-				},
-				service: { typeName: 'TestService' },
-				method: { name: 'TestMethod' },
-			}
-
-			const mockNext = vi.fn().mockResolvedValue({ message: 'ok' })
-			const wrappedNext = authInterceptor(mockNext)
-			await wrappedNext(mockReq)
-
-			expect(mockHeaders.get('Authorization')).toBe('Bearer test-jwt-token')
-			expect(mockNext).toHaveBeenCalledWith(mockReq)
-		})
-
-		it('should not set Authorization header when no user', async () => {
-			const mockAuth = createMockAuth({ isAuthenticated: false })
-			;(mockAuth.getUserManager as ReturnType<typeof vi.fn>).mockReturnValue({
-				getUser: vi.fn().mockResolvedValue(null),
-			})
-
-			const mockLogger = {
-				scopeTo: vi.fn().mockReturnThis(),
-				debug: vi.fn(),
-				info: vi.fn(),
-				warn: vi.fn(),
-				error: vi.fn(),
-			}
-
-			createTransport(mockAuth as any, mockLogger as any, createMockAppConfig())
-
-			const interceptors =
-				mockCreateConnectTransport.mock.calls[
-					mockCreateConnectTransport.mock.calls.length - 1
-				][0].interceptors
-
-			const authInterceptor = interceptors[3]
-
-			const mockHeaders = new Map<string, string>()
-			const mockReq = {
-				header: {
-					set: (key: string, value: string) => mockHeaders.set(key, value),
-				},
-				service: { typeName: 'TestService' },
-				method: { name: 'TestMethod' },
-			}
-
-			const mockNext = vi.fn().mockResolvedValue({ message: 'ok' })
-			const wrappedNext = authInterceptor(mockNext)
-			await wrappedNext(mockReq)
-
-			expect(mockHeaders.has('Authorization')).toBe(false)
-			expect(mockNext).toHaveBeenCalledWith(mockReq)
-		})
-
-		it('should still call next when getUserManager throws', async () => {
-			const mockAuth = createMockAuth({ isAuthenticated: true })
-			;(mockAuth.getUserManager as ReturnType<typeof vi.fn>).mockReturnValue({
-				getUser: vi.fn().mockRejectedValue(new Error('manager error')),
-			})
-
-			const mockLogger = {
-				scopeTo: vi.fn().mockReturnThis(),
-				debug: vi.fn(),
-				info: vi.fn(),
-				warn: vi.fn(),
-				error: vi.fn(),
-			}
-
-			createTransport(mockAuth as any, mockLogger as any, createMockAppConfig())
-
-			const interceptors =
-				mockCreateConnectTransport.mock.calls[
-					mockCreateConnectTransport.mock.calls.length - 1
-				][0].interceptors
-
-			const authInterceptor = interceptors[3]
-
-			const mockHeaders = new Map<string, string>()
-			const mockReq = {
-				header: {
-					set: (key: string, value: string) => mockHeaders.set(key, value),
-				},
-				service: { typeName: 'TestService' },
-				method: { name: 'TestMethod' },
-			}
-
-			const mockNext = vi.fn().mockResolvedValue({ message: 'ok' })
-			const wrappedNext = authInterceptor(mockNext)
-			await wrappedNext(mockReq)
-
-			expect(mockHeaders.has('Authorization')).toBe(false)
-			expect(mockNext).toHaveBeenCalledWith(mockReq)
-			expect(mockLogger.error).toHaveBeenCalled()
 		})
 	})
 })

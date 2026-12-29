@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 
+import {
+	filmStops,
+	recordingGradients,
+} from '../../../test/helpers/recording-gradients'
 import { TapEffects } from './tap-effects'
 
 describe('TapEffects over-inflation burst', () => {
@@ -38,5 +42,16 @@ describe('TapEffects over-inflation burst', () => {
 		const normal = new TapEffects(false)
 		normal.addRupture(10, 20, 30)
 		expect(normal.isActive).toBe(true)
+	})
+
+	it('@spec components/infrastructure/fan/web/route/discovery "A tapped bubble flies into the orb"', () => {
+		const effects = new TapEffects(false)
+		effects.addPress(10, 20, 30, 142, vi.fn())
+		effects.update(10)
+		const { ctx, gradients } = recordingGradients()
+
+		effects.render(ctx)
+
+		expect(gradients).toEqual([filmStops(142)])
 	})
 })

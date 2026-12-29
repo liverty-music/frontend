@@ -24,3 +24,21 @@ export function missingFonts(
 		(file) => file.endsWith('.woff2') && !urls.includes(`assets/${file}`),
 	)
 }
+
+/**
+ * The precached files the build wrote but left outside `assets/`, pages and the
+ * files of `public/` apart: only `assets/` is cached for good and answers 404
+ * for a missing file (`Caddyfile`), so a new page asking an old pod for one
+ * would get `index.html`.
+ */
+export function builtOutsideAssets(
+	urls: readonly string[],
+	publicFiles: readonly string[],
+): string[] {
+	return urls.filter(
+		(url) =>
+			!url.startsWith('assets/') &&
+			!url.endsWith('.html') &&
+			!publicFiles.includes(url),
+	)
+}

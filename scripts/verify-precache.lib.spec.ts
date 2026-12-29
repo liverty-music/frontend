@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+	builtOutsideAssets,
 	missingFonts,
 	otherAppUrls,
 	precachedUrls,
@@ -48,5 +49,22 @@ describe('missingFonts', () => {
 				['assets/anton-a.woff2', 'assets/index-c.css'],
 			),
 		).toEqual(['fredoka-b.woff2'])
+	})
+})
+
+describe('builtOutsideAssets', () => {
+	it('flags a built file at the root, not a page or a file of public/', () => {
+		expect(
+			builtOutsideAssets(
+				[
+					'index.html',
+					'config-prefetch.js',
+					'icons/icon.svg',
+					'assets/index-abc.js',
+					'water-cells-a-6t38zpry.webp',
+				],
+				['config-prefetch.js', 'icons/icon.svg'],
+			),
+		).toEqual(['water-cells-a-6t38zpry.webp'])
 	})
 })

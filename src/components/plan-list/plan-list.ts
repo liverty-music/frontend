@@ -15,11 +15,9 @@ import {
 } from 'aurelia'
 
 import { Snack } from '../../../shared/ui/snack-bar/snack'
-import { IDocumentLocation } from '../../adapter/browser/document-location'
 import {
 	AlreadyPayingError,
 	QuoteExpiredError,
-	TierChangeRefusedError,
 } from '../../adapter/rpc/client/follow-plan-client'
 import { IAppConfig } from '../../config/app-config'
 import {
@@ -38,6 +36,7 @@ import {
 import { tierProperty } from '../../lib/analytics/follow-properties'
 import { IFollowPlanStore } from '../../services/follow-plan-store'
 import {
+	CARD_FORM_OPTIONS,
 	IStripeService,
 	type PaymentErrorKey,
 } from '../../services/stripe-service'
@@ -82,8 +81,10 @@ export interface KeepPickerRequestedDetail {
  * While production's payment mode is test, no paid plan can be chosen.
  *
  * It holds the confirmations: the payment sheet for a first paid tier (the
- * 特商法 final confirmation, with the Payment Element), the upgrade
- * confirmation and the downgrade confirmation. It tells its host:
+ * 特商法 final confirmation, with the card form), the upgrade confirmation and
+ * the downgrade confirmation. Nothing starts at the payment provider before the
+ * fan taps the button that pays, and the fan completes every payment in its
+ * sheet. It tells its host:
  *
  * - `plan-changed` when a bigger tier shows on the fan's plan;
  * - `keep-picker-requested` when the fan chose a smaller tier that allows
@@ -106,7 +107,11 @@ export class PlanList {
 	 */
 	@bindable({ mode: BindingMode.fromView }) public busy = false
 	public errorKey: PaymentErrorKey | null = null
-	public upgradeRefused = false
+	/**
+	 * The payment confirmation secret of an upgrade the saved card did not pay:
+	 * the upgrade sheet then takes another card. Null while no payment waits.
+	 */
+	public upgradeSecret: string | null = null
 	/** The upgrade's amounts; null until they are read. */
 	public quote: FollowPlanQuote | null = null
 	public quoteFailed = false
@@ -115,8 +120,9 @@ export class PlanList {
 	/** Counts the reads, so a late answer for a closed sheet is dropped. */
 	private quoteRequest = 0
 	public paymentReady = false
-	/** Bound via `ref`: where the Payment Element mounts. */
-	public paymentElementHost?: HTMLElement
+	/** Bound via `ref`: where the card form mounts, one place in each sheet. */
+	public payCardHost?: HTMLElement
+	public upgradeCardHost?: HTMLElement
 
 	private readonly logger = resolve(ILogger).scopeTo('PlanList')
 	private readonly analytics = resolve(IAnalyticsService)
@@ -126,7 +132,6 @@ export class PlanList {
 	private readonly i18n = resolve(I18N)
 	private readonly router = resolve(IRouter)
 	private readonly element = resolve(INode) as HTMLElement
-	private readonly location = resolve(IDocumentLocation)
 
 	/** While false, no paid plan has a button and the list says why. */
 	public readonly paidPlansOnSale = sellsPaidPlans(resolve(IAppConfig))
@@ -204,7 +209,7 @@ export class PlanList {
 		this.target = tier
 		this.discardQuote()
 		this.errorKey = null
-		this.upgradeRefused = false
+		this.upgradeSecret = null
 		if (row.action === 'continue') {
 			await this.changeTier(tier)
 			return
@@ -212,7 +217,7 @@ export class PlanList {
 		if (tierRank(tier) > tierRank(plan.tier)) {
 			// A payment went through and its plan has not shown yet: do not ask
 			// for a second one.
-			if (plan.tier === 'liveHouse' && this.store.paymentPending) {
+			if (this.store.paymentPending) {
 				this.ea.publish(new Snack(this.i18n.tr('planList.pay.pending'), 'info'))
 				return
 			}
@@ -243,33 +248,49 @@ export class PlanList {
 		this.destroyPaymentElement()
 	}
 
-	/** Pay for the first paid tier with the card in the payment sheet. */
+	/**
+	 * Pay with the card in the open sheet's form: for the first paid tier, or
+	 * for the upgrade the saved card did not pay.
+	 */
 	public async pay(): Promise<void> {
 		const tier = this.target
-		if (!tier || !this.stripeHandles || this.busy) return
+		const handles = this.stripeHandles
+		if (!tier || !handles || this.busy) return
 		this.busy = true
 		this.errorKey = null
 		try {
-			const { stripe, elements } = this.stripeHandles
-			let result: Awaited<ReturnType<typeof this.stripe.confirmPlanPayment>>
-			try {
-				result = await this.stripe.confirmPlanPayment(stripe, elements)
-			} catch (err) {
-				this.logger.warn('Confirming the plan payment failed', {
-					tier,
-					error: err,
-				})
-				this.errorKey = 'payment.error.failed'
+			this.errorKey = await this.payWithForm(tier, handles)
+		} catch (err) {
+			// The fan already paid and the server has not heard yet: wait for the
+			// paid tier as after a payment, without asking for another. The paid
+			// tier may be the other one: wait for whichever shows.
+			if (err instanceof AlreadyPayingError) {
+				await this.awaitPaidTier(null)
 				return
 			}
-			if (result.errorKey) {
-				this.errorKey = result.errorKey
-				return
-			}
-			await this.awaitPaidTier(tier)
+			this.logger.warn('Paying for the plan failed', { tier, error: err })
+			this.errorKey = 'payment.error.failed'
 		} finally {
 			this.busy = false
 		}
+	}
+
+	/** Why the card in the form did not pay; null when it did. */
+	private async payWithForm(
+		tier: FollowPlanTier,
+		{ stripe, elements }: { stripe: Stripe; elements: StripeElements },
+	): Promise<PaymentErrorKey | null> {
+		const form = await this.stripe.submitCardForm(elements)
+		if (form.errorKey) return form.errorKey
+		const secret = this.upgradeSecret ?? (await this.store.subscribe(tier))
+		const payment = await this.stripe.confirmPlanPayment(
+			stripe,
+			elements,
+			secret,
+		)
+		if (payment.errorKey) return payment.errorKey
+		await this.awaitPaidTier(tier)
+		return null
 	}
 
 	/** Confirm an upgrade or a downgrade in its sheet. */
@@ -287,18 +308,6 @@ export class PlanList {
 	/** Read the upgrade's amounts again after they could not be read. */
 	public async retryQuote(): Promise<void> {
 		if (this.target) await this.loadQuote(this.target)
-	}
-
-	/** Open the billing page to update the card. */
-	public async openBillingPage(): Promise<void> {
-		try {
-			this.location.assign(await this.store.openBillingPage())
-		} catch (err) {
-			this.logger.warn('Opening the billing page failed', { error: err })
-			this.ea.publish(
-				new Snack(this.i18n.tr('planList.billingFailed'), 'error'),
-			)
-		}
 	}
 
 	public async openLegal(path: string): Promise<void> {
@@ -342,31 +351,73 @@ export class PlanList {
 
 	private async openPayment(tier: FollowPlanTier): Promise<void> {
 		this.sheet = 'pay'
-		this.paymentReady = false
 		this.busy = true
 		try {
-			const secret = await this.store.subscribe(tier)
-			this.stripeHandles = await this.stripe.createElements(secret)
-			if (!this.stripeHandles || !this.paymentElementHost) {
-				this.errorKey = 'payment.error.failed'
-				return
-			}
-			this.paymentElement = this.stripeHandles.elements.create('payment')
-			this.paymentElement.mount(this.paymentElementHost)
-			this.paymentReady = true
-		} catch (err) {
-			// The fan already paid and the server has not heard yet: wait for
-			// the paid tier as after a payment, without asking for another.
-			// The paid tier may be the other one: wait for whichever shows.
-			if (err instanceof AlreadyPayingError) {
-				await this.awaitPaidTier(null)
-				return
-			}
-			this.logger.warn('Starting the plan payment failed', { tier, error: err })
-			this.errorKey = 'payment.error.failed'
+			await this.mountCardForm(
+				tierSpec(tier).monthlyPriceYen,
+				() => this.payCardHost,
+			)
 		} finally {
 			this.busy = false
 		}
+	}
+
+	/** Show the card form for the amount; it creates no payment. */
+	private async mountCardForm(
+		amountYen: number,
+		host: () => HTMLElement | undefined,
+	): Promise<void> {
+		this.destroyPaymentElement()
+		try {
+			this.stripeHandles = await this.stripe.createPlanElements(amountYen)
+		} catch (err) {
+			this.logger.warn('Creating the card form failed', { error: err })
+		}
+		const target = host()
+		if (!this.stripeHandles || !target) {
+			this.errorKey = 'payment.error.failed'
+			return
+		}
+		this.paymentElement = this.stripeHandles.elements.create(
+			'payment',
+			CARD_FORM_OPTIONS,
+		)
+		this.paymentElement.mount(target)
+		this.paymentReady = true
+	}
+
+	/**
+	 * The saved card did not pay the upgrade: open the card issuer's
+	 * authentication when it is asked for, otherwise take another card in the
+	 * same sheet for the same amount. When the outcome is not known (the network
+	 * dropped), the sheet keeps its confirm button: a new SetTier voids the
+	 * waiting payment, or finds the upgrade already paid.
+	 */
+	private async completeUpgrade(
+		tier: FollowPlanTier,
+		secret: string,
+	): Promise<void> {
+		let errorKey: PaymentErrorKey | undefined
+		try {
+			;({ errorKey } = await this.stripe.completeSavedCardPayment(secret))
+		} catch (err) {
+			this.logger.warn('Completing the upgrade payment failed', {
+				tier,
+				error: err,
+			})
+			errorKey = 'payment.error.failed'
+		}
+		if (!errorKey) {
+			await this.awaitPaidTier(tier)
+			return
+		}
+		this.errorKey = errorKey
+		if (errorKey !== 'payment.error.declined') return
+		this.upgradeSecret = secret
+		await this.mountCardForm(
+			this.quote?.chargeAmountYen ?? 0,
+			() => this.upgradeCardHost,
+		)
 	}
 
 	private async changeTier(
@@ -375,8 +426,13 @@ export class PlanList {
 	): Promise<void> {
 		const before = this.plan?.tier
 		this.busy = true
+		this.errorKey = null
 		try {
-			const plan = await this.store.setTier(tier, quoteTime)
+			const { plan, paymentSecret } = await this.store.setTier(tier, quoteTime)
+			if (paymentSecret) {
+				await this.completeUpgrade(tier, paymentSecret)
+				return
+			}
 			this.sheet = null
 			if (!before) return
 			if (tierRank(tier) > tierRank(before)) {
@@ -399,12 +455,6 @@ export class PlanList {
 				)
 			}
 		} catch (err) {
-			// Only the upgrade sheet says the card was refused. Any other change
-			// charges nothing, so a refusal there is a failed change.
-			if (err instanceof TierChangeRefusedError && this.sheet === 'upgrade') {
-				this.upgradeRefused = true
-				return
-			}
 			if (err instanceof QuoteExpiredError) {
 				this.quoteUpdated = true
 				void this.loadQuote(tier)

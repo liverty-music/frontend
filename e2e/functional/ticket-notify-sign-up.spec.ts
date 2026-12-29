@@ -10,6 +10,7 @@ import {
 	mockIdentityProvider,
 	type RpcCall,
 } from '../support/fan-auth'
+import { settle } from '../support/fan-shell'
 import { flowShot } from '../support/flow-shot'
 import { expect, type Page, test } from '../support/test'
 import { clickCard } from '../support/timetable'
@@ -462,6 +463,8 @@ test.describe('ticket section layout', () => {
 
 		const row = sheet(page).locator('.journey-row')
 		await expect(row).toBeVisible()
+		// A rect taken while the sheet slides in is off by a rounding error.
+		await settle(page, 'concert-sheet')
 		const layout = await row.evaluate((el) => {
 			const buttons = [...el.querySelectorAll('button')]
 			return {

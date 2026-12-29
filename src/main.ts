@@ -246,12 +246,12 @@ async function bootstrap(): Promise<void> {
 	// eagerly resolves IFollowStore so its event subscriptions are live before
 	// any sign-up / sign-out fires.
 	au.register(FollowReconcileTask)
-	// Loads the signed-in follow list in the background once the session is
-	// known (does not block start-up), so Discovery can pick its seeds without
-	// waiting a round trip.
+	// Loads the follow list in the background once the session is known (does
+	// not block start-up): a guest's from the device, a signed-in fan's from the
+	// server, so Discovery can pick its seeds without waiting a round trip.
 	au.register(FollowPrefetchTask)
 	// For an app opened on Discovery, starts building the bubble field during
-	// start-up (after the follow list for a signed-in fan); does not block.
+	// start-up (after the follow list); does not block.
 	au.register(DiscoveryPrefetchTask)
 	au.register(IAudioEngine)
 	au.register(IHapticService)

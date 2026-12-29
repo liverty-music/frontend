@@ -7,7 +7,7 @@ import {
 	settle,
 } from '../support/fan-shell'
 import { flowShot } from '../support/flow-shot'
-import { expect, type Page, test } from '../support/test'
+import { expect, type Locator, type Page, test } from '../support/test'
 
 /**
  * My Artists' Tier view in the real app: the swap tile, the address, moving an
@@ -278,6 +278,17 @@ test(`@spec ${CARD} "The card stays in its own list"`, async ({ page }) => {
 	await expectCardAboveRows(page)
 })
 
+/** What `element` resolves one of its artist's colours to. */
+const artistColour = (element: Locator, name: string): Promise<string> =>
+	element.evaluate((el, property) => {
+		const probe = document.createElement('span')
+		probe.style.color = `var(${property})`
+		el.append(probe)
+		const { color } = getComputedStyle(probe)
+		probe.remove()
+		return color
+	}, name)
+
 test(`@spec ${CAPABILITY} "One artist, one colour across views"`, async ({
 	page,
 }) => {
@@ -285,18 +296,23 @@ test(`@spec ${CAPABILITY} "One artist, one colour across views"`, async ({
 	await open(page, '/my-artists', { chosen: true, artists: vaundy })
 	const dot = page.locator('.hype-dot[data-active="true"]')
 	await expect(dot).toHaveCount(1)
-	const accent = await dot.evaluate(
-		(el) => getComputedStyle(el).backgroundColor,
+	await expect(dot).toHaveCSS(
+		'background-color',
+		await artistColour(dot, '--artist-accent'),
 	)
+	const set = await artistColour(dot, '--artist-card-fill-from')
 
 	await page.goto('/my-artists?view=tier')
 
-	// The 🔥 dot's colour is where the Tier view's card fill starts.
+	// The dot and the Tier view's card take their colours from one set.
 	// @spec components/infrastructure/fan/web/global/design-tokens "One artist, one set of colours"
 	const card = page.locator('tier-view .tier-artist')
 	await expect
+		.poll(() => artistColour(card, '--artist-card-fill-from'))
+		.toBe(set)
+	await expect
 		.poll(() => card.evaluate((el) => getComputedStyle(el).backgroundImage))
-		.toContain(accent)
+		.toContain(set)
 })
 
 test(`@spec ${CAPABILITY} "A lone card is not stretched"`, async ({ page }) => {

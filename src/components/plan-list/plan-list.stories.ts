@@ -8,7 +8,6 @@ import { Registration } from 'aurelia'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import { transitionsEnded } from '../../../.storybook/transitions-ended'
-import { IDocumentLocation } from '../../adapter/browser/document-location'
 import { type AppConfig, IAppConfig } from '../../config/app-config'
 import { BusyOnClickCustomAttribute } from '../../custom-attributes/busy-on-click'
 import type {
@@ -26,6 +25,24 @@ import { PlanList } from './plan-list'
 /** 2027-01-07 00:00 JST. */
 const PERIOD_END = new Date('2027-01-06T15:00:00Z')
 
+/** The saved card is declined, and the card form is a placeholder. */
+const declinedCard = {
+	completeSavedCardPayment: async () => ({
+		errorKey: 'payment.error.declined',
+	}),
+	createPlanElements: async () => ({
+		stripe: {},
+		elements: {
+			create: () => ({
+				mount: (host: HTMLElement) => {
+					host.textContent = 'Card form (Stripe)'
+				},
+				destroy: () => {},
+			}),
+		},
+	}),
+}
+
 function story(
 	previewTier: () => Promise<FollowPlanQuote>,
 	{
@@ -40,15 +57,19 @@ function story(
 				tier,
 				status: 'active',
 				keptArtistIds: [],
+				billingPageAvailable: tier !== 'liveHouse',
 				periodEndTime: PERIOD_END,
 			},
 		},
 		register: [PlanList, BusyOnClickCustomAttribute],
 		items: [
 			Registration.instance(IAppConfig, config),
-			Registration.instance(IFollowPlanStore, { previewTier }),
-			Registration.instance(IStripeService, {}),
-			Registration.instance(IDocumentLocation, { assign: () => {} }),
+			Registration.instance(IFollowPlanStore, {
+				previewTier,
+				// The saved card does not pay: the fan has to use another one.
+				setTier: async () => ({ plan: {}, paymentSecret: 'pi_story' }),
+			}),
+			Registration.instance(IStripeService, declinedCard),
 			Registration.instance(IRouter, { load: async () => true }),
 			Registration.instance(IAnalyticsService, { capture: () => {} }),
 		],
@@ -140,5 +161,23 @@ export const UpgradeAmountsUnavailable: Story = {
 			expect(sheet.getByTestId('plan-quote-failed')).toBeVisible(),
 		)
 		await expect(sheet.getByTestId('plan-upgrade-confirm')).toBeDisabled()
+	},
+}
+
+/** The saved card was declined: the same sheet takes another card. */
+export const UpgradeWithAnotherCard: Story = {
+	render: () => story(quoted(200, 700)),
+	play: async ({ canvasElement }) => {
+		const sheet = await openUpgrade(canvasElement)
+		await waitFor(() =>
+			expect(sheet.getByTestId('plan-upgrade-confirm')).toBeEnabled(),
+		)
+		await userEvent.click(sheet.getByTestId('plan-upgrade-confirm'))
+		await waitFor(() =>
+			expect(sheet.getByTestId('plan-upgrade-error')).toBeVisible(),
+		)
+		await expect(sheet.getByTestId('plan-upgrade-card')).toBeVisible()
+		await expect(sheet.getByTestId('plan-upgrade-pay')).toBeEnabled()
+		await expect(sheet.queryByTestId('plan-upgrade-confirm')).toBeNull()
 	},
 }

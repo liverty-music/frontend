@@ -6,7 +6,7 @@ export const SESSION_EXPIRED = 'Your session expired — signing you back in…'
 /**
  * Maps a failed call to copy the admin console owns. The copy is chosen from
  * the error code only: `overrides[code]` when the caller has copy for that
- * code, the session copy for Unauthenticated (the auth-retry interceptor is
+ * code, the session copy for Unauthenticated (the auth interceptor is
  * re-authenticating), and `fallback` (the operation's "failed" copy) for any
  * other code and for errors that carry no code (network down, unreadable
  * response).

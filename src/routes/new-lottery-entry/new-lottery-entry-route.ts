@@ -38,7 +38,10 @@ import type { TicketLotteryEntryStartedProps } from '../../services/analytics-ev
 import { IErrorBoundaryService } from '../../services/error-boundary-service'
 import { IHeldSeatTypeService } from '../../services/held-seat-type-service'
 import { IIdentityVerificationService } from '../../services/identity-verification-service'
-import { IStripeService } from '../../services/stripe-service'
+import {
+	CARD_FORM_OPTIONS,
+	IStripeService,
+} from '../../services/stripe-service'
 import { IUserStore } from '../../services/user-store'
 import {
 	type ConcertPageConcert,
@@ -511,7 +514,10 @@ export class NewLotteryEntryRoute implements IRouteViewModel {
 		if (this.signal?.aborted) return
 		if (!this.stripeHandles || !this.paymentElementHost) return
 		if (this.paymentElementHost.childElementCount > 0) return
-		this.paymentElement = this.stripeHandles.elements.create('payment')
+		this.paymentElement = this.stripeHandles.elements.create(
+			'payment',
+			CARD_FORM_OPTIONS,
+		)
 		this.paymentElement.mount(this.paymentElementHost)
 	}
 

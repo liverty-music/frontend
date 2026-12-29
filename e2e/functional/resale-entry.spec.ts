@@ -28,7 +28,7 @@ const ENTRY_ID = fakeId('resale-entry-made')
 const ORDER_ID = fakeId('resale-entry-order')
 const DAY = 24 * 60 * 60 * 1000
 
-/** The event, 30 days from now. */
+/** The event, 30 days from now, starting 14:00 at a Venue in Tokyo. */
 function concert() {
 	const d = new Date(Date.now() + 30 * DAY)
 	return {
@@ -46,6 +46,8 @@ function concert() {
 				day: d.getDate(),
 			},
 		},
+		startTime: { value: { hours: 14 } },
+		venue: { timeZone: { value: 'Asia/Tokyo' } },
 		listedVenueName: { value: 'Zepp Haneda' },
 	}
 }
@@ -180,6 +182,11 @@ test(`@spec ${ENTRY_SPEC} "Applying for two tickets" and @spec ${EVENT_SPEC} "Al
 	await expect(page.getByTestId('stripe-stub-card')).toBeVisible()
 	await expect(page.getByTestId('resale-entry-apply')).toHaveText(
 		'6,000円で申し込む',
+	)
+	// The final confirmation states the deadline: 4 hours before the start.
+	// @spec components/infrastructure/fan/web/route/new-resale-entry "Final confirmation shown"
+	await expect(page.getByTestId('resale-entry-confirm-draws')).toContainText(
+		'10:00',
 	)
 	await page.getByTestId('resale-entry-apply').click()
 

@@ -6,10 +6,7 @@ const mockAuth = { ready: Promise.resolve(), isAuthenticated: true }
 const mockFollows = {
 	ensureLoaded: vi.fn(async () => []),
 	keptFollowedArtists: vi.fn((): { id: string }[] => []),
-	hydrate: vi.fn(),
-	guestFollows: [] as { artist: { id: string } }[],
 }
-const mockOnboarding = { isOnboarding: false }
 const mockBubbles = { prefetchInitial: vi.fn() }
 
 vi.mock('aurelia', async (importOriginal) => {
@@ -27,9 +24,6 @@ vi.mock('./auth-service', () => ({
 vi.mock('./follow-store', () => ({
 	IFollowStore: { friendlyName: 'IFollowStore' },
 }))
-vi.mock('./onboarding-service', () => ({
-	IOnboardingService: { friendlyName: 'IOnboardingService' },
-}))
 vi.mock('./artist-bubble-store', () => ({
 	IArtistBubbleStore: { friendlyName: 'IArtistBubbleStore' },
 }))
@@ -45,7 +39,6 @@ const container = {
 			ILogger: mockLogger,
 			IAuthService: mockAuth,
 			IFollowStore: mockFollows,
-			IOnboardingService: mockOnboarding,
 			IArtistBubbleStore: mockBubbles,
 		}
 		return map[token.friendlyName ?? '']
@@ -60,8 +53,6 @@ describe('runDiscoveryPrefetch', () => {
 	beforeEach(() => {
 		vi.clearAllMocks()
 		mockAuth.isAuthenticated = true
-		mockOnboarding.isOnboarding = false
-		mockFollows.guestFollows = []
 		mockFollows.ensureLoaded.mockImplementation(async () => [])
 		mockFollows.keptFollowedArtists.mockImplementation(() => [])
 	})
@@ -90,18 +81,6 @@ describe('runDiscoveryPrefetch', () => {
 
 		expect(mockBubbles.prefetchInitial).toHaveBeenCalledWith(kept)
 		expect(mockFollows.ensureLoaded).not.toHaveBeenCalled()
-	})
-
-	it('restores an onboarding guest’s follows before the field load', async () => {
-		mockAuth.isAuthenticated = false
-		mockOnboarding.isOnboarding = true
-		mockFollows.guestFollows = [{ artist: { id: 'g1' } }]
-
-		runDiscoveryPrefetch(container, '/discovery')
-		await flush()
-
-		expect(mockFollows.hydrate).toHaveBeenCalledWith([{ id: 'g1' }])
-		expect(mockBubbles.prefetchInitial).toHaveBeenCalledWith()
 	})
 
 	it('does nothing when the app opens on another route', async () => {

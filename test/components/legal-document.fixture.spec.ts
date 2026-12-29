@@ -82,7 +82,7 @@ const PRIVACY_COLLECTED = {
 			'プランのお支払いの受付、更新、変更および解約の処理',
 			'どの紹介リンクから購入されたかの計測、および紹介コードごとの購入数の公演の主催者への報告',
 		],
-		lastUpdated: '2026年12月23日',
+		lastUpdated: '2026年12月29日',
 	},
 	en: {
 		categories: [
@@ -103,7 +103,7 @@ const PRIVACY_COLLECTED = {
 			'Taking the payment for a plan, and processing its renewal, change and cancellation',
 			'Measuring which referral links led to purchases, and reporting the number of purchases per referral code to the organizer of the event',
 		],
-		lastUpdated: 'December 23, 2026',
+		lastUpdated: 'December 29, 2026',
 	},
 } as const
 
@@ -141,7 +141,6 @@ const PRIVACY_DISCLOSURES = {
 			'Resend（メール配信）',
 			'Google（Firebase Cloud Messaging / Web Push によるプッシュ通知配信）',
 			'Google（Gemini / Vertex AI によるライブ情報の検索）',
-			'ListenBrainz (似ているアーティストの取得)。MetaBrainz Foundation が運営します。当方のサーバーから通信します。アーティストの MusicBrainz ID (MBID) を送信し',
 			'送信先：Google (Google Fonts)',
 			'送信先：Stripe (プランのお支払い、購入手続き、抽選申込および公式リセール申込の画面)',
 		],
@@ -170,7 +169,6 @@ const PRIVACY_DISCLOSURES = {
 			'Resend (email delivery)',
 			'Google (push notification delivery via Firebase Cloud Messaging / Web Push)',
 			'Google (concert information search via Gemini / Vertex AI)',
-			"ListenBrainz (similar artists), run by the MetaBrainz Foundation. Our server communicates with it: it sends artists' MusicBrainz IDs (MBIDs)",
 			'Recipient: Google (Google Fonts)',
 			'Recipient: Stripe (on the plan payment, checkout, lottery entry and official resale entry screens)',
 		],
@@ -213,6 +211,9 @@ describe('Privacy Policy discloses recipients, transfers and rights', () => {
 				expect(text).toContain(recipient)
 			}
 			expect(text).not.toContain(expected.notSent)
+			// Similar artists are read from our database, so nothing is sent to
+			// ListenBrainz (OpenSpec change keep-similar-artists-in-own-db).
+			expect(text).not.toContain('ListenBrainz')
 			expect(text).toContain(expected.crossBorder)
 		})
 
@@ -324,20 +325,20 @@ describe('Privacy Policy discloses what remains after withdrawal', () => {
 // transfer, the screens that send data to it and the retention of records.
 const STRIPE_DISCLOSURES = {
 	ja: [
-		'Stripe (決済の処理と不正利用の防止)',
+		'Stripe (決済の処理、不正利用の防止およびお支払いに関するメールの送信)',
 		'ストライプジャパン株式会社および米国の Stripe, LLC が運営します',
 		'米国の Stripe, LLC に個人データを移転します',
-		'利用者が入力した決済情報 (カード情報等)、ユーザーIDおよび請求の履歴',
-		'移転の目的は決済の処理と不正利用の防止です',
+		'利用者が入力した決済情報 (カード情報等)、メールアドレス、ユーザーIDおよび請求の履歴',
+		'移転の目的は決済の処理、不正利用の防止およびお支払いに関するメールの送信です',
 		'送信先：Stripe (プランのお支払い、',
 		'決済に関する記録は、会計および税務への対応のため、取引があった年の翌年3月15日の翌日から7年間保管します',
 	],
 	en: [
-		'Stripe (payment processing and fraud prevention)',
+		'Stripe (payment processing, fraud prevention and emails about payments)',
 		'run by Stripe Japan, Inc. and Stripe, LLC (United States)',
 		'transfers personal data to Stripe, LLC in the United States',
-		'the payment details you enter (such as card details), your user ID and your billing history',
-		'for processing payments and preventing fraudulent use',
+		'the payment details you enter (such as card details), your email address, your user ID and your billing history',
+		'for processing payments, preventing fraudulent use and sending you emails about payments',
 		'Recipient: Stripe (on the plan payment,',
 		'Payment records are kept for 7 years from the day after March 15 of the year following the transaction',
 	],
@@ -347,6 +348,7 @@ describe('Privacy Policy discloses Stripe', () => {
 	for (const lng of ['ja', 'en'] as const) {
 		it(`names the processor, the transfer, the plan payment and the retention in ${lng}`, async () => {
 			// @spec components/infrastructure/fan/web/global/legal-document "Stripe disclosed before a plan is paid"
+			// @spec components/infrastructure/fan/web/global/legal-document "Transfer to the United States"
 			const text = await privacyText(lng)
 			for (const part of STRIPE_DISCLOSURES[lng]) {
 				expect(text).toContain(part)
@@ -362,13 +364,13 @@ const LIABILITY = {
 		limit:
 			'当方の軽過失による損害賠償責任は、利用者に現実に生じた直接かつ通常の損害に限定されるものとします',
 		free: '無償',
-		lastUpdated: '2026年12月22日',
+		lastUpdated: '2026年12月28日',
 	},
 	en: {
 		limit:
 			'limited to the direct and ordinary damages actually incurred by the user',
 		free: 'free of charge',
-		lastUpdated: 'December 22, 2026',
+		lastUpdated: 'December 28, 2026',
 	},
 } as const
 
@@ -461,14 +463,15 @@ const TERMS_RESALE = {
 		'第7条 (公式リセール)',
 		'その席種が完売した場合にのみ開始されます',
 		'完売しなかった席種には公式リセールはなく',
-		'毎日、会場の現地時間の12:00の抽選で割り当てます',
-		'12:00と開演の3時間前のどちらか早い時刻に行う抽選が最後の抽選であり、公式リセールの締切です',
+		'公演日の前日まで毎日、会場の現地時間の12:00に行い',
+		'最後の抽選を公式リセールの締切（開演の4時間前）に行います',
 		'すべてまとめて割り当てるか、まったく割り当てないか',
 		'当選した場合にのみ請求され',
 		'抽選を待っている間は取り消せます',
-		'その当選は取り消されます',
-		'出品の受付は、公式リセールの締切に締め切られます',
+		'入場開始（開演の3時間前）までに請求できなかった場合、その当選は取り消されます',
+		'出品の受付は、公式リセールの締切（開演の4時間前）に締め切られます',
 		'抽選で割り当てられるまで取り消せます',
+		'請求されないまま取引が終了した場合を除き、入場に使えません',
 		'10%のリセール手数料',
 		'購入時に利用したカードへ返金されます',
 		'リセール手数料は返金されません',
@@ -477,14 +480,15 @@ const TERMS_RESALE = {
 		'7. Official Resale',
 		'opens for a seat type of a concert only when that seat type sells out',
 		'A seat type that does not sell out has no official resale',
-		'allocated by a draw every day at 12:00 local time at the venue',
-		'whichever is earlier, is the last draw and the resale deadline',
+		'allocated by a draw every day at 12:00 local time at the venue up to the day before the event',
+		'a last time at the resale deadline, 4 hours before the start time',
 		'allocated all together or not at all',
 		'it is charged only if you win',
 		'withdraw an application while it waits for a draw',
-		'the win is cancelled',
-		'Listing closes at the resale deadline',
+		'before admission opens, 3 hours before the start time, the win is cancelled',
+		'Listing closes at the resale deadline, 4 hours before the start time',
 		'until a draw allocates it',
+		'cannot be used for entry unless the sale ends without a charge',
 		'a resale fee of 10%',
 		'to the card you paid with',
 		'the resale fee is not refunded',

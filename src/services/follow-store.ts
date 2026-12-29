@@ -154,14 +154,6 @@ export class FollowStore {
 	}
 
 	/**
-	 * Hydrate the observable follow projection from persisted guest follows
-	 * (onboarding page-load).
-	 */
-	public hydrate(artists: Artist[]): void {
-		this.followedArtists = [...artists]
-	}
-
-	/**
 	 * Follow an artist with optimistic UI update.
 	 * Guest users persist to localStorage. Authenticated users call the backend
 	 * RPC with rollback on failure.
@@ -320,16 +312,13 @@ export class FollowStore {
 	}
 
 	/**
-	 * List followed artists. Unauthenticated users read from guest storage.
-	 * Authenticated users call the backend FollowService.List RPC.
-	 */
-	/**
 	 * The follow list, loaded once per signed-in session: later calls reuse the
 	 * load in flight or done (follow, unfollow and `listFollowed` keep the
 	 * projection current after it). Started at boot by `FollowPrefetchTask`, so
 	 * Discovery usually finds it ready instead of waiting a round trip before
-	 * choosing seeds. A failed load is retried by the next call. Guests read
-	 * their persisted queue directly.
+	 * choosing seeds. A failed load is retried by the next call. A guest's
+	 * persisted queue is read each time, and `followedArtists` holds it before
+	 * this returns.
 	 */
 	public ensureLoaded(): Promise<FollowedArtist[]> {
 		if (!this.authService.isAuthenticated) return this.listFollowed()
@@ -340,6 +329,10 @@ export class FollowStore {
 		return this.sessionLoad
 	}
 
+	/**
+	 * List followed artists. Unauthenticated users read from guest storage.
+	 * Authenticated users call the backend FollowService.List RPC.
+	 */
 	public async listFollowed(signal?: AbortSignal): Promise<FollowedArtist[]> {
 		let result: FollowedArtist[]
 		if (!this.authService.isAuthenticated) {

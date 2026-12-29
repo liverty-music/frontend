@@ -635,21 +635,69 @@ describe('ApprovalQueueRoute', () => {
 				.querySelector('.approval-queue-conflict-lede')
 				?.textContent?.replace(/\s+/g, ' ')
 				.trim()
-			expect(lede).toContain(
-				"Either choice keeps that one event and lists the candidate's artist as one of its performers",
+			for (const sentence of [
+				"Keep existing and Adopt candidate keep one event and list the candidate's artist as one of its performers",
+				"Keep existing keeps the existing event's venue, listed venue name and times and remembers the candidate's name",
+				"Adopt candidate gives the event the candidate's venue, listed venue name and known times and remembers the former name",
+				'Publish as another show adds a second event and is for two shows on one day',
+				"An Organizer's published event keeps its performers, listed venue name and times, and Adopt candidate does not apply to it",
+				'If the listing is wrong altogether, cancel and reject the candidate instead',
+			]) {
+				expect(lede).toContain(sentence)
+			}
+		})
+
+		const separate = (fixture: Awaited<ReturnType<typeof build>>) =>
+			fixture.appHost.querySelector<HTMLButtonElement>(
+				'[data-action="publish-separately"]',
 			)
-			expect(lede).toContain(
-				"An Organizer's event keeps its performers, listed venue name and times, so only Keep existing applies to it",
+
+		async function openConflict(separateShowPossible: boolean) {
+			const candidate = resolvedConcert()
+			const response = conflictResponse(candidate)
+			if (response.conflict) {
+				response.conflict.separateShowPossible = separateShowPossible
+			}
+			const client = createMockClient({
+				list: vi.fn().mockResolvedValue([candidate]),
+				approve: vi
+					.fn()
+					.mockResolvedValueOnce(response)
+					.mockResolvedValue(create(ApproveResponseSchema, {})),
+			})
+			const fixture = await build(client)
+			const vm = routeOf(fixture)
+			const group = vm.groups[0]
+			const series = group.series[0]
+			await vm.approve(group, series, series.rows[0])
+			await tasksSettled()
+			return { client, fixture, vm }
+		}
+
+		// @spec components/infrastructure/admin/web/route/approval-queue "Two shows on one day"
+		it('publishes the candidate as another show and removes the row', async () => {
+			const { client, fixture, vm } = await openConflict(true)
+
+			separate(fixture)?.click()
+			await vi.waitFor(() => expect(vm.groups).toHaveLength(0))
+
+			expect(client.approve).toHaveBeenNthCalledWith(
+				2,
+				'candidate-1',
+				Resolution.PUBLISH_SEPARATELY,
+				expect.anything(),
 			)
-			expect(lede).toContain(
-				"Keep existing keeps the existing event's listed venue name and remembers the candidate's",
-			)
-			expect(lede).toContain(
-				"Adopt candidate shows the candidate's listed venue name and remembers the existing one",
-			)
-			expect(lede).toContain(
-				'If the two are not the same concert, cancel and reject the candidate instead',
-			)
+		})
+
+		// @spec components/infrastructure/admin/web/route/approval-queue "Start time unknown"
+		it('disables another show and says a start time is needed', async () => {
+			const { fixture } = await openConflict(false)
+
+			expect(separate(fixture)?.disabled).toBe(true)
+			expect(
+				fixture.appHost.querySelector('[data-testid="separate-reason"]')
+					?.textContent,
+			).toContain('a start time is needed')
 		})
 
 		it('KEEP_EXISTING re-calls approve and removes the row', async () => {
@@ -748,7 +796,7 @@ describe('ApprovalQueueRoute', () => {
 
 			expect(vm.conflictView).not.toBeNull()
 			expect(vm.conflictError).toContain(
-				'keeps its listed venue name and times',
+				'keeps its venue, listed venue name and times',
 			)
 			expect(vm.conflictError).toContain(
 				'Choose Keep existing, or cancel and reject the candidate.',

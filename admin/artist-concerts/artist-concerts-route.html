@@ -6,7 +6,14 @@
       Every concert this artist performs in. Refund the fans of a cancelled
       concert, then delete it.
     </p>
-    <a load="../organizers" class="artist-concerts-back-link">← Back to organizers</a>
+    <p class="[ cluster ]">
+      <a load="../organizers" class="artist-concerts-back-link">← Back to organizers</a>
+      <a
+        load="../approved-concerts"
+        class="artist-concerts-back-link"
+        data-action="back-to-approved"
+      >← Back to approved concerts</a>
+    </p>
   </header>
 
   <output
@@ -35,7 +42,7 @@
 
   <p if.bind="isEmpty" class="artist-concerts-state">No concerts.</p>
 
-  <ul if.bind="phase === 'ready' && rows.length > 0" class="artist-concerts-list">
+  <ul if.bind="phase === 'ready' && rows.length > 0" class="artist-concerts-list" role="list">
     <li
       repeat.for="row of rows"
       class="[ artist-concerts-row ] [ flow ]"
@@ -43,12 +50,14 @@
     >
       <div class="artist-concerts-row-head">
         <span class="artist-concerts-date">${row.date}</span>
+        <span class="artist-concerts-time">${row.startTime}</span>
         <span class="artist-concerts-series">${row.seriesTitle}</span>
         <span class="artist-concerts-venue">${row.venueName}</span>
         <span class="artist-concerts-state-label" data-state.bind="row.state">
           ${row.state}
         </span>
       </div>
+      <p class="artist-concerts-performers">${row.performers}</p>
       <!-- Unread Orders show no counts: 0 would read as none paid. -->
       <p if.bind="row.firstParty && !row.ordersError" class="artist-concerts-orders">
         <span class="artist-concerts-paid-count">${row.paidOrderIds.length} Paid Orders</span>
@@ -69,6 +78,17 @@
           click.trigger="requestRefundAll(row)"
         >
           Refund all
+        </button>
+        <button
+          if.bind="row.state === 'Discovered'"
+          type="button"
+          class="artist-concerts-btn"
+          data-action="merge"
+          aria-haspopup="dialog"
+          disabled.bind="row.busy || merging"
+          click.trigger="requestMerge(row)"
+        >
+          Merge
         </button>
         <button
           type="button"
@@ -126,6 +146,67 @@
           click.trigger="confirmRefundAll()"
         >
           Refund all
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog
+    ref="mergeDialog"
+    class="artist-concerts-dialog"
+    aria-labelledby="artist-concerts-merge-title"
+    close.trigger="onMergeDialogClose()"
+  >
+    <div class="[ artist-concerts-dialog-body ] [ flow ]">
+      <h2 id="artist-concerts-merge-title" class="artist-concerts-dialog-title">
+        Merge concert
+      </h2>
+      <p class="artist-concerts-dialog-target">
+        ${pendingMerge.date} · ${pendingMerge.startTime} · ${pendingMerge.seriesTitle} · ${pendingMerge.venueName}
+      </p>
+      <output if.bind="mergePhase === 'loading'" class="artist-concerts-status" role="status">
+        Loading concerts…
+      </output>
+      <p if.bind="mergePhase === 'ready' && mergeTargets.length === 0">
+        No other concert on this date to merge with.
+      </p>
+      <fieldset if.bind="mergeTargets.length > 0" class="[ artist-concerts-targets ] [ flow ]">
+        <legend>
+          The chosen concert is kept. This one is removed, and its fans'
+          tracking moves to the chosen concert.
+        </legend>
+        <label repeat.for="target of mergeTargets" class="artist-concerts-target">
+          <input type="radio" name="merge-target" model.bind="target.eventId" checked.bind="mergeTargetId">
+          <span class="artist-concerts-target-text">
+            <span>${target.startTime} · ${target.venueName}</span>
+            <span>${target.performers}</span>
+            <span>${target.seriesTitle} · ${target.state}</span>
+          </span>
+        </label>
+      </fieldset>
+      <p if.bind="mergeError" class="artist-concerts-error" role="alert">
+        ${mergeError}
+      </p>
+      <div class="[ artist-concerts-dialog-actions ] [ cluster ]">
+        <button
+          ref="mergeCancelButton"
+          type="button"
+          class="artist-concerts-btn"
+          autofocus
+          click.trigger="cancelMerge()"
+        >
+          Cancel
+        </button>
+        <button
+          if.bind="mergeTargets.length > 0"
+          type="button"
+          class="artist-concerts-btn"
+          data-variant="danger"
+          data-action="confirm-merge"
+          disabled.bind="merging || !mergeTargetId"
+          click.trigger="confirmMerge()"
+        >
+          ${merging ? 'Merging…' : 'Merge'}
         </button>
       </div>
     </div>

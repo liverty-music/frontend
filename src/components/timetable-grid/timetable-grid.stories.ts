@@ -5,7 +5,7 @@ import {
 	type StoryObj,
 } from '@aurelia/storybook'
 import { CustomElement, Registration } from 'aurelia'
-import { expect, waitFor } from 'storybook/test'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { composite, contrast, resolveColor } from '../../../.storybook/contrast'
 import { noGuide } from '../../../.storybook/guide'
@@ -158,12 +158,49 @@ async function expectBeamWiring(
 	}
 }
 
+/**
+ * What a screen reader gets: the dates as a list, each separator a date, and
+ * each date's lanes as a list with one item for each lane shown. The lists name
+ * `role="list"` themselves, since Safari drops the semantics of a list whose
+ * markers are removed, and no browser engine here reproduces that.
+ */
+async function expectDatesAndLanesAsLists(
+	canvasElement: HTMLElement,
+	dateGroups: DateGroup[],
+	lanes: number,
+): Promise<void> {
+	const dates = canvasElement.querySelector<HTMLElement>('.concert-scroll')
+	if (!dates) throw new Error('concert-scroll not rendered')
+	await expect(within(canvasElement).getAllByRole('list')).toContain(dates)
+	await expect(dates).toHaveAttribute('role', 'list')
+
+	// The list also holds rows that are not dates (the month jump, the empty
+	// state): a date is an item with a separator.
+	const items = within(dates)
+		.getAllByRole('listitem')
+		.filter((item) => item.querySelector(':scope > .date-separator'))
+	await expect(items).toHaveLength(dateGroups.length)
+	for (const [i, item] of items.entries()) {
+		const date = item.querySelector('.date-separator > time')
+		await expect(date).toHaveAttribute('datetime', dateGroups[i].dateKey)
+		await expect(date).toHaveTextContent(dateGroups[i].label)
+
+		const list = within(item).getByRole('list')
+		await expect(list).toHaveAttribute('role', 'list')
+		const laneItems = within(list).getAllByRole('listitem')
+		await expect(laneItems).toHaveLength(lanes)
+		await expect(laneItems.every((lane) => lane.parentElement === list)).toBe(
+			true,
+		)
+	}
+}
+
 function highwayStory(dateGroups: DateGroup[], hideAway = false, beams = true) {
 	return defineAureliaStory({
 		// A sized grid host so the highway (block-size: 100%) lays out its lanes.
 		template: `
 			<div style="block-size: 560px; display: grid;">
-				<timetable-grid date-groups.bind="dateGroups" show-beams.bind="beams" readonly.bind="true" hide-away.bind="hideAway"></timetable-grid>
+				<timetable-grid date-groups.bind="dateGroups" show-beams.bind="beams" hide-away.bind="hideAway"></timetable-grid>
 			</div>
 		`,
 		props: { dateGroups, hideAway, beams },
@@ -188,15 +225,28 @@ function highwayStory(dateGroups: DateGroup[], hideAway = false, beams = true) {
  * not waited for.
  */
 async function dealtIn(root: HTMLElement): Promise<void> {
-	await new Promise((r) => requestAnimationFrame(() => r(null)))
-	await Promise.all(
-		root
+	const scroll = root.querySelector<HTMLElement>('.concert-scroll')
+	if (!scroll) throw new Error('concert-scroll not rendered')
+	const dealIns = (el: Element) =>
+		el
 			.getAnimations({ subtree: true })
-			.filter(
-				(a) =>
-					(a as CSSAnimation).animationName === 'deal-in' &&
-					a.playState === 'running',
-			)
+			.filter((a) => (a as CSSAnimation).animationName === 'deal-in')
+	// A row wholly in view is certainly dealt. Once those have started, the
+	// triggers have been evaluated for every row at this position.
+	await waitFor(() => {
+		const box = scroll.getBoundingClientRect()
+		const waiting = [...scroll.querySelectorAll<HTMLElement>('.date-group')]
+			.filter((row) => {
+				const at = row.getBoundingClientRect()
+				return at.top >= box.top - 0.5 && at.bottom <= box.bottom + 0.5
+			})
+			.flatMap(dealIns)
+			.filter((a) => a.playState === 'paused')
+		expect(waiting).toHaveLength(0)
+	})
+	await Promise.all(
+		dealIns(root)
+			.filter((a) => a.playState === 'running')
 			.map((a) => a.finished.catch(() => undefined)),
 	)
 }
@@ -298,6 +348,38 @@ export const PopulatedTimetable = {
 		await expect(groups.length).toBe(DATE_GROUPS.length)
 
 		await assertLanesAlignWithStageHeader(canvasElement, 3)
+
+		// @spec components/infrastructure/fan/web/global/timetable-grid "A date's concerts are in their stages' lanes"
+		await expect(
+			[...canvasElement.querySelectorAll('.stage-header > span')].map((span) =>
+				span.textContent?.trim(),
+			),
+		).toEqual(['HOME', 'NEAR', 'AWAY'])
+		for (const [i, group] of [...groups].entries()) {
+			const date = group.querySelector<HTMLElement>('.date-separator')
+			const lanes = group.querySelector<HTMLElement>('.lane-grid')
+			if (!date || !lanes) throw new Error('date group not rendered')
+			await expect(getComputedStyle(date).position).toBe('sticky')
+			// The separator comes first, the lanes follow it.
+			await expect(
+				date.compareDocumentPosition(lanes) & Node.DOCUMENT_POSITION_FOLLOWING,
+			).toBeTruthy()
+			const columns = [...lanes.querySelectorAll<HTMLElement>(':scope > .lane')]
+			await expect(columns.map((lane) => lane.dataset.lane)).toEqual([
+				'home',
+				'near',
+				'away',
+			])
+			await expect(
+				columns.map(
+					(lane) => lane.querySelectorAll(':scope > concert-card').length,
+				),
+			).toEqual([
+				DATE_GROUPS[i].home.length,
+				DATE_GROUPS[i].nearby.length,
+				DATE_GROUPS[i].away.length,
+			])
+		}
 
 		// @spec components/infrastructure/fan/web/global/timetable-grid "Festival-style color-coded STAGE headers"
 		for (const span of canvasElement.querySelectorAll<HTMLElement>(
@@ -696,6 +778,9 @@ export const HideAwayTwoLane = {
 
 		const away = canvasElement.querySelector('[data-lane="away"]')
 		await expect(away).toBeNull()
+
+		// @spec components/infrastructure/fan/web/global/timetable-grid "A screen reader reads dates and lanes as lists"
+		await expectDatesAndLanesAsLists(canvasElement, DATE_GROUPS, 2)
 	},
 } satisfies Story
 
@@ -706,6 +791,198 @@ export const HideAwayTwoLane = {
  * from the name the card carries — and `animation-timeline` on the beam. It deliberately does not assert beam geometry — that is now the
  * browser's job, and there is no script left to verify.
  */
+/** The `[lightness, chroma, hue]` of every oklch colour in a computed value. */
+function oklchs(value: string): number[][] {
+	return [...value.matchAll(/oklch\(([\d.]+) ([\d.]+) ([\d.]+)/g)].map((m) =>
+		m.slice(1).map(Number),
+	)
+}
+
+/**
+ * A beam is its card's light: its body is the card's fill, side by side, and
+ * its two edges are the card's border.
+ */
+async function expectBeamColours(
+	root: HTMLElement,
+	beams: HTMLElement[],
+): Promise<void> {
+	for (const beam of beams) {
+		const card = cardFor(root, beam.dataset.beamTimeline ?? '')
+		if (!card) throw new Error('a beam has no card')
+		const style = getComputedStyle(card)
+		const body = oklchs(getComputedStyle(beam).backgroundImage)
+		await expect(body).toEqual(oklchs(style.backgroundImage))
+		for (const edge of ['::before', '::after']) {
+			await expect(
+				oklchs(getComputedStyle(beam, edge).backgroundColor),
+			).toEqual(oklchs(style.borderTopColor))
+		}
+	}
+}
+
+/**
+ * A timetable with no `show-beams` set. What a tap selects is heard on an
+ * element around the grid.
+ */
+function screenStory(
+	dateGroups: DateGroup[],
+	onSelected: (event: CustomEvent) => void = () => {},
+) {
+	return defineAureliaStory({
+		template: `
+			<div style="block-size: 560px; display: grid;" event-selected.trigger="onSelected($event)">
+				<timetable-grid date-groups.bind="dateGroups"></timetable-grid>
+			</div>
+		`,
+		props: { dateGroups, onSelected },
+		register: [TimetableGrid, ConcertCard, BeamVarsCustomAttribute],
+	})
+}
+
+/**
+ * The beams of a grid that is not told otherwise: from the top of the lanes
+ * down to each matched card and to no other, moved by the scroll alone.
+ */
+export const BeamsByDefault = {
+	render: () => screenStory(MANY_GROUPS),
+	play: async ({ canvasElement }) => {
+		// @spec components/infrastructure/fan/web/global/timetable-grid "Matched cards on screen are lit"
+		const scroll = canvasElement.querySelector<HTMLElement>('.concert-scroll')
+		if (!scroll) throw new Error('timetable-grid not rendered')
+		await dealtIn(canvasElement)
+
+		const beams = [
+			...canvasElement.querySelectorAll<HTMLElement>('.laser-beam'),
+		]
+		await expect(beams.length).toBeGreaterThan(0)
+		await expect(beams.length).toBe(
+			canvasElement.querySelectorAll('.concert-card[data-matched]').length,
+		)
+		// One for each matched card, none for an unmatched one.
+		await expect(beams.map((beam) => beam.dataset.beamTimeline).sort()).toEqual(
+			[
+				...canvasElement.querySelectorAll<HTMLElement>(
+					'.concert-card[data-matched]',
+				),
+			]
+				.map((card) => card.dataset.beamName)
+				.sort(),
+		)
+		await expect(
+			canvasElement.querySelectorAll('.concert-card:not([data-matched])'),
+		).not.toHaveLength(0)
+
+		// Per lit beam, how far its head is from the top of the lanes and its foot
+		// from its card. Waited for: the foot meets a card once it is dealt in.
+		const gaps = () => {
+			const top = scroll.getBoundingClientRect().top
+			return beams.flatMap((beam) => {
+				const rect = beam.getBoundingClientRect()
+				if (rect.height <= 1) return []
+				const card = cardFor(canvasElement, beam.dataset.beamTimeline ?? '')
+				if (!card) throw new Error('a beam has no card')
+				return [
+					Math.max(
+						Math.abs(rect.top - top),
+						Math.abs(rect.bottom - card.getBoundingClientRect().top),
+					),
+				]
+			})
+		}
+		await waitFor(() => expect(gaps().length).toBeGreaterThan(0))
+		await waitFor(() => expect(Math.max(...gaps())).toBeLessThan(1))
+
+		// No script writes to a beam as the list scrolls. The callback keeps the
+		// records: without it they are gone before the story can ask for them.
+		const written: MutationRecord[] = []
+		const writes = new MutationObserver((records) => written.push(...records))
+		for (const beam of beams) {
+			writes.observe(beam, { attributes: true })
+		}
+		const heights = () =>
+			beams.map((beam) => beam.getBoundingClientRect().height)
+		const before = heights()
+		await scrollEnded(scroll, () =>
+			scroll.scrollBy({ top: 120, behavior: 'instant' }),
+		)
+		await waitFor(() => expect(heights()).not.toEqual(before))
+		written.push(...writes.takeRecords())
+		writes.disconnect()
+		await expect(written).toHaveLength(0)
+	},
+} satisfies Story
+
+const onSelected = fn()
+
+export const TappingSelectsTheConcert = {
+	render: () => screenStory(DATE_GROUPS, onSelected),
+	play: async ({ canvasElement }) => {
+		onSelected.mockClear()
+		await dealtIn(canvasElement)
+		const card = canvasElement.querySelector<HTMLElement>(
+			'[data-live-card][data-lane="nearby"]',
+		)
+		if (!card) throw new Error('no nearby card')
+		await userEvent.click(card)
+		// Heard outside the grid, so it bubbled up from it.
+		await expect(onSelected).toHaveBeenCalledTimes(1)
+		const event = onSelected.mock.calls[0][0] as CustomEvent<{
+			event: Concert
+		}>
+		await expect(event.type).toBe('event-selected')
+		await expect(event.detail.event).toEqual(DATE_GROUPS[0].nearby[0])
+	},
+} satisfies Story
+
+/** Three dates, each with a different lane that has no concert. */
+const ONE_LANE_EMPTY: DateGroup[] = (['home', 'nearby', 'away'] as const).map(
+	(empty, i) => {
+		const date = `2026-07-${15 + i}`
+		const at = `${date}T19:00:00+09:00`
+		return {
+			label: `7月${15 + i}日`,
+			dateKey: date,
+			isFirstOfMonth: i === 0,
+			monthSeparatorLabel: i === 0 ? '2026年7月' : '',
+			home: empty === 'home' ? [] : [ev('VAUNDY', 'home', false, at)],
+			nearby: empty === 'nearby' ? [] : [ev('Aimer', 'nearby', false, at)],
+			away: empty === 'away' ? [] : [ev('King Gnu', 'away', false, at)],
+		}
+	},
+)
+
+export const DatesAndLanesReadAsLists = {
+	render: () => highwayStory(DATE_GROUPS),
+	play: async ({ canvasElement }) => {
+		// @spec components/infrastructure/fan/web/global/timetable-grid "A screen reader reads dates and lanes as lists"
+		await expectDatesAndLanesAsLists(canvasElement, DATE_GROUPS, 3)
+	},
+} satisfies Story
+
+export const EmptyLanes = {
+	render: () => highwayStory(ONE_LANE_EMPTY),
+	play: async ({ canvasElement }) => {
+		// @spec components/infrastructure/fan/web/global/timetable-grid "A lane without a concert shows a dash"
+		const groups = [
+			...canvasElement.querySelectorAll<HTMLElement>(
+				'.concert-scroll > .date-group',
+			),
+		]
+		await expect(groups).toHaveLength(3)
+		const dashes = groups.map((group) =>
+			[...group.querySelectorAll<HTMLElement>('.lane')].map(
+				(lane) => getComputedStyle(lane, '::after').content,
+			),
+		)
+		const dash = '"—"'
+		await expect(dashes).toEqual([
+			[dash, 'none', 'none'],
+			['none', dash, 'none'],
+			['none', 'none', dash],
+		])
+	},
+} satisfies Story
+
 export const BeamsEnabled = {
 	render: () => highwayStory(DATE_GROUPS),
 	play: async ({ canvasElement }) => {
@@ -732,7 +1009,13 @@ const EVERY_LANE: DateGroup[] = [
 		nearby: [
 			ev('Mrs. GREEN APPLE', 'nearby', true, '2026-07-15T19:00:00+09:00'),
 		],
-		away: [ev('YOASOBI', 'away', true, '2026-07-15T19:00:00+09:00')],
+		// Hue 0, the one a "no hue" default would swallow.
+		away: [
+			{
+				...ev('YOASOBI', 'away', true, '2026-07-15T19:00:00+09:00'),
+				artistHue: 0,
+			},
+		],
 	},
 ]
 
@@ -744,6 +1027,8 @@ export const BeamsInEveryLane = {
 		]
 		await expect(beams.length).toBe(3)
 		await expectBeamWiring(canvasElement, beams)
+		// @spec components/infrastructure/fan/web/global/timetable-grid "A laser beam has its card's colours"
+		await expectBeamColours(canvasElement, beams)
 		for (const lane of ['home', 'nearby', 'away']) {
 			const card = canvasElement.querySelector<HTMLElement>(
 				`[data-live-card][data-lane="${lane}"]`,
@@ -780,12 +1065,6 @@ export const BeamsDarkOffScreen = {
 		const scroll = canvasElement.querySelector<HTMLElement>('.concert-scroll')
 		if (!scroll) throw new Error('concert-scroll not rendered')
 
-		// A view timeline can only be declared while its group is being rendered,
-		// so the component re-declares them once the browser has settled which
-		// groups those are. Let that frame happen before measuring.
-		await new Promise((r) =>
-			requestAnimationFrame(() => requestAnimationFrame(r)),
-		)
 		// The beam lands where the card settles; measure once it has.
 		await dealtIn(canvasElement)
 
@@ -838,9 +1117,6 @@ export const BeamsTrackScroll = {
 		// @spec components/infrastructure/fan/web/global/timetable-grid "Beams track scroll position without scripting"
 		const scroll = canvasElement.querySelector<HTMLElement>('.concert-scroll')
 		if (!scroll) throw new Error('concert-scroll not rendered')
-		await new Promise((r) =>
-			requestAnimationFrame(() => requestAnimationFrame(r)),
-		)
 		await dealtIn(canvasElement)
 		const litBeam = () =>
 			[...canvasElement.querySelectorAll<HTMLElement>('.laser-beam')].find(
@@ -865,9 +1141,12 @@ export const BeamsTrackScroll = {
 		}
 		try {
 			counting = true
-			scroll.scrollBy({ top: 120, behavior: 'instant' })
-			// The window in which no card may be measured: a delayed scroll
-			// handler would read within it.
+			await scrollEnded(scroll, () =>
+				scroll.scrollBy({ top: 120, behavior: 'instant' }),
+			)
+			// A fixed window on purpose, opened once the scroll's events have
+			// been delivered: a handler that reads later (a debounce) does so
+			// within it, and nothing reports a read that never comes.
 			await new Promise((r) => setTimeout(r, 200))
 			counting = false
 		} finally {
@@ -955,10 +1234,10 @@ export const ScrollAnchorSurvivesRerender = {
 		const scroll = canvasElement.querySelector<HTMLElement>('.concert-scroll')
 		if (!scroll) throw new Error('concert-scroll not rendered')
 
-		const settle = async () => {
-			for (let i = 0; i < 3; i++) {
-				await new Promise((r) => requestAnimationFrame(() => r(null)))
-			}
+		/** The window has finished growing toward both edges in reach. */
+		const grown = async () => {
+			await growsInReach(scroll, UNEVEN_GROUPS, 'top')
+			await growsInReach(scroll, UNEVEN_GROUPS, 'bottom')
 		}
 		const topDateKey = () => {
 			const edge = scroll.getBoundingClientRect().top
@@ -975,8 +1254,10 @@ export const ScrollAnchorSurvivesRerender = {
 		// Scroll the way a fan does, a screen at a time, so the window grows the
 		// way it does in use.
 		for (let i = 1; i <= 8; i++) {
-			scroll.scrollTo({ top: i * scroll.clientHeight, behavior: 'instant' })
-			await settle()
+			await scrollEnded(scroll, () =>
+				scroll.scrollTo({ top: i * scroll.clientHeight, behavior: 'instant' }),
+			)
+			await grown()
 		}
 		const left = topDateKey()
 		await expect(left).toBeDefined()
@@ -990,13 +1271,14 @@ export const ScrollAnchorSurvivesRerender = {
 		// the window is built afresh around the remembered date — the way the
 		// timetable hands it over on re-entry — so that date exists to land on.
 		vm.dateGroups = []
-		await settle()
+		await waitFor(() => expect(builtKeys(canvasElement)).toHaveLength(0))
 		vm.initialAnchor = saved ?? null
 		vm.dateGroups = UNEVEN_GROUPS
-		await settle()
+		await waitFor(() => expect(builtKeys(canvasElement)).toContain(left))
+		await grown()
 
 		vm.scrollAnchor = saved
-		await settle()
+		await grown()
 
 		await expect(topDateKey()).toBe(left)
 	},
@@ -1014,7 +1296,7 @@ export const LoadingPlaceholder = {
 		defineAureliaStory({
 			template: `
 				<div style="block-size: 560px; display: grid;">
-					<timetable-grid date-groups.bind="[]" loading.bind="true" readonly.bind="true"></timetable-grid>
+					<timetable-grid date-groups.bind="[]" loading.bind="true"></timetable-grid>
 				</div>
 			`,
 			props: {},
@@ -1070,7 +1352,7 @@ function monthJumpStory(dateKey: string | null) {
 	return defineAureliaStory({
 		template: `
 			<div style="block-size: min(560px, 100dvh); display: grid;">
-				<timetable-grid date-groups.bind="dateGroups" initial-anchor.bind="anchor" show-beams.bind="false" readonly.bind="true"></timetable-grid>
+				<timetable-grid date-groups.bind="dateGroups" initial-anchor.bind="anchor" show-beams.bind="false"></timetable-grid>
 			</div>
 		`,
 		props: {
@@ -1337,13 +1619,25 @@ export const MonthJumpIgnoresAnEarlierScrollEnd = {
 		)
 		if (!next) throw new Error('no next-month button')
 		const rest = watchScrollRest(scroll)
+		// The jump's smooth scroll is held back, so the list is certainly short
+		// of the month when a `scrollend` that is not its own arrives. A browser
+		// left to run it may finish in one frame.
+		const scrollTo = scroll.scrollTo
+		let smooth: ScrollToOptions | undefined
+		scroll.scrollTo = ((options: ScrollToOptions) => {
+			if (options.behavior === 'auto') smooth = options
+			else scrollTo.call(scroll, options)
+		}) as typeof scroll.scrollTo
 		next.click()
-		// Once the smooth scroll has begun, a `scrollend` that is not its own.
-		await waitFor(() => expect(scroll.scrollTop).toBeGreaterThan(50), {
-			timeout: 10_000,
-		})
-		await expect(rest.atRest, 'the jump is still scrolling').toBe(false)
+		scroll.scrollTo = scrollTo
+		if (!smooth) throw new Error('the jump asked for no smooth scroll')
+		// The component takes a `scrollend` as the jump's from the next frame on
+		// and reports nothing when it starts to. Its frame callback was asked for
+		// first, so it has run by now.
+		await nextPaint()
+		await expect(topKey(), 'the jump has not landed').not.toBe('2026-12-01')
 		scroll.dispatchEvent(new Event('scrollend'))
+		scroll.scrollTo(smooth)
 		await waitFor(
 			() => {
 				expect(topKey(), 'the list lands on the next month').toBe('2026-12-01')
@@ -1751,7 +2045,7 @@ export const MonthJumpHiddenWhileFabOpen = {
 		defineAureliaStory({
 			template: `
 				<div style="block-size: 560px; display: grid;">
-					<timetable-grid date-groups.bind="dateGroups" initial-anchor.bind="anchor" show-beams.bind="false" readonly.bind="true"></timetable-grid>
+					<timetable-grid date-groups.bind="dateGroups" initial-anchor.bind="anchor" show-beams.bind="false"></timetable-grid>
 				</div>
 				<action-menu></action-menu>
 			`,
@@ -2001,7 +2295,7 @@ export const ScrollingUpFromRestoredDate = {
 		defineAureliaStory({
 			template: `
 				<div style="block-size: 560px; display: grid;">
-					<timetable-grid date-groups.bind="dateGroups" initial-anchor.bind="anchor" show-beams.bind="false" readonly.bind="true"></timetable-grid>
+					<timetable-grid date-groups.bind="dateGroups" initial-anchor.bind="anchor" show-beams.bind="false"></timetable-grid>
 				</div>
 			`,
 			props: {
@@ -2095,7 +2389,8 @@ export const DealInStartsAtFortyPercent = {
 
 		// @spec components/infrastructure/fan/web/global/timetable-grid "The deal-in starts at 40% of the row"
 		await showPx(height * 0.4 - 16)
-		// A bounded absence check: a few paints in, the row has not started.
+		// A bounded absence check, in paints because a trigger is evaluated once
+		// a frame and nothing reports one that did not fire.
 		for (let i = 0; i < 5; i++) await nextPaint()
 		await expect(motion()?.playState).toBe('paused')
 		await showPx(height * 0.4 + 16)

@@ -2,10 +2,10 @@
 /* stylelint-disable no-unknown-custom-properties -- --artist-hue is set inline by the templates from the artist's name */
 @layer tokens {
 	[style*="--artist-hue"] {
-		--artist-card-fill-from: oklch(75% 0.3 var(--artist-hue));
-		--artist-card-fill-to: oklch(75% 0.3 calc(var(--artist-hue) + 40));
-		--artist-lit-fill-from: oklch(62% 0.3 var(--artist-hue));
-		--artist-lit-fill-to: oklch(62% 0.3 calc(var(--artist-hue) + 40));
+		--artist-card-fill-from: oklch(80% 0.26 var(--artist-hue));
+		--artist-card-fill-to: oklch(74% 0.26 calc(var(--artist-hue) + 40));
+		--artist-lit-fill-from: oklch(74% 0.26 var(--artist-hue));
+		--artist-lit-fill-to: oklch(63% 0.247 calc(var(--artist-hue) + 40));
 		--artist-lit-white: oklch(98% 0.05 var(--artist-hue));
 		--artist-lit-bright: oklch(80% 0.4 var(--artist-hue));
 		--artist-lit-mid: oklch(65% 0.3 var(--artist-hue));
@@ -14,15 +14,27 @@
 		--artist-lit-spill: oklch(60% 0.3 var(--artist-hue) / 25%);
 		--artist-beam-top: oklch(95% 0.1 var(--artist-hue) / 80%);
 		--artist-beam-mid: oklch(80% 0.2 var(--artist-hue) / 40%);
-		--artist-accent: oklch(75% 0.3 var(--artist-hue));
+		--artist-laser-from: oklch(74% 0.26 var(--artist-hue) / 14%);
+		--artist-laser-to: oklch(63% 0.247 calc(var(--artist-hue) + 40) / 14%);
+		--artist-laser-edge: oklch(80% 0.4 var(--artist-hue) / 25%);
+		--artist-accent: oklch(75% 0.26 var(--artist-hue));
 		--artist-halo: oklch(15% 0.04 var(--artist-hue));
 		--artist-halo-soft: oklch(15% 0.04 var(--artist-hue) / 60%);
 		--artist-poster-name: oklch(90% 0.1 var(--artist-hue));
 		--artist-poster-glow: oklch(65% 0.28 var(--artist-hue));
-		--artist-bubble-core: oklch(88% 0.18 var(--artist-hue) / 90%);
-		--artist-bubble-mid: oklch(75% 0.3 var(--artist-hue) / 80%);
-		--artist-bubble-edge: oklch(58% 0.26 calc(var(--artist-hue) + 20) / 60%);
-		--artist-bubble-glow: oklch(80% 0.3 var(--artist-hue) / 60%);
+		--artist-bubble-film-centre: oklch(84% 0.221 var(--artist-hue) / 21%);
+		--artist-bubble-film-inner: oklch(85% 0.247 var(--artist-hue) / 31.5%);
+		--artist-bubble-film-body: oklch(87% 0.26 var(--artist-hue) / 51.8%);
+		--artist-bubble-film-edge: oklch(
+			88% 0.247 calc(var(--artist-hue) + 8) / 58.8%
+		);
+		--artist-bubble-film-fade: oklch(
+			90% 0.221 calc(var(--artist-hue) + 12) / 28%
+		);
+		--artist-bubble-core: oklch(94% 0.156 var(--artist-hue) / 92%);
+		--artist-bubble-mid: oklch(78% 0.26 var(--artist-hue) / 85%);
+		--artist-bubble-edge: oklch(58% 0.229 calc(var(--artist-hue) + 30) / 70%);
+		--artist-bubble-glow: oklch(80% 0.26 var(--artist-hue) / 60%);
 		--artist-ticket-paper: oklch(96% 0.03 var(--artist-hue));
 		--artist-ticket-ink: oklch(22% 0.04 var(--artist-hue));
 		--artist-ticket-ink-muted: oklch(50% 0.06 var(--artist-hue));

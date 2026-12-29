@@ -269,9 +269,14 @@
 		--swap-tile-size: 3.875rem;
 
 		/* The distance from the window's bottom edge to the highest control
-		   standing over it, set on the root element while there is one
-		   (BottomClearance). Unset, so a reader's fallback applies. */
-		--bottom-floating-clearance: initial;
+		   standing over it: the shell's dock and the swap tile. Only a fixed
+		   element of the top layer can read it, in `inset-block-end`: the
+		   browser resolves anchor() there, during layout, so nothing has to
+		   measure the controls. One that is not on screen counts as 0. */
+		--bottom-floating-clearance: max(
+			anchor(--app-dock top, 0px),
+			anchor(--swap-tile top, 0px)
+		);
 
 		/* Rendered height of the bottom navigation bar. Single source of truth:
 		   bottom-nav-bar sizes itself from this, and the FAB launcher offsets
