@@ -668,9 +668,6 @@ async function openField(
 	const entrance = await page.evaluate(
 		() => (window as unknown as Window_).__entrance as Sample,
 	)
-	const audio = await page.evaluate(
-		() => (window as unknown as Window_).__audio,
-	)
 	const arrivedAt = await page.evaluate(
 		() => (window as unknown as Window_).__arrivedAt ?? -1,
 	)
@@ -691,7 +688,7 @@ async function openField(
 	// their names.
 	const allNamesMs =
 		arrivedAt < 0 ? null : Math.round(marks['all-names'] - arrivedAt)
-	return { context, page, errors, marks, entrance, allNamesMs, audio }
+	return { context, page, errors, marks, entrance, allNamesMs }
 }
 
 /** The frames of an untouched field. */
@@ -731,14 +728,27 @@ async function checkComputer(browser: Browser, build: Served): Promise<void> {
  * Discovery in a browser that has played no sound and drawn no canvas yet.
  */
 async function firstLoad(browser: Browser, build: Served): Promise<void> {
-	const { context, marks, entrance, audio } = await openField(browser, build, 1)
+	const { context, page, marks, entrance } = await openField(browser, build, 1)
+	// The page creates it after the entrance, so it is waited for.
+	const audio = await page
+		.waitForFunction(
+			() => {
+				const created = (window as unknown as Window_).__audio
+				return created.length > 0 && created
+			},
+			null,
+			{ timeout: 5_000 },
+		)
+		.then((created) => created.jsonValue())
+		.catch(() => [])
 	await context.close()
 	const { p95, max, longFrames } = summarize(entrance)
-	const created = audio.map(
-		(a) => `${Math.round(a.ms)} ms at +${Math.round(a.at - marks.ghosts)} ms`,
+	const created = (audio || []).map(
+		(a) =>
+			`took ${Math.round(a.ms)} ms, ${Math.round(a.at - marks.ghosts)} ms after the first ghosts`,
 	)
 	console.log(
-		`${build.name} first load  ENTRANCE p95 ${p95} max ${max} | AudioContext created: ${created.join(', ') || 'not during the entrance'}`,
+		`${build.name} first load  ENTRANCE p95 ${p95} max ${max} | AudioContext created: ${created.join(', ') || 'not within 5 s of the entrance'}`,
 	)
 	for (const frame of longFrames) {
 		console.log(
