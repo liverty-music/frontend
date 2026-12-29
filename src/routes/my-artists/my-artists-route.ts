@@ -594,6 +594,8 @@ export class MyArtistsRoute {
 				// Revert optimistic removal
 				const insertAt = Math.min(originalIndex, this.artists.length)
 				this.artists.splice(insertAt, 0, artist)
+				// A hype save that waited was dropped for this unfollow.
+				this.showSavedHype(artist, artistId, artist.hype)
 				this.ea.publish(
 					new Snack(
 						this.i18n.tr('myArtists.failedUnfollow', { name: artistName }),
@@ -666,12 +668,25 @@ export class MyArtistsRoute {
 					error,
 				})
 				// Not `prev`: a level a later pick replaced was never saved.
-				const saved = this.savedHypes.get(artistId) ?? prev
-				artist.hype = saved
-				this.prevHypes.set(artistId, saved)
-				if (this.broughtBack.delete(artistId)) this.setExcluded(artistId, true)
+				this.showSavedHype(artist, artistId, prev)
 				this.ea.publish(new Snack(this.i18n.tr('myArtists.failedHype')))
 			})
+	}
+
+	/**
+	 * Puts the row back at the level the server holds after a save did not reach
+	 * it, and keeps the artist off the image again when an unsaved move had
+	 * brought them back.
+	 */
+	private showSavedHype(
+		artist: MyArtist,
+		artistId: string,
+		fallback: Hype,
+	): void {
+		const saved = this.savedHypes.get(artistId) ?? fallback
+		artist.hype = saved
+		this.prevHypes.set(artistId, saved)
+		if (this.broughtBack.delete(artistId)) this.setExcluded(artistId, true)
 	}
 
 	// --- Moves in the Tier view (`tier-move`) ---

@@ -318,6 +318,40 @@ describe('MyArtistsRoute, saving through the transport', () => {
 		expect(page.messages()).toEqual(['myArtists.unfollowed name=Aimer'])
 	})
 
+	it('shows the saved level when the unfollow that replaced a waiting pick fails', async () => {
+		const page = await open({
+			'FollowService/SetHype': [unavailable],
+			'FollowService/Unfollow': [unavailable],
+		})
+
+		await page.pick('away')
+		await page.unfollow(0)
+		await vi.advanceTimersByTimeAsync(10_000)
+
+		expect(page.server.to('FollowService/SetHype')).toHaveLength(1)
+		expect(page.sut.artists[0].hype).toBe('home')
+		expect(page.messages()).toEqual([
+			'myArtists.unfollowed name=RADWIMPS',
+			'myArtists.failedUnfollow name=RADWIMPS',
+		])
+	})
+
+	it('keeps an artist off the image when the unfollow that replaced the move onto it fails', async () => {
+		const page = await open({
+			'FollowService/SetHype': [unavailable],
+			'FollowService/Unfollow': [unavailable],
+		})
+		page.sut.onTierMove(page.sut.artists[0], 'excluded')
+		page.sut.onTierMove(page.sut.artists[0], 'away')
+		await vi.advanceTimersByTimeAsync(0)
+
+		await page.unfollow(0)
+		await vi.advanceTimersByTimeAsync(10_000)
+
+		expect(page.sut.artists[0].hype).toBe('home')
+		expect(page.sut.excludedIds).toEqual([id(1)])
+	})
+
 	it('sends a follow after the unfollow on its way, and no second unfollow', async () => {
 		let fail = (): void => {}
 		const held = new Promise<Response>((resolve) => {
