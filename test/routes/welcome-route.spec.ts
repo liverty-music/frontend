@@ -1,5 +1,7 @@
 import { I18N } from '@aurelia/i18n'
 import { IRouter } from '@aurelia/router'
+import { tasksSettled } from '@aurelia/runtime'
+import { createFixture } from '@aurelia/testing'
 import { DI, IEventAggregator, INode, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -8,6 +10,7 @@ import {
 	Events,
 	IAnalyticsService,
 } from '../../src/lib/analytics/analytics-service'
+import demoTemplate from '../../src/routes/welcome/welcome-demo-timetable.html?raw'
 import { IAnimationPreference } from '../../src/services/animation-preference'
 import { createTestContainer } from '../helpers/create-container'
 import { createMockAnalytics } from '../helpers/mock-analytics'
@@ -66,6 +69,12 @@ vi.mock('../../src/util/change-locale', async (importOriginal) => {
 const { changeLocale } = await import('../../src/util/change-locale')
 
 const { WelcomeRoute } = await import('../../src/routes/welcome/welcome-route')
+const { TimetableGrid } =
+	await import('../../src/components/timetable-grid/timetable-grid')
+const { ConcertCard } =
+	await import('../../src/components/timetable-grid/concert-card')
+const { IPromptCoordinator } =
+	await import('../../src/services/prompt-coordinator')
 
 describe('WelcomeRoute', () => {
 	let sut: InstanceType<typeof WelcomeRoute>
@@ -242,7 +251,7 @@ describe('WelcomeRoute', () => {
 
 	describe('the matching of the preview', () => {
 		// @spec components/infrastructure/fan/web/route/welcome "A visitor sees unmatched cards only"
-		it('matches no concert in any lane', async () => {
+		it('matches no concert in any lane, and the demo draws no beam', async () => {
 			// The demo's own inputs, turned into date rows by the real store.
 			const { ConcertStore } = await vi.importActual<
 				typeof import('../../src/services/concert-store')
@@ -288,6 +297,30 @@ describe('WelcomeRoute', () => {
 			for (const lane of [day.home, day.nearby, day.away]) {
 				expect(lane.map((c) => c.matched)).toEqual([false, false])
 			}
+
+			// Those rows, in the grid as the demo's own template mounts it.
+			const grid = new DOMParser()
+				.parseFromString(demoTemplate, 'text/html')
+				.querySelector('timetable-grid')
+			const fixture = await createFixture(
+				grid!.outerHTML,
+				class App {
+					dateGroups = sut.dateGroups
+				},
+				[
+					TimetableGrid,
+					ConcertCard,
+					Registration.instance(IPromptCoordinator, {}),
+					Registration.instance(IAnalyticsService, mockAnalytics),
+				],
+			).started
+			await tasksSettled()
+
+			expect(fixture.appHost.querySelectorAll('[data-live-card]')).toHaveLength(
+				6,
+			)
+			expect(fixture.appHost.querySelector('.laser-beam')).toBeNull()
+			await fixture.stop(true)
 		})
 	})
 
