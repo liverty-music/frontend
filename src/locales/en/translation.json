@@ -47,7 +47,8 @@
 		},
 		"notification": {
 			"mockTitle": "Vaundy",
-			"mockText": "1 new concert found"
+			"mockText": "1 new concert found",
+			"mockNow": "now"
 		},
 		"error": {
 			"navigation": "Navigation failed. Please try again.",
@@ -223,6 +224,14 @@
 		"concertsCta": "Find concerts",
 		"error": {
 			"load": "Failed to load live events"
+		},
+		"filter": {
+			"title": "Filter",
+			"clearAll": "Clear all",
+			"artists": "Artists",
+			"done": "Done",
+			"pastConcerts": "Show past concerts",
+			"fromDate": "Show from this date"
 		}
 	},
 	"notificationPrompt": {
@@ -330,7 +339,8 @@
 		"swap": {
 			"toConcerts": "Concerts",
 			"toArtists": "Artists"
-		}
+		},
+		"bubbleField": "Artist discovery bubbles. Use arrow keys to navigate between artists, Enter or Space to follow."
 	},
 	"errorBanner": {
 		"reportCooldown": "Please wait a moment before opening the email again.",
@@ -651,7 +661,8 @@
 		},
 		"error": {
 			"title": "Failed to load order",
-			"retry": "Retry"
+			"retry": "Retry",
+			"load": "We couldn't load your order. Please try again later."
 		},
 		"payment": {
 			"title": "Payment",
@@ -661,7 +672,12 @@
 			"card": "Card"
 		},
 		"status": {
-			"refundedDesc": "This order has been refunded. All tickets have been voided."
+			"refundedDesc": "This order has been refunded. All tickets have been voided.",
+			"paid": "Paid",
+			"refunded": "Refunded",
+			"pending": "Payment pending",
+			"void": "Void",
+			"unknown": "Status unknown"
 		},
 		"tickets": {
 			"title": "Issued Tickets",
@@ -669,6 +685,11 @@
 				"eventId": "Event",
 				"fullName": "Name",
 				"issueTime": "Issued"
+			},
+			"status": {
+				"issued": "Issued",
+				"voided": "Void",
+				"unknown": "—"
 			}
 		}
 	},
@@ -1748,5 +1769,8 @@
 		"loadFailed": "The concerts could not be loaded",
 		"saveFailed": "Could not save it. Tear it again",
 		"removeFailed": "Could not put the stub back"
+	},
+	"about": {
+		"body": "This page is routed via @aurelia/router."
 	}
 }

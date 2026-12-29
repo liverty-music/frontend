@@ -19,7 +19,7 @@
 	<page-error
 		if.bind="step === 'error'"
 		heading.bind="'order.error.title' | t"
-		message.bind="error"
+		message.bind="errorKey & t"
 	>
 		<button type="button" class="[ button ] [ state-layer ]" click.trigger="load()" t="order.error.retry"></button>
 	</page-error>
@@ -36,7 +36,7 @@
 			data-kind.bind="order.statusKind"
 			if.bind="order.statusKind === 'refunded'"
 		>
-			<span class="[ order-status-banner-label ] [ md-typescale-title-large-emphasized ]">${statusLabel}</span>
+			<span class="[ order-status-banner-label ] [ md-typescale-title-large-emphasized ]" t.bind="statusKey"></span>
 			<p class="[ order-status-banner-desc ] [ md-typescale-body-medium ]" t="order.status.refundedDesc"></p>
 		</output>
 
@@ -45,7 +45,7 @@
 			<h2 class="[ order-section-title ] [ md-typescale-title-medium ]" t="order.payment.title"></h2>
 
 			<!-- Payment status -->
-			<output class="[ status-label ] [ md-typescale-label-large ]" data-tone.bind="statusTone">${statusLabel}</output>
+			<output class="[ status-label ] [ md-typescale-label-large ]" data-tone.bind="statusTone" t.bind="statusKey"></output>
 
 			<!-- Payment summary -->
 			<dl class="summary-list">
@@ -76,14 +76,14 @@
 		>
 			<h2 class="[ order-section-title ] [ md-typescale-title-medium ]" t="order.tickets.title"></h2>
 
-			<ul class="[ order-ticket-list ] [ stack ]">
+			<ul class="[ order-ticket-list ] [ stack ]" role="list">
 				<li
 					class="[ order-ticket-card ] [ flow ]"
 					repeat.for="ticket of tickets"
 					data-voided.bind="ticket.isVoided"
 				>
 					<!-- Ticket status -->
-					<output class="[ status-label ] [ md-typescale-label-large ]" data-tone.bind="ticketTone(ticket)">${ticketStatusLabel(ticket)}</output>
+					<output class="[ status-label ] [ md-typescale-label-large ]" data-tone.bind="ticketTone(ticket)" t.bind="ticketStatusKey(ticket)"></output>
 
 					<!-- Ticket details -->
 					<dl class="summary-list">

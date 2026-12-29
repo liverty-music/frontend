@@ -32,7 +32,7 @@
 		<p class="[ entry-lead ] [ md-typescale-body-medium ]" data-testid="resale-entry-event">${event.title}<br />${dateLabel} · ${event.venueName}</p>
 		<p class="[ entry-seat-type ] [ md-typescale-title-large-emphasized ]" data-testid="resale-entry-seat-type">${seatTypeName}</p>
 		<p class="[ entry-lead ] [ md-typescale-body-medium ]" data-testid="resale-entry-price" t="newResaleEntry.price" t-params.bind="{ price: yen(price) }"></p>
-		<ul class="[ entry-terms-list ] [ stack ]" data-testid="resale-entry-how">
+		<ul class="[ entry-terms-list ] [ stack ]" role="list" data-testid="resale-entry-how">
 			<li t="newResaleEntry.how.draws"></li>
 			<li t="newResaleEntry.how.allOrNothing"></li>
 			<li t="newResaleEntry.how.chargedOnWin"></li>

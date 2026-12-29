@@ -10,7 +10,7 @@
   <p if.bind="verdict.tone === 'partial'" class="verdict-emphasis">
     ${verdict.admittedLabel}だけ入場させてください。
   </p>
-  <ul if.bind="verdict.reasons.length" class="[ verdict-reasons ] [ flow ]">
+  <ul if.bind="verdict.reasons.length" class="[ verdict-reasons ] [ flow ]" role="list">
     <li repeat.for="r of verdict.reasons">
       <p class="verdict-emphasis">
         ${r.reason}<span if.bind="r.detail">（${r.detail}）</span

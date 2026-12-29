@@ -15,7 +15,7 @@
 		</button>
 	</header>
 
-	<ol class="pick-places" show.bind="view === 'deck'">
+	<ol class="pick-places" role="list" show.bind="view === 'deck'">
 		<li class="pick-place" repeat.for="i of places">
 			<template if.bind="shown[i]">
 				<button if.bind="!shown[i].locked" type="button" class="pick-stub" click.trigger="putBack(shown[i])">

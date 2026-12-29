@@ -26,7 +26,7 @@
     <p if.bind="artists.length === 0" class="artist-mbids-muted" data-testid="artist-mbids-empty">
       No artist is waiting for an MBID choice.
     </p>
-    <ul else class="artist-mbids-list" data-testid="artist-mbids-list">
+    <ul else class="artist-mbids-list" role="list" data-testid="artist-mbids-list">
       <li repeat.for="artist of artists">
         <button
           type="button"
@@ -55,7 +55,7 @@
       <button type="button" class="artist-mbids-btn" click.trigger="loadNamesakes()">Try again</button>
     </div>
 
-    <ul if.bind="namesakePhase === 'ready'" class="[ artist-mbids-candidates ] [ flow ]">
+    <ul if.bind="namesakePhase === 'ready'" class="[ artist-mbids-candidates ] [ flow ]" role="list">
       <li repeat.for="row of namesakes" class="[ artist-mbids-candidate ] [ flow ]" data-testid="artist-mbids-candidate">
         <p class="artist-mbids-candidate-name">
           ${row.name}

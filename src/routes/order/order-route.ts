@@ -16,7 +16,7 @@ import { IUserStore } from '../../services/user-store'
  * Discrete UI phases of the Order detail view.
  *   - `loading`   — the initial round-trips are in flight.
  *   - `notfound`  — the order does not belong to the caller (non-revealing).
- *   - `error`     — the load failed; `error` carries the message copy.
+ *   - `error`     — the load failed; `errorKey` names the message.
  *   - `loaded`    — the order + its tickets are present; drives the render.
  */
 export type OrderViewStep = 'loading' | 'notfound' | 'error' | 'loaded'
@@ -93,7 +93,7 @@ export class OrderRoute {
 
 	// ── View state ────────────────────────────────────────────────────────────
 	public step: OrderViewStep = 'loading'
-	public error = ''
+	public errorKey = ''
 	public order: OrderView | null = null
 	public tickets: OrderTicketView[] = []
 
@@ -123,7 +123,7 @@ export class OrderRoute {
 	 */
 	public async load(): Promise<void> {
 		this.step = 'loading'
-		this.error = ''
+		this.errorKey = ''
 		try {
 			// Fetch order and tickets in parallel to minimize latency.
 			const [rawOrder, allTickets] = await Promise.all([
@@ -144,8 +144,7 @@ export class OrderRoute {
 				return
 			}
 			this.logger.error('Order / ticket read failed', { error: err })
-			this.error =
-				'注文情報の読み込みに失敗しました。時間をおいて再度お試しください。'
+			this.errorKey = 'order.error.load'
 			this.step = 'error'
 		}
 	}
@@ -212,23 +211,10 @@ export class OrderRoute {
 	}
 
 	/**
-	 * Japanese label for the order status badge displayed in the template.
+	 * Translation key of the order status label; empty before the order is read.
 	 */
-	public get statusLabel(): string {
-		switch (this.order?.statusKind) {
-			case 'paid':
-				return '支払済み'
-			case 'refunded':
-				return '返金済み'
-			case 'pending':
-				return '支払い待ち'
-			case 'void':
-				return '無効'
-			case 'unknown':
-				return '状態不明'
-			default:
-				return '—'
-		}
+	public get statusKey(): string {
+		return this.order ? `order.status.${this.order.statusKind}` : ''
 	}
 
 	/**
@@ -246,13 +232,11 @@ export class OrderRoute {
 		}
 	}
 
-	/**
-	 * Japanese label for the ticket status badge.
-	 */
-	public ticketStatusLabel(ticket: OrderTicketView): string {
-		if (ticket.isIssued) return '発券済み'
-		if (ticket.isVoided) return '無効'
-		return '—'
+	/** Translation key of a ticket's status label. */
+	public ticketStatusKey(ticket: OrderTicketView): string {
+		if (ticket.isIssued) return 'order.tickets.status.issued'
+		if (ticket.isVoided) return 'order.tickets.status.voided'
+		return 'order.tickets.status.unknown'
 	}
 
 	/** Tone of a ticket's status label: an issued ticket is the one to use. */

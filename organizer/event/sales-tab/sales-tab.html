@@ -42,7 +42,7 @@
         <console-button variant="tonal" href.bind="concertHref">${'stock.toConcert' & t}</console-button>
       </div>
 
-      <ul if.bind="stocks.length" class="stock-list" aria-labelledby="stocks-title">
+      <ul if.bind="stocks.length" class="stock-list" role="list" aria-labelledby="stocks-title">
         <li repeat.for="stock of stocks; key: id" class="stock" data-stock.bind="stock.id">
           <div class="[ stock-heading ] [ cluster ]">
             <h3 class="[ stock-name ] [ md-typescale-title-medium ]">${stock.name}</h3>
@@ -100,7 +100,7 @@
       </div>
 
       <!-- One card per sale: it holds several different actions (M3 Cards). -->
-      <ul if.bind="sales.length" class="sales" aria-label.bind="'event.tab.sales' & t">
+      <ul if.bind="sales.length" class="sales" role="list" aria-label.bind="'event.tab.sales' & t">
         <li repeat.for="sale of sales; key: id" class="[ sale ] [ flow ]" data-sale.bind="sale.id" data-state.bind="sale.state">
           <div class="[ sale-heading ] [ cluster ]">
             <h3 class="[ sale-name ] [ md-typescale-title-medium ]">${sale.name}</h3>
@@ -120,7 +120,7 @@
             <stat-tile label.bind="'sale.stats.wonTickets' & t" value.bind="sale.lottery.wonTickets | count"></stat-tile>
             <stat-tile label.bind="'sale.stats.lost' & t" value.bind="sale.lottery.lost | count"></stat-tile>
           </div>
-          <ul if.bind="sale.lottery && (sale.state === 'open' || sale.state === 'awaitingDraw')" class="lottery-stocks">
+          <ul if.bind="sale.lottery && (sale.state === 'open' || sale.state === 'awaitingDraw')" class="lottery-stocks" role="list">
             <li repeat.for="stock of sale.lottery.stocks; key: id" class="lottery-stock" data-lottery-stock.bind="stock.id">
               <h4 class="[ stock-name ] [ md-typescale-title-medium ]">${stock.name}</h4>
               <div class="stats">

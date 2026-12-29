@@ -115,7 +115,7 @@
     <section class="tickets" aria-labelledby="lottery-tickets">
       <h2 id="lottery-tickets" class="[ section-title ] [ md-typescale-title-large ]">${'lotteryEditor.sections.tickets' & t}</h2>
       <p class="note">${'saleEditor.drawsEveryStock' & t:{ limit: perAccountLimit }}</p>
-      <ul class="stock-list">
+      <ul class="stock-list" role="list">
         <li repeat.for="stock of stocks; key: id" class="stock" data-stock.bind="stock.id">
           <span class="[ stock-name ] [ md-typescale-title-small ]">${stock.name}</span>
           <span>${stock.price | yen} ${'stock.taxIncluded' & t} · ${'sale.quantity' & t:{ tickets: stock.quantity }}</span>
