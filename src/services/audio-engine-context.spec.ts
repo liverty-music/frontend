@@ -1,36 +1,11 @@
+import { createFixture } from '@aurelia/testing'
 import { DI, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { FakeAudioContext } from '../../test/helpers/fake-audio-context'
 import { ILocalStorage } from '../adapter/storage/local-storage'
 import { StorageKeys } from '../constants/storage-keys'
-import { AudioEngine } from './audio-engine'
-
-/** An AudioContext that starts suspended, as one created outside a gesture. */
-class FakeAudioContext {
-	static created: FakeAudioContext[] = []
-	public state: AudioContextState = 'suspended'
-	public readonly sampleRate = 48_000
-	public readonly currentTime = 0
-	public readonly destination = {}
-	public readonly gains: { gain: { value: number } }[] = []
-	public readonly resume = vi.fn(async () => {
-		this.state = 'running'
-	})
-	public readonly createBuffer = vi.fn((_c: number, length: number) => ({
-		getChannelData: () => new Float32Array(length),
-	}))
-	public readonly createOscillator = vi.fn()
-
-	constructor() {
-		FakeAudioContext.created.push(this)
-	}
-
-	createGain() {
-		const g = { gain: { value: 1 }, connect: vi.fn() }
-		this.gains.push(g)
-		return g
-	}
-}
+import { AudioEngine, FirstTapSoundTask, IAudioEngine } from './audio-engine'
 
 function engine(stored: Record<string, string> = {}): AudioEngine {
 	const container = DI.createContainer()
@@ -89,8 +64,9 @@ describe('AudioEngine audio graph', () => {
 
 	// @spec components/infrastructure/fan/web/route/discovery "Muted user taps a bubble"
 	it('produces no tap or landing tone when muted', () => {
-		const sut = engine({ [StorageKeys.soundMuted]: '1' })
+		const sut = engine()
 		sut.prepare()
+		sut.setMuted(true)
 		sut.unlock()
 
 		sut.playTap(120)
@@ -132,5 +108,100 @@ describe('AudioEngine audio graph', () => {
 		const ctx = FakeAudioContext.created[0]
 		expect(ctx.resume).not.toHaveBeenCalled()
 		expect(ctx.createOscillator).not.toHaveBeenCalled()
+	})
+})
+
+const SOUND = 'components/infrastructure/fan/web/global/sound-effects'
+
+describe('AudioEngine: when sound is prepared', () => {
+	let target: HTMLElement
+	const tap = () => target.click()
+
+	beforeEach(() => {
+		FakeAudioContext.created = []
+		vi.stubGlobal('AudioContext', FakeAudioContext)
+		target = document.createElement('button')
+		document.body.append(target)
+	})
+
+	afterEach(() => {
+		target.remove()
+		vi.unstubAllGlobals()
+	})
+
+	it(`@spec ${SOUND} "First tap on a screen without sounds"`, async () => {
+		const stored = engine()
+		const fixture = await createFixture
+			.html('<button click.trigger="seen()">OK</button>')
+			.component(
+				class {
+					public contextsAtTap = -1
+					seen() {
+						this.contextsAtTap = FakeAudioContext.created.length
+					}
+				},
+			)
+			.deps(Registration.instance(IAudioEngine, stored), FirstTapSoundTask)
+			.build().started
+
+		fixture.trigger.click('button')
+
+		// Prepared in the tap, before the tap's own handler ran.
+		expect(fixture.component.contextsAtTap).toBe(1)
+		expect(FakeAudioContext.created[0].state).toBe('running')
+		stored.playTap(0)
+		fixture.trigger.click('button')
+		expect(FakeAudioContext.created).toHaveLength(1)
+		expect(FakeAudioContext.created[0].createOscillator).toHaveBeenCalled()
+		await fixture.stop(true)
+	})
+
+	it(`@spec ${SOUND} "A fan with Sound Effects off uses the app"`, () => {
+		const sut = engine({ [StorageKeys.soundMuted]: '1' })
+		sut.listenForFirstTap(target)
+
+		tap()
+		const release = sut.holdCreation()
+		sut.unlock()
+		release()
+		sut.prepare()
+		sut.playTutorialNote(0)
+
+		expect(FakeAudioContext.created).toHaveLength(0)
+	})
+
+	it(`@spec ${SOUND} "Sound Effects turned on again"`, () => {
+		const sut = engine({ [StorageKeys.soundMuted]: '1' })
+		sut.listenForFirstTap(target)
+		tap()
+
+		sut.setMuted(false)
+		tap()
+		sut.playTap(0)
+
+		expect(FakeAudioContext.created).toHaveLength(1)
+		expect(FakeAudioContext.created[0].createOscillator).toHaveBeenCalled()
+	})
+
+	it('creates what was asked for while held at the last release', () => {
+		const sut = engine()
+		const first = sut.holdCreation()
+		const second = sut.holdCreation()
+		sut.prepare()
+
+		first()
+		first()
+		expect(FakeAudioContext.created).toHaveLength(0)
+		second()
+
+		expect(FakeAudioContext.created).toHaveLength(1)
+	})
+
+	it('creates nothing at a release when nothing asked', () => {
+		const sut = engine()
+
+		sut.holdCreation()()
+
+		expect(FakeAudioContext.created).toHaveLength(0)
 	})
 })

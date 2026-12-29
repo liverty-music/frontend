@@ -103,6 +103,7 @@ describe('the buttons of the bubble field', () => {
 				Registration.instance(IAudioEngine, {
 					unlock: () => {},
 					prepare: () => {},
+					holdCreation: () => () => {},
 					suspend: () => {},
 					playTap: () => {},
 					playLanding: () => {},

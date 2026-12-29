@@ -1,4 +1,4 @@
-import { DI, resolve } from 'aurelia'
+import { AppTask, DI, resolve } from 'aurelia'
 
 import { ILocalStorage } from '../adapter/storage/local-storage'
 import { StorageKeys } from '../constants/storage-keys'
@@ -109,6 +109,15 @@ export interface IAudioEngine {
 	 * `unlock()` resumes it inside a gesture.
 	 */
 	prepare(): void
+	/**
+	 * Keep the context from being created until the returned release is
+	 * called, for an animation that must not stop: the browser holds the main
+	 * thread while it creates one. A creation asked for in that time happens at
+	 * the last release.
+	 */
+	holdCreation(): () => void
+	/** Create the context in the first click on `target` (see `FirstTapSoundTask`). */
+	listenForFirstTap(target: EventTarget): void
 	suspend(): void
 	resume(): void
 	playTap(hue: number): void
@@ -133,13 +142,20 @@ export const IAudioEngine = DI.createInterface<IAudioEngine>(
 	(x) => x.singleton(AudioEngine),
 )
 
+/** Sound is prepared in the fan's first tap, on whatever screen it is. */
+export const FirstTapSoundTask = AppTask.creating(IAudioEngine, (audio) =>
+	audio.listenForFirstTap(document),
+)
+
 /**
  * Low-latency, polyphonic Web Audio sound engine for discovery bubble
  * feedback. Tones are synthesized procedurally (no audio assets) so each
  * tap's pitch can be derived from the bubble's hue.
  *
- * The AudioContext is created lazily and only resumed inside a user gesture
- * (`unlock`), complying with browser autoplay policy. Under the iOS hardware
+ * The AudioContext is created lazily: in the fan's first tap, or a moment
+ * after the first bubble field, never while `holdCreation` is held and never
+ * with Sound Effects off. It is only resumed by `unlock`, inside a user gesture
+ * or after one, complying with browser autoplay policy. Under the iOS hardware
  * mute switch, Web Audio is silent by design — this is intentional,
  * ringer-respecting behavior and is not worked around.
  */
@@ -151,6 +167,10 @@ export class AudioEngine implements IAudioEngine {
 	private noiseBuffer: AudioBuffer | null = null
 	/** The celebration's stereo room (dry + reverb), built on first use. */
 	private celebrationBus: CelebrationBus | null = null
+	/** How many holds on creating the context are not yet released. */
+	private holds = 0
+	/** A creation was asked for while held. */
+	private creationPending = false
 
 	private _muted: boolean
 	private _volume: number
@@ -188,6 +208,32 @@ export class AudioEngine implements IAudioEngine {
 		if (this.ctx?.state === 'suspended') {
 			void this.ctx.resume()
 		}
+	}
+
+	public holdCreation(): () => void {
+		this.holds++
+		let released = false
+		return () => {
+			if (released) return
+			released = true
+			this.holds--
+			if (this.holds > 0 || !this.creationPending) return
+			this.creationPending = false
+			this.prepare()
+		}
+	}
+
+	// `click`, not `pointerdown`: a scroll starts with `pointerdown`. Capture,
+	// so the tap's own handler finds the context there, and the wait for the
+	// audio device comes before the motion the tap starts, not inside it.
+	public listenForFirstTap(target: EventTarget): void {
+		target.addEventListener(
+			'click',
+			() => {
+				if (!this.ctx) this.unlock()
+			},
+			{ capture: true },
+		)
 	}
 
 	public suspend(): void {
@@ -348,7 +394,11 @@ export class AudioEngine implements IAudioEngine {
 	}
 
 	private ensureContext(): void {
-		if (this.ctx) return
+		if (this.ctx || this._muted) return
+		if (this.holds > 0) {
+			this.creationPending = true
+			return
+		}
 		const Ctor =
 			window.AudioContext ??
 			(window as unknown as { webkitAudioContext?: typeof AudioContext })
