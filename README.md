@@ -100,12 +100,24 @@ For more information, visit https://playwright.dev/docs/test-cli
 
 `scripts/measure-discovery-frames.ts` measures the bubble field of a
 production build on the frame reference setup of the Discovery spec
-("Physics-Based Bubble Animation"): a guest's field of 50 artists, a
-412 × 1,200 px viewport (where the field is tall enough to show 50 bubbles), 4x CPU throttling, the network mocked and `config.json` served with
-`logLevel: info`. It prints, per run and as medians, the frame intervals while
-idle and in the 2.5 s after a tap, against the spec's bounds. Run it with
-`node`, which strips the types itself (`tsx` adds helpers to the functions the
-script sends into the page, and they fail there):
+("Physics-Based Bubble Animation", "The first bubble field bleeds in" and
+"Revealed bubble names fade in on real time"): a guest's field of 50 artists, a
+412 × 1,200 px viewport (where the field is tall enough to show 50 bubbles),
+the network mocked and `config.json` served with `logLevel: info`. It prints,
+per run and as medians, against the spec's bounds:
+
+| Scene | CPU throttling | Artists arrive |
+|---|---|---|
+| Entrance: frame intervals of the first 2.2 s | none | 300 ms after the first ghost |
+| Names: time until every name is on screen | none | 2.2 s after the first ghost, once the entrance is over |
+| Idle field, and the 2.5 s after a tap: frame intervals | 4x (`--throttle`) | 300 ms after the first ghost |
+
+The mocked answers wait for the ghosts because answers that come at once reach
+the canvas before any ghost, and no entrance with arriving names is played; the
+script stops when the first field was not all ghosts bleeding in. A name cannot
+show before its bubble, so the names are timed on a field that has settled.
+Run it with `node`, which strips the types itself (`tsx` adds helpers to the
+functions the script sends into the page, and they fail there):
 
     bun run build
     node scripts/measure-discovery-frames.ts --runs 5
@@ -137,10 +149,16 @@ reaches it on `127.0.0.1`, and Chrome reaches the script's server on
     /mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile -Command \
       "Start-Process 'C:\Program Files\Google\Chrome\Application\chrome.exe' -ArgumentList \
       '--user-data-dir=C:\Users\<you>\AppData\Local\Temp\discovery-frames','--no-first-run',\
-      '--disable-extensions','--window-size=460,1300','--remote-debugging-port=9222','about:blank'"
+      '--disable-extensions','--window-size=460,1300','--remote-debugging-port=9222',\
+      '--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding',\
+      '--disable-background-timer-throttling',\
+      '--disable-features=UseEcoQoSForBackgroundProcess,CalculateNativeWinOcclusion','about:blank'"
     node scripts/measure-discovery-frames.ts --cdp http://127.0.0.1:9222 --runs 5
 
-Keep the Chrome window visible while it runs: a hidden window gets no frames.
+Without the four flags after the port, Windows ran the measured page at idle
+priority, at about 60% of its speed (2026-12-29; which of them matters was not
+separated). Keep the Chrome window visible while it runs: a hidden window gets
+no frames.
 Other options: `--trace` counts layout, style and paint events per second while
 idle (tracing itself slows the frames, so read the bounds from a run without
 it); `--stills <dir>` draws still frames from fixed inputs, and
