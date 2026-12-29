@@ -159,7 +159,7 @@ test.describe('section order', () => {
 		})
 	}
 
-	test(`@spec ${SETTINGS} "First preferences row is visible on load"`, async ({
+	test(`@spec ${SETTINGS} "Settings opens at its first section"`, async ({
 		page,
 	}) => {
 		await openAsFan(page)
