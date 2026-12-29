@@ -108,6 +108,8 @@ export class EmailVerificationSheet {
 	/** The opening on screen; a late answer for an earlier one is dropped. */
 	private request: EmailVerificationRequest | null = null
 	private countdown: ReturnType<typeof setInterval> | null = null
+	/** The time of day from which another code may be asked for. */
+	private resendAt = 0
 	private navigation: IDisposable | null = null
 
 	/** The address the code went to. */
@@ -191,6 +193,7 @@ export class EmailVerificationSheet {
 		this.sendProblem = null
 		this.resent = false
 		this.stopCountdown()
+		this.resendIn = 0
 		this.open = true
 		this.analytics.capture(Events.EmailVerificationOpened, {
 			source: request.source,
@@ -240,7 +243,7 @@ export class EmailVerificationSheet {
 		}
 		this.user = user
 		if (verification) {
-			this.showCode(verification)
+			this.showCode(verification, false)
 		} else if (user.emailVerified) {
 			this.view = 'address'
 		} else {
@@ -253,7 +256,7 @@ export class EmailVerificationSheet {
 	): Promise<void> {
 		try {
 			const verification = await this.rpc.create()
-			if (this.request === request) this.showCode(verification)
+			if (this.request === request) this.showCode(verification, true)
 		} catch (err) {
 			if (!(err instanceof ConnectError)) throw err
 			this.logger.warn('Failed to send a code', { code: err.code })
@@ -268,14 +271,15 @@ export class EmailVerificationSheet {
 		}
 	}
 
-	private showCode(verification: EmailVerification): void {
+	/** `sent`: the code went out just now, not read back. */
+	private showCode(verification: EmailVerification, sent: boolean): void {
 		this.verification = verification
 		this.code = ''
 		if (this.codeInput) this.codeInput.value = ''
 		this.codeProblem = null
 		this.sendProblem = null
 		this.view = 'code'
-		this.startCountdown()
+		this.startCountdown(verification, sent)
 	}
 
 	/** Keep only the digits, and confirm as soon as a code is complete. */
@@ -339,7 +343,7 @@ export class EmailVerificationSheet {
 			const verification = await this.rpc.create()
 			// The fan may have moved on to another address meanwhile.
 			if (this.request !== request || this.view !== 'code') return
-			this.showCode(verification)
+			this.showCode(verification, true)
 			this.resent = true
 		} catch (err) {
 			if (!(err instanceof ConnectError)) throw err
@@ -401,7 +405,7 @@ export class EmailVerificationSheet {
 			}
 			try {
 				const verification = await this.rpc.create({ email, idToken })
-				if (this.request === request) this.showCode(verification)
+				if (this.request === request) this.showCode(verification, true)
 			} catch (err) {
 				if (!(err instanceof ConnectError)) throw err
 				this.logger.warn('Failed to send a code to the address', {
@@ -486,24 +490,27 @@ export class EmailVerificationSheet {
 		this.prompt.finish(outcome)
 	}
 
-	private startCountdown(): void {
+	/**
+	 * Wait before another code. The server's create time and the device's
+	 * clock may be minutes apart, so the wait runs on the device's clock: the
+	 * whole of it after a send, and for an EmailVerification read back what is
+	 * left since its create time, never more than the whole.
+	 */
+	private startCountdown(verification: EmailVerification, sent: boolean): void {
 		this.stopCountdown()
+		const wait = RESEND_WAIT_SEC * 1000
+		const age = Date.now() - verification.createTime.getTime()
+		const left = sent ? wait : Math.min(wait, Math.max(0, wait - age))
+		this.resendAt = Date.now() + left
 		this.tick()
 		if (this.resendIn > 0) {
 			this.countdown = setInterval(() => this.tick(), 1000)
 		}
 	}
 
-	/**
-	 * Count down from the create time, so a tab in the background stays right.
-	 * A device clock behind the server's would count more than the wait.
-	 */
+	/** Counted from a time of day, so a tab in the background stays right. */
 	private tick(): void {
-		const created = this.verification?.createTime.getTime() ?? 0
-		const left = Math.ceil(
-			(created + RESEND_WAIT_SEC * 1000 - Date.now()) / 1000,
-		)
-		this.resendIn = Math.min(RESEND_WAIT_SEC, Math.max(0, left))
+		this.resendIn = Math.max(0, Math.ceil((this.resendAt - Date.now()) / 1000))
 		if (this.resendIn === 0) this.stopCountdown()
 	}
 

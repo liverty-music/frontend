@@ -405,6 +405,46 @@ describe('email-verification-sheet: a new code', () => {
 		expect(sheet.text('resend')).toBe('コードを再送 (40秒)')
 	})
 
+	// The server's create time and the device's clock may be minutes apart.
+	it.each([
+		['behind', 10 * 60],
+		['ahead', -10 * 60],
+	])(
+		'waits 60 seconds after a send on a device whose clock is %s',
+		async (_, serverAheadSec) => {
+			const sheet = await setup({ pending: verification(OLD, 61) })
+			await sheet.open()
+			sheet.rpc.create.mockResolvedValueOnce(verification(OLD, -serverAheadSec))
+			const resend = () => sheet.q<HTMLButtonElement>('resend')
+			vi.useFakeTimers()
+			try {
+				resend()?.click()
+				await vi.advanceTimersByTimeAsync(0)
+				await tasksSettled()
+				expect(sheet.text('resend')).toBe('コードを再送 (60秒)')
+
+				await vi.advanceTimersByTimeAsync(60_000)
+				await tasksSettled()
+
+				expect(resend()?.disabled).toBe(false)
+			} finally {
+				vi.useRealTimers()
+			}
+		},
+	)
+
+	it('offers another code when a later opening could not send one', async () => {
+		const sheet = await setup({ pending: verification() })
+		await sheet.open()
+		sheet.vm.close()
+		sheet.rpc.get.mockResolvedValueOnce(undefined)
+		sheet.rpc.create.mockRejectedValueOnce(refusal(Code.ResourceExhausted))
+
+		await sheet.open()
+
+		expect(sheet.q<HTMLButtonElement>('resend')?.disabled).toBe(false)
+	})
+
 	it(`@spec ${SPEC} "Sent again"`, async () => {
 		const sheet = await setup({ pending: verification(OLD, 61) })
 		await sheet.open()
