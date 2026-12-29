@@ -4,14 +4,13 @@ import { describe, expect, it, vi } from 'vitest'
 import { ConcertCard } from './concert-card'
 
 /** A card the way the template mounts it, with the event it dispatches to. */
-function card(readonly = false) {
+function card() {
 	const element = document.createElement('concert-card')
 	const selected = vi.fn()
 	element.addEventListener('event-selected', selected)
 	const container = DI.createContainer()
 	container.register(Registration.instance(INode, element))
 	const sut = container.invoke(ConcertCard)
-	sut.readonly = readonly
 	return { sut, selected }
 }
 
@@ -37,14 +36,10 @@ describe('ConcertCard keyboard', () => {
 		expect(selected).toHaveBeenCalledOnce()
 	})
 
-	it('ignores other keys and stays shut in preview', () => {
+	it('ignores other keys', () => {
 		const { sut, selected } = card()
 		sut.handleKeydown(key('a'))
 		sut.handleKeydown(key('Tab'))
 		expect(selected).not.toHaveBeenCalled()
-
-		const preview = card(true)
-		preview.sut.handleKeydown(key('Enter'))
-		expect(preview.selected).not.toHaveBeenCalled()
 	})
 })

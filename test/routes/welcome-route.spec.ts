@@ -240,6 +240,57 @@ describe('WelcomeRoute', () => {
 		})
 	})
 
+	describe('the matching of the preview', () => {
+		// @spec components/infrastructure/fan/web/route/welcome "A visitor sees unmatched cards only"
+		it('matches no concert in any lane', async () => {
+			// The demo's own inputs, turned into date rows by the real store.
+			const { ConcertStore } = await vi.importActual<
+				typeof import('../../src/services/concert-store')
+			>('../../src/services/concert-store')
+			const { IConcertRpcClient } =
+				await import('../../src/adapter/rpc/client/concert-client')
+			const store = createTestContainer(
+				Registration.instance(mockIAuthService, mockAuth),
+				Registration.instance(mockIUserStore, mockUserStore),
+				Registration.instance(IConcertRpcClient, {}),
+				Registration.instance(IEventAggregator, {
+					publish: vi.fn(),
+					subscribe: vi.fn(() => ({ dispose: vi.fn() })),
+				}),
+			).invoke(ConcertStore)
+			mockConcert.toDateGroups.mockImplementation(
+				store.toDateGroups.bind(store),
+			)
+			const concert = (artistId: string) => ({
+				event: {
+					id: { value: `event-${artistId}` },
+					seriesId: { value: 's1' },
+					localDate: { value: { year: 2099, month: 3, day: 15 } },
+					venue: { name: { value: 'Venue' } },
+				},
+				artists: [{ id: { value: artistId }, name: { value: artistId } }],
+				series: { id: { value: 's1' }, title: { value: 'Show' } },
+			})
+			mockConcert.listByArtists.mockResolvedValue([
+				{
+					date: { value: { year: 2099, month: 3, day: 15 } },
+					home: [concert('a1'), concert('a2')],
+					nearby: [concert('a3'), concert('a4')],
+					away: [concert('a5'), concert('a6')],
+				},
+			])
+
+			await (
+				sut as unknown as { loadPreviewData(): Promise<void> }
+			).loadPreviewData()
+
+			const [day] = sut.dateGroups
+			for (const lane of [day.home, day.nearby, day.away]) {
+				expect(lane.map((c) => c.matched)).toEqual([false, false])
+			}
+		})
+	})
+
 	describe('canLoad', () => {
 		it('redirects authenticated user to timetable', async () => {
 			mockAuth.isAuthenticated = true

@@ -43,7 +43,7 @@ const render: Story['render'] = () =>
 	defineAureliaStory({
 		template: `
 			<div style="position: relative; inline-size: 320px; padding: 16px">
-				<concert-card event.bind="event" lane="home" readonly.bind="true"></concert-card>
+				<concert-card event.bind="event" lane="home"></concert-card>
 				<div style="position: absolute; inset: 16px; display: grid; align-content: end">
 					<div
 						as-element="month-jump"

@@ -46,7 +46,7 @@ function makeEvent(overrides: Partial<Concert> = {}): Concert {
 // real template, the way the timetable mounts it.
 function cardStory(event: Concert, lane: LaneType = 'home') {
 	return defineAureliaStory({
-		template: `<concert-card event.bind="event" lane.bind="lane" readonly.bind="true"></concert-card>`,
+		template: `<concert-card event.bind="event" lane.bind="lane"></concert-card>`,
 		props: { event, lane },
 		register: [ConcertCard],
 	})
