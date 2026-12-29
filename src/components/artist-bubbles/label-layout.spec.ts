@@ -92,6 +92,30 @@ describe('the layout of a name', () => {
 		expect(lines.length).toBeLessThanOrEqual(5)
 	})
 
+	it('splits a too-wide word of a name too long for the bubble', () => {
+		// "International" alone is wider than any line of a 30 px bubble, so the
+		// name is not cut back to the word before it.
+		const lines = linesOf(
+			'The International Noise Conspiracy and Its Many Other Members',
+			30,
+		)
+
+		expect(lines.join('')).toContain('Internat')
+		expect(lines.at(-1)).toMatch(/…$/)
+	})
+
+	it('leaves no single letter of a split word before the "…"', () => {
+		const tail = ' and Its Many Other Members of the Wider Family Band'
+
+		for (let letters = 9; letters <= 30; letters++) {
+			const name = `The ${'x'.repeat(letters)}${tail}`
+
+			expect(linesOf(name, 30).at(-1), `${letters} letters`).not.toMatch(
+				/^.…$/u,
+			)
+		}
+	})
+
 	it('draws nothing for an empty name', () => {
 		expect(linesOf('', 40)).toEqual([])
 	})

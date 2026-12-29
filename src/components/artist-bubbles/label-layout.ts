@@ -326,16 +326,17 @@ export function computeLabelLayout(
 		}
 	}
 
-	// The name does not fit: the most of it at the smallest size, in whole words
-	// unless the first one is already too wide for a line.
+	// The name does not fit: the most of it at the smallest size. As above, a
+	// word too wide for any line is split, or the name would end before it; any
+	// word only when nothing is left otherwise.
 	const width = widthAt(LABEL_MIN_SIZE)
-	for (const maySplit of [never, always]) {
+	for (const maySplit of [tooWide, always]) {
 		let most: string[] = []
 		for (let count = 1; count <= MAX_LINES; count++) {
 			const widths = lineWidths(count, LABEL_MIN_SIZE, radius)
 			// An outer line narrower than two letters is not worth having.
 			if (widths[0] < LABEL_MIN_SIZE * 2) continue
-			const { lines } = fill(pieces, widths, width, maySplit)
+			const { lines } = fill(pieces, widths, width, maySplit, true)
 			if (lines.length < count) continue
 			lines[count - 1] = ellipsized(lines[count - 1], widths[count - 1], width)
 			if (lines.join('').length > most.join('').length) most = lines
