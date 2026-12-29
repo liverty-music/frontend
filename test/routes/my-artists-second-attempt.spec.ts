@@ -1,0 +1,202 @@
+/**
+ * My Artists saving through the real follow store, RPC client and transport, so
+ * that the calls counted are the ones that leave the app.
+ */
+import { DI, IEventAggregator, Registration } from 'aurelia'
+import {
+	afterEach,
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi,
+} from 'vitest'
+
+import { Snack } from '../../shared/ui/snack-bar/snack'
+import { createTestContainer } from '../helpers/create-container'
+import {
+	type Answer,
+	ok,
+	stubRpcServer,
+	unavailable,
+} from '../helpers/fake-rpc-server'
+import { createMockFollowPlanStore } from '../helpers/mock-rpc-clients'
+
+const mockIRouter = DI.createInterface('IRouter')
+const mockIOnboardingService = DI.createInterface('IOnboardingService')
+const mockIAuthService = DI.createInterface('IAuthService')
+const mockIGuideService = DI.createInterface('IGuideService')
+const mockIFollowPlanStore = DI.createInterface('IFollowPlanStore')
+
+vi.mock('../../src/services/prompt-card-service', () => ({
+	IPromptCardService: DI.createInterface('IPromptCardService', (x) =>
+		x.instance({ cardFor: () => null, endVisit: () => {}, rearm: () => {} }),
+	),
+}))
+vi.mock('../../src/services/follow-plan-store', () => ({
+	IFollowPlanStore: mockIFollowPlanStore,
+}))
+vi.mock('@aurelia/router', async (importOriginal) => ({
+	...(await importOriginal<typeof import('@aurelia/router')>()),
+	get IRouter() {
+		return mockIRouter
+	},
+}))
+vi.mock('../../src/services/onboarding-service', () => ({
+	IOnboardingService: mockIOnboardingService,
+}))
+vi.mock('../../src/services/auth-service', () => ({
+	IAuthService: mockIAuthService,
+}))
+vi.mock('../../src/services/guide-service', () => ({
+	IGuideService: mockIGuideService,
+}))
+vi.mock('../../src/services/user-store', () => ({
+	IUserStore: DI.createInterface('IUserStore', (x) =>
+		x.instance({ needsHome: false, currentHome: 'JP-13' }),
+	),
+}))
+
+const { MyArtistsRoute } =
+	await import('../../src/routes/my-artists/my-artists-route')
+const { IFollowStore } = await import('../../src/services/follow-store')
+const { IConcertStore } = await import('../../src/services/concert-store')
+const { IHapticService } = await import('../../src/services/haptic-service')
+const { INotificationPromptService } =
+	await import('../../src/services/notification-prompt-service')
+const { loadSharedValidator } =
+	await import('../../src/services/validate-interceptor')
+
+const APP_SHELL = 'components/infrastructure/fan/web/global/app-shell'
+const SPEC = 'components/infrastructure/fan/web/route/my-artists'
+
+const id = (n: number) => `0190a000-0000-7000-8000-00000000000${n}`
+const followed = (n: number, name: string) => ({
+	artist: { id: { value: id(n) }, name: { value: name } },
+	hype: 'HYPE_TYPE_HOME',
+})
+const THREE = [
+	followed(1, 'RADWIMPS'),
+	followed(2, 'ONE OK ROCK'),
+	followed(3, 'Aimer'),
+]
+
+/** Longer than the longest wait before a read is sent again. */
+const LONG_ENOUGH = 10_000
+
+describe('MyArtistsRoute, saving through the transport', () => {
+	beforeAll(async () => {
+		// Imported on first use; fake timers must not wait for it.
+		await loadSharedValidator()
+	})
+
+	beforeEach(() => {
+		vi.useFakeTimers()
+		localStorage.clear()
+	})
+
+	afterEach(() => {
+		vi.useRealTimers()
+		vi.unstubAllGlobals()
+		vi.restoreAllMocks()
+	})
+
+	async function open(answers: Record<string, Answer[]>) {
+		const server = stubRpcServer({
+			'FollowService/List': [ok({ artists: THREE })],
+			...answers,
+		})
+		const container = createTestContainer(
+			Registration.instance(mockIFollowPlanStore, createMockFollowPlanStore()),
+			Registration.instance(mockIRouter, { load: vi.fn() }),
+			Registration.instance(mockIOnboardingService, {
+				isOnboarding: false,
+				followsTierStory: false,
+			}),
+			Registration.instance(mockIAuthService, {
+				isAuthenticated: true,
+				getAccessToken: async () => 'token',
+				user: { profile: { sub: 'fan' } },
+			}),
+			Registration.instance(mockIGuideService, {
+				request: vi.fn(),
+				acted: vi.fn(),
+				dismiss: vi.fn(),
+			}),
+			Registration.instance(IConcertStore, {
+				invalidateFollowerCache: vi.fn(),
+			}),
+			Registration.instance(IHapticService, { confirm: vi.fn() }),
+			Registration.instance(INotificationPromptService, {
+				pushState: async () => 'granted',
+			}),
+		)
+		container.register(MyArtistsRoute)
+		const sut = container.get(MyArtistsRoute)
+		const snacks: Snack[] = []
+		container
+			.get(IEventAggregator)
+			.subscribe(Snack, (snack: Snack) => snacks.push(snack))
+		const load = sut.loadArtists()
+		await vi.advanceTimersByTimeAsync(0)
+		await load
+
+		/** Removes the artist and lets the Undo message go, which saves it. */
+		const unfollow = async (index: number) => {
+			sut.unfollowArtist(sut.artists[index])
+			snacks.at(-1)?.options?.onDismiss?.()
+			await vi.advanceTimersByTimeAsync(LONG_ENOUGH)
+		}
+		return {
+			sut,
+			server,
+			unfollow,
+			store: container.get(IFollowStore),
+			names: () => sut.artists.map((a) => a.artist.name),
+			messages: () => snacks.map((s) => s.message),
+		}
+	}
+
+	// @spec components/infrastructure/fan/web/global/app-shell "Hype level on My Artists"
+	it(`@spec ${APP_SHELL} "Hype level on My Artists"`, async () => {
+		const page = await open({ 'FollowService/SetHype': [unavailable] })
+
+		page.sut.onHypeInput(page.sut.artists[0], 'away')
+		await vi.advanceTimersByTimeAsync(LONG_ENOUGH)
+
+		expect(page.server.to('FollowService/SetHype')).toHaveLength(2)
+		expect(page.sut.artists[0].hype).toBe('home')
+		expect(page.messages()).toContain('myArtists.failedHype')
+	})
+
+	// @spec components/infrastructure/fan/web/route/my-artists "Second attempt succeeds"
+	it(`@spec ${SPEC} "Second attempt succeeds"`, async () => {
+		const page = await open({
+			'FollowService/Unfollow': [unavailable, ok()],
+		})
+
+		await page.unfollow(2)
+
+		expect(page.server.to('FollowService/Unfollow')).toHaveLength(2)
+		expect(page.names()).toEqual(['RADWIMPS', 'ONE OK ROCK'])
+		expect(page.store.followedIds.has(id(3))).toBe(false)
+		// Only the message with Undo.
+		expect(page.messages()).toEqual(['myArtists.unfollowed name=Aimer'])
+	})
+
+	// @spec components/infrastructure/fan/web/route/my-artists "Both attempts fail"
+	it(`@spec ${SPEC} "Both attempts fail"`, async () => {
+		const page = await open({ 'FollowService/Unfollow': [unavailable] })
+
+		await page.unfollow(2)
+
+		expect(page.server.to('FollowService/Unfollow')).toHaveLength(2)
+		expect(page.names()).toEqual(['RADWIMPS', 'ONE OK ROCK', 'Aimer'])
+		expect(page.store.followedIds.has(id(3))).toBe(true)
+		expect(page.messages()).toEqual([
+			'myArtists.unfollowed name=Aimer',
+			'myArtists.failedUnfollow name=Aimer',
+		])
+	})
+})

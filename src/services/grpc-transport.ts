@@ -62,7 +62,7 @@ export const createTransport = (
 			logger.debug('RPC response', method, `${durationMs}ms`)
 			// Records the full client-observed duration — this measurement point
 			// wraps the whole interceptor chain, so it spans the shared deadline
-			// window (auth silent-refresh + Unavailable backoff). Goes through the
+			// window (auth silent-refresh + the second attempt). Goes through the
 			// module seam so the transport stays decoupled from the analytics graph.
 			recordRpcCall(method, durationMs, 'ok')
 			return response
@@ -143,7 +143,7 @@ export const createTransport = (
 		baseUrl: config.apiBaseUrl,
 		// Single client-side deadline for every RPC (no per-method override). The
 		// one deadline is shared across the interceptor chain — including the
-		// auth silent-refresh retry and the transient-`Unavailable` backoff — so a
+		// auth silent-refresh retry and the wait before a second attempt — so a
 		// hung backend rejects with `Code.DeadlineExceeded` within a known window.
 		defaultTimeoutMs: config.rpcTimeoutMs,
 		interceptors: [

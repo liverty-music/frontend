@@ -339,7 +339,7 @@ describe('BottomNavBar', () => {
 ├──────────────────────────────────────────────────────────────────┤
 │ Tier 4: Interceptors (ConnectErrorRouter, grpc-transport)        │
 │ Pattern: Mock `next` function, inject error codes                │
-│ Focus:   Error classification, retry backoff, auth refresh       │
+│ Focus:   Error classification, the retry, auth refresh           │
 │ Mocks:   next function + auth service                            │
 │ Effort:  Medium-High                                             │
 └──────────────────────────────────────────────────────────────────┘

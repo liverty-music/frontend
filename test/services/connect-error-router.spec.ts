@@ -2,10 +2,7 @@ import { Code, ConnectError } from '@connectrpc/connect'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { SessionRejectedError } from '../../shared/services/auth-service'
-import {
-	createFanAuthInterceptor,
-	createRetryInterceptor,
-} from '../../src/services/connect-error-router'
+import { createFanAuthInterceptor } from '../../src/services/connect-error-router'
 import { createMockAuth } from '../helpers/mock-auth'
 
 function makeRequest() {
@@ -314,111 +311,4 @@ describe('createFanAuthInterceptor', () => {
 	// Note: the single-flight dedup guarantee moved into AuthService
 	// (`renewSession`), which the interceptor delegates to. Concurrency is
 	// covered by the AuthService single-flight test, not here.
-})
-
-describe('createRetryInterceptor', () => {
-	beforeEach(() => {
-		vi.useFakeTimers()
-	})
-
-	afterEach(() => {
-		vi.useRealTimers()
-		vi.restoreAllMocks()
-	})
-
-	it('should pass through successful requests', async () => {
-		const response = { message: 'ok' }
-		const next = vi.fn().mockResolvedValue(response)
-		const interceptor = createRetryInterceptor(3)
-		const handler = interceptor(next)
-
-		const result = await handler(makeRequest())
-
-		expect(result).toBe(response)
-		expect(next).toHaveBeenCalledTimes(1)
-	})
-
-	it('should retry on Unavailable error with backoff', async () => {
-		const response = { message: 'ok' }
-		const next = vi
-			.fn()
-			.mockRejectedValueOnce(new ConnectError('unavailable', Code.Unavailable))
-			.mockResolvedValue(response)
-
-		const interceptor = createRetryInterceptor(3)
-		const handler = interceptor(next)
-
-		const promise = handler(makeRequest())
-		await vi.advanceTimersByTimeAsync(200) // first backoff: 200ms
-
-		const result = await promise
-		expect(result).toBe(response)
-		expect(next).toHaveBeenCalledTimes(2)
-	})
-
-	it('should NOT retry on DeadlineExceeded error', async () => {
-		const next = vi
-			.fn()
-			.mockRejectedValueOnce(
-				new ConnectError('deadline', Code.DeadlineExceeded),
-			)
-
-		const interceptor = createRetryInterceptor(3)
-		const handler = interceptor(next)
-
-		await expect(handler(makeRequest())).rejects.toThrow(ConnectError)
-		expect(next).toHaveBeenCalledTimes(1)
-	})
-
-	it('should throw after max retries exhausted', async () => {
-		const error = new ConnectError('unavailable', Code.Unavailable)
-		const next = vi.fn().mockRejectedValue(error)
-
-		const interceptor = createRetryInterceptor(2)
-		const handler = interceptor(next)
-
-		const promise = handler(makeRequest()).catch((err) => err)
-		// Advance past all backoff delays: 200ms + 400ms
-		await vi.advanceTimersByTimeAsync(700)
-
-		const result = await promise
-		expect(result).toBeInstanceOf(ConnectError)
-		expect(next).toHaveBeenCalledTimes(3) // initial + 2 retries
-	})
-
-	it('should not retry non-retryable errors', async () => {
-		const error = new ConnectError('not found', Code.NotFound)
-		const next = vi.fn().mockRejectedValue(error)
-
-		const interceptor = createRetryInterceptor(3)
-		const handler = interceptor(next)
-
-		await expect(handler(makeRequest())).rejects.toThrow(error)
-		expect(next).toHaveBeenCalledTimes(1)
-	})
-
-	it('should not retry non-ConnectError errors', async () => {
-		const error = new TypeError('network error')
-		const next = vi.fn().mockRejectedValue(error)
-
-		const interceptor = createRetryInterceptor(3)
-		const handler = interceptor(next)
-
-		await expect(handler(makeRequest())).rejects.toThrow(error)
-		expect(next).toHaveBeenCalledTimes(1)
-	})
-
-	it('should not retry a DeadlineExceeded error (client-side timeout)', async () => {
-		// The shared transport's `defaultTimeoutMs` rejects a hung RPC with
-		// DeadlineExceeded; the generic-retry interceptor must let it surface
-		// rather than retrying into the already-elapsed deadline.
-		const error = new ConnectError('deadline exceeded', Code.DeadlineExceeded)
-		const next = vi.fn().mockRejectedValue(error)
-
-		const interceptor = createRetryInterceptor(3)
-		const handler = interceptor(next)
-
-		await expect(handler(makeRequest())).rejects.toThrow(error)
-		expect(next).toHaveBeenCalledTimes(1)
-	})
 })
