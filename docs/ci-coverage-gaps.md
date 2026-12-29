@@ -46,6 +46,7 @@ named control.
 |---|---|---|
 | `playwright.config.mjs` | `functional`, `webkit-repro`, `chromium-control` | `ci.yaml` → `e2e` job |
 | `playwright.config.mjs` | `smoke`, `onboarding` | `ci.yaml` → `smoke` job |
+| `playwright.prod-build.config.mjs` | `prod-build-*` (light and dark, phone and PC), `prod-build-webkit` (the start-up failure spec) | `ci.yaml` → `prod-build` job, "Run production-build checks" |
 | `playwright.pwa.config.mjs` | `pwa` | `ci.yaml` → `prod-build` job, "Run PWA tests" |
 | `playwright.smoke.config.mjs` | `post-deploy` | `push-image.yaml`, against the deployed URL |
 
