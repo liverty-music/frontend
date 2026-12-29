@@ -2,37 +2,47 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
 	type ClientNotifier,
+	deleteAbandonedConfigCache,
 	handlePushSubscriptionChange,
 	PUSH_SUBSCRIPTION_CHANGED_MESSAGE,
-	readVapidPublicKeyCacheFirst,
+	readVapidPublicKey,
 	renewPushSubscription,
 } from './push-renewal'
 
 const VAPID = 'BNg-test-key'
 
-function jsonResponse(body: unknown, ok = true): Response {
-	return {
-		ok,
-		clone() {
-			return this
-		},
-		json: async () => body,
-	} as unknown as Response
+const SPEC = 'components/infrastructure/fan/web/global/service-worker'
+
+/** A `/config.json` answer naming `vapidPublicKey`. */
+function config(vapidPublicKey?: string): Response {
+	return new Response(JSON.stringify({ vapidPublicKey }))
 }
 
-function fakeCacheStorage(seed?: Response) {
-	const store = new Map<string, Response>()
-	if (seed) store.set('/config.json', seed)
-	const cache = {
-		match: vi.fn(async (k: string) => store.get(k)),
-		put: vi.fn(async (k: string, v: Response) => {
-			store.set(k, v)
-		}),
-	}
+/** Cache Storage holding these copies, by bucket and address. */
+function fakeCacheStorage(
+	kept: Record<string, Record<string, Response>> = {},
+): CacheStorage {
 	return {
-		open: vi.fn(async () => cache),
-		_cache: cache,
-	} as unknown as CacheStorage & { _cache: typeof cache }
+		open: async (name: string) => ({
+			match: async (url: string) => kept[name]?.[url]?.clone(),
+			keys: async () => Object.keys(kept[name] ?? {}).map((url) => ({ url })),
+		}),
+		delete: async (name: string) => delete kept[name],
+	} as unknown as CacheStorage
+}
+
+/** The app's copies: of an earlier build, then of the build last started. */
+function keptByTheApp(earlier: string, last: string): CacheStorage {
+	return fakeCacheStorage({
+		'config-offline': {
+			'https://liverty-music.app/config.json?build=1': config(earlier),
+			'https://liverty-music.app/config.json?build=2': config(last),
+		},
+	})
+}
+
+const offline = async (): Promise<Response> => {
+	throw new TypeError('Failed to fetch')
 }
 
 function fakeClients(
@@ -46,68 +56,73 @@ function fakeClients(
 	} as unknown as ClientNotifier
 }
 
-describe('readVapidPublicKeyCacheFirst', () => {
-	it('returns the cached key without hitting the network', async () => {
-		const cacheStorage = fakeCacheStorage(
-			jsonResponse({ vapidPublicKey: VAPID }),
-		)
-		const fetchImpl = vi.fn()
-
-		const key = await readVapidPublicKeyCacheFirst({ cacheStorage, fetchImpl })
-
-		expect(key).toBe(VAPID)
-		expect(fetchImpl).not.toHaveBeenCalled()
-	})
-
-	it('fetches and caches on a cache miss', async () => {
-		const cacheStorage = fakeCacheStorage()
-		const fetchImpl = vi.fn(async () => jsonResponse({ vapidPublicKey: VAPID }))
-
-		const key = await readVapidPublicKeyCacheFirst({ cacheStorage, fetchImpl })
-
-		expect(key).toBe(VAPID)
-		expect(fetchImpl).toHaveBeenCalledWith('/config.json', {
-			cache: 'no-store',
-			signal: expect.any(AbortSignal),
-		})
-		expect(cacheStorage._cache.put).toHaveBeenCalled()
-	})
-
-	it('returns null (never throws) when the cache-miss fetch times out', async () => {
-		const cacheStorage = fakeCacheStorage()
-		const fetchImpl = vi.fn(async () => {
-			// AbortSignal.timeout firing rejects the fetch with a TimeoutError.
-			throw new DOMException('The operation timed out.', 'TimeoutError')
-		})
+describe('readVapidPublicKey', () => {
+	it('reads the network within a time limit, not the kept copy', async () => {
+		const fetchImpl = vi.fn(async () => config('key-b'))
 
 		await expect(
-			readVapidPublicKeyCacheFirst({ cacheStorage, fetchImpl }),
-		).resolves.toBeNull()
-		// The cache-miss fetch is bounded by an AbortSignal.
+			readVapidPublicKey({
+				cacheStorage: keptByTheApp('key-a', 'key-a'),
+				fetchImpl,
+			}),
+		).resolves.toBe('key-b')
 		expect(fetchImpl).toHaveBeenCalledWith('/config.json', {
 			cache: 'no-store',
 			signal: expect.any(AbortSignal),
 		})
 	})
 
-	it('returns null when the fetch fails (never throws)', async () => {
-		const cacheStorage = fakeCacheStorage()
-		const fetchImpl = vi.fn(async () => {
-			throw new Error('offline')
-		})
+	it.each([
+		['cannot be reached', offline],
+		[
+			'does not answer in time',
+			async () => {
+				// What `AbortSignal.timeout` makes the fetch reject with.
+				throw new DOMException('The operation timed out.', 'TimeoutError')
+			},
+		],
+		['answers an error', async () => new Response('', { status: 503 })],
+	])(
+		'uses the newest copy the app keeps when the server %s',
+		async (_case, fetchImpl) => {
+			await expect(
+				readVapidPublicKey({
+					cacheStorage: keptByTheApp('key-a', 'key-b'),
+					fetchImpl,
+				}),
+			).resolves.toBe('key-b')
+		},
+	)
 
+	it('returns null (never throws) with neither a network nor a copy', async () => {
 		await expect(
-			readVapidPublicKeyCacheFirst({ cacheStorage, fetchImpl }),
+			readVapidPublicKey({
+				cacheStorage: fakeCacheStorage(),
+				fetchImpl: offline,
+			}),
 		).resolves.toBeNull()
 	})
 
 	it('returns null when the config has no vapidPublicKey', async () => {
-		const cacheStorage = fakeCacheStorage(jsonResponse({}))
-		const key = await readVapidPublicKeyCacheFirst({
-			cacheStorage,
-			fetchImpl: vi.fn(),
-		})
-		expect(key).toBeNull()
+		await expect(
+			readVapidPublicKey({
+				cacheStorage: fakeCacheStorage(),
+				fetchImpl: async () => config(),
+			}),
+		).resolves.toBeNull()
+	})
+})
+
+describe('deleteAbandonedConfigCache', () => {
+	it("deletes the renewal's old bucket and keeps the app's", async () => {
+		const kept = {
+			'runtime-config': { '/config.json': config('key-a') },
+			'config-offline': { '/config.json?build=1': config('key-b') },
+		}
+
+		await deleteAbandonedConfigCache(fakeCacheStorage(kept))
+
+		expect(Object.keys(kept)).toEqual(['config-offline'])
 	})
 })
 
@@ -178,36 +193,58 @@ describe('renewPushSubscription', () => {
 })
 
 describe('handlePushSubscriptionChange', () => {
-	it('skips renewal when no VAPID key is available', async () => {
-		const subscribe = vi.fn()
-		const result = await handlePushSubscriptionChange({
-			registration: {
-				pushManager: { getSubscription: vi.fn(async () => null), subscribe },
-			} as unknown as ServiceWorkerRegistration,
-			clients: fakeClients([]),
-			cacheStorage: fakeCacheStorage(jsonResponse({})),
-			fetchImpl: vi.fn(),
-		})
+	function setUp() {
+		const subscribe = vi.fn(async () => ({ endpoint: 'https://push/new' }))
+		const client = { postMessage: vi.fn() }
+		return {
+			subscribe,
+			client,
+			deps: {
+				registration: {
+					pushManager: { getSubscription: vi.fn(async () => null), subscribe },
+				} as unknown as ServiceWorkerRegistration,
+				clients: fakeClients([client]),
+			},
+		}
+	}
 
-		expect(result).toBe('skipped')
+	it(`skips renewal when no VAPID key is available @spec ${SPEC} "A stalled VAPID fetch does not hang renewal"`, async () => {
+		const { deps, subscribe } = setUp()
+
+		await expect(
+			handlePushSubscriptionChange({
+				...deps,
+				cacheStorage: fakeCacheStorage(),
+				fetchImpl: async () => {
+					throw new DOMException('The operation timed out.', 'TimeoutError')
+				},
+			}),
+		).resolves.toBe('skipped')
 		expect(subscribe).not.toHaveBeenCalled()
 	})
 
-	it('renews when the VAPID key resolves', async () => {
-		const client = { postMessage: vi.fn() }
-		const result = await handlePushSubscriptionChange({
-			registration: {
-				pushManager: {
-					getSubscription: vi.fn(async () => null),
-					subscribe: vi.fn(async () => ({ endpoint: 'https://push/new' })),
-				},
-			} as unknown as ServiceWorkerRegistration,
-			clients: fakeClients([client]),
-			cacheStorage: fakeCacheStorage(jsonResponse({ vapidPublicKey: VAPID })),
-			fetchImpl: vi.fn(),
-		})
+	it(`subscribes with the key the server answers now, not with a kept one @spec ${SPEC} "Browser rotates the subscription"`, async () => {
+		const { deps, subscribe, client } = setUp()
 
-		expect(result).toBe('renewed')
+		await expect(
+			handlePushSubscriptionChange({
+				...deps,
+				// Key A is in the copy the app keeps and in the bucket earlier
+				// releases filled once and never refreshed.
+				cacheStorage: fakeCacheStorage({
+					'config-offline': {
+						'https://liverty-music.app/config.json?build=1': config('key-a'),
+					},
+					'runtime-config': { '/config.json': config('key-a') },
+				}),
+				fetchImpl: async () => config('key-b'),
+			}),
+		).resolves.toBe('renewed')
+
+		expect(subscribe).toHaveBeenCalledWith({
+			userVisibleOnly: true,
+			applicationServerKey: 'key-b',
+		})
 		expect(client.postMessage).toHaveBeenCalled()
 	})
 })

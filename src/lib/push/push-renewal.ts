@@ -18,21 +18,26 @@
  * (permission revoked, offline) simply retries on the next event or app open.
  */
 
+import { newestKeptConfig } from '../offline/offline-fallback'
+
 /**
  * Message type posted to window clients when the SW has renewed the browser
  * subscription, asking the client to re-register it with the backend.
  */
 export const PUSH_SUBSCRIPTION_CHANGED_MESSAGE = 'push.subscriptionChanged'
 
-/** Named Cache Storage bucket holding the cache-first `/config.json` copy. */
-const CONFIG_CACHE_NAME = 'runtime-config'
+/**
+ * Cache Storage bucket in which releases up to v1.215.x kept their own copy of
+ * `/config.json` for the renewal and never refreshed it. Nothing reads it.
+ */
+const ABANDONED_CONFIG_CACHE = 'runtime-config'
 const CONFIG_URL = '/config.json'
 
 /**
- * Upper bound on the cache-miss network `fetch()` for `/config.json`, so a
- * `pushsubscriptionchange` handler cannot hang on a stalled network read. On
- * abort the fetch throws, the surrounding try/catch returns `null`, and renewal
- * is skipped (retried on a later event / app open) — never throwing.
+ * Upper bound on reading `/config.json` from the network, body included, so a
+ * `pushsubscriptionchange` handler cannot hang on a stalled read. After it, the
+ * key comes from the kept copy; without one, renewal is skipped (retried on a
+ * later event or app open).
  */
 const VAPID_CONFIG_FETCH_TIMEOUT_MS = 5_000
 
@@ -55,41 +60,35 @@ export interface ReadVapidDeps {
 }
 
 /**
- * Reads `vapidPublicKey` from same-origin `/config.json`, cache-first: it serves
- * a previously cached copy when present (so renewal works offline and does not
- * depend on the network), and otherwise fetches once and caches it. The env is
- * carried by `/config.json`, so this keeps the bundle env-agnostic — the SW
- * never bakes a key.
+ * Reads `vapidPublicKey` from same-origin `/config.json`: from the network, and
+ * from the newest copy the worker keeps for the app (`config-offline`) only when
+ * the network gives no key in time. The network comes first because the renewal
+ * can run long after the app was last open, when that copy may hold a key that
+ * has been replaced since. The renewal keeps no copy of its own.
  *
  * Returns `null` (never throws) when the key cannot be obtained, so the caller
  * can skip renewal and retry later.
  */
-export async function readVapidPublicKeyCacheFirst(
+export async function readVapidPublicKey(
 	deps: ReadVapidDeps = {},
 ): Promise<string | null> {
-	const cacheStorage =
-		deps.cacheStorage ?? (globalThis as { caches?: CacheStorage }).caches
 	const fetchImpl = deps.fetchImpl ?? globalThis.fetch
+	return (
+		(await vapidKeyOf(() =>
+			fetchImpl(CONFIG_URL, {
+				cache: 'no-store',
+				signal: AbortSignal.timeout(VAPID_CONFIG_FETCH_TIMEOUT_MS),
+			}),
+		)) ?? (await vapidKeyOf(() => newestKeptConfig(deps.cacheStorage)))
+	)
+}
 
+/** The key in the configuration `read` answers; `null` when it gives none. */
+async function vapidKeyOf(
+	read: () => Promise<Response | undefined>,
+): Promise<string | null> {
 	try {
-		let response: Response | undefined
-		if (cacheStorage) {
-			const cache = await cacheStorage.open(CONFIG_CACHE_NAME)
-			response = await cache.match(CONFIG_URL)
-			if (!response) {
-				const fresh = await fetchImpl(CONFIG_URL, {
-					cache: 'no-store',
-					signal: AbortSignal.timeout(VAPID_CONFIG_FETCH_TIMEOUT_MS),
-				})
-				if (fresh?.ok) {
-					await cache.put(CONFIG_URL, fresh.clone())
-					response = fresh
-				}
-			}
-		} else {
-			response = await fetchImpl(CONFIG_URL, { cache: 'force-cache' })
-		}
-
+		const response = await read()
 		if (!response?.ok) return null
 		const config = (await response.json()) as { vapidPublicKey?: unknown }
 		const key = config.vapidPublicKey
@@ -97,6 +96,13 @@ export async function readVapidPublicKeyCacheFirst(
 	} catch {
 		return null
 	}
+}
+
+/** Deletes the copy earlier releases left on the device. */
+export async function deleteAbandonedConfigCache(
+	cacheStorage: CacheStorage = caches,
+): Promise<void> {
+	await cacheStorage.delete(ABANDONED_CONFIG_CACHE)
 }
 
 export interface RenewDeps {
@@ -155,14 +161,14 @@ export interface HandlePushSubscriptionChangeDeps extends ReadVapidDeps {
 }
 
 /**
- * Orchestrates a `pushsubscriptionchange`: resolve the VAPID key (cache-first),
- * then renew. Returns `'skipped'` when no key is available (renewal retries on a
+ * Orchestrates a `pushsubscriptionchange`: resolve the VAPID key, then
+ * renew. Returns `'skipped'` when no key is available (renewal retries on a
  * later event). Never throws.
  */
 export async function handlePushSubscriptionChange(
 	deps: HandlePushSubscriptionChangeDeps,
 ): Promise<PushRenewalResult> {
-	const vapidKey = await readVapidPublicKeyCacheFirst(deps)
+	const vapidKey = await readVapidPublicKey(deps)
 	if (!vapidKey) return 'skipped'
 	return renewPushSubscription({
 		registration: deps.registration,

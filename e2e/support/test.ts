@@ -32,5 +32,6 @@ export type {
 	Page,
 	Request,
 	Route,
+	Worker,
 } from '@playwright/test'
 export { expect } from '@playwright/test'
