@@ -104,7 +104,7 @@
         <time class="md-typescale-title-large" datetime.attr="group.dateKey">${group.label}</time>
       </header>
 
-      <ol class="[ lane-grid ]" role="list" aria-label="Concerts">
+      <ol class="[ lane-grid ]" role="list">
         <li class="[ lane ] [ md-typescale-body-medium ]" data-lane="home" data-empty.bind="group.home.length === 0">
           <concert-card
             repeat.for="ev of group.home; key.bind: ev.id"

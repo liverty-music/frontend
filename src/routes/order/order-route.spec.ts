@@ -147,7 +147,7 @@ describe('OrderRoute', () => {
 			mockOrderClient.get.mockRejectedValue(new Error('network failure'))
 			const sut = await makeSut()
 			expect(sut.step).toBe('error')
-			expect(sut.error).not.toBe('')
+			expect(sut.errorKey).toBe('order.error.load')
 		})
 	})
 
@@ -255,42 +255,24 @@ describe('OrderRoute', () => {
 		})
 	})
 
-	// ── statusLabel computed getter ────────────────────────────────────────────
+	// ── Status label keys ──────────────────────────────────────────────────────
 
-	describe('statusLabel', () => {
-		it('returns 支払済み for paid order', async () => {
-			mockOrderClient.get.mockResolvedValue(makeOrder())
+	describe('statusKey', () => {
+		it.each([
+			[OrderStatus.PAID, 'order.status.paid'],
+			[OrderStatus.REFUNDED, 'order.status.refunded'],
+			[OrderStatus.PENDING, 'order.status.pending'],
+			[OrderStatus.VOID, 'order.status.void'],
+			// Fail-safe: an unread status is never shown as paid.
+			[OrderStatus.UNSPECIFIED, 'order.status.unknown'],
+		])('names the label of status %s', async (status, key) => {
+			mockOrderClient.get.mockResolvedValue(makeOrder({ status }))
 			const sut = await makeSut()
-			expect(sut.statusLabel).toBe('支払済み')
+			expect(sut.statusKey).toBe(key)
 		})
 
-		it('returns 返金済み for refunded order', async () => {
-			mockOrderClient.get.mockResolvedValue(
-				makeOrder({ status: OrderStatus.REFUNDED }),
-			)
-			const sut = await makeSut()
-			expect(sut.statusLabel).toBe('返金済み')
-		})
-
-		it('returns 無効 for a void order', async () => {
-			mockOrderClient.get.mockResolvedValue(
-				makeOrder({ status: OrderStatus.VOID }),
-			)
-			const sut = await makeSut()
-			expect(sut.statusLabel).toBe('無効')
-		})
-
-		it('returns 状態不明 for an unknown/UNSPECIFIED status (fail-safe, not 支払済み)', async () => {
-			mockOrderClient.get.mockResolvedValue(
-				makeOrder({ status: OrderStatus.UNSPECIFIED }),
-			)
-			const sut = await makeSut()
-			expect(sut.statusLabel).toBe('状態不明')
-		})
-
-		it('returns — when no order is loaded', () => {
-			const sut = new OrderRoute()
-			expect(sut.statusLabel).toBe('—')
+		it('is empty when no order is loaded', () => {
+			expect(new OrderRoute().statusKey).toBe('')
 		})
 	})
 
@@ -312,7 +294,28 @@ describe('OrderRoute', () => {
 		})
 	})
 
-	// ── ticketStatusLabel helper ───────────────────────────────────────────────
+	describe('ticketStatusKey', () => {
+		it.each([
+			[true, false, 'order.tickets.status.issued'],
+			[false, true, 'order.tickets.status.voided'],
+			[false, false, 'order.tickets.status.unknown'],
+		])('issued %s, voided %s → %s', (isIssued, isVoided, key) => {
+			expect(
+				new OrderRoute().ticketStatusKey({
+					id: 't-1',
+					eventId: 'e-1',
+					fullName: '山田太郎',
+					phoneNumber: '090',
+					issueTime: null,
+					isIssued,
+					isVoided,
+					resaleWithoutConsentProhibited: false,
+				}),
+			).toBe(key)
+		})
+	})
+
+	// ── Tones ──────────────────────────────────────────────────────────────────
 
 	describe('ticketTone', () => {
 		it.each([
@@ -332,40 +335,6 @@ describe('OrderRoute', () => {
 					resaleWithoutConsentProhibited: false,
 				}),
 			).toBe(tone)
-		})
-	})
-
-	describe('ticketStatusLabel', () => {
-		it('returns 発券済み for an ISSUED ticket', () => {
-			const sut = new OrderRoute()
-			expect(
-				sut.ticketStatusLabel({
-					id: 't-1',
-					eventId: 'e-1',
-					fullName: '山田太郎',
-					phoneNumber: '090',
-					issueTime: null,
-					isIssued: true,
-					isVoided: false,
-					resaleWithoutConsentProhibited: false,
-				}),
-			).toBe('発券済み')
-		})
-
-		it('returns 無効 for a VOIDED ticket', () => {
-			const sut = new OrderRoute()
-			expect(
-				sut.ticketStatusLabel({
-					id: 't-1',
-					eventId: 'e-1',
-					fullName: '山田太郎',
-					phoneNumber: '090',
-					issueTime: null,
-					isIssued: false,
-					isVoided: true,
-					resaleWithoutConsentProhibited: false,
-				}),
-			).toBe('無効')
 		})
 	})
 
@@ -426,7 +395,7 @@ describe('OrderRoute', () => {
 			mockOrderClient.get.mockResolvedValue(makeOrder())
 			await sut.load()
 			expect(sut.step).toBe('loaded')
-			expect(sut.error).toBe('')
+			expect(sut.errorKey).toBe('')
 		})
 	})
 })

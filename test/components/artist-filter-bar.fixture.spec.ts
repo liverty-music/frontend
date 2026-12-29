@@ -5,6 +5,7 @@ import { CustomElement } from 'aurelia'
 import { describe, expect, it } from 'vitest'
 
 import { ArtistFilterBar } from '../../src/components/artist-filter-bar/artist-filter-bar'
+import en from '../../src/locales/en/translation.json'
 import ja from '../../src/locales/ja/translation.json'
 
 /**
@@ -15,8 +16,9 @@ import ja from '../../src/locales/ja/translation.json'
 const BottomSheetStub = CustomElement.define(
 	{
 		name: 'bottom-sheet',
-		template: '<au-slot></au-slot>',
-		bindables: ['open', 'ariaLabelledby'],
+		template:
+			'<h2>${heading}</h2><au-slot name="heading-action"></au-slot><au-slot></au-slot>',
+		bindables: ['open', 'ariaLabelledby', 'heading'],
 	},
 	class {},
 )
@@ -57,6 +59,43 @@ describe('ArtistFilterBar (fixture)', () => {
 		expect(
 			fixture.appHost.querySelector('input#filter-from-input[type="date"]'),
 		).not.toBeNull()
+
+		await fixture.stop(true)
+	})
+
+	// @spec components/infrastructure/fan/web/global/i18n "English filter sheet"
+	it('has its title, headings, field label and buttons in English', async () => {
+		const fixture = await createFixture(
+			'<artist-filter-bar counted-artists.bind="[]" is-authenticated.bind="true"></artist-filter-bar>',
+			class Host {},
+			[
+				I18nConfiguration.customize((o) => {
+					o.initOptions = { lng: 'en', resources: { en: { translation: en } } }
+				}),
+				ArtistFilterBar,
+				BottomSheetStub,
+			],
+		).started
+		await tasksSettled()
+		const { appHost } = fixture
+		const texts = (selector: string) =>
+			[...appHost.querySelectorAll(selector)].map((element) =>
+				element.textContent?.trim(),
+			)
+
+		;(appHost.querySelector('button.date-facet-toggle') as HTMLElement).click()
+		await tasksSettled()
+
+		expect(texts('h2')).toEqual(['Filter'])
+		expect(texts('h3')).toEqual([
+			'Artists',
+			'Ticket Status',
+			'Show past concerts',
+		])
+		expect(texts('label[for="filter-from-input"]')).toEqual([
+			'Show from this date',
+		])
+		expect(texts('button.button')).toEqual(['Clear all', 'Done'])
 
 		await fixture.stop(true)
 	})

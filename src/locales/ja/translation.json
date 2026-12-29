@@ -47,7 +47,8 @@
 		},
 		"notification": {
 			"mockTitle": "Vaundy",
-			"mockText": "新着ライブが1件発表されたよ!!"
+			"mockText": "新着ライブが1件発表されたよ!!",
+			"mockNow": "今"
 		},
 		"error": {
 			"navigation": "画面遷移に失敗しました。もう一度お試しください。",
@@ -223,6 +224,14 @@
 		"concertsCta": "ライブを探す",
 		"error": {
 			"load": "ライブの読み込みに失敗しました"
+		},
+		"filter": {
+			"title": "絞り込み",
+			"clearAll": "全て解除",
+			"artists": "アーティスト",
+			"done": "完了",
+			"pastConcerts": "過去のコンサートも表示",
+			"fromDate": "この日付以降を表示"
 		}
 	},
 	"notificationPrompt": {
@@ -330,7 +339,8 @@
 		"swap": {
 			"toConcerts": "ライブ",
 			"toArtists": "アーティスト"
-		}
+		},
+		"bubbleField": "アーティスト発見バブル。矢印キーでアーティストを移動し、EnterかSpaceでフォローします。"
 	},
 	"errorBanner": {
 		"reportCooldown": "もう一度メールを開くには、少し待ってください。",
@@ -649,7 +659,8 @@
 		},
 		"error": {
 			"title": "読み込みに失敗しました",
-			"retry": "再読み込み"
+			"retry": "再読み込み",
+			"load": "注文情報の読み込みに失敗しました。時間をおいて再度お試しください。"
 		},
 		"payment": {
 			"title": "お支払い情報",
@@ -659,7 +670,12 @@
 			"card": "お支払いカード"
 		},
 		"status": {
-			"refundedDesc": "このご注文は返金済みです。チケットは無効になっています。"
+			"refundedDesc": "このご注文は返金済みです。チケットは無効になっています。",
+			"paid": "支払済み",
+			"refunded": "返金済み",
+			"pending": "支払い待ち",
+			"void": "無効",
+			"unknown": "状態不明"
 		},
 		"tickets": {
 			"title": "発行チケット",
@@ -667,6 +683,11 @@
 				"eventId": "イベント",
 				"fullName": "お名前",
 				"issueTime": "発行日"
+			},
+			"status": {
+				"issued": "発券済み",
+				"voided": "無効",
+				"unknown": "—"
 			}
 		}
 	},
@@ -1745,5 +1766,8 @@
 		"loadFailed": "公演を読み込めませんでした",
 		"saveFailed": "保存できませんでした。もう一度ちぎってね",
 		"removeFailed": "半券を戻せませんでした"
+	},
+	"about": {
+		"body": "このページは @aurelia/router でルーティングしています。"
 	}
 }
