@@ -229,8 +229,7 @@ export class FollowStore {
 		}
 
 		try {
-			await this.inTurn(artist.id, () => this.rpcClient.follow(artist.id))
-			this.serverFollows.set(artist.id, artist)
+			await this.inTurn(artist.id, () => this.followOnServer(artist))
 			// Confirm only after the RPC resolves, so a failed follow (rolled back
 			// below) never delivers a false "committed" pulse.
 			this.haptic.confirm()
@@ -341,7 +340,7 @@ export class FollowStore {
 		try {
 			const sent = await this.send(
 				choice,
-				() => this.inTurn(artistId, () => this.rpcClient.unfollow(artistId)),
+				() => this.inTurn(artistId, () => this.unfollowOnServer(artistId)),
 				options.secondAttempt,
 			)
 			if (!sent) return false
@@ -350,7 +349,6 @@ export class FollowStore {
 			if (!choice.aborted) this.showServerFollow(artistId, index)
 			throw err
 		}
-		this.serverFollows.delete(artistId)
 		// A list read while the call was on its way still held the artist. Not
 		// after a later follow, which put it back.
 		if (!choice.aborted) {
@@ -488,6 +486,21 @@ export class FollowStore {
 		return choice.signal
 	}
 
+	/**
+	 * `FollowService.Follow`, recording what the server accepted. Every follow
+	 * goes through here, so that no rollback takes an accepted one for unknown.
+	 */
+	private async followOnServer(artist: Artist): Promise<void> {
+		await this.rpcClient.follow(artist.id)
+		this.serverFollows.set(artist.id, artist)
+	}
+
+	/** `FollowService.Unfollow`, recording what the server accepted. */
+	private async unfollowOnServer(artistId: string): Promise<void> {
+		await this.rpcClient.unfollow(artistId)
+		this.serverFollows.delete(artistId)
+	}
+
 	/** Shows the artist as the server holds it, at `index` when followed. */
 	private showServerFollow(artistId: string, index: number): void {
 		const next = this.followedArtists.filter((a) => a.id !== artistId)
@@ -607,7 +620,7 @@ export class FollowStore {
 		for (const follow of queue) {
 			const { id, name } = follow.artist
 			try {
-				await this.rpcClient.follow(id)
+				await this.followOnServer(follow.artist)
 			} catch (err) {
 				if (
 					err instanceof ConnectError &&
