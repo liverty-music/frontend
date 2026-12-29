@@ -175,7 +175,25 @@ test.describe('Snack bar: multiple rapid snacks (5.1)', () => {
 
 	// The snack-bar host is taken out of the shell grid's flow (app-shell.css:
 	// fixed, zero height, overflow hidden); its snacks still show in the top layer.
-	// @spec components/infrastructure/fan/web/global/app-shell "Overlay elements remain functional"
+	// @spec components/infrastructure/fan/web/global/app-shell "A snack appears"
+	test('a snack leaves the page header and the navigation bar where they were', async ({
+		page,
+	}) => {
+		const places = async () => [
+			await page.locator('page-header').first().boundingBox(),
+			await page.locator('bottom-nav-bar').boundingBox(),
+			await page.locator('au-viewport').first().boundingBox(),
+		]
+		await expect(page.locator('page-header').first()).toBeVisible()
+		await expect(page.locator('bottom-nav-bar')).toBeVisible()
+		const before = await places()
+
+		await publishSnackDirect(page, 'Held snack', 'info', 30_000)
+		await expect(page.locator('.snack-item:popover-open')).toHaveCount(1)
+
+		expect(await places()).toEqual(before)
+	})
+
 	test('3 rapid snacks appear one at a time, then auto-dismiss without zombies', async ({
 		page,
 	}) => {

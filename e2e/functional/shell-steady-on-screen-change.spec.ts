@@ -119,7 +119,7 @@ const rest = (page: Page): Promise<Frame> =>
 	}))
 
 test.describe('the shell during a screen change', () => {
-	test(`@spec ${SHELL} "A screen change in a browser tab does not move the shell"`, async ({
+	test(`@spec ${SHELL} "A screen change in a browser tab"`, async ({
 		page,
 	}) => {
 		await openTimetable(page)
@@ -149,9 +149,7 @@ test.describe('the shell during a screen change', () => {
 		expectSteady(await stopSampling(page), at, { documentStays: true })
 	})
 
-	test(`@spec ${SHELL} "A script scrolling the document does not move the shell"`, async ({
-		page,
-	}) => {
+	test(`@spec ${SHELL} "A script scrolls the document"`, async ({ page }) => {
 		await openTimetable(page)
 		await addScrollRange(page, { duringChange: false })
 		const at = await rest(page)
