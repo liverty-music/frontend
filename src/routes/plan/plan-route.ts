@@ -69,6 +69,8 @@ export class PlanRoute {
 
 	public async load(): Promise<void> {
 		this.loadState = 'loading'
+		// Read before the list: a merge that ends while it is read is still seen.
+		const merging = this.followStore.guestMergeInProgress
 		try {
 			const [, follows] = await Promise.all([
 				this.followPlan.refresh(),
@@ -76,8 +78,23 @@ export class PlanRoute {
 			])
 			this.follows = follows
 			this.loadState = 'ready'
+			if (merging) void this.countAfter(merging)
 		} catch (err) {
 			this.logger.warn('Loading the plan failed', { error: err })
+			this.loadState = 'error'
+		}
+	}
+
+	/**
+	 * A sign-up started here comes back while the guest's follows are still being
+	 * merged into the account: count them again once they are.
+	 */
+	private async countAfter(merge: Promise<void>): Promise<void> {
+		await merge
+		try {
+			this.follows = await this.followStore.listFollowed()
+		} catch (err) {
+			this.logger.warn('Counting the merged follows failed', { error: err })
 			this.loadState = 'error'
 		}
 	}

@@ -41,6 +41,8 @@ async function render(
 	initial: FollowPlan,
 	followCount: number,
 	signedIn = true,
+	/** A merge of guest follows still running when the screen opens. */
+	merging: { done: Promise<void>; followCountAfter: number } | null = null,
 ) {
 	const store = fakePlanStore(initial)
 	const stripe = fakeStripe()
@@ -57,7 +59,12 @@ async function render(
 			Registration.instance(IDocumentLocation, location),
 			Registration.instance(IAuthService, auth),
 			Registration.instance(IFollowStore, {
-				listFollowed: vi.fn(async () => follows(followCount)),
+				guestMergeInProgress: merging?.done ?? null,
+				listFollowed: merging
+					? vi
+							.fn(async () => follows(merging.followCountAfter))
+							.mockResolvedValueOnce(follows(followCount))
+					: vi.fn(async () => follows(followCount)),
 			}),
 			StatePlaceholder,
 			PlanList,
@@ -107,6 +114,27 @@ async function render(
 }
 
 describe('PlanRoute', () => {
+	it('counts the guest follows again once their merge is through', async () => {
+		let finish = (): void => {}
+		const done = new Promise<void>((resolve) => {
+			finish = resolve
+		})
+		const r = await render(plan('liveHouse'), 1, true, {
+			done,
+			followCountAfter: 20,
+		})
+		// The plans do not wait for the merge.
+		expect(r.q('plan-usage')?.textContent).toContain('フォロー中 1 / 30組')
+
+		finish()
+		await done
+		for (let i = 0; i < 5; i++) await Promise.resolve()
+		await tasksSettled()
+
+		expect(r.q('plan-usage')?.textContent).toContain('フォロー中 20 / 30組')
+		await r.fixture.stop(true)
+	})
+
 	it('asks a sign-up started here to come back here', async () => {
 		const r = await render(plan('liveHouse'), 0, false)
 

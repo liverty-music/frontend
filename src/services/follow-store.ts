@@ -109,9 +109,7 @@ export class FollowStore {
 	// The signed-in follow list loaded once for this session, shared by the
 	// boot prefetch and Discovery so the list is not fetched twice.
 	private sessionLoad: Promise<FollowedArtist[]> | null = null
-	// Settles when the guest follows being merged into the account are through,
-	// whether or not every one made it.
-	private merge: Promise<void> = Promise.resolve()
+	private merge: Promise<void> | null = null
 
 	constructor() {
 		// GuestMigrationRequested fires on every successful authenticated callback
@@ -333,17 +331,23 @@ export class FollowStore {
 	}
 
 	/**
+	 * The merge of guest follows into the account that is running, or null. It
+	 * settles whether or not every follow made it. A list read while it runs
+	 * may miss some: a screen that shows their number reads it again after.
+	 */
+	public get guestMergeInProgress(): Promise<void> | null {
+		return this.merge
+	}
+
+	/**
 	 * List followed artists. Unauthenticated users read from guest storage.
-	 * Authenticated users call the backend FollowService.List RPC, after a merge
-	 * of the guest follows in progress: a screen opened right after a sign-up
-	 * would otherwise list only those merged so far.
+	 * Authenticated users call the backend FollowService.List RPC.
 	 */
 	public async listFollowed(signal?: AbortSignal): Promise<FollowedArtist[]> {
 		let result: FollowedArtist[]
 		if (!this.authService.isAuthenticated) {
 			result = [...this.guestFollowsState]
 		} else {
-			await this.merge
 			result = await this.rpcClient.list(signal)
 			const sub = this.authService.user?.profile.sub
 			if (sub)
@@ -446,7 +450,12 @@ export class FollowStore {
 	 */
 	public migrateGuestFollows(userId: string): Promise<void> {
 		const run = this.mergeGuestFollows(userId)
-		this.merge = run.catch(() => {})
+		const settled: Promise<void> = run
+			.catch(() => {})
+			.then(() => {
+				if (this.merge === settled) this.merge = null
+			})
+		this.merge = settled
 		return run
 	}
 

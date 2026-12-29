@@ -79,7 +79,7 @@ test(`@spec ${STORY} "Verified from Settings"`, async ({ page }) => {
 	await stubStripe(page)
 	await page.goto('/settings')
 
-	await page.getByRole('button', { name: '確認する' }).click()
+	await page.getByRole('button', { name: '確認する', exact: true }).click()
 	await page.getByTestId('email-verification-code').fill(CODE)
 
 	await expect(page.locator('#email-verification-status')).toHaveText(
