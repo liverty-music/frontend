@@ -86,6 +86,7 @@ test.describe('tab switches', () => {
 		await recordTransitions(page)
 	})
 
+	// @spec components/infrastructure/fan/web/global/page-header "The header stays while its title changes"
 	test(`@spec ${SHELL} "Tab switch"`, async ({ page }) => {
 		await openShell(page, '/timetable')
 

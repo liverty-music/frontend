@@ -585,7 +585,7 @@ describe('app-shell', () => {
 	})
 
 	describe('single shell-hosted page header', () => {
-		// @spec components/infrastructure/fan/web/global/page-header "Single shell-hosted instance across route changes"
+		// @spec components/infrastructure/fan/web/global/page-header "The header stays while its title changes"
 		it('keeps one header instance and updates its title in place', async () => {
 			await go('settings')
 			const header = host().querySelector(PAGE_HEADER)
@@ -597,7 +597,7 @@ describe('app-shell', () => {
 			expect(headerTitle()).toBe('nav.myArtists')
 		})
 
-		// @spec components/infrastructure/fan/web/global/page-header "Title bound to the displayed route, not per-route markup"
+		// @spec components/infrastructure/fan/web/global/page-header "A screen keeps its title while shown"
 		it('sources the title from route configuration; no route authors a header', async () => {
 			await go('tickets')
 			expect(headerTitle()).toBe('nav.tickets')
