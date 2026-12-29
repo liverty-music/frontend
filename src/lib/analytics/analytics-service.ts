@@ -866,13 +866,18 @@ export class AnalyticsService implements IAnalyticsService {
 	}
 
 	/**
-	 * Every event states whether the app runs installed or in a tab. A
-	 * super property, so it is set again after each `reset()`, which clears
-	 * them (OpenSpec `global/analytics`, "Events state how the app is
-	 * running").
+	 * Every event states whether the app runs installed or in a tab, and the
+	 * release that sent it. Super properties, so they are set again after each
+	 * `reset()`, which clears them (OpenSpec `global/analytics`, "Events state
+	 * how the app is running" and "Events state the app's release"). A local
+	 * build has no release, and its events state none.
 	 */
 	private registerAppState(): void {
-		this.posthog?.register({ display_mode: displayMode() })
+		const release = this.config.releaseVersion
+		this.posthog?.register({
+			display_mode: displayMode(),
+			...(release ? { release_version: release } : {}),
+		})
 	}
 
 	/**

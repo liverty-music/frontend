@@ -104,8 +104,8 @@ export interface AppConfig {
 	/**
 	 * Semver release tag for the deployed image (e.g. `"v1.26.0"`). Written by
 	 * the prod pin-bump workflow into the per-environment config.json ConfigMap.
-	 * Optional — absent during the rollout window before cloud-provisioning
-	 * catches up; the Settings UI renders `—` when absent.
+	 * Optional — a local build names none; the Settings UI then renders `—` and
+	 * analytics events state no release.
 	 */
 	readonly releaseVersion?: string
 	/**

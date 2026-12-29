@@ -172,6 +172,7 @@ vi.mock('aurelia', async (importOriginal) => {
 	}
 })
 
+import bundledConfig from '../../../public/config.json'
 import { AuthStarted } from '../../services/events/auth-started'
 import { SignedOut } from '../../services/events/signed-out'
 import { ConsentChanged } from '../consent/consent-changed'
@@ -1201,6 +1202,62 @@ describe('AnalyticsService', () => {
 			expect(posthogStub.register).toHaveBeenCalledWith({
 				display_mode: 'browser',
 			})
+		})
+	})
+
+	describe('release of the app', () => {
+		const SPEC = 'components/infrastructure/fan/web/global/analytics'
+		const releaseRegisters = () =>
+			posthogStub.register.mock.calls.filter(
+				(c) => 'release_version' in (c[0] as object),
+			)
+
+		it(`@spec ${SPEC} "Event of a released app"`, async () => {
+			mockConfig.current = {
+				posthogProjectKey: 'phc_test_key',
+				releaseVersion: 'v1.214.0',
+			}
+			const sut = new AnalyticsService()
+			await sut._waitForInitForTests()
+
+			expect(posthogStub.register).toHaveBeenCalledWith({
+				display_mode: 'browser',
+				release_version: 'v1.214.0',
+			})
+		})
+
+		it(`@spec ${SPEC} "Release after analytics is turned off and on again"`, async () => {
+			mockConfig.current = {
+				posthogProjectKey: 'phc_test_key',
+				releaseVersion: 'v1.214.0',
+			}
+			const sut = new AnalyticsService()
+			await sut._waitForInitForTests()
+
+			mockEa.publish(
+				new ConsentChanged({ analytics: false, sessionReplay: true }),
+			)
+			// The opt-out's reset() clears the SDK's super properties.
+			posthogStub.register.mockClear()
+			mockEa.publish(
+				new ConsentChanged({ analytics: true, sessionReplay: true }),
+			)
+
+			expect(releaseRegisters()).toEqual([
+				[{ display_mode: 'browser', release_version: 'v1.214.0' }],
+			])
+		})
+
+		it(`@spec ${SPEC} "Local build"`, async () => {
+			// A local build serves `public/config.json`, which names no release.
+			expect(bundledConfig).not.toHaveProperty('releaseVersion')
+			const sut = new AnalyticsService()
+			await sut._waitForInitForTests()
+
+			expect(posthogStub.register).toHaveBeenCalledWith({
+				display_mode: 'browser',
+			})
+			expect(releaseRegisters()).toEqual([])
 		})
 	})
 
