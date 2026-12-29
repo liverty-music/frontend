@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createErrorReporter } from '../../../shared/start-guard/error-reporter'
+import { ROUTE_SPECS } from '../../../src/route-specs'
 
 const HOST = 'https://eu.i.posthog.com'
 const ABOUT = { error_source: 'bootstrap_error' }
@@ -89,6 +90,41 @@ describe('createErrorReporter', () => {
 
 		expect(sent().properties.$current_url).toBe(`${location.origin}/timetable`)
 		expect(fetch.mock.calls[0][1].body).not.toMatch(/artists|a1,a2/)
+	})
+
+	it('sends to the EU host when the page names none', async () => {
+		const meta = document.createElement('meta')
+		meta.name = 'posthog-project-key'
+		meta.content = 'phc_page'
+		document.head.append(meta)
+
+		await createErrorReporter()(new Error('boom'), ABOUT)
+
+		expect(fetch.mock.calls[0][0]).toBe(`${HOST}/i/v0/e/`)
+	})
+
+	// A route that names a record of the fan in its path has to be masked in
+	// the sender; the ID of a concert names a public Event.
+	// @spec components/infrastructure/fan/web/global/error-banner "Error on an order's page with analytics off"
+	it('keeps the ID of no record of the fan in an address of the app', async () => {
+		const paths = Object.values(ROUTE_SPECS)
+			.map(({ path }) => path)
+			.filter((path) => path.includes(':') && !path.startsWith('concerts/:id'))
+		expect(paths).toContain('orders/:orderId')
+
+		for (const path of paths) {
+			fetch.mockClear()
+			const address = `/${path.replace(/:\w+/g, 'x1y2z3')}`
+			window.history.replaceState(null, '', address)
+
+			await createErrorReporter()(
+				new Error(`no screen at ${address}`),
+				ABOUT,
+				TARGET,
+			)
+
+			expect(fetch.mock.calls[0][1].body).not.toContain('x1y2z3')
+		}
 	})
 
 	// @spec components/infrastructure/fan/web/global/error-banner "Tokens are redacted from the report"

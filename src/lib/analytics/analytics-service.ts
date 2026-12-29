@@ -15,6 +15,7 @@ import type {
 } from 'posthog-js'
 
 import { releaseIdOf } from '../../../shared/analytics/release-id'
+import { DEFAULT_POSTHOG_API_HOST } from '../../../shared/error-report/error-report'
 import { isInstalledApp } from '../../../shared/utils/is-installed-app'
 import { saveAuthAttempt } from '../../adapter/storage/auth-attempt-storage'
 import {
@@ -836,7 +837,7 @@ export class AnalyticsService implements IAnalyticsService {
 
 	/** PostHog's address: the configured one, or PostHog Cloud EU. */
 	private apiHost(): string {
-		return this.config.posthogApiHost || 'https://eu.i.posthog.com'
+		return this.config.posthogApiHost || DEFAULT_POSTHOG_API_HOST
 	}
 
 	/**

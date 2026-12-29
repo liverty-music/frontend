@@ -7,6 +7,9 @@
  * is a script of its own, so the app reaches its sender through `window`.
  */
 
+/** PostHog's ingestion host when `/config.json` names none. */
+export const DEFAULT_POSTHOG_API_HOST = 'https://eu.i.posthog.com'
+
 /** What a report says of the error beside the error itself. */
 export interface ErrorReportAbout {
 	/** Where it was caught: `entry_script_error` or `bootstrap_error` for a failed start. */

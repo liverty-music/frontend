@@ -14,12 +14,26 @@ import {
 import { redactSecrets } from '../analytics/redact-secrets'
 import { releaseIdOf } from '../analytics/release-id'
 import { stripUrl } from '../analytics/strip-own-url-query'
-import type { SendErrorReport } from '../error-report/error-report'
+import {
+	DEFAULT_POSTHOG_API_HOST,
+	type SendErrorReport,
+} from '../error-report/error-report'
 import { isInstalledApp } from '../utils/is-installed-app'
 
 /** One page sends at most this many reports within {@link REPORT_WINDOW_MS}. */
 const MAX_REPORTS = 10
 const REPORT_WINDOW_MS = 60_000
+
+/**
+ * The one path of the app that names a record of one fan (`orders/:orderId`);
+ * the ID of a concert names a public Event.
+ */
+const ORDER_ID = /(\/orders\/)[^/?#\s'"]+/g
+
+/** `text` without the ID of an order. */
+function withoutOrderId(text: string): string {
+	return text.replace(ORDER_ID, '$1:orderId')
+}
 
 /** A value Caddy's template wrote into the page from `/config.json` (design D1). */
 function metaContent(name: string): string | undefined {
@@ -32,7 +46,8 @@ function metaContent(name: string): string | undefined {
 /**
  * The sender of the error report. The report identifies nobody: a new random
  * ID each time, no steps, no trace ID, and the address without its query,
- * whose `artists` names the artists the fan picked (design D6).
+ * whose `artists` names the artists the fan picked, and without the ID of an
+ * order (design D6).
  */
 export function createErrorReporter(): SendErrorReport {
 	// The coercers and the parser of the SDK's own reports, so that PostHog
@@ -55,11 +70,14 @@ export function createErrorReporter(): SendErrorReport {
 
 	return async (error, about, target) => {
 		try {
-			const apiHost = target?.apiHost ?? metaContent('posthog-api-host')
+			const apiHost =
+				target?.apiHost ??
+				metaContent('posthog-api-host') ??
+				DEFAULT_POSTHOG_API_HOST
 			const projectKey =
 				target?.projectKey ?? metaContent('posthog-project-key')
 			// An automated browser sends nothing, as with the SDK.
-			if (!apiHost || !projectKey || navigator.webdriver) return false
+			if (!projectKey || navigator.webdriver) return false
 
 			const now = Date.now()
 			if (sentAt.length === MAX_REPORTS && now - sentAt[0] < REPORT_WINDOW_MS) {
@@ -75,7 +93,7 @@ export function createErrorReporter(): SendErrorReport {
 				$exception_level: built.$exception_level,
 				$exception_list: built.$exception_list.map((exception) => ({
 					...exception,
-					value: redactSecrets(String(exception.value)),
+					value: withoutOrderId(redactSecrets(String(exception.value))),
 					...(exception.stacktrace && {
 						stacktrace: {
 							...exception.stacktrace,
@@ -83,7 +101,8 @@ export function createErrorReporter(): SendErrorReport {
 								...frame,
 								// A frame of the page itself carries the page's query.
 								filename:
-									frame.filename && stripUrl(frame.filename, location.origin),
+									frame.filename &&
+									withoutOrderId(stripUrl(frame.filename, location.origin)),
 							})),
 						},
 					}),
@@ -92,7 +111,7 @@ export function createErrorReporter(): SendErrorReport {
 				error_id: about.error_id,
 				release_version: target?.release ?? metaContent('release-version'),
 				$release_id: releaseIdOf(document),
-				$current_url: stripUrl(location.href, location.origin),
+				$current_url: withoutOrderId(stripUrl(location.href, location.origin)),
 				has_ref: new URLSearchParams(location.search).has('ref'),
 				display_mode: isInstalledApp() ? 'standalone' : 'browser',
 				$raw_user_agent: navigator.userAgent,
