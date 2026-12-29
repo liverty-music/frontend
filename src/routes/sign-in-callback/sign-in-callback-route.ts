@@ -4,7 +4,6 @@ import { IEventAggregator, ILogger, resolve } from 'aurelia'
 
 import { takeAuthAttempt } from '../../adapter/storage/auth-attempt-storage'
 import { ILocalStorage } from '../../adapter/storage/local-storage'
-import { codeToHome } from '../../constants/iso3166'
 import { StorageKeys } from '../../constants/storage-keys'
 import {
 	Events,
@@ -21,7 +20,7 @@ import {
 import { GuestMigrationRequested } from '../../services/events/guest-migration-requested'
 import { IOnboardingService } from '../../services/onboarding-service'
 import { ITicketJourneyStore } from '../../services/ticket-journey-store'
-import { IUserStore, type ProvisionResult } from '../../services/user-store'
+import { IUserStore } from '../../services/user-store'
 import {
 	isSupportedLanguage,
 	normalizeToSupportedLanguage,
@@ -64,23 +63,26 @@ export class SignInCallbackRoute {
 			const user = await this.authService.handleCallback()
 			this.logger.info('handleCallback success!')
 
-			const { user: provisioned, created } = await this.ensureUserProvisioned(
-				user.profile.email,
+			// Get the caller's User, or create it with the guest home and the
+			// language the visitor was using. `created` only narrows the
+			// post-signup dialog gate below, whose primary gate is the OIDC
+			// sign-up FLOW marker.
+			const { user: provisioned, created } = await this.userStore.ensureLoaded(
+				normalizeToSupportedLanguage(this.i18n.getLocale()),
 			)
 
 			// Request guest-follow migration on EVERY successful authenticated
 			// callback (sign-up AND returning sign-in), not only on sign-up. A
 			// returning user who browsed anonymously (accumulating guest follows)
-			// and then signs in via Settings — a path that does NOT
-			// clearAll — would otherwise lose those follows in-session until a
+			// and then signs in, from Welcome or Settings, keeps them on the
+			// device; without this trigger they would stay unmerged until a
 			// cold-boot reconcile healed them. FollowStore.migrateGuestFollows is
 			// receipt-guarded, idempotent, and a no-op on an empty queue, so firing
 			// unconditionally is safe (empty queue → nothing; already-migrated →
 			// not re-migrated).
 			//
 			// migrateGuestFollows keys its receipt on the User's id;
-			// ensureUserProvisioned guarantees `userStore.current` is hydrated
-			// before we read it.
+			// ensureLoaded has hydrated `userStore.current` before we read it.
 			const userId = provisioned?.id ?? this.userStore.current?.id
 			if (userId) {
 				// The app stays loaded after the callback, so UserHydrationTask
@@ -142,9 +144,10 @@ export class SignInCallbackRoute {
 			// migration is owned SOLELY by FollowStore (triggered by the
 			// GuestMigrationRequested event published above), so this hand-off is
 			// reduced to its non-follow orchestration:
-			//   - clear the home/language/help-seen guest preferences (UserStore's
-			//     slice); the follow queue is intentionally RETAINED so the
-			//     in-flight GuestMigrationRequested drain is not stranded.
+			//   - clear UserStore's guest slice: the home area, the shown hype
+			//     snacks and the kept Concerts view filter. The follow queue is
+			//     intentionally RETAINED so the in-flight GuestMigrationRequested
+			//     drain is not stranded.
 			//   - mark onboarding complete.
 			// Both are idempotent and safe on the returning-sign-in path.
 			this.userStore.clearGuest()
@@ -229,38 +232,5 @@ export class SignInCallbackRoute {
 			})
 			return true
 		}
-	}
-
-	// Resolve (or provision) the caller's User.
-	//
-	// When the guest selected a home during onboarding, we MUST take the
-	// explicit-Create path so the home is persisted atomically with the user
-	// record (idempotent Create on the backend ignores `home` for existing
-	// users, so this is also safe for sign-in-as-existing).
-	//
-	// Otherwise UserStore.ensureLoaded() handles everything: Get, then the
-	// idempotent Create using the JWT email when Get answers NotFound.
-	//
-	// Returns the provisioned/loaded user (so the caller has the User's id for
-	// the migration trigger) plus `created`, which the caller uses only to
-	// AND-narrow the post-signup dialog gate. The primary gate is the OIDC
-	// sign-up FLOW marker (see canLoad).
-	private async ensureUserProvisioned(
-		email: string | undefined,
-	): Promise<ProvisionResult> {
-		const guestHome = this.userStore.guestHome
-		if (guestHome && email) {
-			// Capture the effective locale at signup so the new user row carries
-			// the language the visitor was experiencing pre-account.
-			return this.userStore.create(
-				email,
-				normalizeToSupportedLanguage(this.i18n.getLocale()),
-				codeToHome(guestHome),
-			)
-		}
-
-		return this.userStore.ensureLoaded(
-			normalizeToSupportedLanguage(this.i18n.getLocale()),
-		)
 	}
 }

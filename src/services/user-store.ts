@@ -20,7 +20,7 @@ export const IUserStore = DI.createInterface<IUserStore>('IUserStore', (x) =>
 export interface IUserStore extends UserStore {}
 
 /**
- * Outcome of a provisioning call (`ensureLoaded` / `create`).
+ * Outcome of a provisioning call (`ensureLoaded`).
  *
  * `created` reports whether this call provisioned a GENUINELY NEW backend
  * account, as opposed to resolving a pre-existing one. The store first reads
@@ -116,9 +116,11 @@ export class UserStore {
 		// later read or write can act on it (design D15 of unify-ticket-sales).
 		// The the Concerts view filter kept on the device goes too, so the next person
 		// on this device does not inherit the area and period; so do the
-		// designs chosen for the account's tickets.
+		// designs chosen for the account's tickets. A guest home a failed sign-in
+		// left behind is dropped as well.
 		this.ea.subscribe(SignedOut, () => {
 			this.clear()
+			this.guestHome = null
 			clearConcertsFilter()
 			clearTicketPresets()
 		})
@@ -209,11 +211,43 @@ export class UserStore {
 	//      (auth-callback, UserHydrationTask, direct timetable reload) that needs
 	//      a guaranteed user.
 	// No request names the user: the backend takes the caller from the token.
+	//
+	// A new account is created with the guest home, so the onboarding choice is
+	// saved with it; an existing account keeps its own. Either way the guest home
+	// leaves the device once the account is loaded, so one that outlived its
+	// sign-in (the callback could not load or create the account) is settled by
+	// the next load.
 	public async ensureLoaded(
 		preferredLanguage: string,
 	): Promise<ProvisionResult> {
 		if (this.current) return { user: this.current, created: false }
-		return this.getOrCreate(preferredLanguage)
+
+		try {
+			this.logger.info('Loading user profile from backend')
+			this.current = await this.rpcClient.get()
+			this.guestHome = null
+			return { user: this.current, created: false }
+		} catch (err) {
+			if (!(err instanceof ConnectError && err.code === Code.NotFound)) {
+				throw err
+			}
+		}
+
+		const email = this.auth.user?.profile.email
+		if (!email) {
+			this.logger.warn(
+				'No user for this identity and no email in auth claims; cannot bootstrap user',
+			)
+			return { user: undefined, created: false }
+		}
+
+		const home = this.guestHome ? codeToHome(this.guestHome) : undefined
+		// Create requires preferred_language; pass the current effective locale
+		// so the new row carries the language the visitor was experiencing.
+		this.logger.info('Bootstrapping via idempotent Create (no user yet)')
+		this.current = await this.rpcClient.create(email, preferredLanguage, home)
+		if (this.current) this.guestHome = null
+		return { user: this.current, created: this.current !== undefined }
 	}
 
 	/**
@@ -223,51 +257,6 @@ export class UserStore {
 	public clear(): void {
 		this.current = undefined
 		this.logger.info('User profile cleared')
-	}
-
-	/**
-	 * Resolve-or-provision with the guest's home: an existing User is returned
-	 * as stored (its home is not overwritten); a new one is created with `home`
-	 * so the onboarding choice is saved with the account.
-	 */
-	public async create(
-		email: string,
-		preferredLanguage: string,
-		home?: { countryCode: string; level1: string },
-	): Promise<ProvisionResult> {
-		// NOTE: the guest-follow migration trigger (GuestMigrationRequested) is
-		// published by SignInCallbackRoute on every successful authenticated
-		// callback, NOT here, so the trigger stays at a single site.
-		return this.getOrCreate(preferredLanguage, home, email)
-	}
-
-	private async getOrCreate(
-		preferredLanguage: string,
-		home?: { countryCode: string; level1: string },
-		email: string | undefined = this.auth.user?.profile.email,
-	): Promise<ProvisionResult> {
-		try {
-			this.logger.info('Loading user profile from backend')
-			this.current = await this.rpcClient.get()
-			return { user: this.current, created: false }
-		} catch (err) {
-			if (!(err instanceof ConnectError && err.code === Code.NotFound)) {
-				throw err
-			}
-		}
-
-		if (!email) {
-			this.logger.warn(
-				'No user for this identity and no email in auth claims; cannot bootstrap user',
-			)
-			return { user: undefined, created: false }
-		}
-
-		// Create requires preferred_language; pass the current effective locale
-		// so the new row carries the language the visitor was experiencing.
-		this.logger.info('Bootstrapping via idempotent Create (no user yet)')
-		this.current = await this.rpcClient.create(email, preferredLanguage, home)
-		return { user: this.current, created: this.current !== undefined }
 	}
 
 	public async updateHome(home: {
@@ -338,10 +327,10 @@ export class UserStore {
 
 	/**
 	 * Reset the guest home slice, the per-level hype snack flags and the kept
-	 * Concerts view filter; the seen guide moments stay. Used by the
-	 * welcome route's guest reset before sign-in and by the auth callback's
-	 * onboarding hand-off once sign-up (or sign-in) completes. Tapping
-	 * [Get Started] does not call it.
+	 * Concerts view filter; the seen guide moments stay. Used by the auth
+	 * callback's onboarding hand-off once sign-up (or sign-in) completes. The
+	 * welcome route never calls it: [Get Started] and [Log In] keep the guest
+	 * data.
 	 * Does NOT touch the follow queue (owned by FollowStore) and does NOT touch
 	 * the locale: the anonymous locale lives solely in the i18next detector's
 	 * `language` key, which persists across this reset, preserving the

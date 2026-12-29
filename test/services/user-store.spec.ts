@@ -10,6 +10,7 @@ import type { User } from '../../src/entities/user'
 import { IAuthService } from '../../src/services/auth-service'
 import { HomeChanged } from '../../src/services/events/home-changed'
 import { SignedOut } from '../../src/services/events/signed-out'
+import { runUserHydration } from '../../src/services/user-hydration-task'
 import { IUserStore, UserStore } from '../../src/services/user-store'
 import { createTestContainer } from '../helpers/create-container'
 import { createMockAuth } from '../helpers/mock-auth'
@@ -113,7 +114,7 @@ function build(opts: {
 	)
 	container.register(Registration.singleton(IUserStore, UserStore))
 	const store = container.get(IUserStore)
-	return { store, emitLocaleChange, emitSignedOut, ea, rpc }
+	return { store, container, emitLocaleChange, emitSignedOut, ea, rpc }
 }
 
 const notFound = () => new ConnectError('no user', Code.NotFound)
@@ -457,15 +458,16 @@ describe('UserStore', () => {
 		})
 	})
 
-	describe('create', () => {
+	describe('ensureLoaded with a guest home', () => {
 		it('creates a new User with the guest home and reports created=true', async () => {
 			const rpc = makeRpcClient()
 			rpc.get.mockRejectedValue(notFound())
 			rpc.create.mockResolvedValue(stubUser)
+			seedGuest({ home: 'JP-13' })
 			const { store } = build({ auth: makeAuthWithProfile(), rpc })
 			const home = { countryCode: 'JP', level1: 'JP-13' }
 
-			const result = await store.create('u@test.com', 'ja', home)
+			const result = await store.ensureLoaded('ja')
 
 			expect(rpc.create).toHaveBeenCalledWith('u@test.com', 'ja', home)
 			expect(result).toEqual({ user: stubUser, created: true })
@@ -476,17 +478,110 @@ describe('UserStore', () => {
 		it('returns an existing User as stored and reports created=false (returning identity tapping Sign up)', async () => {
 			const rpc = makeRpcClient()
 			rpc.get.mockResolvedValue(stubUser)
+			seedGuest({ home: 'JP-13' })
 			const { store } = build({ auth: makeAuthWithProfile(), rpc })
 
-			const result = await store.create('u@test.com', 'ja', {
-				countryCode: 'JP',
-				level1: 'JP-13',
-			})
+			const result = await store.ensureLoaded('ja')
 
 			expect(rpc.create).not.toHaveBeenCalled()
 			// The guest's home is not applied to the existing account.
 			expect(rpc.setHome).not.toHaveBeenCalled()
 			expect(result).toEqual({ user: stubUser, created: false })
+		})
+	})
+
+	// @spec stories/sign-up-or-sign-in "Account registered while the callback runs"
+	it('uses the account Create returns unchanged when it was registered meanwhile', async () => {
+		const registered = {
+			...stubUser,
+			preferredLanguage: 'en',
+			home: { countryCode: 'JP', level1: 'JP-27' },
+		} as User
+		seedGuest({ home: 'JP-13' })
+		const rpc = makeRpcClient()
+		rpc.get.mockRejectedValue(notFound())
+		// The idempotent Create answers with the other device's account.
+		rpc.create.mockResolvedValue(registered)
+		const { store } = build({ auth: makeAuthWithProfile(), rpc })
+
+		await store.ensureLoaded('ja')
+
+		expect(store.current).toBe(registered)
+		expect(rpc.setHome).not.toHaveBeenCalled()
+		expect(rpc.setPreferredLanguage).not.toHaveBeenCalled()
+		expect(localStorage.getItem(GUEST_HOME_KEY)).toBeNull()
+	})
+
+	// A sign-in callback that cannot load or create the account leaves early and
+	// keeps the guest home on the device; sign-out or the next start settles it.
+	describe('a home area left by a failed sign-in', () => {
+		const tokyo = { countryCode: 'JP', level1: 'JP-13' }
+
+		/** The failed callback, then the next start of the app on the same device. */
+		async function failSignIn(rpc: ReturnType<typeof makeRpcClient>) {
+			seedGuest({ home: 'JP-13' })
+			const { store, emitSignedOut } = build({
+				auth: makeAuthWithProfile(),
+				rpc,
+			})
+			await expect(store.ensureLoaded('ja')).rejects.toThrow()
+			expect(localStorage.getItem(GUEST_HOME_KEY)).toBe('JP-13')
+			return { store, emitSignedOut }
+		}
+
+		async function startAgain(rpc: ReturnType<typeof makeRpcClient>) {
+			const app = build({ auth: makeAuthWithProfile(), rpc })
+			await runUserHydration(app.container)
+			return app.store
+		}
+
+		// @spec stories/merge-guest-data-on-signup "Home area left by a failed sign-in is gone after sign-out"
+		it('is removed at sign-out, so the next visitor has no home area', async () => {
+			const rpc = makeRpcClient()
+			rpc.get.mockRejectedValue(new ConnectError('down', Code.Unavailable))
+			const { emitSignedOut } = await failSignIn(rpc)
+
+			emitSignedOut()
+			await tasksSettled()
+
+			expect(localStorage.getItem(GUEST_HOME_KEY)).toBeNull()
+			const next = build({ auth: makeAuth(false) }).store
+			expect(next.currentHome).toBeNull()
+			expect(next.needsHome).toBe(true)
+		})
+
+		// @spec stories/merge-guest-data-on-signup "Account created at the next start"
+		it('is saved with the account created at the next start', async () => {
+			const rpc = makeRpcClient()
+			rpc.get.mockRejectedValue(notFound())
+			rpc.create
+				.mockRejectedValueOnce(new ConnectError('down', Code.Unavailable))
+				.mockResolvedValue({ ...stubUser, home: tokyo })
+			await failSignIn(rpc)
+
+			await startAgain(rpc)
+			await tasksSettled()
+
+			expect(rpc.create).toHaveBeenLastCalledWith(userEmail, 'ja', tokyo)
+			expect(localStorage.getItem(GUEST_HOME_KEY)).toBeNull()
+		})
+
+		// @spec stories/merge-guest-data-on-signup "Existing account keeps its home area"
+		it('leaves the home area of an existing account and is removed at the next start', async () => {
+			const osaka = { countryCode: 'JP', level1: 'JP-27' }
+			const rpc = makeRpcClient()
+			rpc.get
+				.mockRejectedValueOnce(new ConnectError('down', Code.Unavailable))
+				.mockResolvedValue({ ...stubUser, home: osaka })
+			await failSignIn(rpc)
+
+			const store = await startAgain(rpc)
+			await tasksSettled()
+
+			expect(store.currentHome).toBe('JP-27')
+			expect(rpc.create).not.toHaveBeenCalled()
+			expect(rpc.setHome).not.toHaveBeenCalled()
+			expect(localStorage.getItem(GUEST_HOME_KEY)).toBeNull()
 		})
 	})
 
