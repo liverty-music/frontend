@@ -37,14 +37,20 @@
  * Setup (the frame reference setup of the discovery spec): a 412 x 1,200 px
  * viewport, where the bubble field is tall enough to show 50 bubbles, the
  * network mocked (50 top artists, 30 similar artists per tap, analytics and
- * sign-in answered locally), `config.json` served with `logLevel: info` as in
- * production, and no service worker. The API answers 300 ms after the first
+ * sign-in answered locally), `config.json` served with `logLevel: info` and an
+ * analytics key as in production (the SDK and the session recorder start during
+ * the entrance), and no service worker. The API answers 300 ms after the first
  * ghost is drawn, so that the ghosts bleed in and the artists arrive while
  * they do; the script stops when the first field was not that.
  *
  * Each round loads a build three times: without CPU throttling for the
  * entrance; without it for the names, the artists arriving once the ghosts
  * have settled; and at `--throttle` for the idle field and the tap.
+ *
+ * The very first load is reported apart, as "first load": a browser that was
+ * just started has no audio service running and no shader compiled, and what
+ * waits for either shows only there. It tells something only when Chrome was
+ * started for this run, on a new profile.
  *
  * Before the runs the script stops when the computer is not fit to measure on:
  * it runs on battery (Chrome's Energy Saver lowers the refresh rate), or the
@@ -55,7 +61,7 @@ import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { extname, join, normalize, resolve } from 'node:path'
+import { basename, extname, join, normalize, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
 import {
@@ -100,6 +106,24 @@ const TAP_MAX_BOUND = 200
 const TAP_OVER50_BOUND = 5
 // "Fifty artists arrive at once", in ms.
 const ALL_NAMES_BOUND = 600
+// Never a real host: every request to it is answered by `mockNetwork`.
+const ANALYTICS_HOST = 'https://analytics.invalid'
+// The parts of PostHog's remote config that make the SDK do what it does in
+// production: record the session.
+const ANALYTICS_CONFIG = {
+	analytics: { endpoint: '/i/v0/e/' },
+	supportedCompression: ['gzip', 'gzip-js'],
+	sessionRecording: {
+		endpoint: '/s/',
+		recorderVersion: 'v2',
+		scriptConfig: { script: 'posthog-recorder' },
+		consoleLogRecordingEnabled: true,
+	},
+	capturePerformance: { network_timing: true, web_vitals: false },
+	surveys: false,
+	heatmaps: false,
+	hasFeatureFlags: false,
+}
 // The artists of a cold visit arrive about this long after the first ghost.
 const ANSWER_AFTER_MS = 300
 
@@ -212,7 +236,14 @@ function serve(dir: string): Promise<Server> {
 			// to a tap (design.md "Context").
 			const config = JSON.parse(await readFile(file, 'utf8'))
 			res.writeHead(200, { 'content-type': 'application/json' })
-			res.end(JSON.stringify({ ...config, logLevel: 'info' }))
+			res.end(
+				JSON.stringify({
+					...config,
+					logLevel: 'info',
+					posthogApiHost: ANALYTICS_HOST,
+					posthogProjectKey: 'phc_measurement',
+				}),
+			)
 			return
 		}
 		res.writeHead(200, {
@@ -236,6 +267,8 @@ interface Window_ {
 	__start?: { shown: number; bleedingGhosts: number }
 	/** The frame in which the artists replaced the ghosts. */
 	__arrivedAt?: number
+	/** Each AudioContext the page created: when, and how long that took. */
+	__audio: { at: number; ms: number }[]
 }
 
 interface Sample {
@@ -297,7 +330,8 @@ function entranceProbe(ms: number): void {
 /**
  * Runs before the app: wraps requestAnimationFrame to time each frame's
  * callbacks, records the intervals between frames, long animation frames and
- * getBoundingClientRect calls while recording.
+ * getBoundingClientRect calls while recording, and times the creation of an
+ * AudioContext, during which the browser draws no frame.
  */
 function probe(): void {
 	const w = window as unknown as Window & Window_
@@ -329,6 +363,20 @@ function probe(): void {
 				frameScript += performance.now() - a
 			}
 		})
+	// Playwright evaluates in the page as if the fan had touched it, and a page
+	// that was touched plays the tutorial's notes. The fan measured here has not.
+	Object.defineProperty(navigator, 'userActivation', {
+		value: { hasBeenActive: false, isActive: false },
+	})
+	w.__audio = []
+	window.AudioContext = new Proxy(window.AudioContext, {
+		construct(Target, args) {
+			const at = performance.now()
+			const context = new Target(...args)
+			w.__audio.push({ at, ms: performance.now() - at })
+			return context
+		},
+	})
 	const rect = Element.prototype.getBoundingClientRect
 	Element.prototype.getBoundingClientRect = function (this: Element) {
 		if (rec) rects++
@@ -453,6 +501,25 @@ async function mockNetwork(
 	await context.route(/posthog\.com|fanart\.tv/, (route) =>
 		route.fulfill({ contentType: 'application/json', body: '{}' }),
 	)
+	await context.route(`${ANALYTICS_HOST}/**`, (route) => {
+		const { pathname } = new URL(route.request().url())
+		const headers = { 'access-control-allow-origin': '*' }
+		// A part of the SDK it loads by itself (`/static/<version>/<name>.js`).
+		if (pathname.startsWith('/static/')) {
+			return route.fulfill({
+				headers,
+				contentType: 'text/javascript',
+				path: join('node_modules/posthog-js/dist', basename(pathname)),
+			})
+		}
+		return route.fulfill({
+			headers,
+			contentType: 'application/json',
+			body: JSON.stringify(
+				pathname.endsWith('/config') ? ANALYTICS_CONFIG : { status: 1 },
+			),
+		})
+	})
 }
 
 /** Count trace events by name while `during` runs. */
@@ -601,6 +668,9 @@ async function openField(
 	const entrance = await page.evaluate(
 		() => (window as unknown as Window_).__entrance as Sample,
 	)
+	const audio = await page.evaluate(
+		() => (window as unknown as Window_).__audio,
+	)
 	const arrivedAt = await page.evaluate(
 		() => (window as unknown as Window_).__arrivedAt ?? -1,
 	)
@@ -621,7 +691,7 @@ async function openField(
 	// their names.
 	const allNamesMs =
 		arrivedAt < 0 ? null : Math.round(marks['all-names'] - arrivedAt)
-	return { context, page, errors, marks, entrance, allNamesMs }
+	return { context, page, errors, marks, entrance, allNamesMs, audio }
 }
 
 /** The frames of an untouched field. */
@@ -652,6 +722,27 @@ async function checkComputer(browser: Browser, build: Served): Promise<void> {
 	if (p50 === null || p50 > IDLE_P50_BOUND) {
 		throw new Error(
 			`The idle field of ${build.name}, unthrottled, has a median frame interval of ${p50} ms, over ${IDLE_P50_BOUND} ms: the computer is too busy, Chrome saves energy, or it does not draw on the GPU. Numbers taken now would judge nothing.`,
+		)
+	}
+}
+
+/**
+ * The entrance of the first page this Chrome loads: what a fan meets who opens
+ * Discovery in a browser that has played no sound and drawn no canvas yet.
+ */
+async function firstLoad(browser: Browser, build: Served): Promise<void> {
+	const { context, marks, entrance, audio } = await openField(browser, build, 1)
+	await context.close()
+	const { p95, max, longFrames } = summarize(entrance)
+	const created = audio.map(
+		(a) => `${Math.round(a.ms)} ms at +${Math.round(a.at - marks.ghosts)} ms`,
+	)
+	console.log(
+		`${build.name} first load  ENTRANCE p95 ${p95} max ${max} | AudioContext created: ${created.join(', ') || 'not during the entrance'}`,
+	)
+	for (const frame of longFrames) {
+		console.log(
+			`  long frame ${frame.duration} ms: ${frame.scripts.join(' | ') || 'no script (the browser or its GPU process)'}`,
 		)
 	}
 }
@@ -971,7 +1062,10 @@ async function main(): Promise<void> {
 		: await chromium.launch()
 	const results: Result[] = []
 	try {
-		if (!args.stills) await checkComputer(browser, measured[0])
+		if (!args.stills) {
+			await firstLoad(browser, measured[0])
+			await checkComputer(browser, measured[0])
+		}
 		for (let n = 0; n < RUNS; n++) {
 			for (const build of measured) {
 				const r = await round(browser, build, n)
