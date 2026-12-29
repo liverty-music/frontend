@@ -337,18 +337,21 @@ export class EmailVerificationSheet {
 		this.resent = false
 		try {
 			const verification = await this.rpc.create()
-			if (this.request !== request) return
+			// The fan may have moved on to another address meanwhile.
+			if (this.request !== request || this.view !== 'code') return
 			this.showCode(verification)
 			this.resent = true
 		} catch (err) {
 			if (!(err instanceof ConnectError)) throw err
 			this.logger.warn('Failed to send a new code', { code: err.code })
-			if (this.request !== request) return
+			if (this.request !== request || this.view !== 'code') return
 			// The address is the User's email and already verified: it was done
 			// on another device.
 			if (err.code === Code.FailedPrecondition) {
 				await this.readVerifiedUser()
-				if (this.request === request) this.end('verified')
+				if (this.request === request && this.view === 'code') {
+					this.end('verified')
+				}
 				return
 			}
 			this.sendProblem =
@@ -390,7 +393,7 @@ export class EmailVerificationSheet {
 		this.sending = true
 		this.sendProblem = null
 		try {
-			const fresh = this.freshSignIn.sessionFor('emailVerification')?.idToken
+			const fresh = this.freshSignInToken()
 			const idToken = fresh ?? this.recentSignInToken()
 			if (!idToken) {
 				await this.signInAgain(email)
@@ -398,14 +401,15 @@ export class EmailVerificationSheet {
 			}
 			try {
 				const verification = await this.rpc.create({ email, idToken })
-				this.freshSignIn.discard()
 				if (this.request === request) this.showCode(verification)
 			} catch (err) {
 				if (!(err instanceof ConnectError)) throw err
 				this.logger.warn('Failed to send a code to the address', {
 					code: err.code,
 				})
-				this.freshSignIn.discard()
+				// A refused proof is of no more use; after any other failure it
+				// serves the next send.
+				if (err.code === Code.PermissionDenied) this.freshSignIn.discard()
 				if (this.request !== request) return
 				// The server counts the sign-in as too old: ask for a new one. A
 				// refused new one is a failure, not another redirect.
@@ -420,13 +424,18 @@ export class EmailVerificationSheet {
 		}
 	}
 
+	/** The ID token of the sign-in the sheet asked for, while it is recent. */
+	private freshSignInToken(): string | null {
+		const session = this.freshSignIn.sessionFor('emailVerification')
+		return session && isRecent(session.signedInAt) ? session.idToken : null
+	}
+
 	/** The session's ID token, when its sign-in is recent enough to prove one. */
 	private recentSignInToken(): string | null {
 		const user = this.auth.user
-		const signedInAt = user?.profile.auth_time
-		if (!user?.id_token || typeof signedInAt !== 'number') return null
-		const age = Date.now() / 1000 - signedInAt
-		return age < FRESH_SIGN_IN_MAX_AGE_SEC ? user.id_token : null
+		return user?.id_token && isRecent(user.profile.auth_time)
+			? user.id_token
+			: null
 	}
 
 	private async signInAgain(email: string): Promise<void> {
@@ -461,11 +470,12 @@ export class EmailVerificationSheet {
 			step: this.view === 'address' ? 'address' : 'code',
 		})
 		clearEmailVerificationResume()
-		this.freshSignIn.discard()
 		this.end('closed')
 	}
 
 	private end(outcome: 'verified' | 'closed'): void {
+		// The proof of the fresh sign-in never outlives the sheet.
+		this.freshSignIn.discard()
 		this.request = null
 		this.open = false
 		this.stopCountdown()
@@ -499,6 +509,12 @@ export class EmailVerificationSheet {
 			this.countdown = null
 		}
 	}
+}
+
+/** Whether a sign-in at this time (`auth_time`, seconds) is recent enough. */
+function isRecent(signedInAt: unknown): boolean {
+	if (typeof signedInAt !== 'number') return false
+	return Date.now() / 1000 - signedInAt < FRESH_SIGN_IN_MAX_AGE_SEC
 }
 
 function codeProblemOf(code: Code): CodeProblem {

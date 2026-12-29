@@ -68,6 +68,8 @@ interface Setup {
 	signedInAgoSec?: number
 	/** The ID token of a sign-in asked for by the sheet, once back. */
 	freshIdToken?: string
+	/** Seconds since that sign-in. */
+	freshAgoSec?: number
 }
 
 const mounted: { stop: (dispose?: boolean) => unknown }[] = []
@@ -77,6 +79,7 @@ async function setup({
 	pending,
 	signedInAgoSec = 3 * 24 * 60 * 60,
 	freshIdToken,
+	freshAgoSec = 0,
 }: Setup = {}) {
 	let current = {
 		id: 'user-1',
@@ -114,10 +117,15 @@ async function setup({
 			profile: { sub: 'zitadel-1', auth_time: nowSec() - signedInAgoSec },
 		},
 	}
+	let held = freshIdToken
+		? { idToken: freshIdToken, signedInAt: nowSec() - freshAgoSec }
+		: null
 	const freshSignIn = {
-		sessionFor: vi.fn(() => (freshIdToken ? { idToken: freshIdToken } : null)),
+		sessionFor: vi.fn(() => held),
 		start: vi.fn(async () => {}),
-		discard: vi.fn(),
+		discard: vi.fn(() => {
+			held = null
+		}),
 	}
 	const analytics = { capture: vi.fn() }
 
@@ -535,9 +543,81 @@ describe('email-verification-sheet: another address', () => {
 			email: NEW,
 			idToken: 'fresh-id-token',
 		})
-		expect(after.freshSignIn.discard).toHaveBeenCalled()
 		expect(after.view()).toBe('code')
+		// The proof of the sign-in does not outlive the sheet.
+		after.vm.close()
+		expect(after.freshSignIn.discard).toHaveBeenCalled()
 	})
+
+	const submit = async (sheet: Awaited<ReturnType<typeof setup>>) => {
+		sheet
+			.q<HTMLFormElement>('address-form')
+			?.dispatchEvent(new Event('submit', { cancelable: true }))
+		await sheet.settle()
+	}
+
+	it('sends again with the same sign-in after a send that failed', async () => {
+		const sheet = await setup({
+			user: { emailVerified: true },
+			freshIdToken: 'fresh-id-token',
+		})
+		await sheet.open('settings', { email: NEW })
+		sheet.rpc.create.mockRejectedValueOnce(refusal(Code.Unavailable))
+		await submit(sheet)
+
+		await submit(sheet)
+
+		expect(sheet.freshSignIn.start).not.toHaveBeenCalled()
+		expect(sheet.rpc.create).toHaveBeenLastCalledWith({
+			email: NEW,
+			idToken: 'fresh-id-token',
+		})
+		expect(sheet.view()).toBe('code')
+	})
+
+	it('asks again once that sign-in is older than 5 minutes', async () => {
+		const sheet = await setup({
+			user: { emailVerified: true },
+			freshIdToken: 'fresh-id-token',
+			freshAgoSec: 6 * 60,
+		})
+		await sheet.open('settings', { email: NEW })
+
+		await submit(sheet)
+
+		expect(sheet.rpc.create).not.toHaveBeenCalled()
+		expect(sheet.freshSignIn.start).toHaveBeenCalledOnce()
+	})
+
+	it.each([
+		['sends a new code', undefined],
+		['finds the address verified', Code.FailedPrecondition],
+	])(
+		'stays on the address step when a resend that %s answers afterwards',
+		async (_, code) => {
+			const sheet = await setup({ pending: verification(OLD, 61) })
+			const { outcome } = await sheet.open()
+			let answer = () => {}
+			sheet.rpc.create.mockImplementationOnce(
+				() =>
+					new Promise<EmailVerification>((resolve, reject) => {
+						answer = () =>
+							code ? reject(refusal(code)) : resolve(verification(OLD))
+					}),
+			)
+			await sheet.tap('resend')
+			await sheet.tap('other-address')
+
+			answer()
+			await sheet.settle()
+
+			expect(sheet.view()).toBe('address')
+			expect(sheet.q('send-error')).toBeNull()
+			expect(await Promise.race([outcome, Promise.resolve('open')])).toBe(
+				'open',
+			)
+		},
+	)
 
 	it(`@spec ${SPEC} "Signed in as another account"`, async () => {
 		const sheet = await setup({ user: { emailVerified: true } })

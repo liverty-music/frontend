@@ -109,6 +109,8 @@ export interface FreshSignInSession {
 	 * UserService.Delete takes. A credential: never log or store it.
 	 */
 	readonly idToken: string
+	/** When the fan signed in (`auth_time`, seconds since the epoch). */
+	readonly signedInAt?: number
 	/** What the sign-in was started for. */
 	readonly returnTo: FreshSignInScreen
 	/** The address of the screen to go back to, always one of the app's. */
@@ -284,6 +286,7 @@ export class FreshSignInService {
 			userId: user.profile.sub,
 			accessToken: user.access_token,
 			idToken: user.id_token ?? '',
+			signedInAt: user.profile.auth_time,
 			returnTo: screenOf(user.state),
 			returnPath: returnPathOf(screenOf(user.state), user.state),
 		}
