@@ -49,7 +49,7 @@ test('@spec components/infrastructure/fan/web/route/welcome "Only existing capab
 		'公式サイト、SNS、チケットサイトのパトロールはもう終わり。',
 		'Liverty Music が追う。あなたは行くだけ。',
 		// The language choice, with its name for a screen reader.
-		'Language日本語EN',
+		'言語日本語EN',
 	]
 	const actions = [
 		'アーティストをフォローする',

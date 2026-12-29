@@ -267,7 +267,7 @@ test.describe('Artist filter bar bottom sheet', () => {
 		// Confirm
 		await page
 			.locator('artist-filter-bar')
-			.getByRole('button', { name: '完了', exact: true })
+			.getByRole('button', { name: 'Done', exact: true })
 			.click()
 
 		// The launcher's filter item shows active state; no chips in the header
@@ -324,7 +324,7 @@ test.describe('Artist filter bar bottom sheet', () => {
 		await page.locator('label.artist-chip', { hasText: 'Vaundy' }).click()
 		await page
 			.locator('artist-filter-bar')
-			.getByRole('button', { name: '完了', exact: true })
+			.getByRole('button', { name: 'Done', exact: true })
 			.click()
 
 		await expect(page).toHaveURL(
