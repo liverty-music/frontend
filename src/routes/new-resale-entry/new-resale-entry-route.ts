@@ -5,7 +5,7 @@ import type {
 	StripeElements,
 	StripePaymentElement,
 } from '@stripe/stripe-js'
-import { ILogger, resolve } from 'aurelia'
+import { computed, ILogger, resolve } from 'aurelia'
 
 import { IConcertRpcClient } from '../../adapter/rpc/client/concert-client'
 import {
@@ -293,6 +293,7 @@ export class NewResaleEntryRoute implements IRouteViewModel {
 	}
 
 	/** A yen amount with thousands separators, e.g. "6,000". */
+	@computed
 	public yen(amount: number): string {
 		return formatYenAmount(amount, this.lang)
 	}

@@ -122,11 +122,11 @@
 						<dl class="summary-list" data-testid="tickets-resold">
 							<div>
 								<dt class="md-typescale-label-large" t="tickets.resale.refundAmount"></dt>
-								<dd class="md-typescale-body-large" t="tickets.resale.yen" t-params.bind="{ amount: yen(listingOf(openedTicket).refundAmount) }"></dd>
+								<dd class="md-typescale-body-large" t="tickets.resale.yen" t-params.bind="{ amount: yen(openedListing.refundAmount) }"></dd>
 							</div>
 							<div>
 								<dt class="md-typescale-label-large" t="tickets.resale.refund"></dt>
-								<dd class="md-typescale-body-large" if.bind="listingOf(openedTicket).refundTime" t="tickets.resale.refunded" t-params.bind="{ date: day(listingOf(openedTicket).refundTime) }"></dd>
+								<dd class="md-typescale-body-large" if.bind="openedListing.refundTime" t="tickets.resale.refunded" t-params.bind="{ date: day(openedListing.refundTime) }"></dd>
 								<dd class="md-typescale-body-large" else t="tickets.resale.refunding"></dd>
 							</div>
 						</dl>

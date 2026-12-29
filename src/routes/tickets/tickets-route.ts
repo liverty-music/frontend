@@ -710,6 +710,16 @@ export class TicketsRoute {
 		if (ticket) saveTicketPreset(ticket.id, event.detail.preset)
 	}
 
+	/**
+	 * The open ticket's Listed or Sold listing. A getter, so that the template
+	 * can pass its amounts to `yen`: rc.2 fails (AUR0209) when a `@computed`
+	 * method call is an argument of another one.
+	 */
+	public get openedListing(): ResaleListing | null {
+		const ticket = this.openedTicket
+		return ticket ? listingOf(ticket, this.listings) : null
+	}
+
 	public closeTicket(): void {
 		this.cancelListing()
 		this.opened = null
@@ -940,6 +950,7 @@ export class TicketsRoute {
 	}
 
 	/** A yen amount with thousands separators, e.g. "4,500". */
+	@computed
 	public yen(amount: number): string {
 		return formatYenAmount(amount, this.userStore.currentLanguage)
 	}
