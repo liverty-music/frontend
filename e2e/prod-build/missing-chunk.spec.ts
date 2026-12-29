@@ -1,8 +1,8 @@
 import { expect, type Page, test } from '@playwright/test'
 
 /**
- * A release removes the previous release's hashed files, so a page opened
- * before it asks for files the server no longer has. Only the production build
+ * The file of a screen can fail to load: a bad connection, or a server that has
+ * neither the file nor a way to the asset store. Only the production build
  * splits the screens into such files, so this runs here.
  */
 
@@ -52,12 +52,12 @@ test.beforeEach(() => {
 	)
 })
 
-// @spec components/infrastructure/fan/web/global/page-delivery "A screen's file was replaced by a release"
+// @spec components/infrastructure/fan/web/global/page-delivery "The file of the opened screen cannot be loaded"
 test('reloads the app when the screen being opened is gone', async ({
 	page,
 }) => {
 	const documents = countDocuments(page)
-	// Gone for the page opened before the release, there for the reloaded one.
+	// Cannot be loaded by the open page, can be by the reloaded one.
 	await page.route(SCREEN_FILE, (route) =>
 		documents() === 1 ? route.fulfill({ status: 404 }) : route.continue(),
 	)
