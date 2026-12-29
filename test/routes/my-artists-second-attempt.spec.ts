@@ -338,6 +338,42 @@ describe('MyArtistsRoute, saving through the transport', () => {
 		expect(page.store.followedIds.has(id(3))).toBe(true)
 	})
 
+	it('keeps the artist followed when the follow that replaced a waiting unfollow fails too', async () => {
+		const page = await open({
+			'FollowService/Unfollow': [unavailable],
+			'FollowService/Follow': [unavailable],
+		})
+
+		await page.unfollow(2)
+		const follow = page.store.follow({ id: id(3), name: 'Aimer', mbid: '' })
+		await vi.advanceTimersByTimeAsync(10_000)
+
+		// The server was never told otherwise, so there is nothing to report.
+		await expect(follow).resolves.toBeUndefined()
+		expect(page.server.to('FollowService/Unfollow')).toHaveLength(1)
+		expect(page.store.followedIds.has(id(3))).toBe(true)
+	})
+
+	it('shows the artist as not followed when the follow fails after the unfollow was saved', async () => {
+		let save = (): void => {}
+		const held = new Promise<Response>((resolve) => {
+			save = () => resolve(ok()() as Response)
+		})
+		const page = await open({
+			'FollowService/Unfollow': [() => held],
+			'FollowService/Follow': [unavailable],
+		})
+
+		await page.unfollow(2)
+		const follow = page.store.follow({ id: id(3), name: 'Aimer', mbid: '' })
+		const refused = expect(follow).rejects.toThrow()
+		save()
+		await vi.advanceTimersByTimeAsync(10_000)
+
+		await refused
+		expect(page.store.followedIds.has(id(3))).toBe(false)
+	})
+
 	it('keeps an unfollowed artist off the follow set when the list was read during the wait', async () => {
 		const page = await open({
 			'FollowService/Unfollow': [unavailable, ok()],

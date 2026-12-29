@@ -115,6 +115,11 @@ export class FollowStore {
 	private readonly choices = new Map<string, AbortController>()
 	/** The call of each artist that is on its way; the next one waits for it. */
 	private readonly calls = new Map<string, Promise<void>>()
+	/**
+	 * Artists whose unfollow was replaced by a later choice before it was saved:
+	 * the server still follows them.
+	 */
+	private readonly unsavedUnfollows = new Set<string>()
 
 	constructor() {
 		// GuestMigrationRequested fires on every successful authenticated callback
@@ -139,6 +144,7 @@ export class FollowStore {
 			// Nothing of the session that ended is sent again.
 			for (const choice of this.choices.values()) choice.abort()
 			this.choices.clear()
+			this.unsavedUnfollows.clear()
 			this.clear()
 			this.clearReceipts()
 			clearKeptFollows()
@@ -216,6 +222,7 @@ export class FollowStore {
 
 		try {
 			await this.inTurn(artist.id, () => this.rpcClient.follow(artist.id))
+			this.unsavedUnfollows.delete(artist.id)
 			// Confirm only after the RPC resolves, so a failed follow (rolled back
 			// below) never delivers a false "committed" pulse.
 			this.haptic.confirm()
@@ -225,6 +232,15 @@ export class FollowStore {
 				followed: this.followedCount,
 			})
 		} catch (err) {
+			// Not rolled back when the unfollow this follow replaced was never
+			// saved: the fan follows the artist, as they just asked.
+			if (this.unsavedUnfollows.delete(artist.id)) {
+				this.logger.warn('Follow failed; the artist is still followed', {
+					artist: artist.name,
+					error: err,
+				})
+				return
+			}
 			// Rollback
 			this.followedArtists = prev
 			if (err instanceof ConnectError) {
@@ -318,8 +334,12 @@ export class FollowStore {
 				() => this.inTurn(artistId, () => this.rpcClient.unfollow(artistId)),
 				options.secondAttempt,
 			)
-			if (!sent) return false
+			if (!sent) {
+				this.unsavedUnfollows.add(artistId)
+				return false
+			}
 		} catch (err) {
+			if (choice.aborted) this.unsavedUnfollows.add(artistId)
 			// Rollback, unless a follow put the artist back meanwhile.
 			if (removed && !this.followedIds.has(artistId)) {
 				const next = [...this.followedArtists]
@@ -328,6 +348,7 @@ export class FollowStore {
 			}
 			throw err
 		}
+		this.unsavedUnfollows.delete(artistId)
 		// A list read while the call was on its way still held the artist. Not
 		// after a later follow, which put it back.
 		if (!choice.aborted) {
