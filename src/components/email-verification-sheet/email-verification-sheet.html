@@ -9,7 +9,8 @@
     data-testid="email-verification-sheet"
     data-view.bind="view"
   >
-    <state-placeholder if.bind="view === 'loading'" loading.bind="true" variant="card" rows="2" label.bind="'common.loading' | t"></state-placeholder>
+    <!-- Only while open: a closed sheet is in Settings and must not read as busy. -->
+    <state-placeholder if.bind="open && view === 'loading'" loading.bind="true" variant="card" rows="2" label.bind="'common.loading' | t"></state-placeholder>
 
     <template if.bind="view === 'loadFailed'">
       <p role="alert" class="[ field-error ] [ md-typescale-body-medium ]"><svg-icon name="warning" size="sm" aria-hidden="true"></svg-icon><span t="emailVerification.loadFailed"></span></p>

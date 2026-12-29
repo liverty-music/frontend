@@ -89,6 +89,7 @@ const FAN_USER = {
 	user: {
 		id: { value: FAN_SUB },
 		email: { value: 'fan@example.com' },
+		emailVerified: true,
 		home: { countryCode: 'JP', level1: 'JP-13' },
 		fullName: { value: '山田 花子' },
 		phoneNumber: { value: '+819012345678' },
