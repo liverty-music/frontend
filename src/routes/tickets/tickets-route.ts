@@ -24,6 +24,7 @@ import {
 	Events,
 	IAnalyticsService,
 } from '../../lib/analytics/analytics-service'
+import { formatYenAmount } from '../../lib/format-currency'
 import {
 	displayLanguage,
 	formatPastMoment,
@@ -709,6 +710,16 @@ export class TicketsRoute {
 		if (ticket) saveTicketPreset(ticket.id, event.detail.preset)
 	}
 
+	/**
+	 * The open ticket's Listed or Sold listing. A getter, so that the template
+	 * can pass its amounts to `yen`: rc.2 fails (AUR0209) when a `@computed`
+	 * method call is an argument of another one.
+	 */
+	public get openedListing(): ResaleListing | null {
+		const ticket = this.openedTicket
+		return ticket ? listingOf(ticket, this.listings) : null
+	}
+
 	public closeTicket(): void {
 		this.cancelListing()
 		this.opened = null
@@ -911,7 +922,10 @@ export class TicketsRoute {
 			)
 			this.saveSnapshot()
 		} catch (err) {
-			this.logger.warn('Withdraw failed', { listingId: listing.id, error: err })
+			this.logger.warn('Withdraw failed', {
+				listingId: listing.id,
+				error: err,
+			})
 			const closed = ConnectError.from(err).code === Code.FailedPrecondition
 			this.resaleMessage = {
 				ticketId: ticket.id,
@@ -936,8 +950,9 @@ export class TicketsRoute {
 	}
 
 	/** A yen amount with thousands separators, e.g. "4,500". */
+	@computed
 	public yen(amount: number): string {
-		return amount.toLocaleString('ja-JP')
+		return formatYenAmount(amount, this.userStore.currentLanguage)
 	}
 
 	/** A date as month/day in the viewer's time zone, e.g. "11/14". */

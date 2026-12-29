@@ -26,7 +26,7 @@ vi.mock('aurelia', async (importOriginal) => {
 		resolve: vi.fn((token: unknown) => {
 			const name = (token as { friendlyName?: string }).friendlyName ?? ''
 			if (name === 'INode') return host
-			if (name === 'I18N') return { tr }
+			if (name === 'I18N') return { tr, getLocale: () => 'ja' }
 			return {}
 		}),
 	}

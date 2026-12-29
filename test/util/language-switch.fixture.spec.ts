@@ -29,7 +29,9 @@ async function render(opts: { authenticated: boolean }) {
 	}
 	const auth = { isAuthenticated: opts.authenticated }
 	const fixture = await createFixture(
-		'<span data-testid="label" t="settings.language"></span>',
+		`<span data-testid="label" t="settings.language"></span>
+		<span data-testid="day">\${'2026-09-15' | date:'day-heading'}</span>
+		<span data-testid="month">\${'2026-09-15' | date:'month'}</span>`,
 		class App {},
 		[
 			I18nConfiguration.customize((o) => {
@@ -53,9 +55,11 @@ async function render(opts: { authenticated: boolean }) {
 	}
 	const label = () =>
 		fixture.appHost.querySelector('[data-testid="label"]')?.textContent
+	const text = (testId: string) =>
+		fixture.appHost.querySelector(`[data-testid="${testId}"]`)?.textContent
 	const longDate = () =>
 		container.get(DateValueConverter).toView(new Date(2026, 10, 20), 'long')
-	return { fixture, rpc, i18n, userStore, label, longDate }
+	return { fixture, rpc, i18n, userStore, label, text, longDate }
 }
 
 describe('changing the language mid-session (fixture)', () => {
@@ -65,9 +69,10 @@ describe('changing the language mid-session (fixture)', () => {
 
 	// @spec components/infrastructure/fan/web/global/i18n "Switching language mid-session as an anonymous user"
 	it('re-renders, persists the language key and formats dates in the new locale for a guest', async () => {
-		const { fixture, rpc, i18n, userStore, label, longDate } = await render({
-			authenticated: false,
-		})
+		const { fixture, rpc, i18n, userStore, label, text, longDate } =
+			await render({ authenticated: false })
+		expect(text('day')).toBe('9月15日(火)')
+		expect(text('month')).toBe('2026年9月')
 		expect(label()).toBe('言語')
 		expect(longDate()).toContain('11月')
 
@@ -86,6 +91,9 @@ describe('changing the language mid-session (fixture)', () => {
 		expect(localStorage.getItem(StorageKeys.language)).toBe('en')
 		expect(rpc.setPreferredLanguage).not.toHaveBeenCalled()
 		expect(longDate()).toContain('November')
+		// Dates already on screen are written again, without a reload.
+		expect(text('day')).toBe('Tue, Sep 15')
+		expect(text('month')).toBe('September 2026')
 		await fixture.stop(true)
 	})
 

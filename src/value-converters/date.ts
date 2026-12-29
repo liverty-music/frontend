@@ -1,17 +1,51 @@
-import { I18N } from '@aurelia/i18n'
+import { I18N, Signals } from '@aurelia/i18n'
 import { resolve, valueConverter } from 'aurelia'
+
+export type DateStyle = 'short' | 'long' | 'day-heading' | 'month' | 'relative'
+
+/** A date with no time, such as an Event's date key `2026-09-15`. */
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/
+
+const STYLES: Record<
+	Exclude<DateStyle, 'relative'>,
+	(locale: string) => Intl.DateTimeFormatOptions
+> = {
+	short: () => ({ month: 'numeric', day: 'numeric' }),
+	long: () => ({
+		year: 'numeric',
+		month: 'long',
+		day: 'numeric',
+		weekday: 'short',
+	}),
+	// The heading of one date of Timetable: `9月15日(火)` / `Tue, Sep 15`.
+	'day-heading': (locale) => ({
+		month: locale.startsWith('ja') ? 'long' : 'short',
+		day: 'numeric',
+		weekday: 'short',
+	}),
+	// The month separator of Timetable: `2026年9月` / `September 2026`.
+	month: () => ({ year: 'numeric', month: 'long' }),
+}
 
 @valueConverter('date')
 export class DateValueConverter {
 	private readonly i18n = resolve(I18N)
 
+	/** Format again when the language changes, as `t` does. */
+	public readonly signals = [Signals.I18N_SIGNAL]
+
 	toView(
 		value: string | Date | undefined | null,
-		format: 'short' | 'long' | 'relative' = 'short',
+		format: DateStyle = 'short',
 	): string {
 		if (!value) return ''
 
-		const date = value instanceof Date ? value : new Date(value)
+		// A date with no time is that calendar date wherever the viewer is, not
+		// midnight UTC.
+		const date =
+			value instanceof Date
+				? value
+				: new Date(DATE_ONLY.test(value) ? `${value}T00:00` : value)
 		if (Number.isNaN(date.getTime())) return ''
 
 		const locale = this.i18n.getLocale()
@@ -20,12 +54,7 @@ export class DateValueConverter {
 			return this.toRelative(date, locale)
 		}
 
-		const options: Intl.DateTimeFormatOptions =
-			format === 'long'
-				? { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' }
-				: { month: 'numeric', day: 'numeric' }
-
-		return new Intl.DateTimeFormat(locale, options).format(date)
+		return new Intl.DateTimeFormat(locale, STYLES[format](locale)).format(date)
 	}
 
 	private toRelative(date: Date, locale: string): string {

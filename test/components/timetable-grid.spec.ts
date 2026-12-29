@@ -12,10 +12,8 @@ function group(
 	ids: { id: string; matched: boolean }[],
 ): DateGroup {
 	return {
-		label: dateKey,
 		dateKey,
 		isFirstOfMonth: false,
-		monthSeparatorLabel: '',
 		home: ids.map((c) => makeConcert(c)),
 		nearby: [],
 		away: [],

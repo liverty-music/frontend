@@ -68,10 +68,8 @@ function items({ count = 4, marked = 0, saveFails = 0 }: Setup = {}) {
 	const list = concerts(count)
 	const groups: DateGroup[] = [
 		{
-			label: '',
 			dateKey: '',
 			isFirstOfMonth: false,
-			monthSeparatorLabel: '',
 			home: list,
 			nearby: [],
 			away: [],

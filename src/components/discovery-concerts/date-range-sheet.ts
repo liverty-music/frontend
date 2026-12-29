@@ -2,6 +2,7 @@ import { I18N } from '@aurelia/i18n'
 import { bindable, INode, resolve } from 'aurelia'
 
 import type { CalendarDate } from '../../adapter/rpc/client/concert-client'
+import { currentLanguage } from '../../util/change-locale'
 import {
 	type DatePresetId,
 	type DateRange,
@@ -212,7 +213,7 @@ export class DateRangeSheet {
 		if (preset) {
 			return this.i18n.tr(`discoveryConcerts.datePreset.${preset}`)
 		}
-		return formatRangeLabel(range)
+		return formatRangeLabel(range, currentLanguage(this.i18n))
 	}
 
 	private emit(range: DateRange, applied?: DatePresetId | null): void {

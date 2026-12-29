@@ -8,7 +8,7 @@ import {
 } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/ticket_pb.js'
 import { create } from '@bufbuild/protobuf'
 import { Code, ConnectError } from '@connectrpc/connect'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // ── Mocks ──────────────────────────────────────────────────────────────────
 
@@ -29,7 +29,11 @@ const mockTicketClient = {
 	list: vi.fn(async () => []),
 }
 
-const mockUserStore: { current: Record<string, string> | undefined } = {
+const mockUserStore: {
+	current: Record<string, string> | undefined
+	currentLanguage: string
+} = {
+	currentLanguage: 'ja',
 	current: {
 		id: 'user-1',
 		fullName: '山田 花子',
@@ -230,7 +234,8 @@ describe('OrderRoute', () => {
 				makeOrder({ amount: BigInt(15000) }),
 			)
 			const sut = await makeSut()
-			expect(sut.order?.amountFormatted).toContain('15,000')
+			const order = sut.order as NonNullable<typeof sut.order>
+			expect(sut.formatAmount(order.amount, order.currency)).toContain('15,000')
 		})
 
 		it('maps card brand and last4 when present', async () => {
@@ -335,6 +340,25 @@ describe('OrderRoute', () => {
 					resaleWithoutConsentProhibited: false,
 				}),
 			).toBe(tone)
+		})
+	})
+
+	// @spec components/infrastructure/fan/web/global/i18n "Date formatting follows active locale"
+	describe('in English', () => {
+		beforeEach(() => {
+			mockUserStore.currentLanguage = 'en'
+		})
+
+		afterEach(() => {
+			mockUserStore.currentLanguage = 'ja'
+		})
+
+		it('writes the paid date and the yen total in English', async () => {
+			mockOrderClient.get.mockResolvedValue(makeOrder())
+			const sut = await makeSut()
+
+			expect(sut.formatDate(new Date(2026, 8, 1, 12))).toBe('September 1, 2026')
+			expect(sut.formatAmount(10000, 'JPY')).toBe('¥10,000')
 		})
 	})
 

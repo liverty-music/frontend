@@ -175,10 +175,8 @@ const timetableTemplate = hostContent(timetableRaw)
 
 function makeGroup(artistId: string, journeyStatus?: JourneyStatus): DateGroup {
 	return {
-		label: '4月1日(火)',
 		dateKey: '2026-04-01',
 		isFirstOfMonth: false,
-		monthSeparatorLabel: '',
 		home: [
 			{
 				artistId,
@@ -201,9 +199,7 @@ function makeCachedGroups(dateKey = '2026-04-01'): DateGroup[] {
 	return [
 		{
 			dateKey,
-			label: '4/1',
 			isFirstOfMonth: false,
-			monthSeparatorLabel: '',
 			home: [],
 			nearby: [],
 			away: [],
@@ -2126,10 +2122,8 @@ describe('TimetableRoute', () => {
 			concerts: { artistId: string; journeyStatus?: JourneyStatus }[],
 		): DateGroup {
 			return {
-				label: dateKey,
 				dateKey,
 				isFirstOfMonth: false,
-				monthSeparatorLabel: '',
 				home: concerts.map(
 					(c, i) =>
 						({

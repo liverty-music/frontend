@@ -52,7 +52,7 @@
 				<!-- Tax-inclusive total (総額表示; §6 per-fee breakdown is deferred) -->
 				<div>
 					<dt class="md-typescale-label-large" t="order.payment.amount"></dt>
-					<dd class="[ order-summary-amount ] [ md-typescale-title-large-emphasized ]">${order.amountFormatted}<span class="[ order-tax-label ] [ md-typescale-label-small ]" t="order.payment.taxIncluded"></span></dd>
+					<dd class="[ order-summary-amount ] [ md-typescale-title-large-emphasized ]">${formatAmount(order.amount, order.currency)}<span class="[ order-tax-label ] [ md-typescale-label-small ]" t="order.payment.taxIncluded"></span></dd>
 				</div>
 
 				<!-- Paid date -->

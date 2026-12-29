@@ -310,6 +310,8 @@ describe('WelcomeRoute', () => {
 				[
 					TimetableGrid,
 					ConcertCard,
+					// The date headings are written in the active language.
+					Registration.instance(I18N, { getLocale: () => 'ja' }),
 					Registration.instance(IPromptCoordinator, {}),
 					Registration.instance(IAnalyticsService, mockAnalytics),
 				],

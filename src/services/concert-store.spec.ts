@@ -525,7 +525,7 @@ describe('ConcertStore', () => {
 	describe('rendered timetable', () => {
 		const KEY = 'JP-13|2026-04-01|a1'
 		const groups = [
-			{ dateKey: '2026-04-01', label: '', home: [], nearby: [], away: [] },
+			{ dateKey: '2026-04-01', home: [], nearby: [], away: [] },
 		] as never
 
 		it('returns null before any load is stored', () => {

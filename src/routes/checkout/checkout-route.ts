@@ -10,7 +10,7 @@ import type {
 	StripeElements,
 	StripePaymentElement,
 } from '@stripe/stripe-js'
-import { ILogger, observable, resolve } from 'aurelia'
+import { computed, ILogger, observable, resolve } from 'aurelia'
 
 import { ICheckoutRpcClient } from '../../adapter/rpc/client/checkout-client'
 import { IConcertRpcClient } from '../../adapter/rpc/client/concert-client'
@@ -37,6 +37,7 @@ import {
 	Events,
 	IAnalyticsService,
 } from '../../lib/analytics/analytics-service'
+import { formatYenAmount } from '../../lib/format-currency'
 import { toDomesticDisplay, toE164 } from '../../lib/to-e164'
 import {
 	priceBucket,
@@ -352,8 +353,9 @@ export class CheckoutRoute implements IRouteViewModel {
 	}
 
 	/** A yen amount with thousands separators, e.g. "6,000". */
+	@computed
 	public yen(amount: number): string {
-		return amount.toLocaleString('ja-JP')
+		return formatYenAmount(amount, this.lang)
 	}
 
 	/** Seconds left on the hold, never below 0. */

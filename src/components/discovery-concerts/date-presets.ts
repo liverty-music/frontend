@@ -59,9 +59,10 @@ export function resolvePreset(
  * Localize a {@link CalendarDate} range for display on the date chip / sheet
  * header — always via `Intl.DateTimeFormat`, never the native input's format.
  * A single day (from === to) renders as one localized day; otherwise the two
- * localized days are joined with a wave dash (e.g. `8/12〜8/20`).
+ * localized days are joined with a wave dash in Japanese (`8/12〜8/20`) and an
+ * en dash otherwise (`8/12 – 8/20`).
  */
-export function formatRangeLabel(range: DateRange, locale = 'ja-JP'): string {
+export function formatRangeLabel(range: DateRange, locale: string): string {
 	const fmt = new Intl.DateTimeFormat(locale, {
 		month: 'numeric',
 		day: 'numeric',
@@ -75,7 +76,7 @@ export function formatRangeLabel(range: DateRange, locale = 'ja-JP'): string {
 	const to = fmt.format(
 		new Date(range.to.year, range.to.month - 1, range.to.day),
 	)
-	return `${from}〜${to}`
+	return locale.startsWith('ja') ? `${from}〜${to}` : `${from} – ${to}`
 }
 
 /**
