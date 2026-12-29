@@ -37,7 +37,7 @@ function kebab(name: string): string {
  * A stand-in module for a lazily-imported route: one custom element that
  * renders `<p data-route="<name>">`, so the real router can load and display it
  * without the route's full component tree. Use from a `vi.mock` factory:
- * `vi.mock('…/about-route', () => import('…/route-stubs').then((m) => m.routeModule('AboutRoute')))`.
+ * `vi.mock('…/consent-route', () => import('…/route-stubs').then((m) => m.routeModule('ConsentRoute')))`.
  */
 export function routeModule(exportName: string): Record<string, unknown> {
 	const name = kebab(exportName)

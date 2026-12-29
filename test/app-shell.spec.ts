@@ -47,7 +47,6 @@ const { stub } = vi.hoisted(() => ({
 		import('./helpers/route-stubs').then((m) => m.routeModule(name)),
 }))
 vi.mock('../src/routes/welcome/welcome-route', stub('WelcomeRoute'))
-vi.mock('../src/routes/about/about-route', stub('AboutRoute'))
 vi.mock(
 	'../src/routes/sign-in-callback/sign-in-callback-route',
 	stub('SignInCallbackRoute'),
@@ -321,7 +320,7 @@ describe('app-shell', () => {
 		})
 
 		// @spec components/infrastructure/fan/web/global/bottom-nav-bar "Non-fullscreen route"
-		it.each(['timetable', 'about'])(
+		it.each(['timetable', 'consent'])(
 			'shows the navigation on %s',
 			async (path) => {
 				await go('welcome')
@@ -334,7 +333,12 @@ describe('app-shell', () => {
 	describe('chrome', () => {
 		// @spec components/infrastructure/fan/web/global/bottom-nav-bar "Navigation hidden on Landing Page and auth callback only"
 		// @spec components/infrastructure/fan/web/global/bottom-nav-bar "Fullscreen route"
-		it.each(['welcome', 'auth/callback', 'auth/passkeys-callback'])(
+		it.each([
+			'welcome',
+			'auth/callback',
+			'auth/passkeys-callback',
+			'timetable/pick',
+		])(
 			'hides the header and nav bar on %s (data.chrome: false)',
 			async (path) => {
 				await go('discovery')
@@ -360,7 +364,7 @@ describe('app-shell', () => {
 		it.each([
 			['welcome', 'discovery', true, true, 'nav.discovery'],
 			['discovery', 'welcome', false, false, null],
-			['settings', 'about', false, true, null],
+			['settings', 'consent', false, true, null],
 		])(
 			'%s → %s: the page attaches with its header and nav bar already in place, titled once displayed',
 			async (from, to, header, nav, title) => {
@@ -564,7 +568,6 @@ describe('app-shell', () => {
 
 		// @spec components/infrastructure/fan/web/global/page-header "Routes without a page header"
 		it.each([
-			['about', 'About'],
 			['concerts/e-1', 'Concert'],
 			['consent', 'Privacy & Analytics'],
 			['legal/terms', 'Terms of Service'],

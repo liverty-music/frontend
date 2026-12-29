@@ -16,7 +16,6 @@
  */
 export const ROUTE_SPECS = {
 	welcome: { spec: 'route/welcome', path: 'welcome' },
-	about: { spec: null, path: 'about' },
 	'sign-in-callback': { spec: null, path: 'auth/callback' },
 	'passkeys-callback': { spec: null, path: 'auth/passkeys-callback' },
 	'sign-in-help': { spec: 'route/sign-in-help', path: 'sign-in-help' },

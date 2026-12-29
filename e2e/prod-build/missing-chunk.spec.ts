@@ -6,7 +6,7 @@ import { expect, type Page, test } from '@playwright/test'
  * splits the screens into such files, so this runs here.
  */
 
-const SCREEN_FILE = '**/assets/about-route-*.js'
+const SCREEN_FILE = '**/assets/consent-route-*.js'
 
 /** How many times the page document has been asked for. */
 function countDocuments(page: Page): () => number {
@@ -21,7 +21,7 @@ function countDocuments(page: Page): () => number {
 async function startOnWelcome(page: Page): Promise<void> {
 	const refused = page.waitForResponse(
 		(response) =>
-			response.url().includes('/assets/about-route-') && !response.ok(),
+			response.url().includes('/assets/consent-route-') && !response.ok(),
 	)
 	await page.goto('/welcome')
 	await refused
@@ -63,9 +63,9 @@ test('reloads the app when the screen being opened is gone', async ({
 	)
 	await startOnWelcome(page)
 
-	await openInApp(page, '/about')
+	await openInApp(page, '/consent')
 
-	await expect(page.locator('.about-card').first()).toBeVisible()
+	await expect(page.locator('.consent-card').first()).toBeVisible()
 	expect(documents()).toBe(2)
 })
 
@@ -81,7 +81,7 @@ test('does not reload again within a minute and keeps the screen', async ({
 	)
 	const reload = expectNoReload(page)
 
-	await openInApp(page, '/about')
+	await openInApp(page, '/consent')
 
 	await reload
 	await expect(page.getByTestId('welcome-get-started')).toBeVisible()

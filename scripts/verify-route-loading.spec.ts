@@ -105,7 +105,10 @@ describe('checkRouteLoading', () => {
 
 	it('ignores a route with no loading hook at all', () => {
 		const result = checkRouteLoading(
-			file('src/routes/about/about-route.ts', 'export class AboutRoute {}'),
+			file(
+				'src/routes/consent/consent-route.ts',
+				'export class ConsentRoute {}',
+			),
 		)
 
 		expect(result.kind).toBe('ok')

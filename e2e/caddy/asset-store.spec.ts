@@ -316,7 +316,7 @@ test.describe("the fan app in a browser, its files another release's", () => {
 		const released = new Promise<void>((done) => {
 			release = done
 		})
-		await page.route('**/assets/about-route-*.js', async (route) => {
+		await page.route('**/assets/consent-route-*.js', async (route) => {
 			await released
 			await route.continue()
 		})
@@ -326,14 +326,14 @@ test.describe("the fan app in a browser, its files another release's", () => {
 		replaceRelease()
 		release()
 		await page.evaluate(() => {
-			history.pushState(null, '', '/about')
+			history.pushState(null, '', '/consent')
 			dispatchEvent(new PopStateEvent('popstate'))
 		})
 
-		await expect(page.locator('.about-card').first()).toBeVisible()
+		await expect(page.locator('.consent-card').first()).toBeVisible()
 		expect(documents()).toBe(1)
 		expect(store.served).toContainEqual(
-			expect.stringMatching(/^\/assets\/about-route-/),
+			expect.stringMatching(/^\/assets\/consent-route-/),
 		)
 	})
 })

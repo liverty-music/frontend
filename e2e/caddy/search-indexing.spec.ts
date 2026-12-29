@@ -29,7 +29,6 @@ const PREVIEW = `<title>The Band - Liverty Music</title>
 /** The screens a search engine may index; every other screen is `noindex`. */
 const INDEXABLE: readonly RouteName[] = [
 	'welcome',
-	'about',
 	'concert',
 	'sign-in-help',
 	// Reached from an emailed link; it shows no account data.

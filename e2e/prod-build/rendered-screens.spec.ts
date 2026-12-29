@@ -102,14 +102,14 @@ const FAN: Screen[] = [
 		],
 	},
 	{
-		name: 'fan /about',
-		path: '/about',
+		name: 'fan /consent',
+		path: '/consent',
 		setup: fanGuest,
-		ready: (page) => page.locator('.about-card'),
+		ready: (page) => page.locator('.consent-card'),
 		probes: [
 			{
-				what: "the about page's card",
-				locate: (page) => page.locator('.about-card'),
+				what: "the consent page's card",
+				locate: (page) => page.locator('.consent-card'),
 				expect: { padding: true, background: true },
 			},
 		],

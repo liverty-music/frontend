@@ -22,7 +22,6 @@ export interface RouteMarker {
 
 export const ROUTE_MARKERS: readonly RouteMarker[] = [
 	{ route: 'welcome', marker: 'welcome-ambient' },
-	{ route: 'about', marker: 'about-title' },
 	{ route: 'sign-in-callback', marker: 'callback-loading' },
 	{ route: 'timetable', marker: 'timetable-empty-subtitle' },
 	{ route: 'discovery', marker: 'bubble-area' },
