@@ -1447,6 +1447,19 @@ describe('ArtistBubbles', () => {
 			expect(entranceKeys()).toEqual([])
 		})
 
+		// Under reduced motion the whole entrance is 100 ms, so one long frame
+		// ends it before anything is drawn.
+		it('reports the entrance that ends within one frame', async () => {
+			;(sut as any).animation.reducedMotion = true
+			await open()
+			frames(1, 200)
+			frames(30, 100)
+
+			sut.detaching()
+
+			expect(sent()).toMatchObject({ entrance_frames: 22 })
+		})
+
 		it('reports no entrance when the visit ends within it', async () => {
 			await open()
 			frames(2, 100)

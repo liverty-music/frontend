@@ -125,6 +125,9 @@ export class ArtistBubbles {
 	// a cached field painted on re-entry, and bubbles that join a field already
 	// on screen, do not.
 	private fieldDrawn = false
+	// Whether that first field bled in. Noted before a frame advances the
+	// entrances, since a long frame can end them before anything is drawn.
+	private bledIn = false
 	private orbRenderer = new OrbRenderer()
 	private absorptionAnimator = new AbsorptionAnimator()
 	private tapEffects = new TapEffects()
@@ -853,6 +856,7 @@ export class ArtistBubbles {
 
 		this.monitorPerformance(delta)
 
+		this.bledIn ||= this.shownBubbles().some((b) => b.entrance !== undefined)
 		// Physics steps by the capped delta; the spawn and fade progress follow
 		// real elapsed time, so a name fades in on time even when frames are slow.
 		this.warnDropped(this.physics.update(delta, elapsed))
@@ -892,6 +896,11 @@ export class ArtistBubbles {
 		}
 	}
 
+	/** The bubbles on screen: static placeholders until the physics engine is up. */
+	private shownBubbles(): PhysicsBubble[] {
+		return this.physicsReady ? this.physics.getBubbles() : this.placeholders
+	}
+
 	private render(): void {
 		const w = this.viewWidth
 		const h = this.viewHeight
@@ -911,17 +920,13 @@ export class ArtistBubbles {
 		this.orbRenderer.render(this.ctx)
 		this.orbRenderer.renderOrbitals(this.ctx)
 
-		// Layer 4: Bubbles (static placeholders until the physics engine is up)
-		const bubbles = this.physicsReady
-			? this.physics.getBubbles()
-			: this.placeholders
+		// Layer 4: Bubbles
+		const bubbles = this.shownBubbles()
 		const counting = !this.revealMarks.done
 		const frame: RevealFrame = { drawn: 0, named: 0, live: 0, liveNamed: 0 }
 		for (let i = 0; i < bubbles.length; i++) {
 			const drawn = this.renderBubble(bubbles[i], i === this.focusedBubbleIndex)
-			if (drawn !== 'nothing' && bubbles[i].entrance) {
-				this.frameTimings.startEntrance()
-			}
+			if (drawn !== 'nothing' && this.bledIn) this.frameTimings.startEntrance()
 			if (!counting) continue
 			const named = drawn === 'body-and-name'
 			if (drawn !== 'nothing') frame.drawn++
