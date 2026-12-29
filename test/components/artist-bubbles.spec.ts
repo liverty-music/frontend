@@ -933,53 +933,6 @@ describe('ArtistBubbles', () => {
 		})
 	})
 
-	describe('bubble label layout', () => {
-		function fullSizeBubble(scale: number) {
-			return {
-				body: { position: { x: 120, y: 80 } },
-				artist: makeArtist('a1', 'Little Glee Monster'),
-				radius: 40,
-				scale,
-				opacity: 0.9,
-				isSpawning: scale !== 1,
-				spawnProgress: 0.9,
-				isFadingOut: false,
-				fadeOutProgress: 0,
-			}
-		}
-
-		it('lays a label out once per bubble, not on every frame it is drawn directly', () => {
-			;(sut as any).ctx = mockCtx
-			const measure = mockCtx.measureText as ReturnType<typeof vi.fn>
-
-			;(sut as any).renderBubble(fullSizeBubble(1.04), false)
-			const afterFirst = measure.mock.calls.length
-			for (const scale of [1.08, 1.02, 1, 1]) {
-				;(sut as any).renderBubble(fullSizeBubble(scale), false)
-			}
-
-			expect(afterFirst).toBeGreaterThan(0)
-			expect(measure.mock.calls.length).toBe(afterFirst)
-			expect((sut as any).labelLayouts.size).toBe(1)
-		})
-
-		it('draws a direct label scaled about the center during the overshoot and unscaled at full size', () => {
-			;(sut as any).ctx = mockCtx
-			const fillText = mockCtx.fillText as ReturnType<typeof vi.fn>
-
-			;(sut as any).renderBubble(fullSizeBubble(1.04), false)
-			expect(mockCtx.translate).toHaveBeenCalledWith(120, 80)
-			expect(mockCtx.scale).toHaveBeenCalledWith(1.04, 1.04)
-			expect(fillText.mock.calls.every((c) => c[1] === 0)).toBe(true)
-
-			fillText.mockClear()
-			;(mockCtx.translate as ReturnType<typeof vi.fn>).mockClear()
-			;(sut as any).renderBubble(fullSizeBubble(1), false)
-			expect(mockCtx.translate).not.toHaveBeenCalled()
-			expect(fillText.mock.calls.every((c) => c[1] === 120)).toBe(true)
-		})
-	})
-
 	describe('bubble sprites', () => {
 		function bubble(
 			name: string,
@@ -1009,24 +962,22 @@ describe('ArtistBubbles', () => {
 			}
 		}
 
-		it('draws a full-size bubble directly until its sprites arrive, then pastes them', () => {
+		/** Draw the frames from now on as long after the sprites arrived. */
+		function afterTheFade(): void {
+			;(sut as any).lastTime = performance.now() + 1000
+		}
+
+		it('draws a full-size body directly until its sprite arrives, and the name only from its sprite', () => {
 			const worker = installSprites(sut)
 			;(sut as any).ctx = mockCtx
 
-			expect((sut as any).renderBubble(bubble('Ado'), false)).toBe(
-				'body-and-name',
-			)
-			expect(mockCtx.fillText).toHaveBeenCalledWith(
-				'Ado',
-				120,
-				expect.any(Number),
-				64,
-			)
-			expect(drawn().images).toBe(0)
+			expect((sut as any).renderBubble(bubble('Ado'), false)).toBe('body')
+			expect(mockCtx.arc).toHaveBeenCalled()
+			expect(drawn()).toEqual({ images: 0, texts: 0 })
 
 			;(sut as any).sprites.flush()
 			worker.answerAll()
-			;(mockCtx.fillText as ReturnType<typeof vi.fn>).mockClear()
+			afterTheFade()
 			expect((sut as any).renderBubble(bubble('Ado'), false)).toBe(
 				'body-and-name',
 			)
@@ -1056,6 +1007,7 @@ describe('ArtistBubbles', () => {
 			;(sut as any).sprites.flush()
 			expect(worker.posted.flat().map((r) => r.kind)).toEqual(['body', 'label'])
 			worker.answerAll()
+			afterTheFade()
 			expect(
 				(sut as any).renderBubble(bubble('Ado', { scale: 0.5 }), false),
 			).toBe('body-and-name')
@@ -1112,17 +1064,18 @@ describe('ArtistBubbles', () => {
 			expect(first.close).toHaveBeenCalledOnce()
 		})
 
-		it('lets the absorbing bubble paste its name sprite, scaled, and reports when there is none', () => {
+		it('lets the absorbing bubble paste its name sprite, scaled, and draws no name before it has one', () => {
 			const worker = installSprites(sut)
 			;(sut as any).ctx = mockCtx
 			const drawLabel = (sut as any).absorptionAnimator.drawLabel
 
-			expect(drawLabel('Ado', 10, 20, 40, 0.5)).toBe(false)
-			;(sut as any).renderBubble(bubble('Ado', { scale: 0.5 }), false)
+			drawLabel('Ado', 10, 20, 40, 0.5)
+			expect(drawn()).toEqual({ images: 0, texts: 0 })
+
 			;(sut as any).sprites.flush()
 			worker.answerAll()
+			drawLabel('Ado', 10, 20, 40, 0.5)
 
-			expect(drawLabel('Ado', 10, 20, 40, 0.5)).toBe(true)
 			expect(mockCtx.drawImage).toHaveBeenLastCalledWith(
 				expect.anything(),
 				-10,
@@ -1160,43 +1113,72 @@ describe('ArtistBubbles', () => {
 				.filter((e) => e.type === 'reveal-mark')
 				.map((e) => e.detail.mark)
 
+		/**
+		 * Answer the worker's requests as painted at `time`; returns the bitmaps
+		 * of the names among them.
+		 */
+		function answerNames(worker: FakeSpriteWorker, time: number): unknown[] {
+			vi.spyOn(performance, 'now').mockReturnValue(time)
+			const requests = worker.posted.flat().slice(worker.answered)
+			const bitmaps = worker.answerAll()
+			return bitmaps.filter((_, i) => requests[i].kind === 'label')
+		}
+
+		/** Draw the frame at `time`; returns the alpha each of `names` was pasted at. */
+		function frameAt(time: number, names: unknown[] = []): number[] {
+			const alphas: number[] = []
+			mockCtx.drawImage = vi.fn((image: unknown) => {
+				if (names.includes(image)) alphas.push(mockCtx.globalAlpha)
+			}) as unknown as CanvasRenderingContext2D['drawImage']
+			;(sut as any).lastTime = time
+			;(sut as any).render()
+			return alphas
+		}
+
+		// The name's share of a bubble at opacity 0.9, above the threshold of 0.55.
+		const AT_OPACITY = (0.9 - 0.55) / 0.45
+
 		// @spec components/infrastructure/fan/web/route/discovery "Name preparation has not finished"
-		it('draws a revealed name in the same frame before its sprite is painted, and the sprite shows the same text', () => {
-			installSprites(sut)
+		it('draws the body without the name until the name is prepared, then fades it in', () => {
+			const worker = installSprites(sut)
 			prepareFrame([revealed('Ado')])
 
-			;(sut as any).render()
+			frameAt(1000)
 
-			// Drawn directly, so the name marks fire in this frame.
+			expect(marks()).toEqual(['ghosts'])
+			expect(mockCtx.fillText).not.toHaveBeenCalled()
+			expect(mockCtx.measureText).not.toHaveBeenCalled()
+
+			const names = answerNames(worker, 1010)
+			// Half of the 150 ms fade, not the full strength the bubble's opacity allows.
+			expect(frameAt(1085, names)).toEqual([0.5])
 			expect(marks()).toEqual(['ghosts', 'first-name', 'all-names'])
-			const direct = (mockCtx.fillText as ReturnType<typeof vi.fn>).mock.calls
-			// The halo draws the name in four passes: two tight, one soft, the fill.
-			expect(direct.map((c) => c[0])).toEqual(['Ado', 'Ado', 'Ado', 'Ado'])
+			expect(frameAt(1160, names)).toEqual([AT_OPACITY])
+			expect(mockCtx.fillText).not.toHaveBeenCalled()
+		})
 
-			// The sprite painted later carries the same text, font and offsets.
-			const paints: { font: string; calls: unknown[][] } = {
-				font: '',
-				calls: [],
-			}
-			const spriteCtx = {
-				...createMockCanvasContext(),
-				fillText: vi.fn((...args: unknown[]) => {
-					paints.font = spriteCtx.font
-					paints.calls.push(args)
-				}),
-			} as unknown as CanvasRenderingContext2D
-			const mainThread = new BubbleSprites({
-				createWorker: () => null,
-				createCanvas: () =>
-					({ getContext: () => spriteCtx }) as unknown as HTMLCanvasElement,
-			})
-			mainThread.label('Ado', 40)
-			mainThread.flush()
-			expect(paints.calls.map((c) => [c[0], c[2], c[3]])).toEqual(
-				direct.map((c) => [c[0], (c[2] as number) - 80, c[3]]),
-			)
-			expect(paints.calls.map((c) => c[1])).toEqual(direct.map(() => 0))
-			expect(paints.font).toBe((sut as any).labelLayout('Ado', 40).font)
+		// @spec components/infrastructure/fan/web/route/discovery "Normal frame rate"
+		// @spec components/infrastructure/fan/web/route/discovery "Slow frames"
+		it('shows a prepared name at once, as strong as its bubble allows', () => {
+			const worker = installSprites(sut)
+			;(sut as any).sprites.label('Ado', 40)
+			;(sut as any).sprites.flush()
+			const names = answerNames(worker, 100)
+			prepareFrame([revealed('Ado')])
+
+			expect(frameAt(1000, names)).toEqual([AT_OPACITY])
+		})
+
+		// @spec components/infrastructure/fan/web/route/discovery "Reduced motion"
+		it('shows a late name without a fade under reduced motion', () => {
+			;(sut as any).animation.reducedMotion = true
+			const worker = installSprites(sut)
+			prepareFrame([revealed('Ado')])
+			frameAt(1000)
+
+			const names = answerNames(worker, 1010)
+
+			expect(frameAt(1016, names)).toEqual([AT_OPACITY])
 		})
 
 		// @spec components/infrastructure/fan/web/route/discovery "A name appears after its bubble"
@@ -1205,11 +1187,11 @@ describe('ArtistBubbles', () => {
 			// A bubble popping in is not full size: it waits for its sprites.
 			prepareFrame([{ ...revealed('Ado'), scale: 0.9, revealInPlace: false }])
 
-			;(sut as any).render()
+			frameAt(1000)
 			expect(marks()).toEqual([])
 
-			worker.answerAll()
-			;(sut as any).render()
+			answerNames(worker, 1010)
+			frameAt(1016)
 			expect(marks()).toEqual(['ghosts', 'first-name', 'all-names'])
 		})
 	})

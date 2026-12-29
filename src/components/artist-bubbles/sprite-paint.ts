@@ -1,5 +1,5 @@
-// Pure layout and painting of a bubble, shared by the canvas (direct draws and
-// main-thread sprites) and the sprite worker. No Aurelia or DOM import: the
+// Pure layout and painting of a bubble, shared by the canvas (bodies drawn
+// before their sprite, and main-thread sprites) and the sprite worker. No Aurelia or DOM import: the
 // worker loads this module too.
 import {
 	ARTIST_COLORS,

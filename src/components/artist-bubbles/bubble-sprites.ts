@@ -22,9 +22,16 @@ export interface Sprite {
 	 * pixel, since the image is a whole number of device pixels.
 	 */
 	size: number
+	/** When it was painted and ready to paste, in `performance.now()` time. */
+	readyAt: number
 }
 
-/** Above this many sprites the cache is cleared (a long session of taps). */
+/**
+ * The most sprites kept (a long session of taps paints many); a full cache
+ * drops the one looked up longest ago. Every sprite on screen is looked up in
+ * every frame and a full field needs far fewer than this, so none of them is
+ * ever dropped.
+ */
 export const SPRITE_CACHE_LIMIT = 400
 /** Sprites painted per frame on the main thread, when there is no worker. */
 export const MAIN_THREAD_SPRITES_PER_FRAME = 4
@@ -64,7 +71,12 @@ const defaultPainters: SpritePainters = {
  * sprite is requested and the caller draws without it this frame.
  */
 export class BubbleSprites {
-	private readonly cache = new Map<string, Sprite>()
+	private readonly cache = new Map<
+		string,
+		{ sprite: Sprite; lookedUp: number }
+	>()
+	// Counts lookups, to order the cached sprites by their last use.
+	private lookups = 0
 	// Requested and not yet sent to a painter.
 	private readonly pending = new Map<string, SpriteRequest>()
 	// Sent to the worker, not yet answered.
@@ -160,7 +172,7 @@ export class BubbleSprites {
 
 	/** Drop every sprite and request; in-flight results are discarded. */
 	public clear(): void {
-		for (const s of this.cache.values()) closeImage(s.image)
+		for (const { sprite } of this.cache.values()) closeImage(sprite.image)
 		this.cache.clear()
 		this.pending.clear()
 		this.inFlight.clear()
@@ -176,7 +188,10 @@ export class BubbleSprites {
 	): Sprite | null {
 		const key = spriteKey(kind, radius, keyPart)
 		const hit = this.cache.get(key)
-		if (hit) return hit
+		if (hit) {
+			hit.lookedUp = ++this.lookups
+			return hit.sprite
+		}
 		if (!this.pending.has(key) && !this.inFlight.has(key)) {
 			this.pending.set(key, {
 				key,
@@ -201,16 +216,27 @@ export class BubbleSprites {
 				image: r.bitmap,
 				half: r.half,
 				size: r.bitmap.width / this.dpr,
+				readyAt: performance.now(),
 			})
 		}
 	}
 
 	private store(key: string, sprite: Sprite): void {
-		if (this.cache.size >= SPRITE_CACHE_LIMIT) {
-			for (const s of this.cache.values()) closeImage(s.image)
-			this.cache.clear()
+		if (this.cache.size >= SPRITE_CACHE_LIMIT) this.dropOldest()
+		this.cache.set(key, { sprite, lookedUp: ++this.lookups })
+	}
+
+	private dropOldest(): void {
+		let oldestKey = ''
+		let oldest: { sprite: Sprite; lookedUp: number } | undefined
+		for (const [key, entry] of this.cache) {
+			if (oldest && entry.lookedUp >= oldest.lookedUp) continue
+			oldestKey = key
+			oldest = entry
 		}
-		this.cache.set(key, sprite)
+		if (!oldest) return
+		closeImage(oldest.sprite.image)
+		this.cache.delete(oldestKey)
 	}
 
 	/** The worker failed: paint the rest of this visit on the main thread. */
@@ -236,6 +262,7 @@ export class BubbleSprites {
 			image: canvas,
 			half: spriteHalf(req.kind, req.radius),
 			size: canvas.width / req.dpr,
+			readyAt: performance.now(),
 		}
 	}
 }

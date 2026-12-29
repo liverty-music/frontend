@@ -636,7 +636,9 @@ const STILLS = ['field', 'reveal', 'absorption', 'direct'] as const
  * Draw still frames from fixed inputs with the build's own canvas code: the
  * loop paused, the orb layers and tap effects hidden, the field's bubbles
  * sorted by name and placed on a grid with fixed radii. Works on builds before
- * and after the sprites, which share these field names.
+ * and after the sprites, which share these field names. The `direct` frame
+ * shows what a build draws without sprites: bodies only, since a name is only
+ * ever pasted from its sprite.
  */
 async function saveStills(page: Page, dir: string): Promise<void> {
 	mkdirSync(dir, { recursive: true })
@@ -701,7 +703,7 @@ async function saveStills(page: Page, dir: string): Promise<void> {
 			if (step === 'direct') {
 				vm.absorptionAnimator.update(10_000)
 				for (const b of bubbles) b.opacity = 1
-				// Without sprites the canvas draws every bubble directly.
+				// Without sprites the canvas draws every body itself.
 				vm.sprites?.clear()
 				vm.sprites?.stop()
 			}
@@ -710,6 +712,8 @@ async function saveStills(page: Page, dir: string): Promise<void> {
 			vm.render()
 			await wait(1500)
 			if (step === 'direct') vm.sprites?.clear()
+			// Past every name's fade-in: the paused loop does not move its clock.
+			vm.lastTime = performance.now() + 1000
 			vm.render()
 			const ctx = canvas.getContext('2d') as CanvasRenderingContext2D
 			const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data
