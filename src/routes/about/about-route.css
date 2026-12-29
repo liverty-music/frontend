@@ -1,9 +1,0 @@
-@layer block {
-	@scope (about-route) {
-		.about-text {
-			--flow-space: var(--space-2xs);
-
-			color: var(--md-sys-color-on-surface-variant);
-		}
-	}
-}

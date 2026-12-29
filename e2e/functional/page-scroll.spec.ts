@@ -21,7 +21,6 @@ const ID = '00000000-0000-4000-8000-000000000001'
 // An address per route. A new route does not compile until it has one.
 const PAGES: Record<RouteName, string> = {
 	welcome: '/welcome',
-	about: '/about',
 	'sign-in-callback': '/auth/callback',
 	'passkeys-callback': '/auth/passkeys-callback',
 	'sign-in-help': '/sign-in-help',

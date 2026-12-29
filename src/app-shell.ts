@@ -148,11 +148,6 @@ export const routes = [
 		data: { auth: false, chrome: false, titleKey: titleKeyOf('welcome') },
 	},
 	{
-		...screen('about'),
-		component: lazyRoute(() => import('./routes/about/about-route')),
-		data: { auth: false, header: false, titleKey: titleKeyOf('about') },
-	},
-	{
 		...screen('sign-in-callback'),
 		component: lazyRoute(
 			() => import('./routes/sign-in-callback/sign-in-callback-route'),
@@ -591,7 +586,7 @@ export class AppShell {
 	/**
 	 * Whether the page header shows. Follows the route being loaded, like
 	 * `showNav`, so the page attaches under the header it will have; a route
-	 * with `header: false` or no title (about, the concert page, legal, the
+	 * with `header: false` or no title (consent, the concert page, legal, the
 	 * not-found fallback) renders none.
 	 */
 	public get showHeader(): boolean {

@@ -22,7 +22,7 @@ const SPEC = [
 	`@spec ${FAN_WEB}/service-worker "First start after a release"`,
 	`@spec ${FAN_WEB}/service-worker "Without a connection after an update"`,
 ].join(' ')
-const PAGE = '/about'
+const PAGE = '/consent'
 
 /**
  * Serve `/config.json` naming the release `served.release` and turning analytics

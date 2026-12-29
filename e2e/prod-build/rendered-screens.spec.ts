@@ -102,15 +102,21 @@ const FAN: Screen[] = [
 		],
 	},
 	{
-		name: 'fan /about',
-		path: '/about',
+		name: 'fan /consent',
+		path: '/consent',
 		setup: fanGuest,
-		ready: (page) => page.locator('.about-card'),
+		ready: (page) => page.locator('.consent-card'),
 		probes: [
 			{
-				what: "the about page's card",
-				locate: (page) => page.locator('.about-card'),
-				expect: { padding: true, background: true },
+				what: "the consent page's card",
+				locate: (page) => page.locator('.consent-card'),
+				expect: { background: true },
+			},
+			{
+				// The card has no padding of its own: its rows pad themselves.
+				what: "a row of the consent page's card",
+				locate: (page) => page.locator('.consent-row').first(),
+				expect: { padding: true },
 			},
 		],
 	},

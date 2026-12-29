@@ -49,7 +49,7 @@ test(`@spec ${STORY} "Authenticated user navigates to any route"`, async ({
 
 test(`@spec ${STORY} "Public route is always allowed"`, async ({ page }) => {
 	await seedGuest(page)
-	await expectServedAt(page, '/about', 'about-route')
+	await expectServedAt(page, '/consent', 'consent-route')
 	await expectServedAt(page, '/legal/terms', 'terms-route')
 	await expectServedAt(page, '/sign-in-help', 'sign-in-help-route')
 })

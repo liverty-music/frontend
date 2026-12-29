@@ -15,7 +15,7 @@ const { stub } = vi.hoisted(() => ({
 		import('../helpers/route-stubs').then((m) => m.routeModule(name)),
 }))
 vi.mock('../../src/routes/welcome/welcome-route', stub('WelcomeRoute'))
-vi.mock('../../src/routes/about/about-route', stub('AboutRoute'))
+vi.mock('../../src/routes/consent/consent-route', stub('ConsentRoute'))
 vi.mock(
 	'../../src/routes/sign-in-callback/sign-in-callback-route',
 	stub('SignInCallbackRoute'),
@@ -139,7 +139,7 @@ describe('BottomNavBar (fixture, app route table)', () => {
 	})
 
 	// @spec components/infrastructure/fan/web/global/bottom-nav-bar "Route outside every tab"
-	it.each(['settings', 'orders/ord-1', 'legal/terms', 'about'])(
+	it.each(['settings', 'orders/ord-1', 'legal/terms', 'consent'])(
 		'highlights no tab on %s',
 		async (path) => {
 			await go('timetable')

@@ -519,7 +519,6 @@
 		"signInHelp": "Can't Sign In",
 		"verifyEmail": "Verify Email",
 		"welcome": "Welcome",
-		"about": "About",
 		"consent": "Privacy & Analytics",
 		"legalTerms": "Terms of Service",
 		"legalPrivacy": "Privacy Policy",
@@ -1767,8 +1766,5 @@
 		"loadFailed": "公演を読み込めませんでした",
 		"saveFailed": "保存できませんでした。もう一度ちぎってね",
 		"removeFailed": "半券を戻せませんでした"
-	},
-	"about": {
-		"body": "このページは @aurelia/router でルーティングしています。"
 	}
 }

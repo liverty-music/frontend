@@ -39,7 +39,7 @@ async function openOnUpdatedDevice(page: Page): Promise<Worker> {
 			new Response(JSON.stringify({ vapidPublicKey: 'key-a' })),
 		)
 	})
-	await page.goto('/about')
+	await page.goto('/consent')
 	await page.evaluate(async () => {
 		await navigator.serviceWorker.ready
 	})

@@ -27,7 +27,7 @@ function isExcludedError(text: string): boolean {
 	return EXCLUDED_ERROR_PATTERNS.some((pattern) => text.includes(pattern))
 }
 
-const PUBLIC_ROUTES = ['/', '/welcome', '/about']
+const PUBLIC_ROUTES = ['/', '/welcome', '/consent']
 
 for (const route of PUBLIC_ROUTES) {
 	test(`${route} loads without console errors`, async ({ page }) => {

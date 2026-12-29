@@ -521,7 +521,6 @@
 		"signInHelp": "Can't Sign In",
 		"verifyEmail": "Verify Email",
 		"welcome": "Welcome",
-		"about": "About",
 		"consent": "Privacy & Analytics",
 		"legalTerms": "Terms of Service",
 		"legalPrivacy": "Privacy Policy",
@@ -1770,8 +1769,5 @@
 		"loadFailed": "The concerts could not be loaded",
 		"saveFailed": "Could not save it. Tear it again",
 		"removeFailed": "Could not put the stub back"
-	},
-	"about": {
-		"body": "This page is routed via @aurelia/router."
 	}
 }
