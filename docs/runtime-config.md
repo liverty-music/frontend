@@ -91,17 +91,11 @@ ConfigMap edits land via the normal cloud-provisioning GitOps flow. The `reloade
 
 ## Service Worker behavior
 
-[`src/sw.ts`](../src/sw.ts) installs a `NetworkOnly` route for `/config.json`:
+The service worker ([`src/sw.ts`](../src/sw.ts)) answers the app's `/config.json` request from a copy it keeps, and refreshes that copy from the network for the next start (`configStaleWhileRevalidate` in [`src/lib/offline/offline-fallback.ts`](../src/lib/offline/offline-fallback.ts)). The app therefore starts without waiting a round trip, and also without a connection.
 
-```ts
-registerRoute(({ url }) => url.pathname === '/config.json', new NetworkOnly())
-```
-
-- **Why NetworkOnly**: ConfigMap updates (followed by pod rollout via Reloader) MUST propagate on the next page load without depending on URL cache-busting. A cached `/config.json` would let the SPA boot against stale config after a deployer's change.
-- **Trade-off**: a user offline after a previous successful load will see `showStaticErrorPage`, not a partial cached experience. Auth and gRPC already require network, so offline support was always limited. **Explicit non-goal for this iteration** — see the archived change's design D6.
+- **When a ConfigMap change reaches a device**: one start later, because the first start after the change still reads the kept copy. The first start after an app release reads the network: the page asks for `/config.json?build=<its build>`, and no copy is kept under that address yet.
+- **One set of copies**: the Cache Storage bucket `config-offline` holds the copies of the last two builds. Worker code that needs a configuration value must not keep its own copy, which nothing would refresh. The push renewal ([`src/lib/push/push-renewal.ts`](../src/lib/push/push-renewal.ts)) reads the VAPID key from the network and falls back to the newest copy in this bucket, because it can run long after the app was last open.
 - **`/config.json` is intentionally NOT in `__WB_MANIFEST`** (Workbox precache). It's mounted at deploy time, not shipped in `dist/` beyond the public fallback.
-
-If offline-tolerant config becomes a goal later, swap `NetworkOnly` for `NetworkFirst` with a short TTL — additive change, no spec contract revision needed.
 
 ---
 
