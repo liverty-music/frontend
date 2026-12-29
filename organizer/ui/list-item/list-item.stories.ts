@@ -122,3 +122,32 @@ export const MultiAction = {
 		).toBeVisible()
 	},
 } satisfies Story
+
+/** A link item reaches both edges of its list, which clips what is outside it. */
+export const KeyboardFocus = {
+	render: () =>
+		defineAureliaStory({
+			template: frame(`
+				<li style="overflow: hidden">
+					<list-item href="#payout">入金口座の登録が終わっていません</list-item>
+				</li>
+			`),
+		}),
+	play: async ({ canvasElement }) => {
+		const link = canvasOf(canvasElement).getByRole('link').element()
+		const item = canvasElement.querySelector('li')
+		if (!item) throw new Error('no item')
+
+		// @spec components/infrastructure/organizer/web/global/design-tokens "Focused list row spanning its container"
+		const [a, b] = [link, item].map((el) => el.getBoundingClientRect())
+		await expect([a.left, a.right]).toEqual([b.left, b.right])
+		// The link is inside the item's shadow root, which the test's Tab does not
+		// reach: focus it as the keyboard does.
+		;(link as HTMLElement).focus({ focusVisible: true } as FocusOptions)
+		await expect(link.matches(':focus-visible')).toBe(true)
+		const style = getComputedStyle(link)
+		await expect(style.outlineStyle).toBe('solid')
+		await expect(style.outlineWidth).toBe('3px')
+		await expect(style.outlineOffset).toBe('-3px')
+	},
+} satisfies Story

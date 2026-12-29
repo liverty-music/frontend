@@ -1016,6 +1016,7 @@ export const BeamsInEveryLane = {
 		await expect(beams.length).toBe(3)
 		await expectBeamWiring(canvasElement, beams)
 		// @spec components/infrastructure/fan/web/global/timetable-grid "A laser beam has its card's colours"
+		// @spec components/infrastructure/fan/web/global/design-tokens "Matched card's colours"
 		await expectBeamColours(canvasElement, beams)
 		for (const lane of ['home', 'nearby', 'away']) {
 			const card = canvasElement.querySelector<HTMLElement>(
@@ -1543,6 +1544,7 @@ export const MonthJumpMoves = {
 		next.click()
 		if (reduce) {
 			// @spec components/infrastructure/fan/web/route/timetable "Reduced motion"
+			// @spec components/infrastructure/fan/web/global/design-tokens "Month jump under reduced motion"
 			// One frame later the target is already at the top: no scrolling there.
 			await nextPaint()
 			await expect(topKey()).toBe('2026-12-01')

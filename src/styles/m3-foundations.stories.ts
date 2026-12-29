@@ -13,9 +13,11 @@ import {
 	expectLargerBrowserTextSize,
 	expectNamedElevationLevels,
 	expectOwnSurface,
+	expectReducedMotionDurations,
 	expectSharedStateAndMotion,
 	expectSpacingAtAnyWidth,
 	expectTitleAtAnyWidth,
+	expectTypeStyleTable,
 	spacingSamples,
 	TYPE_SAMPLES,
 } from '../../.storybook/m3-foundations'
@@ -37,6 +39,8 @@ export const TypeStyles = {
 	tags: ['latin-metrics'],
 	render: () => defineAureliaStory({ template: TYPE_SAMPLES }),
 	play: async ({ canvasElement }) => {
+		// @spec components/infrastructure/fan/web/global/design-tokens "The type style table"
+		expectTypeStyleTable(canvasElement)
 		// @spec components/infrastructure/fan/web/global/design-tokens "Title at any window width"
 		await expectTitleAtAnyWidth(canvasElement)
 		// @spec components/infrastructure/fan/web/global/design-tokens "Emphasized style is one step heavier"
@@ -75,6 +79,10 @@ export const SharedSystemTokens = {
 		expectSharedStateAndMotion(document.documentElement)
 		// @spec components/infrastructure/fan/web/global/design-tokens "Colors stay per app"
 		expectOwnSurface(document.documentElement, fanTokens)
+		if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			// @spec components/infrastructure/fan/web/global/design-tokens "Duration tokens under reduced motion"
+			expectReducedMotionDurations(document.documentElement)
+		}
 	},
 } satisfies Story
 

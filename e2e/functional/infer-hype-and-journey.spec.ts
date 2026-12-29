@@ -367,6 +367,39 @@ test.describe('a journey for a distant concert raises the hype level', () => {
 		)
 	})
 
+	test(`@spec ${TRACK} "A raised level offers an undo"`, async ({ page }) => {
+		const server: Server = {
+			hype: 'HYPE_TYPE_NEARBY',
+			hypeSetBy: 'default',
+			journeys: new Map(),
+		}
+		await seedSignedIn(page)
+		await mockBackend(page, server)
+		await page.goto('/timetable')
+
+		const away = cardOf(page, 'Away Show 2 Hall')
+		await away.waitFor({ timeout: 30_000 })
+		await expect(away).not.toHaveAttribute('data-matched', /.*/)
+
+		await openSheet(page, 'Away Show 2 Hall')
+		await sheet(page)
+			.locator('.journey-row [data-journey-status="paid"]')
+			.click()
+
+		const raised = snack(page, `${ARTIST.name}の全ての新着ライブを`)
+		await expect(raised.getByRole('button', { name: '取り消す' })).toBeVisible()
+		await closeSheet(page)
+		await expect(away).toHaveAttribute('data-matched', 'true')
+
+		await page.goto('/my-artists')
+		const row = page.locator('.artist-row', { hasText: ARTIST.name })
+		await expect(row.locator('.hype-dot[data-active="true"]')).toHaveAttribute(
+			'data-level',
+			'away',
+			{ timeout: 30_000 },
+		)
+	})
+
 	test(`@spec ${HYPE} "Undone raise stays"`, async ({ page }) => {
 		const server: Server = {
 			hype: 'HYPE_TYPE_NEARBY',

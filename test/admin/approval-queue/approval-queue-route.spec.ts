@@ -45,7 +45,13 @@ function createMockClient(overrides: Partial<MockClient> = {}): MockClient {
 }
 
 /** Builds an ApproveResponse carrying a duplicate conflict against a candidate row. */
-function conflictResponse(candidate: ConcertCandidate): ApproveResponse {
+function conflictResponse(
+	candidate: ConcertCandidate,
+	existingTimes: {
+		openTime?: { value: { hours: number; minutes: number } }
+		startTime?: { value: { hours: number; minutes: number } }
+	} = {},
+): ApproveResponse {
 	return create(ApproveResponseSchema, {
 		conflict: {
 			existing: {
@@ -55,6 +61,7 @@ function conflictResponse(candidate: ConcertCandidate): ApproveResponse {
 				localDate: {
 					value: { year: 2026, month: 7, day: 4 },
 				},
+				...existingTimes,
 			},
 			concertCandidate: candidate,
 		},
@@ -357,6 +364,54 @@ describe('ApprovalQueueRoute', () => {
 			expect(links.map((a) => a.href)).toContain('https://example.com/show/1')
 		})
 
+		// @spec components/infrastructure/admin/web/route/approval-queue "Resolved place of a concert row"
+		it('links a resolved place by its id and marks a row without one', async () => {
+			const show = (
+				concertCandidateId: string,
+				day: number,
+				placeId?: string,
+			) =>
+				makeConcert({
+					concertCandidateId,
+					artist: 'Touring Act',
+					title: 'World Tour',
+					year: 2026,
+					month: 7,
+					day,
+					placeId,
+				})
+			const client = createMockClient({
+				list: vi
+					.fn()
+					.mockResolvedValue([
+						show('candidate-1', 4, 'ChIJNipponBudokan'),
+						show('candidate-2', 5),
+					]),
+			})
+			const fixture = await build(client)
+
+			const rows = [...fixture.appHost.querySelectorAll('tbody tr')]
+			expect(rows).toHaveLength(2)
+			const [link, noLink] = rows.map((row) =>
+				row.querySelector<HTMLAnchorElement>('a.approval-queue-place-link'),
+			)
+			expect(link?.href).toMatch(/^https:\/\/www\.google\.com\/maps\//)
+			expect(link?.href).toContain('query_place_id=ChIJNipponBudokan')
+			expect(noLink).toBeNull()
+			const [marked, unmarked] = [rows[1], rows[0]].map((row) =>
+				row.querySelector('[data-state="unresolved"]'),
+			)
+			expect(marked).not.toBeNull()
+			expect(unmarked).toBeNull()
+			// The group headers name the Artist and the title; the table does not.
+			const headings = [...fixture.appHost.querySelectorAll('thead th')].map(
+				(th) => th.textContent?.trim(),
+			)
+			expect(headings).toContain('Resolved place')
+			expect(headings).not.toContain('Artist')
+			expect(headings).not.toContain('Title')
+		})
+
 		it('shows unresolved badge in series summary when unresolvedCount > 0', async () => {
 			const client = createMockClient({
 				list: vi.fn().mockResolvedValue([unresolvedConcert()]),
@@ -644,6 +699,64 @@ describe('ApprovalQueueRoute', () => {
 				'If the listing is wrong altogether, cancel and reject the candidate instead',
 			]) {
 				expect(lede).toContain(sentence)
+			}
+		})
+
+		// @spec components/infrastructure/admin/web/route/approval-queue "Candidate and existing event side by side"
+		it('shows the times and listed venue name of both, and the three choices', async () => {
+			const candidate = makeConcert({
+				concertCandidateId: 'candidate-1',
+				artist: 'The Resolved Band',
+				title: 'Summer Tour',
+				year: 2026,
+				month: 7,
+				day: 4,
+				openTime: { hours: 17, minutes: 0 },
+				startTime: { hours: 18, minutes: 0 },
+			})
+			const response = conflictResponse(candidate, {
+				openTime: { value: { hours: 12, minutes: 0 } },
+				startTime: { value: { hours: 13, minutes: 0 } },
+			})
+			const client = createMockClient({
+				list: vi.fn().mockResolvedValue([candidate]),
+				approve: vi.fn().mockResolvedValue(response),
+			})
+			const fixture = await build(client)
+			const vm = routeOf(fixture)
+			const group = vm.groups[0]
+			const series = group.series[0]
+			await vm.approve(group, series, series.rows[0])
+			await tasksSettled()
+
+			const fields = (side: string) =>
+				Object.fromEntries(
+					[...fixture.appHost.querySelectorAll(`[data-side="${side}"] dt`)].map(
+						(dt) => [
+							dt.textContent?.trim(),
+							dt.nextElementSibling?.textContent?.trim(),
+						],
+					),
+				)
+			expect(fields('existing')).toMatchObject({
+				'Listed venue': 'Existing Venue',
+				'Start time': '13:00',
+				'Open time': '12:00',
+			})
+			expect(fields('candidate')).toMatchObject({
+				'Listed venue': 'listed venue',
+				'Start time': '18:00',
+				'Open time': '17:00',
+			})
+			const choices = [
+				...fixture.appHost.querySelectorAll('.approval-queue-conflict button'),
+			].map((button) => button.textContent?.trim())
+			for (const choice of [
+				'Keep existing',
+				'Adopt candidate',
+				'Publish as another show',
+			]) {
+				expect(choices).toContain(choice)
 			}
 		})
 

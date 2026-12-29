@@ -402,6 +402,7 @@ describe('PlanList', () => {
 		await r.fixture.stop(true)
 	})
 
+	// @spec components/infrastructure/fan/web/global/plan-list "Second tap while the payment is confirmed"
 	it('accepts no second tap and no dismiss while the payment is being confirmed', async () => {
 		const r = await render(plan('liveHouse'), 'limit')
 		await r.tap(r.action('hall'))
@@ -417,6 +418,9 @@ describe('PlanList', () => {
 		submit?.click()
 		await tasksSettled()
 		expect(submit?.getAttribute('aria-busy')).toBe('true')
+		// The button's progress stands for the wait: no skeleton is added.
+		// @spec components/infrastructure/fan/web/global/ui-primitives "Refining a search and confirming a payment"
+		expect(r.fixture.appHost.querySelector('.skeleton')).toBeNull()
 		// Nor can the sheet be dismissed while the payment is in flight.
 		const sheet = r.byTestId('plan-pay-sheet')?.closest('.sheet-stub')
 		expect(sheet?.getAttribute('data-dismissable')).toBe('false')
