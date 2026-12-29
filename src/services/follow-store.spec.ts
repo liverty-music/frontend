@@ -452,8 +452,9 @@ describe('FollowStore', () => {
 			expect(sut.followedArtists.map((a) => a.id)).toEqual(['a1'])
 		})
 
-		it('sends an unfollow after the migration follow on its way', async () => {
-			guestSeed = [makeFollow('a1')]
+		it('sends an unfollow after both calls of the migration of that artist', async () => {
+			// A level the guest set, so the migration sends SetHype after Follow.
+			guestSeed = [makeFollow('a1', 'away')]
 			sut = new FollowStore()
 			let accept = (): void => {}
 			mockRpcClient.follow.mockReturnValueOnce(
@@ -468,6 +469,9 @@ describe('FollowStore', () => {
 			accept()
 			await migrated
 			await unfollowed
+			expect(mockRpcClient.setHype.mock.invocationCallOrder[0]).toBeLessThan(
+				mockRpcClient.unfollow.mock.invocationCallOrder[0],
+			)
 
 			// The unfollow is the last the server accepted: a follow that fails
 			// now leaves the artist unfollowed.
