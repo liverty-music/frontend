@@ -1999,6 +1999,17 @@ describe('DiscoveryRoute', () => {
 			)
 		})
 
+		// @spec components/infrastructure/fan/web/route/discovery "First field starts with artists"
+		// @spec components/infrastructure/fan/web/route/discovery "Re-entry"
+		it('tells the canvas whether the field is shown for the first time', () => {
+			sut.loading()
+			expect(sut.firstFieldDisplay).toBe(true)
+			sut.detaching()
+
+			sut.loading()
+			expect(sut.firstFieldDisplay).toBe(false)
+		})
+
 		// @spec components/infrastructure/fan/web/route/discovery "Re-entry"
 		it('sends nothing when a re-entry paints the cached field', async () => {
 			;(mockArtistClient.listTop as ReturnType<typeof vi.fn>).mockResolvedValue(

@@ -236,6 +236,37 @@ describe('ArtistBubbles', () => {
 		})
 	})
 
+	describe('a first field that starts with artists', () => {
+		const entrances = () =>
+			((sut as any).physics.getBubbles() as { entrance?: unknown }[]).map(
+				(b) => b.entrance !== undefined,
+			)
+
+		// @spec components/infrastructure/fan/web/route/discovery "First field starts with artists"
+		it('bleeds in', async () => {
+			sut.firstDisplay = true
+			sut.artists = [makeArtist('a1', 'One'), makeArtist('a2', 'Two')]
+
+			await sut.attached()
+
+			expect(entrances()).toEqual([true, true])
+		})
+
+		// The start-up load has answered for some seeds only.
+		it('bleeds in whole when part of it is still ghosts', async () => {
+			sut.firstDisplay = true
+			sut.artists = [
+				makeArtist('a1', 'One'),
+				makeArtist('a2', 'Two'),
+				{ id: '__ghost__2', name: '', mbid: '', isGhost: true },
+			]
+
+			await sut.attached()
+
+			expect(entrances()).toEqual([true, true])
+		})
+	})
+
 	describe('ghosts that arrive while the physics engine loads', () => {
 		it('bleed in, as the first field of the visit', async () => {
 			const ghosts = [1, 2, 3].map((i) => ({
@@ -291,7 +322,7 @@ describe('ArtistBubbles', () => {
 			await sut.attached()
 
 			// @spec components/infrastructure/fan/web/route/discovery "Re-entry"
-			// Artists already there when Discovery attaches are a cached field:
+			// Artists already there on a field shown before are a cached field:
 			// shown in place, with no entrance.
 			expect(addBubblesSpy).toHaveBeenCalledWith(
 				[

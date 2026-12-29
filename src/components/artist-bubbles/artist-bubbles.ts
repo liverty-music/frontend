@@ -110,6 +110,12 @@ export class ArtistBubbles {
 	 * and move the floor.
 	 */
 	@bindable public floorBand = false
+	/**
+	 * Whether this is the field's first display on the visit: its bubbles then
+	 * bleed in, also the artists that were loaded before this canvas attached.
+	 * False for a cached field painted again on re-entry.
+	 */
+	@bindable public firstDisplay = false
 
 	private readonly element = resolve(INode) as HTMLElement
 	private canvas!: HTMLCanvasElement
@@ -350,11 +356,10 @@ export class ArtistBubbles {
 		this.placeholders = ghosts.map((a, i) =>
 			placeholderBubble(a, width, this.layout.floorY, delays[i]),
 		)
-		// The first field of the visit is a cold visit's ghosts; a cached field of
-		// artists (re-entry) is painted in place, with no entrance.
-		if (ghosts.length > 0 || this.artists.some((a) => !a.isGhost)) {
-			this.fieldDrawn = true
-		}
+		// A cached field of artists (re-entry) is painted in place. Anything else
+		// drawn first on the visit bleeds in: the ghosts, and the artists that the
+		// start-up load brought before this canvas attached.
+		this.fieldDrawn = !this.firstDisplay && this.artists.some((a) => !a.isGhost)
 		this.lastTime = performance.now()
 		this.loopRestarted = true
 		this.animFrameId = requestAnimationFrame(this.loop)
