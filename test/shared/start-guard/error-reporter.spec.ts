@@ -89,7 +89,9 @@ describe('createErrorReporter', () => {
 		await createErrorReporter()(new Error('boom'), ABOUT, TARGET)
 
 		expect(sent().properties.$current_url).toBe(`${location.origin}/timetable`)
-		expect(fetch.mock.calls[0][1].body).not.toMatch(/artists|a1,a2/)
+		// The query, not the word: the stack trace holds file paths, and a checkout
+		// path may name artists.
+		expect(fetch.mock.calls[0][1].body).not.toMatch(/artists=|a1,a2|journey=/)
 	})
 
 	it('sends to the EU host when the page names none', async () => {
