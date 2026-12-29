@@ -4,7 +4,7 @@
 <template role="main" class="[ order-route ] [ flow page ]">
 
 	<!-- Loading -->
-	<state-placeholder if.bind="step === 'loading'" loading.bind="true" variant="card" rows="1" label.bind="'order.loading' | t"></state-placeholder>
+	<state-placeholder class="order-skeleton" if.bind="step === 'loading'" loading.bind="true" variant="card" rows="1" label.bind="'order.loading' | t"></state-placeholder>
 
 	<!-- Not found: non-revealing — order not the caller's or does not exist -->
 	<section
@@ -45,6 +45,7 @@
 			<state-placeholder
 				if.bind="eventState === 'loading'"
 				data-testid="order-event-loading"
+				class="[ order-skeleton ] [ order-event-skeleton ]"
 				loading.bind="true"
 				variant="card"
 				rows="1"
