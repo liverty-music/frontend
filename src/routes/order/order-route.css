@@ -24,6 +24,17 @@
 			inline-size: 100%;
 		}
 
+		/* The page's padding is the gutter, so the loading rows share the edges
+		   of the cards that replace them. */
+		.order-skeleton {
+			--skeleton-padding: 0;
+		}
+
+		/* The height of the Event card with a one-line title. */
+		.order-event-skeleton {
+			--skeleton-row-block-size: 10.25rem;
+		}
+
 		.order-event {
 			--stack-gap: var(--space-2xs);
 		}
