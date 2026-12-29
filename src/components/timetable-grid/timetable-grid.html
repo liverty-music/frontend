@@ -25,10 +25,10 @@
      the prompt asks, empty cards show where the lives will line up. -->
 <div
   class="[ home-column ]"
-  home-spot.bind="!isReadonly"
+  home-spot.bind="true"
   aria-hidden="true"
 >
-  <template if.bind="!isReadonly && prompts.isHomeAreaPromptOpen">
+  <template if.bind="prompts.isHomeAreaPromptOpen">
     <span repeat.for="card of 3" class="home-column-card">♪</span>
   </template>
 </div>
@@ -49,7 +49,9 @@
        to fill. -->
   <header as-element="stage-header" class="[ stage-header ]" hide-away.bind="hideAway"></header>
 
-  <ol class="[ concert-scroll ]" data-testid="concert-scroll" scrollend.trigger="onScrollEnd()">
+  <!-- `role="list"` here and on each date's lanes: Safari drops the semantics
+       of a list whose markers are removed (shared/styles/reset.css). -->
+  <ol class="[ concert-scroll ]" role="list" data-testid="concert-scroll" scrollend.trigger="onScrollEnd()">
     <!-- The one prompt card of the screen, the first item of the list: it
          scrolls away with the date rows. -->
     <li if.bind="promptCard" class="[ prompt-card-row ]">
@@ -102,13 +104,12 @@
         <time class="md-typescale-title-large" datetime.attr="group.dateKey">${group.label}</time>
       </header>
 
-      <ol class="[ lane-grid ]" aria-label="Concerts">
+      <ol class="[ lane-grid ]" role="list" aria-label="Concerts">
         <li class="[ lane ] [ md-typescale-body-medium ]" data-lane="home" data-empty.bind="group.home.length === 0">
           <concert-card
             repeat.for="ev of group.home; key.bind: ev.id"
             event.bind="ev"
             lane="home"
-            readonly.bind="isReadonly"
             show-venue-always.bind="showVenueAlways"
           ></concert-card>
         </li>
@@ -117,7 +118,6 @@
             repeat.for="ev of group.nearby; key.bind: ev.id"
             event.bind="ev"
             lane="nearby"
-            readonly.bind="isReadonly"
             show-venue-always.bind="showVenueAlways"
           ></concert-card>
         </li>
@@ -126,7 +126,6 @@
             repeat.for="ev of group.away; key.bind: ev.id"
             event.bind="ev"
             lane="away"
-            readonly.bind="isReadonly"
             show-venue-always.bind="showVenueAlways"
           ></concert-card>
         </li>

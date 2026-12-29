@@ -62,7 +62,7 @@ export const ArtistNameIsReadableOnEveryHue = {
 		defineAureliaStory({
 			template: `<div class="hue-grid" style="display: flex; flex-wrap: wrap; gap: 8px; max-inline-size: 100%">
 				<div repeat.for="event of events" style="inline-size: 10rem; container-type: inline-size">
-					<concert-card event.bind="event" lane.bind="'nearby'" readonly.bind="true"></concert-card>
+					<concert-card event.bind="event" lane.bind="'nearby'"></concert-card>
 				</div>
 			</div>`,
 			props: { events },
@@ -101,7 +101,7 @@ export const OneArtistOneSetOfColours = {
 				<tier-view artists.bind="artists" editing.bind="true"></tier-view>
 			</div>
 			<div style="inline-size: 10rem; container-type: inline-size">
-				<concert-card event.bind="event" lane.bind="'nearby'" readonly.bind="true"></concert-card>
+				<concert-card event.bind="event" lane.bind="'nearby'"></concert-card>
 			</div>`,
 			props: {
 				artists: [vaundy],

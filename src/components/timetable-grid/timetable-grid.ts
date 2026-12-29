@@ -46,7 +46,6 @@ export class TimetableGrid {
 	 * the first paint already shows that date. Null opens at the first date.
 	 */
 	@bindable public initialAnchor: TimetableAnchor | null = null
-	@bindable public isReadonly: boolean = false
 	/** The prompt card the list opens with, or null for none (prompt-card). */
 	@bindable public promptCard: PromptCardKind | null = null
 	@bindable public showBeams: boolean = true
@@ -605,7 +604,7 @@ export class TimetableGrid {
 		this.laserBeams = beams
 
 		// Each beam is animated by a view timeline declared on its anchor card, but
-		// the beams live in a viewport-fixed overlay that is a SIBLING of the scroll
+		// the beams live in an overlay that is a SIBLING of the scroll
 		// container, not a descendant of any card. A named timeline only resolves
 		// across that boundary if a common ancestor puts the name in scope, so the
 		// host element carries `timeline-scope` for the whole current beam set.

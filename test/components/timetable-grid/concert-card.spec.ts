@@ -18,31 +18,6 @@ describe('ConcertCard', () => {
 		component = container.get(ConcertCard)
 	})
 
-	describe('formattedDate', () => {
-		it('should format date in Japanese locale', () => {
-			// Arrange
-			component.event = {
-				artistName: 'Artist',
-				id: 'event-1',
-				artistId: 'artist-1',
-				performers: [{ id: '', name: 'Artist' }],
-				venueName: 'Venue',
-				locationLabel: 'Tokyo',
-				date: new Date(2026, 2, 15), // March 15, 2026
-				startTime: '19:00',
-				title: 'Concert',
-				sourceUrl: 'https://example.com',
-			}
-
-			// Act
-			const formatted = component.formattedDate
-
-			// Assert - check format contains expected parts
-			expect(formatted).toMatch(/3月/) // March in Japanese
-			expect(formatted).toContain('15') // Day
-		})
-	})
-
 	describe('badges', () => {
 		const base = {
 			artistName: 'Artist',
@@ -117,18 +92,6 @@ describe('ConcertCard', () => {
 			const customEvent = eventSpy.mock.calls[0][0] as CustomEvent
 			expect(customEvent.detail.event).toBe(liveEvent)
 			expect(customEvent.bubbles).toBe(true)
-		})
-
-		it('does NOT dispatch event-selected when readonly is true', () => {
-			component.event = liveEvent
-			component.readonly = true
-
-			const eventSpy = vi.fn()
-			mockElement.addEventListener('event-selected', eventSpy)
-
-			component.onClick()
-
-			expect(eventSpy).not.toHaveBeenCalled()
 		})
 	})
 })

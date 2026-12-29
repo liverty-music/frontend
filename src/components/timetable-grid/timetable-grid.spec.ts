@@ -82,12 +82,6 @@ describe('TimetableGrid', () => {
 		})
 	})
 
-	describe('isReadonly bindable', () => {
-		it('defaults to false', () => {
-			expect(sut.isReadonly).toBe(false)
-		})
-	})
-
 	describe('scrollAnchor', () => {
 		function group(dateKey: string, top: number, bottom: number) {
 			return {
@@ -696,7 +690,7 @@ describe('TimetableGrid', () => {
 			sut.binding()
 			sut.attached()
 
-			// The beams sit in a viewport-fixed overlay and are NOT descendants of
+			// The beams sit in an overlay and are NOT descendants of
 			// the cards that drive them, so a named timeline only resolves if a
 			// common ancestor scopes it. Written once per beam-set change — the
 			// component no longer touches the DOM per frame at all.
