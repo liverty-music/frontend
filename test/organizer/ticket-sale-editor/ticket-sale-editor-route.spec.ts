@@ -1012,3 +1012,56 @@ describe('the sale zone of the first-come editor', () => {
 		await fixture.tearDown()
 	})
 })
+
+describe('what a first-come sale sells', () => {
+	beforeEach(() => {
+		localStorage.clear()
+		vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['ja-JP', 'ja'])
+		vi.spyOn(navigator, 'language', 'get').mockReturnValue('ja-JP')
+	})
+	afterEach(() => {
+		vi.restoreAllMocks()
+	})
+
+	/** An event with the one stock S席 8,000円 × 300 and a per-account limit of 4. */
+	function sSeatEvent(): Partial<Doubles> {
+		const { ticketStocks, seatTypes } = twoStocks()
+		return {
+			list: vi
+				.fn()
+				.mockResolvedValue(
+					concertWith({ ...eventInit(), ...{ perAccountLimit: 4 } }),
+				),
+			listStocks: vi.fn().mockResolvedValue({
+				ticketStocks: ticketStocks.slice(0, 1),
+				seatTypes: seatTypes.slice(0, 1),
+			}),
+		}
+	}
+
+	// @spec components/infrastructure/organizer/web/route/ticket-sale-editor "Seat types the sale will sell"
+	it('lists every stock of the event and says the limit per account', async () => {
+		const { fixture, host } = await mount(sSeatEvent())
+
+		const stocks = deepAll(host, '.stock-list .stock')
+		expect(stocks).toHaveLength(1)
+		const text = deepText(stocks[0]).replace(/\s+/g, ' ')
+		expect(text).toContain('S席')
+		expect(text).toContain('8,000円')
+		expect(text).toContain('300枚')
+		expect(deepText(host)).toContain(
+			'この販売は、公演日のすべての席種を売ります。1アカウント4枚まで（この公演日のすべての販売を合わせて）。',
+		)
+		await fixture.stop(true)
+	})
+
+	// @spec components/infrastructure/organizer/web/route/ticket-sale-editor "Price with a yen separator"
+	it('writes the price of a seat type with a separator', async () => {
+		const { fixture, host } = await mount(sSeatEvent())
+
+		const [stock] = deepAll(host, '.stock-list .stock')
+		expect(deepText(stock)).toContain('8,000円')
+		expect(deepText(stock)).not.toContain('8000')
+		await fixture.stop(true)
+	})
+})

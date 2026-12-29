@@ -624,6 +624,7 @@ describe("ConcertSheet notification button's guide moment (fixture)", () => {
 	})
 
 	// @spec components/infrastructure/fan/web/route/welcome "Card opens the real detail view"
+	// @spec components/infrastructure/fan/web/global/concert-sheet "Concert sheet on Welcome"
 	it("shows no notification button, push line or guide moment on Welcome's demo sheet", async () => {
 		const fixture = await render(event(), { signedIn: false, japanese: true })
 		fixture.component.sheet.demo = true
@@ -725,6 +726,47 @@ describe('ConcertSheet push line (fixture)', () => {
 		await fixture.stop(true)
 	})
 
+	// @spec components/infrastructure/fan/web/global/concert-sheet "The line for each status and push permission"
+	it.each([
+		['none', undefined, 'on', undefined, false],
+		['none', undefined, 'offerable', undefined, false],
+		['Tracking', 'tracking', 'on', undefined, false],
+		['Tracking', 'tracking', 'offerable', '通知がオフだよ', true],
+		[
+			'Applied',
+			'applied',
+			'on',
+			'発表日がわかる抽選は、結果発表の日にプッシュ通知します🔔',
+			false,
+		],
+		[
+			'Applied',
+			'applied',
+			'offerable',
+			'発表日がわかる抽選は、結果発表の日のプッシュ通知を受け取ろう🔔',
+			true,
+		],
+		['Unpaid', 'unpaid', 'on', '期限までに入金を済ませましょう', false],
+		['Unpaid', 'unpaid', 'offerable', '期限までに入金を済ませましょう', false],
+	] as const)(
+		'shows the line of %s (%s) with push %s',
+		async (_name, status, push, text, offer) => {
+			const fixture = await render(event(), {
+				signedIn: true,
+				status,
+				push,
+				japanese: true,
+			})
+			const root = fixture.appHost
+			expect(textOf(root, `${line} span`)).toBe(text)
+			expect(textOf(root, `${line} button`)).toBe(
+				offer ? 'オンにする' : undefined,
+			)
+			expect(root.querySelector(line) === null).toBe(text === undefined)
+			await fixture.stop(true)
+		},
+	)
+
 	it('links to Settings where push cannot be turned on here', async () => {
 		const fixture = await render(event(), {
 			signedIn: true,
@@ -822,6 +864,35 @@ describe('ConcertSheet out-of-range notice (fixture)', () => {
 		)
 		await fixture.stop(true)
 	})
+
+	// @spec components/infrastructure/fan/web/global/concert-sheet "Notice and button by level and lane"
+	it.each([
+		['home', 'nearby', '東京', '東京周辺の新着ライブも受け取る'],
+		['home', 'away', '東京', '全ての新着ライブを受け取る'],
+		['nearby', 'away', '東京周辺', '全ての新着ライブを受け取る'],
+		['watch', 'home', undefined, '東京の新着ライブを受け取る'],
+		['watch', 'nearby', undefined, '東京周辺の新着ライブを受け取る'],
+		['watch', 'away', undefined, '全ての新着ライブを受け取る'],
+	] as const)(
+		'at %s, for a concert in the %s lane',
+		async (hype, lane, reach, button) => {
+			const fixture = await render(event({ lane, matched: false }), {
+				signedIn: true,
+				hype,
+				japanese: true,
+			})
+			const root = fixture.appHost
+			expect(textOf(root, `${notice} .out-of-range-text`)).toBe(
+				reach
+					? `今は${reach}の新着ライブだけプッシュ通知対象です`
+					: '今は新着ライブをプッシュ通知していません',
+			)
+			// The area named is the bold part of the notice.
+			expect(textOf(root, `${notice} .reach-words`)).toBe(reach)
+			expect(textOf(root, `${notice} .out-of-range-action`)).toBe(button)
+			await fixture.stop(true)
+		},
+	)
 
 	it('keeps the notice and says so when the save fails', async () => {
 		const fixture = await render(event({ lane: 'away', matched: false }), {

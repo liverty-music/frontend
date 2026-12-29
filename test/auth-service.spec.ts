@@ -516,6 +516,57 @@ describe('AuthService', () => {
 		})
 	}
 
+	// @spec stories/maintain-authenticated-session "Early 401 during the boot-time restore"
+	it('lets an early Unauthenticated RPC join the boot-time refresh', async () => {
+		let finishRenewal: (user: unknown) => void = () => {}
+		userManagerMock.getUser.mockResolvedValue({
+			expired: true,
+			access_token: 'expired-token',
+			expires_at: 0,
+			profile: {},
+		})
+		userManagerMock.signinSilent.mockReturnValue(
+			new Promise((resolve) => {
+				finishRenewal = resolve
+			}),
+		)
+		const freshSut = buildSut()
+		await vi.waitFor(() =>
+			expect(userManagerMock.signinSilent).toHaveBeenCalledTimes(1),
+		)
+		// The request then finds a token that looks valid by the device clock,
+		// which the server refuses, while the restore is still in flight.
+		userManagerMock.getUser.mockResolvedValue({
+			expired: false,
+			access_token: 'refused-token',
+			expires_at: Math.floor(Date.now() / 1000) + 3600,
+			profile: {},
+		})
+		const sent: (string | null)[] = []
+		const next = vi.fn(async (req: { header: Headers }) => {
+			sent.push(req.header.get('Authorization'))
+			if (sent.length === 1) {
+				throw new ConnectError('refused', Code.Unauthenticated)
+			}
+			return { message: 'ok' }
+		})
+		const renew = vi.spyOn(freshSut, 'renewSession')
+
+		const response = createFanAuthInterceptor(freshSut)(next as never)({
+			header: new Headers(),
+			signal: new AbortController().signal,
+			service: { typeName: 'TestService' },
+			method: { name: 'TestMethod' },
+		} as never)
+		await vi.waitFor(() => expect(renew).toHaveBeenCalledOnce())
+		expect(sent).toEqual(['Bearer refused-token'])
+		finishRenewal({ access_token: 'renewed-token', profile: {} })
+
+		await expect(response).resolves.toEqual({ message: 'ok' })
+		expect(sent).toEqual(['Bearer refused-token', 'Bearer renewed-token'])
+		expect(userManagerMock.signinSilent).toHaveBeenCalledTimes(1)
+	})
+
 	it('ensureFreshToken is single-flight: concurrent calls run one signinSilent', async () => {
 		let resolveSignin: (u: unknown) => void = () => {}
 		const deferred = new Promise((r) => {

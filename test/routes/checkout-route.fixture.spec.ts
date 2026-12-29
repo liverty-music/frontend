@@ -5,6 +5,7 @@ import { createFixture } from '@aurelia/testing'
 import { EventSchema } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/event_pb.js'
 import { SeriesSchema } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/series_pb.js'
 import { create } from '@bufbuild/protobuf'
+import { Code, ConnectError } from '@connectrpc/connect'
 import { CustomElement, Registration } from 'aurelia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -84,6 +85,13 @@ const concert = {
 	series: create(SeriesSchema, {
 		id: { value: 's1' },
 		title: { value: 'ONE MAN LIVE' },
+		organizer: {
+			legalName: { value: 'Example Music Inc.' },
+			representativeName: { value: 'Taro Example' },
+			businessAddress: { value: '1-2-3 Example, Shibuya, Tokyo' },
+			businessPhoneNumber: { value: '+81312345678' },
+			contactEmail: { value: 'support@example.com' },
+		},
 	}),
 	artists: [],
 }
@@ -422,6 +430,64 @@ describe('CheckoutRoute seat type (fixture)', () => {
 		expect(byTestId(host, 'checkout-place-order')?.textContent).toBe(
 			'6,000円を支払って購入する',
 		)
+
+		// @spec components/infrastructure/fan/web/route/checkout "Terms on the first-come final confirmation"
+		for (const term of [
+			'主催者の同意のないチケットの転売は禁止されています。',
+			'チケットはご自身のアカウントとお名前で発行されます。',
+			'公演が中止になった場合を除き、購入後のキャンセル・返金はできません。',
+			'クーリングオフの対象外です。',
+			'公式リセールは、この公演でその席種が完売した場合にのみ開始されます。',
+		]) {
+			expect(host.textContent).toContain(term)
+		}
+
+		// @spec components/infrastructure/fan/web/route/checkout "Organizer's business details on the first-come final confirmation"
+		const business = byTestId(
+			host,
+			'checkout-confirm-business-details',
+		)?.textContent
+		for (const value of [
+			'Example Music Inc.',
+			'Taro Example',
+			'1-2-3 Example, Shibuya, Tokyo',
+			'+81312345678',
+			'support@example.com',
+		]) {
+			expect(business).toContain(value)
+		}
+		await fixture.stop(true)
+	})
+
+	// @spec components/infrastructure/fan/web/route/checkout "Card could not be charged"
+	it('says the card could not be charged when a committed order was released', async () => {
+		const { fixture, vm, checkoutClient } = await render('ja', undefined, {
+			sale: openSale,
+		})
+		checkoutClient.confirm.mockRejectedValue(
+			new ConnectError('refused', Code.FailedPrecondition),
+		)
+		checkoutClient.get.mockResolvedValue({
+			...held,
+			status: 'released',
+			commitTime: new Date(),
+		})
+		await vm.hold()
+		vm.card = { tokenId: 'ctoken_1', brand: 'visa', last4: '4242' }
+		vm.step = 'confirm'
+		await tasksSettled()
+
+		await vm.placeOrder()
+		await tasksSettled()
+
+		const text = fixture.appHost.textContent ?? ''
+		expect(text).toContain(ja.checkout.outcome.chargeFailed)
+		expect(ja.checkout.outcome.chargeFailed).toContain('カード')
+		expect(
+			[...fixture.appHost.querySelectorAll('button')].map((b) =>
+				b.textContent?.trim(),
+			),
+		).toContain(ja.checkout.startAgain)
 		await fixture.stop(true)
 	})
 })

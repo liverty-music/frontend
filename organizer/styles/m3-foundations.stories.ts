@@ -3,6 +3,7 @@ import {
 	type Meta,
 	type StoryObj,
 } from '@aurelia/storybook'
+import { expect } from 'storybook/test'
 
 import {
 	CONTRAST_SAMPLES,
@@ -15,6 +16,7 @@ import {
 	expectSharedStateAndMotion,
 	expectSpacingAtAnyWidth,
 	expectTitleAtAnyWidth,
+	expectTypeStyleTable,
 	spacingSamples,
 	TYPE_SAMPLES,
 } from '../../.storybook/m3-foundations'
@@ -37,6 +39,23 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
+/** Body-medium (14 px at the default 16 px) with the browser's text size 20 px. */
+function expectLargerBrowserBodyMedium(root: ShadowRoot): void {
+	const text = document.createElement('p')
+	text.className = 'md-typescale-body-medium'
+	root.append(text)
+	const html = document.documentElement
+	const before = html.style.fontSize
+	try {
+		// The browser setting sets the root element's font size.
+		html.style.fontSize = '20px'
+		expect(getComputedStyle(text).fontSize).toBe('17.5px')
+	} finally {
+		html.style.fontSize = before
+		text.remove()
+	}
+}
+
 /** A shadow root holding `markup`, with the console's shared rules adopted. */
 function consoleShadowRoot(canvasElement: HTMLElement, markup: string) {
 	const host = document.createElement('div')
@@ -54,12 +73,16 @@ export const TypeStyles = {
 	render: () => defineAureliaStory({ template: '' }),
 	play: async ({ canvasElement }) => {
 		const root = consoleShadowRoot(canvasElement, TYPE_SAMPLES)
+		// @spec components/infrastructure/organizer/web/global/design-tokens "Type style table"
+		expectTypeStyleTable(root)
 		// @spec components/infrastructure/organizer/web/global/design-tokens "Title at any window width"
 		await expectTitleAtAnyWidth(root)
 		// @spec components/infrastructure/organizer/web/global/design-tokens "Emphasized style is one step heavier"
 		expectEmphasizedOneStepHeavier(root)
 		// @spec components/infrastructure/organizer/web/global/design-tokens "Larger browser text size"
 		expectLargerBrowserTextSize(root)
+		// @spec components/infrastructure/organizer/web/global/design-tokens "Body text with a larger browser text size"
+		expectLargerBrowserBodyMedium(root)
 	},
 } satisfies Story
 
