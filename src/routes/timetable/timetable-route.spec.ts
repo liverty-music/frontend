@@ -1226,6 +1226,7 @@ describe('TimetableRoute', () => {
 			expect(promptListeners.size).toBe(0)
 		})
 
+		// @spec components/infrastructure/fan/web/global/celebration-overlay "Fan leaves the Timetable while a sheet is open"
 		it('stops waiting for the sheet when the route is left', async () => {
 			mockAuth.isAuthenticated = false
 			mockOnboarding.isOnboarding = true
@@ -1239,6 +1240,13 @@ describe('TimetableRoute', () => {
 
 			sut.detaching()
 			expect(sheetListeners.size).toBe(0)
+
+			// The sheet closing afterwards decides nothing: no celebration and no
+			// completion latch.
+			mockSheets.openCount = 0
+			for (const listener of [...sheetListeners]) listener()
+			expect(sut.showCelebration).toBe(false)
+			expect(mockOnboarding.finish).not.toHaveBeenCalled()
 		})
 
 		// @spec components/infrastructure/fan/web/global/celebration-overlay "Guest light celebration on first timetable"

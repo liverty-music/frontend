@@ -200,6 +200,25 @@ export const GuideOnAnotherBrowser = {
 		).toBeNull()
 		// The sheet slides in; its controls are tappable once it has settled.
 		await waitFor(() => expectTargets(body.getByTestId('stage-setup-guide')))
+
+		// @spec components/infrastructure/fan/web/global/home-screen-install "Steps on a browser other than Safari on iOS"
+		const steps = [
+			'メニュー ⋮ をタップ',
+			'「ホーム画面に追加」を選ぶ',
+			'「追加」をタップして準備完了！',
+		]
+		for (const [index, text] of steps.entries()) {
+			if (index > 0) {
+				await userEvent.click(body.getByTestId('stage-setup-next'))
+				// The next tap, and the read below, wait for the lights to rest.
+				await transitionsEnded(canvasElement.ownerDocument.body)
+			}
+			await expect(body.getByTestId('stage-setup-step')).toHaveTextContent(text)
+			await expect(states(canvasElement)[index]).toBe('current')
+			await expect(
+				getComputedStyle(lights(canvasElement)[index]).boxShadow,
+			).not.toBe('none')
+		}
 		closeSheetsAfterTest()
 	},
 } satisfies Story

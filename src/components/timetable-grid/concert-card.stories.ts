@@ -11,7 +11,11 @@ import {
 	pressAndHold,
 	releasePointer,
 } from '../../../.storybook/gestures'
-import { artistHue } from '../../adapter/view/artist-colors'
+import {
+	artistColor,
+	type ArtistColorUse,
+	artistHue,
+} from '../../adapter/view/artist-colors'
 import type { Concert, JourneyStatus, LaneType } from '../../entities/concert'
 import { ConcertCard } from './concert-card'
 
@@ -50,6 +54,22 @@ function cardStory(event: Concert, lane: LaneType = 'home') {
 		props: { event, lane },
 		register: [ConcertCard],
 	})
+}
+
+/** What the browser computes for these declarations, set on a probe in `host`. */
+function paintedAs(
+	host: HTMLElement,
+	declarations: Partial<
+		Record<'backgroundImage' | 'borderTopColor' | 'boxShadow', string>
+	>,
+): Record<'backgroundImage' | 'borderTopColor' | 'boxShadow', string> {
+	const probe = document.createElement('span')
+	Object.assign(probe.style, declarations)
+	host.append(probe)
+	const { backgroundImage, borderTopColor, boxShadow } = getComputedStyle(probe)
+	const painted = { backgroundImage, borderTopColor, boxShadow }
+	probe.remove()
+	return painted
 }
 
 const meta = {
@@ -153,6 +173,32 @@ export const Matched = {
 		if (!article) throw new Error('concert-card not rendered')
 		const style = getComputedStyle(article)
 
+		// @spec components/infrastructure/fan/web/global/design-tokens "Matched card's colours"
+		// Fill, border, glow and beam, against the colour table at this hue; the
+		// laser beam takes the card's (timetable-grid BeamsInEveryLane).
+		const hue = artistHue('VAUNDY')
+		const lit = (use: ArtistColorUse) => artistColor(use, hue)
+		const expected = paintedAs(article, {
+			backgroundImage: `linear-gradient(135deg, ${lit('lit-fill-from')} 0%, ${lit('lit-fill-to')} 100%)`,
+			borderTopColor: lit('lit-bright'),
+			boxShadow: [
+				`0 -8px 20px ${lit('lit-glow')}`,
+				`0 -4px 40px ${lit('lit-spill')}`,
+				`0 0 15px ${lit('lit-glow')}`,
+				`0 0 40px ${lit('lit-spill')}`,
+				`0 0 80px ${lit('lit-spill')}`,
+				`inset 0 4px 30px ${lit('lit-mid')}`,
+			].join(', '),
+		})
+		await expect(style.backgroundImage).toBe(expected.backgroundImage)
+		await expect(style.borderTopColor).toBe(expected.borderTopColor)
+		await expect(style.boxShadow).toBe(expected.boxShadow)
+		await expect(getComputedStyle(article, '::after').backgroundImage).toBe(
+			paintedAs(article, {
+				backgroundImage: `linear-gradient(to bottom, ${lit('beam-top')} 0%, ${lit('beam-mid')} 30%, transparent 70%)`,
+			}).backgroundImage,
+		)
+
 		// @spec components/infrastructure/fan/web/global/timetable-grid "Matched card is lit like a stage"
 		// Matched marker + neon identity intact.
 		await expect(article.hasAttribute('data-matched')).toBe(true)
@@ -196,6 +242,25 @@ export const Matched = {
 		await expect(style.animationName).toBe('none')
 		await expect(beam.animationName).toBe('none')
 		await expect(getComputedStyle(name).animationName).toBe('none')
+	},
+} satisfies Story
+
+/** The card fill of the artist whose hue is 40. */
+export const CardFillOfOneHue = {
+	render: () =>
+		cardStory(makeEvent({ matched: false, artistHue: 40 }), 'nearby'),
+	play: async ({ canvasElement }) => {
+		const article = canvasElement.querySelector<HTMLElement>('.concert-card')
+		if (!article) throw new Error('concert-card not rendered')
+
+		// @spec components/infrastructure/fan/web/global/design-tokens "Card fill of one hue"
+		// 135deg is the diagonal, from the top left to the bottom right.
+		await expect(getComputedStyle(article).backgroundImage).toBe(
+			paintedAs(article, {
+				backgroundImage:
+					'linear-gradient(135deg, oklch(80% 0.26 40) 0%, oklch(74% 0.26 80) 100%)',
+			}).backgroundImage,
+		)
 	},
 } satisfies Story
 

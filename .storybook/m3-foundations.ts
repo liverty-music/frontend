@@ -94,6 +94,94 @@ const sample = (root: ParentNode, name: string): HTMLElement => {
 	return element
 }
 
+/**
+ * The Material 3 type styles: size, line height, medium (Japanese) line height,
+ * weight and tracking, in px.
+ */
+const TYPE_STYLES: Record<string, [number, number, number, number, number]> = {
+	'display-large': [57, 64, 73, 400, -0.25],
+	'display-medium': [45, 52, 56, 400, 0],
+	'display-small': [36, 44, 47, 400, 0],
+	'headline-large': [32, 40, 42, 400, 0],
+	'headline-medium': [28, 36, 38, 400, 0],
+	'headline-small': [24, 32, 35, 400, 0],
+	'title-large': [22, 28, 31, 400, 0],
+	'title-medium': [16, 24, 27, 500, 0.15],
+	'title-small': [14, 20, 23, 500, 0.1],
+	'body-large': [16, 24, 27, 400, 0.5],
+	'body-medium': [14, 20, 23, 400, 0.25],
+	'body-small': [12, 16, 18, 400, 0.4],
+	'label-large': [14, 20, 23, 500, 0.1],
+	'label-medium': [12, 16, 18, 500, 0.5],
+	'label-small': [11, 16, 18, 500, 0.5],
+}
+
+/**
+ * Text in each type style class of `root` computes to the table's values, on
+ * the small line height in English and the medium one in Japanese.
+ */
+export function expectTypeStyleTable(root: ParentNode & Node): void {
+	const box = document.createElement('div')
+	box.innerHTML = Object.keys(TYPE_STYLES)
+		.map((name) => `<p class="md-typescale-${name}">Aa あ</p>`)
+		.join('')
+	;(root instanceof Document ? root.body : root).appendChild(box)
+	const html = document.documentElement
+	const before = html.lang
+	try {
+		for (const lang of ['en', 'ja']) {
+			html.lang = lang
+			for (const [name, row] of Object.entries(TYPE_STYLES)) {
+				const [size, line, mediumLine, weight, tracking] = row
+				const el = box.querySelector(`.md-typescale-${name}`)
+				if (!el) throw new Error(`no ${name}`)
+				const style = getComputedStyle(el)
+				expect(
+					[
+						Number.parseFloat(style.fontSize),
+						Number.parseFloat(style.lineHeight),
+						Number(style.fontWeight),
+						// Computed `normal` is a tracking of 0.
+						Number.parseFloat(style.letterSpacing) || 0,
+					],
+					`${name} (${lang})`,
+				).toEqual([size, lang === 'ja' ? mediumLine : line, weight, tracking])
+			}
+		}
+	} finally {
+		html.lang = before
+		box.remove()
+	}
+}
+
+/**
+ * With motion reduced, every duration token that drives movement computes to
+ * 0 ms and the effects spring, which drives opacity and colour, to 100 ms.
+ */
+export function expectReducedMotionDurations(element: Element): void {
+	const movement = [
+		...[1, 2, 3, 4].flatMap((n) => [
+			`short${n}`,
+			`medium${n}`,
+			`long${n}`,
+			`extra-long${n}`,
+		]),
+		'spring-spatial',
+		'spring-spatial-fast',
+		'spring-spatial-slow',
+	].map((name) =>
+		name.startsWith('spring')
+			? `--md-sys-motion-${name}-duration`
+			: `--md-sys-motion-duration-${name}`,
+	)
+	for (const name of movement) {
+		expect(computed(element, name), name).toBe('0ms')
+	}
+	expect(computed(element, '--md-sys-motion-spring-effects-duration')).toBe(
+		'100ms',
+	)
+}
+
 /** Title-large is 22 px on a 28 px line at a narrow and a wide window. */
 export async function expectTitleAtAnyWidth(root: ParentNode): Promise<void> {
 	// The window size stays with the browser tab for the stories that run after

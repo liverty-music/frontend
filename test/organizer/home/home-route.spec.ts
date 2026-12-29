@@ -385,4 +385,31 @@ describe('home route', () => {
 		).toHaveLength(0)
 		await active.done()
 	})
+
+	// @spec ${SPEC} "Three kinds at once"
+	it('lists what needs the member, then the start times, then the drafts', async () => {
+		const untimed = authoredSeries({
+			series: { id: { value: 's-fes' }, title: { value: 'XX Fes' } },
+			performers: [BAND_A],
+			events: [
+				{
+					id: { value: 'e-1201' },
+					localDate: { value: { year: 2026, month: 12, day: 1 } },
+					venue: venueIn('Zepp Haneda'),
+					publishState: PublishState.PUBLISHED,
+				},
+			],
+		})
+		const { host, group, done } = await mount({
+			payout: null,
+			concerts: [untimed, XX_SOLO],
+		})
+
+		expect(
+			[...host.querySelectorAll('h2')].map((h) => h.textContent?.trim()),
+		).toEqual(['要対応', '開始時刻なし', '下書き'])
+		expect(read(group('開始時刻なし')[0])).toContain('XX Fes')
+		expect(read(group('下書き')[0])).toContain('XX 単独公演')
+		await done()
+	})
 })

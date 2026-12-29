@@ -242,6 +242,7 @@ test.describe('run an event from the organizer console', () => {
 		await page.clock.setFixedTime(new Date('2026-12-01T10:00:00+09:00'))
 	})
 
+	// @spec stories/run-an-event-from-the-organizer-console "Lottery and scanner from the event"
 	test(`@spec ${STORY} "Whole flow on a PC"`, async ({ page }) => {
 		await page.setViewportSize({ width: 1280, height: 800 })
 		const api = server()

@@ -4,7 +4,9 @@ import {
 	type EventWhen,
 	formatEventWhen,
 	formatMomentAt,
+	formatSaleMoment,
 	formatSaleWindow,
+	formatZoneAtVenue,
 } from '../../../organizer/i18n/format'
 import {
 	instantOfInput,
@@ -26,6 +28,7 @@ const when = (
 })
 
 describe('an Event in the zone of its Venue', () => {
+	// @spec ${I18N} "London event's label in each language"
 	it(`@spec ${I18N} "Event abroad"`, () => {
 		const london = when([2027, 2, 20], [19, 30], 'Europe/London')
 		expect(formatEventWhen(london, 'ja')).toBe(
@@ -36,6 +39,7 @@ describe('an Event in the zone of its Venue', () => {
 		)
 	})
 
+	// @spec ${I18N} "Tokyo event's label"
 	it(`@spec ${I18N} "Member abroad"`, () => {
 		// The Venue's zone decides, not the device's: the same wall clock reads
 		// the same wherever the member is (no function here reads the device zone).
@@ -92,6 +96,56 @@ describe('a moment in the past about an event', () => {
 		expect(formatMomentAt({ at: opened, zone: 'Europe/London' }, 'ja')).toBe(
 			'2月20日(土) 18:05 ロンドン時間',
 		)
+	})
+})
+
+describe('each kind of time', () => {
+	// @spec ${I18N} "Zone and label of each time"
+	it('is shown in the zone it belongs to, with that zone named', () => {
+		const date = { year: 2027, month: 2, day: 20 }
+		const start = { hour: 19, minute: 30 }
+		const wall = { ...date, ...start }
+		const rows: readonly (readonly [string, string, string])[] = [
+			[
+				"an Event's date and start time",
+				formatEventWhen({ date, time: start, zone: 'Europe/London' }, 'ja'),
+				'2月20日(土) 19:30 ロンドン時間（日本時間 2月21日(日) 04:30）',
+			],
+			[
+				"an Event's open time",
+				formatZoneAtVenue(date, { hour: 14, minute: 0 }, 'Europe/London', 'ja'),
+				'ロンドン時間（日本時間 23:00）',
+			],
+			[
+				"a Tokyo Event's time",
+				formatZoneAtVenue(date, start, 'Asia/Tokyo', 'ja'),
+				'日本時間',
+			],
+			[
+				"a TicketSale's start and end",
+				formatSaleWindow(
+					{ start: wall, end: { ...wall, day: 27 }, zone: 'Europe/London' },
+					'ja',
+				),
+				'2月20日(土) 19:30 〜 2月27日(土) 19:30 ロンドン時間',
+			],
+			[
+				"a TicketSale's start alone",
+				formatSaleMoment(wall, 'Europe/London', 'ja'),
+				'2月20日(土) 19:30 ロンドン時間',
+			],
+			[
+				'a moment in the past about an event',
+				formatMomentAt(
+					{ at: new Date('2027-02-20T18:05:00Z'), zone: 'Europe/London' },
+					'ja',
+				),
+				'2月20日(土) 18:05 ロンドン時間',
+			],
+		]
+		for (const [kind, shown, expected] of rows) {
+			expect(shown, kind).toBe(expected)
+		}
 	})
 })
 

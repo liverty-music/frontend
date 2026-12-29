@@ -107,6 +107,49 @@ describe('the fan app shows each time in the zone it belongs to', () => {
 		).toBe('2月21日(日) 03:10')
 	})
 
+	// @spec components/infrastructure/fan/web/global/i18n "Zone and label of each kind of time"
+	it('shows each kind of time in its zone, with its label only when the zones differ', () => {
+		// The kinds of time of the table, seen from Japan and from the zone the
+		// time belongs to. London is UTC+0 in February.
+		const day = date(2027, 2, 20)
+		const instant = new Date('2027-02-20T18:10:00Z')
+		const event = (viewer: string) =>
+			formatEventTimes(
+				{ date: day, open: at(18, 30), start: at(19, 30), timeZone: LONDON },
+				'ja',
+				viewer,
+			)
+
+		// An Event's date, open time and start time: the Venue's local time.
+		expect(event(LONDON)).toEqual({ open: '18:30', start: '19:30', zone: '' })
+		expect(event(TOKYO)).toEqual({
+			open: '18:30',
+			start: '19:30',
+			zone: 'ロンドン時間（日本時間 2月21日(日) 03:30 / 04:30）',
+		})
+		expect(formatEventMoment(day, at(19, 30), LONDON, 'ja', LONDON)).toBe(
+			'2月20日(土) 19:30',
+		)
+		// A resale draw and the resale deadline: the Venue's local time too.
+		expect(formatInstantAtVenue(instant, LONDON, 'ja', LONDON)).toBe(
+			'2月20日(土) 18:10',
+		)
+		expect(formatInstantAtVenue(instant, LONDON, 'ja', TOKYO)).toBe(
+			'2月20日(土) 18:10 ロンドン時間（日本時間 2月21日(日) 03:10）',
+		)
+		// A TicketSale's start and end: the browser's zone, named when it is not
+		// the sale's.
+		expect(formatSaleMoment(instant, LONDON, 'ja', LONDON)).toBe(
+			'2月20日(土) 18:10',
+		)
+		expect(formatSaleMoment(instant, LONDON, 'ja', TOKYO)).toBe(
+			'2月21日(日) 03:10 日本時間',
+		)
+		// A moment in the past: the browser's zone, never named.
+		expect(formatPastMoment(instant, 'ja', TOKYO)).toBe('2月21日(日) 03:10')
+		expect(formatPastMoment(instant, 'ja', LONDON)).toBe('2月20日(土) 18:10')
+	})
+
 	it('shows the venue zone name once, after both times, with the fan times in order', () => {
 		const times = formatEventTimes(
 			{

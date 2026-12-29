@@ -1,8 +1,10 @@
+import { tasksSettled } from '@aurelia/runtime'
 import {
 	defineAureliaStory,
 	type Meta,
 	type StoryObj,
 } from '@aurelia/storybook'
+import { CustomElement } from 'aurelia'
 import { expect, fn, userEvent, within } from 'storybook/test'
 
 import {
@@ -113,8 +115,20 @@ export const WaitingWithResults = {
 	}),
 	parameters: roleOnListItem,
 	play: async ({ canvasElement }) => {
-		await expect(within(canvasElement).getAllByRole('button')).toHaveLength(2)
-		await expect(canvasElement.querySelector('.skeleton-row')).toBeNull()
+		// @spec components/infrastructure/fan/web/global/ui-primitives "Refining a search and confirming a payment"
+		// The refined query waits, then is in flight (the payment half is in
+		// test/components/plan-list/plan-list.fixture.spec.ts).
+		const host = canvasElement.querySelector<HTMLElement>(
+			'discovery-search-results',
+		)
+		if (!host) throw new Error('no results')
+		const { search } = CustomElement.for<DiscoverySearchResults>(host).viewModel
+		for (const phase of ['waiting', 'searching'] as const) {
+			search.phase = phase
+			await tasksSettled()
+			await expect(within(canvasElement).getAllByRole('button')).toHaveLength(2)
+			await expect(canvasElement.querySelector('.skeleton')).toBeNull()
+		}
 	},
 } satisfies Story
 

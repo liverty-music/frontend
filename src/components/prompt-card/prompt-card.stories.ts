@@ -1,11 +1,19 @@
+import { I18N } from '@aurelia/i18n'
+import { tasksSettled } from '@aurelia/runtime'
 import {
 	defineAureliaStory,
 	type Meta,
 	type StoryObj,
 } from '@aurelia/storybook'
-import { customElement, Registration, resolve } from 'aurelia'
+import { CustomElement, customElement, Registration, resolve } from 'aurelia'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
+import {
+	composite,
+	contrast,
+	resolveColor,
+	WCAG_AA,
+} from '../../../.storybook/contrast'
 import { nextPaint } from '../../../.storybook/motion'
 import { atEveryPhoneWidthAndLanguage } from '../../../.storybook/phone-widths'
 import { scrollEnded } from '../../../.storybook/scroll-ended'
@@ -100,6 +108,57 @@ async function expectFilledAction(root: HTMLElement): Promise<void> {
 	await expect(style.fontWeight).toBe(fontWeight)
 }
 
+/** A card's label, title, description and action in one display language. */
+type CardTexts = readonly [string, string, string, string]
+
+/** The card reads these texts in Japanese and in English. */
+async function expectTexts(
+	root: HTMLElement,
+	texts: { ja: CardTexts; en: CardTexts },
+): Promise<void> {
+	const host = root.querySelector<HTMLElement>('prompt-card-host')
+	if (!host) throw new Error('no host')
+	const i18n = CustomElement.for(host).container.get(I18N)
+	const original = i18n.getLocale()
+	try {
+		for (const language of ['ja', 'en'] as const) {
+			await i18n.setLocale(language)
+			await tasksSettled()
+			const read = [
+				'.prompt-card-label',
+				'.prompt-card-title',
+				'.prompt-card-description',
+				'.prompt-card-action',
+			].map((part) => host.querySelector(part)?.textContent)
+			await expect(read).toEqual([...texts[language]])
+		}
+	} finally {
+		await i18n.setLocale(original)
+		await tasksSettled()
+	}
+}
+
+/** The label, title and description each reach 4.5:1 against the card. */
+async function expectReadableOnCard(card: HTMLElement): Promise<void> {
+	const fill = getComputedStyle(card).backgroundColor
+	// An opaque card: what is behind it does not count.
+	await expect(composite('black', fill)).toEqual(composite('white', fill))
+	const behind = composite(fill)
+	for (const part of [
+		'.prompt-card-label',
+		'.prompt-card-title',
+		'.prompt-card-description',
+	]) {
+		const el = card.querySelector<HTMLElement>(part)
+		if (!el) throw new Error(`no ${part}`)
+		const text = composite(fill, resolveColor(card, getComputedStyle(el).color))
+		await expect(
+			contrast(text, behind),
+			`${part} on the card`,
+		).toBeGreaterThanOrEqual(WCAG_AA)
+	}
+}
+
 function render(spies: ReturnType<typeof stand>): Story['render'] {
 	return () => {
 		// The closed cards are kept on the device: each story starts with none.
@@ -129,7 +188,17 @@ export const SignUp = {
 			'通知を受け取るアカウントは 30 秒で簡単作成 ✅',
 		)
 		await expect(canvas.getByRole('button', { name: 'Sign Up' })).toBeVisible()
-		await expect(canvas.getByRole('button', { name: '閉じる' })).toBeVisible()
+		// @spec components/infrastructure/fan/web/global/prompt-card "Close control on a card"
+		// An icon button: an icon, no visible words, named 閉じる, and at least
+		// 48 × 48 px to touch.
+		const close = canvas.getByRole('button', { name: '閉じる' })
+		await expect(close).toBeVisible()
+		await expect(close.classList).toContain('icon-button')
+		await expect(close.querySelector('svg-icon')).not.toBeNull()
+		await expect(close.textContent?.trim()).toBe('')
+		expectTargets(card, '.prompt-card-close')
+		// @spec components/infrastructure/fan/web/global/prompt-card "Card text contrast"
+		await expectReadableOnCard(card)
 		// @spec components/infrastructure/fan/web/global/ui-primitives "Filled button on a prompt card"
 		await expectFilledAction(canvasElement)
 		// The brand gradient line of global/prompt-card "The prompt card's presentation".
@@ -145,6 +214,21 @@ export const SignUp = {
 		)
 		// As global/design-tokens "Every control is at least 48 × 48 px to touch" states.
 		expectTargets(card)
+		// @spec components/infrastructure/fan/web/global/prompt-card "Texts of each prompt card"
+		await expectTexts(canvasElement, {
+			ja: [
+				'LIVE ALERT',
+				'新着ライブ通知を受け取ろう！',
+				'通知を受け取るアカウントは 30 秒で簡単作成 ✅',
+				'Sign Up',
+			],
+			en: [
+				'LIVE ALERT',
+				'Get new concert alerts!',
+				'Your alert account takes 30 seconds ✅',
+				'Sign Up',
+			],
+		})
 	},
 } satisfies Story
 
@@ -183,6 +267,21 @@ export const InstallOnAndroid = {
 			within(canvasElement).getByRole('button', { name: 'Install' }),
 		)
 		await expect(androidSpies.startInstall).toHaveBeenCalledWith('prompt_card')
+		// @spec components/infrastructure/fan/web/global/prompt-card "Texts of each prompt card"
+		await expectTexts(canvasElement, {
+			ja: [
+				'GET READY',
+				'ワンタップでタイムテーブルへ',
+				'ホーム画面に置いておけば、アプリみたいにすぐ開けるよ',
+				'Install',
+			],
+			en: [
+				'GET READY',
+				'One tap to your timetable',
+				'Keep it on your home screen and open it like an app',
+				'Install',
+			],
+		})
 	},
 } satisfies Story
 
@@ -196,6 +295,21 @@ export const InstallOnIos = {
 		await expect(card?.textContent).toContain(
 			'ホーム画面に置いて、新着ライブを受け取ろう',
 		)
+		// @spec components/infrastructure/fan/web/global/prompt-card "Texts of each prompt card"
+		await expectTexts(canvasElement, {
+			ja: [
+				'GET READY',
+				'ホーム画面に置いて、新着ライブを受け取ろう',
+				'iPhone ではホーム画面に置くと、新しいライブの通知が届くよ',
+				'Install',
+			],
+			en: [
+				'GET READY',
+				'Put it on your home screen for alerts',
+				"On iPhone, alerts arrive once it's on your home screen",
+				'Install',
+			],
+		})
 	},
 } satisfies Story
 

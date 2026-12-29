@@ -108,6 +108,34 @@ describe('members guide', () => {
 		])
 	})
 
+	// @spec ${SPEC} "Creating a first concert"
+	it('explains creating and publishing a concert in the publishing chapter', () => {
+		const publish = chapter('publish')
+		expect(publish).toContain('公演をつくって公開する')
+		// Creating it, then publishing it, in the console's words.
+		expectQuoted(publish, [ja.concerts.create, ja.event.publish])
+		expect(publish.indexOf(ja.concerts.create)).toBeLessThan(
+			publish.lastIndexOf(ja.event.publish),
+		)
+	})
+
+	// @spec ${SPEC} "Cancelling a published date"
+	it('explains cancelling a date in the chapter on published concerts', () => {
+		const changes = chapter('change-published')
+		expect(changes).toContain('公開した公演を変える')
+		expect(changes).toContain('1つの公演日をやめる')
+		expectQuoted(changes, [ja.event.cancel])
+		expect(ja.event.cancel).toContain('中止')
+	})
+
+	// @spec ${SPEC} "Per-account limit across sales"
+	it('says how many tickets one account holds per date', () => {
+		const sell = chapter('sell').replace(/\s+/g, '')
+		expect(sell).toContain('1つの公演日につき')
+		expect(sell).toContain('1つの席種だけ')
+		expect(sell).toContain('すべての販売を合わせて1アカウントの上限まで')
+	})
+
 	it(`@spec ${SPEC} "Publishing step"`, () => {
 		expectQuoted(chapter('publish'), [
 			ja.event.publish,

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '../support/test'
-import { openTimetable, scrollBy } from '../support/timetable'
+import { nextPaint, openTimetable, scrollBy } from '../support/timetable'
 
 /**
  * The deal-in of the timetable's concert cards on the timetable, in a browser
@@ -114,6 +114,81 @@ test.describe('deal-in, scroll-linked (no scroll triggers)', () => {
 			// Back up until it is in view again: dealt in from the top.
 			await scrollBy(page, -(height * 0.8 + 40))
 			await expect.poll(async () => (await state()).opacity).toBe(1)
+		},
+	)
+
+	test(
+		`@spec ${HIGHWAY} "The deal-in pace follows the scroll"`,
+		{
+			tag: '@webkit',
+		},
+		async ({ page }) => {
+			await openTimetable(page)
+			test.skip(
+				await page.evaluate(() => CSS.supports('timeline-trigger: --t view()')),
+				'this browser has scroll-triggered animations',
+			)
+
+			// Down until the next row below is entering: a fifth of its lane is
+			// above the bottom edge. The lane does not move; its card does.
+			const entering = await page.evaluate(() => {
+				const scroll = document.querySelector(
+					'timetable-grid .concert-scroll',
+				) as HTMLElement
+				const bottom = scroll.getBoundingClientRect().bottom
+				for (const g of scroll.querySelectorAll<HTMLElement>(
+					'.date-group[data-date-key]',
+				)) {
+					const lane = g.querySelector('concert-card')?.parentElement
+					const box = lane?.getBoundingClientRect()
+					if (box && box.top >= bottom) {
+						return {
+							key: g.dataset.dateKey ?? '',
+							by: box.top - bottom + box.height * 0.2,
+						}
+					}
+				}
+				throw new Error('no row below the view')
+			})
+			await scrollBy(page, entering.by)
+
+			const pose = () =>
+				page.evaluate((key) => {
+					const card = document.querySelector(
+						`timetable-grid .date-group[data-date-key="${key}"] concert-card`,
+					) as HTMLElement
+					const { transform, opacity } = getComputedStyle(card)
+					return { transform, opacity: Number(opacity) }
+				}, entering.key)
+
+			// Part way in.
+			const stopped = await pose()
+			expect(stopped.transform).not.toBe('none')
+			expect(stopped.opacity).toBeGreaterThan(0)
+			expect(stopped.opacity).toBeLessThan(1)
+
+			// The scroll has stopped, and so has the card: none of its motion runs
+			// on the clock, so frames go by and it stays where it is.
+			const onClock = await page.evaluate(
+				(key) =>
+					document
+						.querySelector(
+							`timetable-grid .date-group[data-date-key="${key}"] concert-card`,
+						)
+						?.getAnimations()
+						.filter((a) => a.timeline instanceof DocumentTimeline).length,
+				entering.key,
+			)
+			expect(onClock).toBe(0)
+			await nextPaint(page)
+			await nextPaint(page)
+			expect(await pose()).toEqual(stopped)
+
+			// It goes on when the fan scrolls on.
+			await scrollBy(page, 12)
+			const further = await pose()
+			expect(further.transform).not.toBe(stopped.transform)
+			expect(further.opacity).toBeGreaterThan(stopped.opacity)
 		},
 	)
 })

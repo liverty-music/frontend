@@ -957,4 +957,26 @@ describe('event page Sales tab', () => {
 			await fixture.tearDown()
 		})
 	})
+
+	// @spec ${SPEC} "Note above an event's two sales"
+	it("says once, above the list, what an event's two sales share", async () => {
+		const { fixture, tab } = await mount({
+			sales: [{ sale: OPEN_LOTTERY }, { sale: firstCome() }],
+			event: tourWith({ ...eventInit(), ...{ perAccountLimit: 4 } }).events[0],
+		})
+
+		const note =
+			'どの販売も、上の「席種と枚数」の席種を同じ枚数から売ります。1アカウントの上限は、この公演日のすべての販売を合わせて4枚です。'
+		const notes = deepAll(tab, 'p').filter((p) => deepText(p).includes(note))
+		expect(notes).toHaveLength(1)
+		expect(deepText(tab).split(note)).toHaveLength(2)
+		const list = deepOne(tab, '.sales')
+		expect(list.querySelectorAll('[data-sale]')).toHaveLength(2)
+		expect(
+			notes[0].compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy()
+		// The tab it names, above the note.
+		expect(deepText(tab)).toContain(ja.sale.title)
+		await fixture.tearDown()
+	})
 })
