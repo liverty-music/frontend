@@ -500,6 +500,21 @@ describe('SignInCallbackRoute', () => {
 			expect(result).toBe('/timetable')
 		})
 
+		// @spec components/infrastructure/fan/web/global/post-signup-dialog "Sign Up chosen with an existing account"
+		it('a fan with an account who chooses Sign Up owes no celebration', async () => {
+			mockAuth.handleCallback = vi
+				.fn()
+				.mockResolvedValue(authUser('returning@example.com', 'signup'))
+			mockUserService.ensureLoaded = vi
+				.fn()
+				.mockResolvedValue({ user: mockUserService.current, created: false })
+
+			storage.removeItem('postSignup.shown')
+			await sut.canLoad({}, {} as RouteNode)
+
+			expect(storage.getItem('postSignup.shown')).toBeNull()
+		})
+
 		it('a callback MISSING the flow marker fails closed — no postSignup even when created=true', async () => {
 			// Robustness per design D3: an older in-flight redirect started before
 			// this signal existed, or a direct /auth/callback hit, arrives with no

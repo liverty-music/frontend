@@ -346,7 +346,7 @@ describe('PostSignupDialog', () => {
 			expect(d.text('.sheet-heading')).not.toBe(t.notify.title)
 		})
 
-		// @spec components/infrastructure/fan/web/global/post-signup-dialog "aria-label follows active locale"
+		// @spec components/infrastructure/fan/web/global/post-signup-dialog "The dialog's name follows the language"
 		it('names the sheet in the active locale', async () => {
 			const d = await render({ lng: 'en' })
 			const i18n = d.fixture.container.get(I18N)
@@ -360,7 +360,7 @@ describe('PostSignupDialog', () => {
 			expect(i18n.getLocale()).toBe('en')
 		})
 
-		// @spec components/infrastructure/fan/web/global/post-signup-dialog "Translation key parity"
+		// @spec components/infrastructure/fan/web/global/post-signup-dialog "Every line exists in both languages"
 		it('has every Japanese string in English too', () => {
 			const keys = (o: object, prefix = ''): string[] =>
 				Object.entries(o).flatMap(([k, v]) =>
