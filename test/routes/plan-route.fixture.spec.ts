@@ -107,6 +107,17 @@ async function render(
 }
 
 describe('PlanRoute', () => {
+	it('asks a sign-up started here to come back here', async () => {
+		const r = await render(plan('liveHouse'), 0, false)
+
+		await r.tap(r.q('plan-sign-up'))
+
+		expect(r.auth.signUp).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({ returnTo: '/settings/plan' }),
+		)
+		await r.fixture.stop(true)
+	})
+
 	it(`@spec ${SPEC} "LIVE HOUSE fan with 28 follows"`, async () => {
 		const r = await render(plan('liveHouse'), 28)
 

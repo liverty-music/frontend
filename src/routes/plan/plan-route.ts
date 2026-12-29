@@ -240,10 +240,12 @@ export class PlanRoute {
 		})
 	}
 
+	/** A sign-up started here comes back here, to the plans it was asked for. */
 	public async signUp(): Promise<void> {
 		await this.auth.signUp({
 			uiLocales: currentLanguage(this.i18n),
 			source: 'plan',
+			returnTo: '/settings/plan',
 		})
 	}
 }
