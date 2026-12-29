@@ -63,7 +63,6 @@ describe('an artist bubble', () => {
 		paintLabel(
 			ctx,
 			{ font: '16px sans-serif', lines: ['Vaundy'], lineHeight: 18 } as never,
-			40,
 			0,
 			0,
 			hue,

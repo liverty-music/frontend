@@ -52,6 +52,7 @@
         "@fontsource-variable/noto-sans-jp": "5.3.2",
         "@fontsource/noto-color-emoji": "5.3.4",
         "@fontsource/righteous": "5.3.1",
+        "@fontsource/roboto": "5.3.1",
         "@js-temporal/polyfill": "0.5.1",
         "@playwright/test": "1.66.1",
         "@storybook/addon-a11y": "11.1.0",
@@ -447,6 +448,8 @@
     "@fontsource/playfair-display": ["@fontsource/playfair-display@5.3.1", "", {}, "sha512-PiMKXAJBm2zIICOFnOMVF/RR4i3ebwyrS/YSMq6w1qLEkQchKAJjHuDG73ikB0VPQ5yZk/h2K6tUxX+oFrubiQ=="],
 
     "@fontsource/righteous": ["@fontsource/righteous@5.3.1", "", {}, "sha512-fVbPFYEW2YjmaV2x87wdT42JaC1247ok3FAEi6SiXpJJh32N5gAMIbLQp1ML5wk/4ocmMCychUr9Ht4bFTKSOA=="],
+
+    "@fontsource/roboto": ["@fontsource/roboto@5.3.1", "", {}, "sha512-tkzW42hwQnrcWdr3yjZldgTslD3z9l8z93BE478r/hAWTDKoq4fZR6tgAaGVheYH8j+M/ffa8R8iaDPsau2fyw=="],
 
     "@fontsource/space-mono": ["@fontsource/space-mono@5.3.1", "", {}, "sha512-9GvOsaKXmry6gyltiNRn9fziPrYSHnAL6icqdl5KSujwjFFLaaaBjjSpZHg93LLYeoO9CQTTGpq+BH/bTmifDw=="],
 

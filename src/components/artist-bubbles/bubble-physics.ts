@@ -549,6 +549,11 @@ export class BubblePhysics {
 		{ params: BubbleArtistParams; x: number; y: number }
 	>()
 
+	/** Whether tap-origin spawns are still waiting to enter the world. */
+	public get hasPendingSpawns(): boolean {
+		return this.queuedSpawns.size > 0
+	}
+
 	/** The bubbles queued to pop out of a tap point, not in the world yet. */
 	public pendingSpawnParams(): BubbleArtistParams[] {
 		return Array.from(this.queuedSpawns.values(), (q) => q.params)

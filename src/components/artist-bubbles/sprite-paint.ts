@@ -7,167 +7,17 @@ import {
 	artistHue,
 } from '../../adapter/view/artist-colors'
 import { drawHaloText } from '../../lib/share/halo-text'
+import { computeLabelLayout, type LabelLayout } from './label-layout'
 
 /** A 2D context on a page canvas or on an OffscreenCanvas. */
 export type Paint2D =
 	CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
 
-// Font size labels are measured at before scaling to the size tried.
-export const LABEL_REF_SIZE = 100
-
-/** The canvas font of a bubble label at `size` px. */
-export function labelFont(size: number): string {
-	return `bold ${size}px system-ui, sans-serif`
-}
-
-/** How a bubble label is drawn: its font, its wrapped lines and line spacing. */
-export interface LabelLayout {
-	font: string
-	lines: string[]
-	lineHeight: number
-}
-
-/**
- * Lay out a bubble's artist name: wrap it to 1.6× the radius, shrinking the
- * font by 0.5 px from `radius * 0.38` (min 10 px) until every line fits and
- * there are at most 3 lines; then truncate to 3 lines.
- *
- * @param measure - rendered width of `text` in `font` (e.g. ctx.measureText)
- */
-export function computeLabelLayout(
-	name: string,
-	radius: number,
-	measure: (text: string, font: string) => number,
-): LabelLayout {
-	const usableWidth = radius * 1.6
-	const minFont = 10
-	const maxLines = 3
-
-	// The sizes the shrink loop steps through: from `radius * 0.38` (at least
-	// the floor) down by 0.5 px, ending at the first size at or below the
-	// floor, which is used whether or not the label fits. Built by repeated
-	// subtraction so every size is the exact float the loop would try.
-	const sizes: number[] = []
-	for (let size = Math.max(minFont, radius * 0.38); ; size -= 0.5) {
-		sizes.push(size)
-		if (size <= minFont) break
-	}
-
-	// Every string is measured once, at one reference size, and scaled to the
-	// size being tried: text width grows in proportion to the font size, and
-	// switching the canvas font for each size was the costly part (561 ms of
-	// measureText for a guest's 30 labels at 4x CPU throttling).
-	const refWidths = new Map<string, number>()
-	const refWidth = (text: string): number => {
-		let w = refWidths.get(text)
-		if (w === undefined) {
-			w = measure(text, labelFont(LABEL_REF_SIZE))
-			refWidths.set(text, w)
-		}
-		return w
-	}
-	const layoutAt = (fontSize: number) => {
-		const scale = fontSize / LABEL_REF_SIZE
-		const width = (t: string) => refWidth(t) * scale
-		const lines = wrapText(name, usableWidth, width)
-		const fits =
-			lines.length <= maxLines &&
-			lines.every((line) => width(line) <= usableWidth)
-		return { font: labelFont(fontSize), lines, fits }
-	}
-
-	// The largest size that fits, by binary search over the steps instead of
-	// trying them one by one. Text width grows with the font size, so "fits"
-	// holds from some step on and the search lands on the step the one-by-one
-	// loop would stop at (checked by the parity test). The last step is the
-	// floor.
-	let lo = 0
-	let hi = sizes.length - 1
-	while (lo < hi) {
-		const mid = (lo + hi) >> 1
-		if (layoutAt(sizes[mid]).fits) hi = mid
-		else lo = mid + 1
-	}
-	const fontSize = sizes[lo]
-	const { font, lines: all } = layoutAt(fontSize)
-
-	// Truncate to maxLines if still exceeded after font floor
-	const lines = all.length > maxLines ? all.slice(0, maxLines) : all
-
-	return { font, lines, lineHeight: fontSize * 1.25 }
-}
-
-/**
- * Wrap text to fit within maxWidth, supporting both space-delimited
- * and character-boundary wrapping for long words.
- *
- * @param measureFn - returns the rendered width of a string (e.g. ctx.measureText(t).width)
- */
-export function wrapText(
-	text: string,
-	maxWidth: number,
-	measureFn: (text: string) => number,
-): string[] {
-	if (!text) return [text]
-
-	// Split by whitespace first
-	const words = text.split(/\s+/)
-
-	const lines: string[] = []
-	let current = ''
-
-	for (let w = 0; w < words.length; w++) {
-		const word = words[w]
-		const separator = current ? ' ' : ''
-		const trial = current + separator + word
-
-		if (measureFn(trial) <= maxWidth) {
-			current = trial
-		} else {
-			// Current line is full — push it if non-empty
-			if (current) lines.push(current)
-
-			// If this single word exceeds maxWidth, break by character
-			if (measureFn(word) > maxWidth) {
-				let charLine = ''
-				for (const ch of word) {
-					const charTrial = charLine + ch
-					if (charLine && measureFn(charTrial) > maxWidth) {
-						lines.push(charLine)
-						charLine = ch
-					} else {
-						charLine = charTrial
-					}
-				}
-				current = charLine
-			} else {
-				current = word
-			}
-		}
-	}
-	if (current) lines.push(current)
-
-	// Anti-orphan: if the last line has 1-2 characters, merge back from previous line
-	if (lines.length >= 2) {
-		const lastLine = lines[lines.length - 1]
-		const lastCharCount = [...lastLine].length
-		if (lastCharCount <= 2) {
-			const prev = lines[lines.length - 2]
-			const prevChars = [...prev]
-			// Move enough characters from prev to make last line >= 3 chars
-			const moveCount = Math.min(3 - lastCharCount, prevChars.length - 1)
-			if (moveCount > 0) {
-				lines[lines.length - 2] = prevChars
-					.slice(0, prevChars.length - moveCount)
-					.join('')
-				lines[lines.length - 1] =
-					prevChars.slice(prevChars.length - moveCount).join('') + lastLine
-			}
-		}
-	}
-
-	return lines.length > 0 ? lines : [text]
-}
+// A label's layout measures at one size and scales, so text is measured and
+// drawn with advances in proportion to the font size. Without this, Chromium on
+// Linux rounds them to whole pixels at the drawn size, which drew a line up to
+// 7% wider than its place.
+const PROPORTIONAL_TEXT: CanvasTextRendering = 'geometricPrecision'
 
 // The film's stops, as shares of its reach from the centre (design
 // `calm-artist-colours`, decision 5). The film reaches a little past the
@@ -247,27 +97,27 @@ export function paintGhostBody(
 }
 
 /**
- * A bubble's label, laid out for its full `radius`, centered on (`cx`, `cy`)
- * in the context's current transform.
+ * A bubble's label, centered on (`cx`, `cy`) in the context's current
+ * transform. The layout already keeps every line inside the bubble, so the text
+ * is drawn at its own width.
  */
 export function paintLabel(
 	ctx: Paint2D,
 	layout: LabelLayout,
-	radius: number,
 	cx: number,
 	cy: number,
 	hue: number,
 ): void {
 	ctx.textAlign = 'center'
 	ctx.textBaseline = 'middle'
+	ctx.textRendering = PROPORTIONAL_TEXT
 	ctx.font = layout.font
 	const { lines, lineHeight } = layout
-	const usableWidth = radius * 1.6
 	for (let i = 0; i < lines.length; i++) {
 		const offsetY = lineHeight * (i - (lines.length - 1) / 2)
 		// White with the halo, as on the artist cards (design-tokens "White text on
 		// artist cards carries a dark halo").
-		drawHaloText(ctx, lines[i], cx, cy + offsetY, hue, undefined, usableWidth)
+		drawHaloText(ctx, lines[i], cx, cy + offsetY, hue)
 	}
 }
 
@@ -302,8 +152,8 @@ export interface SpriteRequest {
 /**
  * Half the side of a sprite in CSS px. A body leaves room for its film, which
  * fades out past the radius; a label leaves room for its halo, whose soft shadow
- * reaches 0.6 of the font size past the ends of the longest line (0.8 of the
- * radius from the centre).
+ * reaches 0.6 of the font size past the ends of the longest line (at most 0.85
+ * of the radius from the centre).
  */
 export function spriteHalf(kind: SpriteKind, radius: number): number {
 	return kind === 'label' ? radius * 1.4 : radius * 1.6
@@ -344,7 +194,6 @@ export function paintSprite(
 			paintLabel(
 				ctx,
 				computeLabelLayout(req.name, req.radius, measure),
-				req.radius,
 				0,
 				0,
 				artistHue(req.name),
@@ -365,6 +214,7 @@ export function spritePixels(req: SpriteRequest): number {
 export function measureWith(
 	ctx: Paint2D,
 ): (text: string, font: string) => number {
+	ctx.textRendering = PROPORTIONAL_TEXT
 	let current = ''
 	return (text, font) => {
 		if (current !== font) {

@@ -310,7 +310,7 @@ describe('ArtistBubbles', () => {
 				expect.any(Function),
 			)
 			expect(mockCanvas.addEventListener).toHaveBeenCalledWith(
-				'keydown',
+				'focusin',
 				expect.any(Function),
 			)
 		})
@@ -1696,15 +1696,12 @@ describe('ArtistBubbles', () => {
 			expect(absorb.mock.calls[0].slice(2, 4)).toEqual([shown.x, shown.y])
 		})
 
-		it('selects a drifting bubble by keyboard where it is shown', async () => {
+		it('selects a drifting bubble from its button where it is shown', async () => {
 			;(sut as any).animation.enabled = true
 			await field(resting('Ado', 120, 200))
 			const shown = driftRight(120, 200)
-			const key = (k: string) =>
-				(sut as any).onKeyDown({ key: k, preventDefault: vi.fn() })
 
-			key('ArrowRight')
-			key('Enter')
+			sut.pressButton('Ado')
 
 			expect(dispatchedEvents[0].type).toBe('artist-selected')
 			expect(dispatchedEvents[0].detail.position).toEqual(shown)
@@ -1863,22 +1860,23 @@ describe('ArtistBubbles', () => {
 				fadeOutProgress: 0,
 			}
 
-			let callCount = 0
-			vi.spyOn((sut as any).physics, 'getBubbleAt').mockImplementation(() => {
-				callCount++
-				if (callCount === 1) {
-					// Simulate a concurrent call during processing
+			vi.spyOn((sut as any).physics, 'getBubbleAt').mockReturnValue(mockBubble)
+			const remove = vi
+				.spyOn((sut as any).physics, 'removeBubble')
+				.mockReturnValue(mockBubble)
+			let selections = 0
+			mockElement.dispatchEvent = vi.fn((event: Event) => {
+				if (event.type === 'artist-selected' && ++selections === 1) {
+					// A listener presses again while the first press is handled.
 					;(sut as any).handleInteraction(100, 200)
 				}
-				return mockBubble
+				return true
 			})
-			vi.spyOn((sut as any).physics, 'removeBubble').mockReturnValue(mockBubble)
-			vi.spyOn((sut as any).absorptionAnimator, 'startAbsorption')
 
 			;(sut as any).handleInteraction(100, 200)
 
-			// getBubbleAt should only be called once (second call blocked by isProcessing)
-			expect(callCount).toBe(1)
+			expect(selections).toBe(1)
+			expect(remove).toHaveBeenCalledTimes(1)
 		})
 	})
 

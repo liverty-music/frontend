@@ -1,3 +1,4 @@
+import { tasksSettled } from '@aurelia/runtime'
 import {
 	bindable,
 	ILogger,
@@ -58,6 +59,14 @@ export interface FieldMeasured {
 	displayCount: number
 }
 
+/** The button of one artist bubble on the screen, inside the canvas. */
+export interface BubbleButton {
+	/** The artist's id. */
+	id: string
+	/** The artist's whole name, the button's accessible name. */
+	name: string
+}
+
 /** What `renderBubble` put on screen for one bubble. */
 type Drawn = 'nothing' | 'body' | 'body-and-name'
 
@@ -76,7 +85,6 @@ export class ArtistBubbles {
 				inset: 0;
 				width: 100%;
 				height: 100%;
-				outline: none;
 				touch-action: manipulation;
 			}
 		`),
@@ -172,7 +180,13 @@ export class ArtistBubbles {
 	// Set in `detaching` so a still-pending `initWhenSized` bails after the wait.
 	private detached = false
 
-	private focusedBubbleIndex = -1
+	/**
+	 * A button for each artist bubble on the screen, in the canvas's fallback
+	 * content: what assistive technology and the keyboard get of the field.
+	 */
+	public buttons: BubbleButton[] = []
+	/** The artist whose button has the focus; its bubble has the ring. */
+	private focusedId: string | null = null
 	private isProcessing = false
 
 	// Orb stage level derived from genuine follow gestures completed this session.
@@ -242,6 +256,7 @@ export class ArtistBubbles {
 			)
 			this.fieldDrawn = true
 			this.requestFieldSprites()
+			this.syncButtons()
 			return
 		}
 		// Reconcile the rendered bodies to the field's real members: the physics
@@ -260,6 +275,68 @@ export class ArtistBubbles {
 		this.fieldDrawn = true
 		this.warnDropped(dropped)
 		this.requestFieldSprites()
+		this.syncButtons()
+	}
+
+	/**
+	 * Bring the buttons in step with the artist bubbles on the screen: called
+	 * when a bubble is added or leaves, never per frame. When the focused
+	 * bubble is no longer shown, the focus moves to the next button still shown,
+	 * or to the first.
+	 */
+	private syncButtons(): void {
+		const next = this.physics
+			.getBubbles()
+			.filter((b) => !b.artist.isGhost && !b.isFadingOut)
+			.map((b) => ({ id: b.artist.id, name: b.artist.name }))
+		const previous = this.buttons
+		const unchanged =
+			next.length === previous.length &&
+			next.every(
+				(b, i) => b.id === previous[i].id && b.name === previous[i].name,
+			)
+		if (unchanged) return
+
+		const focused = this.focusedId
+		if (focused === null || next.some((b) => b.id === focused)) {
+			this.buttons = next
+			return
+		}
+		const shown = new Set(next.map((b) => b.id))
+		const at = previous.findIndex((b) => b.id === focused)
+		const target = (
+			previous.slice(at + 1).find((b) => shown.has(b.id)) ?? next[0]
+		)?.id
+		// Move the focus while the old buttons still stand: once the focused one
+		// is removed, the focus is on the page.
+		const moved = target !== undefined && this.focusButton(target)
+		this.buttons = next
+		if (moved) return
+		this.focusedId = null
+		// A button that is new has no element yet.
+		if (target !== undefined) {
+			void tasksSettled().then(() => this.focusButton(target))
+		}
+	}
+
+	/** Focus the button of artist `id`; whether it has an element. */
+	private focusButton(id: string): boolean {
+		const button = Array.from(
+			this.canvas.querySelectorAll<HTMLButtonElement>('button'),
+		).find((b) => b.dataset.artistId === id)
+		button?.focus({ preventScroll: true })
+		return button !== undefined
+	}
+
+	/**
+	 * A button's click, from the keyboard or from assistive technology: what a
+	 * tap on its bubble does, at the place where the bubble is shown.
+	 */
+	public pressButton(id: string): void {
+		const bubble = this.physics
+			.getBubbles()
+			.find((b) => b.artist.id === id && !b.isFadingOut)
+		if (bubble) this.selectBubble(bubble)
 	}
 
 	/**
@@ -316,7 +393,8 @@ export class ArtistBubbles {
 		this.canvas.addEventListener('touchend', this.onTouchEnd, {
 			passive: false,
 		})
-		this.canvas.addEventListener('keydown', this.onKeyDown)
+		this.canvas.addEventListener('focusin', this.onFocusIn)
+		this.canvas.addEventListener('focusout', this.onFocusOut)
 
 		// On SPA re-entry the element can still be 0×0 at `attached()`; `resize()`
 		// would then skip `physics.init()`, and painting into an uninitialized
@@ -474,7 +552,8 @@ export class ArtistBubbles {
 		window.clearTimeout(this.resizeTimeout)
 		this.canvas.removeEventListener('pointerdown', this.onPointerDown)
 		this.canvas.removeEventListener('touchend', this.onTouchEnd)
-		this.canvas.removeEventListener('keydown', this.onKeyDown)
+		this.canvas.removeEventListener('focusin', this.onFocusIn)
+		this.canvas.removeEventListener('focusout', this.onFocusOut)
 		this.physics.destroy()
 		// Release the audio hardware on route deactivation; the next tap
 		// re-unlocks the context within that gesture.
@@ -691,6 +770,9 @@ export class ArtistBubbles {
 	private pressHitBubble = false
 
 	private readonly onPointerDown = (e: PointerEvent): void => {
+		// Assistive technology may press a button with pointer events of its own,
+		// which carry no place on the field: the button's click answers them.
+		if (e.target instanceof HTMLButtonElement) return
 		const rect = this.canvas.getBoundingClientRect()
 		this.pressHitBubble = this.handleInteraction(
 			e.clientX - rect.left,
@@ -709,61 +791,28 @@ export class ArtistBubbles {
 		this.pressHitBubble = false
 	}
 
-	private readonly onKeyDown = (e: KeyboardEvent): void => {
-		const bubbles = this.physics.getBubbles()
-		if (bubbles.length === 0) return
+	private readonly onFocusIn = (e: FocusEvent): void => {
+		const id = (e.target as HTMLElement).dataset?.artistId
+		if (id) this.focusedId = id
+	}
 
-		switch (e.key) {
-			case 'ArrowRight':
-			case 'ArrowDown': {
-				e.preventDefault()
-				this.focusedBubbleIndex = nextFocusableIndex(
-					bubbles,
-					this.focusedBubbleIndex,
-					1,
-				)
-				break
-			}
-			case 'ArrowLeft':
-			case 'ArrowUp': {
-				e.preventDefault()
-				this.focusedBubbleIndex = nextFocusableIndex(
-					bubbles,
-					this.focusedBubbleIndex,
-					-1,
-				)
-				break
-			}
-			case 'Enter':
-			case ' ': {
-				e.preventDefault()
-				if (
-					this.focusedBubbleIndex >= 0 &&
-					this.focusedBubbleIndex < bubbles.length
-				) {
-					const pos = this.shownAt(bubbles[this.focusedBubbleIndex])
-					this.handleInteraction(pos.x, pos.y)
-					this.focusedBubbleIndex = Math.min(
-						this.focusedBubbleIndex,
-						this.physics.getBubbles().length - 1,
-					)
-				}
-				break
-			}
+	private readonly onFocusOut = (e: FocusEvent): void => {
+		if (!this.canvas.contains(e.relatedTarget as Node | null)) {
+			this.focusedId = null
 		}
 	}
 
 	/** Act on a press at the canvas point; whether it hit a bubble. */
 	private handleInteraction(x: number, y: number): boolean {
+		const bubble = this.physics.getBubbleAt(x, y, this.shownAt)
+		return bubble ? this.selectBubble(bubble) : false
+	}
+
+	/** Follow the artist of `bubble`, as a tap on it does. */
+	private selectBubble(bubble: PhysicsBubble): boolean {
 		if (this.isProcessing) return false
 		this.isProcessing = true
 		try {
-			const bubble = this.physics.getBubbleAt(x, y, this.shownAt)
-			if (!bubble) {
-				this.isProcessing = false
-				return false
-			}
-
 			const pos = this.shownAt(bubble)
 			const artist = bubble.artist
 			const artistId = artist.id
@@ -789,6 +838,7 @@ export class ArtistBubbles {
 			// while it swells, then ruptures: at the peak the bubble bursts (bright
 			// ring + color-droplet spray) and absorption into the orb begins.
 			this.physics.removeBubble(artistId)
+			this.syncButtons()
 			this.tapEffects.addPress(pos.x, pos.y, radius, hue, () => {
 				this.tapEffects.addRupture(pos.x, pos.y, radius, hue)
 				this.absorptionAnimator.spawnBurst(pos.x, pos.y, hue)
@@ -851,7 +901,10 @@ export class ArtistBubbles {
 		this.bledIn ||= this.shownBubbles().some((b) => b.entrance !== undefined)
 		// Physics steps by the capped delta; the spawn and fade progress follow
 		// real elapsed time, so a name fades in on time even when frames are slow.
+		const spawning = this.physics.hasPendingSpawns
 		this.warnDropped(this.physics.update(delta, elapsed))
+		// Bubbles popping out of a tap point join a few per frame.
+		if (spawning) this.syncButtons()
 		// The placeholders drawn before the engine is up bleed in on the same clock.
 		if (!this.physicsReady) {
 			for (const b of this.placeholders) {
@@ -918,7 +971,10 @@ export class ArtistBubbles {
 		const counting = !this.revealMarks.done
 		const frame: RevealFrame = { drawn: 0, named: 0, live: 0, liveNamed: 0 }
 		for (let i = 0; i < bubbles.length; i++) {
-			const drawn = this.renderBubble(bubbles[i], i === this.focusedBubbleIndex)
+			const drawn = this.renderBubble(
+				bubbles[i],
+				bubbles[i].artist.id === this.focusedId,
+			)
 			if (drawn !== 'nothing' && this.bledIn) this.frameTimings.startEntrance()
 			if (!counting) continue
 			const named = drawn === 'body-and-name'
@@ -1047,7 +1103,7 @@ export class ArtistBubbles {
 		ctx.save()
 		ctx.globalAlpha = opacity
 
-		// Focus ring for keyboard navigation
+		// The ring of the bubble whose button has the focus.
 		if (focused) {
 			ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)'
 			ctx.lineWidth = 3
@@ -1162,26 +1218,6 @@ const MAX_CANVAS_DPR = 2
 // How long a name takes to fade in once its sprite is ready, as long as an
 // in-place reveal takes.
 const NAME_FADE_MS = 150
-
-/**
- * The index the keyboard focus moves to from `from` in direction `step`,
- * skipping ghost placeholders (they ignore input). Returns -1 when no bubble
- * can take focus.
- */
-export function nextFocusableIndex(
-	bubbles: readonly PhysicsBubble[],
-	from: number,
-	step: 1 | -1,
-): number {
-	const n = bubbles.length
-	let i = from < 0 && step === -1 ? n : from
-	for (let tries = 0; tries < n; tries++) {
-		i = (((i + step) % n) + n) % n
-		const b = bubbles[i]
-		if (!b.artist.isGhost && !b.isFadingOut) return i
-	}
-	return -1
-}
 
 /**
  * A ghost drawn before the physics engine is up: a static bubble at a random

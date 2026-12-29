@@ -899,7 +899,6 @@ async function saveStills(page: Page, dir: string): Promise<void> {
 				vm.tapEffects.render = () => {}
 				// Finish the measured tap's absorption and burst.
 				vm.absorptionAnimator.update(60_000)
-				vm.focusedBubbleIndex = -1
 				for (const b of vm.physics.getBubbles() as Vm[]) b.opacity = 0
 				bubbles.forEach((b, i) => {
 					b.radius = 30 + ((i * 7) % 15)
