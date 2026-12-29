@@ -55,6 +55,7 @@
 		"@fontsource-variable/noto-sans-jp": "5.3.2",
 		"@fontsource/noto-color-emoji": "5.3.4",
 		"@fontsource/righteous": "5.3.1",
+		"@fontsource/roboto": "5.3.1",
 		"@js-temporal/polyfill": "0.5.1",
 		"@playwright/test": "1.66.1",
 		"@storybook/addon-a11y": "11.1.0",

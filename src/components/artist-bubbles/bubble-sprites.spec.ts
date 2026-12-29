@@ -257,6 +257,6 @@ describe('BubbleSprites without a worker', () => {
 
 		const sprite = p.canvases.find((c) => c.width === 224)
 		expect(sprite?.ctx.setTransform).toHaveBeenCalledWith(2, 0, 0, 2, 112, 112)
-		expect(sprite?.ctx.fillText).toHaveBeenCalledWith('Ado', 0, 0, 64)
+		expect(sprite?.ctx.fillText).toHaveBeenCalledWith('Ado', 0, 0)
 	})
 })

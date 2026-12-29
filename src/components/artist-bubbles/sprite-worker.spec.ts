@@ -104,7 +104,7 @@ describe('sprite worker message contract', () => {
 		])
 		const label = created[2].ctx
 		expect(label.setTransform).toHaveBeenCalledWith(2, 0, 0, 2, 112, 112)
-		expect(label.fillText).toHaveBeenCalledWith('Artist 1', 0, 0, 64)
+		expect(label.fillText).toHaveBeenCalledWith('Artist 1', 0, 0)
 	})
 
 	it('throws when OffscreenCanvas has no 2D context, so the canvas falls back to the main thread', () => {
