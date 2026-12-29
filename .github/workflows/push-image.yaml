@@ -1294,6 +1294,7 @@ jobs:
       # answer a browser could not use (OpenSpec change
       # keep-every-release-loadable, design D7).
       - name: Wait until production serves the release
+        id: rollout
         if: github.event_name == 'release'
         timeout-minutes: 20
         env:
@@ -1308,7 +1309,10 @@ jobs:
           EXPECTED_ORGANIZER: ${{ needs.build-and-push-organizer.outputs.entry_chunk }}
         run: bun scripts/check-rollout.ts
 
+      # Also after a rollout that served the release but failed a request: the
+      # release is live then, and the smoke test says whether it works.
       - name: Run smoke against deployed URL
+        if: success() || steps.rollout.outputs.served == 'true'
         env:
           SMOKE_BASE_URL: ${{ steps.target.outputs.url }}
           SMOKE_ORGANIZER_URL: ${{ steps.target.outputs.organizer_url }}

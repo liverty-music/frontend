@@ -42,6 +42,7 @@ RUN bun run verify:bundle-isolation
 RUN mkdir -p /organizer-srv/assets \
 	&& cp -r /app/dist/assets/organizer /organizer-srv/assets/organizer \
 	&& cp /app/dist/assets/start-guard-*.js* /organizer-srv/assets/ \
+	&& cp /app/dist/start-guard.js /organizer-srv/start-guard.js \
 	&& cp /app/dist/organizer.html /organizer-srv/organizer.html \
 	&& cp /app/organizer/guide/guide.html /organizer-srv/guide.html \
 	&& cp /app/dist/config.json /organizer-srv/config.json \

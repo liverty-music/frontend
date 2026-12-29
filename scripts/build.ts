@@ -240,16 +240,19 @@ function removeUnusedStylesheets(): void {
 }
 
 /**
- * Moves the classic scripts under `assets/`, named by their content, and points
+ * Puts the classic scripts under `assets/`, named by their content, and points
  * the entry pages at them. After the source maps, whose injection would change
  * the content a name was taken from.
+ *
+ * The root copies stay for one release: the pages of the release before
+ * keep-every-release-loadable name them, and ask a server of this release during
+ * the rollout (the change's tasks.md 2.7a removes them).
  */
 function nameClassicScripts(): void {
 	for (const script of CLASSIC_SCRIPTS) {
 		const source = readFileSync(join(dist, script))
 		const file = `assets/${contentName(script, source)}`
 		writeFileSync(join(dist, file), source)
-		rmSync(join(dist, script))
 		let pages = 0
 		for (const { name } of apps) {
 			const page = join(dist, `${name}.html`)

@@ -7,6 +7,8 @@
  * scripts, read from the promoted images). ROLLOUT_TIMEOUT_SECONDS shortens the
  * wait, for a run against servers on this machine.
  */
+import { appendFileSync } from 'node:fs'
+
 import { watchRollout } from './check-rollout.lib'
 
 function required(name: string): string {
@@ -31,6 +33,10 @@ const report = await watchRollout(apps, {
 console.log(`Loaded ${report.pages} pages and ${report.files} files.`)
 for (const [what, times] of report.failures) {
 	console.log(`::error::${what} (${times} times)`)
+}
+// For the workflow: the smoke test runs against a release that is served.
+if (report.rolledOut && process.env.GITHUB_OUTPUT) {
+	appendFileSync(process.env.GITHUB_OUTPUT, 'served=true\n')
 }
 if (!report.rolledOut) {
 	console.log('::error::Timed out waiting for the release to be served')
