@@ -159,6 +159,20 @@ Without the four flags after the port, Windows ran the measured page at idle
 priority, at about 60% of its speed (2026-12-29; which of them matters was not
 separated). Keep the Chrome window visible while it runs: a hidden window gets
 no frames.
+
+On a laptop with performance and efficiency cores, also keep the measuring
+Chrome on the performance cores. On an Intel Core 7 150U (logical processors 0-3
+are the performance cores), the 4x idle field of the build compared against had
+a median of 33 to 66 ms in 14 rounds out of 14, and 16.7 ms once Chrome was
+pinned (2026-12-29), most likely because Windows ran the renderer on an
+efficiency core. After starting Chrome, in PowerShell:
+
+    Get-CimInstance Win32_Process -Filter "Name='chrome.exe'" |
+      Where-Object CommandLine -like '*discovery-frames*' |
+      ForEach-Object { (Get-Process -Id $_.ProcessId).ProcessorAffinity = 0x0F }
+
+The processes Chrome starts later inherit the mask.
+
 Other options: `--trace` counts layout, style and paint events per second while
 idle (tracing itself slows the frames, so read the bounds from a run without
 it); `--stills <dir>` draws still frames from fixed inputs, and
