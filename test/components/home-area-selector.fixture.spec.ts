@@ -48,7 +48,7 @@ describe('HomeAreaSelector (fixture)', () => {
 		localStorage.clear()
 	})
 
-	// @spec components/infrastructure/fan/web/global/home-area-selector "Step 1 displays quick-select cities and regions"
+	// @spec components/infrastructure/fan/web/global/home-area-selector "The first step"
 	it('opens on step 1 with the quick-select cities and the regions', async () => {
 		const { fixture, buttons } = await render()
 
@@ -71,7 +71,6 @@ describe('HomeAreaSelector (fixture)', () => {
 		await fixture.stop(true)
 	})
 
-	// @spec components/infrastructure/fan/web/global/home-area-selector "i18n key structure"
 	it('renders every text from the homeAreaSelector keys', async () => {
 		const { fixture, host, button } = await render()
 		const t = en.homeAreaSelector
@@ -98,7 +97,7 @@ describe('HomeAreaSelector (fixture)', () => {
 		await fixture.stop(true)
 	})
 
-	// @spec components/infrastructure/fan/web/global/home-area-selector "Quick-select city confirms immediately"
+	// @spec components/infrastructure/fan/web/global/home-area-selector "A city is chosen at once"
 	it('confirms a quick-select city with its code, without step 2', async () => {
 		const { fixture, host, onHomeSelected, button } = await render()
 
@@ -111,7 +110,7 @@ describe('HomeAreaSelector (fixture)', () => {
 		await fixture.stop(true)
 	})
 
-	// @spec components/infrastructure/fan/web/global/home-area-selector "Region tap transitions to Step 2"
+	// @spec components/infrastructure/fan/web/global/home-area-selector "A region opens its prefectures"
 	it('shows the region prefectures and a labelled back control on a region tap', async () => {
 		const { fixture, host, onHomeSelected, buttons, button } = await render()
 
@@ -136,7 +135,7 @@ describe('HomeAreaSelector (fixture)', () => {
 		await fixture.stop(true)
 	})
 
-	// @spec components/infrastructure/fan/web/global/home-area-selector "Prefecture selection in Step 2 confirms"
+	// @spec components/infrastructure/fan/web/global/home-area-selector "A prefecture is chosen"
 	it('confirms a step-2 prefecture with its code', async () => {
 		const { fixture, onHomeSelected, button } = await render()
 
@@ -151,7 +150,7 @@ describe('HomeAreaSelector (fixture)', () => {
 		await fixture.stop(true)
 	})
 
-	// @spec components/infrastructure/fan/web/global/home-area-selector "Current selection highlight via bindable prop"
+	// @spec components/infrastructure/fan/web/global/home-area-selector "The area in use is marked"
 	it('highlights the option matching currentCode, and none without it', async () => {
 		const highlighted = (r: Awaited<ReturnType<typeof render>>) =>
 			r

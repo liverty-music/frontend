@@ -210,7 +210,7 @@ describe('SettingsRoute', () => {
 			expect(mockAuth.refreshEmailVerified).toHaveBeenCalledOnce()
 		})
 
-		// @spec components/infrastructure/fan/web/global/home-area-selector "My Home Area displays from backend User entity"
+		// @spec components/infrastructure/fan/web/route/settings "The row shows the account's home area"
 		it('derives currentHome from userService.current.home (no loading() copy)', async () => {
 			// currentHome is a computed getter — set userService.current.home
 			// and the getter reflects it on next read. loading() is intentionally
@@ -219,7 +219,7 @@ describe('SettingsRoute', () => {
 			expect(sut.currentHome).toBe('tokyo')
 		})
 
-		// @spec components/infrastructure/fan/web/global/home-area-selector "My Home Area displays from backend User entity"
+		// @spec components/infrastructure/fan/web/route/settings "The row shows the account's home area"
 		it('returns null currentHome when userService.current has no home', async () => {
 			// Authenticated route: no guest-storage fallback. If hydration has
 			// not populated home, the getter is null (UI renders 'Not set').
@@ -371,8 +371,7 @@ describe('SettingsRoute', () => {
 
 	describe('home area persistence (the caller owns it)', () => {
 		// @spec components/infrastructure/fan/web/global/i18n "Display home area in region setup"
-		// @spec components/infrastructure/fan/web/global/home-area-selector "Changing home area"
-		// @spec components/infrastructure/fan/web/global/home-area-selector "Caller owns persistence — authenticated home save"
+		// @spec components/infrastructure/fan/web/route/settings "A signed-in fan changes the home area"
 		it("saves a signed-in fan's home with UserService.SetHome", async () => {
 			mockAuth.isAuthenticated = true
 			const updateHome = vi.fn().mockResolvedValue(undefined)
@@ -391,6 +390,7 @@ describe('SettingsRoute', () => {
 			)
 		})
 
+		// @spec components/infrastructure/fan/web/route/settings "The home area cannot be saved"
 		it('says so and rejects when SetHome fails, so the selector stays open', async () => {
 			mockAuth.isAuthenticated = true
 			const updateHome = vi.fn().mockRejectedValue(new Error('unavailable'))
@@ -403,7 +403,7 @@ describe('SettingsRoute', () => {
 			)
 		})
 
-		// @spec components/infrastructure/fan/web/global/home-area-selector "Caller owns persistence — guest home save"
+		// @spec components/infrastructure/fan/web/route/settings "A guest changes the home area"
 		it("saves a guest's home as the guest home, without an RPC", async () => {
 			mockAuth.isAuthenticated = false
 			const updateHome = vi.fn()

@@ -99,7 +99,7 @@ describe('guide moments copy', () => {
 
 describe('home area naming', () => {
 	it('asks where the person lives in the friend voice', () => {
-		// @spec components/infrastructure/fan/web/global/home-area-selector "Description copy explains what the HOME lane displays and asks for residence"
+		// @spec components/infrastructure/fan/web/global/home-area-selector "The words over the choices"
 		expect(ja.homeAreaSelector.title).toBe('HOMEエリアを選択')
 		expect(ja.homeAreaSelector.description).toBe(
 			'住んでるエリアを教えてね！近くのライブを HOME に並べるよ',
