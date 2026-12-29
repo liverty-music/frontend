@@ -136,7 +136,6 @@ export const SignUp = {
 		const before = getComputedStyle(card, '::before')
 		await expect(before.height).toBe('2px')
 		await expect(before.backgroundImage).toContain('linear-gradient')
-		// @spec components/infrastructure/fan/web/global/prompt-card "Card shown and closed"
 		await expect(signUpSpies.capture).toHaveBeenCalledWith(
 			'prompt_card.shown',
 			{

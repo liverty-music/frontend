@@ -797,8 +797,8 @@ describe('MyArtistsRoute', () => {
 			await sut.loadArtists()
 		})
 
-		// @spec components/infrastructure/fan/web/route/my-artists "Entering edit mode"
-		// @spec components/infrastructure/fan/web/route/my-artists "Undo restores a row without a jump"
+		// Each edit is one View Transition, as route/my-artists "Edit mode and the
+		// list's edits are animated" states; the stories check what moves.
 		describe('where the browser has View Transitions', () => {
 			const original = document.startViewTransition
 			let started: number

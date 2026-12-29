@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	type MockInstance,
+	vi,
+} from 'vitest'
 
 const fakeLogger = {
 	info: vi.fn(),
@@ -55,6 +63,8 @@ function makeBeforeInstallPromptEvent() {
 }
 
 describe('PwaInstallService', () => {
+	let windowListeners: MockInstance<typeof window.addEventListener>
+
 	beforeEach(() => {
 		fakeOnboardingIsCompleted = false
 		fakeIsAuthenticated = true
@@ -73,9 +83,14 @@ describe('PwaInstallService', () => {
 			removeEventListener: vi.fn(),
 			dispatchEvent: vi.fn(),
 		}))
+		windowListeners = vi.spyOn(window, 'addEventListener')
 	})
 
 	afterEach(() => {
+		// A service of an earlier test would answer this window's events too.
+		for (const [type, listener] of windowListeners.mock.calls) {
+			window.removeEventListener(type, listener)
+		}
 		vi.restoreAllMocks()
 	})
 
@@ -190,7 +205,7 @@ describe('PwaInstallService', () => {
 		})
 
 		it('reports the install once, whatever started it', () => {
-			// @spec components/infrastructure/fan/web/global/home-screen-install "Install from the action menu"
+			// As global/home-screen-install "An installed app is reported" states.
 			new PwaInstallService()
 
 			window.dispatchEvent(new Event('appinstalled'))
@@ -397,7 +412,7 @@ describe('PwaInstallService', () => {
 			expect(new PwaInstallService().runsFromHomeScreen).toBe(false)
 		})
 
-		// @spec components/infrastructure/fan/web/global/home-screen-install "iPhone opened from the new icon"
+		// How the app knows that it runs from the home screen on an iPhone.
 		it('is true when Safari reports navigator.standalone', () => {
 			Object.defineProperty(navigator, 'standalone', {
 				value: true,
@@ -439,7 +454,7 @@ describe('PwaInstallService', () => {
 
 		// @spec components/infrastructure/fan/web/global/home-screen-install "Install from the action menu"
 		// @spec components/infrastructure/fan/web/global/home-screen-install "Browser install prompt"
-		it('opens the browser dialog and reports the answer with the place', async () => {
+		it('opens the browser dialog and reports the answer with the place, then the install', async () => {
 			const sut = new PwaInstallService()
 			const event = makeBeforeInstallPromptEvent()
 			window.dispatchEvent(event)
@@ -451,6 +466,14 @@ describe('PwaInstallService', () => {
 			expect(fakeAnalytics.capture).toHaveBeenCalledWith(
 				Events.PwaInstallAnswered,
 				{ answer: 'accepted', placement: 'action_menu' },
+			)
+
+			window.dispatchEvent(new Event('appinstalled'))
+
+			expect(fakeAnalytics.capture).toHaveBeenCalledTimes(2)
+			expect(fakeAnalytics.capture).toHaveBeenLastCalledWith(
+				Events.PwaInstalled,
+				{ via: 'appinstalled' },
 			)
 		})
 
@@ -517,7 +540,7 @@ describe('PwaInstallService', () => {
 	})
 
 	describe('confirmInstalled', () => {
-		// @spec components/infrastructure/fan/web/global/home-screen-install "Installed through the browser dialog"
+		// Confirmed in the guide, as global/home-screen-install "Installing is permanent" states.
 		it('persists installed state and clears banner + fab visibility', () => {
 			Object.defineProperty(window, 'BeforeInstallPromptEvent', {
 				value: class {},
