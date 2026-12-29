@@ -1,7 +1,7 @@
 # Admin console image. Built from the SAME single `bun run build` as the
 # consumer image (one build emits both entries into dist/, design D4), but
-# serves ONLY the admin entry's output: `admin.html` as the SPA fallback, the
-# admin chunks, and the shared chunks the admin graph references. It does NOT
+# serves ONLY the admin entry's output: `admin.html` as the SPA fallback and the
+# files under `assets/admin/` and the start guard it names. It does NOT
 # serve the consumer `index.html`, the consumer service worker
 # (`sw.js` / `registerSW.js`), or the PWA manifest.
 
@@ -30,12 +30,14 @@ RUN bun run build
 # boundary violation (a single `bun run build` produced both graphs).
 RUN bun run verify:bundle-isolation
 
-# Assemble the admin-only serving root. Copy the shared `assets/` (content-
-# hashed chunks; the admin entry references shared chunks that live here) and
-# the admin entry HTML + runtime config + icons, but deliberately EXCLUDE the
-# consumer index.html, the service worker, and the PWA manifest.
+# Assemble the admin-only serving root: the admin entry's own files under
+# `assets/` (OpenSpec keep-every-release-loadable, design D9: a name under
+# `/assets/` holds one content across the images), the start guard, the entry
+# HTML, runtime config and icons; EXCLUDE the consumer index.html, the service
+# worker, and the PWA manifest.
 RUN mkdir -p /admin-srv/assets \
-	&& cp -r /app/dist/assets/. /admin-srv/assets/ \
+	&& cp -r /app/dist/assets/admin /admin-srv/assets/admin \
+	&& cp /app/dist/assets/start-guard-*.js* /admin-srv/assets/ \
 	&& cp /app/dist/admin.html /admin-srv/admin.html \
 	&& cp /app/dist/config.json /admin-srv/config.json \
 	&& cp /app/dist/favicon.ico /admin-srv/favicon.ico \

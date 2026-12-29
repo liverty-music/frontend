@@ -105,6 +105,7 @@ vi.mock('aurelia', async (importOriginal) => {
 import { SignedOut } from '../../services/events/signed-out'
 import { ConsentChanged } from '../consent/consent-changed'
 import type { AnalyticsService } from './analytics-service'
+import { RELEASE_ID_META } from './release-id'
 
 // The SDK patches `history.pushState` once and skips an already patched
 // method, so each test restores the originals before its SDK starts.
@@ -202,6 +203,22 @@ describe('page views and campaign values (real SDK)', () => {
 		current = null
 		vi.restoreAllMocks()
 		vi.unstubAllGlobals()
+	})
+
+	it('names the release of the page in an error report', async () => {
+		const meta = document.createElement('meta')
+		meta.name = RELEASE_ID_META
+		meta.content = '01a2aaaa-release'
+		document.head.append(meta)
+		const sut = await start('/welcome')
+
+		sut.captureException(new Error('boom'), {})
+		await settle()
+		meta.remove()
+
+		expect(named('$exception')[0]?.properties.$release_id).toBe(
+			'01a2aaaa-release',
+		)
 	})
 
 	it(`@spec ${SPEC} "In-app navigation"`, async () => {

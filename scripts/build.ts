@@ -19,8 +19,9 @@
  *   - fails when a fan chunk holds an admin or organizer source (`appIsolation`,
  *     read from the source maps, which Bun does not report per chunk);
  *   - with `POSTHOG_SOURCEMAP_API_KEY`, adds chunk IDs and uploads the source
- *     maps to PostHog Error Tracking with `hog`, then deletes them; without it,
- *     deletes them at once, so the image holds none;
+ *     maps to PostHog Error Tracking with `hog`, then deletes them, and names
+ *     the release in `index.html`; without it, deletes them at once, so the
+ *     image holds none;
  *   - deletes the stylesheets nothing loads (`unusedStylesheets`);
  *   - writes the page the service worker answers offline with under `assets/`;
  *   - builds `src/sw.ts` and injects the precache manifest with `workbox-build`
@@ -55,6 +56,12 @@ import {
 	workerScripts,
 } from './build.lib'
 import { viteEquivalents } from './bun-plugins'
+import {
+	filesWithReleaseId,
+	injectChunkIds,
+	uploadSourceMaps,
+	withReleaseId,
+} from './posthog-sourcemaps.lib'
 
 const root = resolve(import.meta.dir, '..')
 const dist = join(root, 'dist')
@@ -163,7 +170,11 @@ for (const { name, chunks } of apps) {
 	console.log(`[build] ${name}: ${result.outputs.length} files`)
 }
 
-await handleSourceMaps()
+const releaseId = await handleSourceMaps()
+if (releaseId) {
+	const page = join(dist, 'index.html')
+	writeFileSync(page, withReleaseId(readFileSync(page, 'utf8'), releaseId))
+}
 removeUnusedStylesheets()
 cpSync(join(root, 'public'), dist, { recursive: true })
 nameClassicScripts()
@@ -264,13 +275,16 @@ function writeOfflinePage(): string {
  * Uploads the source maps to PostHog Error Tracking and deletes them when the
  * image build mounts the key (OpenSpec `capture-client-errors`, design D7), and
  * deletes them at once otherwise. The commit SHA names the release, which keeps
- * the bundle env-agnostic. A failed upload fails the build. It runs before the
- * precache manifest, since the chunk IDs change the files' content.
+ * the bundle env-agnostic; returns the release's ID, which goes into the entry
+ * page and into no built file, whose name must hold the same content in every
+ * release (`posthog-sourcemaps.lib.ts`). A failed upload fails the build. It
+ * runs before the precache manifest, since the chunk IDs change the files'
+ * content.
  */
-async function handleSourceMaps(): Promise<void> {
+async function handleSourceMaps(): Promise<string | undefined> {
 	const key = process.env.POSTHOG_SOURCEMAP_API_KEY
 	const assets = join(dist, 'assets')
-	if (key) await uploadSourceMaps(assets, key)
+	const id = key ? await sendSourceMaps(assets, key) : undefined
 	// Whatever hog left: the maps themselves (all of them, without a key) and the
 	// `sourceMappingURL` comment, which Vite's hidden maps never wrote.
 	for (const file of filesUnder(assets)) {
@@ -281,36 +295,37 @@ async function handleSourceMaps(): Promise<void> {
 			if (stripped !== code) writeFileSync(file, stripped)
 		}
 	}
+	const named = filesWithReleaseId(
+		new Map(
+			filesUnder(assets)
+				.filter((file) => file.endsWith('.js'))
+				.map((file) => [file, readFileSync(file, 'utf8')]),
+		),
+	)
+	if (named.length > 0) {
+		console.error(`[build] built files hold a release ID: ${named.join(', ')}`)
+		process.exit(1)
+	}
+	return id
 }
 
-async function uploadSourceMaps(assets: string, key: string): Promise<void> {
+async function sendSourceMaps(
+	assets: string,
+	key: string,
+): Promise<string | undefined> {
 	// The key goes through the environment, never an argument.
-	const env = {
-		...process.env,
-		HOG_PERSONAL_API_KEY: key,
-		HOG_PROJECT_ID: '190464',
-		HOG_HOST: 'https://eu.posthog.com',
+	const hog = {
+		bin: join(root, 'node_modules/.bin/hog'),
+		env: {
+			...process.env,
+			HOG_PERSONAL_API_KEY: key,
+			HOG_PROJECT_ID: '190464',
+			HOG_HOST: 'https://eu.posthog.com',
+		},
 	}
-	const hog = join(root, 'node_modules/.bin/hog')
-	const release = [
-		'--release-name',
-		'liverty-music-frontend',
-		...(process.env.GIT_SHA ? ['--release-version', process.env.GIT_SHA] : []),
-	]
-	for (const args of [
-		['error-tracking', 'inject', ...release, assets],
-		['error-tracking', 'upload', ...release, '--delete-after', assets],
-	]) {
-		const run = Bun.spawn([hog, ...args], {
-			env,
-			stdout: 'inherit',
-			stderr: 'inherit',
-		})
-		if ((await run.exited) !== 0) {
-			console.error(`[build] hog ${args[1]} failed`)
-			process.exit(1)
-		}
-	}
+	const id = await injectChunkIds(hog, assets, process.env.GIT_SHA || undefined)
+	await uploadSourceMaps(hog, assets)
+	return id
 }
 
 /**
