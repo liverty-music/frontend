@@ -114,7 +114,7 @@ test('@spec stories/set-hype-for-an-artist "Guest changes a hype level" @spec co
 	expect(requests).toEqual([])
 })
 
-test(`@spec ${CAPABILITY} "Guest user changes hype during onboarding"`, async ({
+test(`@spec ${CAPABILITY} "A guest changes a level during onboarding"`, async ({
 	page,
 }) => {
 	await open(page, 'false')
@@ -132,7 +132,7 @@ test(`@spec ${CAPABILITY} "Guest user changes hype during onboarding"`, async ({
 	await expect(page.locator('.prompt-card[data-kind="sign_up"]')).toBeVisible()
 })
 
-test(`@spec ${CAPABILITY} "Guest user changes hype after onboarding completion"`, async ({
+test(`@spec ${CAPABILITY} "A guest changes a level after onboarding"`, async ({
 	page,
 }) => {
 	await open(page, 'true')
@@ -146,6 +146,27 @@ test(`@spec ${CAPABILITY} "Guest user changes hype after onboarding completion"`
 	// No modal dialog; the sign-up card stays.
 	await expect(page.locator('dialog[open]')).toHaveCount(0)
 	await expect(page.locator('.prompt-card[data-kind="sign_up"]')).toBeVisible()
+	// The level is kept on the device: a reload shows it again.
+	await page.reload()
+	await expect(activeLevel(page, 1)).toHaveAttribute('data-level', 'home')
+})
+
+// @spec components/infrastructure/fan/web/route/my-artists "Reduced motion stops the pulse"
+test('under reduced motion the marked dot keeps its glow and does not pulse', async ({
+	page,
+}) => {
+	await open(page, 'true')
+	const dot = activeLevel(page, 0)
+	const style = () =>
+		dot.evaluate((el) => {
+			const { animationName, boxShadow } = getComputedStyle(el)
+			return { animationName, glows: boxShadow !== 'none' }
+		})
+	await expect.poll(style).toEqual({ animationName: 'dot-pulse', glows: true })
+
+	await page.emulateMedia({ reducedMotion: 'reduce' })
+
+	await expect.poll(style).toEqual({ animationName: 'none', glows: true })
 })
 
 test(`@spec ${CAPABILITY} "Raising brings back a closed prompt card"`, async ({

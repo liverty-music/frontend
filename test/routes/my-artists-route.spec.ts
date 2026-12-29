@@ -1026,7 +1026,7 @@ describe('MyArtistsRoute', () => {
 				expect(mockRouter.load).not.toHaveBeenCalled()
 			})
 
-			// @spec components/infrastructure/fan/web/route/my-artists "Repeated hype change applies every time"
+			// @spec components/infrastructure/fan/web/route/my-artists "A guest changes a level again"
 			it('applies every repeated hype change and never reverts (the #444 bug)', () => {
 				const artist = onboardingSut.artists[0]
 
@@ -1068,7 +1068,7 @@ describe('MyArtistsRoute', () => {
 				await sut.loadArtists()
 			})
 
-			// @spec components/infrastructure/fan/web/route/my-artists "Guest user changes hype after onboarding completion"
+			// @spec components/infrastructure/fan/web/route/my-artists "A guest changes a level after onboarding"
 			it('should accept hype change and persist via the follow service (guest routing is internal)', async () => {
 				const artist = sut.artists[0]
 
@@ -1289,7 +1289,7 @@ describe('MyArtistsRoute', () => {
 
 		// @spec components/infrastructure/fan/web/route/my-artists "Guest picks Home"
 		// @spec components/infrastructure/fan/web/global/notification-prompt "Guest"
-		// @spec components/infrastructure/fan/web/route/my-artists "Guest user changes hype after onboarding completion"
+		// @spec components/infrastructure/fan/web/route/my-artists "A guest changes a level after onboarding"
 		it('shows a guest no hype snack', () => {
 			mockAuth.isAuthenticated = false
 

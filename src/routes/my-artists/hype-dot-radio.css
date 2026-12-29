@@ -56,7 +56,7 @@
 				background: var(--md-sys-color-surface);
 			}
 
-			/* stylelint-disable declaration-property-value-allowed-list -- the hype tier glows in the artist's own colour are spec-defined (my-artists "Active dot reflects hype tier CSS effects"); a colour set per row cannot be a root token */
+			/* stylelint-disable declaration-property-value-allowed-list -- the hype tier glows in the artist's own colour are spec-defined (my-artists "The marked dot shows how strong the level is"); a colour set per row cannot be a root token */
 			&[data-active="true"][data-level="home"] {
 				border: 1px solid var(--_color);
 				opacity: 0.4;
