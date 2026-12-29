@@ -66,7 +66,7 @@ const labels = (root: HTMLElement) =>
 export const OpensInTheTopLayer = {
 	render,
 	play: async ({ canvasElement }) => {
-		// @spec components/infrastructure/fan/web/global/home-area-selector "Opening home area selector"
+		// @spec components/infrastructure/fan/web/route/settings "Opening the area choices"
 		const popover = await opened(canvasElement)
 		// The Top Layer, not a stacking order: a fixed full-viewport popover.
 		await expect(getComputedStyle(popover).position).toBe('fixed')
@@ -97,7 +97,6 @@ export const OpensInTheTopLayer = {
 export const BackdropAndDismiss = {
 	render,
 	play: async ({ canvasElement }) => {
-		// @spec components/infrastructure/fan/web/global/home-area-selector "Dialog backdrop and dismiss"
 		const popover = await opened(canvasElement)
 		const backdrop = getComputedStyle(popover, '::backdrop')
 		await expect(backdrop.backdropFilter).toContain('blur')
@@ -126,7 +125,7 @@ export const BackdropAndDismiss = {
 export const ChoosingACityClosesTheSheet = {
 	render,
 	play: async ({ canvasElement }) => {
-		// @spec components/infrastructure/fan/web/global/home-area-selector "Changing home area"
+		// @spec components/infrastructure/fan/web/global/home-area-selector "A city is chosen at once"
 		chosen.mockClear()
 		const popover = await opened(canvasElement)
 		await userEvent.click(
@@ -151,7 +150,6 @@ export const OpeningMotion = {
 	play: async ({ canvasElement, globals }) => {
 		const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 		await expect(reduced).toBe(globals.reducedMotion)
-		// @spec components/infrastructure/fan/web/global/home-area-selector "Dialog open/close animation"
 		await opened(canvasElement)
 		const body = canvasElement.querySelector('.sheet-body') as HTMLElement
 		const rest = body.getBoundingClientRect().top

@@ -265,7 +265,6 @@ describe('DiscoveryConcerts', () => {
 		})
 
 		// @spec components/infrastructure/fan/web/route/discovery "Area override via HomeAreaSelector"
-		// @spec components/infrastructure/fan/web/global/home-area-selector "Caller owns persistence — Concerts view's area override"
 		it('opens the area selector from the area row and keeps the choice as the override', async () => {
 			const sut = build()
 			sut.onFilterRowChosen(
