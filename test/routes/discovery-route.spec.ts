@@ -2143,12 +2143,12 @@ describe('DiscoveryRoute', () => {
 	})
 
 	describe('launcher actions per view', () => {
-		const SPEC = 'components/infrastructure/fan/web/global/action-menu'
+		const ACTION_MENU = 'components/infrastructure/fan/web/global/action-menu'
 		const routeTo = (query = '') =>
 			({ queryParams: new URLSearchParams(query) }) as never
 		const ids = () => mockFab.actions.map((a) => a.id)
 
-		it(`@spec ${SPEC} "Discovery contributes its actions per view"`, () => {
+		it(`@spec ${ACTION_MENU} "Discovery contributes its actions per view"`, () => {
 			sut.loading(undefined, routeTo('view=concerts'))
 			sut.attached()
 			// The filter first: closest to the FAB.
@@ -2162,7 +2162,7 @@ describe('DiscoveryRoute', () => {
 			bubbles.detaching()
 		})
 
-		it(`@spec ${SPEC} "Switching Discovery's view replaces its actions"`, async () => {
+		it(`@spec ${ACTION_MENU} "Switching Discovery's view replaces its actions"`, async () => {
 			sut.loading(undefined, routeTo('view=concerts'))
 			sut.attached()
 			sut.switchView()

@@ -27,8 +27,6 @@ import { type WireDateTime, wireInstant } from '../support/zoned-wire'
  * validation are tested in test/organizer/ticket-sale-editor/).
  */
 
-const SPEC = 'components/infrastructure/organizer/web/route/ticket-sale-editor'
-
 /** Thursday 1 October 2026, 12:00 Japan time. */
 const NOW = new Date('2026-10-01T12:00:00+09:00')
 
@@ -119,7 +117,7 @@ const save = (page: Page) =>
 	page.getByRole('button', { name: /先着販売を始める|保存する/ }).click()
 
 test.describe('a new first-come sale', () => {
-	test(`@spec ${SPEC} "Back after saving"`, async ({ page }) => {
+	test('returns to the Sales tab after saving', async ({ page }) => {
 		const store = salesStore('e-1120', [])
 		const log = await boot(page, {
 			'TicketSaleService/ListByEvent': store.answer,

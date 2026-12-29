@@ -267,7 +267,7 @@ describe('MyArtistsRoute', () => {
 			resolveFetch([makeFollowedArtist('id-1', 'RADWIMPS')])
 		})
 
-		// @spec components/infrastructure/fan/web/global/prompt-card "One prompt card at the top of the list"
+		// The service decides, as global/prompt-card "One prompt card at the top of the list" states.
 		it('shows the card the prompt card service picks for My Artists', () => {
 			mockPromptCards.card = 'sign_up'
 
@@ -797,7 +797,8 @@ describe('MyArtistsRoute', () => {
 			await sut.loadArtists()
 		})
 
-		// @spec components/infrastructure/fan/web/route/my-artists "Edit mode and the list's edits are animated"
+		// @spec components/infrastructure/fan/web/route/my-artists "Entering edit mode"
+		// @spec components/infrastructure/fan/web/route/my-artists "Undo restores a row without a jump"
 		describe('where the browser has View Transitions', () => {
 			const original = document.startViewTransition
 			let started: number
@@ -1067,7 +1068,7 @@ describe('MyArtistsRoute', () => {
 				await sut.loadArtists()
 			})
 
-			// @spec components/infrastructure/fan/web/route/my-artists "Guest changes hype"
+			// @spec components/infrastructure/fan/web/route/my-artists "Guest user changes hype after onboarding completion"
 			it('should accept hype change and persist via the follow service (guest routing is internal)', async () => {
 				const artist = sut.artists[0]
 

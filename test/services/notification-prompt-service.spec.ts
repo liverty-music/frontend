@@ -127,7 +127,7 @@ describe('NotificationPromptService', () => {
 			await expect(create().pushState()).resolves.toBe('settings')
 		})
 
-		// @spec components/infrastructure/fan/web/global/notification-prompt "Push offer eligibility"
+		// @spec components/infrastructure/fan/web/global/notification-prompt "iOS Safari without the app on the home screen"
 		it('offers adding to the home screen on iOS Safari for a fan who is offered installing', async () => {
 			delete (globalThis as Record<string, unknown>).Notification
 			pwa.isIos = true
