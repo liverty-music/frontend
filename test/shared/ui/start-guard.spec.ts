@@ -81,16 +81,4 @@ describe('start-guard.js', () => {
 			)
 		},
 	)
-
-	// These images take single files out of the build, and answer a file that is
-	// not there with the page.
-	it.each(['admin', 'organizer'])('is in the image of %s', (app) => {
-		const dockerfile = readFileSync(
-			join(process.cwd(), `Dockerfile.${app}`),
-			'utf8',
-		)
-		expect(dockerfile).toContain(
-			`cp /app/dist/start-guard.js /${app}-srv/start-guard.js`,
-		)
-	})
 })

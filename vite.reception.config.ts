@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url'
 import aurelia from '@aurelia/vite-plugin'
 import { defineConfig, type Plugin } from 'vite'
 
+import { contentName } from './scripts/build.lib'
+
 /**
  * Build of the reception app, served on its own origin (`reception.<domain>`)
  * by the `reception-web` image (Dockerfile.reception). See OpenSpec change
@@ -21,20 +23,23 @@ const fromRoot = (path: string): string =>
 	fileURLToPath(new URL(path, import.meta.url))
 
 /**
- * The files of the consumer `public/` that `reception.html` names: the site
- * icons and the script that reports an entry script that cannot be loaded.
+ * The site icons of the consumer `public/` that `reception.html` names.
  * (`favicon.ico` is not listed: Vite bundles it from the repository root.)
  */
-const SHARED_PUBLIC_FILES = [
-	'favicon-96x96.png',
-	'apple-touch-icon.png',
-	'start-guard.js',
-]
+const SHARED_PUBLIC_FILES = ['favicon-96x96.png', 'apple-touch-icon.png']
 
 /**
- * Copies `SHARED_PUBLIC_FILES` from the consumer `public/` into the output. The
- * reception `publicDir` holds only its own `config.json`, so the rest of the
- * consumer public files (manifest, consumer config) never reach this origin.
+ * The classic script that reports an entry script that cannot be loaded, under
+ * `assets/` with its content in its name, as in the other apps.
+ */
+const START_GUARD = readFileSync(fromRoot('./public/start-guard.js'))
+const START_GUARD_FILE = `assets/${contentName('start-guard.js', START_GUARD)}`
+
+/**
+ * Copies `SHARED_PUBLIC_FILES` and the start guard from the consumer `public/`
+ * into the output. The reception `publicDir` holds only its own `config.json`,
+ * so the rest of the consumer public files (manifest, consumer config) never
+ * reach this origin.
  */
 function sharedPublicFiles(): Plugin {
 	return {
@@ -48,6 +53,16 @@ function sharedPublicFiles(): Plugin {
 					source: readFileSync(fromRoot(`./public/${fileName}`)),
 				})
 			}
+			this.emitFile({
+				type: 'asset',
+				fileName: START_GUARD_FILE,
+				source: START_GUARD,
+			})
+		},
+		transformIndexHtml: {
+			order: 'post',
+			handler: (html) =>
+				html.replace('src="/start-guard.js"', `src="/${START_GUARD_FILE}"`),
 		},
 	}
 }

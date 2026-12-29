@@ -10,7 +10,8 @@
  *     `verify:bundle-isolation` rely on (`vite.config.ts` reaches the same
  *     result by naming the chunks that hold admin or organizer modules);
  *   - `public/` copied as it is, and the references to it in the entry HTML kept
- *     as written (`/manifest.webmanifest`).
+ *     as written (`/manifest.webmanifest`), except the classic scripts, which go
+ *     under `assets/` with their content in their name.
  *
  * After the bundles it does what `vite.config.ts` has plugins for:
  *   - `define`s the `import.meta.env` constants Vite replaces (Bun leaves them,
@@ -21,6 +22,7 @@
  *     maps to PostHog Error Tracking with `hog`, then deletes them; without it,
  *     deletes them at once, so the image holds none;
  *   - deletes the stylesheets nothing loads (`unusedStylesheets`);
+ *   - writes the page the service worker answers offline with under `assets/`;
  *   - builds `src/sw.ts` and injects the precache manifest with `workbox-build`
  *     (`VitePWA` `injectManifest`).
  *
@@ -43,8 +45,11 @@ import {
 import { basename, dirname, join, resolve } from 'node:path'
 
 import {
+	CLASSIC_SCRIPTS,
+	contentName,
 	FILE_LOADERS,
 	leakedSource,
+	offlinePage,
 	stripSourceMapReference,
 	unusedStylesheets,
 	workerScripts,
@@ -161,7 +166,8 @@ for (const { name, chunks } of apps) {
 await handleSourceMaps()
 removeUnusedStylesheets()
 cpSync(join(root, 'public'), dist, { recursive: true })
-await buildServiceWorker()
+nameClassicScripts()
+await buildServiceWorker(writeOfflinePage())
 rmSync(stage, { recursive: true, force: true })
 
 /**
@@ -223,6 +229,38 @@ function removeUnusedStylesheets(): void {
 }
 
 /**
+ * Moves the classic scripts under `assets/`, named by their content, and points
+ * the entry pages at them. After the source maps, whose injection would change
+ * the content a name was taken from.
+ */
+function nameClassicScripts(): void {
+	for (const script of CLASSIC_SCRIPTS) {
+		const source = readFileSync(join(dist, script))
+		const file = `assets/${contentName(script, source)}`
+		writeFileSync(join(dist, file), source)
+		rmSync(join(dist, script))
+		let pages = 0
+		for (const { name } of apps) {
+			const page = join(dist, `${name}.html`)
+			const html = readFileSync(page, 'utf8')
+			const named = html.replaceAll(`src="/${script}"`, `src="/${file}"`)
+			if (named === html) continue
+			writeFileSync(page, named)
+			pages++
+		}
+		if (pages === 0) throw new Error(`No entry page loads ${script}`)
+	}
+}
+
+/** Writes the fan app's offline page and returns its URL. */
+function writeOfflinePage(): string {
+	const page = offlinePage(readFileSync(join(dist, 'index.html'), 'utf8'))
+	const file = `assets/${contentName('offline.html', page)}`
+	writeFileSync(join(dist, file), page)
+	return `/${file}`
+}
+
+/**
  * Uploads the source maps to PostHog Error Tracking and deletes them when the
  * image build mounts the key (OpenSpec `capture-client-errors`, design D7), and
  * deletes them at once otherwise. The commit SHA names the release, which keeps
@@ -280,10 +318,12 @@ async function uploadSourceMaps(assets: string, key: string): Promise<void> {
  * scoped to the fan entry: the admin and organizer entries ship no service
  * worker and must never enter its precache (OpenSpec `add-admin-console`,
  * design "Risks"). Their chunks are under `assets/admin/` and
- * `assets/organizer/`, and each entry's HTML and entry chunk are named for the
- * app, so a few globs leave both graphs out.
+ * `assets/organizer/`, and each entry's chunk is named for the app, so a few
+ * globs leave both graphs out. Only files under `assets/` are listed: their
+ * names change with their content, so a worker installed while two releases
+ * answer side by side still stores its own release's files.
  */
-async function buildServiceWorker(): Promise<void> {
+async function buildServiceWorker(offline: string): Promise<void> {
 	const result = await Bun.build({
 		entrypoints: [join(root, 'src/sw.ts')],
 		outdir: stage,
@@ -291,7 +331,7 @@ async function buildServiceWorker(): Promise<void> {
 		target: 'browser',
 		format: 'iife',
 		minify: true,
-		define: metaEnv(),
+		define: { ...metaEnv(), __OFFLINE_PAGE__: JSON.stringify(offline) },
 	})
 	if (!result.success) {
 		for (const log of result.logs) console.error(String(log.message))
@@ -308,14 +348,12 @@ async function buildServiceWorker(): Promise<void> {
 		// connection. Every supported browser reads WOFF2, so the `.woff` copies
 		// the stylesheets also name stay out. The WebP files are the patterns of
 		// Discovery's rippling light, which the screen would lack offline.
-		globPatterns: ['**/*.{js,css,html,woff2,webp}'],
+		globPatterns: ['assets/**/*.{js,css,html,woff2,webp}'],
 		globIgnores: [
-			'**/admin.html',
-			'**/admin/**',
+			'assets/admin/**',
 			'assets/admin-*.js',
 			'assets/admin-*.css',
-			'**/organizer.html',
-			'**/organizer/**',
+			'assets/organizer/**',
 			'assets/organizer-*.js',
 			'assets/organizer-*.css',
 		],

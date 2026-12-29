@@ -89,7 +89,8 @@ test(`@spec ${SHELL} "The app's files load slowly"`, async ({ page }) => {
 		if (
 			held ||
 			request.resourceType() !== 'script' ||
-			/\/(config-prefetch|start-guard)\.js$/.test(request.url())
+			// A build names them by their content.
+			/\/(config-prefetch|start-guard)(-[0-9a-f]+)?\.js$/.test(request.url())
 		)
 			return route.fallback()
 		// The app's entry script.

@@ -31,18 +31,23 @@ const ORIGIN = 'http://localhost:9100'
 const startupError = (page: Page) =>
 	page.getByRole('heading', { name: 'アプリを起動できませんでした' })
 
-/** The entry script a page's HTML names. */
-function entryScript(html: string): string {
-	const src = html.match(/<script type="module"[^>]*\ssrc="([^"]+)"/)?.[1]
-	if (!src) throw new Error('the page names no module script')
-	return src
+/**
+ * The scripts a page's HTML names: the module script it starts with and the
+ * classic start guard before it.
+ */
+function namedScripts(html: string): string[] {
+	if (!/<script type="module"[^>]*\ssrc="/.test(html))
+		throw new Error('the page names no module script')
+	return [...html.matchAll(/<script\b[^>]*\ssrc="([^"]+)"/g)].map(
+		(match) => match[1],
+	)
 }
 
 /**
- * Refuses every built script but `entry`, as a server that has lost them would.
- * Refusing none is the passing case: no other script is asked for.
+ * Refuses every built script but those the page names, as a server that has lost
+ * them would. Refusing none is the passing case: no other script is asked for.
  */
-async function serveEntryScriptOnly(page: Page, entry: string) {
+async function serveNamedScriptsOnly(page: Page, named: string[]) {
 	const seen = { documents: 0, refused: [] as string[] }
 	page.on('request', (request) => {
 		if (request.isNavigationRequest() && request.frame() === page.mainFrame())
@@ -50,7 +55,7 @@ async function serveEntryScriptOnly(page: Page, entry: string) {
 	})
 	await page.route('**/assets/**/*.js', (route) => {
 		const { pathname } = new URL(route.request().url())
-		if (pathname === entry) return route.fallback()
+		if (named.includes(pathname)) return route.fallback()
 		seen.refused.push(pathname)
 		return route.fulfill({ status: 404 })
 	})
@@ -81,9 +86,9 @@ async function expectStarted(
 	expect(seen).toEqual({ documents: 1, refused: [] })
 }
 
-/** The entry script of the page served at `path`. */
-async function builtEntry(page: Page, path: string): Promise<string> {
-	return entryScript(await (await page.request.get(path)).text())
+/** The scripts the page served at `path` names. */
+async function builtScripts(page: Page, path: string): Promise<string[]> {
+	return namedScripts(await (await page.request.get(path)).text())
 }
 
 /**
@@ -142,9 +147,9 @@ test.describe('admin console', () => {
 		test(`shows ${path} from its start-up script alone`, async ({ page }) => {
 			await installAdmin(page, {}, ORIGIN)
 			if (signedOut) await dropSession(page)
-			const seen = await serveEntryScriptOnly(
+			const seen = await serveNamedScriptsOnly(
 				page,
-				await builtEntry(page, '/admin.html'),
+				await builtScripts(page, '/admin.html'),
 			)
 
 			await page.goto(path)
@@ -198,9 +203,9 @@ test.describe('organizer console', () => {
 		// @spec components/infrastructure/organizer/web/global/organizer-shell "No other script can be loaded"
 		test(`shows ${path} from its start-up script alone`, async ({ page }) => {
 			await organizerConsole(page, state)
-			const seen = await serveEntryScriptOnly(
+			const seen = await serveNamedScriptsOnly(
 				page,
-				await builtEntry(page, '/organizer.html'),
+				await builtScripts(page, '/organizer.html'),
 			)
 
 			await page.goto(path)
@@ -228,10 +233,10 @@ test.describe('venue scanner', () => {
 	// @spec components/infrastructure/organizer/web/route/scanner "No other script can be loaded"
 	test('shows its screen from its start-up script alone', async ({ page }) => {
 		await serveReception(page, reception)
-		const entry = entryScript(
+		const named = namedScripts(
 			readFileSync(join(reception, 'reception.html'), 'utf8'),
 		)
-		const seen = await serveEntryScriptOnly(page, entry)
+		const seen = await serveNamedScriptsOnly(page, named)
 
 		await page.goto(`${RECEPTION}/`)
 

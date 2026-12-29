@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-	builtOutsideAssets,
 	missingFonts,
+	offlinePages,
 	otherAppUrls,
+	outsideAssets,
 	precachedUrls,
 } from './verify-precache.lib'
 
@@ -52,19 +53,24 @@ describe('missingFonts', () => {
 	})
 })
 
-describe('builtOutsideAssets', () => {
-	it('flags a built file at the root, not a page or a file of public/', () => {
+describe('outsideAssets', () => {
+	it('flags every file outside assets/, a page or a file of public/ too', () => {
 		expect(
-			builtOutsideAssets(
-				[
-					'index.html',
-					'config-prefetch.js',
-					'icons/icon.svg',
-					'assets/index-abc.js',
-					'water-cells-a-6t38zpry.webp',
-				],
-				['config-prefetch.js', 'icons/icon.svg'],
-			),
-		).toEqual(['water-cells-a-6t38zpry.webp'])
+			outsideAssets([
+				'index.html',
+				'config-prefetch.js',
+				'icons/icon.svg',
+				'assets/index-abc.js',
+				'assets/offline-0a1b2c3d.html',
+			]),
+		).toEqual(['index.html', 'config-prefetch.js', 'icons/icon.svg'])
+	})
+})
+
+describe('offlinePages', () => {
+	it('finds the offline page', () => {
+		expect(
+			offlinePages(['assets/offline-0a1b2c3d.html', 'assets/offline-x.js']),
+		).toEqual(['assets/offline-0a1b2c3d.html'])
 	})
 })

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+	contentName,
 	inlineDefaultCssImports,
 	leakedSource,
+	offlinePage,
 	rewriteWorkerUrls,
 	stripSourceMapReference,
 	unusedStylesheets,
@@ -10,6 +12,41 @@ import {
 } from './build.lib'
 
 const SPEC = 'components/infrastructure/fan/web/global/service-worker'
+
+describe('contentName', () => {
+	it('names a file by its content', () => {
+		const name = contentName('start-guard.js', 'a')
+
+		expect(name).toMatch(/^start-guard-[0-9a-f]{8}\.js$/)
+		expect(contentName('start-guard.js', 'a')).toBe(name)
+		expect(contentName('start-guard.js', 'b')).not.toBe(name)
+	})
+})
+
+describe('offlinePage', () => {
+	it('drops what the web server fills in and keeps the rest', () => {
+		const page = [
+			'<head>',
+			'  <!-- Written by Caddy. -->',
+			'  <!--{{if not $preview}}-->',
+			'  <title>Liverty Music</title>',
+			'  <!--{{end}}-->',
+			'  <!--{{printf `<link href="%s">` .Path}}-->',
+			'</head>',
+			'',
+		].join('\n')
+
+		expect(offlinePage(page)).toBe(
+			[
+				'<head>',
+				'  <!-- Written by Caddy. -->',
+				'  <title>Liverty Music</title>',
+				'</head>',
+				'',
+			].join('\n'),
+		)
+	})
+})
 
 describe('leakedSource', () => {
 	const map = '/repo/dist/assets/index-abc.js.map'
