@@ -113,6 +113,8 @@ export class FollowStore {
 
 	/** The last choice made for each artist; the next one aborts it. */
 	private readonly choices = new Map<string, AbortController>()
+	/** The call of each artist that is on its way; the next one waits for it. */
+	private readonly calls = new Map<string, Promise<void>>()
 
 	constructor() {
 		// GuestMigrationRequested fires on every successful authenticated callback
@@ -213,7 +215,7 @@ export class FollowStore {
 		}
 
 		try {
-			await this.rpcClient.follow(artist.id)
+			await this.inTurn(artist.id, () => this.rpcClient.follow(artist.id))
 			// Confirm only after the RPC resolves, so a failed follow (rolled back
 			// below) never delivers a false "committed" pulse.
 			this.haptic.confirm()
@@ -313,7 +315,7 @@ export class FollowStore {
 		try {
 			const sent = await this.send(
 				choice,
-				() => this.rpcClient.unfollow(artistId),
+				() => this.inTurn(artistId, () => this.rpcClient.unfollow(artistId)),
 				options.secondAttempt,
 			)
 			if (!sent) return false
@@ -427,7 +429,7 @@ export class FollowStore {
 		}
 		const sent = await this.send(
 			choice,
-			() => this.rpcClient.setHype(artistId, hype),
+			() => this.inTurn(artistId, () => this.rpcClient.setHype(artistId, hype)),
 			options.secondAttempt,
 		)
 		if (!sent) return false
@@ -449,6 +451,22 @@ export class FollowStore {
 		const choice = new AbortController()
 		this.choices.set(artistId, choice)
 		return choice.signal
+	}
+
+	/**
+	 * Sends one artist's calls one at a time, so that they reach the server, and
+	 * answer, in the order the fan made the choices.
+	 */
+	private inTurn(artistId: string, call: () => Promise<void>): Promise<void> {
+		const send = async (): Promise<void> => call()
+		const previous = this.calls.get(artistId)
+		const turn = previous ? previous.then(send, send) : send()
+		this.calls.set(artistId, turn)
+		const done = (): void => {
+			if (this.calls.get(artistId) === turn) this.calls.delete(artistId)
+		}
+		void turn.then(done, done)
+		return turn
 	}
 
 	/**
