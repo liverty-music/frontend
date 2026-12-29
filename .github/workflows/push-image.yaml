@@ -393,6 +393,25 @@ jobs:
           echo "Fan image serves $name"
           echo "name=$name" >> "$GITHUB_OUTPUT"
 
+      # The asset store gets every built file of this image before production
+      # can run it, and the release stops when one cannot be loaded from there
+      # (OpenSpec change keep-every-release-loadable, design D4).
+      - name: Set up Bun
+        if: github.event_name == 'release'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .tool-versions
+
+      - name: Publish the built files to the asset store
+        if: github.event_name == 'release'
+        env:
+          DEV_AR_IMAGE: ${{ env.REGION }}-docker.pkg.dev/liverty-music-dev/${{ env.REPOSITORY }}/${{ env.IMAGE }}
+          DIGEST: ${{ steps.resolve_digest.outputs.digest }}
+          ASSET_BUCKET: ${{ env.PROJECT_ID }}-asset-store
+        run: |
+          ACCESS_TOKEN="$(gcloud auth print-access-token)" \
+            bun scripts/publish-assets.ts "${DEV_AR_IMAGE}@${DIGEST}"
+
       - name: Promote dev AR digest to prod AR (semver tag)
         if: github.event_name == 'release'
         env:
@@ -600,6 +619,25 @@ jobs:
           done
           echo "::error::admin dev AR tag :${GITHUB_SHA} not found after 6 attempts (~5 min). Re-run the push-path run for this SHA."
           exit 1
+
+      # The asset store gets every built file of this image before production
+      # can run it, and the release stops when one cannot be loaded from there
+      # (OpenSpec change keep-every-release-loadable, design D4).
+      - name: Set up Bun
+        if: github.event_name == 'release'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .tool-versions
+
+      - name: Publish the built files to the asset store
+        if: github.event_name == 'release'
+        env:
+          DEV_AR_IMAGE: ${{ env.REGION }}-docker.pkg.dev/liverty-music-dev/${{ env.REPOSITORY }}/${{ env.IMAGE }}
+          DIGEST: ${{ steps.resolve_digest.outputs.digest }}
+          ASSET_BUCKET: ${{ env.PROJECT_ID }}-asset-store
+        run: |
+          ACCESS_TOKEN="$(gcloud auth print-access-token)" \
+            bun scripts/publish-assets.ts "${DEV_AR_IMAGE}@${DIGEST}"
 
       - name: Promote admin dev AR digest to prod AR (semver tag)
         if: github.event_name == 'release'
@@ -824,6 +862,25 @@ jobs:
           echo "Organizer image serves $name"
           echo "name=$name" >> "$GITHUB_OUTPUT"
 
+      # The asset store gets every built file of this image before production
+      # can run it, and the release stops when one cannot be loaded from there
+      # (OpenSpec change keep-every-release-loadable, design D4).
+      - name: Set up Bun
+        if: github.event_name == 'release'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .tool-versions
+
+      - name: Publish the built files to the asset store
+        if: github.event_name == 'release'
+        env:
+          DEV_AR_IMAGE: ${{ env.REGION }}-docker.pkg.dev/liverty-music-dev/${{ env.REPOSITORY }}/${{ env.IMAGE }}
+          DIGEST: ${{ steps.resolve_digest.outputs.digest }}
+          ASSET_BUCKET: ${{ env.PROJECT_ID }}-asset-store
+        run: |
+          ACCESS_TOKEN="$(gcloud auth print-access-token)" \
+            bun scripts/publish-assets.ts "${DEV_AR_IMAGE}@${DIGEST}"
+
       - name: Promote organizer dev AR digest to prod AR (semver tag)
         if: github.event_name == 'release'
         env:
@@ -1024,6 +1081,25 @@ jobs:
           echo "::error::reception dev AR tag :${GITHUB_SHA} not found after 6 attempts (~5 min). Re-run the push-path run for this SHA."
           exit 1
 
+      # The asset store gets every built file of this image before production
+      # can run it, and the release stops when one cannot be loaded from there
+      # (OpenSpec change keep-every-release-loadable, design D4).
+      - name: Set up Bun
+        if: github.event_name == 'release'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .tool-versions
+
+      - name: Publish the built files to the asset store
+        if: github.event_name == 'release'
+        env:
+          DEV_AR_IMAGE: ${{ env.REGION }}-docker.pkg.dev/liverty-music-dev/${{ env.REPOSITORY }}/${{ env.IMAGE }}
+          DIGEST: ${{ steps.resolve_digest.outputs.digest }}
+          ASSET_BUCKET: ${{ env.PROJECT_ID }}-asset-store
+        run: |
+          ACCESS_TOKEN="$(gcloud auth print-access-token)" \
+            bun scripts/publish-assets.ts "${DEV_AR_IMAGE}@${DIGEST}"
+
       - name: Promote reception dev AR digest to prod AR (semver tag)
         if: github.event_name == 'release'
         env:
@@ -1213,7 +1289,12 @@ jobs:
           echo "url=$candidate" >> "$GITHUB_OUTPUT"
           echo "organizer_url=https://organizer.${candidate#https://}" >> "$GITHUB_OUTPUT"
 
+      # Loads each page and every file it names, past the edge cache, the whole
+      # time the servers of two releases answer side by side, and fails on any
+      # answer a browser could not use (OpenSpec change
+      # keep-every-release-loadable, design D7).
       - name: Wait until production serves the release
+        id: rollout
         if: github.event_name == 'release'
         timeout-minutes: 20
         env:
@@ -1221,57 +1302,17 @@ jobs:
           ORGANIZER_URL: ${{ steps.target.outputs.organizer_url }}
           # Read from the promoted images, not rebuilt: a release may promote
           # an image inherited from an earlier commit, whose chunk names a
-          # rebuild of the tag does not reproduce.
+          # rebuild of the tag does not reproduce. scripts/build.ts names each
+          # entry chunk after its HTML file; both are checked, so a release that
+          # changes only one entry still waits for its rollout.
           EXPECTED_FAN: ${{ needs.build-and-push.outputs.entry_chunk }}
           EXPECTED_ORGANIZER: ${{ needs.build-and-push-organizer.outputs.entry_chunk }}
-        run: |
-          set -uo pipefail
-          # scripts/build.ts names each entry chunk after its HTML file:
-          # index.html -> assets/index-*.js, organizer.html ->
-          # assets/organizer/organizer-*.js. Both are checked, so a release
-          # that changes only one entry still waits for its rollout.
-          if [ -z "$EXPECTED_FAN" ] || [ -z "$EXPECTED_ORGANIZER" ]; then
-            echo "::error::Missing entry chunk name from the image jobs (fan '$EXPECTED_FAN', organizer '$EXPECTED_ORGANIZER')"
-            exit 1
-          fi
-          echo "Expecting $EXPECTED_FAN at $FAN_URL and $EXPECTED_ORGANIZER at $ORGANIZER_URL"
-          served() {
-            local page
-            # -f: an HTTP error (503 during rollout) counts as not served yet.
-            page=$(curl -sSf --max-time 20 "$1/" 2>/dev/null) || return 0
-            # The step runs under `bash -e -o pipefail`: head closing the pipe
-            # after the first match must not end the step (it did for v1.94.0,
-            # on the attempt where the new release was first served).
-            grep -oE "$2" <<<"$page" | head -1 || true
-          }
-          # One response with the new entry chunk only shows that one pod
-          # serves the release; until the rollout ends, the next request can
-          # reach a pod of the previous release, which has none of the new
-          # chunks. Wait until 10 requests in a row serve the new page and its
-          # entry chunk as JavaScript.
-          rolled_out() {
-            local i
-            for i in $(seq 1 10); do
-              [ "$(served "$FAN_URL" 'assets/index-[A-Za-z0-9_-]+\.js')" = "$EXPECTED_FAN" ] || return 1
-              [ "$(served "$ORGANIZER_URL" 'assets/organizer/organizer-[A-Za-z0-9_-]+\.js')" = "$EXPECTED_ORGANIZER" ] || return 1
-              curl -sSf --max-time 20 -o /dev/null -w '%{content_type}' "$FAN_URL/$EXPECTED_FAN" 2>/dev/null | grep -q javascript || return 1
-              sleep 1
-            done
-          }
-          for attempt in $(seq 1 60); do
-            live_fan=$(served "$FAN_URL" 'assets/index-[A-Za-z0-9_-]+\.js')
-            live_organizer=$(served "$ORGANIZER_URL" 'assets/organizer/organizer-[A-Za-z0-9_-]+\.js')
-            if [ "$live_fan" = "$EXPECTED_FAN" ] && [ "$live_organizer" = "$EXPECTED_ORGANIZER" ] && rolled_out; then
-              echo "Release served by every pod after about $((attempt * 20))s"
-              exit 0
-            fi
-            echo "Attempt $attempt/60: fan '$live_fan', organizer '$live_organizer'; waiting..."
-            sleep 20
-          done
-          echo "::error::Timed out waiting for $EXPECTED_FAN and $EXPECTED_ORGANIZER to be served"
-          exit 1
+        run: bun scripts/check-rollout.ts
 
+      # Also after a rollout that served the release but failed a request: the
+      # release is live then, and the smoke test says whether it works.
       - name: Run smoke against deployed URL
+        if: success() || steps.rollout.outputs.served == 'true'
         env:
           SMOKE_BASE_URL: ${{ steps.target.outputs.url }}
           SMOKE_ORGANIZER_URL: ${{ steps.target.outputs.organizer_url }}

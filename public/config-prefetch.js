@@ -11,12 +11,13 @@
 // The address names the build the page is of, as loadAppConfig's does, so a
 // service worker never answers it with the config it kept for another build.
 //
-// This file has no hash in its name, so it can meet an app of another release:
-// a service worker answers it from its precache until the new one takes over.
-// An app that does not find the name it knows asks for the document itself, so
-// give the global a new name whenever what it holds changes (`__configRequest`
-// held a `Response`, `__configAnswer` the config of whichever build the worker
-// had kept).
+// The pages name a copy of this file under `/assets/`, named by its content
+// (`scripts/build.ts`), so it and the app come from one release. The pages of
+// the release before keep-every-release-loadable name the root copy instead, and
+// can get this one from a new server during the rollout. An app that does not
+// find the name it knows asks for the document itself, so give the global a new
+// name whenever what it holds changes (`__configRequest` held a `Response`,
+// `__configAnswer` the config of whichever build the worker had kept).
 var appBuild = document.querySelector('meta[name="app-build"]')
 window.__buildConfigAnswer = fetch(
 	appBuild

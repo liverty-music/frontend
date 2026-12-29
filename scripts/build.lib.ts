@@ -1,4 +1,35 @@
-import { basename, dirname, join, resolve } from 'node:path'
+import { createHash } from 'node:crypto'
+import { basename, dirname, extname, join, resolve } from 'node:path'
+
+/**
+ * The classic scripts of `public/` that the entry pages load before their
+ * module script. The build puts them under `assets/` with their content in
+ * their name (OpenSpec change keep-every-release-loadable, design D5).
+ */
+export const CLASSIC_SCRIPTS = ['start-guard.js', 'config-prefetch.js'] as const
+
+/**
+ * `<name>-<hash>.<ext>`: a name that changes with the content, as a chunk's
+ * does, so that a web server of any release, or the asset store, answers it
+ * with the same file.
+ */
+export function contentName(
+	name: string,
+	content: string | Uint8Array,
+): string {
+	const hash = createHash('sha256').update(content).digest('hex').slice(0, 8)
+	const extension = extname(name)
+	return `${basename(name, extension)}-${hash}${extension}`
+}
+
+/**
+ * The page the service worker answers an offline navigation with: the entry
+ * page without the comments the web server fills in (`Caddyfile` templates), so
+ * that its server and the asset store hold the same content.
+ */
+export function offlinePage(html: string): string {
+	return html.replace(/^[ \t]*<!--\{\{[\s\S]*?\}\}-->\n/gm, '')
+}
 
 /**
  * `new URL('./x-worker.ts', import.meta.url)`: how the app names a worker script,

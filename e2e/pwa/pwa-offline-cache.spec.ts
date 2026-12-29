@@ -39,7 +39,10 @@ async function precacheState(page: Page) {
 		if (!name) return null
 		const cache = await caches.open(name)
 		const urls = (await cache.keys()).map((r) => new URL(r.url).pathname)
-		const shell = await cache.match('/index.html', { ignoreSearch: true })
+		const offline = urls.find((u) => u.startsWith('/assets/offline-'))
+		const shell = offline
+			? await cache.match(offline, { ignoreSearch: true })
+			: undefined
 		return {
 			entries: urls.length,
 			jsChunks: urls.filter((u) => u.endsWith('.js')).length,

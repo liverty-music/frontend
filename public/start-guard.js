@@ -13,9 +13,9 @@
 	const RELOAD_AGAIN_AFTER_MS = 60_000
 
 	/**
-	 * True when the page is being loaded again: a release removes the previous
-	 * release's files, and the reload gets the current ones. At most once a
-	 * minute, and not while offline or when the reload cannot be remembered.
+	 * True when the page is being loaded again, which asks for the page and its
+	 * files anew. At most once a minute, and not while offline or when the reload
+	 * cannot be remembered.
 	 */
 	function reload() {
 		if (!navigator.onLine) return false

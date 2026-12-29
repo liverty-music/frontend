@@ -10,7 +10,8 @@
  *     `verify:bundle-isolation` rely on (`vite.config.ts` reaches the same
  *     result by naming the chunks that hold admin or organizer modules);
  *   - `public/` copied as it is, and the references to it in the entry HTML kept
- *     as written (`/manifest.webmanifest`).
+ *     as written (`/manifest.webmanifest`), except the classic scripts, which go
+ *     under `assets/` with their content in their name.
  *
  * After the bundles it does what `vite.config.ts` has plugins for:
  *   - `define`s the `import.meta.env` constants Vite replaces (Bun leaves them,
@@ -18,9 +19,11 @@
  *   - fails when a fan chunk holds an admin or organizer source (`appIsolation`,
  *     read from the source maps, which Bun does not report per chunk);
  *   - with `POSTHOG_SOURCEMAP_API_KEY`, adds chunk IDs and uploads the source
- *     maps to PostHog Error Tracking with `hog`, then deletes them; without it,
- *     deletes them at once, so the image holds none;
+ *     maps to PostHog Error Tracking with `hog`, then deletes them, and names
+ *     the release in `index.html`; without it, deletes them at once, so the
+ *     image holds none;
  *   - deletes the stylesheets nothing loads (`unusedStylesheets`);
+ *   - writes the page the service worker answers offline with under `assets/`;
  *   - builds `src/sw.ts` and injects the precache manifest with `workbox-build`
  *     (`VitePWA` `injectManifest`).
  *
@@ -43,14 +46,23 @@ import {
 import { basename, dirname, join, resolve } from 'node:path'
 
 import {
+	CLASSIC_SCRIPTS,
+	contentName,
 	FILE_LOADERS,
 	leakedSource,
+	offlinePage,
 	stripSourceMapReference,
 	unusedStylesheets,
 	withBuildId,
 	workerScripts,
 } from './build.lib'
 import { viteEquivalents } from './bun-plugins'
+import {
+	filesWithReleaseId,
+	injectChunkIds,
+	uploadSourceMaps,
+	withReleaseId,
+} from './posthog-sourcemaps.lib'
 
 const root = resolve(import.meta.dir, '..')
 const dist = join(root, 'dist')
@@ -159,11 +171,16 @@ for (const { name, chunks } of apps) {
 	console.log(`[build] ${name}: ${result.outputs.length} files`)
 }
 
-await handleSourceMaps()
+const releaseId = await handleSourceMaps()
+if (releaseId) {
+	const page = join(dist, 'index.html')
+	writeFileSync(page, withReleaseId(readFileSync(page, 'utf8'), releaseId))
+}
 removeUnusedStylesheets()
 cpSync(join(root, 'public'), dist, { recursive: true })
 nameBuild()
-await buildServiceWorker()
+nameClassicScripts()
+await buildServiceWorker(writeOfflinePage())
 rmSync(stage, { recursive: true, force: true })
 
 /**
@@ -228,8 +245,8 @@ function removeUnusedStylesheets(): void {
  * Names this build in the fan app's entry page, the one a service worker
  * serves: the page asks for `/config.json` under that name, so it never reads
  * the config the worker kept for another build (`loadAppConfig`). The name is
- * in the page alone, so no file under `assets/` changes with it. It runs before
- * the precache manifest, which takes the page's revision from its content.
+ * in the page and its offline copy alone, so no script changes with it. It runs before
+ * `writeOfflinePage`, whose copy of the page has to name the build too.
  */
 function nameBuild(): void {
 	const page = join(dist, 'index.html')
@@ -240,16 +257,54 @@ function nameBuild(): void {
 }
 
 /**
+ * Puts the classic scripts under `assets/`, named by their content, and points
+ * the entry pages at them. After the source maps, whose injection would change
+ * the content a name was taken from.
+ *
+ * The root copies stay for one release: the pages of the release before
+ * keep-every-release-loadable name them, and ask a server of this release during
+ * the rollout (the change's tasks.md 2.7a removes them).
+ */
+function nameClassicScripts(): void {
+	for (const script of CLASSIC_SCRIPTS) {
+		const source = readFileSync(join(dist, script))
+		const file = `assets/${contentName(script, source)}`
+		writeFileSync(join(dist, file), source)
+		let pages = 0
+		for (const { name } of apps) {
+			const page = join(dist, `${name}.html`)
+			const html = readFileSync(page, 'utf8')
+			const named = html.replaceAll(`src="/${script}"`, `src="/${file}"`)
+			if (named === html) continue
+			writeFileSync(page, named)
+			pages++
+		}
+		if (pages === 0) throw new Error(`No entry page loads ${script}`)
+	}
+}
+
+/** Writes the fan app's offline page and returns its URL. */
+function writeOfflinePage(): string {
+	const page = offlinePage(readFileSync(join(dist, 'index.html'), 'utf8'))
+	const file = `assets/${contentName('offline.html', page)}`
+	writeFileSync(join(dist, file), page)
+	return `/${file}`
+}
+
+/**
  * Uploads the source maps to PostHog Error Tracking and deletes them when the
  * image build mounts the key (OpenSpec `capture-client-errors`, design D7), and
  * deletes them at once otherwise. The commit SHA names the release, which keeps
- * the bundle env-agnostic. A failed upload fails the build. It runs before the
- * precache manifest, since the chunk IDs change the files' content.
+ * the bundle env-agnostic; returns the release's ID, which goes into the entry
+ * page and into no built file, whose name must hold the same content in every
+ * release (`posthog-sourcemaps.lib.ts`). A failed upload fails the build. It
+ * runs before the precache manifest, since the chunk IDs change the files'
+ * content.
  */
-async function handleSourceMaps(): Promise<void> {
+async function handleSourceMaps(): Promise<string | undefined> {
 	const key = process.env.POSTHOG_SOURCEMAP_API_KEY
 	const assets = join(dist, 'assets')
-	if (key) await uploadSourceMaps(assets, key)
+	const id = key ? await sendSourceMaps(assets, key) : undefined
 	// Whatever hog left: the maps themselves (all of them, without a key) and the
 	// `sourceMappingURL` comment, which Vite's hidden maps never wrote.
 	for (const file of filesUnder(assets)) {
@@ -260,36 +315,37 @@ async function handleSourceMaps(): Promise<void> {
 			if (stripped !== code) writeFileSync(file, stripped)
 		}
 	}
+	const named = filesWithReleaseId(
+		new Map(
+			filesUnder(assets)
+				.filter((file) => file.endsWith('.js'))
+				.map((file) => [file, readFileSync(file, 'utf8')]),
+		),
+	)
+	if (named.length > 0) {
+		console.error(`[build] built files hold a release ID: ${named.join(', ')}`)
+		process.exit(1)
+	}
+	return id
 }
 
-async function uploadSourceMaps(assets: string, key: string): Promise<void> {
+async function sendSourceMaps(
+	assets: string,
+	key: string,
+): Promise<string | undefined> {
 	// The key goes through the environment, never an argument.
-	const env = {
-		...process.env,
-		HOG_PERSONAL_API_KEY: key,
-		HOG_PROJECT_ID: '190464',
-		HOG_HOST: 'https://eu.posthog.com',
+	const hog = {
+		bin: join(root, 'node_modules/.bin/hog'),
+		env: {
+			...process.env,
+			HOG_PERSONAL_API_KEY: key,
+			HOG_PROJECT_ID: '190464',
+			HOG_HOST: 'https://eu.posthog.com',
+		},
 	}
-	const hog = join(root, 'node_modules/.bin/hog')
-	const release = [
-		'--release-name',
-		'liverty-music-frontend',
-		...(process.env.GIT_SHA ? ['--release-version', process.env.GIT_SHA] : []),
-	]
-	for (const args of [
-		['error-tracking', 'inject', ...release, assets],
-		['error-tracking', 'upload', ...release, '--delete-after', assets],
-	]) {
-		const run = Bun.spawn([hog, ...args], {
-			env,
-			stdout: 'inherit',
-			stderr: 'inherit',
-		})
-		if ((await run.exited) !== 0) {
-			console.error(`[build] hog ${args[1]} failed`)
-			process.exit(1)
-		}
-	}
+	const id = await injectChunkIds(hog, assets, process.env.GIT_SHA || undefined)
+	await uploadSourceMaps(hog, assets)
+	return id
 }
 
 /**
@@ -297,10 +353,12 @@ async function uploadSourceMaps(assets: string, key: string): Promise<void> {
  * scoped to the fan entry: the admin and organizer entries ship no service
  * worker and must never enter its precache (OpenSpec `add-admin-console`,
  * design "Risks"). Their chunks are under `assets/admin/` and
- * `assets/organizer/`, and each entry's HTML and entry chunk are named for the
- * app, so a few globs leave both graphs out.
+ * `assets/organizer/`, and each entry's chunk is named for the app, so a few
+ * globs leave both graphs out. Only files under `assets/` are listed: their
+ * names change with their content, so a worker installed while two releases
+ * answer side by side still stores its own release's files.
  */
-async function buildServiceWorker(): Promise<void> {
+async function buildServiceWorker(offline: string): Promise<void> {
 	const result = await Bun.build({
 		entrypoints: [join(root, 'src/sw.ts')],
 		outdir: stage,
@@ -308,7 +366,7 @@ async function buildServiceWorker(): Promise<void> {
 		target: 'browser',
 		format: 'iife',
 		minify: true,
-		define: metaEnv(),
+		define: { ...metaEnv(), __OFFLINE_PAGE__: JSON.stringify(offline) },
 	})
 	if (!result.success) {
 		for (const log of result.logs) console.error(String(log.message))
@@ -325,14 +383,12 @@ async function buildServiceWorker(): Promise<void> {
 		// connection. Every supported browser reads WOFF2, so the `.woff` copies
 		// the stylesheets also name stay out. The WebP files are the patterns of
 		// Discovery's rippling light, which the screen would lack offline.
-		globPatterns: ['**/*.{js,css,html,woff2,webp}'],
+		globPatterns: ['assets/**/*.{js,css,html,woff2,webp}'],
 		globIgnores: [
-			'**/admin.html',
-			'**/admin/**',
+			'assets/admin/**',
 			'assets/admin-*.js',
 			'assets/admin-*.css',
-			'**/organizer.html',
-			'**/organizer/**',
+			'assets/organizer/**',
 			'assets/organizer-*.js',
 			'assets/organizer-*.css',
 		],

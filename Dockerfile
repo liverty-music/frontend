@@ -48,6 +48,12 @@ RUN bun run verify:build-templates
 # src/ -> admin/ import sneaking admin code into the fan-facing bundle.
 RUN bun run verify:bundle-isolation
 
+# The fan image holds the fan app's files only: the consoles have images of
+# their own, and a name under `/assets/` holds one content across the images
+# (OpenSpec change keep-every-release-loadable, design D9).
+RUN rm -r /app/dist/admin.html /app/dist/organizer.html \
+	/app/dist/assets/admin /app/dist/assets/organizer
+
 #----------------------------
 
 # Stage 2: Serve with Caddy

@@ -2,6 +2,8 @@
 declare const self: ServiceWorkerGlobalScope & {
 	__WB_MANIFEST: Array<{ url: string; revision: string | null }>
 }
+/** The URL of this release's offline page (`scripts/build.ts`). */
+declare const __OFFLINE_PAGE__: string
 
 import { BackgroundSyncPlugin } from 'workbox-background-sync'
 import { matchPrecache, precacheAndRoute } from 'workbox-precaching'
@@ -66,16 +68,18 @@ registerRoute(
 )
 
 // ---------------------------------------------------------------------------
-// Navigations — network-first, precached app shell offline.
+// Navigations — network-first, precached offline page.
 //
 // Online navigations go to the server unchanged (Caddy templating, link
-// previews). When the network fails, the precached `index.html` is served so
-// the client-side router opens the route offline (e.g. `/tickets` in a venue
-// without signal).
+// previews). When the network fails, the offline page is served so the
+// client-side router opens the route offline (e.g. `/tickets` in a venue
+// without signal). The offline page is this release's entry page under a name
+// that changes with its content: `/index.html` keeps its name across releases,
+// so during a rollout it can come from the other release.
 // ---------------------------------------------------------------------------
 registerRoute(
 	new NavigationRoute(({ request }) =>
-		navigateOrShell(request, () => matchPrecache('/index.html')),
+		navigateOrShell(request, () => matchPrecache(__OFFLINE_PAGE__)),
 	),
 )
 

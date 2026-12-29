@@ -42,8 +42,8 @@ export async function navigateOrShell(
  * first start of a new build finds no copy and waits for the network, whichever
  * release's worker is in control: new code never starts with an old config.
  * The copies of the last two builds are kept: the two that can run on a device
- * at once, the worker's own page (`/`, precached) and the page the server
- * answers. When the network fails, the newest copy answers any build, so an app
+ * at once, the worker's own offline page and the page the server answers. When
+ * the network fails, the newest copy answers any build, so an app
  * whose worker was just updated still opens offline.
  * `waitUntil` keeps the worker alive for the refresh.
  */

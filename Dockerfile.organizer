@@ -32,19 +32,20 @@ RUN bun run build
 # graph).
 RUN bun run verify:bundle-isolation
 
-# Assemble the organizer-only serving root. Copy the shared `assets/` (content-
-# hashed chunks; the organizer entry references shared chunks that live here)
-# and the organizer entry HTML + runtime config + icons, and the members' guide
-# (a static page outside the build, served at /guide.html before the SPA
-# fallback; OpenSpec organizer-console-guide, design D2), but deliberately
-# EXCLUDE the consumer index.html, the admin entry, the service worker, and the
-# PWA manifest.
+# Assemble the organizer-only serving root: the organizer entry's own files
+# under `assets/` (OpenSpec keep-every-release-loadable, design D9: a name under
+# `/assets/` holds one content across the images), the start guard, the entry
+# HTML, runtime config and icons, and the members' guide (a static page outside
+# the build, served at /guide.html before the SPA fallback; OpenSpec
+# organizer-console-guide, design D2); EXCLUDE the consumer index.html, the
+# admin entry, the service worker, and the PWA manifest.
 RUN mkdir -p /organizer-srv/assets \
-	&& cp -r /app/dist/assets/. /organizer-srv/assets/ \
+	&& cp -r /app/dist/assets/organizer /organizer-srv/assets/organizer \
+	&& cp /app/dist/assets/start-guard-*.js* /organizer-srv/assets/ \
+	&& cp /app/dist/start-guard.js /organizer-srv/start-guard.js \
 	&& cp /app/dist/organizer.html /organizer-srv/organizer.html \
 	&& cp /app/organizer/guide/guide.html /organizer-srv/guide.html \
 	&& cp /app/dist/config.json /organizer-srv/config.json \
-	&& cp /app/dist/start-guard.js /organizer-srv/start-guard.js \
 	&& cp /app/dist/favicon.ico /organizer-srv/favicon.ico \
 	&& cp /app/dist/favicon-96x96.png /organizer-srv/favicon-96x96.png \
 	&& cp /app/dist/apple-touch-icon.png /organizer-srv/apple-touch-icon.png \

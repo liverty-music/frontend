@@ -82,9 +82,9 @@ describe('start-guard.js', () => {
 		},
 	)
 
-	// These images take single files out of the build, and answer a file that is
-	// not there with the page.
-	it.each(['admin', 'organizer'])('is in the image of %s', (app) => {
+	// The pages of the release before keep-every-release-loadable name the script
+	// at the root; goes with that copy (the change's tasks.md 2.7a).
+	it.each(['admin', 'organizer'])('is at the root of the %s image', (app) => {
 		const dockerfile = readFileSync(
 			join(process.cwd(), `Dockerfile.${app}`),
 			'utf8',

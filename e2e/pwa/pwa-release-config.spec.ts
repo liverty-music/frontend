@@ -13,8 +13,7 @@ import { type BrowserContext, expect, type Page, test } from '../support/test'
  *
  * The release is played by what the server answers: the `releaseVersion` of
  * `/config.json` and the build the entry page names. The worker in control
- * stays the one installed first. The page is opened on `/about`, whose
- * navigation goes to the server: `/` is answered from the precache.
+ * stays the one installed first.
  */
 
 const FAN_WEB = 'components/infrastructure/fan/web/global'

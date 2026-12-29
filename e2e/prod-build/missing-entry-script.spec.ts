@@ -1,3 +1,6 @@
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
+
 import AxeBuilder from '@axe-core/playwright'
 import { expect, type Page, test } from '@playwright/test'
 
@@ -81,6 +84,19 @@ test.beforeEach(async ({ page }) => {
 		'behaves the same at every size and theme',
 	)
 	await serveReception(page, reception)
+})
+
+// The pages of the release before keep-every-release-loadable name these at the
+// root, and ask a server of this release during the rollout. Goes with the root
+// copies (the change's tasks.md 2.7a).
+test("still serves the scripts the previous release's pages name", async ({
+	request,
+}) => {
+	for (const path of ['/start-guard.js', '/config-prefetch.js']) {
+		const response = await request.get(path)
+		expect(response.headers()['content-type'], path).toContain('javascript')
+	}
+	expect(existsSync(join(reception, 'start-guard.js'))).toBe(true)
 })
 
 // @spec components/infrastructure/fan/web/global/app-shell "A script needed to start fails once"

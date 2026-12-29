@@ -14,8 +14,9 @@ type ReloadableWindow = {
 /**
  * Reload the app because a file it needs now cannot be loaded.
  *
- * A release removes the previous release's hashed files, so a page opened
- * before it asks for files that are gone; the reload gets the current release.
+ * Every web server answers for the built files of every release, so this is the
+ * last resort (OpenSpec keep-every-release-loadable, design D6): for a bad
+ * connection, or a server that cannot reach the asset store.
  *
  * At most once a minute, and not while offline: a reload cannot help there, and
  * the failure reaches the screen's own error message instead.

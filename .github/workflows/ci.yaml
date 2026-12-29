@@ -402,9 +402,11 @@ jobs:
           retention-days: 7
 
   # What only the Caddyfile does (X-Robots-Tag, the canonical link and titles
-  # written by templates, the sitemap proxy): the production build behind the
-  # Caddy image the Dockerfile ships. On the runner itself, not in the
-  # Playwright image, because it starts that container; it needs no browser.
+  # written by templates, the sitemap proxy, a built file of another release):
+  # the production build behind the Caddy image the Dockerfile ships. On the
+  # runner itself, not in the Playwright image, because it starts that
+  # container. The browser is downloaded without `--with-deps`: the runner
+  # already holds Chromium's libraries, and `apt-get` has failed for hours.
   caddy:
     name: Caddy configuration
     runs-on: ubuntu-latest
@@ -428,6 +430,9 @@ jobs:
 
       - name: Build the app
         run: bun run build
+
+      - name: Install the browser
+        run: bun run playwright install chromium
 
       - name: Run Caddy tests
         run: bun run test:caddy

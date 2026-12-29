@@ -41,7 +41,7 @@ describe('createRouteModules', () => {
 		await expect(component(strategy)).resolves.toEqual(module('event'))
 	})
 
-	// @spec components/infrastructure/fan/web/global/page-delivery "A screen's file was replaced by a release"
+	// @spec components/infrastructure/fan/web/global/page-delivery "The file of the opened screen cannot be loaded"
 	it('reports a screen the fan opens whose module cannot be imported', async () => {
 		const onOpenFailure = vi.fn()
 		const { lazyRoute } = createRouteModules(() => {}, onOpenFailure)

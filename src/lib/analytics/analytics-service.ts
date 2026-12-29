@@ -44,6 +44,7 @@ import {
 	writeIdentitySnapshot,
 } from './notification-interaction'
 import { registerLandingVisit } from './register-landing-visit'
+import { releaseIdOf } from './release-id'
 import {
 	type SanitizedProps,
 	sanitizeEventProps,
@@ -617,6 +618,7 @@ export class AnalyticsService implements IAnalyticsService {
 					: this.consent.analytics
 			this.pendingAnalyticsEnabled = null
 			const origin = window.location.origin
+			const releaseId = releaseIdOf(document)
 
 			const initConfig: Partial<PostHogConfig> = {
 				api_host: apiHost,
@@ -653,6 +655,8 @@ export class AnalyticsService implements IAnalyticsService {
 				// the banner's Error ID. A project-side "exception autocapture"
 				// toggle must not add a second, ID-less capture path.
 				capture_exceptions: false,
+				// The release the build uploaded its source maps for.
+				...(releaseId && { error_tracking: { release: { id: releaseId } } }),
 				// No address on the app's own origin leaves the device with its
 				// query or fragment: a referral code (`?ref=`) or a later link
 				// value stays on the platform (OpenSpec `referral-attribution`,

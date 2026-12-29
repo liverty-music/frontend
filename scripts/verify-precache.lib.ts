@@ -26,19 +26,16 @@ export function missingFonts(
 }
 
 /**
- * The precached files the build wrote but left outside `assets/`, pages and the
- * files of `public/` apart: only `assets/` is cached for good and answers 404
- * for a missing file (`Caddyfile`), so a new page asking an old pod for one
- * would get `index.html`.
+ * The precached files outside `assets/`. Only a name under `assets/` changes
+ * with its content and is answered by every web server (`Caddyfile`); a worker
+ * installed while two releases answer side by side would store another
+ * release's copy of any other file.
  */
-export function builtOutsideAssets(
-	urls: readonly string[],
-	publicFiles: readonly string[],
-): string[] {
-	return urls.filter(
-		(url) =>
-			!url.startsWith('assets/') &&
-			!url.endsWith('.html') &&
-			!publicFiles.includes(url),
-	)
+export function outsideAssets(urls: readonly string[]): string[] {
+	return urls.filter((url) => !url.startsWith('assets/'))
+}
+
+/** The precached offline pages: the worker needs exactly its release's one. */
+export function offlinePages(urls: readonly string[]): string[] {
+	return urls.filter((url) => /^assets\/offline-[0-9a-f]+\.html$/.test(url))
 }

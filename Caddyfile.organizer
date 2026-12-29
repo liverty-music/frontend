@@ -38,11 +38,42 @@
 		not file
 	}
 	rewrite @page /organizer.html
-	@missingAsset {
+	# The build emits only content-hashed files under /assets/. Only a file that
+	# exists here is cached for a year; the asset store's answers bring their own.
+	@assets {
+		path /assets/*
+		file
+	}
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+
+	# A built file of another release: this server holds only its own release's
+	# files under /assets/, and while a release rolls out a page of one release
+	# reaches a server of the other. The asset store holds the files of every
+	# release (OpenSpec change keep-every-release-loadable, design D2). Only a
+	# file it does not have either is a 404, which nothing caches.
+	@otherRelease {
 		path /assets/*
 		not file
 	}
-	header @missingAsset Cache-Control "no-store"
+	handle @otherRelease {
+		reverse_proxy {$ASSET_STORE:https://cdn.liverty-music.app} {
+			transport http {
+				dial_timeout 2s
+				response_header_timeout 5s
+			}
+			@absent status 4xx 5xx
+			handle_response @absent {
+				header Cache-Control "no-store"
+				respond 404
+			}
+		}
+	}
+
+	handle_errors {
+		@asset path /assets/*
+		header @asset Cache-Control "no-store"
+		respond @asset 404
+	}
 
 	@config path /config.json
 	header @config Cache-Control "no-store"
