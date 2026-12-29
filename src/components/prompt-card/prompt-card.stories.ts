@@ -249,6 +249,64 @@ export const SignUpStartsSignUp = {
 	},
 } satisfies Story
 
+/** What a card draws around its content, apart from the top edge. */
+function frameOf(el: HTMLElement) {
+	const s = getComputedStyle(el)
+	return {
+		fill: s.backgroundColor,
+		shadow: s.boxShadow,
+		corners: [
+			s.borderTopLeftRadius,
+			s.borderTopRightRadius,
+			s.borderBottomRightRadius,
+			s.borderBottomLeftRadius,
+		],
+		sides: [
+			[s.borderRightWidth, s.borderRightStyle, s.borderRightColor],
+			[s.borderBottomWidth, s.borderBottomStyle, s.borderBottomColor],
+			[s.borderLeftWidth, s.borderLeftStyle, s.borderLeftColor],
+		],
+	}
+}
+
+/**
+ * The prompt card beside the outlined card other screens draw: the same card,
+ * but for the brand gradient line over its top border.
+ */
+export const BesideAnOutlinedCard = {
+	render: () => {
+		localStorage.removeItem(StorageKeys.promptCardsClosed)
+		return defineAureliaStory({
+			template: `<prompt-card-host></prompt-card-host>
+				<section class="[ card ]" data-testid="other-card">
+					<h2 class="md-typescale-title-medium">チケットの購入</h2>
+				</section>`,
+			register: [PromptCardHost, BusyOnClickCustomAttribute],
+			items: stand({ guest: true, ios: false }).items,
+		})
+	},
+	play: async ({ canvasElement }) => {
+		// @spec components/infrastructure/fan/web/global/ui-primitives "Cards on different screens"
+		const prompt = canvasElement.querySelector<HTMLElement>('.prompt-card')
+		if (!prompt) throw new Error('no prompt card')
+		const other = within(canvasElement).getByTestId('other-card')
+		await expect(frameOf(prompt)).toEqual(frameOf(other))
+		await expect(frameOf(prompt).corners).toEqual(Array(4).fill('12px'))
+		await expect(frameOf(prompt).sides[0].slice(0, 2)).toEqual(['1px', 'solid'])
+		// The line covers the top border from corner to corner.
+		const line = getComputedStyle(prompt, '::before')
+		await expect([
+			line.content,
+			line.top,
+			line.left,
+			line.right,
+			line.height,
+		]).toEqual(['""', '-1px', '0px', '0px', '2px'])
+		await expect(line.backgroundImage).toContain('linear-gradient')
+		await expect(getComputedStyle(other, '::before').content).toBe('none')
+	},
+} satisfies Story
+
 const androidSpies = stand({ guest: false, ios: false })
 
 /** A signed-in fan on Android: the install card does not mention notifications. */

@@ -300,19 +300,22 @@ test.describe('sign-up and sign-in start only where the person chooses', () => {
 		})
 	}
 
-	/** No account until Create stores one; Create answers `create`. */
+	/** No account until a Create succeeds; Create answers `create`. */
 	async function mockAccount(
 		page: Page,
 		create: () => ReturnType<typeof connectError> | { body: unknown },
 	) {
+		let stored = false
 		const calls = await mockFanRpc(page, {
 			'ConcertService/Get': concertWire({ concert: concert() }),
 			'ConcertService/ListBySeries': concertWire({ concerts: [concert()] }),
 			'UserService/Get': () =>
-				callsOf(calls, 'UserService/Create').length > 0
-					? { body: { user } }
-					: connectError('not_found', 404),
-			'UserService/Create': () => create() as { body: Record<string, unknown> },
+				stored ? { body: { user } } : connectError('not_found', 404),
+			'UserService/Create': () => {
+				const reply = create()
+				if (!('status' in reply)) stored = true
+				return reply as { body: Record<string, unknown> }
+			},
 		})
 		await mockIdentityProvider(page)
 		return calls
@@ -407,32 +410,56 @@ test.describe('sign-up and sign-in start only where the person chooses', () => {
 		await expect(page.locator('dialog:modal')).toHaveCount(0)
 	})
 
-	test(`@spec ${STORY} "Registration Callback API Failure"`, async ({
-		page,
-	}) => {
-		await seedFollowingGuest(page)
-		const calls = await mockAccount(page, () =>
-			connectError('already_exists', 409),
-		)
-		await page.goto('/timetable')
+	// The email belongs to another identity until that is cleared up; the
+	// identity of a removed account never gets a record again.
+	for (const { code, status, clears } of [
+		{ code: 'already_exists', status: 409, clears: true },
+		{ code: 'failed_precondition', status: 400, clears: false },
+	]) {
+		test(`@spec ${STORY} "Registration Callback API Failure" (${code})`, async ({
+			page,
+		}) => {
+			await seedFollowingGuest(page)
+			let blocked = true
+			const calls = await mockAccount(page, () =>
+				blocked ? connectError(code, status) : { body: { user } },
+			)
+			const creates = () => callsOf(calls, 'UserService/Create').length
+			await page.goto('/timetable')
 
-		await page
-			.locator('.prompt-card[data-kind="sign_up"] .prompt-card-action')
-			.click({ timeout: 20_000 })
+			await page
+				.locator('.prompt-card[data-kind="sign_up"] .prompt-card-action')
+				.click({ timeout: 20_000 })
 
-		// The authentication completes and the app opens, signed in.
-		await page.waitForURL((url) => !url.pathname.startsWith('/auth/'), {
-			timeout: 30_000,
+			// The authentication completes and the app opens, signed in.
+			await page.waitForURL((url) => !url.pathname.startsWith('/auth/'), {
+				timeout: 30_000,
+			})
+			await expect(
+				page.getByText('サインインできませんでした', { exact: false }),
+			).toHaveCount(0)
+			expect(creates()).toBeGreaterThan(0)
+			const signOut = page.getByRole('button', { name: 'サインアウト' })
+			await page.goto('/settings')
+			await expect(signOut).toBeVisible({ timeout: 20_000 })
+
+			// A later start calls Create again.
+			blocked = !clears
+			const before = creates()
+			await page.reload()
+			await expect(signOut).toBeVisible({ timeout: 20_000 })
+			await expect.poll(creates).toBeGreaterThan(before)
+
+			// Once it has made the record, the start after it only reads it.
+			const after = creates()
+			const reads = callsOf(calls, 'UserService/Get').length
+			await page.reload()
+			await expect(signOut).toBeVisible({ timeout: 20_000 })
+			await expect
+				.poll(() => callsOf(calls, 'UserService/Get').length)
+				.toBeGreaterThan(reads)
+			if (clears) expect(creates()).toBe(after)
+			else await expect.poll(creates).toBeGreaterThan(after)
 		})
-		await expect(
-			page.getByText('サインインできませんでした', { exact: false }),
-		).toHaveCount(0)
-		expect(callsOf(calls, 'UserService/Create').length).toBeGreaterThan(0)
-		await page.goto('/settings')
-		await expect(
-			page.getByRole('button', { name: 'サインアウト' }),
-		).toBeVisible({
-			timeout: 20_000,
-		})
-	})
+	}
 })

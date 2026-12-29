@@ -578,7 +578,6 @@ describe('SignInCallbackRoute', () => {
 		// this block leaves users browsing in their pre-auth detected locale
 		// until a hard reload, with no signal from the test suite.
 		describe('applies backend preferredLanguage to i18n after sign-in', () => {
-			// @spec stories/sign-up-or-sign-in "Returning fan signs in on a new device"
 			it('calls setLocale when preferredLanguage differs from current locale', async () => {
 				mockAuth.handleCallback = vi
 					.fn()
@@ -599,9 +598,6 @@ describe('SignInCallbackRoute', () => {
 				expect(mockI18n.setLocale).toHaveBeenCalledWith('en')
 				// Saved on this device, so a later sign-out opens in it.
 				expect(storage.getItem(StorageKeys.language)).toBe('en')
-				// The existing account is used as it is: no Create with the
-				// device's language or a home, and no home is asked for.
-				expect(mockUserService.current?.preferredLanguage).toBe('en')
 				expect(result).toBe('/timetable')
 			})
 

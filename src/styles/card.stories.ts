@@ -140,7 +140,6 @@ export const Filled = {
 				</section>`),
 		}),
 	play: async ({ canvasElement }) => {
-		// @spec components/infrastructure/fan/web/global/ui-primitives "Cards on different screens"
 		const el = card(canvasElement)
 		const style = getComputedStyle(el)
 		await expect(style.backgroundColor).toBe(

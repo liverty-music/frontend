@@ -704,7 +704,6 @@ describe('UserStore', () => {
 			expect(store.current).toBeUndefined()
 		})
 
-		// @spec stories/sign-up-or-sign-in "Sign out and back in"
 		it('resolves the same account again on the next sign-in', async () => {
 			const rpc = makeRpcClient()
 			rpc.get.mockResolvedValue(stubUser)
