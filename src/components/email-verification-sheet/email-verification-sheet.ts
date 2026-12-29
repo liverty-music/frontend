@@ -13,7 +13,10 @@ import {
 import { Snack } from '../../../shared/ui/snack-bar/snack'
 import { emailProblem } from '../../../shared/utils/email'
 import { IEmailVerificationRpcClient } from '../../adapter/rpc/client/email-verification-client'
-import { saveEmailVerificationResume } from '../../adapter/storage/email-verification-storage'
+import {
+	clearEmailVerificationResume,
+	saveEmailVerificationResume,
+} from '../../adapter/storage/email-verification-storage'
 import {
 	EMAIL_CODE_LENGTH,
 	emailCodeOf,
@@ -112,11 +115,9 @@ export class EmailVerificationSheet {
 		return this.verification?.email ?? this.user?.email ?? ''
 	}
 
-	public get heading(): string {
+	public get headingKey(): string {
 		const changes = this.view === 'address' && this.user?.emailVerified
-		return this.i18n.tr(
-			changes ? 'emailVerification.changeTitle' : 'emailVerification.title',
-		)
+		return changes ? 'emailVerification.changeTitle' : 'emailVerification.title'
 	}
 
 	/** The line that says why the sheet asks, or '' when the fan asked for it. */
@@ -346,13 +347,24 @@ export class EmailVerificationSheet {
 			// The address is the User's email and already verified: it was done
 			// on another device.
 			if (err.code === Code.FailedPrecondition) {
-				this.end('verified')
+				await this.readVerifiedUser()
+				if (this.request === request) this.end('verified')
 				return
 			}
 			this.sendProblem =
 				err.code === Code.ResourceExhausted ? 'tooMany' : 'failed'
 		} finally {
 			if (this.request === request) this.sending = false
+		}
+	}
+
+	/** So the screen behind the sheet shows the address as verified. */
+	private async readVerifiedUser(): Promise<void> {
+		try {
+			await this.users.refresh()
+		} catch (err) {
+			// The screens read the User again on their own when they open.
+			this.logger.warn('Failed to read the User', { error: err })
 		}
 	}
 
@@ -428,12 +440,15 @@ export class EmailVerificationSheet {
 			})
 		} catch (err) {
 			this.logger.warn('Failed to start the fresh sign-in', { error: err })
+			clearEmailVerificationResume()
 			this.sendProblem = 'failed'
 		}
 	}
 
 	private readonly onPageShow = (event: PageTransitionEvent): void => {
 		if (!event.persisted || !this.sending) return
+		// The fan came back without signing in: nothing is left to open again.
+		clearEmailVerificationResume()
 		this.sending = false
 		this.sendProblem = 'signInFailed'
 	}
@@ -445,6 +460,7 @@ export class EmailVerificationSheet {
 			source: this.source,
 			step: this.view === 'address' ? 'address' : 'code',
 		})
+		clearEmailVerificationResume()
 		this.freshSignIn.discard()
 		this.end('closed')
 	}

@@ -3,7 +3,7 @@
 <!-- The one sheet in which a fan confirms an email address. The code step
      takes the 6 digits from the email in one field, so a paste and the code a
      device suggests work; the address step takes another address. -->
-<bottom-sheet open.bind="open" heading.bind="heading" sheet-closed.trigger="close()">
+<bottom-sheet open.bind="open" heading.bind="headingKey | t" sheet-closed.trigger="close()">
   <section
     class="[ email-verification ] [ stack ]"
     data-testid="email-verification-sheet"

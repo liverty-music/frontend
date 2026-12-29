@@ -1,4 +1,4 @@
-import { I18nConfiguration } from '@aurelia/i18n'
+import { I18N, I18nConfiguration } from '@aurelia/i18n'
 import { IRouterEvents } from '@aurelia/router'
 import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
@@ -7,11 +7,13 @@ import { CustomElement, IEventAggregator, Registration } from 'aurelia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { IEmailVerificationRpcClient } from '../../src/adapter/rpc/client/email-verification-client'
+import { loadEmailVerificationResume } from '../../src/adapter/storage/email-verification-storage'
 import { EmailVerificationSheet } from '../../src/components/email-verification-sheet/email-verification-sheet'
 import { BusyOnClickCustomAttribute } from '../../src/custom-attributes/busy-on-click'
 import type { EmailVerification } from '../../src/entities/email-verification'
 import type { User } from '../../src/entities/user'
 import { IAnalyticsService } from '../../src/lib/analytics/analytics-service'
+import en from '../../src/locales/en/translation.json'
 import ja from '../../src/locales/ja/translation.json'
 import { IAuthService } from '../../src/services/auth-service'
 import {
@@ -39,7 +41,7 @@ const refusal = (code: Code) => new ConnectError('refused', code)
 const BottomSheetStub = CustomElement.define(
 	{
 		name: 'bottom-sheet',
-		template: '<au-slot></au-slot>',
+		template: '<h2>${heading}</h2><au-slot></au-slot>',
 		bindables: ['open', 'heading'],
 	},
 	class {},
@@ -125,7 +127,7 @@ async function setup({
 			I18nConfiguration.customize((options) => {
 				options.initOptions = {
 					lng: 'ja',
-					resources: { ja: { translation: ja } },
+					resources: { ja: { translation: ja }, en: { translation: en } },
 					fallbackLng: 'ja',
 				}
 			}),
@@ -202,6 +204,8 @@ async function setup({
 	const view = () => q('sheet')?.getAttribute('data-view')
 	const published = () =>
 		publish.mock.calls.map((c) => (c[0] as { message?: string }).message)
+	const heading = () => host.querySelector('h2')?.textContent
+	const i18n = fixture.container.get(I18N)
 
 	return {
 		vm,
@@ -219,6 +223,8 @@ async function setup({
 		view,
 		settle,
 		published,
+		heading,
+		i18n,
 	}
 }
 
@@ -441,6 +447,8 @@ describe('email-verification-sheet: a new code', () => {
 		await sheet.tap('resend')
 
 		expect(await outcome).toBe('verified')
+		// Read again, so the screen behind shows the address as verified.
+		expect(sheet.users.refresh).toHaveBeenCalledTimes(2)
 	})
 
 	it('suggests the spam folder', async () => {
@@ -554,6 +562,49 @@ describe('email-verification-sheet: another address', () => {
 		expect(sheet.freshSignIn.start).toHaveBeenCalledOnce()
 	})
 
+	it.each([
+		[
+			'closes it',
+			async (sheet: Awaited<ReturnType<typeof setup>>) => sheet.vm.close(),
+		],
+		[
+			'comes back with the browser back',
+			async () => {
+				const event = new Event('pageshow')
+				Object.defineProperty(event, 'persisted', { value: true })
+				window.dispatchEvent(event)
+			},
+		],
+	])(
+		'does not open again later once the fan leaves the sign-in and %s',
+		async (_, leave) => {
+			const sheet = await setup({ user: { emailVerified: true } })
+			await sheet.open()
+			// As oidc-client-ts does: the redirect settles only if the page
+			// comes back.
+			sheet.freshSignIn.start.mockImplementationOnce(
+				() => new Promise<void>(() => {}),
+			)
+			await sheet.sendTo(NEW)
+			expect(loadEmailVerificationResume()).not.toBeNull()
+
+			await leave(sheet)
+
+			expect(loadEmailVerificationResume()).toBeNull()
+		},
+	)
+
+	it('keeps nothing when the sign-in cannot be started', async () => {
+		const sheet = await setup({ user: { emailVerified: true } })
+		await sheet.open()
+		sheet.freshSignIn.start.mockRejectedValueOnce(new Error('offline'))
+
+		await sheet.sendTo(NEW)
+
+		expect(sheet.text('send-error')).toBe(ja.emailVerification.send.failed)
+		expect(loadEmailVerificationResume()).toBeNull()
+	})
+
 	it('does not say whether another account has the address', async () => {
 		const sheet = await setup({ signedInAgoSec: 60 })
 		await sheet.open()
@@ -575,6 +626,17 @@ describe('email-verification-sheet: closing and analytics', () => {
 
 		expect(sheet.q('later')).toBeNull()
 		expect(sheet.q('lead')).toBeNull()
+	})
+
+	it('keeps its title in the language of the app', async () => {
+		const sheet = await setup()
+		await sheet.open()
+		expect(sheet.heading()).toBe(ja.emailVerification.title)
+
+		await sheet.i18n.setLocale('en')
+		await sheet.settle()
+
+		expect(sheet.heading()).toBe(en.emailVerification.title)
 	})
 
 	it(`@spec ${SPEC} "Put off after sign-up"`, async () => {
