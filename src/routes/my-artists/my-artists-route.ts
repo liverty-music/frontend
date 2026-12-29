@@ -84,16 +84,6 @@ export class MyArtistsRoute {
 
 	// Hype state tracking
 	private prevHypes = new Map<string, Hype>()
-	/** The levels the server holds: what a failed save goes back to. */
-	private savedHypes = new Map<string, Hype>()
-	/** Counts the picks that save a level, to tell an earlier one from a later. */
-	private picks = 0
-	/**
-	 * The artists a move brought back onto the image whose save has not
-	 * succeeded, each with the number of the last pick that did: a failed save
-	 * keeps them off again.
-	 */
-	private readonly broughtBack = new Map<string, number>()
 
 	// Undo state
 	private undoArtist: MyArtist | null = null
@@ -236,7 +226,6 @@ export class MyArtistsRoute {
 				hue: artistHue(fa.artist.name),
 			}))
 			this.prevHypes = new Map(this.artists.map((a) => [a.artist.id, a.hype]))
-			this.savedHypes = new Map(this.prevHypes)
 			this.logger.info('Followed artists loaded', {
 				count: this.artists.length,
 			})
@@ -578,29 +567,40 @@ export class MyArtistsRoute {
 			return
 		}
 
-		// Fire-and-forget; the store sends a failed call once more.
+		// Fire-and-forget RPC with 1 retry
 		this.followStore
-			.unfollow(artistId, { secondAttempt: true })
-			.then((sent) => {
-				if (sent) {
-					this.logger.info('Unfollow committed', { name: artistName })
-				}
+			.unfollow(artistId)
+			.then(() => {
+				this.logger.info('Unfollow committed', { name: artistName })
 			})
-			.catch((error) => {
-				this.logger.error('Failed to unfollow artist after retry', {
+			.catch((firstErr) => {
+				this.logger.warn('Unfollow failed, retrying', {
 					name: artistName,
-					error,
+					error: firstErr,
 				})
-				// Revert optimistic removal
-				const insertAt = Math.min(originalIndex, this.artists.length)
-				this.artists.splice(insertAt, 0, artist)
-				// A hype save that waited was dropped for this unfollow.
-				this.showSavedHype(artist, artistId, artist.hype)
-				this.ea.publish(
-					new Snack(
-						this.i18n.tr('myArtists.failedUnfollow', { name: artistName }),
-					),
-				)
+				this.followStore
+					.unfollow(artistId)
+					.then(() => {
+						this.logger.info('Unfollow committed on retry', {
+							name: artistName,
+						})
+					})
+					.catch((retryErr) => {
+						this.logger.error('Failed to unfollow artist after retry', {
+							name: artistName,
+							error: retryErr,
+						})
+						// Revert optimistic removal
+						const insertAt = Math.min(originalIndex, this.artists.length)
+						this.artists.splice(insertAt, 0, artist)
+						this.ea.publish(
+							new Snack(
+								this.i18n.tr('myArtists.failedUnfollow', {
+									name: artistName,
+								}),
+							),
+						)
+					})
 			})
 	}
 
@@ -613,17 +613,16 @@ export class MyArtistsRoute {
 
 	/**
 	 * Apply a level for `artist`: at once on screen, saved by the follow store
-	 * (a guest's on the device, a signed-in fan's by RPC, sent once more when it
-	 * fails), and put back with the failure message when both attempts fail. `snack` says
+	 * (a guest's on the device, a signed-in fan's by RPC with one retry), and put
+	 * back with the failure message when the save fails twice. `snack` says
 	 * whether a signed-in fan then hears which concerts reach them by push; a move
-	 * in the Tier view says it already in its row. `broughtBack` marks a move
-	 * off 「画像に載せない」, which a failed save undoes too. The store sends one
-	 * artist's picks in turn, so their outcomes arrive in the order picked.
+	 * in the Tier view says it already in its row. `rollback` runs when the
+	 * level is put back.
 	 */
 	private applyHype(
 		artist: MyArtist,
 		hype: Hype,
-		options: { snack: boolean; broughtBack?: boolean },
+		options: { snack: boolean; rollback?: () => void },
 	): void {
 		const artistId = artist.artist.id
 		const prev = this.prevHypes.get(artistId) ?? 'watch'
@@ -648,45 +647,39 @@ export class MyArtistsRoute {
 		// Authenticated: accept and persist
 		this.prevHypes.set(artistId, hype)
 
-		const pick = ++this.picks
-		if (options.broughtBack) this.broughtBack.set(artistId, pick)
+		const saved = (): void => {
+			if (options.snack) void this.showHypeSnack(artist, hype)
+		}
 		this.followStore
-			.setHype(artistId, hype, { secondAttempt: true })
-			.then((sent) => {
-				// A later pick replaced this one: its own outcome decides the screen.
-				if (!sent) return
+			.setHype(artistId, hype)
+			.then(() => {
 				this.logger.info('Hype level updated', { artistId, hype })
-				this.savedHypes.set(artistId, hype)
-				// Saved, unless a later pick brought the artist back again.
-				if ((this.broughtBack.get(artistId) ?? pick) <= pick) {
-					this.broughtBack.delete(artistId)
-				}
-				if (options.snack) void this.showHypeSnack(artist, hype)
+				saved()
 			})
-			.catch((error) => {
-				this.logger.error('Failed to update hype level after retry', {
-					error,
+			.catch((firstErr) => {
+				this.logger.warn('Hype level update failed, retrying', {
+					artistId,
+					error: firstErr,
 				})
-				// Not `prev`: a level a later pick replaced was never saved.
-				this.showSavedHype(artist, artistId, prev)
-				this.ea.publish(new Snack(this.i18n.tr('myArtists.failedHype')))
+				this.followStore
+					.setHype(artistId, hype)
+					.then(() => {
+						this.logger.info('Hype level updated on retry', {
+							artistId,
+							hype,
+						})
+						saved()
+					})
+					.catch((retryErr) => {
+						this.logger.error('Failed to update hype level after retry', {
+							error: retryErr,
+						})
+						artist.hype = prev
+						this.prevHypes.set(artistId, prev)
+						options.rollback?.()
+						this.ea.publish(new Snack(this.i18n.tr('myArtists.failedHype')))
+					})
 			})
-	}
-
-	/**
-	 * Puts the row back at the level the server holds after a save did not reach
-	 * it, and keeps the artist off the image again when an unsaved move had
-	 * brought them back.
-	 */
-	private showSavedHype(
-		artist: MyArtist,
-		artistId: string,
-		fallback: Hype,
-	): void {
-		const saved = this.savedHypes.get(artistId) ?? fallback
-		artist.hype = saved
-		this.prevHypes.set(artistId, saved)
-		if (this.broughtBack.delete(artistId)) this.setExcluded(artistId, true)
 	}
 
 	// --- Moves in the Tier view (`tier-move`) ---
@@ -710,7 +703,9 @@ export class MyArtistsRoute {
 			if (wasExcluded) this.setExcluded(id, false)
 			this.applyHype(artist, row, {
 				snack: false,
-				broughtBack: wasExcluded,
+				rollback: () => {
+					if (wasExcluded) this.setExcluded(id, true)
+				},
 			})
 			this.tierAnnouncement = this.i18n.tr('myArtists.tier.moved', {
 				name,

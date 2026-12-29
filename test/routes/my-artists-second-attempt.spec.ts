@@ -72,9 +72,9 @@ const APP_SHELL = 'components/infrastructure/fan/web/global/app-shell'
 const SPEC = 'components/infrastructure/fan/web/route/my-artists'
 
 const id = (n: number) => `0190a000-0000-7000-8000-00000000000${n}`
-const followed = (n: number, name: string, hype = 'HYPE_TYPE_HOME') => ({
+const followed = (n: number, name: string) => ({
 	artist: { id: { value: id(n) }, name: { value: name } },
-	hype,
+	hype: 'HYPE_TYPE_HOME',
 })
 const THREE = [
 	followed(1, 'RADWIMPS'),
@@ -82,8 +82,8 @@ const THREE = [
 	followed(3, 'Aimer'),
 ]
 
-/** Longer than the longest wait before a second attempt. */
-const AFTER_THE_WAIT = 2000
+/** Longer than the longest wait before a read is sent again. */
+const LONG_ENOUGH = 10_000
 
 describe('MyArtistsRoute, saving through the transport', () => {
 	beforeAll(async () => {
@@ -102,9 +102,9 @@ describe('MyArtistsRoute, saving through the transport', () => {
 		vi.restoreAllMocks()
 	})
 
-	async function open(answers: Record<string, Answer[]>, list = THREE) {
+	async function open(answers: Record<string, Answer[]>) {
 		const server = stubRpcServer({
-			'FollowService/List': [ok({ artists: list })],
+			'FollowService/List': [ok({ artists: THREE })],
 			...answers,
 		})
 		const container = createTestContainer(
@@ -146,17 +146,12 @@ describe('MyArtistsRoute, saving through the transport', () => {
 		const unfollow = async (index: number) => {
 			sut.unfollowArtist(sut.artists[index])
 			snacks.at(-1)?.options?.onDismiss?.()
-			await vi.advanceTimersByTimeAsync(0)
-		}
-		const pick = async (hype: 'away' | 'nearby') => {
-			sut.onHypeInput(sut.artists[0], hype)
-			await vi.advanceTimersByTimeAsync(0)
+			await vi.advanceTimersByTimeAsync(LONG_ENOUGH)
 		}
 		return {
 			sut,
 			server,
 			unfollow,
-			pick,
 			store: container.get(IFollowStore),
 			names: () => sut.artists.map((a) => a.artist.name),
 			messages: () => snacks.map((s) => s.message),
@@ -167,13 +162,9 @@ describe('MyArtistsRoute, saving through the transport', () => {
 	it(`@spec ${APP_SHELL} "Hype level on My Artists"`, async () => {
 		const page = await open({ 'FollowService/SetHype': [unavailable] })
 
-		await page.pick('away')
-		await vi.advanceTimersByTimeAsync(499)
-		expect(page.server.to('FollowService/SetHype')).toHaveLength(1)
-		await vi.advanceTimersByTimeAsync(AFTER_THE_WAIT - 499)
-		expect(page.server.to('FollowService/SetHype')).toHaveLength(2)
+		page.sut.onHypeInput(page.sut.artists[0], 'away')
+		await vi.advanceTimersByTimeAsync(LONG_ENOUGH)
 
-		await vi.advanceTimersByTimeAsync(10_000)
 		expect(page.server.to('FollowService/SetHype')).toHaveLength(2)
 		expect(page.sut.artists[0].hype).toBe('home')
 		expect(page.messages()).toContain('myArtists.failedHype')
@@ -186,7 +177,6 @@ describe('MyArtistsRoute, saving through the transport', () => {
 		})
 
 		await page.unfollow(2)
-		await vi.advanceTimersByTimeAsync(AFTER_THE_WAIT)
 
 		expect(page.server.to('FollowService/Unfollow')).toHaveLength(2)
 		expect(page.names()).toEqual(['RADWIMPS', 'ONE OK ROCK'])
@@ -200,7 +190,6 @@ describe('MyArtistsRoute, saving through the transport', () => {
 		const page = await open({ 'FollowService/Unfollow': [unavailable] })
 
 		await page.unfollow(2)
-		await vi.advanceTimersByTimeAsync(10_000)
 
 		expect(page.server.to('FollowService/Unfollow')).toHaveLength(2)
 		expect(page.names()).toEqual(['RADWIMPS', 'ONE OK ROCK', 'Aimer'])
@@ -209,218 +198,5 @@ describe('MyArtistsRoute, saving through the transport', () => {
 			'myArtists.unfollowed name=Aimer',
 			'myArtists.failedUnfollow name=Aimer',
 		])
-	})
-
-	// @spec components/infrastructure/fan/web/route/my-artists "Another hype level during the wait"
-	it(`@spec ${SPEC} "Another hype level during the wait"`, async () => {
-		const page = await open({
-			'FollowService/SetHype': [unavailable, ok()],
-		})
-
-		await page.pick('away')
-		await page.pick('nearby')
-		await vi.advanceTimersByTimeAsync(10_000)
-
-		expect(
-			page.server.to('FollowService/SetHype').map((call) => call.body.hype),
-		).toEqual(['HYPE_TYPE_AWAY', 'HYPE_TYPE_NEARBY'])
-		expect(page.sut.artists[0].hype).toBe('nearby')
-		expect(page.store.hypeByArtist.get(id(1))).toBe('nearby')
-		expect(page.messages()).not.toContain('myArtists.failedHype')
-	})
-
-	it('goes back to the saved level, not to a replaced one, when the later pick fails too', async () => {
-		const page = await open({ 'FollowService/SetHype': [unavailable] })
-
-		await page.pick('away')
-		await page.pick('nearby')
-		await vi.advanceTimersByTimeAsync(10_000)
-
-		// Away once, Nearby twice.
-		expect(page.server.to('FollowService/SetHype')).toHaveLength(3)
-		expect(page.sut.artists[0].hype).toBe('home')
-		expect(page.messages()).toEqual(['myArtists.failedHype'])
-	})
-
-	/** An answer held back until `save` gives it. */
-	const heldAnswer = () => {
-		let save = (): void => {}
-		const answer = new Promise<Response>((resolve) => {
-			save = () => resolve(ok()() as Response)
-		})
-		return { answer: () => answer, save: () => save() }
-	}
-
-	it('sends a later pick after the one on its way, and goes back to that one when it fails', async () => {
-		const away = heldAnswer()
-		const page = await open({
-			'FollowService/SetHype': [away.answer, unavailable],
-		})
-
-		await page.pick('away')
-		await page.pick('nearby')
-		expect(page.server.to('FollowService/SetHype')).toHaveLength(1)
-		away.save()
-		await vi.advanceTimersByTimeAsync(10_000)
-
-		expect(page.server.to('FollowService/SetHype')).toHaveLength(3)
-		expect(page.sut.artists[0].hype).toBe('away')
-		expect(page.store.hypeByArtist.get(id(1))).toBe('away')
-	})
-
-	it('keeps an artist off the image when the move that replaced the one onto it fails too', async () => {
-		const page = await open({ 'FollowService/SetHype': [unavailable] })
-		const artist = () => page.sut.artists[0]
-		page.sut.onTierMove(artist(), 'excluded')
-
-		page.sut.onTierMove(artist(), 'away')
-		await vi.advanceTimersByTimeAsync(0)
-		page.sut.onTierMove(artist(), 'nearby')
-		await vi.advanceTimersByTimeAsync(10_000)
-
-		expect(artist().hype).toBe('home')
-		expect(page.sut.excludedIds).toEqual([id(1)])
-	})
-
-	it('keeps off the image again a move made after the fan kept the artist off, though an earlier move is saved', async () => {
-		const away = heldAnswer()
-		const page = await open({
-			'FollowService/SetHype': [away.answer, unavailable],
-		})
-		const artist = () => page.sut.artists[0]
-
-		page.sut.onTierMove(artist(), 'away')
-		page.sut.onTierMove(artist(), 'excluded')
-		page.sut.onTierMove(artist(), 'nearby')
-		away.save()
-		await vi.advanceTimersByTimeAsync(10_000)
-
-		expect(artist().hype).toBe('away')
-		expect(page.sut.excludedIds).toEqual([id(1)])
-	})
-
-	// @spec components/infrastructure/fan/web/route/my-artists "Artist followed again during the wait"
-	it(`@spec ${SPEC} "Artist followed again during the wait"`, async () => {
-		const page = await open({
-			'FollowService/Unfollow': [unavailable, ok()],
-		})
-
-		await page.unfollow(2)
-		// What Discovery does when the fan taps the artist.
-		const follow = page.store.follow({ id: id(3), name: 'Aimer', mbid: '' })
-		await vi.advanceTimersByTimeAsync(0)
-		await follow
-		await vi.advanceTimersByTimeAsync(10_000)
-
-		expect(page.server.to('FollowService/Unfollow')).toHaveLength(1)
-		expect(page.server.to('FollowService/Follow')).toHaveLength(1)
-		expect(page.store.followedIds.has(id(3))).toBe(true)
-		expect(page.messages()).toEqual(['myArtists.unfollowed name=Aimer'])
-	})
-
-	it('shows the saved level when the unfollow that replaced a waiting pick fails', async () => {
-		const page = await open({
-			'FollowService/SetHype': [unavailable],
-			'FollowService/Unfollow': [unavailable],
-		})
-
-		await page.pick('away')
-		await page.unfollow(0)
-		await vi.advanceTimersByTimeAsync(10_000)
-
-		expect(page.server.to('FollowService/SetHype')).toHaveLength(1)
-		expect(page.sut.artists[0].hype).toBe('home')
-		expect(page.messages()).toEqual([
-			'myArtists.unfollowed name=RADWIMPS',
-			'myArtists.failedUnfollow name=RADWIMPS',
-		])
-	})
-
-	it('keeps an artist off the image when the unfollow that replaced the move onto it fails', async () => {
-		const page = await open({
-			'FollowService/SetHype': [unavailable],
-			'FollowService/Unfollow': [unavailable],
-		})
-		page.sut.onTierMove(page.sut.artists[0], 'excluded')
-		page.sut.onTierMove(page.sut.artists[0], 'away')
-		await vi.advanceTimersByTimeAsync(0)
-
-		await page.unfollow(0)
-		await vi.advanceTimersByTimeAsync(10_000)
-
-		expect(page.sut.artists[0].hype).toBe('home')
-		expect(page.sut.excludedIds).toEqual([id(1)])
-	})
-
-	it('sends a follow after the unfollow on its way, and no second unfollow', async () => {
-		let fail = (): void => {}
-		const held = new Promise<Response>((resolve) => {
-			fail = () => resolve(unavailable() as Response)
-		})
-		const page = await open({ 'FollowService/Unfollow': [() => held] })
-
-		await page.unfollow(2)
-		const follow = page.store.follow({ id: id(3), name: 'Aimer', mbid: '' })
-		await vi.advanceTimersByTimeAsync(0)
-		expect(page.server.to('FollowService/Follow')).toHaveLength(0)
-		fail()
-		await vi.advanceTimersByTimeAsync(10_000)
-		await follow
-
-		expect(page.server.to('FollowService/Unfollow')).toHaveLength(1)
-		expect(page.server.to('FollowService/Follow')).toHaveLength(1)
-		expect(page.store.followedIds.has(id(3))).toBe(true)
-	})
-
-	it('keeps the artist followed when the follow that replaced a waiting unfollow fails too', async () => {
-		const page = await open({
-			'FollowService/Unfollow': [unavailable],
-			'FollowService/Follow': [unavailable],
-		})
-
-		await page.unfollow(2)
-		const follow = page.store.follow({ id: id(3), name: 'Aimer', mbid: '' })
-		await vi.advanceTimersByTimeAsync(10_000)
-
-		// The server was never told otherwise, so there is nothing to report.
-		await expect(follow).resolves.toBeUndefined()
-		expect(page.server.to('FollowService/Unfollow')).toHaveLength(1)
-		expect(page.store.followedIds.has(id(3))).toBe(true)
-	})
-
-	it('shows the artist as not followed when the follow fails after the unfollow was saved', async () => {
-		let save = (): void => {}
-		const held = new Promise<Response>((resolve) => {
-			save = () => resolve(ok()() as Response)
-		})
-		const page = await open({
-			'FollowService/Unfollow': [() => held],
-			'FollowService/Follow': [unavailable],
-		})
-
-		await page.unfollow(2)
-		const follow = page.store.follow({ id: id(3), name: 'Aimer', mbid: '' })
-		const refused = expect(follow).rejects.toThrow()
-		save()
-		await vi.advanceTimersByTimeAsync(10_000)
-
-		await refused
-		expect(page.store.followedIds.has(id(3))).toBe(false)
-	})
-
-	it('keeps an unfollowed artist off the follow set when the list was read during the wait', async () => {
-		const page = await open({
-			'FollowService/Unfollow': [unavailable, ok()],
-		})
-
-		await page.unfollow(2)
-		// Another screen reads the list, which still holds the artist.
-		const read = page.store.listFollowed()
-		await vi.advanceTimersByTimeAsync(0)
-		await read
-		expect(page.store.followedIds.has(id(3))).toBe(true)
-		await vi.advanceTimersByTimeAsync(AFTER_THE_WAIT)
-
-		expect(page.store.followedIds.has(id(3))).toBe(false)
 	})
 })

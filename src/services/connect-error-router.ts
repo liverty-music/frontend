@@ -1,7 +1,6 @@
 import { Code, ConnectError, type Interceptor } from '@connectrpc/connect'
 
 import { createAuthInterceptor } from '../../shared/services/auth-interceptor'
-import { waitBeforeSecondAttempt } from '../lib/second-attempt'
 import type { IAuthService } from './auth-service'
 
 /**
@@ -19,6 +18,31 @@ export const createFanAuthInterceptor = (auth: IAuthService): Interceptor =>
 
 /** The methods that only read, by the naming rule of the services. */
 const READ_METHOD = /^(Get|List|Search)/
+
+const SHORTEST_WAIT_MS = 500
+const LONGEST_WAIT_MS = 2000
+
+/**
+ * Waits between 0.5 and 2 seconds, a random time each call, so that devices
+ * whose calls failed together do not send them again together. Rejects with the
+ * reason of `signal` when it aborts first.
+ */
+const waitBeforeSecondAttempt = (signal: AbortSignal): Promise<void> =>
+	new Promise((resolve, reject) => {
+		signal.throwIfAborted()
+		const onAbort = (): void => {
+			clearTimeout(timer)
+			reject(signal.reason)
+		}
+		const timer = setTimeout(
+			() => {
+				signal.removeEventListener('abort', onAbort)
+				resolve()
+			},
+			SHORTEST_WAIT_MS + Math.random() * (LONGEST_WAIT_MS - SHORTEST_WAIT_MS),
+		)
+		signal.addEventListener('abort', onAbort, { once: true })
+	})
 
 /**
  * Sends a read that failed with Unavailable once more, after a random wait and

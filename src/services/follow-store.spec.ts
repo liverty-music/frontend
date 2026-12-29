@@ -179,14 +179,6 @@ describe('FollowStore', () => {
 		sut = new FollowStore()
 	})
 
-	/** The signed-in fan follows these artists, as a list read says. */
-	async function givenFollowed(...artists: Artist[]): Promise<void> {
-		mockRpcClient.list.mockResolvedValueOnce(
-			artists.map((artist) => ({ artist, hype: DEFAULT_HYPE })),
-		)
-		await sut.listFollowed()
-	}
-
 	function fireMigrationRequested(userId: string): Promise<void> {
 		const handler = subscriptions.get(GuestMigrationRequested)
 		handler?.(new GuestMigrationRequested(userId))
@@ -383,103 +375,16 @@ describe('FollowStore', () => {
 		it('puts the artist back at its old place and rethrows when the server refuses', async () => {
 			const error = new ConnectError('down', Code.Unavailable)
 			mockRpcClient.unfollow.mockRejectedValueOnce(error)
-			await givenFollowed(
+			sut.followedArtists = [
 				makeArtist('a1', 'One'),
 				makeArtist('a2', 'Two'),
 				makeArtist('a3', 'Three'),
-			)
+			]
 
 			await expect(sut.unfollow('a2')).rejects.toBe(error)
 
 			expect(sut.followedArtists.map((a) => a.id)).toEqual(['a1', 'a2', 'a3'])
 			expect(mockHaptic.confirm).not.toHaveBeenCalled()
-		})
-	})
-
-	describe('rollback to what the server holds', () => {
-		/** A call that fails when `fail` is called. */
-		const failingCall = () => {
-			let fail = (): void => {}
-			const answer = new Promise<undefined>((_resolve, reject) => {
-				fail = () => reject(new ConnectError('down', Code.Unavailable))
-			})
-			return { answer, fail: () => fail() }
-		}
-
-		it('takes back only its own artist when a follow fails after another one', async () => {
-			const first = failingCall()
-			mockRpcClient.follow.mockReturnValueOnce(first.answer)
-
-			const refused = sut.follow(makeArtist('a1', 'One'))
-			await sut.follow(makeArtist('a2', 'Two'))
-			first.fail()
-
-			await expect(refused).rejects.toThrow('down')
-			expect(sut.followedArtists.map((a) => a.id)).toEqual(['a2'])
-		})
-
-		it('does not bring back an artist whose follow and unfollow both failed', async () => {
-			const follow = failingCall()
-			mockRpcClient.follow.mockReturnValueOnce(follow.answer)
-			mockRpcClient.unfollow.mockRejectedValueOnce(
-				new ConnectError('down', Code.Unavailable),
-			)
-
-			const followed = sut.follow(makeArtist('a1', 'One'))
-			const refused = expect(followed).rejects.toThrow('down')
-			await vi.waitFor(() => expect(mockRpcClient.follow).toHaveBeenCalled())
-			const unfollowed = expect(sut.unfollow('a1')).rejects.toThrow('down')
-			follow.fail()
-
-			await refused
-			await unfollowed
-			expect(sut.followedArtists).toEqual([])
-		})
-
-		it('keeps an artist the guest migration followed when its unfollow fails', async () => {
-			guestSeed = [makeFollow('a1')]
-			sut = new FollowStore()
-			mockAuth.isAuthenticated = false
-			await sut.listFollowed()
-			mockAuth.isAuthenticated = true
-			await sut.migrateGuestFollows('user-1')
-			mockRpcClient.unfollow.mockRejectedValueOnce(
-				new ConnectError('down', Code.Unavailable),
-			)
-
-			await expect(sut.unfollow('a1')).rejects.toThrow('down')
-
-			expect(sut.followedArtists.map((a) => a.id)).toEqual(['a1'])
-		})
-
-		it('sends an unfollow after both calls of the migration of that artist', async () => {
-			// A level the guest set, so the migration sends SetHype after Follow.
-			guestSeed = [makeFollow('a1', 'away')]
-			sut = new FollowStore()
-			let accept = (): void => {}
-			mockRpcClient.follow.mockReturnValueOnce(
-				new Promise<undefined>((resolve) => {
-					accept = () => resolve(undefined)
-				}),
-			)
-
-			const migrated = sut.migrateGuestFollows('user-1')
-			const unfollowed = sut.unfollow('a1')
-			expect(mockRpcClient.unfollow).not.toHaveBeenCalled()
-			accept()
-			await migrated
-			await unfollowed
-			expect(mockRpcClient.setHype.mock.invocationCallOrder[0]).toBeLessThan(
-				mockRpcClient.unfollow.mock.invocationCallOrder[0],
-			)
-
-			// The unfollow is the last the server accepted: a follow that fails
-			// now leaves the artist unfollowed.
-			mockRpcClient.follow.mockRejectedValueOnce(
-				new ConnectError('down', Code.Unavailable),
-			)
-			await expect(sut.follow(makeArtist('a1', 'One'))).rejects.toThrow('down')
-			expect(sut.followedArtists).toEqual([])
 		})
 	})
 
