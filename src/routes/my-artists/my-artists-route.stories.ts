@@ -758,7 +758,7 @@ export const HypeDotMotionFollowsSystemPreference = {
 			items: items(4, { hypes: ['watch', 'home', 'nearby', 'away'] }),
 		}),
 	play: async ({ canvasElement, globals }) => {
-		// @spec components/infrastructure/fan/web/route/my-artists "Reduced motion preference"
+		// @spec components/infrastructure/fan/web/route/my-artists "Reduced motion stops the pulse"
 		const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
 		if (import.meta.env.MODE === 'test') {
 			await expect(typeof globals.reducedMotion).toBe('boolean')
