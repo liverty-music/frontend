@@ -6,6 +6,7 @@ import {
 	rewriteWorkerUrls,
 	stripSourceMapReference,
 	unusedStylesheets,
+	withBuildId,
 	workerScripts,
 } from './build.lib'
 
@@ -112,5 +113,19 @@ describe('unusedStylesheets', () => {
 				]),
 			),
 		).toEqual(['/dist/assets/route-d.css'])
+	})
+})
+
+describe('withBuildId', () => {
+	it('names the build before anything else in the head', () => {
+		expect(
+			withBuildId('<html><head><script></script></head></html>', 'b1'),
+		).toBe(
+			'<html><head><meta name="app-build" content="b1"><script></script></head></html>',
+		)
+	})
+
+	it('fails on a page without a head', () => {
+		expect(() => withBuildId('<html></html>', 'b1')).toThrow('<head>')
 	})
 })

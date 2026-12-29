@@ -13,6 +13,13 @@ const API_HOST = 'https://eu.i.posthog.com'
 /** Where posthog-js loads its remote config and scripts for that host. */
 const ASSETS_HOST = 'https://eu-assets.i.posthog.com'
 
+/** What `/config.json` names for the SDK to load and capture to `recordPostHog`. */
+export const ANALYTICS_CONFIG = {
+	posthogApiHost: API_HOST,
+	posthogProjectKey: 'phc_e2e_test',
+	internalTrafficUserIds: [],
+}
+
 /** One event as PostHog's ingest endpoint received it. */
 export interface SentEvent {
 	event: string
@@ -25,17 +32,12 @@ export interface SentEvent {
  * AnalyticsService loads the SDK instead of running without one.
  */
 export async function enableAnalytics(page: Page): Promise<void> {
-	await page.route('**/config.json', async (route) => {
+	await page.route('**/config.json*', async (route) => {
 		const response = await route.fetch()
 		const config = (await response.json()) as Record<string, unknown>
 		await route.fulfill({
 			response,
-			json: {
-				...config,
-				posthogApiHost: API_HOST,
-				posthogProjectKey: 'phc_e2e_test',
-				internalTrafficUserIds: [],
-			},
+			json: { ...config, ...ANALYTICS_CONFIG },
 		})
 	})
 	await looksLikeABrowser(page)
@@ -46,7 +48,7 @@ export async function enableAnalytics(page: Page): Promise<void> {
  * `navigator.webdriver` and `navigator.userAgentData.brands` ("HeadlessChrome").
  * Clear both so the SDK captures as it would for a fan.
  */
-async function looksLikeABrowser(page: Page): Promise<void> {
+export async function looksLikeABrowser(page: Page): Promise<void> {
 	await page.addInitScript(() => {
 		Object.defineProperty(navigator, 'webdriver', {
 			get: () => false,

@@ -16,6 +16,7 @@ import {
  * its absence.
  */
 const SHELL = 'components/infrastructure/fan/web/global/app-shell'
+const WORKER = 'components/infrastructure/fan/web/global/service-worker'
 
 const BASE_CONFIG = {
 	environment: 'dev',
@@ -125,6 +126,7 @@ describe('loadAppConfig — receptionBaseUrl', () => {
 describe('loadAppConfig — request started by the entry', () => {
 	beforeEach(() => {
 		__resetAppConfigForTests()
+		stubPage()
 	})
 
 	afterEach(() => {
@@ -164,6 +166,16 @@ describe('loadAppConfig — request started by the entry', () => {
 			limit.abort(new DOMException('signal timed out', 'TimeoutError'))
 	}
 
+	/** The entry page as the loader reads it: which build it names, if any. */
+	function stubPage(build?: string): void {
+		vi.stubGlobal('document', {
+			querySelector: (selector: string) =>
+				selector === 'meta[name="app-build"]' && build
+					? { content: build }
+					: null,
+		})
+	}
+
 	/** Runs the script `index.html` loads before the app's own files. */
 	function runConfigPrefetch(): Promise<unknown> {
 		const source = readFileSync(
@@ -171,8 +183,8 @@ describe('loadAppConfig — request started by the entry', () => {
 			'utf8',
 		)
 		new Function('window', source)(globalThis)
-		return (globalThis as unknown as { __configAnswer: Promise<unknown> })
-			.__configAnswer
+		return (globalThis as unknown as { __buildConfigAnswer: Promise<unknown> })
+			.__buildConfigAnswer
 	}
 
 	it(`takes over the answer the entry's request got, after the limit has passed @spec ${SHELL} "The app's files load slowly"`, async () => {
@@ -185,8 +197,45 @@ describe('loadAppConfig — request started by the entry', () => {
 		expect(fetch).toHaveBeenCalledOnce()
 		expect(config.apiBaseUrl).toBe('https://api.test.local')
 		expect(
-			(globalThis as { __configAnswer?: unknown }).__configAnswer,
+			(globalThis as { __buildConfigAnswer?: unknown }).__buildConfigAnswer,
 		).toBeUndefined()
+	})
+
+	describe('on a page that names its build', () => {
+		const ADDRESS = '/config.json?build=v%202'
+
+		beforeEach(() => {
+			stubPage('v 2')
+		})
+
+		it.each(['the entry', 'the app'])(
+			`asks for that build's config, requested by %s @spec ${WORKER} "First start after a release"`,
+			async (requester) => {
+				answerConfig('whole')
+				if (requester === 'the entry') await runConfigPrefetch()
+
+				await loadAppConfig()
+
+				expect(fetch).toHaveBeenCalledExactlyOnceWith(
+					ADDRESS,
+					expect.anything(),
+				)
+			},
+		)
+
+		it(`does not take over the answer an earlier release's script got @spec ${WORKER} "First start after a release"`, async () => {
+			answerConfig('whole')
+			const holder = globalThis as { __configAnswer?: Promise<unknown> }
+			// The worker in control answers the old script from its precache; it
+			// asked for `/config.json`, so its answer is the kept copy's.
+			holder.__configAnswer = Promise.reject(new Error('another build'))
+			holder.__configAnswer.catch(() => {})
+
+			await loadAppConfig()
+
+			expect(fetch).toHaveBeenCalledExactlyOnceWith(ADDRESS, expect.anything())
+			delete holder.__configAnswer
+		})
 	})
 
 	it.each(['the entry', 'the app'])(
