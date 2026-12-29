@@ -5,6 +5,7 @@ import type { SpriteRequest } from '../../src/components/artist-bubbles/sprite-p
 import type { SpriteResult } from '../../src/components/artist-bubbles/sprite-worker'
 import type { Artist } from '../../src/entities/artist'
 import { createTestContainer } from '../helpers/create-container'
+import { FakeAudioContext } from '../helpers/fake-audio-context'
 
 // Mock Matter.js to avoid loading the actual physics engine
 vi.mock('matter-js', () => ({
@@ -112,6 +113,7 @@ function makeArtist(id: string, name: string): Artist {
 function createMockCanvasContext(): CanvasRenderingContext2D {
 	return {
 		clearRect: vi.fn(),
+		fillRect: vi.fn(),
 		save: vi.fn(),
 		restore: vi.fn(),
 		beginPath: vi.fn(),
@@ -129,6 +131,9 @@ function createMockCanvasContext(): CanvasRenderingContext2D {
 		scale: vi.fn(),
 		measureText: vi.fn((t: string) => ({ width: [...t].length * 8 })),
 		createRadialGradient: vi.fn(() => ({
+			addColorStop: vi.fn(),
+		})),
+		createLinearGradient: vi.fn(() => ({
 			addColorStop: vi.fn(),
 		})),
 		globalAlpha: 1,
@@ -1297,6 +1302,124 @@ describe('ArtistBubbles', () => {
 			await vi.advanceTimersByTimeAsync(2000)
 
 			expect(prepare).not.toHaveBeenCalled()
+		})
+	})
+
+	describe('sound during the first entrance', () => {
+		const DISCOVERY = 'components/infrastructure/fan/web/route/discovery'
+		let now: number
+		// The engine of the field: the real one, over a stand-in Web Audio.
+		let audio: any
+
+		beforeEach(() => {
+			FakeAudioContext.created = []
+			vi.stubGlobal('AudioContext', FakeAudioContext)
+			vi.spyOn(globalThis, 'requestAnimationFrame').mockReturnValue(1)
+			installSprites(sut)
+			audio = (sut as any).audio
+		})
+
+		afterEach(() => {
+			vi.unstubAllGlobals()
+			localStorage.clear()
+		})
+
+		const entering = () =>
+			(sut as any).shownBubbles().some((b: any) => b.entrance !== undefined)
+
+		/** Run the loop and the clock for `ms`, one frame every 16 ms. */
+		async function run(ms: number) {
+			for (let t = 0; t < ms; t += 16) {
+				now += 16
+				;(sut as any).loop(now)
+				await vi.advanceTimersByTimeAsync(16)
+			}
+		}
+
+		async function bleedIn(artists: Artist[]) {
+			sut.firstDisplay = true
+			sut.artists = artists
+			await sut.attached()
+			now = performance.now()
+			// Far enough in that a bubble can be seen and tapped.
+			await run(800)
+			expect(entering()).toBe(true)
+		}
+
+		async function toTheEnd() {
+			while (entering()) await run(16)
+		}
+
+		/** A press on the middle of the field's first bubble. */
+		function tapBubble() {
+			const bubble = (sut as any).physics.getBubbles()[0]
+			const at = (sut as any).shownAt(bubble)
+			;(sut as any).onPointerDown({ clientX: at.x, clientY: at.y })
+		}
+
+		const ghost = { id: '__ghost__0', name: '', mbid: '', isGhost: true }
+
+		it(`@spec ${DISCOVERY} "A fan who only watches"`, async () => {
+			await bleedIn([ghost])
+			// The Discovery timer, or any caller, while the field bleeds in.
+			audio.prepare()
+			expect(FakeAudioContext.created).toHaveLength(0)
+
+			await toTheEnd()
+
+			expect(FakeAudioContext.created).toHaveLength(1)
+		})
+
+		it(`@spec ${DISCOVERY} "A fan who comes from Welcome"`, async () => {
+			// The tap on Welcome, a button that plays no sound.
+			const welcome = document.createElement('button')
+			audio.listenForFirstTap(welcome)
+			welcome.click()
+
+			await bleedIn([ghost])
+			audio.playTutorialNote(0)
+
+			expect(FakeAudioContext.created).toHaveLength(1)
+			expect(FakeAudioContext.created[0].createOscillator).toHaveBeenCalled()
+		})
+
+		it(`@spec ${DISCOVERY} "A tap during the entrance"`, async () => {
+			await bleedIn([makeArtist('a', 'A'), makeArtist('b', 'B')])
+
+			tapBubble()
+
+			expect(dispatchedEvents.map((e) => e.type)).toContain('artist-selected')
+			expect(FakeAudioContext.created).toHaveLength(0)
+
+			await toTheEnd()
+			expect(FakeAudioContext.created).toHaveLength(1)
+			tapBubble()
+			expect(FakeAudioContext.created[0].createOscillator).toHaveBeenCalled()
+		})
+
+		it(`@spec ${DISCOVERY} "Sound Effects off"`, async () => {
+			audio.setMuted(true)
+			await bleedIn([makeArtist('a', 'A'), makeArtist('b', 'B')])
+
+			tapBubble()
+			await toTheEnd()
+			await run(1100)
+
+			expect(FakeAudioContext.created).toHaveLength(0)
+		})
+
+		it('lets go of sound when the field is paused or detached', async () => {
+			await bleedIn([ghost])
+			audio.prepare()
+
+			sut.pause()
+			expect(FakeAudioContext.created).toHaveLength(1)
+
+			sut.resume()
+			await run(16)
+			expect((sut as any).releaseAudioHold).not.toBeNull()
+			sut.detaching()
+			expect((sut as any).releaseAudioHold).toBeNull()
 		})
 	})
 

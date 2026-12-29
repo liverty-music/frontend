@@ -42,6 +42,7 @@ const audio = {
 	volume: 1,
 	unlock() {},
 	prepare() {},
+	holdCreation: () => () => {},
 	playTutorialNote: () => {
 		played.notes++
 	},

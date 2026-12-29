@@ -152,6 +152,8 @@ export class ArtistBubbles {
 	private driftClock = 0
 	// The timer of `audio.prepare()`; null until the first field is in place.
 	private audioTimer: number | null = null
+	// Releases the hold on creating the audio context; null when not held.
+	private releaseAudioHold: (() => void) | null = null
 	// Device pixels per CSS px the canvas renders at.
 	private dpr = 1
 	// The canvas size in CSS px, read on layout only (never per frame).
@@ -416,6 +418,8 @@ export class ArtistBubbles {
 		this.placeholders = ghosts.map((a, i) =>
 			placeholderBubble(a, width, this.layout.floorY, delays[i]),
 		)
+		// Before the first frame, so that no tap on the entrance gets in ahead.
+		this.syncAudioHold()
 		// A cached field of artists (re-entry) is painted in place. Anything else
 		// drawn first on the visit bleeds in: the ghosts, and the artists that the
 		// start-up load brought before this canvas attached.
@@ -463,13 +467,34 @@ export class ArtistBubbles {
 	}
 
 	/**
+	 * Keep the audio context from being created while the first field bleeds
+	 * in: a tap then is silent rather than stopping the entrance. A paused field
+	 * does not move, so it holds nothing.
+	 */
+	private syncAudioHold(): void {
+		if (
+			!this.paused &&
+			this.shownBubbles().some((b) => b.entrance !== undefined)
+		) {
+			this.releaseAudioHold ??= this.audio.holdCreation()
+		} else {
+			this.endAudioHold()
+		}
+	}
+
+	private endAudioHold(): void {
+		this.releaseAudioHold?.()
+		this.releaseAudioHold = null
+	}
+
+	/**
 	 * Build the audio graph once, a moment after the first field is in place, so
 	 * that neither the entrance nor (usually) the first tap pays for it. The
 	 * browser holds the main thread until the audio device answers: 214 ms on a
 	 * Windows Chrome that had played no sound yet (2026-12-29). No way to create
 	 * the context avoids that wait, so it goes where only the slow drift moves.
-	 * The context stays suspended until the tap's `unlock()`, which also builds
-	 * it for a fan who taps before this.
+	 * The context stays suspended until the tap's `unlock()`. A fan who tapped
+	 * before this already has it, from that first tap.
 	 */
 	private scheduleAudioPrepare(): void {
 		if (this.audioTimer !== null) return
@@ -545,6 +570,8 @@ export class ArtistBubbles {
 		this.settleSizeWait()
 		cancelAnimationFrame(this.animFrameId)
 		if (this.audioTimer !== null) window.clearTimeout(this.audioTimer)
+		// Before `suspend()` below, which then also covers a context created here.
+		this.endAudioHold()
 		document.removeEventListener('visibilitychange', this.onVisibilityChange)
 		this.sprites.stop()
 		this.layoutObserver?.disconnect()
@@ -590,6 +617,7 @@ export class ArtistBubbles {
 		this.paused = true
 		cancelAnimationFrame(this.animFrameId)
 		this.frameTimings.cutEntrance()
+		this.endAudioHold()
 		this.logger.info('Physics paused')
 	}
 
@@ -913,6 +941,7 @@ export class ArtistBubbles {
 				applyEntrance(b, this.animation.reducedMotion)
 			}
 		}
+		this.syncAudioHold()
 		this.scheduleAudioPrepare()
 		this.orbRenderer.update(delta)
 		this.absorptionAnimator.update(delta)

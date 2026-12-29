@@ -39,6 +39,9 @@ export class TutorialRig {
 	private total = 0
 	private notes = 0
 	private isAttached = false
+	// Releases the hold on creating the audio context; null when no line is
+	// being written.
+	private releaseAudioHold: (() => void) | null = null
 
 	public attached(): void {
 		this.isAttached = true
@@ -77,6 +80,8 @@ export class TutorialRig {
 			return
 		}
 		this.count = 0
+		// Creating the audio context stops the page: not while a line is written.
+		this.releaseAudioHold = this.audio.holdCreation()
 		this.timer = setTimeout(() => this.step(), LEAD_MS)
 	}
 
@@ -114,5 +119,7 @@ export class TutorialRig {
 	private stop(): void {
 		if (this.timer !== null) clearTimeout(this.timer)
 		this.timer = null
+		this.releaseAudioHold?.()
+		this.releaseAudioHold = null
 	}
 }

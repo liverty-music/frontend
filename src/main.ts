@@ -86,7 +86,7 @@ import { IActionMenuService } from './services/action-menu-service'
 import { Events } from './services/analytics-events'
 import { IArtistBubbleStore } from './services/artist-bubble-store'
 import { IArtistStore } from './services/artist-store'
-import { IAudioEngine } from './services/audio-engine'
+import { FirstTapSoundTask, IAudioEngine } from './services/audio-engine'
 import { IAuthService } from './services/auth-service'
 import { IBrowserHandoffService } from './services/browser-handoff-service'
 import { IConcertStore } from './services/concert-store'
@@ -260,6 +260,7 @@ async function bootstrap(): Promise<void> {
 	// start-up (after the follow list); does not block.
 	au.register(DiscoveryPrefetchTask)
 	au.register(IAudioEngine)
+	au.register(FirstTapSoundTask)
 	au.register(IHapticService)
 	au.register(INotificationManager)
 	au.register(IPushService)
