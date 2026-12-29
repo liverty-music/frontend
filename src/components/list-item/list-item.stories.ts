@@ -296,3 +296,31 @@ export const SettingsRowMatchesFilterRow = {
 		}
 	},
 } satisfies Story
+
+/** A row that spans its container: its focus ring is drawn inside it. */
+export const KeyboardFocus = {
+	render: () =>
+		defineAureliaStory({
+			template: `
+				<ul role="list" style="inline-size: 343px">
+					<li><list-item icon="globe" label="言語" supporting="日本語" caret.bind="true"></list-item></li>
+				</ul>
+			`,
+			register: [ListItem],
+		}),
+	play: async ({ canvasElement }) => {
+		const row = canvasElement.querySelector<HTMLElement>('.list-item')
+		const list = row?.closest<HTMLElement>('ul')
+		if (!row || !list) throw new Error('no row in a list')
+
+		// @spec components/infrastructure/fan/web/global/design-tokens "Focus on a list row"
+		const [r, c] = [row, list].map((el) => el.getBoundingClientRect())
+		await expect([r.left, r.right]).toEqual([c.left, c.right])
+		await userEvent.tab()
+		await expect(document.activeElement).toBe(row)
+		const style = getComputedStyle(row)
+		await expect(style.outlineStyle).toBe('solid')
+		await expect(style.outlineWidth).toBe('3px')
+		await expect(style.outlineOffset).toBe('-3px')
+	},
+} satisfies Story

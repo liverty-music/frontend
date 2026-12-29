@@ -167,6 +167,7 @@ describe('PlanRoute', () => {
 		await r.fixture.stop(true)
 	})
 
+	// @spec components/infrastructure/fan/web/route/plan "Money texts of a failed renewal are polite"
 	it(`@spec ${SPEC} "Renewal failed"`, async () => {
 		const r = await render(
 			plan('hall', { status: 'paymentFailed', periodEndTime: PERIOD_END }),
@@ -183,6 +184,7 @@ describe('PlanRoute', () => {
 		await r.fixture.stop(true)
 	})
 
+	// @spec components/infrastructure/fan/web/route/plan "Money texts of a failed renewal are polite"
 	it(`@spec ${SPEC} "Picker after a failed renewal"`, async () => {
 		const r = await render(
 			plan('hall', { status: 'paymentFailed', periodEndTime: PERIOD_END }),

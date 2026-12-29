@@ -1263,7 +1263,27 @@ export const NotDismissable = {
 	args: { open: false, dismissable: false },
 	play: async ({ canvasElement }) => {
 		const dialog = dialogOf(canvasElement)
-		await open(canvasElement)
+
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "Backdrop of a sheet that cannot be dismissed"
+		// The fade is read as it starts: the backdrop's own opacity transition.
+		vmOf(canvasElement).open = true
+		const fade = await waitFor(() => {
+			const found = dialog
+				.getAnimations({ subtree: true })
+				.find(
+					(a) =>
+						a instanceof CSSTransition &&
+						a.transitionProperty === 'opacity' &&
+						(a.effect as KeyframeEffect).pseudoElement === '::backdrop',
+				)
+			if (!found) throw new Error('the backdrop is not fading')
+			return found
+		})
+		await expect(fade.effect?.getComputedTiming().duration).toBe(400)
+		const frames = (fade.effect as KeyframeEffect).getKeyframes()
+		await expect(frames.map((f) => f.opacity)).toEqual(['0', '1'])
+
+		await ready(canvasElement)
 		const area = scrollAreaOf(canvasElement)
 		const zone = zoneOf(canvasElement)
 		const closed = countEvents(canvasElement, 'sheet-closed')

@@ -188,6 +188,29 @@ const byTestId = (host: HTMLElement, id: string) =>
 useViewerZone('Asia/Tokyo')
 
 describe('NewResaleEntryRoute applying (fixture)', () => {
+	// @spec components/infrastructure/fan/web/route/new-resale-entry "Terms shown when the resale screen opens"
+	it('shows the event, the seat type, its price and the draw terms on opening', async () => {
+		const { fixture } = await render()
+		const text = (id: string) =>
+			byTestId(fixture.appHost, id)?.textContent ?? ''
+
+		for (const part of ['ONE MAN LIVE', '11月10日', 'Zepp Haneda']) {
+			expect(text('resale-entry-event')).toContain(part)
+		}
+		expect(text('resale-entry-seat-type')).toBe('S席')
+		expect(text('resale-entry-price')).toContain('3,000円')
+		expect(text('resale-entry-price')).toContain('税込')
+		for (const term of [
+			'公演日の前日まで毎日、会場の現地時間の12:00の抽選',
+			'最後の抽選は、締切（開演の4時間前）に行います',
+			'すべてまとめて割り当てるか、まったく割り当てないか',
+			'カードへの請求は、当選したときだけです',
+		]) {
+			expect(text('resale-entry-how')).toContain(term)
+		}
+		await fixture.stop(true)
+	})
+
 	it('shows the seat type, its price and how the draws work, then 申し込みました with the next draw', async () => {
 		// @spec components/infrastructure/fan/web/route/new-resale-entry "Applying for two tickets"
 		const { fixture, vm, client } = await render()
@@ -328,6 +351,21 @@ describe('NewResaleEntryRoute 特商法 final confirmation (fixture)', () => {
 		expect(text('resale-entry-confirm-resale')).toContain(
 			'ご自身のアカウントとお名前',
 		)
+		// @spec components/infrastructure/fan/web/route/new-resale-entry "Terms on the resale final confirmation"
+		for (const term of ['当選後', '「チケット」画面']) {
+			expect(text('resale-entry-confirm-delivery')).toContain(term)
+		}
+		for (const [id, term] of [
+			['cancellation', '当選後は'],
+			['cancellation', '中止になった場合を除き'],
+			['cancellation', 'キャンセル・返金はできません'],
+			['cancellation', 'クーリングオフの対象外'],
+			['resale', '主催者の同意のないチケットの転売は禁止されています'],
+			['resale', 'ご自身のアカウントとお名前で発行されます'],
+		]) {
+			expect(text(`resale-entry-confirm-${id}`)).toContain(term)
+		}
+		// @spec components/infrastructure/fan/web/route/new-resale-entry "Organizer's business details on the resale final confirmation"
 		const business = text('resale-entry-confirm-business-details')
 		for (const value of [
 			'Example Music Inc.',

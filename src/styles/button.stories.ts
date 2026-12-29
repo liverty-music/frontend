@@ -83,6 +83,28 @@ export const Catalog = {
 			await expect(getComputedStyle(el).borderTopLeftRadius).toBe('12px')
 		}
 
+		// @spec components/infrastructure/fan/web/global/ui-primitives "Same shape in every variant"
+		// The filled and the outlined button of a row, side by side.
+		const [filled, outlined] = [
+			buttons('filled')[0],
+			buttons('outlined')[0],
+		].map((el) => getComputedStyle(el))
+		for (const style of [filled, outlined]) {
+			await expect(style.borderTopLeftRadius).toBe('12px')
+		}
+		for (const property of [
+			'paddingTop',
+			'paddingRight',
+			'paddingBottom',
+			'paddingLeft',
+			'fontWeight',
+		] as const) {
+			await expect([property, outlined[property]]).toEqual([
+				property,
+				filled[property],
+			])
+		}
+
 		// @spec components/infrastructure/fan/web/global/ui-primitives "Default variant"
 		// The primary role pair: its fill with the white on-primary label at
 		// 4.5:1 or more, so a label of any size passes.
