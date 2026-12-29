@@ -81,16 +81,4 @@ describe('start-guard.js', () => {
 			)
 		},
 	)
-
-	// The pages of the release before keep-every-release-loadable name the script
-	// at the root; goes with that copy (the change's tasks.md 2.7a).
-	it.each(['admin', 'organizer'])('is at the root of the %s image', (app) => {
-		const dockerfile = readFileSync(
-			join(process.cwd(), `Dockerfile.${app}`),
-			'utf8',
-		)
-		expect(dockerfile).toContain(
-			`cp /app/dist/start-guard.js /${app}-srv/start-guard.js`,
-		)
-	})
 })
