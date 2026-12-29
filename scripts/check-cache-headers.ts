@@ -3,7 +3,9 @@
  * Dockerfile's Caddy image with that app's Caddyfile over a stand-in build.
  *
  * The load balancer's CDN follows these headers: a page document cached for
- * any time would keep serving the previous release after a deploy.
+ * any time would keep serving the previous release after a deploy. A built file
+ * under `assets/` changes its name with its content, so every app's server
+ * lets it be cached for a year.
  *
  * Needs Docker. Run: `bun scripts/check-cache-headers.ts`
  */
@@ -39,6 +41,10 @@ const unhashed = (path: string): Expectation => ({
 	cacheControl: REVALIDATE,
 	status: 200,
 })
+const builtFiles: Expectation[] = [
+	{ path: '/assets/main-abc123.js', cacheControl: IMMUTABLE, status: 200 },
+	{ path: '/assets/main-abc123.css', cacheControl: IMMUTABLE, status: 200 },
+]
 const unhashedFiles = [
 	// @spec components/infrastructure/fan/web/global/page-delivery "A file with an unchanging name"
 	unhashed('/favicon.ico'),
@@ -64,8 +70,7 @@ const apps: App[] = [
 			unhashed('/sw.js'),
 			...unhashedFiles,
 			{ path: '/config.json', cacheControl: 'no-store', status: 200 },
-			{ path: '/assets/main-abc123.js', cacheControl: IMMUTABLE, status: 200 },
-			{ path: '/assets/main-abc123.css', cacheControl: IMMUTABLE, status: 200 },
+			...builtFiles,
 			missingAsset,
 		],
 	},
@@ -75,6 +80,7 @@ const apps: App[] = [
 		expect: [
 			page('/events'),
 			page('/admin.html'),
+			...builtFiles,
 			missingAsset,
 			...unhashedFiles,
 		],
@@ -85,6 +91,7 @@ const apps: App[] = [
 		expect: [
 			page('/events'),
 			page('/organizer.html'),
+			...builtFiles,
 			missingAsset,
 			...unhashedFiles,
 		],
@@ -95,6 +102,7 @@ const apps: App[] = [
 		expect: [
 			page('/'),
 			page('/reception.html'),
+			...builtFiles,
 			missingAsset,
 			...unhashedFiles,
 		],
@@ -105,6 +113,13 @@ const image = /^FROM (caddy:\S+)$/m.exec(
 	readFileSync('Dockerfile', 'utf8'),
 )?.[1]
 if (!image) throw new Error('No caddy image in Dockerfile')
+
+/**
+ * Where a server asks for a built file it lacks: nothing listens there, so the
+ * check never reaches production's asset store.
+ * `e2e/caddy/asset-store.spec.ts` checks what a store that answers gives.
+ */
+const ASSET_STORE = 'http://127.0.0.1:9'
 
 const docker = (...args: string[]) =>
 	execFileSync('docker', args, { encoding: 'utf8' }).trim()
@@ -155,6 +170,8 @@ for (const app of apps) {
 		'--detach',
 		'--publish',
 		'127.0.0.1::80',
+		'--env',
+		`ASSET_STORE=${ASSET_STORE}`,
 		'--volume',
 		`${resolve(app.caddyfile)}:/etc/caddy/Caddyfile:ro`,
 		'--volume',

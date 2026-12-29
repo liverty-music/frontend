@@ -44,6 +44,30 @@
 	@noindex path_regexp ^/((timetable|discovery|my-artists|tickets|notifications|settings|resale-entries|orders|auth)(/|$)|verify/callback|concerts/[^/]+/(checkout|lottery-entries|resale-entries)(/|$))
 	header @noindex X-Robots-Tag "noindex"
 
+	# A built file of another release: this server holds only its own release's
+	# files under /assets/, and while a release rolls out a page of one release
+	# reaches a server of the other. The asset store holds the files of every
+	# release (OpenSpec change keep-every-release-loadable, design D2). Only a
+	# file it does not have either is a 404, which nothing caches.
+	@otherRelease {
+		path /assets/*
+		not file
+	}
+	handle @otherRelease {
+		encode zstd gzip
+		reverse_proxy {$ASSET_STORE:https://cdn.liverty-music.app} {
+			transport http {
+				dial_timeout 2s
+				response_header_timeout 5s
+			}
+			@absent status 4xx 5xx
+			handle_response @absent {
+				header Cache-Control "no-store"
+				respond 404
+			}
+		}
+	}
+
 	# The sitemap is built by fan-api from the published concerts. An error
 	# passes through as an error, so a search engine tries again later instead
 	# of reading something that is not a sitemap.
@@ -101,22 +125,14 @@
 			between "<!--{{" "}}-->"
 		}
 
-		# A missing /assets/ file is a 404, never the page: during a rollout a
-		# page of the new release can ask a pod of the old one for its chunks,
-		# and the page served as a chunk breaks the screen, and with the year-long
-		# cache above, broke it until the cache was cleared. A reload recovers
-		# from a 404.
+		# A name under /assets/ is never answered with the page: served as a
+		# script it breaks the screen, and with the year-long cache above it broke
+		# it until the cache was cleared.
 		@page {
 			not path /assets/*
 			not file
 		}
 		rewrite @page /index.html
-		# Nothing caches the 404, so the chunk is served once the rollout ends.
-		@missingAsset {
-			path /assets/*
-			not file
-		}
-		header @missingAsset Cache-Control "no-store"
 		# The build writes a brotli copy of each text file under /assets/
 		# (scripts/precompress.ts); everything else is compressed by encode.
 		file_server {
@@ -127,5 +143,9 @@
 	handle_errors {
 		@preview path /__link-preview/*
 		respond @preview "" 200
+
+		@asset path /assets/*
+		header @asset Cache-Control "no-store"
+		respond @asset 404
 	}
 }
