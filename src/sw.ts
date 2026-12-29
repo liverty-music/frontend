@@ -23,7 +23,6 @@ import {
 import {
 	configStaleWhileRevalidate,
 	navigateOrShell,
-	OFFLINE_CONFIG_CACHE,
 } from './lib/offline/offline-fallback'
 import {
 	ARTIST_WRITES,
@@ -50,9 +49,10 @@ precacheAndRoute(self.__WB_MANIFEST)
 // here delayed every boot (1.4 s on Slow 4G). The worker serves the copy kept
 // from the last start and refreshes it from the network for the next one, so a
 // ConfigMap change (followed by a Reloader-triggered pod rollout) reaches a
-// device one start later. An app release drops the kept copy on activate, so
-// new code always starts with the config read from the network. With no kept
-// copy the worker waits for the network; offline it fails like the network.
+// device one start later. The page names its build in the address
+// (`/config.json?build=…`), so the first start after a release finds no copy
+// and reads the network, although the worker in control is still the previous
+// release's. With no copy at all, offline, it fails like the network.
 // The kept copy also lets a fan reopen the app without a connection: the
 // tickets screen shows the last loaded tickets and makes entry QR codes
 // offline (OpenSpec change `ticket-wallet-and-checkin`).
@@ -279,15 +279,7 @@ type SyncEventLike = ExtendableEvent & { tag: string }
 )
 
 self.addEventListener('activate', (event) => {
-	event.waitUntil(
-		Promise.all([
-			self.clients.claim(),
-			flushInteractionStash(),
-			// A release: the next start reads the config from the network, so
-			// new code never starts with a config kept for the old code.
-			caches.delete(OFFLINE_CONFIG_CACHE),
-		]),
-	)
+	event.waitUntil(Promise.all([self.clients.claim(), flushInteractionStash()]))
 })
 
 self.addEventListener('message', (event) => {

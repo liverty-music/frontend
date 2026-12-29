@@ -53,6 +53,7 @@ import {
 	offlinePage,
 	stripSourceMapReference,
 	unusedStylesheets,
+	withBuildId,
 	workerScripts,
 } from './build.lib'
 import { viteEquivalents } from './bun-plugins'
@@ -177,6 +178,7 @@ if (releaseId) {
 }
 removeUnusedStylesheets()
 cpSync(join(root, 'public'), dist, { recursive: true })
+nameBuild()
 nameClassicScripts()
 await buildServiceWorker(writeOfflinePage())
 rmSync(stage, { recursive: true, force: true })
@@ -237,6 +239,21 @@ function removeUnusedStylesheets(): void {
 	const unused = unusedStylesheets(files)
 	for (const file of unused) rmSync(file)
 	console.log(`[build] deleted ${unused.length} stylesheets nothing loads`)
+}
+
+/**
+ * Names this build in the fan app's entry page, the one a service worker
+ * serves: the page asks for `/config.json` under that name, so it never reads
+ * the config the worker kept for another build (`loadAppConfig`). The name is
+ * in the page and its offline copy alone, so no script changes with it. It runs before
+ * `writeOfflinePage`, whose copy of the page has to name the build too.
+ */
+function nameBuild(): void {
+	const page = join(dist, 'index.html')
+	writeFileSync(
+		page,
+		withBuildId(readFileSync(page, 'utf8'), crypto.randomUUID()),
+	)
 }
 
 /**
