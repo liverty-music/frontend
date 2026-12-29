@@ -515,6 +515,7 @@ export class ArtistBubbles {
 		if (this.paused) return
 		this.paused = true
 		cancelAnimationFrame(this.animFrameId)
+		this.frameTimings.cutEntrance()
 		this.logger.info('Physics paused')
 	}
 
@@ -918,6 +919,9 @@ export class ArtistBubbles {
 		const frame: RevealFrame = { drawn: 0, named: 0, live: 0, liveNamed: 0 }
 		for (let i = 0; i < bubbles.length; i++) {
 			const drawn = this.renderBubble(bubbles[i], i === this.focusedBubbleIndex)
+			if (drawn !== 'nothing' && bubbles[i].entrance) {
+				this.frameTimings.startEntrance()
+			}
 			if (!counting) continue
 			const named = drawn === 'body-and-name'
 			if (drawn !== 'nothing') frame.drawn++

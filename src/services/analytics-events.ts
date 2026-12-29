@@ -472,6 +472,17 @@ export type DiscoveryFramesProps = {
 	bubbles: number
 	/** Whether bubble names were painted off the main thread on this device. */
 	names_off_main_thread: boolean
+	/**
+	 * Frames measured in the first 2.2 s after the first bubble was drawn. This
+	 * and the two figures after it are left out when no field bled in on the
+	 * visit, or when the visit ended or the field was paused before those 2.2 s
+	 * were over.
+	 */
+	entrance_frames?: number
+	/** 95th-percentile interval between the entrance's frames, in ms. */
+	entrance_p95_ms?: number
+	/** The longest frame interval of the entrance, in ms. */
+	entrance_longest_ms?: number
 }
 
 /** The home-area prompt opened on a screen. */

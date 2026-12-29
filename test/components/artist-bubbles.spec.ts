@@ -1359,6 +1359,106 @@ describe('ArtistBubbles', () => {
 		})
 	})
 
+	describe('the entrance in the frame timings', () => {
+		let analytics: { capture: ReturnType<typeof vi.fn> }
+		let now: number
+
+		beforeEach(() => {
+			analytics = (sut as any).analytics
+			vi.spyOn(globalThis, 'requestAnimationFrame').mockReturnValue(1)
+			installSprites(sut)
+		})
+
+		/** Run `n` frames of the loop, `ms` apart. */
+		function frames(n: number, ms: number) {
+			for (let i = 0; i < n; i++) {
+				now += ms
+				;(sut as any).loop(now)
+			}
+		}
+
+		/** Attach Discovery's canvas on a cold visit, or on one with a cached field. */
+		async function open(cached: Artist[] = []) {
+			sut.artists = cached
+			sut.firstDisplay = cached.length === 0
+			await sut.attached()
+			now = performance.now()
+			if (cached.length === 0) sut.artistsChanged([makeArtist('a1', 'One')])
+		}
+
+		const sent = () =>
+			analytics.capture.mock.calls.find(
+				(c) => c[0] === 'perf.discovery_frames',
+			)?.[1]
+
+		const ENTRANCE_KEYS = [
+			'entrance_frames',
+			'entrance_p95_ms',
+			'entrance_longest_ms',
+		]
+		const entranceKeys = () =>
+			Object.keys(sent()).filter((k) => ENTRANCE_KEYS.includes(k))
+
+		// @spec components/infrastructure/fan/web/route/discovery "Cold visit is reported with its entrance"
+		it('reports the figures of the first 2.2 s after the first bubble is drawn', async () => {
+			await open()
+			// The first bubble shows in the second frame of 100 ms.
+			frames(2, 100)
+			frames(1, 300)
+			frames(19, 100)
+			// Past the window: these count for the visit only.
+			frames(40, 16)
+			frames(1, 500)
+
+			sut.detaching()
+
+			expect(sent()).toMatchObject({
+				frames: 62,
+				longest_ms: 500,
+				entrance_frames: 20,
+				entrance_p95_ms: 300,
+				entrance_longest_ms: 300,
+			})
+		})
+
+		// @spec components/infrastructure/fan/web/route/discovery "Re-entry has no entrance to report"
+		it('reports no entrance for a cached field painted again', async () => {
+			await open([makeArtist('a1', 'One')])
+			frames(200, 16)
+
+			sut.detaching()
+
+			expect(sent()).toMatchObject({ frames: 199 })
+			expect(entranceKeys()).toEqual([])
+		})
+
+		// @spec components/infrastructure/fan/web/route/discovery "Entrance cut short"
+		it('reports no entrance when the field is paused within it', async () => {
+			await open()
+			// About 1 s of the entrance, then search mode.
+			frames(12, 100)
+			sut.pause()
+			sut.resume()
+			frames(100, 16)
+
+			sut.detaching()
+
+			expect(sent()).toBeDefined()
+			expect(entranceKeys()).toEqual([])
+		})
+
+		it('reports no entrance when the visit ends within it', async () => {
+			await open()
+			frames(2, 100)
+			frames(60, 16)
+
+			sut.detaching()
+
+			expect(sent()).toBeDefined()
+			expect(entranceKeys()).toEqual([])
+		})
+	})
+
 	describe('bubbleCount', () => {
 		it('should delegate to physics.bubbleCount', () => {
 			vi.spyOn((sut as any).physics, 'bubbleCount', 'get').mockReturnValue(42)
