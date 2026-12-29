@@ -425,6 +425,8 @@ test.describe('sign-up and sign-in start only where the person chooses', () => {
 				blocked ? connectError(code, status) : { body: { user } },
 			)
 			const creates = () => callsOf(calls, 'UserService/Create').length
+			const logged: string[] = []
+			page.on('console', (message) => logged.push(message.text()))
 			await page.goto('/timetable')
 
 			await page
@@ -439,6 +441,10 @@ test.describe('sign-up and sign-in start only where the person chooses', () => {
 				page.getByText('サインインできませんでした', { exact: false }),
 			).toHaveCount(0)
 			expect(creates()).toBeGreaterThan(0)
+			// The callback logs the failure.
+			await expect
+				.poll(() => logged.filter((t) => t.includes('Auth callback error')))
+				.toHaveLength(1)
 			const signOut = page.getByRole('button', { name: 'サインアウト' })
 			await page.goto('/settings')
 			await expect(signOut).toBeVisible({ timeout: 20_000 })
