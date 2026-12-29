@@ -1,11 +1,17 @@
 import { I18N } from '@aurelia/i18n'
 import { IRouter } from '@aurelia/router'
+import { tasksSettled } from '@aurelia/runtime'
 import { ConnectError } from '@connectrpc/connect'
 import { IEventAggregator, ILogger, resolve, watch } from 'aurelia'
 
 import { Snack } from '../../../shared/ui/snack-bar/snack'
+import {
+	clearEmailVerificationResume,
+	loadEmailVerificationResume,
+} from '../../adapter/storage/email-verification-storage'
 import { ILocalStorage } from '../../adapter/storage/local-storage'
 import type { ConfirmDialog } from '../../components/confirm-dialog/confirm-dialog'
+import type { EmailVerificationSheet } from '../../components/email-verification-sheet/email-verification-sheet'
 import type { HomeAreaSheet } from '../../components/home-area-sheet/home-area-sheet'
 import { IAppConfig } from '../../config/app-config'
 import {
@@ -38,7 +44,6 @@ import type { AppSharedProps } from '../../services/analytics-events'
 import { IAnimationPreference } from '../../services/animation-preference'
 import { IAudioEngine } from '../../services/audio-engine'
 import { IAuthService } from '../../services/auth-service'
-import { IEmailVerificationPrompt } from '../../services/email-verification-prompt'
 import { IErrorBoundaryService } from '../../services/error-boundary-service'
 import { IFollowPlanStore } from '../../services/follow-plan-store'
 import {
@@ -59,7 +64,6 @@ import {
 export class SettingsRoute {
 	public readonly auth = resolve(IAuthService)
 	private readonly userStore = resolve(IUserStore)
-	private readonly emailVerification = resolve(IEmailVerificationPrompt)
 	private readonly storage = resolve(ILocalStorage)
 	private readonly pushService = resolve(IPushService)
 	public readonly pwaInstall = resolve(IPwaInstallService)
@@ -101,6 +105,8 @@ export class SettingsRoute {
 
 	/** Bound via `component.ref`: the confirmations asked before acting. */
 	public signOutConfirm?: ConfirmDialog
+	/** Bound via `component.ref`: opened by the email row. */
+	public emailVerificationSheet?: EmailVerificationSheet
 	public personalDetailsConfirm?: ConfirmDialog
 
 	/**
@@ -184,7 +190,19 @@ export class SettingsRoute {
 
 	/** Open the email verification sheet. */
 	public openEmailVerification(): void {
-		void this.emailVerification.open('settings')
+		void this.emailVerificationSheet?.show()
+	}
+
+	/** Back from the sign-in the sheet's address step asked for: open it again. */
+	private async reopenEmailVerification(): Promise<void> {
+		const resume = loadEmailVerificationResume()
+		if (!resume) return
+		clearEmailVerificationResume()
+		await this.auth.ready
+		if (!this.auth.isAuthenticated) return
+		// The sheet is rendered for a signed-in fan only.
+		await tasksSettled()
+		await this.emailVerificationSheet?.show(resume)
 	}
 
 	/**
@@ -497,6 +515,7 @@ export class SettingsRoute {
 	public attached(): void {
 		document.addEventListener('visibilitychange', this.onVisibilityChange)
 		this.announceIdentityVerified()
+		void this.reopenEmailVerification()
 	}
 
 	public detaching(): void {

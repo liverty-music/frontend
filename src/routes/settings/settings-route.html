@@ -5,6 +5,7 @@
 <import from="./personal-details.css"></import>
 <import from="../../components/settings-list/settings-list.css"></import>
 <import from="../../components/confirm-dialog/confirm-dialog"></import>
+<import from="../../components/email-verification-sheet/email-verification-sheet"></import>
 
 <!-- The page title ("Settings") is owned by the shell-hosted <page-header>,
      driven from the route's data.titleKey. -->
@@ -493,6 +494,9 @@
     test-id="settings-personal-details-confirm"
   ></confirm-dialog>
 </bottom-sheet>
+
+<!-- Where a fan confirms their email address, opened by the email row. -->
+<email-verification-sheet if.bind="auth.isAuthenticated" component.ref="emailVerificationSheet"></email-verification-sheet>
 
 <!-- Home Area Selector Bottom Sheet -->
 <home-area-sheet

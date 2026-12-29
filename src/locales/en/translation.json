@@ -1460,8 +1460,6 @@
 	"emailVerification": {
 		"title": "Verify your email",
 		"changeTitle": "Change your email",
-		"leadSignUp": "You need a verified email address for payments and to get back into your account.",
-		"leadPayment": "Payment emails go to this address.",
 		"sentTo": "We sent a 6-digit code to {{email}}. It works for 1 hour.",
 		"spam": "Not there? Check your spam folder too.",
 		"codeLabel": "Verification code",
@@ -1485,7 +1483,6 @@
 		"resendIn": "Resend code ({{seconds}}s)",
 		"resent": "We sent a new code.",
 		"otherAddress": "Use another address",
-		"later": "Later",
 		"addressKept": "{{email}} stays in use until the new address is verified.",
 		"addressLabel": "New email address",
 		"addressInvalid": "Enter a valid email address.",

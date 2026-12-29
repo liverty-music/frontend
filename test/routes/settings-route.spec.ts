@@ -12,9 +12,6 @@ import { createMockFollowPlanStore } from '../helpers/mock-rpc-clients'
 
 const mockIAuthService = DI.createInterface('IAuthService')
 const mockIUserStore = DI.createInterface('IUserStore')
-const mockIEmailVerificationPrompt = DI.createInterface(
-	'IEmailVerificationPrompt',
-)
 const mockINotificationManager = DI.createInterface('INotificationManager')
 const mockIPushService = DI.createInterface('IPushService')
 const mockIIdentityVerificationService = DI.createInterface(
@@ -27,9 +24,6 @@ vi.mock('../../src/services/auth-service', () => ({
 }))
 vi.mock('../../src/services/user-store', () => ({
 	IUserStore: mockIUserStore,
-}))
-vi.mock('../../src/services/email-verification-prompt', () => ({
-	IEmailVerificationPrompt: mockIEmailVerificationPrompt,
 }))
 vi.mock('../../src/services/notification-manager', () => ({
 	INotificationManager: mockINotificationManager,
@@ -98,7 +92,6 @@ describe('SettingsRoute', () => {
 		resolvePushState: ReturnType<typeof vi.fn>
 	}
 	let mockEa: { publish: ReturnType<typeof vi.fn> }
-	let mockPrompt: { open: ReturnType<typeof vi.fn> }
 	const mockIdentityVerifications = {
 		current: undefined,
 		failure: null,
@@ -163,13 +156,11 @@ describe('SettingsRoute', () => {
 			resolvePushState: vi.fn().mockResolvedValue('needs-permission'),
 		}
 		mockEa = { publish: vi.fn() }
-		mockPrompt = { open: vi.fn().mockResolvedValue('closed') }
 		mockRouter = { load: vi.fn().mockResolvedValue(undefined) }
 
 		const container = createTestContainer(
 			Registration.instance(mockIAuthService, mockAuth),
 			Registration.instance(mockIUserStore, mockUserStore),
-			Registration.instance(mockIEmailVerificationPrompt, mockPrompt),
 			Registration.instance(mockINotificationManager, mockNotification),
 			Registration.instance(mockIPushService, mockPush),
 			Registration.instance(IEventAggregator, mockEa),
@@ -232,10 +223,13 @@ describe('SettingsRoute', () => {
 			expect(mockUser.refresh).toHaveBeenCalledOnce()
 		})
 
-		it('opens the sheet as asked for from Settings', () => {
+		it('opens the sheet from the email row', () => {
+			const show = vi.fn()
+			sut.emailVerificationSheet = { show } as never
+
 			sut.openEmailVerification()
 
-			expect(mockPrompt.open).toHaveBeenCalledWith('settings')
+			expect(show).toHaveBeenCalledExactlyOnceWith()
 		})
 
 		// @spec components/infrastructure/fan/web/route/settings "The row shows the account's home area"
@@ -577,7 +571,6 @@ describe('SettingsRoute', () => {
 			const container = createTestContainer(
 				Registration.instance(mockIAuthService, mockAuth),
 				Registration.instance(mockIUserStore, mockUserStore),
-				Registration.instance(mockIEmailVerificationPrompt, mockPrompt),
 				Registration.instance(mockINotificationManager, mockNotification),
 				Registration.instance(mockIPushService, mockPush),
 				Registration.instance(IEventAggregator, mockEa),

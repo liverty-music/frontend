@@ -7,7 +7,6 @@
 			padding-inline: var(--space-m);
 		}
 
-		.email-verification-lead,
 		.email-verification-note {
 			color: var(--md-sys-color-on-surface-variant);
 			word-break: auto-phrase;

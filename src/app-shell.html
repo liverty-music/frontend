@@ -48,9 +48,6 @@
 <!-- Loaded when a screen first asks for the home area. -->
 <au-compose if.bind="homeAreaPromptView" component.bind="homeAreaPromptView"></au-compose>
 <error-banner></error-banner>
-<!-- Where a fan confirms an email address, over whichever screen asked
-     (IEmailVerificationPrompt). Loaded when first asked for. -->
-<au-compose if.bind="emailVerificationSheetView" component.bind="emailVerificationSheetView"></au-compose>
 <!-- Opens when a follow control is refused at the plan's follow limit
      (FollowLimitReached), wherever the control is. Loaded after the first
      screen. -->

@@ -2,7 +2,6 @@ import type { NavigationInstruction } from '@aurelia/router'
 import { ILogger, resolve } from 'aurelia'
 
 import {
-	type EmailVerificationSignInFailure,
 	loadEmailVerificationResume,
 	saveEmailVerificationResume,
 } from '../../adapter/storage/email-verification-storage'
@@ -25,9 +24,8 @@ export type PasskeysCallbackFailure = 'failed' | 'otherAccount'
  *
  * When the sign-in fails or names another account, passkey management's
  * failure is shown here; the withdrawal screen is opened instead, and says
- * itself that the account was not deleted. A sign-in the email verification
- * sheet asked for goes back to the screen the sheet was over, which the app
- * then opens again with the outcome.
+ * itself that the account was not deleted. So is Settings for an address
+ * change, where the email verification sheet opens again with the outcome.
  *
  * Like the main auth callback, it resolves in canLoad so the router redirects
  * inside its own transition.
@@ -55,7 +53,7 @@ export class PasskeysCallbackRoute {
 				this.freshSignIn.discard()
 				return this.fail(returnTo, 'otherAccount')
 			}
-			return session.returnPath
+			return FRESH_SIGN_IN_SCREENS[returnTo]
 		} catch (err) {
 			if (err instanceof FreshSignInError) returnTo = err.returnTo
 			this.logger.warn('Fresh sign-in did not complete', { returnTo, err })
@@ -69,18 +67,12 @@ export class PasskeysCallbackRoute {
 		failure: PasskeysCallbackFailure,
 	): boolean | NavigationInstruction {
 		if (returnTo === 'deleteAccount') return FRESH_SIGN_IN_SCREENS.deleteAccount
-		if (returnTo === 'emailVerification') return this.backToSheet(failure)
+		if (returnTo === 'emailVerification') {
+			const resume = loadEmailVerificationResume()
+			if (resume) saveEmailVerificationResume({ ...resume, failure })
+			return FRESH_SIGN_IN_SCREENS.emailVerification
+		}
 		this.failure = failure
 		return true
-	}
-
-	/** Back to the screen the email verification sheet was over. */
-	private backToSheet(
-		failure: EmailVerificationSignInFailure,
-	): NavigationInstruction {
-		const resume = loadEmailVerificationResume()
-		if (!resume) return '/'
-		saveEmailVerificationResume({ ...resume, failure })
-		return resume.path
 	}
 }

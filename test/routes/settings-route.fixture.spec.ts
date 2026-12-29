@@ -6,6 +6,11 @@ import { Code, ConnectError } from '@connectrpc/connect'
 import { CustomElement, IEventAggregator, Registration } from 'aurelia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { IEmailVerificationRpcClient } from '../../src/adapter/rpc/client/email-verification-client'
+import {
+	loadEmailVerificationResume,
+	saveEmailVerificationResume,
+} from '../../src/adapter/storage/email-verification-storage'
 import { IAppConfig } from '../../src/config/app-config'
 import { BusyOnClickCustomAttribute } from '../../src/custom-attributes/busy-on-click'
 import type { IdentityVerification } from '../../src/entities/identity-verification'
@@ -18,8 +23,8 @@ import { SettingsRoute } from '../../src/routes/settings/settings-route'
 import { IActionMenuService } from '../../src/services/action-menu-service'
 import { IAudioEngine } from '../../src/services/audio-engine'
 import { IAuthService } from '../../src/services/auth-service'
-import { IEmailVerificationPrompt } from '../../src/services/email-verification-prompt'
 import { IFollowPlanStore } from '../../src/services/follow-plan-store'
+import { IFreshSignInService } from '../../src/services/fresh-sign-in-service'
 import {
 	IIdentityVerificationService,
 	type VerificationFailure,
@@ -113,6 +118,15 @@ function makeIdentityVerifications(
 	return service
 }
 
+/** The server's EmailVerification of the fan, none unless `pending` names one. */
+function makeVerification(pending?: string) {
+	const of = (email: string) => ({ email, createTime: new Date() })
+	return {
+		get: vi.fn(async () => (pending ? of(pending) : undefined)),
+		create: vi.fn(async () => of('fan@example.com')),
+	}
+}
+
 async function render(
 	store: ReturnType<typeof makeUserStore>,
 	auth: ReturnType<typeof makeAuth> = makeAuth(),
@@ -121,7 +135,7 @@ async function render(
 	analytics = { capture: vi.fn() },
 	events = { publish: vi.fn(), subscribe: vi.fn() },
 	pwa = { isOfferedInstalling: false, startInstall: vi.fn(async () => {}) },
-	emailVerification = { open: vi.fn(async () => 'closed' as const) },
+	verification = makeVerification(),
 ) {
 	const fixture = await createFixture
 		.html('<settings-route></settings-route>')
@@ -135,7 +149,12 @@ async function render(
 			}),
 			Registration.instance(IAuthService, auth),
 			Registration.instance(IUserStore, store),
-			Registration.instance(IEmailVerificationPrompt, emailVerification),
+			Registration.instance(IEmailVerificationRpcClient, verification),
+			Registration.instance(IFreshSignInService, {
+				sessionFor: () => null,
+				start: vi.fn(async () => {}),
+				discard: vi.fn(),
+			}),
 			Registration.instance(IPushService, {
 				resolvePushState: vi.fn(async () => 'needs-permission'),
 			}),
@@ -743,30 +762,86 @@ describe('SettingsRoute email row (fixture)', () => {
 		await fixture.stop(true)
 	})
 
-	it.each([false, true])(
-		'opens the sheet from the row action (verified: %s)',
-		async (emailVerified) => {
-			const emailVerification = {
-				open: vi.fn(async () => 'closed' as const),
-			}
-			const { fixture, host } = await render(
-				makeUserStore({ id: 'user-1', emailVerified }),
-				makeAuth(),
-				makeIdentityVerifications(),
-				createMockFollowPlanStore(),
-				{ capture: vi.fn() },
-				{ publish: vi.fn(), subscribe: vi.fn() },
-				{ isOfferedInstalling: false, startInstall: vi.fn(async () => {}) },
-				emailVerification,
-			)
+	const sheetView = (host: HTMLElement) =>
+		host
+			.querySelector('[data-testid="email-verification-sheet"]')
+			?.getAttribute('data-view')
 
-			action(host)?.click()
-			await settle()
+	async function renderWith(
+		store: ReturnType<typeof makeUserStore>,
+		verification = makeVerification(),
+	) {
+		const page = await render(
+			store,
+			makeAuth(),
+			makeIdentityVerifications(),
+			createMockFollowPlanStore(),
+			{ capture: vi.fn() },
+			{ publish: vi.fn(), subscribe: vi.fn() },
+			{ isOfferedInstalling: false, startInstall: vi.fn(async () => {}) },
+			verification,
+		)
+		return { ...page, verification }
+	}
 
-			expect(emailVerification.open).toHaveBeenCalledWith('settings')
-			await fixture.stop(true)
-		},
-	)
+	it('@spec components/infrastructure/fan/web/route/settings "Not verified"', async () => {
+		const { fixture, host, verification } = await renderWith(
+			makeUserStore({ id: 'user-1', emailVerified: false }),
+		)
+
+		action(host)?.click()
+		await settle()
+
+		expect(sheetView(host)).toBe('code')
+		expect(verification.create).toHaveBeenCalledOnce()
+		await fixture.stop(true)
+	})
+
+	it('@spec components/infrastructure/fan/web/route/settings "Verified"', async () => {
+		const { fixture, host, verification } = await renderWith(
+			makeUserStore({ id: 'user-1', emailVerified: true }),
+		)
+
+		action(host)?.click()
+		await settle()
+
+		expect(sheetView(host)).toBe('address')
+		expect(verification.create).not.toHaveBeenCalled()
+		await fixture.stop(true)
+	})
+
+	it('@spec components/infrastructure/fan/web/route/settings "Change already asked for"', async () => {
+		const { fixture, host, verification } = await renderWith(
+			makeUserStore({ id: 'user-1', emailVerified: true }),
+			makeVerification('new@example.com'),
+		)
+
+		action(host)?.click()
+		await settle()
+
+		expect(sheetView(host)).toBe('code')
+		expect(host.textContent).toContain('new@example.com')
+		expect(verification.create).not.toHaveBeenCalled()
+		await fixture.stop(true)
+	})
+
+	it('@spec components/infrastructure/fan/web/global/email-verification-sheet "Back in Settings"', async () => {
+		saveEmailVerificationResume({ email: 'new@example.com' })
+
+		const { fixture, host } = await renderWith(
+			makeUserStore({ id: 'user-1', emailVerified: true }),
+		)
+		await settle()
+
+		expect(sheetView(host)).toBe('address')
+		expect(
+			host.querySelector<HTMLInputElement>(
+				'[data-testid="email-verification-address"]',
+			)?.value,
+		).toBe('new@example.com')
+		expect(loadEmailVerificationResume()).toBeNull()
+		await fixture.stop(true)
+	})
 
 	it('@spec components/infrastructure/fan/web/route/settings "Changed"', async () => {
 		const store = makeUserStore({ id: 'user-1' })

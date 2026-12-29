@@ -1,26 +1,22 @@
-import { IRouterEvents } from '@aurelia/router'
 import {
 	defineAureliaStory,
 	type Meta,
 	type StoryObj,
 } from '@aurelia/storybook'
 import { Code, ConnectError } from '@connectrpc/connect'
-import { Registration } from 'aurelia'
+import { bindable, CustomElement, Registration } from 'aurelia'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { atEveryPhoneWidthAndLanguage } from '../../../.storybook/phone-widths'
 import { transitionsEnded } from '../../../.storybook/transitions-ended'
 import { IEmailVerificationRpcClient } from '../../adapter/rpc/client/email-verification-client'
+import type { EmailVerificationResume } from '../../adapter/storage/email-verification-storage'
 import { BusyOnClickCustomAttribute } from '../../custom-attributes/busy-on-click'
 import type { EmailVerification } from '../../entities/email-verification'
 import { IAnalyticsService } from '../../lib/analytics/analytics-service'
 import en from '../../locales/en/translation.json'
 import ja from '../../locales/ja/translation.json'
 import { IAuthService } from '../../services/auth-service'
-import {
-	type EmailVerificationRequest,
-	IEmailVerificationPrompt,
-} from '../../services/email-verification-prompt'
 import { IFreshSignInService } from '../../services/fresh-sign-in-service'
 import { IUserStore } from '../../services/user-store'
 import { StatePlaceholder } from '../state-placeholder/state-placeholder'
@@ -30,8 +26,8 @@ const EMAIL = 'tanaka.hanako.liverty@example.co.jp'
 const NEW_EMAIL = 'hanako@example.com'
 
 interface Setup {
-	source?: EmailVerificationRequest['source']
-	resume?: EmailVerificationRequest['resume']
+	/** Set when the fan is back from signing in for another address. */
+	resume?: EmailVerificationResume
 	verified?: boolean
 	/** Seconds since the pending code was created; no pending code if absent. */
 	pendingAgeSec?: number
@@ -46,6 +42,26 @@ interface Setup {
 }
 
 const refusal = (code: Code) => new ConnectError('refused', code)
+
+/** Hosts the sheet and opens it, as Settings does. */
+class Opener {
+	@bindable public resume?: EmailVerificationResume
+	public sheet!: EmailVerificationSheet
+
+	public attached(): void {
+		void this.sheet.show(this.resume)
+	}
+}
+const OpenerElement = CustomElement.define(
+	{
+		name: 'email-verification-sheet-opener',
+		template:
+			'<email-verification-sheet component.ref="sheet"></email-verification-sheet>',
+		bindables: ['resume'],
+		dependencies: [EmailVerificationSheet],
+	},
+	Opener,
+)
 
 /** The sheet on a phone, over stand-ins for the server and the session. */
 function story(setup: Setup = {}) {
@@ -63,20 +79,11 @@ function story(setup: Setup = {}) {
 				}
 
 	return defineAureliaStory({
-		template: '<email-verification-sheet></email-verification-sheet>',
-		register: [
-			EmailVerificationSheet,
-			StatePlaceholder,
-			BusyOnClickCustomAttribute,
-		],
+		template:
+			'<email-verification-sheet-opener resume.bind="resume"></email-verification-sheet-opener>',
+		props: { resume: setup.resume },
+		register: [OpenerElement, StatePlaceholder, BusyOnClickCustomAttribute],
 		items: [
-			Registration.instance(IEmailVerificationPrompt, {
-				request: {
-					source: setup.source ?? 'settings',
-					...(setup.resume ? { resume: setup.resume } : {}),
-				},
-				finish: fn(),
-			}),
 			Registration.instance(IUserStore, {
 				current: user,
 				refresh: () =>
@@ -109,9 +116,6 @@ function story(setup: Setup = {}) {
 				discard: () => {},
 			}),
 			Registration.instance(IAnalyticsService, { capture: fn() }),
-			Registration.instance(IRouterEvents, {
-				subscribe: () => ({ dispose() {} }),
-			}),
 		],
 	})
 }
@@ -202,7 +206,7 @@ export const LoadFailed = {
 	},
 } satisfies Story
 
-/** Asked for from Settings: the code step, counting down to a new code. */
+/** The code step, counting down to a new code. */
 export const CodeSent = {
 	render: () => story({ pendingAgeSec: 20 }),
 	play: async ({ canvasElement }) => {
@@ -215,24 +219,6 @@ export const CodeSent = {
 			m.otherAddress,
 		])
 		await expect(content.textContent).toContain(EMAIL)
-		closeSheetsAfterTest()
-	},
-} satisfies Story
-
-export const AfterSignUp = {
-	render: () => story({ source: 'sign_up', pendingAgeSec: 61 }),
-	play: async ({ canvasElement }) => {
-		const content = await shown(canvasElement, 'code')
-		await expectMessages(content, (m) => [m.leadSignUp, m.resend, m.later])
-		closeSheetsAfterTest()
-	},
-} satisfies Story
-
-export const BeforePayment = {
-	render: () => story({ source: 'payment', pendingAgeSec: 61 }),
-	play: async ({ canvasElement }) => {
-		const content = await shown(canvasElement, 'code')
-		await expectMessages(content, (m) => [m.leadPayment])
 		closeSheetsAfterTest()
 	},
 } satisfies Story

@@ -9,6 +9,7 @@ import { expect, userEvent, waitFor } from 'storybook/test'
 
 import { transitionsEnded } from '../../../.storybook/transitions-ended'
 import { atWidth } from '../../../.storybook/viewport'
+import { IEmailVerificationRpcClient } from '../../adapter/rpc/client/email-verification-client'
 import { ILocalStorage } from '../../adapter/storage/local-storage'
 import { ConfirmDialog } from '../../components/confirm-dialog/confirm-dialog'
 import { HomeAreaSelector } from '../../components/home-area-selector/home-area-selector'
@@ -22,9 +23,9 @@ import { IConsentService } from '../../lib/consent/consent-service'
 import { IActionMenuService } from '../../services/action-menu-service'
 import { IAudioEngine } from '../../services/audio-engine'
 import { IAuthService } from '../../services/auth-service'
-import { IEmailVerificationPrompt } from '../../services/email-verification-prompt'
 import { IErrorBoundaryService } from '../../services/error-boundary-service'
 import { IFollowPlanStore } from '../../services/follow-plan-store'
+import { IFreshSignInService } from '../../services/fresh-sign-in-service'
 import { IIdentityVerificationService } from '../../services/identity-verification-service'
 import { IPushService } from '../../services/push-service'
 import { IUserStore } from '../../services/user-store'
@@ -43,9 +44,6 @@ const items = [
 		currentLanguage: 'ja',
 		currentHome: null,
 		current: undefined,
-	}),
-	Registration.instance(IEmailVerificationPrompt, {
-		open: async () => 'closed' as const,
 	}),
 	Registration.instance(ILocalStorage, {}),
 	Registration.instance(IPushService, {
@@ -143,9 +141,9 @@ export const ShortScreen = {
 // A key registered twice resolves to the first one, so this list repeats the
 // fakes it shares with `items` instead of overriding them.
 const signedInItems = [
-	Registration.instance(IEmailVerificationPrompt, {
-		open: async () => 'closed' as const,
-	}),
+	// The email verification sheet, closed until the email row is tapped.
+	Registration.instance(IEmailVerificationRpcClient, {}),
+	Registration.instance(IFreshSignInService, { discard: () => {} }),
 	Registration.instance(ILocalStorage, {}),
 	Registration.instance(IErrorBoundaryService, {}),
 	Registration.instance(IRouter, { load: async () => true }),

@@ -5,6 +5,7 @@ import { DI, IEventAggregator, ILogger, observable, resolve } from 'aurelia'
 import { IEmailVerificationRpcClient } from '../adapter/rpc/client/email-verification-client'
 import { IUserRpcClient } from '../adapter/rpc/client/user-client'
 import { clearConcertsFilter } from '../adapter/storage/concerts-filter-storage'
+import { clearEmailVerificationResume } from '../adapter/storage/email-verification-storage'
 import { loadHome, saveHome } from '../adapter/storage/guest-storage'
 import { clearOnboardingSeenFlags } from '../adapter/storage/onboarding-storage'
 import { clearTicketPresets } from '../adapter/storage/ticket-preset-storage'
@@ -125,6 +126,7 @@ export class UserStore {
 			this.guestHome = null
 			clearConcertsFilter()
 			clearTicketPresets()
+			clearEmailVerificationResume()
 		})
 		// The i18n subsystem publishes `{ oldLocale, newLocale }` on this EA
 		// channel after every successful setLocale. Mirroring it into an

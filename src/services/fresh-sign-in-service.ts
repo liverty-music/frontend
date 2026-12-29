@@ -14,7 +14,6 @@ import {
 	takeFreshSignInStart,
 } from '../adapter/storage/fresh-sign-in-storage'
 import { IAppConfig } from '../config/app-config'
-import { isScreenPath } from './screen-path'
 
 /** In-app path of passkey management. */
 export const PASSKEY_MANAGEMENT_PATH = '/settings/passkeys'
@@ -44,44 +43,27 @@ export const FRESH_SIGN_IN_MAX_AGE_SEC = 300
 export const ZITADEL_API_AUDIENCE_SCOPE =
 	'urn:zitadel:iam:org:project:id:zitadel:aud'
 
-/** The screens with a fixed address that ask for a fresh sign-in. */
+/** The screens that ask for a fresh sign-in, and where each one lives. */
 export const FRESH_SIGN_IN_SCREENS = {
 	passkeys: PASSKEY_MANAGEMENT_PATH,
 	deleteAccount: DELETE_ACCOUNT_PATH,
+	// The email verification sheet's address step, over Settings.
+	emailVerification: '/settings',
 } as const
 
-/**
- * What asked for the fresh sign-in: one of the screens above, or the email
- * verification sheet, which opens over many screens and names the one to
- * return to.
- */
-export type FreshSignInScreen =
-	keyof typeof FRESH_SIGN_IN_SCREENS | 'emailVerification'
+/** A screen the fresh sign-in returns to. */
+export type FreshSignInScreen = keyof typeof FRESH_SIGN_IN_SCREENS
 
 /** The oidc-client-ts request state of a fresh sign-in. */
 interface FreshSignInState {
 	readonly returnTo: FreshSignInScreen
-	/** The screen to return to, for a sign-in asked for by the sheet. */
-	readonly returnPath?: string
 }
 
 function isFreshSignInScreen(value: unknown): value is FreshSignInScreen {
 	return (
 		typeof value === 'string' &&
-		(value === 'emailVerification' ||
-			Object.keys(FRESH_SIGN_IN_SCREENS).includes(value))
+		Object.keys(FRESH_SIGN_IN_SCREENS).includes(value)
 	)
-}
-
-/**
- * Where the fan goes back to. Only a screen of the app is opened: any other
- * address in the request state leads to the app's first screen.
- */
-function returnPathOf(screen: FreshSignInScreen, state: unknown): string {
-	if (screen !== 'emailVerification') return FRESH_SIGN_IN_SCREENS[screen]
-	const path = (state as Partial<FreshSignInState> | null | undefined)
-		?.returnPath
-	return isScreenPath(path) ? path : '/'
 }
 
 /**
@@ -114,10 +96,8 @@ export interface FreshSignInSession {
 	 * the device's clock alone, which may differ from the server's `auth_time`.
 	 */
 	readonly receivedAt: number
-	/** What the sign-in was started for. */
+	/** The screen the sign-in was started for. */
 	readonly returnTo: FreshSignInScreen
-	/** The address of the screen to go back to, always one of the app's. */
-	readonly returnPath: string
 }
 
 /** Options of {@link FreshSignInService.start}. */
@@ -126,11 +106,6 @@ export interface FreshSignInOptions {
 	loginHint?: string
 	/** Language the hosted login should show (OIDC `ui_locales`). */
 	uiLocales?: string
-	/**
-	 * The screen to return to, for `emailVerification`: pathname and query of a
-	 * screen of the app.
-	 */
-	returnPath?: string
 }
 
 /** A fresh sign-in that did not complete, with the screen it was for. */
@@ -219,12 +194,7 @@ export class FreshSignInService {
 	): Promise<void> {
 		this.logger.info('Starting a fresh sign-in', { returnTo: screen })
 		saveFreshSignInStart(screen)
-		const state: FreshSignInState = {
-			returnTo: screen,
-			...(isScreenPath(options.returnPath)
-				? { returnPath: options.returnPath }
-				: {}),
-		}
+		const state: FreshSignInState = { returnTo: screen }
 		await this.userManager.signinRedirect({
 			max_age: FRESH_SIGN_IN_MAX_AGE_SEC,
 			prompt: 'login',
@@ -293,7 +263,6 @@ export class FreshSignInService {
 			idToken: user.id_token ?? '',
 			receivedAt: this.receivedAt,
 			returnTo: screenOf(user.state),
-			returnPath: returnPathOf(screenOf(user.state), user.state),
 		}
 	}
 }

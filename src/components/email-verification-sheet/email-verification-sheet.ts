@@ -1,20 +1,14 @@
 import { I18N } from '@aurelia/i18n'
-import { IRouterEvents } from '@aurelia/router'
 import { tasksSettled } from '@aurelia/runtime'
 import { Code, ConnectError } from '@connectrpc/connect'
-import {
-	type IDisposable,
-	IEventAggregator,
-	ILogger,
-	resolve,
-	watch,
-} from 'aurelia'
+import { IEventAggregator, ILogger, resolve } from 'aurelia'
 
 import { Snack } from '../../../shared/ui/snack-bar/snack'
 import { emailProblem } from '../../../shared/utils/email'
 import { IEmailVerificationRpcClient } from '../../adapter/rpc/client/email-verification-client'
 import {
 	clearEmailVerificationResume,
+	type EmailVerificationResume,
 	saveEmailVerificationResume,
 } from '../../adapter/storage/email-verification-storage'
 import {
@@ -28,10 +22,6 @@ import {
 	IAnalyticsService,
 } from '../../lib/analytics/analytics-service'
 import { IAuthService } from '../../services/auth-service'
-import {
-	type EmailVerificationRequest,
-	IEmailVerificationPrompt,
-} from '../../services/email-verification-prompt'
 import {
 	FRESH_SIGN_IN_MAX_AGE_SEC,
 	IFreshSignInService,
@@ -60,7 +50,7 @@ export type SendProblem =
  * The email verification sheet (OpenSpec
  * `components/infrastructure/fan/web/global/email-verification-sheet`): a fan
  * confirms an address with the code from the email, or gives another address.
- * The app shell hosts one, and IEmailVerificationPrompt opens it.
+ * The email row of Settings opens it.
  *
  * Which step it shows comes from the server (the EmailVerification in
  * progress, the User's email), so a reload while the fan reads the email loses
@@ -69,7 +59,6 @@ export type SendProblem =
 export class EmailVerificationSheet {
 	public open = false
 	public view: EmailVerificationView = 'loading'
-	public source: EmailVerificationRequest['source'] = 'settings'
 
 	/** The EmailVerification in progress, when the server returned one. */
 	public verification: EmailVerification | null = null
@@ -94,7 +83,6 @@ export class EmailVerificationSheet {
 	/** Bound via `ref`. */
 	public codeInput?: HTMLInputElement
 
-	private readonly prompt = resolve(IEmailVerificationPrompt)
 	private readonly rpc = resolve(IEmailVerificationRpcClient)
 	private readonly users = resolve(IUserStore)
 	private readonly auth = resolve(IAuthService)
@@ -102,15 +90,13 @@ export class EmailVerificationSheet {
 	private readonly analytics = resolve(IAnalyticsService)
 	private readonly ea = resolve(IEventAggregator)
 	private readonly i18n = resolve(I18N)
-	private readonly routerEvents = resolve(IRouterEvents)
 	private readonly logger = resolve(ILogger).scopeTo('EmailVerificationSheet')
 
-	/** The opening on screen; a late answer for an earlier one is dropped. */
-	private request: EmailVerificationRequest | null = null
+	/** Counts the openings; a late answer for an earlier one is dropped. */
+	private opening = 0
 	private countdown: ReturnType<typeof setInterval> | null = null
 	/** The time of day from which another code may be asked for. */
 	private resendAt = 0
-	private navigation: IDisposable | null = null
 
 	/** The address the code went to. */
 	public get codeAddress(): string {
@@ -120,13 +106,6 @@ export class EmailVerificationSheet {
 	public get headingKey(): string {
 		const changes = this.view === 'address' && this.user?.emailVerified
 		return changes ? 'emailVerification.changeTitle' : 'emailVerification.title'
-	}
-
-	/** The line that says why the sheet asks, or '' when the fan asked for it. */
-	public get leadKey(): string {
-		if (this.source === 'sign_up') return 'emailVerification.leadSignUp'
-		if (this.source === 'payment') return 'emailVerification.leadPayment'
-		return ''
 	}
 
 	/** Whether the code field takes a code: not once the code has ended. */
@@ -143,51 +122,30 @@ export class EmailVerificationSheet {
 	}
 
 	public attached(): void {
-		// The shell hosts the sheet above every screen: leaving the screen it
-		// opened on closes it.
-		this.navigation = this.routerEvents.subscribe(
-			'au:router:navigation-start',
-			() => {
-				if (this.open) this.close()
-			},
-		)
 		// Leaving the hosted login with the browser's back may restore this page
 		// from the bfcache: the send that started the sign-in is over.
 		window.addEventListener('pageshow', this.onPageShow)
-		this.requestChanged()
 	}
 
 	public detaching(): void {
-		this.navigation?.dispose()
-		this.navigation = null
 		window.removeEventListener('pageshow', this.onPageShow)
-		this.stopCountdown()
+		// Leaving the screen closes the sheet with it.
+		this.close()
 	}
 
-	@watch((vm: EmailVerificationSheet) => vm.prompt.request)
-	public requestChanged(): void {
-		const request = this.prompt.request
-		if (request === this.request) return
-		if (request) {
-			void this.show(request)
-			return
-		}
-		// Ended by something else (a sign-out, a second opening's first half).
-		this.request = null
-		this.open = false
-		this.stopCountdown()
-	}
-
-	private async show(request: EmailVerificationRequest): Promise<void> {
-		this.request = request
-		this.source = request.source
+	/**
+	 * Open the sheet. With `resume`, back from the sign-in the address step
+	 * asked for, it opens in that step with the typed address.
+	 */
+	public async show(resume?: EmailVerificationResume): Promise<void> {
+		const opening = ++this.opening
 		this.view = 'loading'
 		this.verification = null
 		this.user = this.users.current ?? null
 		this.code = ''
 		this.codeProblem = null
 		this.confirming = false
-		this.address = request.resume?.email ?? ''
+		this.address = resume?.email ?? ''
 		this.addressSubmitted = false
 		this.sending = false
 		this.sendProblem = null
@@ -195,20 +153,17 @@ export class EmailVerificationSheet {
 		this.stopCountdown()
 		this.resendIn = 0
 		this.open = true
-		this.analytics.capture(Events.EmailVerificationOpened, {
-			source: request.source,
-		})
-		if (request.resume) {
-			const { failure } = request.resume
+		this.analytics.capture(Events.EmailVerificationOpened, {})
+		if (resume) {
 			this.view = 'address'
-			if (failure) {
+			if (resume.failure) {
 				this.sendProblem =
-					failure === 'otherAccount' ? 'otherAccount' : 'signInFailed'
+					resume.failure === 'otherAccount' ? 'otherAccount' : 'signInFailed'
 			}
 			// Only the current address is shown from it; the step stands without.
 			try {
 				const user = await this.users.refresh()
-				if (this.request === request) this.user = user ?? null
+				if (this.opening === opening) this.user = user ?? null
 			} catch (err) {
 				this.logger.warn('Failed to read the User', { error: err })
 			}
@@ -223,7 +178,7 @@ export class EmailVerificationSheet {
 	 * verified one gets the address step.
 	 */
 	public async load(): Promise<void> {
-		const request = this.request
+		const opening = this.opening
 		this.view = 'loading'
 		let user: User | undefined
 		let verification: EmailVerification | undefined
@@ -233,10 +188,10 @@ export class EmailVerificationSheet {
 		} catch (err) {
 			if (!(err instanceof ConnectError)) throw err
 			this.logger.warn('Failed to read the verification', { code: err.code })
-			if (this.request === request) this.view = 'loadFailed'
+			if (this.opening === opening) this.view = 'loadFailed'
 			return
 		}
-		if (this.request !== request) return
+		if (this.opening !== opening) return
 		if (!user) {
 			this.view = 'loadFailed'
 			return
@@ -247,20 +202,18 @@ export class EmailVerificationSheet {
 		} else if (user.emailVerified) {
 			this.view = 'address'
 		} else {
-			await this.sendFirstCode(request)
+			await this.sendFirstCode(opening)
 		}
 	}
 
-	private async sendFirstCode(
-		request: EmailVerificationRequest | null,
-	): Promise<void> {
+	private async sendFirstCode(opening: number): Promise<void> {
 		try {
 			const verification = await this.rpc.create()
-			if (this.request === request) this.showCode(verification, true)
+			if (this.opening === opening) this.showCode(verification, true)
 		} catch (err) {
 			if (!(err instanceof ConnectError)) throw err
 			this.logger.warn('Failed to send a code', { code: err.code })
-			if (this.request !== request) return
+			if (this.opening !== opening) return
 			if (err.code === Code.ResourceExhausted) {
 				// A code sent earlier can still be typed.
 				this.view = 'code'
@@ -299,25 +252,24 @@ export class EmailVerificationSheet {
 
 	public async confirm(): Promise<void> {
 		if (this.confirming || this.code.length !== EMAIL_CODE_LENGTH) return
-		const request = this.request
+		const opening = this.opening
 		const before = this.user?.email
 		this.confirming = true
 		this.codeProblem = null
 		try {
 			const user = await this.users.confirmEmail(this.code)
 			this.analytics.capture(Events.EmailVerificationVerified, {
-				source: this.source,
 				is_change:
 					!!before && before.toLowerCase() !== user.email.toLowerCase(),
 			})
 			this.ea.publish(new Snack(this.i18n.tr('emailVerification.verified')))
-			if (this.request === request) this.end('verified')
+			if (this.opening === opening) this.end()
 		} catch (err) {
 			if (!(err instanceof ConnectError)) throw err
 			this.logger.warn('The code was not confirmed', { code: err.code })
-			if (this.request === request) await this.refuse(err.code)
+			if (this.opening === opening) await this.refuse(err.code)
 		} finally {
-			if (this.request === request) this.confirming = false
+			if (this.opening === opening) this.confirming = false
 		}
 	}
 
@@ -335,33 +287,31 @@ export class EmailVerificationSheet {
 	/** Another code to the same address, the User's email or a new one. */
 	public async resend(): Promise<void> {
 		if (this.sending || this.resendIn > 0) return
-		const request = this.request
+		const opening = this.opening
 		this.sending = true
 		this.sendProblem = null
 		this.resent = false
 		try {
 			const verification = await this.rpc.create()
 			// The fan may have moved on to another address meanwhile.
-			if (this.request !== request || this.view !== 'code') return
+			if (this.opening !== opening || this.view !== 'code') return
 			this.showCode(verification, true)
 			this.resent = true
 		} catch (err) {
 			if (!(err instanceof ConnectError)) throw err
 			this.logger.warn('Failed to send a new code', { code: err.code })
-			if (this.request !== request || this.view !== 'code') return
+			if (this.opening !== opening || this.view !== 'code') return
 			// The address is the User's email and already verified: it was done
 			// on another device.
 			if (err.code === Code.FailedPrecondition) {
 				await this.readVerifiedUser()
-				if (this.request === request && this.view === 'code') {
-					this.end('verified')
-				}
+				if (this.opening === opening && this.view === 'code') this.end()
 				return
 			}
 			this.sendProblem =
 				err.code === Code.ResourceExhausted ? 'tooMany' : 'failed'
 		} finally {
-			if (this.request === request) this.sending = false
+			if (this.opening === opening) this.sending = false
 		}
 	}
 
@@ -392,7 +342,7 @@ export class EmailVerificationSheet {
 		if (this.sending) return
 		this.addressSubmitted = true
 		if (this.addressInvalid) return
-		const request = this.request
+		const opening = this.opening
 		const email = this.address.trim()
 		this.sending = true
 		this.sendProblem = null
@@ -405,7 +355,7 @@ export class EmailVerificationSheet {
 			}
 			try {
 				const verification = await this.rpc.create({ email, idToken })
-				if (this.request === request) this.showCode(verification, true)
+				if (this.opening === opening) this.showCode(verification, true)
 			} catch (err) {
 				if (!(err instanceof ConnectError)) throw err
 				this.logger.warn('Failed to send a code to the address', {
@@ -414,7 +364,7 @@ export class EmailVerificationSheet {
 				// A refused proof is of no more use; after any other failure it
 				// serves the next send.
 				if (err.code === Code.PermissionDenied) this.freshSignIn.discard()
-				if (this.request !== request) return
+				if (this.opening !== opening) return
 				// The server counts the sign-in as too old: ask for a new one. A
 				// refused new one is a failure, not another redirect.
 				if (err.code === Code.PermissionDenied && !fresh) {
@@ -424,7 +374,7 @@ export class EmailVerificationSheet {
 				this.sendProblem = sendProblemOf(err.code)
 			}
 		} finally {
-			if (this.request === request) this.sending = false
+			if (this.opening === opening) this.sending = false
 		}
 	}
 
@@ -447,11 +397,9 @@ export class EmailVerificationSheet {
 	}
 
 	private async signInAgain(email: string): Promise<void> {
-		const path = window.location.pathname + window.location.search
-		saveEmailVerificationResume({ email, source: this.source, path })
+		saveEmailVerificationResume({ email })
 		try {
 			await this.freshSignIn.start('emailVerification', {
-				returnPath: path,
 				loginHint: this.user?.email,
 				uiLocales: currentLanguage(this.i18n),
 			})
@@ -470,24 +418,22 @@ export class EmailVerificationSheet {
 		this.sendProblem = 'signInFailed'
 	}
 
-	/** 「あとで」, a dismiss or a screen change: closed without verifying. */
+	/** A dismiss or a screen change: closed without verifying. */
 	public close(): void {
-		if (!this.request) return
+		if (!this.open) return
 		this.analytics.capture(Events.EmailVerificationDismissed, {
-			source: this.source,
 			step: this.view === 'address' ? 'address' : 'code',
 		})
 		clearEmailVerificationResume()
-		this.end('closed')
+		this.end()
 	}
 
-	private end(outcome: 'verified' | 'closed'): void {
+	private end(): void {
 		// The proof of the fresh sign-in never outlives the sheet.
 		this.freshSignIn.discard()
-		this.request = null
+		this.opening++
 		this.open = false
 		this.stopCountdown()
-		this.prompt.finish(outcome)
 	}
 
 	/**

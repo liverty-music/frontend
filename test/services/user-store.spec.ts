@@ -379,6 +379,15 @@ describe('UserStore', () => {
 			expect(localStorage.getItem('discovery.concertsFilter')).toBeNull()
 		})
 
+		it('sign-out forgets an email verification sheet left to sign in', () => {
+			sessionStorage.setItem('emailVerification.resume', '{}')
+			const { emitSignedOut } = build({ auth: makeAuth(true) })
+
+			emitSignedOut()
+
+			expect(sessionStorage.getItem('emailVerification.resume')).toBeNull()
+		})
+
 		// @spec components/infrastructure/fan/web/route/tickets "Design forgotten on sign-out"
 		it('sign-out forgets the designs picked for the virtual tickets', () => {
 			localStorage.setItem(

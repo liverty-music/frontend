@@ -218,25 +218,19 @@ export type BrowserHandoffChosenProps = {
 export type AccountDeletedProps = Record<string, never>
 
 /** What opened the email verification sheet. */
-export type EmailVerificationSource = 'sign_up' | 'payment' | 'settings'
-
 /** The step of the email verification sheet a fan can close it at. */
 export type EmailVerificationStep = 'code' | 'address'
 
 /** The email verification sheet opened. No event carries an address or a code. */
-export type EmailVerificationOpenedProps = {
-	source: EmailVerificationSource
-}
+export type EmailVerificationOpenedProps = Record<string, never>
 
 /** The email verification sheet closed without verifying an address. */
 export type EmailVerificationDismissedProps = {
-	source: EmailVerificationSource
 	step: EmailVerificationStep
 }
 
 /** An address was verified in the email verification sheet. */
 export type EmailVerificationVerifiedProps = {
-	source: EmailVerificationSource
 	/** The verified address replaced the User's email. */
 	is_change: boolean
 }

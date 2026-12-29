@@ -1,6 +1,6 @@
 <import from="./email-verification-sheet.css"></import>
 
-<!-- The one sheet in which a fan confirms an email address. The code step
+<!-- The sheet in which a fan confirms an email address. The code step
      takes the 6 digits from the email in one field, so a paste and the code a
      device suggests work; the address step takes another address. -->
 <bottom-sheet open.bind="open" heading.bind="headingKey | t" sheet-closed.trigger="close()">
@@ -19,7 +19,6 @@
     </template>
 
     <template if.bind="view === 'code'">
-      <p if.bind="leadKey" class="[ email-verification-lead ] [ md-typescale-body-medium ]" t.bind="leadKey" data-testid="email-verification-lead"></p>
       <p
         id="email-verification-sent-to"
         class="[ email-verification-sent-to ] [ md-typescale-body-large ]"
@@ -89,7 +88,6 @@
           <span else t="emailVerification.resend"></span>
         </button>
         <button type="button" class="[ button ] [ state-layer ]" data-variant="outlined" click.trigger="toAddressStep()" t="emailVerification.otherAddress" data-testid="email-verification-other-address"></button>
-        <button if.bind="source === 'sign_up'" type="button" class="[ button ] [ state-layer ]" data-variant="outlined" click.trigger="close()" t="emailVerification.later" data-testid="email-verification-later"></button>
       </div>
     </template>
 
@@ -132,7 +130,6 @@
       ><svg-icon name="warning" size="sm" aria-hidden="true"></svg-icon><span t.bind="'emailVerification.send.' + sendProblem"></span></p>
       <div class="[ sheet-actions ]">
         <button type="submit" class="[ button ] [ state-layer ]" aria-busy.bind="sending" disabled.bind="sending" t="emailVerification.sendCode" data-testid="email-verification-send"></button>
-        <button if.bind="source === 'sign_up'" type="button" class="[ button ] [ state-layer ]" data-variant="outlined" click.trigger="close()" t="emailVerification.later" data-testid="email-verification-later"></button>
       </div>
     </form>
   </section>
