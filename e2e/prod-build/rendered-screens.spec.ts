@@ -110,7 +110,13 @@ const FAN: Screen[] = [
 			{
 				what: "the consent page's card",
 				locate: (page) => page.locator('.consent-card'),
-				expect: { padding: true, background: true },
+				expect: { background: true },
+			},
+			{
+				// The card has no padding of its own: its rows pad themselves.
+				what: "a row of the consent page's card",
+				locate: (page) => page.locator('.consent-row').first(),
+				expect: { padding: true },
 			},
 		],
 	},
