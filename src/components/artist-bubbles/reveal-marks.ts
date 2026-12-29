@@ -30,8 +30,7 @@ export function emptyRevealFrame(): RevealFrame {
  * when the artists arrived before any ghost could be drawn), `first-name` on
  * the first frame that draws an artist name, and `all-names` on the first
  * frame that draws the name of every live bubble. A name counts in the frame
- * that puts it on screen, whether it is pasted from a sprite or drawn
- * directly. Each milestone fires once. The route decides whether the visit was
+ * that puts it on screen. Each milestone fires once. The route decides whether the visit was
  * cold and the timings are reported.
  */
 export class RevealMarks {

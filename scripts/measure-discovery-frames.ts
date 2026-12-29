@@ -1,6 +1,7 @@
 /**
  * Measures the frames of Discovery's bubble field in a production build: a
- * guest's field of 50 artists, idle and after a tap on a bubble.
+ * guest's field of 50 artists, as it bleeds in, idle and after a tap on a
+ * bubble, and how long the names take when the artists arrive.
  *
  *   bun run build
  *   node scripts/measure-discovery-frames.ts [options]
@@ -19,7 +20,9 @@
  *                      protocol (e.g. http://127.0.0.1:9222) instead of
  *                      launching Playwright's Chromium; see "Measuring
  *                      Discovery's frame rate" in README.md
- *   --throttle <n>     CPU throttling rate (default: 4)
+ *   --throttle <n>     CPU throttling rate of the idle and tap scenes
+ *                      (default: 4); the entrance and the names are measured
+ *                      without throttling
  *   --dpr <n>          device pixel ratio of the emulated device (default: 2)
  *   --trace            also count layout, style and paint events while idle
  *   --stills <dir>     instead of measuring, draw still frames from fixed
@@ -32,10 +35,16 @@
  *   --json <file>      append one JSON line per run to <file>
  *
  * Setup (the frame reference setup of the discovery spec): a 412 x 1,200 px
- * viewport, where the bubble field is tall enough to show 50 bubbles, CPU
- * throttled 4x, the network mocked (50 top artists, 30 similar artists per
- * tap, analytics and sign-in answered locally), `config.json` served with
- * `logLevel: info` as in production, and no service worker.
+ * viewport, where the bubble field is tall enough to show 50 bubbles, the
+ * network mocked (50 top artists, 30 similar artists per tap, analytics and
+ * sign-in answered locally), `config.json` served with `logLevel: info` as in
+ * production, and no service worker. The API answers 300 ms after the first
+ * ghost is drawn, so that the ghosts bleed in and the artists arrive while
+ * they do; the script stops when the first field was not that.
+ *
+ * Each round loads a build three times: without CPU throttling for the
+ * entrance; without it for the names, the artists arriving once the ghosts
+ * have settled; and at `--throttle` for the idle field and the tap.
  *
  * Before the runs the script stops when the computer is not fit to measure on:
  * it runs on battery (Chrome's Energy Saver lowers the refresh rate), or the
@@ -89,6 +98,10 @@ const IDLE_P50_BOUND = 17
 const P95_BOUND = 34
 const TAP_MAX_BOUND = 200
 const TAP_OVER50_BOUND = 5
+// "Fifty artists arrive at once", in ms.
+const ALL_NAMES_BOUND = 600
+// The artists of a cold visit arrive about this long after the first ghost.
+const ANSWER_AFTER_MS = 300
 
 // -- Builds ----------------------------------------------------------------------
 
@@ -219,6 +232,10 @@ interface Window_ {
 	}
 	/** The entrance window's sample, once its time is up. */
 	__entrance?: Sample
+	/** What the first field showed in the frame the entrance window opened. */
+	__start?: { shown: number; bleedingGhosts: number }
+	/** The frame in which the artists replaced the ghosts. */
+	__arrivedAt?: number
 }
 
 interface Sample {
@@ -231,22 +248,47 @@ interface Sample {
 }
 
 /**
- * Runs after `probe`: records the frames of the entrance window, from the
- * `discovery:ghosts` mark (the first field is drawn) for `ms`, into
- * `window.__entrance`.
+ * Runs after `probe`. From the `discovery:ghosts` mark (the first field is
+ * drawn) it records the entrance window, `ms` long, into `window.__entrance`,
+ * notes into `window.__start` what that first field showed, tells the script
+ * that the ghosts are on screen, and notes into `window.__arrivedAt` the frame
+ * in which the artists replaced them.
  */
 function entranceProbe(ms: number): void {
-	const w = window as unknown as Window & Window_
+	const w = window as unknown as Window &
+		Window_ & { __ghostsDrawn(): Promise<void> }
 	const mark = performance.mark.bind(performance)
+	// The canvas's own fields, read by name: the bubbles it is showing.
+	const bubbles = (): {
+		artist: { isGhost?: boolean }
+		entrance?: unknown
+	}[] => {
+		// eslint-disable-next-line @typescript-eslint/no-explicit-any -- the build's own canvas
+		const host = document.querySelector('artist-bubbles') as any
+		const vm = host.$au['au:resource:custom-element'].viewModel
+		return vm.physicsReady ? vm.physics.getBubbles() : vm.placeholders
+	}
+	const watchForArtists = (t: number) => {
+		if (bubbles().some((b) => !b.artist.isGhost)) w.__arrivedAt = t
+		else requestAnimationFrame(watchForArtists)
+	}
 	let started = false
 	performance.mark = (name, options) => {
 		const result = mark(name, options)
 		if (name === 'discovery:ghosts' && !started) {
 			started = true
+			const shown = bubbles()
+			w.__start = {
+				shown: shown.length,
+				bleedingGhosts: shown.filter((b) => b.artist.isGhost && b.entrance)
+					.length,
+			}
 			w.__probe.start()
 			setTimeout(() => {
 				w.__entrance = w.__probe.stop()
 			}, ms)
+			requestAnimationFrame(watchForArtists)
+			void w.__ghostsDrawn()
 		}
 		return result
 	}
@@ -366,8 +408,24 @@ function summarize(s: Sample) {
 	}
 }
 
-async function mockNetwork(context: BrowserContext): Promise<void> {
-	await context.route(/liverty_music\.rpc\./, (route) => {
+/**
+ * Mock the network. The API answers `answerAfter` ms after the first ghost is
+ * drawn: answers that come at once reach the canvas before any ghost, and the
+ * field then shows no entrance with arriving names.
+ */
+async function mockNetwork(
+	context: BrowserContext,
+	answerAfter: number,
+): Promise<void> {
+	let release = () => {}
+	const answers = new Promise<void>((ok) => {
+		release = ok
+	})
+	await context.exposeFunction('__ghostsDrawn', () => {
+		setTimeout(release, answerAfter)
+	})
+	await context.route(/liverty_music\.rpc\./, async (route) => {
+		await answers
 		const url = route.request().url()
 		let body: unknown = {}
 		if (url.includes('ListTop')) body = artists(50, 'a')
@@ -466,8 +524,16 @@ async function runningAnimations(page: Page) {
 /** A build served on a local port. */
 type Served = Build & { port: number }
 
-/** A new browser context with the build's field entered and at rest. */
-async function openField(browser: Browser, build: Served, throttle: number) {
+/**
+ * A new browser context with the build's field entered and at rest, its
+ * artists arriving `answerAfter` ms after the first ghost.
+ */
+async function openField(
+	browser: Browser,
+	build: Served,
+	throttle: number,
+	answerAfter = ANSWER_AFTER_MS,
+) {
 	similarCalls = 0
 	const context = await browser.newContext({
 		viewport: VIEWPORT,
@@ -477,7 +543,7 @@ async function openField(browser: Browser, build: Served, throttle: number) {
 		serviceWorkers: 'block',
 		locale: 'ja-JP',
 	})
-	await mockNetwork(context)
+	await mockNetwork(context, answerAfter)
 	if (build.hide) {
 		await context.addInitScript((selector) => {
 			addEventListener('DOMContentLoaded', () => {
@@ -499,6 +565,19 @@ async function openField(browser: Browser, build: Served, throttle: number) {
 	await cdp.send('Emulation.setCPUThrottlingRate', { rate: throttle })
 
 	await page.goto(`http://localhost:${build.port}/discovery`)
+	await page.waitForFunction(
+		() => (window as unknown as Window_).__start !== undefined,
+		null,
+		{ timeout: 90_000 },
+	)
+	const start = await page.evaluate(
+		() => (window as unknown as Window_).__start,
+	)
+	if (!start || start.shown === 0 || start.bleedingGhosts !== start.shown) {
+		throw new Error(
+			`The field of ${build.name} did not start with ghosts bleeding in (${start?.bleedingGhosts} of ${start?.shown} bubbles): its artists were there first, so no entrance with arriving names would be measured.`,
+		)
+	}
 	await page.waitForFunction(
 		() => performance.getEntriesByName('discovery:all-names').length > 0,
 		null,
@@ -522,6 +601,9 @@ async function openField(browser: Browser, build: Served, throttle: number) {
 	const entrance = await page.evaluate(
 		() => (window as unknown as Window_).__entrance as Sample,
 	)
+	const arrivedAt = await page.evaluate(
+		() => (window as unknown as Window_).__arrivedAt ?? -1,
+	)
 	await page.waitForTimeout(1500)
 	// A build that hides nothing would be compared with itself, so the effect is
 	// read: a selector can match and its rule still be dropped (an unclosed
@@ -535,7 +617,11 @@ async function openField(browser: Browser, build: Served, throttle: number) {
 	) {
 		throw new Error(`${build.name} hides nothing with ${build.hide}`)
 	}
-	return { context, page, errors, marks, entrance }
+	// From the artists replacing the ghosts to the frame that shows the last of
+	// their names.
+	const allNamesMs =
+		arrivedAt < 0 ? null : Math.round(marks['all-names'] - arrivedAt)
+	return { context, page, errors, marks, entrance, allNamesMs }
 }
 
 /** The frames of an untouched field. */
@@ -570,17 +656,35 @@ async function checkComputer(browser: Browser, build: Served): Promise<void> {
 	}
 }
 
+/**
+ * The scenes judged without CPU throttling, each in a page of its own: the
+ * entrance, with the artists arriving while the ghosts bleed in, and the
+ * names, with the artists arriving at a field that has settled. A name cannot
+ * show before its bubble, so only the second times the names alone.
+ */
+async function unthrottled(browser: Browser, build: Served) {
+	const first = await openField(browser, build, 1)
+	await first.context.close()
+	const settled = await openField(browser, build, 1, ENTRANCE_MS)
+	await settled.context.close()
+	return {
+		marks: first.marks,
+		entrance: first.entrance,
+		allNamesMs: settled.allNamesMs,
+		errors: [...first.errors, ...settled.errors],
+	}
+}
+
 async function round(browser: Browser, build: Served, n: number) {
-	const { context, page, errors, marks, entrance } = await openField(
-		browser,
-		build,
-		THROTTLE,
-	)
+	const full = args.stills ? undefined : await unthrottled(browser, build)
+	const { context, page, errors } = await openField(browser, build, THROTTLE)
 	if (args.stills) {
 		await saveStills(page, args.stills)
 		await context.close()
 		return null
 	}
+	const { marks, entrance, allNamesMs } = full as NonNullable<typeof full>
+	errors.push(...(full?.errors ?? []))
 
 	let trace: Record<string, number> | undefined
 	let animations: Awaited<ReturnType<typeof runningAnimations>> | undefined
@@ -620,6 +724,7 @@ async function round(browser: Browser, build: Served, n: number) {
 		round: n + 1,
 		marks,
 		entrance: summarize(entrance),
+		allNamesMs,
 		idle: summarize(idle),
 		tap: summarize(tap),
 		...(trace ? { trace, animations } : {}),
@@ -636,7 +741,9 @@ const STILLS = ['field', 'reveal', 'absorption', 'direct'] as const
  * Draw still frames from fixed inputs with the build's own canvas code: the
  * loop paused, the orb layers and tap effects hidden, the field's bubbles
  * sorted by name and placed on a grid with fixed radii. Works on builds before
- * and after the sprites, which share these field names.
+ * and after the sprites, which share these field names. The `direct` frame
+ * shows what a build draws without sprites: bodies only, since a name is only
+ * ever pasted from its sprite.
  */
 async function saveStills(page: Page, dir: string): Promise<void> {
 	mkdirSync(dir, { recursive: true })
@@ -701,7 +808,7 @@ async function saveStills(page: Page, dir: string): Promise<void> {
 			if (step === 'direct') {
 				vm.absorptionAnimator.update(10_000)
 				for (const b of bubbles) b.opacity = 1
-				// Without sprites the canvas draws every bubble directly.
+				// Without sprites the canvas draws every body itself.
 				vm.sprites?.clear()
 				vm.sprites?.stop()
 			}
@@ -710,6 +817,8 @@ async function saveStills(page: Page, dir: string): Promise<void> {
 			vm.render()
 			await wait(1500)
 			if (step === 'direct') vm.sprites?.clear()
+			// Past every name's fade-in: the paused loop does not move its clock.
+			vm.lastTime = performance.now() + 1000
 			vm.render()
 			const ctx = canvas.getContext('2d') as CanvasRenderingContext2D
 			const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data
@@ -800,6 +909,10 @@ function printMedians(measured: Served[], results: Result[]): void {
 		[`entrance  p95 interval ms (bound ${P95_BOUND})`, (r) => r.entrance.p95],
 		['entrance  longest frame ms', (r) => r.entrance.max],
 		['entrance  fps', (r) => r.entrance.fps],
+		[
+			`names  all shown after ms (bound ${ALL_NAMES_BOUND})`,
+			(r) => r.allNamesMs,
+		],
 	]
 	if (args.trace) {
 		rows.push(
@@ -870,7 +983,7 @@ async function main(): Promise<void> {
 				if (args.json) appendFileSync(args.json, `${JSON.stringify(r)}\n`)
 				const { idle, tap, entrance } = r
 				console.log(
-					`${r.label} #${r.round}  first-name ${r.marks['first-name']} ms | ENTRANCE p50 ${entrance.p50} p95 ${entrance.p95} max ${entrance.max} fps ${entrance.fps} | IDLE p50 ${idle.p50} p95 ${idle.p95} fps ${idle.fps} script p50 ${idle.scriptP50} rects ${idle.rectCalls} | TAP max ${tap.max} >50ms ${tap.over50} fps ${tap.fps} script p95 ${tap.scriptP95}${r.trace ? ` | idle layout/s ${r.trace.layoutPerSec} (${r.trace.layoutMsPerSec} ms) style/s ${r.trace.stylePerSec} (${r.trace.styleMsPerSec} ms) paint/s ${r.trace.paintPerSec} (${r.trace.paintMsPerSec} ms) prepaint ${r.trace.prePaintMsPerSec} ms commit ${r.trace.commitMsPerSec} ms layerize ${r.trace.layerizeMsPerSec} ms raster ${r.trace.rasterMsPerSec} ms | animations ${r.animations?.running} running ${r.animations?.infinite} infinite [${r.animations?.targets.join('; ')}]` : ''}${r.errors.length ? ` | ${r.errors.length} console errors` : ''}`,
+					`${r.label} #${r.round}  first-name ${r.marks['first-name']} ms | NAMES all after ${r.allNamesMs} ms | ENTRANCE p50 ${entrance.p50} p95 ${entrance.p95} max ${entrance.max} fps ${entrance.fps} | IDLE p50 ${idle.p50} p95 ${idle.p95} fps ${idle.fps} script p50 ${idle.scriptP50} rects ${idle.rectCalls} | TAP max ${tap.max} >50ms ${tap.over50} fps ${tap.fps} script p95 ${tap.scriptP95}${r.trace ? ` | idle layout/s ${r.trace.layoutPerSec} (${r.trace.layoutMsPerSec} ms) style/s ${r.trace.stylePerSec} (${r.trace.styleMsPerSec} ms) paint/s ${r.trace.paintPerSec} (${r.trace.paintMsPerSec} ms) prepaint ${r.trace.prePaintMsPerSec} ms commit ${r.trace.commitMsPerSec} ms layerize ${r.trace.layerizeMsPerSec} ms raster ${r.trace.rasterMsPerSec} ms | animations ${r.animations?.running} running ${r.animations?.infinite} infinite [${r.animations?.targets.join('; ')}]` : ''}${r.errors.length ? ` | ${r.errors.length} console errors` : ''}`,
 				)
 			}
 		}

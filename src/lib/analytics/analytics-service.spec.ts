@@ -172,6 +172,7 @@ vi.mock('aurelia', async (importOriginal) => {
 	}
 })
 
+import bundledConfig from '../../../public/config.json'
 import { AuthStarted } from '../../services/events/auth-started'
 import { SignedOut } from '../../services/events/signed-out'
 import { ConsentChanged } from '../consent/consent-changed'
@@ -1201,6 +1202,80 @@ describe('AnalyticsService', () => {
 			expect(posthogStub.register).toHaveBeenCalledWith({
 				display_mode: 'browser',
 			})
+		})
+	})
+
+	describe('release of the app', () => {
+		const SPEC = 'components/infrastructure/fan/web/global/analytics'
+		const releaseRegisters = () =>
+			posthogStub.register.mock.calls.filter(
+				(c) => 'release_version' in (c[0] as object),
+			)
+		/** The properties of an event as the SDK would send it. */
+		const sent = (event = '$pageview'): object => {
+			const [, config] = posthogStub.init.mock.calls[0]
+			const { before_send } = config as {
+				before_send: (e: object) => { properties: object }
+			}
+			return before_send({ event, properties: {} }).properties
+		}
+
+		it(`@spec ${SPEC} "Event of a released app"`, async () => {
+			mockConfig.current = {
+				posthogProjectKey: 'phc_test_key',
+				releaseVersion: 'v1.214.0',
+			}
+			const sut = new AnalyticsService()
+			await sut._waitForInitForTests()
+
+			expect(sent()).toEqual({ release_version: 'v1.214.0' })
+			// Nothing stored on the device: a super property would outlive the
+			// build, and a rolled-back app would state the release it left.
+			expect(releaseRegisters()).toEqual([])
+		})
+
+		it(`@spec ${SPEC} "Release after analytics is turned off and on again"`, async () => {
+			mockConfig.current = {
+				posthogProjectKey: 'phc_test_key',
+				releaseVersion: 'v1.214.0',
+			}
+			// The SDK sends its opt-in event, and a page view it still owes, inside
+			// `opt_in_capturing`, with the super properties registered by then.
+			let superProperties: object = {}
+			let statedAtOptIn: object = {}
+			posthogStub.register.mockImplementation((properties: object) => {
+				superProperties = { ...superProperties, ...properties }
+			})
+			posthogStub.reset.mockImplementation(() => {
+				superProperties = {}
+			})
+			posthogStub.opt_in_capturing.mockImplementation(() => {
+				statedAtOptIn = { ...superProperties, ...sent('$opt_in') }
+			})
+			const sut = new AnalyticsService()
+			await sut._waitForInitForTests()
+
+			mockEa.publish(
+				new ConsentChanged({ analytics: false, sessionReplay: true }),
+			)
+			mockEa.publish(
+				new ConsentChanged({ analytics: true, sessionReplay: true }),
+			)
+
+			expect(statedAtOptIn).toEqual({
+				display_mode: 'browser',
+				release_version: 'v1.214.0',
+			})
+		})
+
+		it(`@spec ${SPEC} "Local build"`, async () => {
+			// A local build serves `public/config.json`, which names no release.
+			expect(bundledConfig).not.toHaveProperty('releaseVersion')
+			const sut = new AnalyticsService()
+			await sut._waitForInitForTests()
+
+			expect(sent()).toEqual({})
+			expect(releaseRegisters()).toEqual([])
 		})
 	})
 

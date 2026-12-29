@@ -33,6 +33,5 @@
 		"RADWIMPS"
 	],
 	"logLevel": "debug",
-	"releaseVersion": "dev",
 	"rpcTimeoutMs": 10000
 }
