@@ -1860,6 +1860,7 @@ describe('TicketsRoute', () => {
 			const face = sheet?.querySelector('.virtual-ticket')
 			expect(face?.contains(list)).toBe(false)
 			// The order link is there too.
+			// @spec components/infrastructure/fan/web/route/order "The screen's address"
 			expect($('tickets-virtual-order')?.getAttribute('href')).toBe(
 				'/orders/order-1',
 			)

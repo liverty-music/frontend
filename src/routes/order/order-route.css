@@ -24,6 +24,11 @@
 			inline-size: 100%;
 		}
 
+		.order-event {
+			--stack-gap: var(--space-2xs);
+		}
+
+		.order-event-performers,
 		.order-lead,
 		.order-status-banner-desc,
 		.order-tax-label {

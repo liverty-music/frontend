@@ -7,10 +7,21 @@ import { timestampDate } from '@bufbuild/protobuf/wkt'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { computed, ILogger, resolve } from 'aurelia'
 
+import { IConcertRpcClient } from '../../adapter/rpc/client/concert-client'
 import { IOrderRpcClient } from '../../adapter/rpc/client/order-client'
 import { ITicketRpcClient } from '../../adapter/rpc/client/ticket-client'
+import {
+	displayLanguage,
+	formatEventDay,
+} from '../../lib/time-format/time-format'
 import { toDomesticDisplay } from '../../lib/to-e164'
 import { IUserStore } from '../../services/user-store'
+import {
+	type ConcertPageConcert,
+	eventFromConcert,
+	eventTimesText,
+	performerNames,
+} from '../concert/concert-page'
 
 /**
  * Discrete UI phases of the Order detail view.
@@ -20,6 +31,9 @@ import { IUserStore } from '../../services/user-store'
  *   - `loaded`    — the order + its tickets are present; drives the render.
  */
 export type OrderViewStep = 'loading' | 'notfound' | 'error' | 'loaded'
+
+/** The state of the Event's own read, which never holds back the order. */
+export type OrderEventState = 'loading' | 'loaded' | 'unavailable'
 
 /**
  * The visual bucket for order status used by the template. Derived from
@@ -57,8 +71,6 @@ export interface OrderView {
  */
 export interface OrderTicketView {
 	id: string
-	// TODO(tickets): resolve event title once a fan-facing event-read RPC exists.
-	eventId: string
 	/** The fan's full name as their User currently records it. */
 	fullName: string
 	/**
@@ -77,6 +89,8 @@ export interface OrderTicketView {
  *
  * Loads the caller's order identified by `orderId` from the URL and
  * its associated issued covered tickets, then renders:
+ *   - **The Event** the tickets admit to, read after the order. An Order is of
+ *     one TicketStock, so all its tickets have the same Event.
  *   - **§5.1 Payment result**: tax-inclusive (税込) total, payment status
  *     (支払済み / 返金済み / 失敗), card brand + •••• last4, paid date.
  *   - **§5.1 Issued tickets**: per-ticket full name, issued date, status,
@@ -96,10 +110,15 @@ export class OrderRoute {
 	public errorKey = ''
 	public order: OrderView | null = null
 	public tickets: OrderTicketView[] = []
+	public eventState: OrderEventState = 'loading'
+	public event: ConcertPageConcert | null = null
+	/** The Event of this order's tickets; '' when the order has no ticket. */
+	private eventId = ''
 
 	private readonly logger = resolve(ILogger).scopeTo('OrderRoute')
 	private readonly orderClient = resolve(IOrderRpcClient)
 	private readonly ticketClient = resolve(ITicketRpcClient)
+	private readonly concertClient = resolve(IConcertRpcClient)
 	private readonly userStore = resolve(IUserStore)
 	private abortController: AbortController | null = null
 
@@ -124,6 +143,8 @@ export class OrderRoute {
 	public async load(): Promise<void> {
 		this.step = 'loading'
 		this.errorKey = ''
+		this.eventId = ''
+		this.event = null
 		try {
 			// Fetch order and tickets in parallel to minimize latency.
 			const [rawOrder, allTickets] = await Promise.all([
@@ -131,10 +152,13 @@ export class OrderRoute {
 				this.ticketClient.list(this.abortController?.signal),
 			])
 			this.order = this.toOrderView(rawOrder)
-			this.tickets = allTickets
-				.filter((t) => t.orderId?.value === this.orderId)
-				.map((t) => this.toTicketView(t))
+			const tickets = allTickets.filter(
+				(t) => t.orderId?.value === this.orderId,
+			)
+			this.tickets = tickets.map((t) => this.toTicketView(t))
+			this.eventId = tickets[0]?.eventId?.value ?? ''
 			this.step = 'loaded'
+			if (this.eventId) void this.loadEvent()
 		} catch (err) {
 			if ((err as Error).name === 'AbortError') return
 			if (err instanceof ConnectError && err.code === Code.NotFound) {
@@ -149,7 +173,53 @@ export class OrderRoute {
 		}
 	}
 
+	/**
+	 * Reads the Event of the order's tickets. A failure is its own state: the
+	 * payment and the tickets stay shown.
+	 */
+	public async loadEvent(): Promise<void> {
+		this.eventState = 'loading'
+		const signal = this.abortController?.signal
+		try {
+			const event = eventFromConcert(
+				await this.concertClient.get(this.eventId, signal),
+			)
+			// A later activation owns the view now.
+			if (signal?.aborted) return
+			this.event = event
+			this.eventState = event ? 'loaded' : 'unavailable'
+		} catch (err) {
+			if (signal?.aborted) return
+			this.logger.warn('Event read failed', { error: err })
+			this.eventState = 'unavailable'
+		}
+	}
+
 	// ── Derived / mapping helpers ─────────────────────────────────────────────
+
+	public get performers(): string {
+		return this.event ? performerNames(this.event) : ''
+	}
+
+	/** The Event's date at its Venue, with weekday and year. */
+	public get eventDate(): string {
+		return this.event
+			? formatEventDay(
+					this.event.localDate,
+					displayLanguage(this.userStore.currentLanguage),
+				)
+			: ''
+	}
+
+	/** The start time at the Venue and its zone text; '' without a start time. */
+	public get eventStart(): { time: string; zone: string } {
+		if (!this.event?.startTime) return { time: '', zone: '' }
+		const { start, zone } = eventTimesText(
+			{ ...this.event, openTime: undefined },
+			this.userStore.currentLanguage,
+		)
+		return { time: start, zone }
+	}
 
 	private toOrderView(o: Order): OrderView {
 		return {
@@ -168,7 +238,6 @@ export class OrderRoute {
 		const user = this.userStore.current
 		return {
 			id: t.id?.value ?? '',
-			eventId: t.eventId?.value ?? '',
 			fullName: user?.fullName ?? '',
 			phoneNumber: user?.phoneNumber ? toDomesticDisplay(user.phoneNumber) : '',
 			issueTime: t.issueTime ? timestampDate(t.issueTime) : null,
