@@ -1689,6 +1689,25 @@ describe('DiscoveryRoute', () => {
 			await stop()
 		})
 
+		// @spec components/infrastructure/fan/web/route/discovery "Header progress shown again in the same visit"
+		it('does not report the ready timetable again when the link returns after a search', async () => {
+			const { vm, stop } = await mountRoute({ progress: true })
+			for (const id of ['a1', 'a2', 'a3']) await followOn(vm, id, 1)
+			expect(readyLink()).not.toBeNull()
+			expect(readyEvents()).toHaveLength(1)
+
+			vm.search.searchQuery = 'vau'
+			await tasksSettled()
+			expect(readyLink()).toBeNull()
+
+			vm.search.clearSearch()
+			await tasksSettled()
+
+			expect(readyLink()).not.toBeNull()
+			expect(readyEvents()).toHaveLength(1)
+			await stop()
+		})
+
 		it('reports the ready timetable once per visit, with the two counts', async () => {
 			const route = sut as unknown as {
 				onTimetableReadyChanged(ready: boolean): void
