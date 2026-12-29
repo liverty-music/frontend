@@ -82,7 +82,7 @@ export const Empty = {
 			register: [StatePlaceholder],
 		}),
 	play: async ({ canvasElement }) => {
-		// @spec components/infrastructure/fan/web/global/ui-primitives "Rendering with icon only"
+		// @spec components/infrastructure/fan/web/global/ui-primitives "An empty screen's message"
 		const canvas = within(canvasElement)
 		const icon = canvasElement.querySelector('svg-icon')
 		await expect(icon).not.toBeNull()
@@ -144,6 +144,7 @@ export const WithTitleAndAction = {
 			).color,
 		).toBe(variant)
 		await expect(getComputedStyle(block).textAlign).toBe('center')
+		// @spec components/infrastructure/fan/web/global/ui-primitives "A message that offers what to do next"
 		await expect(canvas.getByRole('link')).toBeInTheDocument()
 		await expectScreenshot(canvasElement, 'state-placeholder-title-action')
 	},
@@ -200,7 +201,6 @@ export const NoIcon = {
 		}),
 	args: { icon: '' },
 	play: async ({ canvasElement }) => {
-		// @spec components/infrastructure/fan/web/global/ui-primitives "No icon"
 		const canvas = within(canvasElement)
 		await expect(canvasElement.querySelector('svg-icon')).toBeNull()
 		await expect(
@@ -224,7 +224,6 @@ export const WithProgress = {
 		}),
 	args: { icon: '' },
 	play: async ({ canvasElement }) => {
-		// @spec components/infrastructure/fan/web/global/ui-primitives "Custom content via slot"
 		const canvas = within(canvasElement)
 		const center = canvasElement.querySelector('.state-placeholder')
 		await expect(center).not.toBeNull()
