@@ -1,0 +1,148 @@
+import {
+	callsOf,
+	connectError,
+	FAN_EMAIL,
+	FAN_SUB,
+	mockFanRpc,
+	mockIdentityProvider,
+	seedSignedIn,
+} from '../support/fan-auth'
+import { expect, type Page, test } from '../support/test'
+
+// The first page load compiles the app on the dev server; allow for it.
+test.describe.configure({ timeout: 60_000 })
+
+/**
+ * A signed-in fan moves the account to another address from Settings, against
+ * a mocked backend and identity provider: the sheet, the new sign-in it asks
+ * for, and the code. What the backend does with the change (the emails to both
+ * addresses, the payment provider) is tested there.
+ */
+
+const STORY = 'stories/change-email-address'
+const NEW_EMAIL = 'new@example.com'
+const CODE = '123456'
+
+/** The fan's account and its EmailVerification, as the backend keeps them. */
+async function openSettings(page: Page) {
+	let email = FAN_EMAIL
+	let pending: { email: { value: string }; createTime: string } | undefined
+	const user = () => ({
+		id: { value: FAN_SUB },
+		email: { value: email },
+		emailVerified: true,
+		home: { countryCode: 'JP', level1: 'JP-13' },
+		preferredLanguage: 'ja',
+	})
+
+	await mockIdentityProvider(page)
+	const calls = await mockFanRpc(page, {
+		'UserService/Get': () => ({ body: { user: user() } }),
+		'FollowPlanService/Get': {
+			followPlan: { tier: 'FOLLOW_PLAN_TIER_HALL' },
+		},
+		'EmailVerificationService/Get': () =>
+			pending
+				? { body: { emailVerification: pending } }
+				: connectError('not_found', 404),
+		'EmailVerificationService/Create': (body) => {
+			const asked = body.email as { value: string } | undefined
+			pending = {
+				email: asked ?? pending?.email ?? { value: email },
+				createTime: new Date().toISOString(),
+			}
+			return { body: { emailVerification: pending } }
+		},
+		'EmailVerificationService/Confirm': () => {
+			email = pending?.email.value ?? email
+			pending = undefined
+			return { body: { user: user() } }
+		},
+	})
+	await page.addInitScript(
+		({ fan, seed }) => {
+			if (sessionStorage.getItem('__seeded')) return
+			sessionStorage.setItem('__seeded', '1')
+			localStorage.setItem('language', 'ja')
+			localStorage.setItem('onboarding.celebrationShown', '1')
+			localStorage.setItem('pwa.installed', 'true')
+			// eslint-disable-next-line no-new-func -- the serialized seeder
+			new Function(`return (${seed})`)()(fan)
+		},
+		{
+			fan: { sub: FAN_SUB, email: FAN_EMAIL },
+			seed: seedSignedIn.toString(),
+		},
+	)
+	await page.goto('/settings')
+	await expect(page.locator('#account-email')).toHaveText(FAN_EMAIL, {
+		timeout: 20_000,
+	})
+	return { calls }
+}
+
+const sheet = (page: Page) => page.getByTestId('email-verification-sheet')
+const code = (page: Page) => page.getByTestId('email-verification-code')
+const badge = (page: Page) => page.locator('#email-verification-status')
+
+/**
+ * 変更, the new address, the new sign-in it asks for, and the send: ends on
+ * the code step for the new address.
+ */
+async function askForChange(page: Page): Promise<void> {
+	await page.getByRole('button', { name: '変更' }).click()
+	await page.getByTestId('email-verification-address').fill(NEW_EMAIL)
+	await page.getByTestId('email-verification-send').click()
+
+	// Back from the hosted login: the same screen, the address ready to send.
+	await expect(page.getByTestId('email-verification-address')).toHaveValue(
+		NEW_EMAIL,
+		{ timeout: 20_000 },
+	)
+	await expect(page).toHaveURL(/\/settings$/)
+	await page.getByTestId('email-verification-send').click()
+	await expect(sheet(page)).toHaveAttribute('data-view', 'code')
+	await expect(page.getByTestId('email-verification-sent-to')).toContainText(
+		NEW_EMAIL,
+	)
+}
+
+test(`@spec ${STORY} "Changed"`, async ({ page }) => {
+	const { calls } = await openSettings(page)
+
+	await askForChange(page)
+	await code(page).fill(CODE)
+
+	await expect(page.locator('#account-email')).toHaveText(NEW_EMAIL)
+	await expect(badge(page)).toHaveText('確認済み')
+	await expect(page.getByTestId('email-verification-code')).toBeHidden()
+	// Still signed in.
+	await expect(page.getByTestId('settings-sign-out-group')).toBeVisible()
+	const [create] = callsOf(calls, 'EmailVerificationService/Create')
+	expect(create.body.email).toEqual({ value: NEW_EMAIL })
+	expect(create.body.idToken).toBeTruthy()
+})
+
+test(`@spec ${STORY} "Never confirmed"`, async ({ page }) => {
+	const { calls } = await openSettings(page)
+
+	await askForChange(page)
+	await page.keyboard.press('Escape')
+	await expect(code(page)).toBeHidden()
+	await page.reload()
+
+	await expect(page.locator('#account-email')).toHaveText(FAN_EMAIL)
+	await expect(badge(page)).toHaveText('確認済み')
+	expect(callsOf(calls, 'EmailVerificationService/Confirm')).toHaveLength(0)
+})
+
+test(`@spec ${STORY} "Address with an account"`, async ({ page }) => {
+	await openSettings(page)
+
+	// The backend answers as it does for a free address.
+	await askForChange(page)
+
+	await expect(page.getByTestId('email-verification-send-error')).toBeHidden()
+	await expect(page.getByTestId('email-verification-code-error')).toBeHidden()
+	await expect(page.locator('#account-email')).toHaveText(FAN_EMAIL)
+})

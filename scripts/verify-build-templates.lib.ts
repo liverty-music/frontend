@@ -33,7 +33,6 @@ export const ROUTE_MARKERS: readonly RouteMarker[] = [
 	{ route: 'concert', marker: 'event-sale-name' },
 	{ route: 'checkout', marker: 'checkout-seat-type' },
 	{ route: 'sign-in-help', marker: 'sign-in-help-lead' },
-	{ route: 'verify-email', marker: 'verify-email-lead' },
 	{ route: 'passkeys', marker: 'passkeys-lead' },
 	{ route: 'passkeys-callback', marker: 'passkeys-callback-loading' },
 	{ route: 'delete-account', marker: 'delete-account-lead' },

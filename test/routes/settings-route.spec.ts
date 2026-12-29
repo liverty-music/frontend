@@ -12,6 +12,9 @@ import { createMockFollowPlanStore } from '../helpers/mock-rpc-clients'
 
 const mockIAuthService = DI.createInterface('IAuthService')
 const mockIUserStore = DI.createInterface('IUserStore')
+const mockIEmailVerificationPrompt = DI.createInterface(
+	'IEmailVerificationPrompt',
+)
 const mockINotificationManager = DI.createInterface('INotificationManager')
 const mockIPushService = DI.createInterface('IPushService')
 const mockIIdentityVerificationService = DI.createInterface(
@@ -24,6 +27,9 @@ vi.mock('../../src/services/auth-service', () => ({
 }))
 vi.mock('../../src/services/user-store', () => ({
 	IUserStore: mockIUserStore,
+}))
+vi.mock('../../src/services/email-verification-prompt', () => ({
+	IEmailVerificationPrompt: mockIEmailVerificationPrompt,
 }))
 vi.mock('../../src/services/notification-manager', () => ({
 	INotificationManager: mockINotificationManager,
@@ -48,15 +54,13 @@ describe('SettingsRoute', () => {
 	let mockAuth: {
 		isAuthenticated: boolean
 		user: { profile: Record<string, unknown> } | null
-		emailVerified: boolean
-		refreshEmailVerified: ReturnType<typeof vi.fn>
 		signOut: ReturnType<typeof vi.fn>
 		signIn: ReturnType<typeof vi.fn>
 		signUp: ReturnType<typeof vi.fn>
 	}
 	// Lightweight stand-in for the real UserStore: it is the single owner of
 	// both the authenticated User entity (current / updatePreferredLanguage /
-	// resendEmailVerification / clear, absorbed from the former UserService)
+	// refresh / clear, absorbed from the former UserService)
 	// AND the guest home/language slice. Its getters resolve the same
 	// observable sources (its own `current` / guest fields / mockAuth) the
 	// production store uses, so the SettingsRoute getters that delegate to the
@@ -66,6 +70,8 @@ describe('SettingsRoute', () => {
 		current:
 			| {
 					id: string
+					email?: string
+					emailVerified?: boolean
 					home?: { level1: string }
 					preferredLanguage?: string
 			  }
@@ -74,12 +80,12 @@ describe('SettingsRoute', () => {
 		readonly currentHome: string | null
 		readonly currentLanguage: string
 		setGuestHome: ReturnType<typeof vi.fn>
-		resendEmailVerification: ReturnType<typeof vi.fn>
+		refresh: ReturnType<typeof vi.fn>
 		clear: ReturnType<typeof vi.fn>
 		updatePreferredLanguage: ReturnType<typeof vi.fn>
 	}
 	// Alias to the merged store so the existing entity-bootstrap assertions
-	// (mockUser.current / updatePreferredLanguage / resendEmailVerification /
+	// (mockUser.current / updatePreferredLanguage / refresh /
 	// clear) read naturally against the one IUserStore the route injects.
 	let mockUser: typeof mockUserStore
 	let mockNotification: { permission: string }
@@ -92,6 +98,7 @@ describe('SettingsRoute', () => {
 		resolvePushState: ReturnType<typeof vi.fn>
 	}
 	let mockEa: { publish: ReturnType<typeof vi.fn> }
+	let mockPrompt: { open: ReturnType<typeof vi.fn> }
 	const mockIdentityVerifications = {
 		current: undefined,
 		failure: null,
@@ -103,15 +110,18 @@ describe('SettingsRoute', () => {
 	beforeEach(() => {
 		mockAuth = {
 			isAuthenticated: true,
-			user: { profile: { email_verified: true } },
-			emailVerified: true,
-			refreshEmailVerified: vi.fn().mockResolvedValue(undefined),
+			user: { profile: {} },
 			signOut: vi.fn().mockResolvedValue(undefined),
 			signIn: vi.fn().mockResolvedValue(undefined),
 			signUp: vi.fn().mockResolvedValue(undefined),
 		}
 		mockUserStore = {
-			current: { id: 'user-uuid-1', preferredLanguage: 'ja' },
+			current: {
+				id: 'user-uuid-1',
+				email: 'fan@example.com',
+				emailVerified: true,
+				preferredLanguage: 'ja',
+			},
 			guestHome: null,
 			get currentHome(): string | null {
 				return mockAuth.isAuthenticated
@@ -130,7 +140,7 @@ describe('SettingsRoute', () => {
 			setGuestHome: vi.fn((code: string) => {
 				mockUserStore.guestHome = code
 			}),
-			resendEmailVerification: vi.fn().mockResolvedValue(undefined),
+			refresh: vi.fn(async () => mockUserStore.current),
 			clear: vi.fn(),
 			updatePreferredLanguage: vi.fn(async (lang: string) => {
 				if (mockUserStore.current) {
@@ -153,11 +163,13 @@ describe('SettingsRoute', () => {
 			resolvePushState: vi.fn().mockResolvedValue('needs-permission'),
 		}
 		mockEa = { publish: vi.fn() }
+		mockPrompt = { open: vi.fn().mockResolvedValue('closed') }
 		mockRouter = { load: vi.fn().mockResolvedValue(undefined) }
 
 		const container = createTestContainer(
 			Registration.instance(mockIAuthService, mockAuth),
 			Registration.instance(mockIUserStore, mockUserStore),
+			Registration.instance(mockIEmailVerificationPrompt, mockPrompt),
 			Registration.instance(mockINotificationManager, mockNotification),
 			Registration.instance(mockIPushService, mockPush),
 			Registration.instance(IEventAggregator, mockEa),
@@ -181,33 +193,49 @@ describe('SettingsRoute', () => {
 	})
 
 	describe('loading', () => {
-		it('reads the current verification state on opening', async () => {
-			await sut.loading()
-			expect(mockAuth.refreshEmailVerified).toHaveBeenCalledOnce()
+		it('reads the User again on opening', () => {
+			sut.loading()
+
+			expect(mockUser.refresh).toHaveBeenCalledOnce()
+		})
+
+		it('shows the email and verification state of the User', () => {
+			expect(sut.email).toBe('fan@example.com')
 			expect(sut.emailVerified).toBe(true)
-		})
+			expect(sut.emailActionKey).toBe('settings.changeEmail')
 
-		it('shows the auth service verification state', () => {
-			mockAuth.emailVerified = false
+			mockUser.current = {
+				id: 'user-uuid-1',
+				email: 'new@example.com',
+				emailVerified: false,
+			}
+
+			expect(sut.email).toBe('new@example.com')
 			expect(sut.emailVerified).toBe(false)
+			expect(sut.emailActionKey).toBe('settings.confirmEmail')
 		})
 
-		it('reads the state again when the fan returns to the tab, until detached', () => {
-			// @spec components/infrastructure/fan/web/route/settings "Verified on another device"
+		it('reads the User again when the fan returns to the tab, until detached', () => {
 			sut.attached()
 			const visibility = vi.spyOn(document, 'visibilityState', 'get')
 
 			visibility.mockReturnValue('hidden')
 			document.dispatchEvent(new Event('visibilitychange'))
-			expect(mockAuth.refreshEmailVerified).not.toHaveBeenCalled()
+			expect(mockUser.refresh).not.toHaveBeenCalled()
 
 			visibility.mockReturnValue('visible')
 			document.dispatchEvent(new Event('visibilitychange'))
-			expect(mockAuth.refreshEmailVerified).toHaveBeenCalledOnce()
+			expect(mockUser.refresh).toHaveBeenCalledOnce()
 
 			sut.detaching()
 			document.dispatchEvent(new Event('visibilitychange'))
-			expect(mockAuth.refreshEmailVerified).toHaveBeenCalledOnce()
+			expect(mockUser.refresh).toHaveBeenCalledOnce()
+		})
+
+		it('opens the sheet as asked for from Settings', () => {
+			sut.openEmailVerification()
+
+			expect(mockPrompt.open).toHaveBeenCalledWith('settings')
 		})
 
 		// @spec components/infrastructure/fan/web/route/settings "The row shows the account's home area"
@@ -505,23 +533,6 @@ describe('SettingsRoute', () => {
 		})
 	})
 
-	describe('resendVerification', () => {
-		it('calls resendEmailVerification and sets success', async () => {
-			await sut.resendVerification()
-			expect(mockUser.resendEmailVerification).toHaveBeenCalledOnce()
-			expect(sut.resendSuccess).toBe(true)
-		})
-
-		it('publishes rate-limit snack on ResourceExhausted', async () => {
-			mockUser.resendEmailVerification.mockRejectedValue(
-				new ConnectError('rate limited', Code.ResourceExhausted),
-			)
-			await sut.resendVerification()
-			expect(sut.resendSuccess).toBe(false)
-			expect(mockEa.publish).toHaveBeenCalled()
-		})
-	})
-
 	describe('signOut', () => {
 		const answer = (confirmed: boolean) =>
 			({ ask: vi.fn(async () => confirmed) }) as unknown as NonNullable<
@@ -566,6 +577,7 @@ describe('SettingsRoute', () => {
 			const container = createTestContainer(
 				Registration.instance(mockIAuthService, mockAuth),
 				Registration.instance(mockIUserStore, mockUserStore),
+				Registration.instance(mockIEmailVerificationPrompt, mockPrompt),
 				Registration.instance(mockINotificationManager, mockNotification),
 				Registration.instance(mockIPushService, mockPush),
 				Registration.instance(IEventAggregator, mockEa),

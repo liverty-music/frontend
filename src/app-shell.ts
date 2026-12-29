@@ -31,6 +31,7 @@ import { IAuthService } from './services/auth-service'
 import { IBottomSheetTracker } from './services/bottom-sheet-tracker'
 import { IBrowserHandoffService } from './services/browser-handoff-service'
 import { IDockSlot } from './services/dock-slot'
+import { IEmailVerificationPrompt } from './services/email-verification-prompt'
 import { IErrorBoundaryService } from './services/error-boundary-service'
 import { FollowLimitReached } from './services/follow-refusal'
 import { IHomeAreaPromptService } from './services/home-area-prompt-service'
@@ -183,20 +184,6 @@ export const routes = [
 			() => import('./routes/sign-in-help/sign-in-help-route'),
 		),
 		data: { auth: false, titleKey: titleKeyOf('sign-in-help') },
-	},
-	{
-		// The link of a verification email opens here, on any device and
-		// without sign-in; the fan confirms the address with one tap
-		// (OpenSpec change `fan-email-verification-in-app`, design D4).
-		...screen('verify-email'),
-		component: lazyRoute(
-			() => import('./routes/verify-email/verify-email-route'),
-		),
-		data: {
-			auth: false,
-			inAppBrowser: true,
-			titleKey: titleKeyOf('verify-email'),
-		},
 	},
 	{
 		// Marking concerts by tearing their tickets, opened by Timetable's share
@@ -514,6 +501,40 @@ export class AppShell {
 		)
 	}
 
+	private readonly emailVerificationPrompt = resolve(IEmailVerificationPrompt)
+
+	/**
+	 * The email verification sheet's component, fetched when it is first asked
+	 * for: a verified fan never sees it. It reads the request itself once built.
+	 */
+	@observable public emailVerificationSheetView: unknown = null
+	private isSheetLoading = false
+
+	@watch((vm: AppShell) => vm.emailVerificationPrompt.request)
+	protected onEmailVerificationWanted(): void {
+		if (!this.emailVerificationPrompt.request) return
+		if (this.emailVerificationSheetView || this.isSheetLoading) return
+		this.isSheetLoading = true
+		void import('./components/email-verification-sheet/email-verification-sheet').then(
+			(m) => {
+				this.isSheetLoading = false
+				this.emailVerificationSheetView = m.EmailVerificationSheet
+			},
+			// Offline, or the chunk replaced by a deploy: the next opening tries
+			// again.
+			(err: unknown) => {
+				this.isSheetLoading = false
+				this.logger.error('The email verification sheet could not be loaded', {
+					error: err,
+				})
+				this.emailVerificationPrompt.finish('closed')
+				this.ea.publish(
+					new Snack(this.i18n.tr('emailVerification.loadFailed'), 'error'),
+				)
+			},
+		)
+	}
+
 	/**
 	 * The follow-limit sheet's component: not part of the start-up download,
 	 * fetched once the first screen is up so it is in the view before a follow
@@ -738,6 +759,10 @@ export class AppShell {
 				const node = this.router.routeTree.root.children[0]
 				const name = node?.path ?? 'unknown'
 				this.errorBoundary.addBreadcrumb('navigation', name)
+				// Back from the sign-in the email verification sheet asked for.
+				void this.emailVerificationPrompt.resume(
+					window.location.pathname + window.location.search,
+				)
 				void this.markOpenedNotification()
 			}),
 		)

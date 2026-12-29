@@ -24,7 +24,6 @@ const PAGES: Record<RouteName, string> = {
 	'sign-in-callback': '/auth/callback',
 	'passkeys-callback': '/auth/passkeys-callback',
 	'sign-in-help': '/sign-in-help',
-	'verify-email': '/verify-email',
 	timetable: '/timetable',
 	'timetable-pick': '/timetable/pick',
 	concert: `/concerts/${ID}`,

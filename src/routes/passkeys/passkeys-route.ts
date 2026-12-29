@@ -25,6 +25,7 @@ import {
 	IFreshSignInService,
 	PASSKEY_MANAGEMENT_PATH,
 } from '../../services/fresh-sign-in-service'
+import { IUserStore } from '../../services/user-store'
 import { IViewTransitionService } from '../../services/view-transition-service'
 import { currentLanguage } from '../../util/change-locale'
 
@@ -57,6 +58,7 @@ export type PasskeyListState = 'loading' | 'ready' | 'error'
  */
 export class PasskeysRoute {
 	private readonly auth = resolve(IAuthService)
+	private readonly userStore = resolve(IUserStore)
 	private readonly freshSignIn = resolve(IFreshSignInService)
 	private readonly client = resolve(IPasskeyClient)
 	private readonly records = resolve(IPasskeyRpcClient)
@@ -274,7 +276,7 @@ export class PasskeysRoute {
 		savePasskeyReturn(PASSKEY_MANAGEMENT_PATH)
 		const base = this.config.zitadelIssuer.replace(/\/+$/, '')
 		const params = new URLSearchParams({
-			loginName: this.auth.user?.profile.email ?? '',
+			loginName: this.userStore.current?.email ?? '',
 			organization: this.config.zitadelOrgId ?? '',
 		})
 		this.location.assign(`${base}/ui/v2/login/passkey/set?${params}`)
@@ -283,7 +285,7 @@ export class PasskeysRoute {
 	private async reauthenticate(): Promise<void> {
 		this.freshSignIn.discard()
 		await this.freshSignIn.start('passkeys', {
-			loginHint: this.auth.user?.profile.email,
+			loginHint: this.userStore.current?.email,
 			uiLocales: currentLanguage(this.i18n),
 		})
 	}

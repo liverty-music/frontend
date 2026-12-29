@@ -22,6 +22,7 @@ import { IConsentService } from '../../lib/consent/consent-service'
 import { IActionMenuService } from '../../services/action-menu-service'
 import { IAudioEngine } from '../../services/audio-engine'
 import { IAuthService } from '../../services/auth-service'
+import { IEmailVerificationPrompt } from '../../services/email-verification-prompt'
 import { IErrorBoundaryService } from '../../services/error-boundary-service'
 import { IFollowPlanStore } from '../../services/follow-plan-store'
 import { IIdentityVerificationService } from '../../services/identity-verification-service'
@@ -37,13 +38,14 @@ import { SettingsRoute } from './settings-route'
 const items = [
 	Registration.instance(IAuthService, {
 		isAuthenticated: false,
-		emailVerified: false,
-		refreshEmailVerified: async () => {},
 	}),
 	Registration.instance(IUserStore, {
 		currentLanguage: 'ja',
 		currentHome: null,
 		current: undefined,
+	}),
+	Registration.instance(IEmailVerificationPrompt, {
+		open: async () => 'closed' as const,
 	}),
 	Registration.instance(ILocalStorage, {}),
 	Registration.instance(IPushService, {
@@ -141,6 +143,9 @@ export const ShortScreen = {
 // A key registered twice resolves to the first one, so this list repeats the
 // fakes it shares with `items` instead of overriding them.
 const signedInItems = [
+	Registration.instance(IEmailVerificationPrompt, {
+		open: async () => 'closed' as const,
+	}),
 	Registration.instance(ILocalStorage, {}),
 	Registration.instance(IErrorBoundaryService, {}),
 	Registration.instance(IRouter, { load: async () => true }),
@@ -153,14 +158,18 @@ const signedInItems = [
 	Registration.instance(IActionMenuService, { isLeftHanded: false }),
 	Registration.instance(IAuthService, {
 		isAuthenticated: true,
-		emailVerified: false,
-		user: { profile: { email: 'fan@example.com' } },
-		refreshEmailVerified: async () => {},
+		user: { profile: {} },
 	}),
 	Registration.instance(IUserStore, {
 		currentLanguage: 'ja',
 		currentHome: 'JP-13',
-		current: { fullName: '山田 太郎', phoneNumber: '+819012345678' },
+		current: {
+			email: 'fan@example.com',
+			emailVerified: false,
+			fullName: '山田 太郎',
+			phoneNumber: '+819012345678',
+		},
+		refresh: async () => undefined,
 	}),
 	Registration.instance(IPushService, {
 		resolvePushState: async () => 'enabled',

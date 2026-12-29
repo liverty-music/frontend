@@ -217,6 +217,30 @@ export type BrowserHandoffChosenProps = {
 /** The fan's account was deleted. */
 export type AccountDeletedProps = Record<string, never>
 
+/** What opened the email verification sheet. */
+export type EmailVerificationSource = 'sign_up' | 'payment' | 'settings'
+
+/** The step of the email verification sheet a fan can close it at. */
+export type EmailVerificationStep = 'code' | 'address'
+
+/** The email verification sheet opened. No event carries an address or a code. */
+export type EmailVerificationOpenedProps = {
+	source: EmailVerificationSource
+}
+
+/** The email verification sheet closed without verifying an address. */
+export type EmailVerificationDismissedProps = {
+	source: EmailVerificationSource
+	step: EmailVerificationStep
+}
+
+/** An address was verified in the email verification sheet. */
+export type EmailVerificationVerifiedProps = {
+	source: EmailVerificationSource
+	/** The verified address replaced the User's email. */
+	is_change: boolean
+}
+
 /** Discovery's onboarding progress reached ready (the link to the Timetable). */
 export type OnboardingTimetableReadyProps = {
 	followed_count: number
@@ -598,6 +622,9 @@ export const Events = {
 	GuideShown: 'guide.shown',
 	GuideActed: 'guide.acted',
 	GuideDismissed: 'guide.dismissed',
+	EmailVerificationOpened: 'email_verification.opened',
+	EmailVerificationDismissed: 'email_verification.dismissed',
+	EmailVerificationVerified: 'email_verification.verified',
 } as const satisfies Record<string, string>
 
 /** The union of every valid event-name literal. */
@@ -656,6 +683,9 @@ export type EventPropsMap = {
 	'guide.shown': GuideShownProps
 	'guide.acted': GuideActedProps
 	'guide.dismissed': GuideDismissedProps
+	'email_verification.opened': EmailVerificationOpenedProps
+	'email_verification.dismissed': EmailVerificationDismissedProps
+	'email_verification.verified': EmailVerificationVerifiedProps
 }
 
 /**

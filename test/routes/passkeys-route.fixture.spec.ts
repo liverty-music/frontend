@@ -26,6 +26,7 @@ import {
 	FreshSignInService,
 	IFreshSignInService,
 } from '../../src/services/fresh-sign-in-service'
+import { IUserStore } from '../../src/services/user-store'
 import { createTestContainer } from '../helpers/create-container'
 import { createMockAppConfig } from '../helpers/mock-app-config'
 import { mockFreshSignInUserManager } from '../helpers/mock-fresh-sign-in-user-manager'
@@ -36,6 +37,9 @@ vi.mock('oidc-client-ts', async (importOriginal) => {
 })
 
 const FAN_SUB = 'zitadel-user-1'
+
+/** The fan's User: every login hint comes from its email. */
+const fanUsers = () => ({ current: { email: 'fan@example.com' } })
 const nowSec = () => Math.floor(Date.now() / 1000)
 
 /** The signed-in fan of the main session. */
@@ -43,7 +47,7 @@ function mainAuth() {
 	return {
 		isAuthenticated: true,
 		ready: Promise.resolve(),
-		user: { profile: { sub: FAN_SUB, email: 'fan@example.com' } },
+		user: { profile: { sub: FAN_SUB } },
 	}
 }
 
@@ -64,6 +68,7 @@ describe('Passkey management requires a recent sign-in', () => {
 		manager = mockFreshSignInUserManager()
 		container = createTestContainer(
 			Registration.instance(IAuthService, mainAuth()),
+			Registration.instance(IUserStore, fanUsers()),
 			Registration.instance(IPasskeyClient, {
 				list: vi.fn(async () => [IPHONE]),
 			}),
@@ -204,6 +209,7 @@ async function renderManagement(
 			}),
 			Registration.instance(IAuthService, mainAuth()),
 			Registration.instance(IFreshSignInService, passkeyAuth),
+			Registration.instance(IUserStore, fanUsers()),
 			Registration.instance(IPasskeyClient, client),
 			Registration.instance(IPasskeyRpcClient, records),
 			Registration.instance(IDocumentLocation, location),

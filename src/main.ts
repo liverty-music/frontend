@@ -46,7 +46,6 @@ import { SettingsConsentRow } from './components/settings-consent-row/settings-c
 import { SettingsStatusRow } from './components/settings-status-row/settings-status-row'
 import { SettingsSwitchRow } from './components/settings-switch-row/settings-switch-row'
 import { StatePlaceholder } from './components/state-placeholder/state-placeholder'
-import { SuccessMark } from './components/success-mark/success-mark'
 import { SvgIcon } from './components/svg-icon/svg-icon'
 import { ConcertCard } from './components/timetable-grid/concert-card'
 import { TimetableGrid } from './components/timetable-grid/timetable-grid'
@@ -295,7 +294,6 @@ async function bootstrap(): Promise<void> {
 	au.register(PageHelp)
 	au.register(PostSignupDialog)
 	au.register(StatePlaceholder)
-	au.register(SuccessMark)
 	au.register(SettingsConsentRow, SettingsStatusRow, SettingsSwitchRow)
 	au.register(ListItem)
 	au.register(SvgIcon)

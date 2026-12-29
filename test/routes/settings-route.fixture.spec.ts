@@ -18,6 +18,7 @@ import { SettingsRoute } from '../../src/routes/settings/settings-route'
 import { IActionMenuService } from '../../src/services/action-menu-service'
 import { IAudioEngine } from '../../src/services/audio-engine'
 import { IAuthService } from '../../src/services/auth-service'
+import { IEmailVerificationPrompt } from '../../src/services/email-verification-prompt'
 import { IFollowPlanStore } from '../../src/services/follow-plan-store'
 import {
 	IIdentityVerificationService,
@@ -59,7 +60,12 @@ const BottomSheetStub = CustomElement.define(
  */
 function makeUserStore(user: User) {
 	const store = {
-		current: user,
+		current: {
+			email: 'fan@example.com',
+			emailVerified: true,
+			...user,
+		} as User,
+		refresh: vi.fn(async (): Promise<User> => store.current),
 		currentHome: null,
 		currentLanguage: 'ja',
 		updatePersonalDetails: vi.fn(
@@ -73,16 +79,10 @@ function makeUserStore(user: User) {
 }
 
 /** A stand-in for the AuthService of a signed-in fan (or of a guest). */
-function makeAuth(emailVerified = true, isAuthenticated = true) {
+function makeAuth(isAuthenticated = true) {
 	return {
 		isAuthenticated,
-		user: isAuthenticated
-			? {
-					profile: { email: 'fan@example.com', email_verified: emailVerified },
-				}
-			: null,
-		emailVerified,
-		refreshEmailVerified: vi.fn(async () => {}),
+		user: isAuthenticated ? { profile: {} } : null,
 		signOut: vi.fn(async () => {}),
 	}
 }
@@ -121,6 +121,7 @@ async function render(
 	analytics = { capture: vi.fn() },
 	events = { publish: vi.fn(), subscribe: vi.fn() },
 	pwa = { isOfferedInstalling: false, startInstall: vi.fn(async () => {}) },
+	emailVerification = { open: vi.fn(async () => 'closed' as const) },
 ) {
 	const fixture = await createFixture
 		.html('<settings-route></settings-route>')
@@ -134,6 +135,7 @@ async function render(
 			}),
 			Registration.instance(IAuthService, auth),
 			Registration.instance(IUserStore, store),
+			Registration.instance(IEmailVerificationPrompt, emailVerification),
 			Registration.instance(IPushService, {
 				resolvePushState: vi.fn(async () => 'needs-permission'),
 			}),
@@ -469,10 +471,7 @@ describe('SettingsRoute section order (fixture)', () => {
 	})
 
 	it('@spec components/infrastructure/fan/web/route/settings "Guest sees the hero, then the preferences"', async () => {
-		const r = await render(
-			makeUserStore({ id: 'user-1' }),
-			makeAuth(true, false),
-		)
+		const r = await render(makeUserStore({ id: 'user-1' }), makeAuth(false))
 		const scroll = r.q('settings-scroll')
 		expect(
 			scroll.firstElementChild?.classList.contains('settings-guest-hero'),
@@ -680,49 +679,126 @@ describe('SettingsRoute sign-out confirmation (fixture)', () => {
 	)
 })
 
-describe('SettingsRoute email verification badge (fixture)', () => {
+describe('SettingsRoute email row (fixture)', () => {
 	const badge = (host: HTMLElement) =>
 		host.querySelector<HTMLOutputElement>('#email-verification-status')
-	const resend = (host: HTMLElement) =>
-		Array.from(host.querySelectorAll('button')).find((b) =>
-			b.textContent?.includes(ja.settings.resendVerification),
-		)
+	const action = (host: HTMLElement) =>
+		badge(host)?.parentElement?.querySelector('button')
+	const address = (host: HTMLElement) =>
+		host.querySelector('#account-email')?.textContent?.trim()
+
+	/** The User as another device leaves it: read on the next refresh. */
+	const changesOnRead = (
+		store: ReturnType<typeof makeUserStore>,
+		change: Partial<User>,
+	) => {
+		store.refresh.mockImplementation(async () => {
+			store.current = { ...store.current, ...change }
+			return store.current
+		})
+	}
+
+	const returnToTab = async () => {
+		document.dispatchEvent(new Event('visibilitychange'))
+		await settle()
+	}
 
 	it('@spec components/infrastructure/fan/web/route/settings "Verified on another device"', async () => {
 		// Signed in on the laptop before verifying, so Settings opens unverified.
-		const auth = makeAuth(false)
-		const { fixture, host } = await render(
-			makeUserStore({ id: 'user-1' }),
-			auth,
-		)
+		const store = makeUserStore({ id: 'user-1', emailVerified: false })
+		const { fixture, host } = await render(store)
 		expect(badge(host)?.textContent?.trim()).toBe('未確認')
 
 		// The phone verifies; returning to the tab reads the current state.
-		auth.refreshEmailVerified.mockImplementation(async () => {
-			auth.emailVerified = true
-		})
-		document.dispatchEvent(new Event('visibilitychange'))
-		await tasksSettled()
+		changesOnRead(store, { emailVerified: true })
+		await returnToTab()
 
-		expect(auth.refreshEmailVerified).toHaveBeenCalled()
 		expect(badge(host)?.textContent?.trim()).toBe('確認済み')
-		expect(resend(host)).toBeUndefined()
-
+		expect(action(host)?.textContent?.trim()).toBe('変更')
 		await fixture.stop(true)
 	})
 
 	it('@spec components/infrastructure/fan/web/route/settings "Not yet verified"', async () => {
 		const { fixture, host } = await render(
-			makeUserStore({ id: 'user-1' }),
-			makeAuth(false),
+			makeUserStore({ id: 'user-1', emailVerified: false }),
 		)
 
+		expect(address(host)).toBe('fan@example.com')
 		expect(badge(host)?.textContent?.trim()).toBe('未確認')
-		const button = resend(host)
-		expect(button?.textContent?.trim()).toBe('再送信')
-		// The action sits beside the badge on the same status line.
-		expect(button?.parentElement).toBe(badge(host)?.parentElement)
+		expect(action(host)?.textContent?.trim()).toBe('確認する')
+		await fixture.stop(true)
+	})
 
+	it('@spec components/infrastructure/fan/web/route/settings "State cannot be read"', async () => {
+		const store = makeUserStore({ id: 'user-1' })
+		const { fixture, host } = await render(store)
+		store.refresh.mockRejectedValue(
+			new ConnectError('unavailable', Code.Unavailable),
+		)
+
+		await returnToTab()
+
+		expect(store.refresh).toHaveBeenCalled()
+		expect(badge(host)?.textContent?.trim()).toBe('確認済み')
+		await fixture.stop(true)
+	})
+
+	it.each([false, true])(
+		'opens the sheet from the row action (verified: %s)',
+		async (emailVerified) => {
+			const emailVerification = {
+				open: vi.fn(async () => 'closed' as const),
+			}
+			const { fixture, host } = await render(
+				makeUserStore({ id: 'user-1', emailVerified }),
+				makeAuth(),
+				makeIdentityVerifications(),
+				createMockFollowPlanStore(),
+				{ capture: vi.fn() },
+				{ publish: vi.fn(), subscribe: vi.fn() },
+				{ isOfferedInstalling: false, startInstall: vi.fn(async () => {}) },
+				emailVerification,
+			)
+
+			action(host)?.click()
+			await settle()
+
+			expect(emailVerification.open).toHaveBeenCalledWith('settings')
+			await fixture.stop(true)
+		},
+	)
+
+	it('@spec components/infrastructure/fan/web/route/settings "Changed"', async () => {
+		const store = makeUserStore({ id: 'user-1' })
+		const { fixture, host } = await render(store)
+
+		// The sheet confirms the new address: the store holds the returned User.
+		store.current = {
+			...store.current,
+			email: 'new@example.com',
+			emailVerified: true,
+		}
+		await settle()
+
+		expect(address(host)).toBe('new@example.com')
+		expect(badge(host)?.textContent?.trim()).toBe('確認済み')
+		await fixture.stop(true)
+	})
+
+	it('@spec components/infrastructure/fan/web/route/settings "Badge turns verified"', async () => {
+		const store = makeUserStore({ id: 'user-1', emailVerified: false })
+		const { fixture, host } = await render(store)
+		const output = badge(host)
+		const focused = document.activeElement
+
+		changesOnRead(store, { emailVerified: true })
+		await returnToTab()
+
+		// The same polite live region, so the change is read out in place.
+		expect(badge(host)).toBe(output)
+		expect(output?.getAttribute('aria-live')).toBe('polite')
+		expect(output?.textContent?.trim()).toBe('確認済み')
+		expect(document.activeElement).toBe(focused)
 		await fixture.stop(true)
 	})
 })
@@ -776,7 +852,7 @@ describe('SettingsRoute Plan and 特商法 rows (fixture)', () => {
 	it('shows a guest no Plan row', async () => {
 		const { host } = await render(
 			makeUserStore({ id: 'user-1' }),
-			makeAuth(true, false),
+			makeAuth(false),
 		)
 		expect(host.querySelector('[data-testid="settings-plan"]')).toBeNull()
 	})
@@ -785,7 +861,7 @@ describe('SettingsRoute Plan and 特商法 rows (fixture)', () => {
 		for (const signedIn of [true, false]) {
 			const { fixture, host } = await render(
 				makeUserStore({ id: 'user-1' }),
-				makeAuth(true, signedIn),
+				makeAuth(signedIn),
 			)
 			const about = [...host.querySelectorAll('section')].find(
 				(sec) => sec.querySelector('h2')?.textContent === ja.settings.about,
@@ -1060,7 +1136,7 @@ describe('SettingsRoute tell a friend (fixture)', () => {
 	async function tap(isAuthenticated = true) {
 		const r = await render(
 			makeUserStore({ id: 'user-1' }),
-			makeAuth(true, isAuthenticated),
+			makeAuth(isAuthenticated),
 		)
 		const row = r.q<HTMLButtonElement>('settings-tell-friend')
 		expect(row.textContent).toContain('友達に教える')

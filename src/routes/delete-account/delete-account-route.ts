@@ -20,6 +20,7 @@ import {
 	type FreshSignInSession,
 	IFreshSignInService,
 } from '../../services/fresh-sign-in-service'
+import { IUserStore } from '../../services/user-store'
 import { currentLanguage } from '../../util/change-locale'
 
 /** Where the read of the deletion blockers stands. */
@@ -65,6 +66,7 @@ export class DeleteAccountRoute {
 	private readonly auth = resolve(IAuthService)
 	private readonly freshSignIn = resolve(IFreshSignInService)
 	private readonly users = resolve(IUserRpcClient)
+	private readonly userStore = resolve(IUserStore)
 	private readonly followPlan = resolve(IFollowPlanStore)
 	private readonly analytics = resolve(IAnalyticsService)
 	private readonly i18n = resolve(I18N)
@@ -194,7 +196,7 @@ export class DeleteAccountRoute {
 	private async signInAgain(): Promise<void> {
 		this.freshSignIn.discard()
 		await this.freshSignIn.start('deleteAccount', {
-			loginHint: this.auth.user?.profile.email,
+			loginHint: this.userStore.current?.email,
 			uiLocales: currentLanguage(this.i18n),
 		})
 	}

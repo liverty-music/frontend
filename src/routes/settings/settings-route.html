@@ -44,19 +44,18 @@
       <!-- Email Verification. The badge is a polite live region associated
            with the address, and carries a status icon and text so the state is
            not told by color alone. -->
-      <li class="settings-list-item">
+      <li class="settings-list-item" if.bind="hasAccount">
         <settings-status-row
           icon="mail"
-          label.bind="auth.user.profile.email"
+          label.bind="email"
           label-id="account-email"
           status-id="email-verification-status"
           verified.bind="emailVerified"
           verified-text.bind="'settings.emailVerified' | t"
           unverified-text.bind="'settings.emailNotVerified' | t"
-          show-action.bind="!emailVerified"
-          action-label.bind="(resendSuccess ? 'settings.resendSent' : 'settings.resendVerification') | t"
-          action-disabled.bind="resendSuccess"
-          action.bind="() => resendVerification()"
+          show-action.bind="true"
+          action-label.bind="emailActionKey | t"
+          action.bind="() => openEmailVerification()"
         ></settings-status-row>
       </li>
 

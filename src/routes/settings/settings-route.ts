@@ -1,6 +1,6 @@
 import { I18N } from '@aurelia/i18n'
 import { IRouter } from '@aurelia/router'
-import { Code, ConnectError } from '@connectrpc/connect'
+import { ConnectError } from '@connectrpc/connect'
 import { IEventAggregator, ILogger, resolve, watch } from 'aurelia'
 
 import { Snack } from '../../../shared/ui/snack-bar/snack'
@@ -38,6 +38,7 @@ import type { AppSharedProps } from '../../services/analytics-events'
 import { IAnimationPreference } from '../../services/animation-preference'
 import { IAudioEngine } from '../../services/audio-engine'
 import { IAuthService } from '../../services/auth-service'
+import { IEmailVerificationPrompt } from '../../services/email-verification-prompt'
 import { IErrorBoundaryService } from '../../services/error-boundary-service'
 import { IFollowPlanStore } from '../../services/follow-plan-store'
 import {
@@ -58,6 +59,7 @@ import {
 export class SettingsRoute {
 	public readonly auth = resolve(IAuthService)
 	private readonly userStore = resolve(IUserStore)
+	private readonly emailVerification = resolve(IEmailVerificationPrompt)
 	private readonly storage = resolve(ILocalStorage)
 	private readonly pushService = resolve(IPushService)
 	public readonly pwaInstall = resolve(IPwaInstallService)
@@ -96,8 +98,6 @@ export class SettingsRoute {
 	public languageSelectorOpen = false
 	public readonly supportedLanguages = SUPPORTED_LANGUAGES
 	private isToggling = false
-
-	public resendSuccess = false
 
 	/** Bound via `component.ref`: the confirmations asked before acting. */
 	public signOutConfirm?: ConfirmDialog
@@ -164,9 +164,41 @@ export class SettingsRoute {
 		return code ? displayName(code, lang) : ''
 	}
 
-	/** The identity provider's current verification state of the address. */
+	/** The fan's User is loaded, so the email row has an address to show. */
+	public get hasAccount(): boolean {
+		return this.userStore.current !== undefined
+	}
+
+	public get email(): string {
+		return this.userStore.current?.email ?? ''
+	}
+
 	public get emailVerified(): boolean {
-		return this.auth.emailVerified
+		return this.userStore.current?.emailVerified === true
+	}
+
+	/** 確認する for an address that is not verified, 変更 for a verified one. */
+	public get emailActionKey(): string {
+		return this.emailVerified ? 'settings.changeEmail' : 'settings.confirmEmail'
+	}
+
+	/** Open the email verification sheet. */
+	public openEmailVerification(): void {
+		void this.emailVerification.open('settings')
+	}
+
+	/**
+	 * Read the User again, so a verification or a change made since it was
+	 * loaded, on this device or another, shows. A failed read keeps what is
+	 * shown.
+	 */
+	private async refreshUser(): Promise<void> {
+		if (!this.auth.isAuthenticated) return
+		try {
+			await this.userStore.refresh()
+		} catch (err) {
+			this.logger.warn('Failed to read the User', { error: err })
+		}
 	}
 
 	// ── 本人確認 (identity verification, identity-ekyc-jpki) ───────────────────
@@ -443,7 +475,7 @@ export class SettingsRoute {
 		void this.loadIdentityVerification()
 		// The badge reads the current state on opening, and again whenever the
 		// fan returns to the tab (e.g. after verifying on their phone).
-		void this.auth.refreshEmailVerified()
+		void this.refreshUser()
 		// The Plan row shows the tier once the plan is read.
 		if (this.auth.isAuthenticated) {
 			this.followPlan.ensureLoaded().catch((err: unknown) => {
@@ -473,7 +505,7 @@ export class SettingsRoute {
 
 	private readonly onVisibilityChange = (): void => {
 		if (document.visibilityState !== 'visible') return
-		void this.auth.refreshEmailVerified()
+		void this.refreshUser()
 	}
 
 	/** The success snackbar, once, when the fan arrives from a verified callback. */
@@ -721,27 +753,6 @@ export class SettingsRoute {
 			)
 		} finally {
 			this.isToggling = false
-		}
-	}
-
-	public async resendVerification(): Promise<void> {
-		// Re-entrancy and the in-flight busy state are handled by `busy-on-click`.
-		this.resendSuccess = false
-
-		try {
-			await this.userStore.resendEmailVerification()
-			this.resendSuccess = true
-		} catch (err) {
-			if (err instanceof ConnectError && err.code === Code.ResourceExhausted) {
-				this.ea.publish(
-					new Snack(this.i18n.tr('settings.resendRateLimited'), 'error'),
-				)
-			} else {
-				this.logger.error('Failed to resend verification email', err)
-				this.ea.publish(
-					new Snack(this.i18n.tr('settings.resendError'), 'error'),
-				)
-			}
 		}
 	}
 

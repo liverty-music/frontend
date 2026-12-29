@@ -4,6 +4,7 @@ import { createFixture } from '@aurelia/testing'
 import { Registration } from 'aurelia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { IEmailVerificationRpcClient } from '../../src/adapter/rpc/client/email-verification-client'
 import { IUserRpcClient } from '../../src/adapter/rpc/client/user-client'
 import { ILocalStorage } from '../../src/adapter/storage/local-storage'
 import { StorageKeys } from '../../src/constants/storage-keys'
@@ -43,6 +44,7 @@ async function render(opts: { authenticated: boolean }) {
 			}),
 			Registration.instance(IAuthService, auth),
 			Registration.instance(IUserRpcClient, rpc),
+			Registration.instance(IEmailVerificationRpcClient, {}),
 			Registration.singleton(IUserStore, UserStore),
 			DateValueConverter,
 		],

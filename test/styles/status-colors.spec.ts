@@ -8,7 +8,6 @@ import {
 } from '../helpers/oklch'
 
 import settingsStatusRowCss from '../../src/components/settings-status-row/settings-status-row.css?raw'
-import successMarkCss from '../../src/components/success-mark/success-mark.css?raw'
 import discoveryCss from '../../src/routes/discovery/discovery-search-results.css?raw'
 import languageSelectorCss from '../../src/routes/settings/language-selector.css?raw'
 import passkeyRecoveryCss from '../../src/routes/sign-in-help/sign-in-help-route.css?raw'
@@ -81,8 +80,6 @@ describe('success color', () => {
 describe('status marks use the token of their meaning', () => {
 	it('@spec components/infrastructure/fan/web/global/design-tokens "Done looks the same everywhere"', () => {
 		const done = [
-			// The /verify-email confirmation is the success mark.
-			colorOf(successMarkCss, ':scope'),
 			// Email and identity verification share the Settings badge.
 			colorOf(
 				settingsStatusRowCss,

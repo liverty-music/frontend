@@ -1,0 +1,139 @@
+<import from="./email-verification-sheet.css"></import>
+
+<!-- The one sheet in which a fan confirms an email address. The code step
+     takes the 6 digits from the email in one field, so a paste and the code a
+     device suggests work; the address step takes another address. -->
+<bottom-sheet open.bind="open" heading.bind="heading" sheet-closed.trigger="close()">
+  <section
+    class="[ email-verification ] [ stack ]"
+    data-testid="email-verification-sheet"
+    data-view.bind="view"
+  >
+    <state-placeholder if.bind="view === 'loading'" loading.bind="true" variant="card" rows="2" label.bind="'common.loading' | t"></state-placeholder>
+
+    <template if.bind="view === 'loadFailed'">
+      <p role="alert" class="[ field-error ] [ md-typescale-body-medium ]"><svg-icon name="warning" size="sm" aria-hidden="true"></svg-icon><span t="emailVerification.loadFailed"></span></p>
+      <div class="[ sheet-actions ]">
+        <button type="button" class="[ button ] [ state-layer ]" busy-on-click.bind="() => load()" t="common.retry" data-testid="email-verification-reload"></button>
+      </div>
+    </template>
+
+    <template if.bind="view === 'code'">
+      <p if.bind="leadKey" class="[ email-verification-lead ] [ md-typescale-body-medium ]" t.bind="leadKey" data-testid="email-verification-lead"></p>
+      <p
+        id="email-verification-sent-to"
+        class="[ email-verification-sent-to ] [ md-typescale-body-large ]"
+        data-testid="email-verification-sent-to"
+        t="emailVerification.sentTo"
+        t-params.bind="{ email: codeAddress }"
+      ></p>
+
+      <label class="[ email-verification-field ] [ stack ]">
+        <span class="[ md-typescale-label-large ]" t="emailVerification.codeLabel"></span>
+        <!-- readonly, not disabled, while the code is checked: the field keeps
+             the focus and the number keyboard. -->
+        <input
+          ref="codeInput"
+          type="text"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          enterkeyhint="done"
+          input.trigger="onCodeInput()"
+          readonly.bind="confirming"
+          disabled.bind="codeEnded"
+          aria-busy.bind="confirming"
+          aria-invalid.bind="codeProblem !== null && codeProblem !== 'failed'"
+          aria-describedby="email-verification-sent-to email-verification-code-error"
+          class="[ email-verification-code text-field ] [ md-typescale-headline-small ]"
+          data-testid="email-verification-code"
+        />
+      </label>
+      <p if.bind="confirming" role="status" class="[ email-verification-note ] [ md-typescale-body-medium ]" t="emailVerification.confirming"></p>
+      <p
+        if.bind="codeProblem"
+        id="email-verification-code-error"
+        role="alert"
+        class="[ field-error ] [ md-typescale-body-medium ]"
+        data-testid="email-verification-code-error"
+        data-problem.bind="codeProblem"
+      ><svg-icon name="warning" size="sm" aria-hidden="true"></svg-icon><span t.bind="'emailVerification.code.' + codeProblem"></span></p>
+      <button
+        if.bind="codeProblem === 'failed'"
+        type="button"
+        class="[ button ] [ state-layer ]"
+        busy-on-click.bind="() => confirm()"
+        t="emailVerification.confirmAgain"
+        data-testid="email-verification-confirm-again"
+      ></button>
+
+      <p
+        if.bind="sendProblem"
+        role="alert"
+        class="[ field-error ] [ md-typescale-body-medium ]"
+        data-testid="email-verification-send-error"
+        data-problem.bind="sendProblem"
+      ><svg-icon name="warning" size="sm" aria-hidden="true"></svg-icon><span t.bind="'emailVerification.send.' + sendProblem"></span></p>
+      <p if.bind="resent" role="status" class="[ email-verification-note ] [ md-typescale-body-medium ]" t="emailVerification.resent" data-testid="email-verification-resent"></p>
+      <p class="[ email-verification-note ] [ md-typescale-body-small ]" t="emailVerification.spam"></p>
+
+      <div class="[ sheet-actions ]">
+        <button
+          type="button"
+          class="[ button ] [ state-layer ]"
+          data-variant="outlined"
+          busy-on-click.bind="() => resend()"
+          disabled.bind="resendIn > 0"
+          data-testid="email-verification-resend"
+        >
+          <span if.bind="resendIn > 0" t="emailVerification.resendIn" t-params.bind="{ seconds: resendIn }"></span>
+          <span else t="emailVerification.resend"></span>
+        </button>
+        <button type="button" class="[ button ] [ state-layer ]" data-variant="outlined" click.trigger="toAddressStep()" t="emailVerification.otherAddress" data-testid="email-verification-other-address"></button>
+        <button if.bind="source === 'sign_up'" type="button" class="[ button ] [ state-layer ]" data-variant="outlined" click.trigger="close()" t="emailVerification.later" data-testid="email-verification-later"></button>
+      </div>
+    </template>
+
+    <!-- `novalidate`: the VM checks the address on submit and shows the error
+         below the field, tied to it with aria-describedby. -->
+    <form
+      if.bind="view === 'address'"
+      class="[ email-verification-form ] [ stack ]"
+      submit.trigger="sendToAddress()"
+      novalidate
+      data-testid="email-verification-address-form"
+    >
+      <p
+        if.bind="user"
+        class="[ email-verification-note ] [ md-typescale-body-medium ]"
+        t="emailVerification.addressKept"
+        t-params.bind="{ email: user.email }"
+      ></p>
+      <label class="[ email-verification-field ] [ stack ]">
+        <span class="[ md-typescale-label-large ]" t="emailVerification.addressLabel"></span>
+        <input
+          type="email"
+          inputmode="email"
+          autocomplete="email"
+          aria-required="true"
+          value.bind="address"
+          aria-invalid.bind="addressInvalid"
+          aria-describedby="email-verification-address-error"
+          class="[ text-field ] [ md-typescale-body-large ]"
+          data-testid="email-verification-address"
+        />
+      </label>
+      <p if.bind="addressInvalid" id="email-verification-address-error" role="alert" class="[ field-error ] [ md-typescale-body-medium ]" data-testid="email-verification-address-error"><svg-icon name="warning" size="sm" aria-hidden="true"></svg-icon><span t="emailVerification.addressInvalid"></span></p>
+      <p
+        if.bind="sendProblem"
+        role="alert"
+        class="[ field-error ] [ md-typescale-body-medium ]"
+        data-testid="email-verification-send-error"
+        data-problem.bind="sendProblem"
+      ><svg-icon name="warning" size="sm" aria-hidden="true"></svg-icon><span t.bind="'emailVerification.send.' + sendProblem"></span></p>
+      <div class="[ sheet-actions ]">
+        <button type="submit" class="[ button ] [ state-layer ]" aria-busy.bind="sending" disabled.bind="sending" t="emailVerification.sendCode" data-testid="email-verification-send"></button>
+        <button if.bind="source === 'sign_up'" type="button" class="[ button ] [ state-layer ]" data-variant="outlined" click.trigger="close()" t="emailVerification.later" data-testid="email-verification-later"></button>
+      </div>
+    </form>
+  </section>
+</bottom-sheet>

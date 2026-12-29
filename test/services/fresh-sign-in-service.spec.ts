@@ -77,6 +77,7 @@ describe('FreshSignInService', () => {
 			accessToken: 'passkey-token',
 			idToken: 'fresh-id-token',
 			returnTo: 'passkeys',
+			returnPath: '/settings/passkeys',
 		})
 		expect(sut.sessionFor('passkeys')).toEqual(session)
 		// The session serves only the screen it was started for.

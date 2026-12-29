@@ -25,7 +25,6 @@ const mockLogger = {
 
 const mockAuth = {
 	isAuthenticated: true,
-	refreshEmailVerified: vi.fn(async () => {}),
 	ensureFreshToken: vi.fn(async () => null),
 }
 

@@ -1,0 +1,625 @@
+import { I18nConfiguration } from '@aurelia/i18n'
+import { IRouterEvents } from '@aurelia/router'
+import { tasksSettled } from '@aurelia/runtime'
+import { createFixture } from '@aurelia/testing'
+import { Code, ConnectError } from '@connectrpc/connect'
+import { CustomElement, IEventAggregator, Registration } from 'aurelia'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { IEmailVerificationRpcClient } from '../../src/adapter/rpc/client/email-verification-client'
+import { EmailVerificationSheet } from '../../src/components/email-verification-sheet/email-verification-sheet'
+import { BusyOnClickCustomAttribute } from '../../src/custom-attributes/busy-on-click'
+import type { EmailVerification } from '../../src/entities/email-verification'
+import type { User } from '../../src/entities/user'
+import { IAnalyticsService } from '../../src/lib/analytics/analytics-service'
+import ja from '../../src/locales/ja/translation.json'
+import { IAuthService } from '../../src/services/auth-service'
+import {
+	type EmailVerificationRequest,
+	IEmailVerificationPrompt,
+} from '../../src/services/email-verification-prompt'
+import { IFreshSignInService } from '../../src/services/fresh-sign-in-service'
+import { IUserStore } from '../../src/services/user-store'
+
+const SPEC = 'components/infrastructure/fan/web/global/email-verification-sheet'
+
+const OLD = 'fan@example.com'
+const NEW = 'new@example.com'
+
+const nowSec = () => Math.floor(Date.now() / 1000)
+
+/** An EmailVerification created this many seconds ago. */
+const verification = (email = OLD, ageSec = 0): EmailVerification => ({
+	email,
+	createTime: new Date(Date.now() - ageSec * 1000),
+})
+
+const refusal = (code: Code) => new ConnectError('refused', code)
+
+const BottomSheetStub = CustomElement.define(
+	{
+		name: 'bottom-sheet',
+		template: '<au-slot></au-slot>',
+		bindables: ['open', 'heading'],
+	},
+	class {},
+)
+const SvgIconStub = CustomElement.define(
+	{ name: 'svg-icon', template: '', bindables: ['name', 'size'] },
+	class {},
+)
+const StatePlaceholderStub = CustomElement.define(
+	{
+		name: 'state-placeholder',
+		template: '',
+		bindables: ['loading', 'variant', 'rows', 'label'],
+	},
+	class {},
+)
+
+interface Setup {
+	/** The fan's User when the sheet opens. */
+	user?: Partial<User>
+	/** The EmailVerification in progress. */
+	pending?: EmailVerification
+	/** Seconds since the fan's last sign-in. */
+	signedInAgoSec?: number
+	/** The ID token of a sign-in asked for by the sheet, once back. */
+	freshIdToken?: string
+}
+
+const mounted: { stop: (dispose?: boolean) => unknown }[] = []
+
+async function setup({
+	user = {},
+	pending,
+	signedInAgoSec = 3 * 24 * 60 * 60,
+	freshIdToken,
+}: Setup = {}) {
+	let current = {
+		id: 'user-1',
+		email: OLD,
+		emailVerified: false,
+		...user,
+	} as User
+	let asked = pending
+	const users = {
+		get current() {
+			return current
+		},
+		refresh: vi.fn(async (): Promise<User | undefined> => current),
+		confirmEmail: vi.fn(async (_code: string): Promise<User> => {
+			current = {
+				...current,
+				email: asked?.email ?? current.email,
+				emailVerified: true,
+			}
+			return current
+		}),
+	}
+	const rpc = {
+		get: vi.fn(async () => asked),
+		create: vi.fn(async (change?: { email: string }) => {
+			asked = verification(change?.email ?? asked?.email ?? current.email)
+			return asked
+		}),
+	}
+	const auth = {
+		ready: Promise.resolve(),
+		isAuthenticated: true,
+		user: {
+			id_token: 'session-id-token',
+			profile: { sub: 'zitadel-1', auth_time: nowSec() - signedInAgoSec },
+		},
+	}
+	const freshSignIn = {
+		sessionFor: vi.fn(() => (freshIdToken ? { idToken: freshIdToken } : null)),
+		start: vi.fn(async () => {}),
+		discard: vi.fn(),
+	}
+	const analytics = { capture: vi.fn() }
+
+	const fixture = await createFixture
+		.html('<email-verification-sheet></email-verification-sheet>')
+		.deps(
+			I18nConfiguration.customize((options) => {
+				options.initOptions = {
+					lng: 'ja',
+					resources: { ja: { translation: ja } },
+					fallbackLng: 'ja',
+				}
+			}),
+			Registration.instance(IUserStore, users),
+			Registration.instance(IEmailVerificationRpcClient, rpc),
+			Registration.instance(IAuthService, auth),
+			Registration.instance(IFreshSignInService, freshSignIn),
+			Registration.instance(IAnalyticsService, analytics),
+			Registration.instance(IRouterEvents, {
+				subscribe: () => ({ dispose() {} }),
+			}),
+			BottomSheetStub,
+			SvgIconStub,
+			StatePlaceholderStub,
+			BusyOnClickCustomAttribute,
+			EmailVerificationSheet,
+		)
+		.build().started
+	mounted.push(fixture)
+
+	const host = fixture.appHost
+	const vm = CustomElement.for<EmailVerificationSheet>(
+		host.querySelector('email-verification-sheet') as HTMLElement,
+	).viewModel
+	const prompt = fixture.container.get(IEmailVerificationPrompt)
+	const publish = vi.spyOn(fixture.container.get(IEventAggregator), 'publish')
+
+	const q = <T extends Element = HTMLElement>(testId: string) =>
+		host.querySelector<T>(`[data-testid="email-verification-${testId}"]`)
+
+	async function settle(): Promise<void> {
+		for (let i = 0; i < 3; i++) {
+			await new Promise((r) => setTimeout(r, 0))
+			await tasksSettled()
+		}
+	}
+
+	async function open(
+		source: EmailVerificationRequest['source'] = 'settings',
+		resume?: EmailVerificationRequest['resume'],
+	) {
+		const outcome = prompt.open(source, resume)
+		await settle()
+		return { outcome }
+	}
+
+	/** Put a value in the code field as typing or pasting does. */
+	async function enter(value: string): Promise<void> {
+		const input = q<HTMLInputElement>('code') as HTMLInputElement
+		input.value = value
+		input.dispatchEvent(new Event('input'))
+		await settle()
+	}
+
+	/** Type an address into the address step and send it. */
+	async function sendTo(address: string): Promise<void> {
+		const input = q<HTMLInputElement>('address') as HTMLInputElement
+		input.value = address
+		input.dispatchEvent(new Event('input'))
+		await tasksSettled()
+		q<HTMLFormElement>('address-form')?.dispatchEvent(
+			new Event('submit', { cancelable: true }),
+		)
+		await settle()
+	}
+
+	async function tap(testId: string): Promise<void> {
+		q<HTMLButtonElement>(testId)?.click()
+		await settle()
+	}
+
+	/** The text of an element of the sheet, or null when it is not shown. */
+	const text = (testId: string) => q(testId)?.textContent?.trim() ?? null
+	const view = () => q('sheet')?.getAttribute('data-view')
+	const published = () =>
+		publish.mock.calls.map((c) => (c[0] as { message?: string }).message)
+
+	return {
+		vm,
+		prompt,
+		users,
+		rpc,
+		freshSignIn,
+		analytics,
+		q,
+		open,
+		enter,
+		sendTo,
+		tap,
+		text,
+		view,
+		settle,
+		published,
+	}
+}
+
+afterEach(async () => {
+	for (const fixture of mounted.splice(0)) await fixture.stop(true)
+	sessionStorage.clear()
+})
+
+describe('email-verification-sheet: the step the fan is at', () => {
+	it(`@spec ${SPEC} "Unverified email"`, async () => {
+		const sheet = await setup()
+
+		await sheet.open()
+
+		expect(sheet.rpc.create).toHaveBeenCalledExactlyOnceWith()
+		expect(sheet.view()).toBe('code')
+		expect(sheet.text('sent-to')).toContain(OLD)
+		expect(sheet.text('sent-to')).toContain('6桁')
+		expect(sheet.text('sent-to')).toContain('1時間')
+		const field = sheet.q<HTMLInputElement>('code')
+		expect(field?.getAttribute('inputmode')).toBe('numeric')
+		expect(field?.getAttribute('autocomplete')).toBe('one-time-code')
+	})
+
+	it(`@spec ${SPEC} "Back from the mail app after a reload"`, async () => {
+		const sheet = await setup({ pending: verification(OLD, 5 * 60) })
+
+		await sheet.open()
+
+		expect(sheet.view()).toBe('code')
+		expect(sheet.text('sent-to')).toContain(OLD)
+		expect(sheet.rpc.create).not.toHaveBeenCalled()
+	})
+
+	it(`@spec ${SPEC} "Verified email"`, async () => {
+		const sheet = await setup({ user: { emailVerified: true } })
+
+		await sheet.open()
+
+		expect(sheet.view()).toBe('address')
+		expect(sheet.rpc.create).not.toHaveBeenCalled()
+	})
+
+	it('offers a reload when the state cannot be read', async () => {
+		const sheet = await setup()
+		sheet.rpc.get.mockRejectedValueOnce(refusal(Code.Unavailable))
+
+		await sheet.open()
+		expect(sheet.view()).toBe('loadFailed')
+
+		await sheet.tap('reload')
+		expect(sheet.view()).toBe('code')
+	})
+})
+
+describe('email-verification-sheet: the code', () => {
+	it(`@spec ${SPEC} "Pasted code"`, async () => {
+		const sheet = await setup({ pending: verification() })
+		const { outcome } = await sheet.open()
+
+		await sheet.enter('123456')
+
+		expect(sheet.users.confirmEmail).toHaveBeenCalledExactlyOnceWith('123456')
+		expect(await outcome).toBe('verified')
+		expect(sheet.vm.open).toBe(false)
+		expect(sheet.published()).toContain('メールアドレスを確認しました')
+	})
+
+	it(`@spec ${SPEC} "Pasted with spaces"`, async () => {
+		const sheet = await setup({ pending: verification() })
+		await sheet.open()
+
+		await sheet.enter(' 123 456 ')
+
+		expect(sheet.users.confirmEmail).toHaveBeenCalledExactlyOnceWith('123456')
+	})
+
+	it('waits for six digits, and takes no input while it checks them', async () => {
+		const sheet = await setup({ pending: verification() })
+		await sheet.open()
+		await sheet.enter('12345')
+		expect(sheet.users.confirmEmail).not.toHaveBeenCalled()
+
+		sheet.users.confirmEmail.mockImplementationOnce(
+			() => new Promise<User>(() => {}),
+		)
+		await sheet.enter('123456')
+
+		expect(sheet.q<HTMLInputElement>('code')?.readOnly).toBe(true)
+		await sheet.enter('999999')
+		expect(sheet.users.confirmEmail).toHaveBeenCalledOnce()
+	})
+
+	it(`@spec ${SPEC} "Wrong code"`, async () => {
+		const sheet = await setup({ pending: verification() })
+		await sheet.open()
+		sheet.users.confirmEmail.mockRejectedValueOnce(
+			refusal(Code.InvalidArgument),
+		)
+
+		await sheet.enter('123456')
+
+		const field = sheet.q<HTMLInputElement>('code')
+		expect(field?.value).toBe('')
+		expect(document.activeElement).toBe(field)
+		expect(field?.getAttribute('aria-invalid')).toBe('true')
+		const error = sheet.q('code-error')
+		expect(error?.getAttribute('data-problem')).toBe('wrong')
+		expect(error?.getAttribute('role')).toBe('alert')
+		expect(field?.getAttribute('aria-describedby')).toContain(error?.id)
+	})
+
+	it.each([
+		[Code.FailedPrecondition, 'dead'],
+		[Code.ResourceExhausted, 'tooMany'],
+	])(`@spec ${SPEC} "Code no longer works" (%s)`, async (code, problem) => {
+		const sheet = await setup({ pending: verification(OLD, 61) })
+		await sheet.open()
+		sheet.users.confirmEmail.mockRejectedValueOnce(refusal(code))
+
+		await sheet.enter('123456')
+
+		expect(sheet.q('code-error')?.getAttribute('data-problem')).toBe(problem)
+		expect(sheet.q<HTMLInputElement>('code')?.disabled).toBe(true)
+		expect(sheet.q<HTMLButtonElement>('resend')?.disabled).toBe(false)
+
+		// The way on: a new code takes a code again.
+		await sheet.tap('resend')
+		expect(sheet.q('code-error')).toBeNull()
+		expect(sheet.q<HTMLInputElement>('code')?.disabled).toBe(false)
+	})
+
+	it(`@spec ${SPEC} "Address taken"`, async () => {
+		const sheet = await setup({ pending: verification(NEW) })
+		await sheet.open()
+		sheet.users.confirmEmail.mockRejectedValueOnce(refusal(Code.AlreadyExists))
+
+		await sheet.enter('123456')
+
+		expect(sheet.q('code-error')?.getAttribute('data-problem')).toBe('taken')
+		expect(sheet.text('code-error')).toBe(ja.emailVerification.code.taken)
+		await sheet.tap('other-address')
+		expect(sheet.view()).toBe('address')
+	})
+
+	it(`@spec ${SPEC} "Network failure"`, async () => {
+		const sheet = await setup({ pending: verification() })
+		const { outcome } = await sheet.open()
+		sheet.users.confirmEmail.mockRejectedValueOnce(refusal(Code.Unavailable))
+
+		await sheet.enter('123456')
+
+		expect(sheet.q<HTMLInputElement>('code')?.value).toBe('123456')
+		expect(sheet.q('code-error')?.getAttribute('data-problem')).toBe('failed')
+
+		await sheet.tap('confirm-again')
+		expect(sheet.users.confirmEmail).toHaveBeenLastCalledWith('123456')
+		expect(await outcome).toBe('verified')
+	})
+})
+
+describe('email-verification-sheet: a new code', () => {
+	it('counts down from the time the code was created', async () => {
+		const sheet = await setup({ pending: verification(OLD, 20) })
+
+		await sheet.open()
+
+		expect(sheet.q<HTMLButtonElement>('resend')?.disabled).toBe(true)
+		expect(sheet.text('resend')).toBe('コードを再送 (40秒)')
+	})
+
+	it(`@spec ${SPEC} "Sent again"`, async () => {
+		const sheet = await setup({ pending: verification(OLD, 61) })
+		await sheet.open()
+		await sheet.enter('123')
+
+		await sheet.tap('resend')
+
+		expect(sheet.rpc.create).toHaveBeenCalledExactlyOnceWith()
+		expect(sheet.text('resend')).toBe('コードを再送 (60秒)')
+		expect(sheet.q<HTMLButtonElement>('resend')?.disabled).toBe(true)
+		expect(sheet.q<HTMLInputElement>('code')?.value).toBe('')
+		expect(sheet.text('resent')).toBe(ja.emailVerification.resent)
+	})
+
+	it(`@spec ${SPEC} "New address, 6 minutes later"`, async () => {
+		const sheet = await setup({
+			user: { emailVerified: true },
+			pending: verification(NEW, 6 * 60),
+		})
+		await sheet.open()
+
+		await sheet.tap('resend')
+
+		// No address is given: the server sends to the pending one, and no
+		// sign-in is asked for.
+		expect(sheet.rpc.create).toHaveBeenCalledExactlyOnceWith()
+		expect(sheet.text('sent-to')).toContain(NEW)
+		expect(sheet.freshSignIn.start).not.toHaveBeenCalled()
+	})
+
+	it(`@spec ${SPEC} "Too many requests"`, async () => {
+		const sheet = await setup({ pending: verification(OLD, 61) })
+		await sheet.open()
+		sheet.rpc.create.mockRejectedValueOnce(refusal(Code.ResourceExhausted))
+
+		await sheet.tap('resend')
+
+		expect(sheet.text('send-error')).toContain('10分')
+		expect(sheet.q<HTMLInputElement>('code')?.disabled).toBe(false)
+		await sheet.enter('123456')
+		expect(sheet.users.confirmEmail).toHaveBeenCalledWith('123456')
+	})
+
+	it('closes as verified when the address was verified elsewhere', async () => {
+		const sheet = await setup({ pending: verification(OLD, 61) })
+		const { outcome } = await sheet.open('payment')
+		sheet.rpc.create.mockRejectedValueOnce(refusal(Code.FailedPrecondition))
+
+		await sheet.tap('resend')
+
+		expect(await outcome).toBe('verified')
+	})
+
+	it('suggests the spam folder', async () => {
+		const sheet = await setup()
+		await sheet.open()
+
+		expect(sheet.q('sheet')?.textContent).toContain(ja.emailVerification.spam)
+	})
+})
+
+describe('email-verification-sheet: another address', () => {
+	it(`@spec ${SPEC} "Mistyped at sign-up"`, async () => {
+		const sheet = await setup({ signedInAgoSec: 60 })
+		await sheet.open('sign_up')
+		await sheet.tap('other-address')
+		expect(sheet.q('address-form')?.textContent).toContain(OLD)
+
+		await sheet.sendTo(NEW)
+
+		expect(sheet.rpc.create).toHaveBeenLastCalledWith({
+			email: NEW,
+			idToken: 'session-id-token',
+		})
+		expect(sheet.view()).toBe('code')
+		expect(sheet.text('sent-to')).toContain(NEW)
+	})
+
+	it(`@spec ${SPEC} "Malformed address"`, async () => {
+		const sheet = await setup({ user: { emailVerified: true } })
+		await sheet.open()
+
+		await sheet.sendTo('not-an-address')
+
+		expect(sheet.q('address')?.getAttribute('aria-invalid')).toBe('true')
+		expect(sheet.text('address-error')).toBe(
+			ja.emailVerification.addressInvalid,
+		)
+		expect(sheet.rpc.create).not.toHaveBeenCalled()
+		expect(sheet.freshSignIn.start).not.toHaveBeenCalled()
+	})
+
+	it(`@spec ${SPEC} "Right after sign-up"`, async () => {
+		const sheet = await setup({ signedInAgoSec: 2 * 60 })
+		await sheet.open('sign_up')
+		await sheet.tap('other-address')
+
+		await sheet.sendTo(NEW)
+
+		expect(sheet.freshSignIn.start).not.toHaveBeenCalled()
+		expect(sheet.view()).toBe('code')
+	})
+
+	it(`@spec ${SPEC} "Signed in days ago"`, async () => {
+		window.history.replaceState(null, '', '/settings')
+		const before = await setup({ user: { emailVerified: true } })
+		await before.open()
+
+		await before.sendTo(NEW)
+
+		expect(before.rpc.create).not.toHaveBeenCalled()
+		expect(before.freshSignIn.start).toHaveBeenCalledExactlyOnceWith(
+			'emailVerification',
+			{ returnPath: '/settings', loginHint: OLD, uiLocales: 'ja' },
+		)
+
+		// Back from the hosted login, the app opens the sheet again.
+		const after = await setup({
+			user: { emailVerified: true },
+			freshIdToken: 'fresh-id-token',
+		})
+		void after.prompt.resume('/settings')
+		await after.settle()
+
+		expect(after.view()).toBe('address')
+		expect(after.q<HTMLInputElement>('address')?.value).toBe(NEW)
+		expect(after.rpc.create).not.toHaveBeenCalled()
+
+		// One tap sends it with the new sign-in.
+		after
+			.q<HTMLFormElement>('address-form')
+			?.dispatchEvent(new Event('submit', { cancelable: true }))
+		await after.settle()
+		expect(after.rpc.create).toHaveBeenCalledExactlyOnceWith({
+			email: NEW,
+			idToken: 'fresh-id-token',
+		})
+		expect(after.freshSignIn.discard).toHaveBeenCalled()
+		expect(after.view()).toBe('code')
+	})
+
+	it(`@spec ${SPEC} "Signed in as another account"`, async () => {
+		const sheet = await setup({ user: { emailVerified: true } })
+
+		await sheet.open('settings', { email: NEW, failure: 'otherAccount' })
+
+		expect(sheet.view()).toBe('address')
+		expect(sheet.text('send-error')).toBe(
+			ja.emailVerification.send.otherAccount,
+		)
+		expect(sheet.rpc.create).not.toHaveBeenCalled()
+	})
+
+	it('asks for a new sign-in when the server finds the last one too old', async () => {
+		const sheet = await setup({ signedInAgoSec: 4 * 60 })
+		await sheet.open()
+		await sheet.tap('other-address')
+		sheet.rpc.create.mockRejectedValueOnce(refusal(Code.PermissionDenied))
+
+		await sheet.sendTo(NEW)
+
+		expect(sheet.freshSignIn.start).toHaveBeenCalledOnce()
+	})
+
+	it('does not say whether another account has the address', async () => {
+		const sheet = await setup({ signedInAgoSec: 60 })
+		await sheet.open()
+		await sheet.tap('other-address')
+
+		await sheet.sendTo('taken@example.com')
+
+		// The server answers as it does for a free address, so the sheet does.
+		expect(sheet.view()).toBe('code')
+		expect(sheet.q('code-error')).toBeNull()
+		expect(sheet.q('send-error')).toBeNull()
+	})
+})
+
+describe('email-verification-sheet: closing and analytics', () => {
+	it('offers あとで after sign-up only', async () => {
+		const sheet = await setup()
+		await sheet.open('settings')
+
+		expect(sheet.q('later')).toBeNull()
+		expect(sheet.q('lead')).toBeNull()
+	})
+
+	it(`@spec ${SPEC} "Put off after sign-up"`, async () => {
+		const sheet = await setup()
+		const { outcome } = await sheet.open('sign_up')
+		expect(sheet.text('lead')).toBe(ja.emailVerification.leadSignUp)
+
+		await sheet.tap('later')
+
+		expect(await outcome).toBe('closed')
+		expect(sheet.vm.open).toBe(false)
+		expect(sheet.analytics.capture.mock.calls).toEqual([
+			['email_verification.opened', { source: 'sign_up' }],
+			['email_verification.dismissed', { source: 'sign_up', step: 'code' }],
+		])
+	})
+
+	it(`@spec ${SPEC} "Verified before a payment"`, async () => {
+		const sheet = await setup()
+		await sheet.open('payment')
+		expect(sheet.text('lead')).toBe(ja.emailVerification.leadPayment)
+
+		await sheet.enter('123456')
+
+		expect(sheet.analytics.capture.mock.calls).toEqual([
+			['email_verification.opened', { source: 'payment' }],
+			['email_verification.verified', { source: 'payment', is_change: false }],
+		])
+	})
+
+	it('records a changed address as such, without the address', async () => {
+		const sheet = await setup({
+			user: { emailVerified: true },
+			pending: verification(NEW),
+		})
+		await sheet.open()
+
+		await sheet.enter('123456')
+
+		expect(sheet.analytics.capture).toHaveBeenLastCalledWith(
+			'email_verification.verified',
+			{ source: 'settings', is_change: true },
+		)
+		expect(JSON.stringify(sheet.analytics.capture.mock.calls)).not.toContain(
+			'@',
+		)
+	})
+})

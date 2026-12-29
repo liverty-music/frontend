@@ -1,0 +1,38 @@
+@layer block {
+	@scope (email-verification-sheet) {
+		.email-verification {
+			--stack-gap: var(--space-s);
+
+			padding-block-end: var(--space-l);
+			padding-inline: var(--space-m);
+		}
+
+		.email-verification-lead,
+		.email-verification-note {
+			color: var(--md-sys-color-on-surface-variant);
+			word-break: auto-phrase;
+		}
+
+		/* A long address wraps instead of running off the sheet. */
+		.email-verification-sent-to {
+			word-break: auto-phrase;
+			overflow-wrap: anywhere;
+		}
+
+		.email-verification-form {
+			--stack-gap: var(--space-s);
+		}
+
+		.email-verification-field {
+			--stack-gap: var(--space-3xs);
+		}
+
+		/* One field for the whole code, not one box per digit, so paste and
+		   autofill work (M3 text field). Tabular digits, centred, to read back
+		   against the email. */
+		.email-verification-code {
+			font-variant-numeric: tabular-nums;
+			text-align: center;
+		}
+	}
+}

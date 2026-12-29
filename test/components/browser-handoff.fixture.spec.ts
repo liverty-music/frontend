@@ -133,15 +133,6 @@ describe('Browser handoff', () => {
 		expect(await app.navigate()).toBe(false)
 	})
 
-	it(`@spec ${SPEC} "Email verification link inside an in-app browser"`, async () => {
-		const app = await arrive(USER_AGENTS.androidX, '/verify-email?code=1')
-
-		expect(await app.navigate(EXEMPT)).toBe(true)
-
-		expect(app.isShown()).toBe(false)
-		expect(app.analytics.capture).not.toHaveBeenCalled()
-	})
-
 	// The address of an exempt screen is not one to hand over: a sign-in
 	// callback's works only once. Loading the top address makes it the arrival.
 	it(`@spec ${SPEC} "Leaving an exempt screen"`, async () => {

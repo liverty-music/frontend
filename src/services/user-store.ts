@@ -2,6 +2,7 @@ import { I18N, Signals } from '@aurelia/i18n'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { DI, IEventAggregator, ILogger, observable, resolve } from 'aurelia'
 
+import { IEmailVerificationRpcClient } from '../adapter/rpc/client/email-verification-client'
 import { IUserRpcClient } from '../adapter/rpc/client/user-client'
 import { clearConcertsFilter } from '../adapter/storage/concerts-filter-storage'
 import { loadHome, saveHome } from '../adapter/storage/guest-storage'
@@ -60,6 +61,7 @@ export interface ProvisionResult {
 export class UserStore {
 	private readonly logger = resolve(ILogger).scopeTo('UserStore')
 	private readonly rpcClient = resolve(IUserRpcClient)
+	private readonly emailVerifications = resolve(IEmailVerificationRpcClient)
 	private readonly auth = resolve(IAuthService)
 	private readonly i18n = resolve(I18N)
 	private readonly ea = resolve(IEventAggregator)
@@ -233,6 +235,9 @@ export class UserStore {
 			}
 		}
 
+		// The one read of the token's email: Create takes the address from the
+		// sign-in identity and ignores this one, but the request still has to
+		// carry a well-formed one. Everywhere else the User's email is used.
 		const email = this.auth.user?.profile.email
 		if (!email) {
 			this.logger.warn(
@@ -310,8 +315,27 @@ export class UserStore {
 		return this.current
 	}
 
-	public async resendEmailVerification(): Promise<void> {
-		await this.rpcClient.resendEmailVerification()
+	/**
+	 * Read the signed-in fan's User again (`UserService.Get`), so a change made
+	 * since it was loaded, on this device or another, shows: whether the email
+	 * is verified, and the email itself. Rejects when it cannot be read, and
+	 * `current` then stays as it was.
+	 */
+	public async refresh(): Promise<User | undefined> {
+		const user = await this.rpcClient.get()
+		if (user) this.current = user
+		return user
+	}
+
+	/**
+	 * Confirm the fan's EmailVerification with the code from the email
+	 * (`EmailVerificationService.Confirm`). The returned User, with its email
+	 * verified, replaces `current`.
+	 */
+	public async confirmEmail(code: string): Promise<User> {
+		const user = await this.emailVerifications.confirm(code)
+		this.current = user
+		return user
 	}
 
 	/**

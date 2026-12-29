@@ -20,6 +20,7 @@ import {
 	FreshSignInService,
 	IFreshSignInService,
 } from '../../src/services/fresh-sign-in-service'
+import { IUserStore } from '../../src/services/user-store'
 import { createTestContainer } from '../helpers/create-container'
 import { createMockAnalytics } from '../helpers/mock-analytics'
 import { mockFreshSignInUserManager } from '../helpers/mock-fresh-sign-in-user-manager'
@@ -32,12 +33,15 @@ vi.mock('oidc-client-ts', async (importOriginal) => {
 
 const FAN_SUB = 'zitadel-user-1'
 
+/** The fan's User: every login hint comes from its email. */
+const fanUsers = () => ({ current: { email: 'fan@example.com' } })
+
 /** The signed-in fan of the main session. */
 function mainAuth() {
 	return {
 		isAuthenticated: true,
 		ready: Promise.resolve(),
-		user: { profile: { sub: FAN_SUB, email: 'fan@example.com' } },
+		user: { profile: { sub: FAN_SUB } },
 		signOutLocally: vi.fn(async () => {}),
 	}
 }
@@ -88,6 +92,7 @@ function setup(
 				Registration.instance(IAuthService, auth),
 				Registration.instance(IFreshSignInService, freshSignIn),
 				Registration.instance(IUserRpcClient, users),
+				Registration.instance(IUserStore, fanUsers()),
 				Registration.instance(IFollowPlanStore, followPlan),
 				Registration.instance(IAnalyticsService, analytics),
 				BusyOnClickCustomAttribute,

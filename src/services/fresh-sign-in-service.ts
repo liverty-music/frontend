@@ -14,6 +14,7 @@ import {
 	takeFreshSignInStart,
 } from '../adapter/storage/fresh-sign-in-storage'
 import { IAppConfig } from '../config/app-config'
+import { isScreenPath } from './screen-path'
 
 /** In-app path of passkey management. */
 export const PASSKEY_MANAGEMENT_PATH = '/settings/passkeys'
@@ -43,25 +44,44 @@ export const FRESH_SIGN_IN_MAX_AGE_SEC = 300
 export const ZITADEL_API_AUDIENCE_SCOPE =
 	'urn:zitadel:iam:org:project:id:zitadel:aud'
 
-/** The screens that ask for a fresh sign-in, and where each one lives. */
+/** The screens with a fixed address that ask for a fresh sign-in. */
 export const FRESH_SIGN_IN_SCREENS = {
 	passkeys: PASSKEY_MANAGEMENT_PATH,
 	deleteAccount: DELETE_ACCOUNT_PATH,
 } as const
 
-/** A screen the fresh sign-in returns to. */
-export type FreshSignInScreen = keyof typeof FRESH_SIGN_IN_SCREENS
+/**
+ * What asked for the fresh sign-in: one of the screens above, or the email
+ * verification sheet, which opens over many screens and names the one to
+ * return to.
+ */
+export type FreshSignInScreen =
+	keyof typeof FRESH_SIGN_IN_SCREENS | 'emailVerification'
 
 /** The oidc-client-ts request state of a fresh sign-in. */
 interface FreshSignInState {
 	readonly returnTo: FreshSignInScreen
+	/** The screen to return to, for a sign-in asked for by the sheet. */
+	readonly returnPath?: string
 }
 
 function isFreshSignInScreen(value: unknown): value is FreshSignInScreen {
 	return (
 		typeof value === 'string' &&
-		Object.keys(FRESH_SIGN_IN_SCREENS).includes(value)
+		(value === 'emailVerification' ||
+			Object.keys(FRESH_SIGN_IN_SCREENS).includes(value))
 	)
+}
+
+/**
+ * Where the fan goes back to. Only a screen of the app is opened: any other
+ * address in the request state leads to the app's first screen.
+ */
+function returnPathOf(screen: FreshSignInScreen, state: unknown): string {
+	if (screen !== 'emailVerification') return FRESH_SIGN_IN_SCREENS[screen]
+	const path = (state as Partial<FreshSignInState> | null | undefined)
+		?.returnPath
+	return isScreenPath(path) ? path : '/'
 }
 
 /**
@@ -89,8 +109,10 @@ export interface FreshSignInSession {
 	 * UserService.Delete takes. A credential: never log or store it.
 	 */
 	readonly idToken: string
-	/** The screen the sign-in was started for. */
+	/** What the sign-in was started for. */
 	readonly returnTo: FreshSignInScreen
+	/** The address of the screen to go back to, always one of the app's. */
+	readonly returnPath: string
 }
 
 /** Options of {@link FreshSignInService.start}. */
@@ -99,6 +121,11 @@ export interface FreshSignInOptions {
 	loginHint?: string
 	/** Language the hosted login should show (OIDC `ui_locales`). */
 	uiLocales?: string
+	/**
+	 * The screen to return to, for `emailVerification`: pathname and query of a
+	 * screen of the app.
+	 */
+	returnPath?: string
 }
 
 /** A fresh sign-in that did not complete, with the screen it was for. */
@@ -121,8 +148,8 @@ export const IFreshSignInService = DI.createInterface<IFreshSignInService>(
 export interface IFreshSignInService extends FreshSignInService {}
 
 /**
- * The short-lived, re-authenticated sign-in behind passkey management and the
- * withdrawal screen (OpenSpec changes `fan-passkey-recovery-and-management`
+ * The short-lived, re-authenticated sign-in behind passkey management, the
+ * withdrawal screen and an email address change (OpenSpec changes `fan-passkey-recovery-and-management`
  * design D3, and `delete-fan-accounts` design D4).
  *
  * A second oidc-client-ts `UserManager`, separate from the main session's:
@@ -186,7 +213,12 @@ export class FreshSignInService {
 	): Promise<void> {
 		this.logger.info('Starting a fresh sign-in', { returnTo: screen })
 		saveFreshSignInStart(screen)
-		const state: FreshSignInState = { returnTo: screen }
+		const state: FreshSignInState = {
+			returnTo: screen,
+			...(isScreenPath(options.returnPath)
+				? { returnPath: options.returnPath }
+				: {}),
+		}
 		await this.userManager.signinRedirect({
 			max_age: FRESH_SIGN_IN_MAX_AGE_SEC,
 			prompt: 'login',
@@ -253,6 +285,7 @@ export class FreshSignInService {
 			accessToken: user.access_token,
 			idToken: user.id_token ?? '',
 			returnTo: screenOf(user.state),
+			returnPath: returnPathOf(screenOf(user.state), user.state),
 		}
 	}
 }
