@@ -96,10 +96,10 @@ export function createErrorReporter(): SendErrorReport {
 				$exception_level: built.$exception_level,
 				$exception_list: built.$exception_list.map((exception) => ({
 					...exception,
+					// Queries first: redacting a token also takes the `?` before it.
 					value: withoutOrderId(
-						stripOwnQueriesInText(
-							redactSecrets(String(exception.value)),
-							location.origin,
+						redactSecrets(
+							stripOwnQueriesInText(String(exception.value), location.origin),
 						),
 					),
 					...(exception.stacktrace && {

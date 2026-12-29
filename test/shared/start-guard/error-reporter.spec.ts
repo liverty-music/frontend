@@ -146,7 +146,7 @@ describe('createErrorReporter', () => {
 	it('keeps no query of an address that an error message quotes', async () => {
 		await createErrorReporter()(
 			new Error(
-				`Failed to load ${location.origin}/concerts/x?artists=a1&ref=member-a`,
+				`Failed to load ${location.origin}/concerts/x?state=1&ref=member-a`,
 			),
 			ABOUT,
 			TARGET,

@@ -15,7 +15,8 @@ describe('filterAnalyticsEvent', () => {
 				$exception_list: [
 					{
 						type: 'Error',
-						value: `Failed to load ${ORIGIN}/concerts/x?ref=member-a (no route for concerts/x?ref=member-a)`,
+						// `state` is also a key that `redactSecrets` rewrites.
+						value: `Failed to load ${ORIGIN}/concerts/x?state=1&ref=member-a (no route for concerts/x?ref=member-a)`,
 					},
 					{
 						type: 'Error',

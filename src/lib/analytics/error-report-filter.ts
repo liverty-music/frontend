@@ -89,6 +89,7 @@ function redactValue(entry: unknown, origin: string): unknown {
 	if (typeof value !== 'string') return entry
 	return {
 		...entry,
-		value: stripOwnQueriesInText(redactSecrets(value), origin),
+		// Queries first: redacting a token also takes the `?` before it.
+		value: redactSecrets(stripOwnQueriesInText(value, origin)),
 	}
 }
