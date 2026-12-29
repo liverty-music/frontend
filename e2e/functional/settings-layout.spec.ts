@@ -78,9 +78,7 @@ test.describe('Settings layout (guest)', () => {
 		)
 	})
 
-	test(`@spec ${SETTINGS} "Section list scrolls within the content area"`, async ({
-		page,
-	}) => {
+	test(`@spec ${SETTINGS} "A long Settings page scrolls"`, async ({ page }) => {
 		await mockRpcRoutes(page)
 		await page.goto('/settings')
 		const scroll = page.getByTestId('settings-scroll')

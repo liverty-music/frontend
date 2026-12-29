@@ -214,6 +214,7 @@ describe('Settings language and home area (fixture)', () => {
 	})
 
 	// @spec components/infrastructure/fan/web/route/settings "Changing language"
+	// @spec components/infrastructure/fan/web/route/settings "Another language is chosen"
 	it('offers 日本語 and English and saves a new choice before switching the UI', async () => {
 		const setItem = vi.spyOn(Storage.prototype, 'setItem')
 		const r = await render({
@@ -269,6 +270,7 @@ describe('Settings language and home area (fixture)', () => {
 	})
 
 	// @spec components/infrastructure/fan/web/route/settings "Re-selecting the current language is a no-op"
+	// @spec components/infrastructure/fan/web/route/settings "The language in use is chosen"
 	it('closes the selector without an RPC when the current language is chosen', async () => {
 		const r = await render({
 			authenticated: true,
