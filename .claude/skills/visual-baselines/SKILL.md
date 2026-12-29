@@ -21,7 +21,7 @@ baselines as CI. A version bump of either font package changes the baselines.
   ```bash
   # regenerate after an intentional visual change, then commit the PNGs
   docker run --rm --user "$(id -u):$(id -g)" -v "$PWD":/work -w /work -e HOME=/tmp \
-    mcr.microsoft.com/playwright:v1.66.0-noble \
+    mcr.microsoft.com/playwright:v1.66.1-noble \
     node_modules/.bin/vitest run --project=storybook --project=storybook-ja --update
   ```
   `storybook-ja` owns the `<name>-ja` baselines of the stories tagged `japanese`; without it those stay
