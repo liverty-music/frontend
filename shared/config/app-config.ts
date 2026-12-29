@@ -195,14 +195,31 @@ interface ConfigAnswer {
  * release that hands over something else.
  */
 function takeStartedConfigAnswer(): Promise<ConfigAnswer> | null {
-	const holder = globalThis as { __configAnswer?: Promise<ConfigAnswer> }
-	const answer = holder.__configAnswer ?? null
-	delete holder.__configAnswer
+	const holder = globalThis as { __buildConfigAnswer?: Promise<ConfigAnswer> }
+	const answer = holder.__buildConfigAnswer ?? null
+	delete holder.__buildConfigAnswer
 	return answer
 }
 
+/**
+ * The address of this page's `/config.json`. It names the build the page is of
+ * (`<meta name="app-build">`, which `scripts/build.ts` writes into the fan
+ * app's `index.html`), so the copy the service worker kept for another build
+ * never answers it: on the first start after a release, the worker in control
+ * is still the previous release's. `public/config-prefetch.js` asks for the
+ * same address.
+ */
+function configAddress(): string {
+	const build = globalThis.document?.querySelector<HTMLMetaElement>(
+		'meta[name="app-build"]',
+	)?.content
+	return build
+		? `/config.json?build=${encodeURIComponent(build)}`
+		: '/config.json'
+}
+
 async function requestConfig(): Promise<ConfigAnswer> {
-	const res = await fetch('/config.json', {
+	const res = await fetch(configAddress(), {
 		cache: 'no-store',
 		signal: AbortSignal.timeout(CONFIG_FETCH_TIMEOUT_MS),
 	})

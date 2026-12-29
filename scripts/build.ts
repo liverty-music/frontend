@@ -47,6 +47,7 @@ import {
 	leakedSource,
 	stripSourceMapReference,
 	unusedStylesheets,
+	withBuildId,
 	workerScripts,
 } from './build.lib'
 import { viteEquivalents } from './bun-plugins'
@@ -161,6 +162,7 @@ for (const { name, chunks } of apps) {
 await handleSourceMaps()
 removeUnusedStylesheets()
 cpSync(join(root, 'public'), dist, { recursive: true })
+nameBuild()
 await buildServiceWorker()
 rmSync(stage, { recursive: true, force: true })
 
@@ -220,6 +222,21 @@ function removeUnusedStylesheets(): void {
 	const unused = unusedStylesheets(files)
 	for (const file of unused) rmSync(file)
 	console.log(`[build] deleted ${unused.length} stylesheets nothing loads`)
+}
+
+/**
+ * Names this build in the fan app's entry page, the one a service worker
+ * serves: the page asks for `/config.json` under that name, so it never reads
+ * the config the worker kept for another build (`loadAppConfig`). The name is
+ * in the page alone, so no file under `assets/` changes with it. It runs before
+ * the precache manifest, which takes the page's revision from its content.
+ */
+function nameBuild(): void {
+	const page = join(dist, 'index.html')
+	writeFileSync(
+		page,
+		withBuildId(readFileSync(page, 'utf8'), crypto.randomUUID()),
+	)
 }
 
 /**

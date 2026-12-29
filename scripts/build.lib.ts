@@ -107,3 +107,16 @@ export function unusedStylesheets(
 			!loaders.some((text) => text.includes(basename(name))),
 	)
 }
+
+/**
+ * The entry page naming its build, first in the head: before the script that
+ * reads the name (`public/config-prefetch.js`).
+ */
+export function withBuildId(html: string, id: string): string {
+	const named = html.replace(
+		/<head[^>]*>/,
+		(head) => `${head}<meta name="app-build" content="${id}">`,
+	)
+	if (named === html) throw new Error('The entry page has no <head>')
+	return named
+}

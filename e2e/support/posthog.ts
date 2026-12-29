@@ -25,7 +25,7 @@ export interface SentEvent {
  * AnalyticsService loads the SDK instead of running without one.
  */
 export async function enableAnalytics(page: Page): Promise<void> {
-	await page.route('**/config.json', async (route) => {
+	await page.route('**/config.json*', async (route) => {
 		const response = await route.fetch()
 		const config = (await response.json()) as Record<string, unknown>
 		await route.fulfill({

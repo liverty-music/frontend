@@ -17,7 +17,7 @@ type Answer = 'missing' | 'silent' | { body: string }
 /** Answer `/config.json` as told, and count the requests for it. */
 async function breakConfig(page: Page, answer: Answer) {
 	const seen = { requests: 0 }
-	await page.route('**/config.json', async (route) => {
+	await page.route('**/config.json*', async (route) => {
 		seen.requests++
 		if (answer === 'silent') return
 		if (answer === 'missing') return route.fulfill({ status: 404 })
@@ -82,7 +82,7 @@ test(`@spec ${SHELL} "Configuration request times out"`, async ({ page }) => {
 // The time limit of the request (5 s) passes while the app's own files are
 // still on their way, as on a first visit on a slow network.
 test(`@spec ${SHELL} "The app's files load slowly"`, async ({ page }) => {
-	const answered = page.waitForResponse('**/config.json')
+	const answered = page.waitForResponse('**/config.json*')
 	let held = false
 	await page.route('**/*', async (route) => {
 		const request = route.request()

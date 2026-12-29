@@ -19,7 +19,7 @@ export async function stubStripe(
 	page: Page,
 	{ authenticate = false }: { authenticate?: boolean } = {},
 ): Promise<void> {
-	await page.route('**/config.json', async (route) => {
+	await page.route('**/config.json*', async (route) => {
 		const response = await route.fetch()
 		const config = (await response.json()) as Record<string, unknown>
 		await route.fulfill({

@@ -18,10 +18,15 @@ function fakeCaches() {
 			}
 			const b = bucket
 			return {
+				// As `Cache` does: keys come in the order they were put, and a
+				// put of a kept address moves it to the end.
 				put: async (url: string, res: Response) => {
+					b.delete(url)
 					b.set(url, res)
 				},
 				match: async (url: string) => b.get(url)?.clone(),
+				keys: async () => [...b.keys()].map((url) => new Request(url)),
+				delete: async (request: Request) => b.delete(request.url),
 			}
 		}),
 	}
@@ -74,6 +79,78 @@ describe('configStaleWhileRevalidate', () => {
 			{ fetchImpl: offline, cacheStorage: storage },
 		)
 		expect(await next.text()).toBe('{"v":2}')
+	})
+
+	/** A start of the page of each build in turn, online. */
+	async function startsOnline(...builds: string[]) {
+		const fake = fakeCaches()
+		for (const build of builds) {
+			await configStaleWhileRevalidate(
+				new Request(`${CONFIG}?build=${build}`),
+				vi.fn(),
+				{
+					fetchImpl: ok(`{"build":"${build}"}`),
+					cacheStorage: fake.storage,
+				},
+			)
+		}
+		return fake
+	}
+
+	/** What a start of `build`'s page reads, the network answering with `fetchImpl`. */
+	async function read(
+		storage: CacheStorage,
+		build: string,
+		fetchImpl: () => Promise<Response>,
+	) {
+		const res = await configStaleWhileRevalidate(
+			new Request(`${CONFIG}?build=${build}`),
+			vi.fn(),
+			{ fetchImpl, cacheStorage: storage },
+		)
+		return res.text()
+	}
+
+	it('reads the network for a build it keeps no copy of', async () => {
+		const { storage } = await startsOnline('a')
+		expect(await read(storage, 'b', ok('{"build":"b"}'))).toBe('{"build":"b"}')
+	})
+
+	it('keeps the copies of the last two builds', async () => {
+		const { buckets } = await startsOnline('a', 'b', 'c')
+		expect([...(buckets.get(OFFLINE_CONFIG_CACHE)?.keys() ?? [])]).toEqual([
+			`${CONFIG}?build=b`,
+			`${CONFIG}?build=c`,
+		])
+	})
+
+	it("answers the worker's own page at once after a newer build was opened", async () => {
+		const { storage } = await startsOnline('a', 'b')
+		// A network that neither answers nor fails.
+		const stalled = () => new Promise<Response>(() => {})
+		expect(await read(storage, 'a', stalled)).toBe('{"build":"a"}')
+	})
+
+	it('starts offline with the newest copy kept for another build', async () => {
+		const { storage } = await startsOnline('a', 'b')
+		expect(await read(storage, 'c', offline)).toBe('{"build":"b"}')
+	})
+
+	it('answers from the network when the copy cannot be kept', async () => {
+		const { storage } = await startsOnline('a')
+		const cache = await storage.open(OFFLINE_CONFIG_CACHE)
+		const full = new DOMException('quota', 'QuotaExceededError')
+		vi.spyOn(storage, 'open').mockResolvedValue({
+			...cache,
+			put: async () => {
+				throw full
+			},
+		})
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+		expect(await read(storage, 'b', ok('{"build":"b"}'))).toBe('{"build":"b"}')
+		expect(warn).toHaveBeenCalledWith(expect.any(String), full)
+		warn.mockRestore()
 	})
 
 	it('keeps the old copy when the refresh fails', async () => {
