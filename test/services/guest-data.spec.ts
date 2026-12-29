@@ -3,6 +3,7 @@
  * FollowStore on the real localStorage and one event aggregator, so what is
  * asserted is what stays on the device and what reaches the account.
  */
+import { I18N } from '@aurelia/i18n'
 import type { RouteNode } from '@aurelia/router'
 import { IRouter } from '@aurelia/router'
 import { Code, ConnectError } from '@connectrpc/connect'
@@ -110,6 +111,7 @@ function createApp() {
 		auth,
 		userRpc,
 		followRpc,
+		i18n: container.get(I18N),
 		ea,
 		users,
 		follows,
@@ -122,9 +124,8 @@ function createApp() {
 		},
 		welcome: (): WelcomeRoute => container.invoke(WelcomeRoute),
 		/** A sign-up or sign-in coming back from hosted login. */
-		async comeBackSignedIn(): Promise<void> {
-			await container.invoke(SignInCallbackRoute).canLoad({}, {} as RouteNode)
-		},
+		comeBackSignedIn: async () =>
+			container.invoke(SignInCallbackRoute).canLoad({}, {} as RouteNode),
 		signOut(): void {
 			auth.isAuthenticated = false
 			auth.user = null
@@ -314,6 +315,56 @@ describe('guest data', () => {
 			expect(loadHypeSnackSeen('away')).toBe(false)
 			expect(localStorage.getItem('language')).toBe('ja')
 			expect(app.users.currentLanguage).toBe('ja')
+		})
+	})
+
+	describe('a returning fan', () => {
+		const account = {
+			id: 'u1',
+			email,
+			preferredLanguage: 'en',
+			home: { countryCode: 'JP', level1: 'JP-13' },
+		}
+
+		// @spec stories/sign-up-or-sign-in "Returning fan signs in on a new device"
+		it('uses the existing account, its language and its home on a new device', async () => {
+			const app = createApp()
+			app.userRpc.get.mockResolvedValue(account)
+			// The device is set to Japanese and holds nothing of the fan's.
+			expect(app.i18n.getLocale()).toBe('ja')
+			const setLocale = vi.spyOn(app.i18n, 'setLocale')
+
+			const next = await app.comeBackSignedIn()
+
+			expect(next).toBe('/timetable')
+			expect(app.userRpc.create).not.toHaveBeenCalled()
+			expect(app.userRpc.setPreferredLanguage).not.toHaveBeenCalled()
+			expect(app.users.current).toEqual(account)
+			expect(setLocale).toHaveBeenCalledExactlyOnceWith('en')
+			// What the Timetable and My Artists ask for a home area by.
+			expect(app.users.needsHome).toBe(false)
+		})
+
+		// @spec stories/sign-up-or-sign-in "Sign out and back in"
+		it("resolves the same account again and shows the fan's own follows", async () => {
+			const app = createApp()
+			app.userRpc.get.mockResolvedValue(account)
+			app.followRpc.list.mockResolvedValue([
+				{ artist: artist('a1'), hype: 'away' },
+			] as never)
+			await app.comeBackSignedIn()
+			await app.follows.ensureLoaded()
+			app.signOut()
+			expect(app.users.current).toBeUndefined()
+			expect(app.follows.followedArtists).toEqual([])
+
+			await app.comeBackSignedIn()
+			await app.follows.ensureLoaded()
+
+			expect(app.userRpc.get).toHaveBeenCalledTimes(2)
+			expect(app.userRpc.create).not.toHaveBeenCalled()
+			expect(app.users.current).toEqual(account)
+			expect(app.follows.followedArtists).toEqual([artist('a1')])
 		})
 	})
 
