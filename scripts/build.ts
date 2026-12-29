@@ -24,13 +24,15 @@
  *     image holds none;
  *   - deletes the stylesheets nothing loads (`unusedStylesheets`);
  *   - writes the page the service worker answers offline with under `assets/`;
+ *   - builds the start guard, the classic script the pages load first
+ *     (`start-guard.lib.ts`);
  *   - builds `src/sw.ts` and injects the precache manifest with `workbox-build`
  *     (`VitePWA` `injectManifest`).
  *
  * Bun 1.5.0 resolves the root-absolute URLs of an entry HTML against the file
  * system (`Could not resolve: "/favicon.ico"`), and a plugin's `onResolve` does
  * not see them. So each entry is staged in `.bun-build/` first: references to
- * files of `public/` become `https://public.invalid/<file>`, which Bun leaves
+ * files of `public/` and to the classic scripts become `https://public.invalid/<file>`, which Bun leaves
  * alone like any other absolute URL, and the build output turns them back;
  * `/src/main.ts` becomes the relative path to the source.
  */
@@ -63,6 +65,7 @@ import {
 	uploadSourceMaps,
 	withReleaseId,
 } from './posthog-sourcemaps.lib'
+import { buildStartGuard } from './start-guard.lib'
 
 const root = resolve(import.meta.dir, '..')
 const dist = join(root, 'dist')
@@ -81,7 +84,12 @@ function stageEntry(name: string): string {
 	const html = readFileSync(join(root, `${name}.html`), 'utf8').replace(
 		/(href|src)="\/([^"/][^"]*)"/g,
 		(match, attribute, path) => {
-			if (existsSync(join(root, 'public', path))) {
+			// The classic scripts are not all in `public/`: the start guard is
+			// built.
+			if (
+				existsSync(join(root, 'public', path)) ||
+				(CLASSIC_SCRIPTS as readonly string[]).includes(path)
+			) {
 				return `${attribute}="${PUBLIC_MARK}/${path}"`
 			}
 			if (/\.(ts|js)$/.test(path)) return `${attribute}="../${path}"`
@@ -178,6 +186,12 @@ if (releaseId) {
 }
 removeUnusedStylesheets()
 cpSync(join(root, 'public'), dist, { recursive: true })
+writeFileSync(
+	join(dist, 'start-guard.js'),
+	await buildStartGuard({
+		development: process.env.NODE_ENV === 'development',
+	}),
+)
 nameBuild()
 nameClassicScripts()
 await buildServiceWorker(writeOfflinePage())

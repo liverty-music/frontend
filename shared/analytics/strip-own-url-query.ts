@@ -78,3 +78,18 @@ export function stripUrl(value: string, origin: string): string {
 	url.hash = ''
 	return url.toString()
 }
+
+/** A word of a text that holds a query string, as a quoted address does. */
+const WORD_WITH_QUERY = /[^\s'"<>]*\?[\w.~%-]+=[^\s'"<>)]*/g
+
+/**
+ * `text` without the query of the app's addresses written in it, whole or as a
+ * path: an error message can quote the address it failed on. Another site's
+ * address is kept as it is.
+ */
+export function stripOwnQueriesInText(text: string, origin: string): string {
+	return text.replace(WORD_WITH_QUERY, (word) => {
+		const address = word.slice(0, word.indexOf('?'))
+		return address.includes('://') && !address.includes(origin) ? word : address
+	})
+}

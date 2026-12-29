@@ -5,6 +5,7 @@ import { defineConfig, loadEnv } from 'vite'
 
 import { csp } from './scripts/vite-plugin-csp'
 import { ossLicenses } from './scripts/vite-plugin-oss-licenses'
+import { startGuard } from './scripts/vite-plugin-start-guard'
 import { zoneNames } from './scripts/vite-plugin-zone-names'
 
 // Where the dev server proxies `/liverty_music` RPC calls. Defaults to the dev
@@ -124,6 +125,7 @@ export default defineConfig({
 			],
 		}),
 		csp(),
+		startGuard(),
 		zoneNames(),
 		ossLicenses(),
 	],

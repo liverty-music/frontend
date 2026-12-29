@@ -14,6 +14,9 @@ import type {
 	PostHogConfig,
 } from 'posthog-js'
 
+import { releaseIdOf } from '../../../shared/analytics/release-id'
+import { DEFAULT_POSTHOG_API_HOST } from '../../../shared/error-report/error-report'
+import { isInstalledApp } from '../../../shared/utils/is-installed-app'
 import { saveAuthAttempt } from '../../adapter/storage/auth-attempt-storage'
 import {
 	keepLandingVisit,
@@ -35,7 +38,6 @@ import {
 } from '../../services/analytics-events'
 import { AuthStarted } from '../../services/events/auth-started'
 import { SignedOut } from '../../services/events/signed-out'
-import { isInstalledApp } from '../../util/is-installed-app'
 import { ConsentChanged } from '../consent/consent-changed'
 import { IConsentService } from '../consent/consent-service'
 import { filterAnalyticsEvent } from './error-report-filter'
@@ -44,7 +46,6 @@ import {
 	writeIdentitySnapshot,
 } from './notification-interaction'
 import { registerLandingVisit } from './register-landing-visit'
-import { releaseIdOf } from './release-id'
 import {
 	type SanitizedProps,
 	sanitizeEventProps,
@@ -126,10 +127,15 @@ export interface IAnalyticsService {
 
 	/**
 	 * Sends an error report (`$exception`) for `error`, passed as it was
-	 * thrown or rejected so the SDK keeps its cause chain and non-`Error`
-	 * values. Returns `true` only when the SDK accepted the event into its
-	 * send queue; `false` in nil-config mode, when opted out, when the SDK
-	 * dropped it (rate limit, extension error) or threw. Never throws.
+	 * thrown or rejected so its cause chain and non-`Error` values are kept.
+	 * Returns `true` only when the SDK accepted the event into its send queue;
+	 * `false` in nil-config mode, when the SDK dropped it (rate limit,
+	 * extension error) or threw. Never throws.
+	 *
+	 * With analytics off the start guard's sender takes it in the SDK's place
+	 * and the report identifies nobody: of `props` only `error_source` and
+	 * `error_id` are sent. It returns `false` and calls `onAccepted` once
+	 * PostHog accepted it.
 	 *
 	 * Before init with analytics on, the report is queued, init starts at
 	 * once, and `onAccepted` is called if the SDK accepts it at flush.
@@ -142,7 +148,8 @@ export interface IAnalyticsService {
 
 	/**
 	 * Adds a step the SDK attaches to the next error report. Queued before
-	 * init; no-op in nil-config mode.
+	 * init; no-op in nil-config mode and with analytics off, so a step taken
+	 * then is never sent.
 	 */
 	addExceptionStep(
 		label: string,
@@ -394,7 +401,11 @@ export class AnalyticsService implements IAnalyticsService {
 		onAccepted?: () => void,
 	): boolean {
 		try {
-			if (!this.isEnabled() || !this.analyticsEnabled()) return false
+			if (!this.isEnabled()) return false
+			if (!this.analyticsEnabled()) {
+				this.sendWithoutIdentity(error, props, onAccepted)
+				return false
+			}
 			if (this.posthog === null || this.flushing) {
 				this.enqueue({ exception: error, props, onAccepted })
 				// An error early in a visit should not wait for the idle slot:
@@ -414,7 +425,7 @@ export class AnalyticsService implements IAnalyticsService {
 		props: Readonly<Record<string, unknown>>,
 	): void {
 		try {
-			if (!this.isEnabled()) return
+			if (!this.isEnabled() || !this.analyticsEnabled()) return
 			if (this.posthog === null || this.flushing) {
 				this.enqueue({ step: label, props })
 				return
@@ -605,10 +616,7 @@ export class AnalyticsService implements IAnalyticsService {
 			// visit this is (`forgetAnotherAccount`).
 			const signedOut = !(await this.session.hasStoredSession())
 			const posthog = module.default
-			const apiHost =
-				this.config.posthogApiHost && this.config.posthogApiHost.length > 0
-					? this.config.posthogApiHost
-					: 'https://eu.i.posthog.com'
+			const apiHost = this.apiHost()
 
 			// Resolve the analytics posture to apply: a pre-init transition
 			// takes priority, otherwise the live opt-out state.
@@ -783,7 +791,10 @@ export class AnalyticsService implements IAnalyticsService {
 	/** Forwards one queued entry to the SDK. */
 	private replay(entry: QueuedEntry): void {
 		if ('exception' in entry) {
-			if (this.dispatchException(entry.exception, entry.props)) {
+			// Turned off while the report waited: the SDK would drop it.
+			if (!this.analyticsEnabled()) {
+				this.sendWithoutIdentity(entry.exception, entry.props, entry.onAccepted)
+			} else if (this.dispatchException(entry.exception, entry.props)) {
 				entry.onAccepted?.()
 			}
 		} else if ('step' in entry) {
@@ -791,6 +802,42 @@ export class AnalyticsService implements IAnalyticsService {
 		} else {
 			this.dispatch(entry.name, entry.props)
 		}
+	}
+
+	/**
+	 * The error report of a fan with analytics off (OpenSpec
+	 * `global/error-banner`, "The report of a fan with analytics off identifies
+	 * nobody"). The SDK cannot send it: its opt-out stops every event, and its
+	 * own ID would link the fan's reports. The app's configuration names
+	 * PostHog, not the page: the offline page has no `<meta>` elements.
+	 */
+	private sendWithoutIdentity(
+		error: unknown,
+		props: Readonly<Record<string, unknown>>,
+		onAccepted?: () => void,
+	): void {
+		// Without the start guard nothing is sent.
+		void window
+			.__sendErrorReport?.(
+				error,
+				{
+					error_source: String(props.error_source),
+					error_id: props.error_id as string | undefined,
+				},
+				{
+					apiHost: this.apiHost(),
+					projectKey: this.config.posthogProjectKey as string,
+					release: this.config.releaseVersion,
+				},
+			)
+			.then((accepted) => {
+				if (accepted) onAccepted?.()
+			})
+	}
+
+	/** PostHog's address: the configured one, or PostHog Cloud EU. */
+	private apiHost(): string {
+		return this.config.posthogApiHost || DEFAULT_POSTHOG_API_HOST
 	}
 
 	/**
@@ -1086,14 +1133,10 @@ export class AnalyticsService implements IAnalyticsService {
 		if (distinctId === null || distinctId === undefined || distinctId === '') {
 			return
 		}
-		const apiHost =
-			this.config.posthogApiHost && this.config.posthogApiHost.length > 0
-				? this.config.posthogApiHost
-				: 'https://eu.i.posthog.com'
 		void writeIdentitySnapshot({
 			distinctId,
 			optedOut: !this.consent.analytics,
-			apiHost,
+			apiHost: this.apiHost(),
 			projectKey: this.config.posthogProjectKey ?? '',
 		}).catch((err) => {
 			this.logger.debug('identity snapshot write failed', { error: err })

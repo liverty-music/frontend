@@ -34,7 +34,9 @@ Per-environment values (API URL, OIDC IDs, VAPID key, log level, preview artist 
 5. Register all other services + components.
 6. `au.app(AppShell).start()` — Aurelia renders, the inline `Loading…` indicator is removed.
 
-On any failure between (1) and (6), `bootstrap().catch(showStaticErrorPage)` replaces `document.body` with a minimal static error block (no Aurelia primitive required).
+On any failure between (1) and (6), `bootstrap().catch(showStaticErrorPage)` replaces `document.body` with a minimal static error block (no Aurelia primitive required), and the fan app sends one error report to PostHog.
+
+That report cannot wait for `/config.json`, which may be what failed. Caddy therefore writes `posthogApiHost`, `posthogProjectKey` and `releaseVersion` of the mounted `/config.json` into `<meta>` elements of [`index.html`](../index.html) (a Caddy template), and the sender in the start guard (`shared/start-guard/error-reporter.ts`) reads them. On the dev and preview servers no template runs, so nothing is sent.
 
 ---
 

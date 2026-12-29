@@ -1,9 +1,10 @@
-import { dropHostedLoginReferrer } from './drop-hosted-login-referrer'
-import { redactSecrets } from './redact-secrets'
+import { redactSecrets } from '../../../shared/analytics/redact-secrets'
 import {
 	type AnalyticsEventLike,
+	stripOwnQueriesInText,
 	stripOwnUrlQuery,
-} from './strip-own-url-query'
+} from '../../../shared/analytics/strip-own-url-query'
+import { dropHostedLoginReferrer } from './drop-hosted-login-referrer'
 
 /**
  * Query keys an error report keeps on its current address: the timetable's
@@ -21,8 +22,9 @@ interface ErrorReportLike extends AnalyticsEventLike {
 /**
  * `before_send` for every event. No event names hosted login (`issuer`) as
  * its referrer. An `$exception` (error report) keeps `artists`, `journey` and
- * `from` on its `$current_url` and has its exception values redacted; every
- * other address, and every other event, goes through {@link stripOwnUrlQuery}
+ * `from` on its `$current_url` and has its exception values redacted and
+ * stripped of the queries of the app's addresses they quote; every other
+ * address, and every other event, goes through {@link stripOwnUrlQuery}
  * unchanged.
  *
  * Pure: the event is not mutated; a copy is returned.
@@ -45,7 +47,9 @@ export function filterAnalyticsEvent<T extends ErrorReportLike>(
 		properties.$current_url = keepFilterQuery(currentUrl, origin)
 	}
 	if (Array.isArray(properties.$exception_list)) {
-		properties.$exception_list = properties.$exception_list.map(redactValue)
+		properties.$exception_list = properties.$exception_list.map((entry) =>
+			redactValue(entry, origin),
+		)
 	}
 	return { ...stripped, properties }
 }
@@ -79,9 +83,13 @@ function keepFilterQuery(value: string, origin: string): string {
 	return `${url.origin}${url.pathname}${kept.length > 0 ? `?${kept.join('&')}` : ''}`
 }
 
-function redactValue(entry: unknown): unknown {
+function redactValue(entry: unknown, origin: string): unknown {
 	if (entry === null || typeof entry !== 'object') return entry
 	const value = (entry as { value?: unknown }).value
 	if (typeof value !== 'string') return entry
-	return { ...entry, value: redactSecrets(value) }
+	return {
+		...entry,
+		// Queries first: redacting a token also takes the `?` before it.
+		value: redactSecrets(stripOwnQueriesInText(value, origin)),
+	}
 }

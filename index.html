@@ -42,6 +42,25 @@
   <meta property="og:locale" content="ja_JP">
   <meta property="og:locale:alternate" content="en_US">
   <meta name="twitter:card" content="summary_large_image">
+  <!-- PostHog's address and key and the app's release, which the fan web's
+       Caddy takes from the mounted /config.json, so that the start guard can
+       report a start that failed, the request for that file included. Taken
+       from the text rather than parsed: a ConfigMap that is not valid JSON
+       stops every fan's start and must still be reported. Without Caddy, and
+       in the offline page, there are none and nothing is sent. -->
+  <!--{{$config := ""}}-->
+  <!--{{if fileExists "/config.json"}}-->
+  <!--{{$config = readFile "/config.json"}}-->
+  <!--{{end}}-->
+  <!--{{with regexFind `"posthogApiHost"\s*:\s*"[^"]+"` $config}}-->
+  <!--{{printf `<meta name="posthog-api-host" content="%s">` (regexReplaceAll `^.*"([^"]+)"$` . "${1}" | html)}}-->
+  <!--{{end}}-->
+  <!--{{with regexFind `"posthogProjectKey"\s*:\s*"[^"]+"` $config}}-->
+  <!--{{printf `<meta name="posthog-project-key" content="%s">` (regexReplaceAll `^.*"([^"]+)"$` . "${1}" | html)}}-->
+  <!--{{end}}-->
+  <!--{{with regexFind `"releaseVersion"\s*:\s*"[^"]+"` $config}}-->
+  <!--{{printf `<meta name="release-version" content="%s">` (regexReplaceAll `^.*"([^"]+)"$` . "${1}" | html)}}-->
+  <!--{{end}}-->
   <!-- Before the stylesheets, which would hold it back, and the entry script it watches. -->
   <script src="/start-guard.js"></script>
   <link rel="icon" type="image/png" href="/favicon-96x96.png" sizes="96x96">

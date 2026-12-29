@@ -589,9 +589,14 @@ describe('Consent wording', () => {
 		)
 		expect(section?.textContent).toContain(ja.settings.analytics.intro)
 		expect(section?.textContent).toContain('利用状況を共有する')
-		expect(ja.settings.analytics.toggleDescription).toContain(
-			'名前・メールアドレス・電話番号などは送りません',
-		)
+		for (const sentence of [
+			'どの画面で迷ったか、どこでエラーが起きたかを知って',
+			'名前・メールアドレス・電話番号などは送りません。',
+			'オフにすると、利用状況を送らなくなります。',
+			'エラーの情報はオフでも送りますが、アカウントや直前の操作の情報は付けません。',
+		]) {
+			expect(section?.textContent).toContain(sentence)
+		}
 		await r.fixture.stop(true)
 	})
 

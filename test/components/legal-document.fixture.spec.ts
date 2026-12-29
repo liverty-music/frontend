@@ -157,7 +157,8 @@ const PRIVACY_DISCLOSURES = {
 		rights: [
 			'「利用状況を共有する」',
 			'いつでも同意を撤回できます',
-			'「利用状況を共有する」をオフにすると、エラー情報の送信も停止します。',
+			'「利用状況を共有する」がオフの間も、不具合の検出と修正のため、エラー情報は送信します。',
+			'このエラー情報には、利用者または端末を識別する情報と、直前の操作を含めません。',
 			'開示、訂正、追加、削除、利用停止等を請求することができます',
 			'support@liverty-music.app',
 		],
@@ -185,7 +186,8 @@ const PRIVACY_DISCLOSURES = {
 		rights: [
 			'"Share usage"',
 			'withdraw your consent at any time',
-			'Turning off "Share usage" also stops error reports.',
+			'While "Share usage" is off, error reports are still sent, to detect and fix defects.',
+			'Those reports contain nothing that identifies you or your device, and nothing about what you did just before.',
 			'disclose, correct, add to, delete, or suspend the use of your personal information',
 			'support@liverty-music.app',
 		],

@@ -5,6 +5,7 @@ import aurelia from '@aurelia/vite-plugin'
 import { defineConfig, type Plugin } from 'vite'
 
 import { contentName } from './scripts/build.lib'
+import { buildStartGuard } from './scripts/start-guard.lib'
 
 /**
  * Build of the reception app, served on its own origin (`reception.<domain>`)
@@ -29,22 +30,24 @@ const fromRoot = (path: string): string =>
 const SHARED_PUBLIC_FILES = ['favicon-96x96.png', 'apple-touch-icon.png']
 
 /**
- * The classic script that reports an entry script that cannot be loaded, under
- * `assets/` with its content in its name, as in the other apps.
- */
-const START_GUARD = readFileSync(fromRoot('./public/start-guard.js'))
-const START_GUARD_FILE = `assets/${contentName('start-guard.js', START_GUARD)}`
-
-/**
- * Copies `SHARED_PUBLIC_FILES` and the start guard from the consumer `public/`
- * into the output. The reception `publicDir` holds only its own `config.json`,
- * so the rest of the consumer public files (manifest, consumer config) never
- * reach this origin.
+ * Copies `SHARED_PUBLIC_FILES` from the consumer `public/` into the output, and
+ * builds the start guard into it, under `assets/` with its content in its name,
+ * as in the other apps. The reception `publicDir` holds only its own
+ * `config.json`, so the rest of the consumer public files (manifest, consumer
+ * config) never reach this origin.
  */
 function sharedPublicFiles(): Plugin {
+	let guard = ''
+	let guardFile = ''
 	return {
 		name: 'reception-shared-public-files',
 		apply: 'build',
+		async buildStart() {
+			guard = await buildStartGuard({
+				development: process.env.NODE_ENV === 'development',
+			})
+			guardFile = `assets/${contentName('start-guard.js', guard)}`
+		},
 		generateBundle() {
 			for (const fileName of SHARED_PUBLIC_FILES) {
 				this.emitFile({
@@ -53,16 +56,12 @@ function sharedPublicFiles(): Plugin {
 					source: readFileSync(fromRoot(`./public/${fileName}`)),
 				})
 			}
-			this.emitFile({
-				type: 'asset',
-				fileName: START_GUARD_FILE,
-				source: START_GUARD,
-			})
+			this.emitFile({ type: 'asset', fileName: guardFile, source: guard })
 		},
 		transformIndexHtml: {
 			order: 'post',
 			handler: (html) =>
-				html.replace('src="/start-guard.js"', `src="/${START_GUARD_FILE}"`),
+				html.replace('src="/start-guard.js"', `src="/${guardFile}"`),
 		},
 	}
 }

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { reloadForMissingFiles } from './reload-for-missing-files'
+import { isReloading, reloadForMissingFiles } from './reload-for-missing-files'
 
 function fakeWindow(online = true) {
 	return {
@@ -37,6 +37,17 @@ describe('reloadForMissingFiles', () => {
 		reloadForMissingFiles(restarted)
 
 		expect(restarted.location.reload).not.toHaveBeenCalled()
+	})
+
+	it('says the page is being reloaded only when it is', () => {
+		const reloaded = fakeWindow()
+		const offline = fakeWindow(false)
+
+		expect(reloadForMissingFiles(reloaded)).toBe(true)
+		expect(reloadForMissingFiles(offline)).toBe(false)
+
+		expect(isReloading(reloaded)).toBe(true)
+		expect(isReloading(offline)).toBe(false)
 	})
 
 	it('reloads again for a failure more than a minute later', () => {

@@ -57,14 +57,23 @@ export default defineConfig({
 		serviceWorkers: 'block',
 	},
 
-	projects: variants.map((v) => ({
-		name: `prod-build-${v.name}`,
-		use: {
-			...devices['Desktop Chrome'],
-			viewport: v.viewport,
-			colorScheme: v.colorScheme,
+	projects: [
+		...variants.map((v) => ({
+			name: `prod-build-${v.name}`,
+			use: {
+				...devices['Desktop Chrome'],
+				viewport: v.viewport,
+				colorScheme: v.colorScheme,
+			},
+		})),
+		// How a browser reports a script that fails differs by engine: WebKit
+		// fires no `load` event for one it cannot parse.
+		{
+			name: 'prod-build-webkit',
+			testMatch: '**/missing-entry-script.spec.ts',
+			use: { ...devices['iPhone 14'], browserName: 'webkit' },
 		},
-	})),
+	],
 
 	outputDir: 'test-results/prod-build/',
 

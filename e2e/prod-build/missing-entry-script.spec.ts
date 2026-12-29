@@ -9,10 +9,11 @@ import {
 } from '../support/reception-build'
 
 /**
- * An app whose own script cannot be loaded cannot report it: the page stayed
- * blank, or on its loading text. `public/start-guard.js` reloads once and then
- * shows the error screen, in each of the four apps. Only a build has the entry
- * scripts these tests refuse.
+ * An app whose own script fails cannot say so: the page stayed blank, or on its
+ * loading text. The start guard (`shared/start-guard/`) shows the error screen
+ * in each of the four apps: after one reload when the entry script cannot be
+ * loaded, at once when it throws or the browser cannot parse it. Only a build
+ * has the entry scripts these tests break.
  */
 
 const apps = [
@@ -41,16 +42,21 @@ const apps = [
 const heading = (page: Page) =>
 	page.getByRole('heading', { name: 'アプリを起動できませんでした' })
 
-/** Counts the page documents and refuses `script` for the first `times`. */
+/**
+ * Refuses `script` in the first `times` page documents, and counts the documents
+ * and those it was refused in: WebKit asks twice for a script that answers 404.
+ */
 async function refuse(page: Page, script: string, times: number) {
 	const seen = { documents: 0, refused: 0 }
+	const refusedIn = new Set<number>()
 	page.on('request', (request) => {
 		if (request.isNavigationRequest() && request.frame() === page.mainFrame())
 			seen.documents++
 	})
 	await page.route(script, (route) => {
 		if (seen.documents > times) return route.fallback()
-		seen.refused++
+		refusedIn.add(seen.documents)
+		seen.refused = refusedIn.size
 		return route.fulfill({ status: 404 })
 	})
 	return seen
@@ -65,10 +71,13 @@ async function expectNoReload(page: Page): Promise<void> {
 	).rejects.toThrow()
 }
 
+/** One size and theme on each engine. */
+const PROJECTS = ['prod-build-phone-light', 'prod-build-webkit']
+
 let reception = ''
 
 test.beforeAll(({}, testInfo) => {
-	if (testInfo.project.name !== 'prod-build-phone-light') return
+	if (!PROJECTS.includes(testInfo.project.name)) return
 	test.setTimeout(120_000)
 	reception = buildReception()
 })
@@ -77,7 +86,7 @@ test.afterAll(() => removeReception(reception))
 
 test.beforeEach(async ({ page }) => {
 	test.skip(
-		test.info().project.name !== 'prod-build-phone-light',
+		!PROJECTS.includes(test.info().project.name),
 		'behaves the same at every size and theme',
 	)
 	await serveReception(page, reception)
@@ -153,3 +162,46 @@ test("the fan app says so when the opened screen's file keeps failing", async ({
 	await expectNoReload(page)
 	expect(seen.documents).toBe(2)
 })
+
+// Entry scripts that are loaded and fail: the element fires `load`, not
+// `error`, and the page stayed blank (OpenSpec change
+// `report-bootstrap-failures`, design D4).
+const broken = [
+	{
+		how: 'throws',
+		body: 'throw new TypeError("no such feature")',
+		type: 'TypeError',
+	},
+	{ how: 'cannot be parsed', body: 'const = ;', type: 'SyntaxError' },
+]
+
+// @spec components/infrastructure/fan/web/global/app-shell "The entry script throws"
+// @spec components/infrastructure/fan/web/global/app-shell "The browser cannot parse the entry script"
+// @spec components/infrastructure/admin/web/global/app-shell "The script throws"
+// @spec components/infrastructure/organizer/web/global/organizer-shell "The script throws"
+// @spec components/infrastructure/organizer/web/route/scanner "The script throws"
+for (const { name, url, script } of apps) {
+	for (const { how, body, type } of broken) {
+		test(`${name} says it could not start when its script ${how}`, async ({
+			page,
+		}) => {
+			const seen = { documents: 0 }
+			page.on('request', (request) => {
+				if (request.isNavigationRequest()) seen.documents++
+			})
+			await page.route(script, (route) =>
+				route.fulfill({ contentType: 'text/javascript', body }),
+			)
+
+			await page.goto(url)
+
+			await expect(heading(page)).toBeVisible()
+			await expect(page.getByText(type, { exact: true })).toBeVisible()
+			await expect(
+				page.getByRole('button', { name: '再読み込み' }),
+			).toBeEnabled()
+			await expectNoReload(page)
+			expect(seen.documents).toBe(1)
+		})
+	}
+}
