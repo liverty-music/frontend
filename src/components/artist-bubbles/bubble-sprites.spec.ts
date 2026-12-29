@@ -150,21 +150,46 @@ describe('BubbleSprites with a worker', () => {
 		expect(sut.label('B', 40)).toBeNull()
 	})
 
-	it(`clears the cache above ${SPRITE_CACHE_LIMIT} sprites`, () => {
+	it(`keeps the names a field looks up every frame while more than ${SPRITE_CACHE_LIMIT} sprites are painted`, () => {
+		const worker = new FakeWorker()
+		const sut = new BubbleSprites(painters(worker))
+		sut.start()
+		const field = Array.from({ length: 50 }, (_, i) => `field ${i}`)
+		const shown = () => field.map((name) => sut.label(name, 40))
+		shown()
+
+		// Each frame shows the field and one more bubble that a tap brought.
+		let missing = 0
+		for (let i = 0; i < SPRITE_CACHE_LIMIT; i++) {
+			sut.label(`tap ${i}`, 40)
+			sut.flush()
+			worker.answer(worker.posted.at(-1) ?? [])
+			missing += shown().filter((sprite) => sprite === null).length
+		}
+
+		expect(missing).toBe(0)
+	})
+
+	it(`drops the sprite looked up longest ago once it holds ${SPRITE_CACHE_LIMIT}, and closes it`, () => {
 		const worker = new FakeWorker()
 		const sut = new BubbleSprites(painters(worker))
 		sut.start()
 		for (let i = 0; i < SPRITE_CACHE_LIMIT; i++) sut.label(`n${i}`, 40)
 		sut.flush()
 		const bitmaps = worker.answer(worker.posted[0])
+		// n0 is looked up again, so n1 is now the one unused the longest.
+		sut.label('n0', 40)
 
 		sut.label('one more', 40)
 		sut.flush()
 		worker.answer(worker.posted[1])
 
-		expect(bitmaps.every((b) => b.close.mock.calls.length === 1)).toBe(true)
-		expect(sut.label('n0', 40)).toBeNull()
+		expect(
+			bitmaps.flatMap((b, i) => (b.close.mock.calls.length ? [i] : [])),
+		).toEqual([1])
+		expect(sut.label('n0', 40)).not.toBeNull()
 		expect(sut.label('one more', 40)).not.toBeNull()
+		expect(sut.label('n1', 40)).toBeNull()
 	})
 
 	it('terminates the worker and closes every bitmap on stop', () => {

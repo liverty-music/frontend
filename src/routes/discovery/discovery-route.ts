@@ -125,6 +125,12 @@ export class DiscoveryRoute {
 		return this.isAuthenticated
 	}
 
+	/**
+	 * Whether the bubble field is shown for the first time on this visit, so the
+	 * canvas lets it bleed in (see `ArtistBubbles.firstDisplay`).
+	 */
+	public firstFieldDisplay = false
+
 	/** The bubble field has drawn its first artist name on this visit. */
 	private firstNameShown = false
 
@@ -311,6 +317,7 @@ export class DiscoveryRoute {
 		// preserves the in-session field (non-destructive delta) rather than
 		// re-rolling it, unless it has gone stale.
 		const cold = this.bubbleStore.prepareEntry()
+		this.firstFieldDisplay = cold
 		// A page load is measured from the document's start, an in-app entry from
 		// this hook. Only a cold visit (no cached field, so ghosts were prepared)
 		// reports its reveal, even when the artists arrive before a ghost is drawn,

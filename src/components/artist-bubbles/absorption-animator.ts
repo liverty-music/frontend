@@ -60,8 +60,7 @@ export class AbsorptionAnimator {
 	/**
 	 * Draws the absorbing bubble's name at (`x`, `y`) from the label the
 	 * bubble showed in the field (laid out for its full `radius`), scaled by
-	 * `scale`. Returns false when no such label is ready; the name is then
-	 * drawn as text in a font sized to the shrinking bubble.
+	 * `scale`. It draws nothing until that label is painted.
 	 */
 	public drawLabel:
 		| ((
@@ -70,7 +69,7 @@ export class AbsorptionAnimator {
 				y: number,
 				radius: number,
 				scale: number,
-		  ) => boolean)
+		  ) => void)
 		| null = null
 
 	/** Trajectory easing — elastic overshoot when enabled, otherwise ease-in cubic. */
@@ -238,15 +237,8 @@ export class AbsorptionAnimator {
 			paintBubbleBody(ctx, x, y, radius, anim.hue)
 
 			// Artist name
-			if (
-				radius > 10 &&
-				!this.drawLabel?.(anim.artistName, x, y, anim.radius, scale)
-			) {
-				ctx.fillStyle = `rgba(255, 255, 255, ${opacity})`
-				ctx.font = `${Math.max(8, radius * 0.4)}px sans-serif`
-				ctx.textAlign = 'center'
-				ctx.textBaseline = 'middle'
-				ctx.fillText(anim.artistName, x, y, radius * 1.8)
+			if (radius > 10) {
+				this.drawLabel?.(anim.artistName, x, y, anim.radius, scale)
 			}
 
 			ctx.restore()

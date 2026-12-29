@@ -1,11 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-	computeLabelLayout,
-	nextFocusableIndex,
-	wrapText,
-} from './artist-bubbles'
+import { nextFocusableIndex } from './artist-bubbles'
 import type { PhysicsBubble } from './bubble-physics'
+import { computeLabelLayout, wrapText } from './sprite-paint'
 
 /**
  * Mock measureFn that approximates character width.
@@ -112,19 +109,6 @@ describe('wrapText', () => {
 		expect(lines.length).toBe(2)
 		expect(lines.join('')).toBe('ポルカドット')
 		expect([...lines[lines.length - 1]].length).toBe(3)
-	})
-})
-
-describe('renderBubbleText minFont', () => {
-	it('minimum font size is 10px (design constraint)', () => {
-		const minFont = 10
-		const radius = 30
-		const initialFont = Math.max(minFont, radius * 0.38)
-		expect(initialFont).toBeGreaterThanOrEqual(minFont)
-
-		const tinyRadius = 20
-		const tinyFont = Math.max(minFont, tinyRadius * 0.38)
-		expect(tinyFont).toBe(minFont)
 	})
 })
 

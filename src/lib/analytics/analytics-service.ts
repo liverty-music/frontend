@@ -7,7 +7,12 @@ import {
 	ILogger,
 	resolve,
 } from 'aurelia'
-import type { CaptureOptions, PostHog, PostHogConfig } from 'posthog-js'
+import type {
+	CaptureOptions,
+	CaptureResult,
+	PostHog,
+	PostHogConfig,
+} from 'posthog-js'
 
 import { saveAuthAttempt } from '../../adapter/storage/auth-attempt-storage'
 import {
@@ -658,7 +663,9 @@ export class AnalyticsService implements IAnalyticsService {
 				// design D11). An error report keeps the timetable filter keys
 				// and has tokens redacted (OpenSpec `global/analytics`).
 				before_send: (event) =>
-					filterAnalyticsEvent(event, origin, this.config.zitadelIssuer),
+					this.stateRelease(
+						filterAnalyticsEvent(event, origin, this.config.zitadelIssuer),
+					),
 				loaded: () => {
 					this.logger.debug('PostHog SDK loaded')
 				},
@@ -847,13 +854,14 @@ export class AnalyticsService implements IAnalyticsService {
 			return
 		}
 		if (analyticsEnabled) {
+			// The opt-out's reset() cleared the super properties, and the opt-in
+			// sends events of its own: they are set again first.
+			this.registerAppState()
 			this.posthog.opt_in_capturing()
 			this.posthog.set_config({
 				persistence: 'localStorage+cookie',
 				ip: true,
 			})
-			// The opt-out's reset() cleared the super properties.
-			this.registerAppState()
 			// Re-identify if a user_id was buffered (e.g. UserHydrationTask
 			// ran while opted out — though identify() does not buffer in that
 			// case; this covers a re-enable within the same boot). No reset().
@@ -877,6 +885,22 @@ export class AnalyticsService implements IAnalyticsService {
 	 */
 	private registerAppState(): void {
 		this.posthog?.register({ display_mode: displayMode() })
+	}
+
+	/**
+	 * Every event states the release that sent it (OpenSpec
+	 * `global/analytics`, "Events state the app's release"). Added as each
+	 * event is sent, not registered as a super property: a stored one would
+	 * outlive the build, and a rolled-back app would state the release it
+	 * left. A local build has no release, and its events state none.
+	 */
+	private stateRelease(event: CaptureResult | null): CaptureResult | null {
+		const release = this.config.releaseVersion
+		if (event === null || !release) return event
+		return {
+			...event,
+			properties: { ...event.properties, release_version: release },
+		}
 	}
 
 	/**

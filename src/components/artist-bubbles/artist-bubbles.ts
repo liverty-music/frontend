@@ -13,6 +13,7 @@ import { artistHue as hashArtistHue } from '../../adapter/view/artist-colors'
 import type { Artist } from '../../entities/artist'
 import { IAnalyticsService } from '../../lib/analytics/analytics-service'
 import { Events } from '../../services/analytics-events'
+import { IAnimationPreference } from '../../services/animation-preference'
 import { IAudioEngine } from '../../services/audio-engine'
 import { MAX_BUBBLES } from '../../services/bubble-invariants'
 import { IHapticService } from '../../services/haptic-service'
@@ -40,18 +41,8 @@ import {
 	type RevealFrame,
 	RevealMarks,
 } from './reveal-marks'
-import {
-	computeLabelLayout,
-	type LabelLayout,
-	paintBubbleBody,
-	paintGhostBody,
-	paintLabel,
-} from './sprite-paint'
+import { paintBubbleBody, paintGhostBody } from './sprite-paint'
 import { TapEffects } from './tap-effects'
-
-export { computeLabelLayout, type LabelLayout, wrapText } from './sprite-paint'
-
-import { IAnimationPreference } from '../../services/animation-preference'
 
 /** A size in CSS px. */
 interface ElementSize {
@@ -110,6 +101,12 @@ export class ArtistBubbles {
 	 * and move the floor.
 	 */
 	@bindable public floorBand = false
+	/**
+	 * Whether this is the field's first display on the visit: its bubbles then
+	 * bleed in, also the artists that were loaded before this canvas attached.
+	 * False for a cached field painted again on re-entry.
+	 */
+	@bindable public firstDisplay = false
 
 	private readonly element = resolve(INode) as HTMLElement
 	private canvas!: HTMLCanvasElement
@@ -128,6 +125,9 @@ export class ArtistBubbles {
 	// a cached field painted on re-entry, and bubbles that join a field already
 	// on screen, do not.
 	private fieldDrawn = false
+	// Whether that first field bled in. Noted before a frame advances the
+	// entrances, since a long frame can end them before anything is drawn.
+	private bledIn = false
 	private orbRenderer = new OrbRenderer()
 	private absorptionAnimator = new AbsorptionAnimator()
 	private tapEffects = new TapEffects()
@@ -188,14 +188,6 @@ export class ArtistBubbles {
 	// every render frame per bubble. Survives the ghost→real reference swap.
 	private readonly hueByArtist = new Map<string, number>()
 
-	// Label layout per `${name}|${radius}` (the bubble's full radius): the
-	// shrink-and-wrap loop measures text many times, so it runs once per bubble,
-	// not per frame. Keying on the drawn radius missed on every spawn frame.
-	private readonly labelLayouts = new Map<string, LabelLayout>()
-	// The font last set for measuring, so it is set only when it changes;
-	// cleared at the start of each frame and whenever a label is drawn.
-	private measureFont = ''
-
 	// Performance monitoring
 	private frameTimes: number[] = []
 	private qualityScale = 1.0 // 1.0 = full, 0.5 = reduced
@@ -205,9 +197,7 @@ export class ArtistBubbles {
 		// laying its name out again at a new size every frame.
 		this.absorptionAnimator.drawLabel = (name, x, y, radius, scale) => {
 			const sprite = this.sprites.label(name, radius)
-			if (!sprite) return false
-			this.drawSprite(sprite, x, y, scale)
-			return true
+			if (sprite) this.drawSprite(sprite, x, y, scale)
 		}
 	}
 
@@ -350,11 +340,10 @@ export class ArtistBubbles {
 		this.placeholders = ghosts.map((a, i) =>
 			placeholderBubble(a, width, this.layout.floorY, delays[i]),
 		)
-		// The first field of the visit is a cold visit's ghosts; a cached field of
-		// artists (re-entry) is painted in place, with no entrance.
-		if (ghosts.length > 0 || this.artists.some((a) => !a.isGhost)) {
-			this.fieldDrawn = true
-		}
+		// A cached field of artists (re-entry) is painted in place. Anything else
+		// drawn first on the visit bleeds in: the ghosts, and the artists that the
+		// start-up load brought before this canvas attached.
+		this.fieldDrawn = !this.firstDisplay && this.artists.some((a) => !a.isGhost)
 		this.lastTime = performance.now()
 		this.loopRestarted = true
 		this.animFrameId = requestAnimationFrame(this.loop)
@@ -529,6 +518,7 @@ export class ArtistBubbles {
 		if (this.paused) return
 		this.paused = true
 		cancelAnimationFrame(this.animFrameId)
+		this.frameTimings.cutEntrance()
 		this.logger.info('Physics paused')
 	}
 
@@ -866,6 +856,7 @@ export class ArtistBubbles {
 
 		this.monitorPerformance(delta)
 
+		this.bledIn ||= this.shownBubbles().some((b) => b.entrance !== undefined)
 		// Physics steps by the capped delta; the spawn and fade progress follow
 		// real elapsed time, so a name fades in on time even when frames are slow.
 		this.warnDropped(this.physics.update(delta, elapsed))
@@ -905,9 +896,12 @@ export class ArtistBubbles {
 		}
 	}
 
+	/** The bubbles on screen: static placeholders until the physics engine is up. */
+	private shownBubbles(): PhysicsBubble[] {
+		return this.physicsReady ? this.physics.getBubbles() : this.placeholders
+	}
+
 	private render(): void {
-		// Other layers (absorption labels) set their own fonts while drawing.
-		this.measureFont = ''
 		const w = this.viewWidth
 		const h = this.viewHeight
 		if (w === 0 || h === 0) return
@@ -926,14 +920,13 @@ export class ArtistBubbles {
 		this.orbRenderer.render(this.ctx)
 		this.orbRenderer.renderOrbitals(this.ctx)
 
-		// Layer 4: Bubbles (static placeholders until the physics engine is up)
-		const bubbles = this.physicsReady
-			? this.physics.getBubbles()
-			: this.placeholders
+		// Layer 4: Bubbles
+		const bubbles = this.shownBubbles()
 		const counting = !this.revealMarks.done
 		const frame: RevealFrame = { drawn: 0, named: 0, live: 0, liveNamed: 0 }
 		for (let i = 0; i < bubbles.length; i++) {
 			const drawn = this.renderBubble(bubbles[i], i === this.focusedBubbleIndex)
+			if (drawn !== 'nothing' && this.bledIn) this.frameTimings.startEntrance()
 			if (!counting) continue
 			const named = drawn === 'body-and-name'
 			if (drawn !== 'nothing') frame.drawn++
@@ -1011,10 +1004,12 @@ export class ArtistBubbles {
 
 	/**
 	 * Draw one bubble: its body and name pasted from sprites, scaled during the
-	 * spawn. Until a sprite has been painted, a full-size bubble (a ghost
-	 * turning into an artist) is drawn directly with the same paint code, so
-	 * its name is never late; a bubble popping from a tap starts tiny and
-	 * waits for its sprites. Returns what reached the screen.
+	 * spawn. Until its body sprite has been painted, a full-size or entering
+	 * bubble has its body drawn directly with the same paint code; a bubble
+	 * popping from a tap starts tiny and waits for it. A name is only ever
+	 * pasted from its sprite: laying names out and drawing them here stalled
+	 * the frames in which a whole field of artists arrived. Returns what
+	 * reached the screen.
 	 */
 	private renderBubble(bubble: PhysicsBubble, focused: boolean): Drawn {
 		const { artist, radius, scale, opacity } = bubble
@@ -1073,23 +1068,31 @@ export class ArtistBubbles {
 		if (bodySprite) this.drawSprite(bodySprite, x, y, scale, squeeze)
 		else paintBubbleBody(ctx, x, y, r, hue)
 
-		// Artist name fades in during the second half of the spawn so color
-		// fills the bubble before text bleeds through.
 		let drawn: Drawn = 'body'
-		if (opacity > LABEL_OPACITY_THRESHOLD) {
-			if (labelSprite || direct) {
-				ctx.globalAlpha = Math.min(
-					1,
-					(opacity - LABEL_OPACITY_THRESHOLD) / 0.45,
-				)
-				if (labelSprite) this.drawSprite(labelSprite, x, y, scale)
-				else this.renderBubbleText(artist.name, x, y, radius, scale)
-				drawn = 'body-and-name'
-			}
+		const nameAlpha = labelSprite ? this.nameAlpha(labelSprite, opacity) : 0
+		if (labelSprite && nameAlpha > 0) {
+			ctx.globalAlpha = nameAlpha
+			this.drawSprite(labelSprite, x, y, scale)
+			drawn = 'body-and-name'
 		}
 
 		ctx.restore()
 		return drawn
+	}
+
+	/**
+	 * How strongly a name shows. It fades in during the second half of its
+	 * bubble's spawn, so color fills the bubble before text bleeds through, and
+	 * over `NAME_FADE_MS` from the moment its sprite was ready, so a name that
+	 * is painted late does not jump in. Under reduced motion only the bubble
+	 * counts.
+	 */
+	private nameAlpha(label: Sprite, opacity: number): number {
+		const withBubble = (opacity - LABEL_OPACITY_THRESHOLD) / 0.45
+		const sinceReady = this.animation.reducedMotion
+			? 1
+			: (this.lastTime - label.readyAt) / NAME_FADE_MS
+		return Math.max(0, Math.min(1, withBubble, sinceReady))
 	}
 
 	/**
@@ -1122,9 +1125,9 @@ export class ArtistBubbles {
 	 * Paste `sprite` centered on (`x`, `y`), scaled by `scale`, and `squeeze`
 	 * wider and lower. At full size and with Animation off it is pasted pixel
 	 * for pixel on the device pixel grid (moving it by under half a device
-	 * pixel), so it is not resampled and its name stays as crisp as when drawn
-	 * directly. A drifting sprite is pasted where it is: snapped, it would move
-	 * in steps, and the name against its body.
+	 * pixel), so it is not resampled and its name stays crisp. A drifting sprite
+	 * is pasted where it is: snapped, it would move in steps, and the name
+	 * against its body.
 	 */
 	private drawSprite(
 		sprite: Sprite,
@@ -1154,58 +1157,14 @@ export class ArtistBubbles {
 			sprite.size * high,
 		)
 	}
-
-	/**
-	 * Draw a bubble's label laid out for its full `radius`, directly (no
-	 * sprite yet). While the bubble is not at its full size the same layout is
-	 * drawn scaled about the center; at full size it is drawn unscaled, pixel
-	 * for pixel as laid out.
-	 */
-	private renderBubbleText(
-		name: string,
-		cx: number,
-		cy: number,
-		radius: number,
-		scale: number,
-	): void {
-		const layout = this.labelLayout(name, radius)
-		this.measureFont = ''
-		if (scale === 1) {
-			paintLabel(this.ctx, layout, radius, cx, cy, hashArtistHue(name))
-			return
-		}
-		this.ctx.save()
-		this.ctx.translate(cx, cy)
-		this.ctx.scale(scale, scale)
-		paintLabel(this.ctx, layout, radius, 0, 0, hashArtistHue(name))
-		this.ctx.restore()
-	}
-
-	/** Cached `computeLabelLayout`, keyed by name and full radius. */
-	private labelLayout(name: string, radius: number): LabelLayout {
-		const key = `${name}|${radius}`
-		const cached = this.labelLayouts.get(key)
-		if (cached) return cached
-		if (this.labelLayouts.size >= LABEL_LAYOUT_CACHE_LIMIT) {
-			this.labelLayouts.clear()
-		}
-		const layout = computeLabelLayout(name, radius, (text, font) => {
-			if (this.measureFont !== font) {
-				this.ctx.font = font
-				this.measureFont = font
-			}
-			return this.ctx.measureText(text).width
-		})
-		this.labelLayouts.set(key, layout)
-		return layout
-	}
 }
 
 // Device pixel ratio the canvas renders at, at most.
 const MAX_CANVAS_DPR = 2
 
-// Bound on cached label layouts over a long session of taps.
-const LABEL_LAYOUT_CACHE_LIMIT = 1000
+// How long a name takes to fade in once its sprite is ready, as long as an
+// in-place reveal takes.
+const NAME_FADE_MS = 150
 
 /**
  * The index the keyboard focus moves to from `from` in direction `step`,

@@ -52,9 +52,9 @@ describe('AbsorptionAnimator body drawing', () => {
 })
 
 describe('AbsorptionAnimator name drawing', () => {
-	it('pastes the bubble’s own label through drawLabel when one is ready', () => {
+	it('pastes the bubble’s own label through drawLabel', () => {
 		const sut = absorbing()
-		const drawLabel = vi.fn(() => true)
+		const drawLabel = vi.fn()
 		sut.drawLabel = drawLabel
 		const ctx = stubContext()
 
@@ -74,27 +74,12 @@ describe('AbsorptionAnimator name drawing', () => {
 		expect(ctx.fillText).not.toHaveBeenCalled()
 	})
 
-	it('draws the name as text when no label is ready', () => {
-		const sut = absorbing()
-		sut.drawLabel = vi.fn(() => false)
-		const ctx = stubContext()
-
-		sut.render(ctx as unknown as CanvasRenderingContext2D)
-
-		expect(ctx.fillText).toHaveBeenCalledWith(
-			'Ado',
-			expect.any(Number),
-			expect.any(Number),
-			expect.any(Number),
-		)
-	})
-
-	it('draws the name as text when no drawLabel is set', () => {
+	it('draws no text of its own, so a name never reaches the screen unprepared', () => {
 		const sut = absorbing()
 		const ctx = stubContext()
 
 		sut.render(ctx as unknown as CanvasRenderingContext2D)
 
-		expect(ctx.fillText).toHaveBeenCalledOnce()
+		expect(ctx.fillText).not.toHaveBeenCalled()
 	})
 })
