@@ -16,6 +16,7 @@ import {
  * its absence.
  */
 const SHELL = 'components/infrastructure/fan/web/global/app-shell'
+const WORKER = 'components/infrastructure/fan/web/global/service-worker'
 
 const BASE_CONFIG = {
 	environment: 'dev',
@@ -208,7 +209,7 @@ describe('loadAppConfig — request started by the entry', () => {
 		})
 
 		it.each(['the entry', 'the app'])(
-			`asks for that build's config, requested by %s @spec ${SHELL} "Valid configuration"`,
+			`asks for that build's config, requested by %s @spec ${WORKER} "First start after a release"`,
 			async (requester) => {
 				answerConfig('whole')
 				if (requester === 'the entry') await runConfigPrefetch()
@@ -222,7 +223,7 @@ describe('loadAppConfig — request started by the entry', () => {
 			},
 		)
 
-		it(`does not take over the answer an earlier release's script got @spec ${SHELL} "Valid configuration"`, async () => {
+		it(`does not take over the answer an earlier release's script got @spec ${WORKER} "First start after a release"`, async () => {
 			answerConfig('whole')
 			const holder = globalThis as { __configAnswer?: Promise<unknown> }
 			// The worker in control answers the old script from its precache; it

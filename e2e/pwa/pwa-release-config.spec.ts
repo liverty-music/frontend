@@ -1,3 +1,8 @@
+import {
+	ANALYTICS_CONFIG,
+	looksLikeABrowser,
+	recordPostHog,
+} from '../support/posthog'
 import { type BrowserContext, expect, type Page, test } from '../support/test'
 
 /**
@@ -20,7 +25,10 @@ const SPEC = [
 ].join(' ')
 const PAGE = '/about'
 
-/** Serve `/config.json` naming the release `served.release`, to the worker too. */
+/**
+ * Serve `/config.json` naming the release `served.release` and turning analytics
+ * on, to the worker too.
+ */
 async function serveRelease(
 	context: BrowserContext,
 	served: { release: string },
@@ -30,7 +38,11 @@ async function serveRelease(
 		const config = (await response.json()) as Record<string, unknown>
 		await route.fulfill({
 			response,
-			json: { ...config, releaseVersion: served.release },
+			json: {
+				...config,
+				...ANALYTICS_CONFIG,
+				releaseVersion: served.release,
+			},
 		})
 	})
 }
@@ -89,6 +101,12 @@ test(`the first start after a release reads that release's config ${SPEC}`, asyn
 }) => {
 	const served = { release: 'v1.0.0' }
 	await serveRelease(context, served)
+	await looksLikeABrowser(page)
+	const events = await recordPostHog(page)
+	/** The releases the events sent since `from` state. */
+	const statedSince = (from: number) => [
+		...new Set(events.slice(from).map((e) => e.properties.release_version)),
+	]
 	await page.goto(PAGE)
 	await workerInControl(page)
 	// The second start is answered by the worker, which keeps the config.
@@ -97,7 +115,11 @@ test(`the first start after a release reads that release's config ${SPEC}`, asyn
 	served.release = 'v2.0.0'
 	await serveNextBuild(context)
 
-	expect(await releaseReadBy(page, () => page.reload())).toBe('v2.0.0')
+	// The page of the previous release sends what it still owes as it unloads.
+	await page.goto('about:blank')
+	const before = events.length
+	expect(await releaseReadBy(page, () => page.goto(PAGE))).toBe('v2.0.0')
+	await expect.poll(() => statedSince(before)).toEqual(['v2.0.0'])
 
 	// Without a connection the worker serves its own entry page, and that build's
 	// kept config answers it.
