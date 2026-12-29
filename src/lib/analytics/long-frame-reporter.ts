@@ -3,7 +3,14 @@ import type { EventProps, Events } from '../../services/analytics-events'
 /** A long animation frame entry, with the fields the report reads. */
 export interface LongFrameEntry {
 	duration: number
-	scripts?: readonly { sourceFunctionName?: string; sourceURL?: string }[]
+	/** In the order they ran. */
+	scripts?: readonly LongFrameScript[]
+}
+
+interface LongFrameScript {
+	duration: number
+	sourceFunctionName?: string
+	sourceURL?: string
 }
 
 /**
@@ -24,7 +31,11 @@ export function createLongFrameReporter(
 			if (entry.duration < 100) continue
 			if (sent >= limit) return
 			sent++
-			const topScript = entry.scripts?.[0]
+			const topScript = entry.scripts?.reduce<LongFrameScript | undefined>(
+				(top, script) =>
+					top && top.duration >= script.duration ? top : script,
+				undefined,
+			)
 			capture({
 				duration_ms: Math.round(entry.duration),
 				top_function: topScript?.sourceFunctionName ?? '',
