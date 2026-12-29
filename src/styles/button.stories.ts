@@ -158,7 +158,6 @@ export const Catalog = {
 			await expect(a).toBeLessThan(255)
 		}
 
-		// @spec components/infrastructure/fan/web/global/ui-primitives "Catalog matches the specification"
 		await expectScreenshot(canvasElement, 'button-catalog')
 	},
 } satisfies Story

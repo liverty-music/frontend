@@ -93,7 +93,6 @@ export const Warning = {
 export const UnknownNameRendersNothing = {
 	args: { name: 'does-not-exist' },
 	play: async ({ canvasElement }) => {
-		// @spec components/infrastructure/fan/web/global/ui-primitives "Icon rendering by name"
 		// A missing icon is an empty slot, not a misleading glyph.
 		await expect(canvasElement.querySelector('svg-icon')).toBeTruthy()
 		await expect(canvasElement.querySelector('svg')).toBeNull()
@@ -119,7 +118,7 @@ export const SizeVariants = {
 			register: [SvgIcon],
 		}),
 	play: async ({ canvasElement }) => {
-		// @spec components/infrastructure/fan/web/global/ui-primitives "Size variants"
+		// @spec components/infrastructure/fan/web/global/design-tokens "The size steps"
 		const hosts = [...canvasElement.querySelectorAll<HTMLElement>('svg-icon')]
 		await expect(hosts).toHaveLength(4)
 		for (const host of hosts) {
@@ -146,7 +145,7 @@ export const DefaultSizeFollowsText = {
 			register: [SvgIcon],
 		}),
 	play: async ({ canvasElement }) => {
-		// @spec components/infrastructure/fan/web/global/ui-primitives "Default size follows the text"
+		// @spec components/infrastructure/fan/web/global/design-tokens "An icon beside text"
 		const host = canvasElement.querySelector('svg-icon') as HTMLElement
 		await expect(host.dataset.size).toBeUndefined()
 		const rect = (
@@ -173,7 +172,7 @@ export const SizeFromStylesheet = {
 			register: [SvgIcon],
 		}),
 	play: async ({ canvasElement }) => {
-		// @spec components/infrastructure/fan/web/global/ui-primitives "Size from a stylesheet"
+		// @spec components/infrastructure/fan/web/global/design-tokens "A screen that sizes an icon itself"
 		const [hostSized, tokenSized, overStep] = [
 			...canvasElement.querySelectorAll('svg-icon svg'),
 		].map((svg) => svg.getBoundingClientRect().width)
@@ -232,7 +231,6 @@ export const IconSetCoverage = {
 			register: [SvgIcon],
 		}),
 	play: async ({ canvasElement }) => {
-		// @spec components/infrastructure/fan/web/global/ui-primitives "Icon set coverage"
 		const missing = [...canvasElement.querySelectorAll<HTMLElement>('svg-icon')]
 			.filter((host) => !host.querySelector('svg'))
 			.map((host) => host.dataset.name)
@@ -264,7 +262,7 @@ export const ColorInheritance = {
 			register: [SvgIcon],
 		}),
 	play: async ({ canvasElement }) => {
-		// @spec components/infrastructure/fan/web/global/ui-primitives "Color inheritance"
+		// @spec components/infrastructure/fan/web/global/design-tokens "An icon in coloured text"
 		const [check, warning, xCircle] = [
 			...canvasElement.querySelectorAll('svg-icon svg'),
 		]

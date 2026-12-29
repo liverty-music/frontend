@@ -69,6 +69,7 @@ export const WithState = {
 		await expect(style.paddingInlineStart).toBe('16px')
 		await expect(style.paddingInlineEnd).toBe('16px')
 		const icon = row.querySelector('.list-item-icon') as HTMLElement
+		// @spec components/infrastructure/fan/web/global/design-tokens "An icon standing on its own"
 		await expect(icon.getBoundingClientRect().width).toBe(24)
 		await expect(
 			getComputedStyle(row.querySelector('.list-item-label') as Element)

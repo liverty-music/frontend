@@ -85,6 +85,7 @@ async function expectTabParts(
 ): Promise<void> {
 	for (const tab of tabs) {
 		const icon = tab.querySelector('svg-icon') as HTMLElement
+		// @spec components/infrastructure/fan/web/global/design-tokens "An icon standing on its own"
 		await expect(icon.getBoundingClientRect().width).toBe(24)
 		const label = getComputedStyle(tab.querySelector('.nav-label') as Element)
 		await expect(label.fontSize).toBe(type.size)
