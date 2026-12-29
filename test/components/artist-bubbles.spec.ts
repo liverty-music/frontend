@@ -1,6 +1,7 @@
 import { INode, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { artistHue } from '../../src/adapter/view/artist-colors'
 import type { SpriteRequest } from '../../src/components/artist-bubbles/sprite-paint'
 import type { SpriteResult } from '../../src/components/artist-bubbles/sprite-worker'
 import type { Artist } from '../../src/entities/artist'
@@ -2134,6 +2135,136 @@ describe('ArtistBubbles', () => {
 			} finally {
 				vi.unstubAllGlobals()
 			}
+		})
+	})
+
+	describe('a follow absorbed into the orb', () => {
+		const BUBBLES = 'components/infrastructure/fan/web/global/artist-bubbles'
+		const artist = makeArtist('a1', 'Absorbed')
+
+		type Particle = {
+			angle: number
+			radius: number
+			speed: number
+			size: number
+			hue: number
+			opacity: number
+		}
+		const orb = () => (sut as any).orbRenderer
+		const animator = () => (sut as any).absorptionAnimator
+		const particles = (): Particle[] => orb().particles
+
+		/** The hue the bubble is painted with, whatever its name hashes to. */
+		const HUE = 100
+
+		/** A tap on a resting bubble at (60, 100), far from the orb. */
+		async function tap(): Promise<void> {
+			await sut.attached()
+			dispatchedEvents.length = 0
+			;(sut as any).hueByArtist.set(artist.id, HUE)
+			const bubble = {
+				body: { position: { x: 60, y: 100 } },
+				artist,
+				radius: 40,
+				scale: 1,
+				opacity: 1,
+				isSpawning: false,
+				spawnProgress: 1,
+				isFadingOut: false,
+				fadeOutProgress: 0,
+			}
+			vi.spyOn((sut as any).physics, 'getBubbleAt').mockReturnValue(bubble)
+			vi.spyOn((sut as any).physics, 'removeBubble').mockReturnValue(bubble)
+			;(sut as any).handleInteraction(60, 100)
+		}
+
+		/** The bubble bursts, then travels to the orb. */
+		function absorb(): void {
+			;(sut as any).tapEffects.update(1000)
+			while (animator().animationCount > 0) animator().update(16)
+		}
+
+		/** Where the travelling bubble is drawn, and how large. */
+		function travelling(): { x: number; y: number; radius: number } {
+			const ctx = createMockCanvasContext()
+			animator().render(ctx)
+			const [x, y, , , , glow] = vi.mocked(ctx.createRadialGradient).mock
+				.calls[0]
+			return { x, y, radius: glow / 1.5 }
+		}
+
+		it(`@spec ${BUBBLES} "Artist selection bursts then absorbs"`, async () => {
+			const burst = vi.spyOn(animator(), 'spawnBurst')
+			const start = vi.spyOn(animator(), 'startAbsorption')
+			const dissolve = vi.spyOn(animator(), 'spawnDissolveParticles')
+			const shockwave = vi.spyOn(orb(), 'spawnShockwave')
+
+			await tap()
+			// The third stage turns on the comet trail and the shockwave.
+			;(sut as any).activationLevel = 3
+			;(sut as any).applyLevel(3)
+
+			// First the burst at the tap point; nothing travels yet.
+			expect(start).not.toHaveBeenCalled()
+			;(sut as any).tapEffects.update(1000)
+			expect(burst.mock.calls[0].slice(0, 2)).toEqual([60, 100])
+			expect(burst.mock.invocationCallOrder[0]).toBeLessThan(
+				start.mock.invocationCallOrder[0],
+			)
+
+			// Then it shrinks along its path to the orb, trailing its colour.
+			const target = { x: orb().orbX, y: orb().orbY }
+			const from = travelling()
+			// 0.84 of the way through, just before it dissolves (the flight starts
+			// with a short pull back).
+			for (let i = 0; i < 35; i++) animator().update(16)
+			const later = travelling()
+			const distance = (p: { x: number; y: number }) =>
+				Math.hypot(p.x - target.x, p.y - target.y)
+			expect(later.radius).toBeLessThan(from.radius)
+			expect(distance(later)).toBeLessThan(distance(from))
+			expect(animator().getTrailLength(0)).toBeGreaterThan(0)
+			expect(dissolve).not.toHaveBeenCalled()
+			expect(shockwave).not.toHaveBeenCalled()
+
+			// At the orb it dissolves, and the orb answers in its colour.
+			while (animator().animationCount > 0) animator().update(16)
+			expect(dissolve).toHaveBeenCalledOnce()
+			expect(shockwave).toHaveBeenCalledWith(HUE)
+			expect(orb().colorPalette).toContain(HUE)
+		})
+
+		it(`@spec ${BUBBLES} "Follow triggers color injection"`, async () => {
+			await tap()
+			const kept = () =>
+				particles().map(({ angle, radius, speed, size, opacity }) => ({
+					angle,
+					radius,
+					speed,
+					size,
+					opacity,
+				}))
+			const before = kept()
+
+			absorb()
+
+			const injected = particles().filter((p) => Math.abs(p.hue - HUE) <= 10)
+			expect(injected.length).toBeGreaterThanOrEqual(10)
+			expect(injected.length).toBeLessThanOrEqual(15)
+			expect(kept()).toEqual(before)
+		})
+
+		it(`@spec ${BUBBLES} "Hue comes from bubble's existing rendering color"`, async () => {
+			const start = vi.spyOn(animator(), 'startAbsorption')
+			const celebrate = vi.spyOn(orb(), 'celebrate')
+
+			await tap()
+			absorb()
+
+			// 100 is what the bubble was painted with; its name hashes elsewhere.
+			expect(artistHue(artist.name)).not.toBe(HUE)
+			expect(start.mock.calls[0][7]).toBe(HUE)
+			expect(celebrate).toHaveBeenCalledExactlyOnceWith(HUE)
 		})
 	})
 })

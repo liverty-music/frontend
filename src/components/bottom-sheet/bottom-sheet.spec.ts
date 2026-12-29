@@ -223,7 +223,7 @@ describe('BottomSheet', () => {
 		})
 
 		it('ignores a scrollend that leaves the sheet short of the closed stop', () => {
-			// @spec components/infrastructure/fan/web/global/bottom-sheet "Close animation completes within 160ms"
+			// @spec components/infrastructure/fan/web/global/bottom-sheet "The close is the dismiss scroll"
 			openAndSettle()
 			sut.openChanged(false)
 			const scrollend = (): void => {

@@ -382,6 +382,7 @@ describe('AuthService', () => {
 
 	it('signOut ends the session and returns to the Landing Page', async () => {
 		// @spec components/infrastructure/fan/web/route/settings "Sign out action"
+		// @spec stories/merge-guest-data-on-signup "Sign-out clears each store independently"
 		const { s, publish } = await buildSutWithPublish()
 		await s.signOut()
 		// The stores clear on SignedOut, and the provider ends the session.
