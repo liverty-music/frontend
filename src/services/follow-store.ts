@@ -229,7 +229,7 @@ export class FollowStore {
 		}
 
 		try {
-			await this.inTurn(artist.id, () => this.followOnServer(artist))
+			await this.followOnServer(artist)
 			// Confirm only after the RPC resolves, so a failed follow (rolled back
 			// below) never delivers a false "committed" pulse.
 			this.haptic.confirm()
@@ -340,7 +340,7 @@ export class FollowStore {
 		try {
 			const sent = await this.send(
 				choice,
-				() => this.inTurn(artistId, () => this.unfollowOnServer(artistId)),
+				() => this.unfollowOnServer(artistId),
 				options.secondAttempt,
 			)
 			if (!sent) return false
@@ -452,7 +452,7 @@ export class FollowStore {
 		}
 		const sent = await this.send(
 			choice,
-			() => this.inTurn(artistId, () => this.rpcClient.setHype(artistId, hype)),
+			() => this.setHypeOnServer(artistId, hype),
 			options.secondAttempt,
 		)
 		if (!sent) return false
@@ -486,19 +486,27 @@ export class FollowStore {
 		return choice.signal
 	}
 
-	/**
-	 * `FollowService.Follow`, recording what the server accepted. Every follow
-	 * goes through here, so that no rollback takes an accepted one for unknown.
+	/*
+	 * Every `FollowService` call that changes an artist goes through one of
+	 * these three, so that no caller skips the artist's turn or leaves what the
+	 * server accepted unrecorded.
 	 */
-	private async followOnServer(artist: Artist): Promise<void> {
-		await this.rpcClient.follow(artist.id)
-		this.serverFollows.set(artist.id, artist)
+	private followOnServer(artist: Artist): Promise<void> {
+		return this.inTurn(artist.id, async () => {
+			await this.rpcClient.follow(artist.id)
+			this.serverFollows.set(artist.id, artist)
+		})
 	}
 
-	/** `FollowService.Unfollow`, recording what the server accepted. */
-	private async unfollowOnServer(artistId: string): Promise<void> {
-		await this.rpcClient.unfollow(artistId)
-		this.serverFollows.delete(artistId)
+	private unfollowOnServer(artistId: string): Promise<void> {
+		return this.inTurn(artistId, async () => {
+			await this.rpcClient.unfollow(artistId)
+			this.serverFollows.delete(artistId)
+		})
+	}
+
+	private setHypeOnServer(artistId: string, hype: Hype): Promise<void> {
+		return this.inTurn(artistId, () => this.rpcClient.setHype(artistId, hype))
 	}
 
 	/** Shows the artist as the server holds it, at `index` when followed. */
@@ -654,7 +662,7 @@ export class FollowStore {
 			// receipt suppresses re-migration.
 			if (follow.hypeSetBy === 'fan') {
 				try {
-					await this.rpcClient.setHype(id, follow.hype)
+					await this.setHypeOnServer(id, follow.hype)
 				} catch (err) {
 					allMigrated = false
 					this.logger.warn('Failed to set hype during migration', {

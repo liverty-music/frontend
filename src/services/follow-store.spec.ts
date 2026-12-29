@@ -451,6 +451,32 @@ describe('FollowStore', () => {
 
 			expect(sut.followedArtists.map((a) => a.id)).toEqual(['a1'])
 		})
+
+		it('sends an unfollow after the migration follow on its way', async () => {
+			guestSeed = [makeFollow('a1')]
+			sut = new FollowStore()
+			let accept = (): void => {}
+			mockRpcClient.follow.mockReturnValueOnce(
+				new Promise<undefined>((resolve) => {
+					accept = () => resolve(undefined)
+				}),
+			)
+
+			const migrated = sut.migrateGuestFollows('user-1')
+			const unfollowed = sut.unfollow('a1')
+			expect(mockRpcClient.unfollow).not.toHaveBeenCalled()
+			accept()
+			await migrated
+			await unfollowed
+
+			// The unfollow is the last the server accepted: a follow that fails
+			// now leaves the artist unfollowed.
+			mockRpcClient.follow.mockRejectedValueOnce(
+				new ConnectError('down', Code.Unavailable),
+			)
+			await expect(sut.follow(makeArtist('a1', 'One'))).rejects.toThrow('down')
+			expect(sut.followedArtists).toEqual([])
+		})
 	})
 
 	describe('unfollow and the artists kept off the tier list image', () => {
