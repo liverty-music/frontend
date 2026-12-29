@@ -1,6 +1,15 @@
 <canvas
   ref="canvas"
-  tabindex="0"
-  role="application"
+  role="group"
   t="[aria-label]discovery.bubbleField"
-></canvas>
+  roving-focus="button"
+>
+  <!-- Fallback content: not drawn, but what assistive technology reads of the
+       field and what takes the keyboard focus. -->
+  <button
+    repeat.for="bubble of buttons; key: id"
+    type="button"
+    data-artist-id.bind="bubble.id"
+    click.trigger="pressButton(bubble.id)"
+  >${bubble.name}</button>
+</canvas>

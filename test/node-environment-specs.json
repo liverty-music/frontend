@@ -11,7 +11,6 @@
 	"src/adapter/rpc/mapper/identity-verification-mapper.spec.ts",
 	"src/adapter/rpc/mapper/lottery-entry-mapper.spec.ts",
 	"src/adapter/view/artist-colors.spec.ts",
-	"src/components/artist-bubbles/artist-bubbles.spec.ts",
 	"src/components/artist-bubbles/bubble-sprites.spec.ts",
 	"src/components/artist-bubbles/field-layout.spec.ts",
 	"src/components/artist-bubbles/sprite-worker.spec.ts",
