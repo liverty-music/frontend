@@ -8,6 +8,7 @@ import type { RouteNode } from '@aurelia/router'
 import { IRouter } from '@aurelia/router'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { IEventAggregator, INode, Registration } from 'aurelia'
+import { UserManager } from 'oidc-client-ts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { IFollowRpcClient } from '../../src/adapter/rpc/client/follow-client'
@@ -33,6 +34,9 @@ import { IUserStore } from '../../src/services/user-store'
 import { createTestContainer } from '../helpers/create-container'
 import { createMockRouter } from '../helpers/mock-router'
 
+// Only the real AuthService uses it; every other case runs on a fake auth.
+vi.mock('oidc-client-ts')
+
 const HOME_KEY = 'guest.home'
 const FOLLOWS_KEY = 'guest.followedArtists'
 const email = 'fan@example.com'
@@ -47,7 +51,7 @@ const storedFollows = () =>
 		hypeSetBy: string
 	}[]
 
-function createApp() {
+function createApp({ realAuthService = false } = {}) {
 	const auth = {
 		isAuthenticated: false,
 		ready: Promise.resolve(),
@@ -78,7 +82,9 @@ function createApp() {
 		setHype: vi.fn(async (_id: string, _hype: string) => {}),
 	}
 	const container = createTestContainer(
-		Registration.instance(IAuthService, auth as never),
+		...(realAuthService
+			? []
+			: [Registration.instance(IAuthService, auth as never)]),
 		Registration.instance(IUserRpcClient, userRpc as never),
 		Registration.instance(IFollowRpcClient, followRpc as never),
 		Registration.instance(IConcertStore, {
@@ -109,6 +115,8 @@ function createApp() {
 
 	return {
 		auth,
+		/** Settles once the app has tried to restore the stored session. */
+		sessionRestored: () => container.get(IAuthService).ready,
 		userRpc,
 		followRpc,
 		i18n: container.get(I18N),
@@ -365,6 +373,61 @@ describe('guest data', () => {
 			expect(app.userRpc.create).not.toHaveBeenCalled()
 			expect(app.users.current).toEqual(account)
 			expect(app.follows.followedArtists).toEqual([artist('a1')])
+		})
+	})
+
+	describe('a sign-in over the lapsed session of another account', () => {
+		/**
+		 * The provider's side of an account switch: the device still stores
+		 * account A's lapsed session, and hosted login comes back as account B.
+		 */
+		function loginAsAnotherAccount(): void {
+			const manager = {
+				getUser: vi.fn().mockResolvedValue({
+					expired: true,
+					profile: { sub: 'account-a' },
+				}),
+				signinCallback: vi.fn().mockResolvedValue({
+					expired: false,
+					profile: { sub: 'account-b', email },
+				}),
+				// The lapsed session cannot be renewed.
+				signinSilent: vi.fn().mockResolvedValue(null),
+				removeUser: vi.fn().mockResolvedValue(undefined),
+				events: { addUserLoaded: vi.fn(), addUserUnloaded: vi.fn() },
+			}
+			// Invoked with `new`, so a function expression.
+			vi.mocked(UserManager).mockImplementation(function () {
+				return manager as never
+			} as never)
+		}
+
+		// @spec stories/merge-guest-data-on-signup "Account switch over a lapsed session drops the guest data"
+		it('removes the guest follows and home area, and sends neither for the account', async () => {
+			loginAsAnotherAccount()
+			const app = createApp({ realAuthService: true })
+			// As at app start: the router runs after the restore has settled.
+			await app.sessionRestored()
+			await app.chooseAsGuest()
+			expect(storedFollows()).toHaveLength(2)
+			expect(localStorage.getItem(HOME_KEY)).toBe('JP-13')
+
+			await app.comeBackSignedIn()
+			// The merge runs behind the callback: let it finish.
+			await new Promise((done) => setTimeout(done))
+
+			expect(storedFollows()).toEqual([])
+			expect(app.follows.guestFollows).toEqual([])
+			expect(localStorage.getItem(HOME_KEY)).toBeNull()
+			expect(app.users.guestHome).toBeNull()
+			expect(app.userRpc.create).toHaveBeenCalledExactlyOnceWith(
+				email,
+				'ja',
+				undefined,
+			)
+			expect(app.userRpc.setHome).not.toHaveBeenCalled()
+			expect(app.followRpc.follow).not.toHaveBeenCalled()
+			expect(app.followRpc.setHype).not.toHaveBeenCalled()
 		})
 	})
 
