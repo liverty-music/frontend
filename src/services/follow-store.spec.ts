@@ -187,6 +187,15 @@ describe('FollowStore', () => {
 		return Promise.resolve()
 	}
 
+	describe('follow — pulse', () => {
+		// @spec components/infrastructure/fan/web/global/app-shell "A follow is confirmed by a pulse"
+		it('gives a short pulse when the fan follows an artist', async () => {
+			await sut.follow(makeArtist('a1', 'One'))
+
+			expect(mockHaptic.confirm).toHaveBeenCalledOnce()
+		})
+	})
+
 	describe('follow — cache invalidation', () => {
 		// @spec components/infrastructure/fan/web/route/timetable "Cache invalidated after follow"
 		it('calls invalidateFollowerCache on successful follow', async () => {

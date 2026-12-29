@@ -279,7 +279,7 @@ describe('MyArtistsRoute', () => {
 			expect(sut.promptCard).toBeNull()
 		})
 
-		// @spec components/infrastructure/fan/web/global/app-shell "Prelude state is set before first paint"
+		// @spec components/infrastructure/fan/web/global/app-shell "The first frame shows what is already known"
 		it('sets the prelude state before it reads the follows, with the signal created before any await', () => {
 			mockPromptCards.card = 'sign_up'
 			let atRead: unknown
@@ -310,7 +310,7 @@ describe('MyArtistsRoute', () => {
 			expect(sut.isLoading).toBe(true)
 		})
 
-		// @spec components/infrastructure/fan/web/global/app-shell "Re-entrant load aborts the prior request first"
+		// @spec components/infrastructure/fan/web/global/app-shell "An earlier load answers late"
 		it.each([
 			[
 				'answers',

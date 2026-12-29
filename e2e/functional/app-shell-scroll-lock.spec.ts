@@ -130,7 +130,9 @@ async function openTimetable(page: Page): Promise<void> {
 test.describe('App shell scroll lock (guest)', () => {
 	// The three scenarios of the requirement "Document root is a non-scrolling
 	// frame" that concern the root and the inner scroll container, one test each.
-	test(`@spec ${APP_SHELL} "Root elements do not scroll"`, async ({ page }) => {
+	test(`@spec ${APP_SHELL} "The document does not scroll"`, async ({
+		page,
+	}) => {
 		await openTimetable(page)
 
 		const root = await page.evaluate(() => {
@@ -164,9 +166,7 @@ test.describe('App shell scroll lock (guest)', () => {
 		expect(root.range).toBe(0)
 	})
 
-	test(`@spec ${APP_SHELL} "Overscroll gesture does not chain to the document"`, async ({
-		page,
-	}) => {
+	test(`@spec ${APP_SHELL} "A pull on the screen"`, async ({ page }) => {
 		await openTimetable(page)
 
 		// Playwright cannot fire a native pull-to-refresh, so this asserts the
@@ -213,7 +213,7 @@ test.describe('App shell scroll lock (guest)', () => {
 		}
 	})
 
-	test(`@spec ${APP_SHELL} "Inner scroll container contains its overscroll"`, async ({
+	test(`@spec ${APP_SHELL} "A list is scrolled to its end"`, async ({
 		page,
 	}) => {
 		await openTimetable(page)
@@ -238,9 +238,7 @@ test.describe('App shell scroll lock (guest)', () => {
 	})
 
 	// The 8 dates × 3 concerts of `proximityPayload` overflow the 600px viewport.
-	test(`@spec ${APP_SHELL} "Bottom nav stays at viewport bottom"`, async ({
-		page,
-	}) => {
+	test(`@spec ${APP_SHELL} "A long list"`, async ({ page }) => {
 		await openTimetable(page)
 		const viewport = page.viewportSize()
 		expect(viewport).not.toBeNull()
@@ -303,7 +301,7 @@ test.describe('App shell scroll lock (guest)', () => {
 		await navIsPinned()
 	})
 
-	test(`@spec ${APP_SHELL} "Stage header stays fixed above scrollable content"`, async ({
+	test('@spec components/infrastructure/fan/web/global/timetable-grid "The concert list is scrolled"', async ({
 		page,
 	}) => {
 		await openTimetable(page)
@@ -383,7 +381,7 @@ test.describe('App shell scroll lock (guest)', () => {
 		expect(after.y + after.height).toBeLessThanOrEqual(scrollBox.y + 1)
 	})
 
-	test(`@spec ${APP_SHELL} "Scroll container is properly constrained"`, async ({
+	test(`@spec ${APP_SHELL} "A long list": only the list is taller than its box`, async ({
 		page,
 	}) => {
 		await openTimetable(page)

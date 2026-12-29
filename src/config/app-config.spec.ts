@@ -78,6 +78,7 @@ describe('app-config', () => {
 			await expect(loadAppConfig()).rejects.toThrow(/JSON object/)
 		})
 
+		// @spec components/infrastructure/fan/web/global/app-shell "A required value is missing or not allowed"
 		it.each([
 			'environment',
 			'apiBaseUrl',
@@ -107,6 +108,7 @@ describe('app-config', () => {
 			await expect(loadAppConfig()).rejects.toThrow(/logLevel must be one of/)
 		})
 
+		// @spec components/infrastructure/fan/web/global/app-shell "The preview artist lists differ in length"
 		it('throws when preview ID and name arrays differ in length', async () => {
 			mockFetchJson({
 				...validConfig,

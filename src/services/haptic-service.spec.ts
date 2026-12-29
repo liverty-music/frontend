@@ -45,6 +45,7 @@ describe('HapticService', () => {
 		expect(vibrate).toHaveBeenCalledWith(20)
 	})
 
+	// @spec components/infrastructure/fan/web/global/app-shell "A device that cannot vibrate"
 	it('is a silent no-op when the Vibration API is unavailable', () => {
 		delete nav.vibrate
 		const sut = new HapticService()
@@ -56,6 +57,7 @@ describe('HapticService', () => {
 		}).not.toThrow()
 	})
 
+	// @spec components/infrastructure/fan/web/global/app-shell "A device that cannot vibrate"
 	it('swallows a vibrate that throws (platform-blocked)', () => {
 		nav.vibrate = vi.fn(() => {
 			throw new Error('blocked')

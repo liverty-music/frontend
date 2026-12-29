@@ -358,7 +358,7 @@ describe('DiscoveryRoute', () => {
 			).mockResolvedValue([restored, makeArtist('s1', 'Similar')])
 
 			sut.loading()
-			// @spec components/infrastructure/fan/web/global/app-shell "Prelude state is set before first paint"
+			// @spec components/infrastructure/fan/web/global/app-shell "The first frame shows what is already known"
 			// Restored by the time the hook returns, ahead of the field's read.
 			expect(sut.followedIds.has('g1')).toBe(true)
 			expect(mockArtistClient.listSimilar).not.toHaveBeenCalled()

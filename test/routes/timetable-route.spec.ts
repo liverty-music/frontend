@@ -291,7 +291,7 @@ describe('TimetableRoute', () => {
 		const groups = (date: string) =>
 			[{ dateKey: date, home: [], nearby: [], away: [] }] as never
 
-		// @spec components/infrastructure/fan/web/global/app-shell "Re-entrant load aborts the prior request first"
+		// @spec components/infrastructure/fan/web/global/app-shell "An earlier load answers late"
 		it.each([
 			[
 				'answers',
