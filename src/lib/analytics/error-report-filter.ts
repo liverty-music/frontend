@@ -1,9 +1,9 @@
-import { dropHostedLoginReferrer } from './drop-hosted-login-referrer'
-import { redactSecrets } from './redact-secrets'
+import { redactSecrets } from '../../../shared/analytics/redact-secrets'
 import {
 	type AnalyticsEventLike,
 	stripOwnUrlQuery,
-} from './strip-own-url-query'
+} from '../../../shared/analytics/strip-own-url-query'
+import { dropHostedLoginReferrer } from './drop-hosted-login-referrer'
 
 /**
  * Query keys an error report keeps on its current address: the timetable's

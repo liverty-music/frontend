@@ -2,9 +2,11 @@ import { createHash } from 'node:crypto'
 import { basename, dirname, extname, join, resolve } from 'node:path'
 
 /**
- * The classic scripts of `public/` that the entry pages load before their
- * module script. The build puts them under `assets/` with their content in
- * their name (OpenSpec change keep-every-release-loadable, design D5).
+ * The classic scripts that the entry pages load before their module script: the
+ * start guard, which the build writes (`start-guard.lib.ts`), and
+ * `public/config-prefetch.js`. The build puts them under `assets/` with their
+ * content in their name (OpenSpec change keep-every-release-loadable, design
+ * D5).
  */
 export const CLASSIC_SCRIPTS = ['start-guard.js', 'config-prefetch.js'] as const
 

@@ -232,16 +232,17 @@ describe('ErrorBoundaryService', () => {
 			expect(props.$trace_id).toBe('t-1')
 		})
 
-		it(`@spec ${BANNER_SPEC} "Analytics off sends no report"`, () => {
-			// AnalyticsService returns false and sends nothing when analytics is
-			// off (analytics-service.spec "returns false and sends nothing when
-			// analytics is off").
+		it(`@spec ${BANNER_SPEC} "Analytics off still sends the report"`, () => {
+			// AnalyticsService returns false with analytics off, sends the report
+			// without identity and calls back once it is accepted
+			// (analytics-service.spec "with analytics off").
 			analytics.captureException.mockReturnValue(false)
 
 			sut.captureError(new Error('boom'), 'unhandled_error')
 
-			expect(sut.currentError?.reported).toBe(false)
-			expect(emailBody(sut.buildReportMailto(sut.currentError!))).toContain(
+			expect(analytics.captureException).toHaveBeenCalledOnce()
+			analytics.captureException.mock.calls[0][2]()
+			expect(emailBody(sut.buildReportMailto(sut.currentError!))).not.toContain(
 				'調査用の情報',
 			)
 		})

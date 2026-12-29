@@ -102,10 +102,10 @@ vi.mock('aurelia', async (importOriginal) => {
 	}
 })
 
+import { RELEASE_ID_META } from '../../../shared/analytics/release-id'
 import { SignedOut } from '../../services/events/signed-out'
 import { ConsentChanged } from '../consent/consent-changed'
 import type { AnalyticsService } from './analytics-service'
-import { RELEASE_ID_META } from './release-id'
 
 // The SDK patches `history.pushState` once and skips an already patched
 // method, so each test restores the originals before its SDK starts.

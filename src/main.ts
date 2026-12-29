@@ -12,6 +12,7 @@ import Aurelia, {
 } from 'aurelia'
 import { registerSW } from 'virtual:pwa-register'
 
+import { isReloading } from '../shared/pwa/reload-for-missing-files'
 import { IEarlySnacks } from '../shared/ui/snack-bar/early-snacks'
 import type { SnackHandle } from '../shared/ui/snack-bar/snack'
 import { Snack } from '../shared/ui/snack-bar/snack'
@@ -137,8 +138,13 @@ function resolveLogLevel(configLogLevel: AppConfig['logLevel']): LogLevel {
 }
 
 function showStaticErrorPage(err: unknown): void {
-	showStartupError(err)
 	console.error('Bootstrap failure:', err)
+	// The page is being loaded again for a screen's file it could not load,
+	// which the bootstrap fails on meanwhile (design D5).
+	if (isReloading()) return
+	showStartupError(err)
+	// The start guard's sender: the SDK is not loaded, and may be what failed.
+	void window.__sendErrorReport?.(err, { error_source: 'bootstrap_error' })
 }
 
 async function bootstrap(): Promise<void> {

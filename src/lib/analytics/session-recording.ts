@@ -1,6 +1,6 @@
 import type { SessionRecordingOptions } from 'posthog-js'
 
-import { stripUrl } from './strip-own-url-query'
+import { stripUrl } from '../../../shared/analytics/strip-own-url-query'
 
 /**
  * Route elements of the screens that are never recorded: the checkout, the

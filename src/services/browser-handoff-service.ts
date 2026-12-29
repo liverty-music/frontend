@@ -1,12 +1,12 @@
 import { DI, ILogger, observable, resolve } from 'aurelia'
 
+import { isInstalledApp } from '../../shared/utils/is-installed-app'
 import { IDocumentLocation } from '../adapter/browser/document-location'
 import {
 	detectInAppBrowser,
 	type InAppBrowser,
 } from '../adapter/browser/in-app-browser'
 import { Events, IAnalyticsService } from '../lib/analytics/analytics-service'
-import { isInstalledApp } from '../util/is-installed-app'
 
 /**
  * Android in-app browsers that pass an `intent:` address to the system, so the

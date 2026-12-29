@@ -3,12 +3,12 @@
  * to a built file may depend on the release: two releases with the same code
  * must build the same files under the same names (OpenSpec change
  * keep-every-release-loadable, design D9). The release reaches the app through
- * the entry page instead (`src/lib/analytics/release-id.ts`).
+ * the entry page instead (`shared/analytics/release-id.ts`).
  */
 import { spawn } from 'node:child_process'
 import { tmpdir } from 'node:os'
 
-import { RELEASE_ID_META } from '../src/lib/analytics/release-id'
+import { RELEASE_ID_META } from '../shared/analytics/release-id'
 
 const RELEASE_NAME = 'liverty-music-frontend'
 

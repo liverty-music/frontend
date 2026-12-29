@@ -1,4 +1,4 @@
-import type { AnalyticsEventLike } from './strip-own-url-query'
+import type { AnalyticsEventLike } from '../../../shared/analytics/strip-own-url-query'
 
 /**
  * Removes every referrer that names hosted login from an analytics event, so

@@ -1467,13 +1467,111 @@ describe('AnalyticsService', () => {
 			expect(sut.captureException(new Error('boom'), {})).toBe(false)
 		})
 
-		it('returns false and sends nothing when analytics is off', async () => {
-			mockConsent.analytics = false
-			const sut = new AnalyticsService()
-			await sut._waitForInitForTests()
+		describe('with analytics off', () => {
+			const BANNER_SPEC =
+				'components/infrastructure/fan/web/global/error-banner'
+			const sendErrorReport = vi.fn()
 
-			expect(sut.captureException(new Error('boom'), {})).toBe(false)
-			expect(posthogStub.captureException).not.toHaveBeenCalled()
+			beforeEach(() => {
+				mockConsent.analytics = false
+				mockConfig.current = { ...mockConfig.current, releaseVersion: 'v9.9.9' }
+				sendErrorReport.mockReset().mockResolvedValue(true)
+				window.__sendErrorReport = sendErrorReport
+			})
+
+			afterEach(() => {
+				delete window.__sendErrorReport
+			})
+
+			it(`@spec ${ANALYTICS_SPEC} "Analytics off" @spec ${BANNER_SPEC} "Error with analytics off"`, async () => {
+				const sut = new AnalyticsService()
+				await sut._waitForInitForTests()
+				const err = new Error('boom')
+				const onAccepted = vi.fn()
+
+				expect(
+					sut.captureException(
+						err,
+						{
+							error_id: 'ERR-1',
+							error_source: 'unhandled_error',
+							has_ref: false,
+							$trace_id: 't-1',
+							$span_id: 's-1',
+						},
+						onAccepted,
+					),
+				).toBe(false)
+
+				// Only the error, its source and Error ID, and where to send: no
+				// trace ID reaches the sender.
+				expect(sendErrorReport).toHaveBeenCalledWith(
+					err,
+					{ error_source: 'unhandled_error', error_id: 'ERR-1' },
+					{
+						apiHost: 'https://eu.i.posthog.com',
+						projectKey: 'phc_test_key',
+						release: 'v9.9.9',
+					},
+				)
+				expect(posthogStub.captureException).not.toHaveBeenCalled()
+				await vi.waitFor(() => expect(onAccepted).toHaveBeenCalledOnce())
+			})
+
+			it('does not call back when the report is not accepted', async () => {
+				sendErrorReport.mockResolvedValue(false)
+				const sut = new AnalyticsService()
+				const onAccepted = vi.fn()
+
+				sut.captureException(new Error('boom'), {}, onAccepted)
+
+				await sendErrorReport.mock.results[0].value
+				expect(onAccepted).not.toHaveBeenCalled()
+			})
+
+			it('sends before the SDK has loaded, without waiting for it', () => {
+				const sut = new AnalyticsService()
+
+				sut.captureException(new Error('early'), {})
+
+				expect(sendErrorReport).toHaveBeenCalledOnce()
+				expect(posthogStub.init).not.toHaveBeenCalled()
+			})
+
+			it('sends a report that was queued before analytics was turned off', async () => {
+				mockConsent.analytics = true
+				const sut = new AnalyticsService()
+				posthogStub.init.mockImplementation(() => {})
+				const onAccepted = vi.fn()
+
+				sut.captureException(new Error('early'), {}, onAccepted)
+				mockConsent.analytics = false
+				mockEa.publish(
+					new ConsentChanged({ analytics: false, sessionReplay: true }),
+				)
+				await sut._waitForInitForTests()
+
+				expect(sendErrorReport).toHaveBeenCalledOnce()
+				expect(posthogStub.captureException).not.toHaveBeenCalled()
+				await vi.waitFor(() => expect(onAccepted).toHaveBeenCalledOnce())
+			})
+
+			it(`@spec ${BANNER_SPEC} "Analytics turned on after some steps"`, async () => {
+				const sut = new AnalyticsService()
+				// One before the SDK has loaded, which would be queued, one after.
+				sut.addExceptionStep('timetable', { type: 'navigation' })
+				await sut._waitForInitForTests()
+				sut.addExceptionStep('events/:id', { type: 'navigation' })
+
+				mockConsent.analytics = true
+				mockEa.publish(
+					new ConsentChanged({ analytics: true, sessionReplay: true }),
+				)
+				sut.captureException(new Error('boom'), {})
+
+				expect(posthogStub.addExceptionStep).not.toHaveBeenCalled()
+				expect(posthogStub.captureException).toHaveBeenCalledOnce()
+			})
 		})
 
 		it('returns false in nil-config mode', () => {
