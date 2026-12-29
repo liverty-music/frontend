@@ -27,6 +27,7 @@ import {
 import { GUEST_FOLLOW_LIMIT } from '../entities/follow-plan'
 import { Events, IAnalyticsService } from '../lib/analytics/analytics-service'
 import { followScreen } from '../lib/analytics/follow-properties'
+import { waitBeforeSecondAttempt } from '../lib/second-attempt'
 import { IAuthService } from './auth-service'
 import { IConcertStore } from './concert-store'
 import { IErrorBoundaryService } from './error-boundary-service'
@@ -110,6 +111,9 @@ export class FollowStore {
 	// boot prefetch and Discovery so the list is not fetched twice.
 	private sessionLoad: Promise<FollowedArtist[]> | null = null
 
+	/** The last choice made for each artist; the next one aborts it. */
+	private readonly choices = new Map<string, AbortController>()
+
 	constructor() {
 		// GuestMigrationRequested fires on every successful authenticated callback
 		// (sign-up AND returning sign-in) after the user id exists. Migration is
@@ -130,6 +134,9 @@ export class FollowStore {
 		// fresh post-sign-out guest session can migrate NEW follows again — the
 		// receipt's lifetime is one authenticated session, not forever.
 		this.ea.subscribe(SignedOut, () => {
+			// Nothing of the session that ended is sent again.
+			for (const choice of this.choices.values()) choice.abort()
+			this.choices.clear()
 			this.clear()
 			this.clearReceipts()
 			clearKeptFollows()
@@ -177,6 +184,8 @@ export class FollowStore {
 		if (this.followedIds.has(artist.id)) return
 		this.errorBoundary.addBreadcrumb('action', 'follow_artist')
 		this.logger.info('Following artist', { artist: artist.name })
+
+		this.choose(artist.id)
 
 		// Optimistic update
 		const prev = this.followedArtists
@@ -273,9 +282,17 @@ export class FollowStore {
 	 * Unfollow an artist. Unauthenticated users write to guest storage.
 	 * Authenticated users call the backend RPC, after removing the artist at
 	 * once (rolled back, and the error rethrown, if the RPC fails).
+	 *
+	 * With `secondAttempt` a failed call is sent once more first. False when a
+	 * later choice for the artist replaced this one while it waited: nothing was
+	 * sent again and the caller changes nothing.
 	 */
-	public async unfollow(artistId: string): Promise<void> {
+	public async unfollow(
+		artistId: string,
+		options: { secondAttempt?: boolean } = {},
+	): Promise<boolean> {
 		this.errorBoundary.addBreadcrumb('action', 'unfollow_artist')
+		const choice = this.choose(artistId)
 		if (!this.authService.isAuthenticated) {
 			this.unfollowGuest(artistId)
 			forgetTierExcluded(artistId)
@@ -286,7 +303,7 @@ export class FollowStore {
 			// Meaningful confirm: only after the removal has committed. No-op
 			// where the Vibration API is unavailable.
 			this.haptic.confirm()
-			return
+			return true
 		}
 		// Optimistic update: the artist leaves the list (and the count drops) at
 		// once, and comes back at its old place if the server refuses.
@@ -294,7 +311,12 @@ export class FollowStore {
 		const removed = this.followedArtists[index]
 		this.followedArtists = this.followedArtists.filter((a) => a.id !== artistId)
 		try {
-			await this.rpcClient.unfollow(artistId)
+			const sent = await this.send(
+				choice,
+				() => this.rpcClient.unfollow(artistId),
+				options.secondAttempt,
+			)
+			if (!sent) return false
 		} catch (err) {
 			// Rollback, unless a follow put the artist back meanwhile.
 			if (removed && !this.followedIds.has(artistId)) {
@@ -304,11 +326,19 @@ export class FollowStore {
 			}
 			throw err
 		}
+		// A list read while the call was on its way still held the artist. Not
+		// after a later follow, which put it back.
+		if (!choice.aborted) {
+			this.followedArtists = this.followedArtists.filter(
+				(a) => a.id !== artistId,
+			)
+		}
 		// Confirm only after the RPC resolves, so a rejected unfollow never
 		// pulses for an action that did not take effect.
 		forgetTierExcluded(artistId)
 		this.haptic.confirm()
 		this.concertStore.invalidateFollowerCache()
+		return true
 	}
 
 	/**
@@ -381,21 +411,73 @@ export class FollowStore {
 
 	/**
 	 * Set the hype level for a followed artist. Unauthenticated users persist to
-	 * guest storage; authenticated users call the backend RPC.
+	 * guest storage; authenticated users call the backend RPC. `secondAttempt`
+	 * and the answer are those of {@link unfollow}.
 	 */
-	public async setHype(artistId: string, hype: Hype): Promise<void> {
+	public async setHype(
+		artistId: string,
+		hype: Hype,
+		options: { secondAttempt?: boolean } = {},
+	): Promise<boolean> {
+		const choice = this.choose(artistId)
 		if (!this.authService.isAuthenticated) {
 			this.setHypeGuest(artistId, hype)
 			this.promptCards.rearm()
-			return
+			return true
 		}
-		await this.rpcClient.setHype(artistId, hype)
+		const sent = await this.send(
+			choice,
+			() => this.rpcClient.setHype(artistId, hype),
+			options.secondAttempt,
+		)
+		if (!sent) return false
 		this.recordHype(artistId, hype)
 		this.promptCards.rearm()
 		// Hype is rendered from the follower-scoped concert list, so a successful
 		// change must invalidate it (after the RPC succeeds) or the timetable would
 		// paint the old hype lane from cache for up to the stale window.
 		this.concertStore.invalidateFollowerCache()
+		return true
+	}
+
+	/**
+	 * A new choice for the artist (follow, unfollow or a hype level): the call
+	 * of an earlier one is not sent again, or it would undo this one.
+	 */
+	private choose(artistId: string): AbortSignal {
+		this.choices.get(artistId)?.abort()
+		const choice = new AbortController()
+		this.choices.set(artistId, choice)
+		return choice.signal
+	}
+
+	/**
+	 * Sends the call of a choice. With `secondAttempt`, a failed call is sent
+	 * once more after the wait of a second attempt, whatever it failed with:
+	 * following and hype levels set a state, so both are safe to repeat. False
+	 * when `choice` was replaced; rejects with the failure of the last attempt.
+	 */
+	private async send(
+		choice: AbortSignal,
+		call: () => Promise<void>,
+		secondAttempt = false,
+	): Promise<boolean> {
+		try {
+			await call()
+			return true
+		} catch (err) {
+			if (!secondAttempt) throw err
+			if (choice.aborted) return false
+			this.logger.warn('Saving failed, sending again', { error: err })
+		}
+		try {
+			await waitBeforeSecondAttempt(choice)
+			await call()
+		} catch (err) {
+			if (choice.aborted) return false
+			throw err
+		}
+		return true
 	}
 
 	/**

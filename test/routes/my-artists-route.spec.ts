@@ -133,8 +133,9 @@ describe('MyArtistsRoute', () => {
 					makeFollowedArtist('id-2', 'ONE OK ROCK'),
 					makeFollowedArtist('id-3', 'Aimer'),
 				]),
-			unfollow: vi.fn().mockResolvedValue(undefined),
-			setHype: vi.fn().mockResolvedValue(undefined),
+			// True: sent, not replaced by a later choice.
+			unfollow: vi.fn().mockResolvedValue(true),
+			setHype: vi.fn().mockResolvedValue(true),
 			guestFollows: [],
 		}
 		mockRouter = { load: vi.fn().mockResolvedValue(undefined) }
@@ -955,7 +956,9 @@ describe('MyArtistsRoute', () => {
 			publishedSnacks[0].options?.onDismiss?.()
 			await vi.runAllTimersAsync()
 
-			expect(mockFollowService.unfollow).toHaveBeenCalledWith('id-1')
+			expect(mockFollowService.unfollow).toHaveBeenCalledWith('id-1', {
+				secondAttempt: true,
+			})
 		})
 
 		it('should not call RPC when undo is pressed before dismiss', async () => {
@@ -1105,11 +1108,13 @@ describe('MyArtistsRoute', () => {
 				sut.onHypeInput(artist, 'away')
 
 				expect(artist.hype).toBe('away')
-				expect(mockFollowService.setHype).toHaveBeenCalledWith('id-1', 'away')
+				expect(mockFollowService.setHype).toHaveBeenCalledWith('id-1', 'away', {
+					secondAttempt: true,
+				})
 			})
 
 			// @spec components/infrastructure/fan/web/route/my-artists "Save fails"
-			it('should revert hype on RPC failure after retry, with no hype snack', async () => {
+			it('should revert hype when the save fails, with no hype snack', async () => {
 				mockFollowService.setHype.mockRejectedValue(new Error('fail'))
 				const artist = sut.artists[0]
 				const originalHype = artist.hype
@@ -1117,7 +1122,12 @@ describe('MyArtistsRoute', () => {
 				sut.onHypeInput(artist, 'away')
 
 				await vi.waitFor(() => {
-					expect(mockFollowService.setHype).toHaveBeenCalledTimes(2)
+					// The store's one second attempt has failed too by then.
+					expect(mockFollowService.setHype).toHaveBeenCalledExactlyOnceWith(
+						'id-1',
+						'away',
+						{ secondAttempt: true },
+					)
 					expect(publishedSnacks.map((s) => s.message)).toContain(
 						'myArtists.failedHype',
 					)
@@ -1216,7 +1226,9 @@ describe('MyArtistsRoute', () => {
 
 			route.onHypeInput(artist('YOASOBI'), 'away')
 			await vi.waitFor(() =>
-				expect(mockFollowService.setHype).toHaveBeenCalledWith('id-2', 'away'),
+				expect(mockFollowService.setHype).toHaveBeenCalledWith('id-2', 'away', {
+					secondAttempt: true,
+				}),
 			)
 			await vi.waitFor(() =>
 				expect(notificationPrompt.pushState).toHaveBeenCalledTimes(2),

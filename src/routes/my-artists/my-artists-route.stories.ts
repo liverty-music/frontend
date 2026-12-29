@@ -109,8 +109,12 @@ function items(
 		}),
 		Registration.instance(IFollowStore, {
 			listFollowed: async () => follows(count, hypes),
-			unfollow: async () => {},
-			setHype,
+			// True, as FollowStore answers a call that was sent.
+			unfollow: async () => true,
+			setHype: async (artistId: string, hype: Hype) => {
+				await setHype(artistId, hype)
+				return true
+			},
 			guestFollows: [],
 		}),
 		// The route names its view in the address; the canvas keeps its own.
@@ -556,7 +560,7 @@ const failing: (() => void)[] = []
 
 /**
  * A fan picks a hype level by tapping a dot of a row. The route accepts the
- * pick (the save succeeds) or reverts it (the save fails twice), and the dot
+ * pick (the save succeeds) or reverts it (the save fails), and the dot
  * follows.
  */
 export const PickingHypeLevels = {
@@ -648,7 +652,8 @@ export const PickingHypeLevels = {
 		await expect(first.radios[2]?.checked).toBe(true)
 
 		// @spec components/infrastructure/fan/web/route/my-artists "Parent reverts hype selection"
-		// The route reverts a pick whose save fails (after its one retry).
+		// The route reverts a pick whose save fails (the store has sent it twice
+		// by then).
 		const second = hypeRow(canvasElement, 'artist-2')
 		await expect(second.active()).toBe('home')
 		changes.length = 0
@@ -660,11 +665,8 @@ export const PickingHypeLevels = {
 			false,
 			true,
 		])
-		// Fail the save, then its one retry.
-		for (let attempt = 0; attempt < 2; attempt++) {
-			await waitFor(() => expect(failing.length).toBeGreaterThan(attempt))
-			failing[attempt]()
-		}
+		await waitFor(() => expect(failing).toHaveLength(1))
+		failing[0]()
 		await waitFor(() => expect(second.active()).toBe('home'))
 		// The previous level's radio is the checked one again, the tapped one
 		// is not.
@@ -679,7 +681,6 @@ export const PickingHypeLevels = {
 		await nextTask()
 		await expect(changes).toEqual(['hype-artist-2:true'])
 		await expect(saved.filter((s) => s.startsWith('artist-2:'))).toEqual([
-			'artist-2:away',
 			'artist-2:away',
 		])
 	},
