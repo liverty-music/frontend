@@ -23,8 +23,9 @@
 		match header Content-Type text/html*
 		Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.zitadel.cloud https://*.liverty-music.app; img-src 'self' data: blob:; frame-src https://*.zitadel.cloud; worker-src 'self' blob:"
 	}
-	# The build writes a brotli copy of each text file under /assets/
-	# (scripts/precompress.ts); everything else is compressed on the fly.
+	# The build writes a brotli copy of each text file that is the same for
+	# each request (scripts/precompress.ts); pages and config.json are
+	# compressed on the fly.
 	encode zstd gzip
 	file_server {
 		precompressed br
