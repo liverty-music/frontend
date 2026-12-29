@@ -19,8 +19,12 @@ function measure(text: string, font: string): number {
 	return em * size
 }
 
-const linesOf = (name: string, radius: number) =>
-	computeLabelLayout(name, radius, measure).lines
+/** `measure` with a "W" as wide as a Japanese character, as in bold fonts. */
+const measureWideW = (text: string, font: string) =>
+	measure(text.replaceAll('W', 'あ'), font)
+
+const linesOf = (name: string, radius: number, width = measure) =>
+	computeLabelLayout(name, radius, width).lines
 
 describe('the layout of a name', () => {
 	it('keeps small kana, the long vowel mark and closing punctuation off a line start', () => {
@@ -113,6 +117,23 @@ describe('the layout of a name', () => {
 			expect(linesOf(name, 30).at(-1), `${letters} letters`).not.toMatch(
 				/^.…$/u,
 			)
+		}
+	})
+
+	it('uses one line less rather than end in one wide letter of a split word', () => {
+		// The narrow last line holds two "W"s, but only one with the "…".
+		const tail = ' WWWWWWWWWWWW and Its Many Other Members of the Family'
+
+		for (let words = 2; words <= 8; words++) {
+			const head = 'My Band of the Band of the Band'
+				.split(' ')
+				.slice(0, words)
+				.join(' ')
+			for (let radius = 30; radius <= 45; radius++) {
+				const last = linesOf(head + tail, radius, measureWideW).at(-1)
+
+				expect(last, `${head} at ${radius}`).not.toMatch(/^W…$/)
+			}
 		}
 	})
 

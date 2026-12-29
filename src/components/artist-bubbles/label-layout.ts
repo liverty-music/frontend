@@ -338,7 +338,12 @@ export function computeLabelLayout(
 			if (widths[0] < LABEL_MIN_SIZE * 2) continue
 			const { lines } = fill(pieces, widths, width, maySplit, true)
 			if (lines.length < count) continue
-			lines[count - 1] = ellipsized(lines[count - 1], widths[count - 1], width)
+			const last = ellipsized(lines[count - 1], widths[count - 1], width)
+			// One letter of a split word before the "…" says nothing: fewer lines
+			// are better. A Japanese character is a piece of its own.
+			const end = last.slice(0, -ELLIPSIS.length)
+			if (!BREAKS_ANYWHERE.test(end) && hasLoneCharacter([end], name)) continue
+			lines[count - 1] = last
 			if (lines.join('').length > most.join('').length) most = lines
 		}
 		if (most.length > 0) return layout(LABEL_MIN_SIZE, most)
