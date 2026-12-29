@@ -843,13 +843,14 @@ export class AnalyticsService implements IAnalyticsService {
 			return
 		}
 		if (analyticsEnabled) {
+			// The opt-out's reset() cleared the super properties, and the opt-in
+			// sends events of its own: they are set again first.
+			this.registerAppState()
 			this.posthog.opt_in_capturing()
 			this.posthog.set_config({
 				persistence: 'localStorage+cookie',
 				ip: true,
 			})
-			// The opt-out's reset() cleared the super properties.
-			this.registerAppState()
 			// Re-identify if a user_id was buffered (e.g. UserHydrationTask
 			// ran while opted out — though identify() does not buffer in that
 			// case; this covers a re-enable within the same boot). No reset().

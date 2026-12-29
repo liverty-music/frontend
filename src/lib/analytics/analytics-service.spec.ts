@@ -1231,21 +1231,33 @@ describe('AnalyticsService', () => {
 				posthogProjectKey: 'phc_test_key',
 				releaseVersion: 'v1.214.0',
 			}
+			// The SDK sends its opt-in event, and a page view it still owes, inside
+			// `opt_in_capturing`, with the super properties registered by then.
+			let superProperties: object = {}
+			let statedAtOptIn: object = {}
+			posthogStub.register.mockImplementation((properties: object) => {
+				superProperties = { ...superProperties, ...properties }
+			})
+			posthogStub.reset.mockImplementation(() => {
+				superProperties = {}
+			})
+			posthogStub.opt_in_capturing.mockImplementation(() => {
+				statedAtOptIn = superProperties
+			})
 			const sut = new AnalyticsService()
 			await sut._waitForInitForTests()
 
 			mockEa.publish(
 				new ConsentChanged({ analytics: false, sessionReplay: true }),
 			)
-			// The opt-out's reset() clears the SDK's super properties.
-			posthogStub.register.mockClear()
 			mockEa.publish(
 				new ConsentChanged({ analytics: true, sessionReplay: true }),
 			)
 
-			expect(releaseRegisters()).toEqual([
-				[{ display_mode: 'browser', release_version: 'v1.214.0' }],
-			])
+			expect(statedAtOptIn).toEqual({
+				display_mode: 'browser',
+				release_version: 'v1.214.0',
+			})
 		})
 
 		it(`@spec ${SPEC} "Local build"`, async () => {
