@@ -262,6 +262,12 @@ export class ConcertSheet {
 			this.logger.warn('Failed to follow artist from the Concerts view', {
 				error: err,
 			})
+			this.ea.publish(
+				new Snack(
+					this.i18n.tr('discovery.followFailed', { name: artist.name }),
+					'error',
+				),
+			)
 		} finally {
 			this.followUpdating = false
 		}
@@ -768,6 +774,7 @@ export class ConcertSheet {
 			await this.journeyStore.setStatus(event.id, status)
 		} catch (err) {
 			this.logger.warn('Failed to set journey status', { error: err })
+			this.reportTicketStatusFailure()
 			return
 		} finally {
 			this.journeyUpdating = false
@@ -775,6 +782,13 @@ export class ConcertSheet {
 		if (before) {
 			await this.showHypeRaise(event, before)
 		}
+	}
+
+	/** The store keeps the shown status, so the fan is told nothing changed. */
+	private reportTicketStatusFailure(): void {
+		this.ea.publish(
+			new Snack(this.i18n.tr('concertSheet.ticketStatusFailed'), 'error'),
+		)
 	}
 
 	/** The artist's hype level on the server, or undefined when unreadable. */
@@ -869,6 +883,7 @@ export class ConcertSheet {
 			await this.journeyStore.delete(event.id)
 		} catch (err) {
 			this.logger.warn('Failed to remove journey', { error: err })
+			this.reportTicketStatusFailure()
 		} finally {
 			this.journeyUpdating = false
 		}

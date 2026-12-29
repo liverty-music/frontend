@@ -183,6 +183,7 @@
 		"trackingStarted": "🔔 You will get ticket sale notifications.",
 		"undo": "Undo",
 		"undoFailed": "Couldn't undo. Please try again.",
+		"ticketStatusFailed": "Couldn't save the ticket status. Please try again.",
 		"signUpDialog": {
 			"title": "Looks like you don't have an account yet?",
 			"body": "The account you need for notifications is free and quick to make!",

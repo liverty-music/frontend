@@ -2,9 +2,10 @@ import { I18nConfiguration } from '@aurelia/i18n'
 import { IRouter } from '@aurelia/router'
 import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
-import { CustomElement, Registration } from 'aurelia'
+import { CustomElement, IEventAggregator, Registration } from 'aurelia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { Snack } from '../../../shared/ui/snack-bar/snack'
 import { IHistory } from '../../../src/adapter/browser/history'
 import { ConcertSheet } from '../../../src/components/concert-sheet/concert-sheet'
 import { SvgIcon } from '../../../src/components/svg-icon/svg-icon'
@@ -74,6 +75,8 @@ interface RenderOptions {
 	/** Use the Japanese catalog instead of showing keys. */
 	japanese?: boolean
 	setHype?: (artistId: string, hype: string) => Promise<void>
+	/** Saving or removing a ticket status is refused, as by a lost connection. */
+	journeyWriteFails?: boolean
 }
 
 /** Stores behind the sheet, read back by the tests. */
@@ -102,9 +105,11 @@ async function render(ev: Concert, opts: RenderOptions = {}) {
 	harness = {
 		journey,
 		setStatus: vi.fn(async (id: string, status: JourneyStatus) => {
+			if (opts.journeyWriteFails) throw new Error('unavailable')
 			journey.set(id, status)
 		}),
 		remove: vi.fn(async (id: string) => {
+			if (opts.journeyWriteFails) throw new Error('unavailable')
 			journey.delete(id)
 		}),
 		signUp: vi.fn(async () => {}),
@@ -394,6 +399,33 @@ describe('ConcertSheet ticket section (fixture)', () => {
 		expect(harness.setStatus).not.toHaveBeenCalled()
 		await fixture.stop(true)
 	})
+
+	// @spec components/infrastructure/fan/web/global/snack-bar "Fire-and-forget operations provide user feedback on failure"
+	it.each([
+		['setting', 'tracking', 'applied'],
+		['clearing', 'applied', 'applied'],
+	] as const)(
+		'keeps the shown status and says so when %s a status fails',
+		async (_, shown, pressed) => {
+			const fixture = await render(event(), {
+				signedIn: true,
+				status: shown,
+				journeyWriteFails: true,
+			})
+			const published: Snack[] = []
+			fixture.container
+				.get(IEventAggregator)
+				.subscribe(Snack, (snack) => published.push(snack))
+
+			await press(fixture.appHost, statusButton(pressed))
+
+			expect(harness.journey.get('ev-1')).toBe(shown)
+			expect(published.map((s) => [s.message, s.severity])).toEqual([
+				['concertSheet.ticketStatusFailed', 'error'],
+			])
+			await fixture.stop(true)
+		},
+	)
 
 	// @spec components/infrastructure/fan/web/global/concert-sheet "After losing"
 	it('offers the next sale after losing', async () => {

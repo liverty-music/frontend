@@ -287,4 +287,20 @@ describe('ConcertSheet follow CTA (fixture)', () => {
 		expect(published.some((m) => m instanceof FollowLimitReached)).toBe(false)
 		await fixture.stop(true)
 	})
+
+	// @spec components/infrastructure/fan/web/global/snack-bar "Fire-and-forget operations provide user feedback on failure"
+	it('reads 「Follow」 again and says the follow was not saved', async () => {
+		const { fixture, button, published } = await render(event(), true, {
+			followError: new Error('unavailable'),
+		})
+
+		button()?.click()
+		await tasksSettled()
+
+		expect(button()?.textContent).toBe('discoveryConcerts.follow.action')
+		const snack = published.find((m) => m instanceof Snack) as Snack
+		expect(snack.message).toBe('discovery.followFailed')
+		expect(snack.severity).toBe('error')
+		await fixture.stop(true)
+	})
 })
