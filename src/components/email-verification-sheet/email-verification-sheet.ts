@@ -427,7 +427,11 @@ export class EmailVerificationSheet {
 	/** The ID token of the sign-in the sheet asked for, while it is recent. */
 	private freshSignInToken(): string | null {
 		const session = this.freshSignIn.sessionFor('emailVerification')
-		return session && isRecent(session.signedInAt) ? session.idToken : null
+		// Not by `auth_time`: a device whose clock is ahead of the server's
+		// would find the sign-in it has just made too old, and ask again forever.
+		return session && isRecent(session.receivedAt / 1000)
+			? session.idToken
+			: null
 	}
 
 	/** The session's ID token, when its sign-in is recent enough to prove one. */
@@ -511,7 +515,7 @@ export class EmailVerificationSheet {
 	}
 }
 
-/** Whether a sign-in at this time (`auth_time`, seconds) is recent enough. */
+/** Whether this time (seconds since the epoch) is within the sign-in age. */
 function isRecent(signedInAt: unknown): boolean {
 	if (typeof signedInAt !== 'number') return false
 	return Date.now() / 1000 - signedInAt < FRESH_SIGN_IN_MAX_AGE_SEC

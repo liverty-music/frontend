@@ -118,7 +118,7 @@ async function setup({
 		},
 	}
 	let held = freshIdToken
-		? { idToken: freshIdToken, signedInAt: nowSec() - freshAgoSec }
+		? { idToken: freshIdToken, receivedAt: Date.now() - freshAgoSec * 1000 }
 		: null
 	const freshSignIn = {
 		sessionFor: vi.fn(() => held),
@@ -221,6 +221,7 @@ async function setup({
 		users,
 		rpc,
 		freshSignIn,
+		auth,
 		analytics,
 		q,
 		open,
@@ -572,6 +573,21 @@ describe('email-verification-sheet: another address', () => {
 			email: NEW,
 			idToken: 'fresh-id-token',
 		})
+		expect(sheet.view()).toBe('code')
+	})
+
+	it('sends with the new sign-in on a device whose clock is ahead', async () => {
+		const sheet = await setup({
+			user: { emailVerified: true },
+			freshIdToken: 'fresh-id-token',
+		})
+		// An hour ahead of the server: by this clock every sign-in looks old.
+		sheet.auth.user.profile.auth_time = nowSec() - 60 * 60
+		await sheet.open('settings', { email: NEW })
+
+		await submit(sheet)
+
+		expect(sheet.freshSignIn.start).not.toHaveBeenCalled()
 		expect(sheet.view()).toBe('code')
 	})
 

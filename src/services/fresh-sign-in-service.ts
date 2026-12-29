@@ -109,8 +109,11 @@ export interface FreshSignInSession {
 	 * UserService.Delete takes. A credential: never log or store it.
 	 */
 	readonly idToken: string
-	/** When the fan signed in (`auth_time`, seconds since the epoch). */
-	readonly signedInAt?: number
+	/**
+	 * When the app received the tokens (`Date.now()`). Its age is counted by
+	 * the device's clock alone, which may differ from the server's `auth_time`.
+	 */
+	readonly receivedAt: number
 	/** What the sign-in was started for. */
 	readonly returnTo: FreshSignInScreen
 	/** The address of the screen to go back to, always one of the app's. */
@@ -175,6 +178,7 @@ export class FreshSignInService {
 	private readonly logger = resolve(ILogger).scopeTo('FreshSignInService')
 	private readonly userManager: UserManager
 	private user: User | null = null
+	private receivedAt = 0
 
 	constructor() {
 		const config = resolve(IAppConfig)
@@ -265,6 +269,7 @@ export class FreshSignInService {
 			throw new FreshSignInError(returnTo, 'signinCallback returned no user')
 		}
 		this.user = user
+		this.receivedAt = Date.now()
 		const session = this.toSession(user)
 		if (!session) {
 			throw new FreshSignInError(returnTo, 'fresh sign-in already expired')
@@ -286,7 +291,7 @@ export class FreshSignInService {
 			userId: user.profile.sub,
 			accessToken: user.access_token,
 			idToken: user.id_token ?? '',
-			signedInAt: user.profile.auth_time,
+			receivedAt: this.receivedAt,
 			returnTo: screenOf(user.state),
 			returnPath: returnPathOf(screenOf(user.state), user.state),
 		}

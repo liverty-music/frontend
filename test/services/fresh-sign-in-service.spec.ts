@@ -76,7 +76,7 @@ describe('FreshSignInService', () => {
 			userId: 'zitadel-user-1',
 			accessToken: 'passkey-token',
 			idToken: 'fresh-id-token',
-			signedInAt: expect.any(Number),
+			receivedAt: expect.any(Number),
 			returnTo: 'passkeys',
 			returnPath: '/settings/passkeys',
 		})
