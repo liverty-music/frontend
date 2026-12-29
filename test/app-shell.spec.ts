@@ -752,6 +752,8 @@ describe('app-shell', () => {
 			],
 			// @spec components/infrastructure/fan/web/route/resale-entries "The screen's address"
 			['resale-entries', 'resale-entries-route', '/resale-entries'],
+			// @spec components/infrastructure/fan/web/route/order "The screen's address"
+			['orders/o-1', 'order-route', '/orders/o-1'],
 			// @spec components/infrastructure/fan/web/route/welcome "The page's address"
 			['', 'welcome-route', '/welcome'],
 		])('opens %s as %s at %s', async (target, route, address) => {

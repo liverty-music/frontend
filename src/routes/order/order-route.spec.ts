@@ -50,6 +50,7 @@ vi.mock('aurelia', async (importOriginal) => {
 				ILogger: mockLogger,
 				IOrderRpcClient: mockOrderClient,
 				ITicketRpcClient: mockTicketClient,
+				IConcertRpcClient: { get: vi.fn(() => new Promise(() => {})) },
 				IUserStore: mockUserStore,
 			}
 			const tokenAny = token as { friendlyName?: string }
@@ -308,7 +309,6 @@ describe('OrderRoute', () => {
 			expect(
 				new OrderRoute().ticketStatusKey({
 					id: 't-1',
-					eventId: 'e-1',
 					fullName: '山田太郎',
 					phoneNumber: '090',
 					issueTime: null,
@@ -331,7 +331,6 @@ describe('OrderRoute', () => {
 			expect(
 				new OrderRoute().ticketTone({
 					id: 't-1',
-					eventId: 'e-1',
 					fullName: '山田太郎',
 					phoneNumber: '090',
 					issueTime: null,

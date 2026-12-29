@@ -664,6 +664,10 @@
 			"retry": "Retry",
 			"load": "We couldn't load your order. Please try again later."
 		},
+		"event": {
+			"loading": "Loading the event…",
+			"unavailable": "We couldn't load the event's information."
+		},
 		"payment": {
 			"title": "Payment",
 			"amount": "Total",
@@ -682,7 +686,6 @@
 		"tickets": {
 			"title": "Issued Tickets",
 			"field": {
-				"eventId": "Event",
 				"fullName": "Name",
 				"issueTime": "Issued"
 			},

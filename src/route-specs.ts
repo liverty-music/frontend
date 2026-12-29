@@ -47,7 +47,7 @@ export const ROUTE_SPECS = {
 		path: 'settings/delete-account',
 	},
 	plan: { spec: 'route/plan', path: 'settings/plan' },
-	order: { spec: null, path: 'orders/:orderId' },
+	order: { spec: 'route/order', path: 'orders/:orderId' },
 	'legal/terms': { spec: 'route/legal', path: 'legal/terms' },
 	'legal/privacy': { spec: 'route/legal', path: 'legal/privacy' },
 	'legal/licenses': { spec: 'route/legal', path: 'legal/licenses' },
