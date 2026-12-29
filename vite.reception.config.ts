@@ -25,14 +25,8 @@ const fromRoot = (path: string): string =>
 /**
  * The site icons of the consumer `public/` that `reception.html` names.
  * (`favicon.ico` is not listed: Vite bundles it from the repository root.)
- * `start-guard.js` stays at the root for one release, for the pages of the
- * release before keep-every-release-loadable (the change's tasks.md 2.7a).
  */
-const SHARED_PUBLIC_FILES = [
-	'favicon-96x96.png',
-	'apple-touch-icon.png',
-	'start-guard.js',
-]
+const SHARED_PUBLIC_FILES = ['favicon-96x96.png', 'apple-touch-icon.png']
 
 /**
  * The classic script that reports an entry script that cannot be loaded, under

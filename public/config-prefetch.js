@@ -12,12 +12,7 @@
 // service worker never answers it with the config it kept for another build.
 //
 // The pages name a copy of this file under `/assets/`, named by its content
-// (`scripts/build.ts`), so it and the app come from one release. The pages of
-// the release before keep-every-release-loadable name the root copy instead, and
-// can get this one from a new server during the rollout. An app that does not
-// find the name it knows asks for the document itself, so give the global a new
-// name whenever what it holds changes (`__configRequest` held a `Response`,
-// `__configAnswer` the config of whichever build the worker had kept).
+// (`scripts/build.ts`), so it and the app come from one release.
 var appBuild = document.querySelector('meta[name="app-build"]')
 window.__buildConfigAnswer = fetch(
 	appBuild
