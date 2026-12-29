@@ -447,7 +447,7 @@
 			"sectionTitle": "Help improve the service",
 			"intro": "Liverty Music grows with the people who use it. How you use the app is the best clue to what we update next.",
 			"toggleLabel": "Share usage",
-			"toggleDescription": "We use it to find where people get lost and where errors happen, and fix them.\nYour name, email address and phone number are not sent.\nTurn this off to stop sending usage and error information.",
+			"toggleDescription": "We use it to find where people get lost and where errors happen, and fix them.\nYour name, email address and phone number are not sent.\nTurn this off to stop sending usage information. Error information is still sent, without your account or what you did just before.",
 			"sessionReplayLabel": "Share screen interaction logs",
 			"sessionReplayDescription": "Records taps and scrolls with what you type and the text on screen hidden.\nWe use it to find confusing buttons and steps.\nTurning this off does not affect any other setting.",
 			"policyNotePrefix": "Our ",
@@ -950,7 +950,7 @@
 				{
 					"heading": "7. Withdrawing Consent",
 					"body": [
-						"Cooperation with usage analysis and advertising-effectiveness measurement is optional. You may withdraw your consent at any time by turning off \"Share usage\" in the Settings screen. Turning off \"Share usage\" also stops error reports. To stop only the recordings of your screens, turn off \"Share screen interaction logs\"."
+						"Cooperation with usage analysis and advertising-effectiveness measurement is optional. You may withdraw your consent at any time by turning off \"Share usage\" in the Settings screen. While \"Share usage\" is off, error reports are still sent, to detect and fix defects. Those reports contain nothing that identifies you or your device, and nothing about what you did just before. To stop only the recordings of your screens, turn off \"Share screen interaction logs\"."
 					]
 				},
 				{
