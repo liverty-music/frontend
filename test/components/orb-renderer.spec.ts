@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { OrbRenderer } from '../../src/components/artist-bubbles/orb-renderer'
+import { getStageParams } from '../../src/components/artist-bubbles/stage-effects'
 import { cssLength, customProperties } from '../helpers/css-length'
 
 describe('OrbRenderer', () => {
@@ -498,6 +499,134 @@ describe('OrbRenderer', () => {
 			expect(renderer.swirlIntensity).toBe(1)
 			expect(renderer.colorPalette).toContain(120)
 			expect(renderer.activeShockwaveCount).toBe(0)
+		})
+	})
+
+	describe('a session of follows', () => {
+		const BUBBLES = 'components/infrastructure/fan/web/global/artist-bubbles'
+
+		type Particle = {
+			angle: number
+			radius: number
+			speed: number
+			size: number
+			hue: number
+			opacity: number
+		}
+		const particlesOf = (orb: OrbRenderer) =>
+			(orb as unknown as { particles: Particle[] }).particles
+
+		const within10 = (hue: number) => (p: Particle) =>
+			Math.abs(p.hue - hue) <= 10
+
+		/** The same "random" numbers on every run. */
+		function seedRandom(seed = 1): void {
+			let state = seed
+			vi.spyOn(Math, 'random').mockImplementation(() => {
+				state = (state * 48271) % 2147483647
+				return state / 2147483647
+			})
+		}
+
+		it(`@spec ${BUBBLES} "Orb visual evolution with stage-level escalation"`, () => {
+			const orb = createRenderer()
+			const driven = () => {
+				const p = orb.getStageParams()
+				return [
+					p.orbRadius,
+					p.orbitalCount,
+					p.lightRayCount,
+					p.breathAmplitude,
+					p.groundGlowAlpha,
+				]
+			}
+			orb.applyLevel(0)
+			const seed = driven()
+			let before = seed
+
+			for (let follows = 1; follows <= 5; follows++) {
+				orb.applyLevel(follows)
+
+				expect(orb.getStageParams()).toEqual(getStageParams(follows, 600))
+				const after = driven()
+				after.forEach((value, i) =>
+					expect(value).toBeGreaterThanOrEqual(before[i]),
+				)
+				expect(after).not.toEqual(before)
+				before = after
+			}
+			// Each of the five has grown by the full show.
+			before.forEach((value, i) => expect(value).toBeGreaterThan(seed[i]))
+		})
+
+		it(`@spec ${BUBBLES} "First follow has maximum visual impact"`, () => {
+			const orb = createRenderer()
+			orb.applyLevel(0)
+			const before = orb.getStageParams()
+			expect(orb.orbRadius).toBeCloseTo(24, 10)
+			expect(before.breathAmplitude).toBe(0)
+
+			orb.applyLevel(1)
+			for (let i = 0; i < 20; i++) orb.update(16)
+
+			const after = orb.getStageParams()
+			expect(orb.orbRadius).toBeCloseTo(32.4, 10)
+			expect(after.breathAmplitude).toBeGreaterThan(0)
+			// The share of particles drawn goes from a tenth to nearly half.
+			expect(before.particleVisibilityRatio).toBeCloseTo(0.1, 10)
+			expect(after.particleVisibilityRatio).toBeCloseTo(0.45, 10)
+		})
+
+		it(`@spec ${BUBBLES} "Effective swirl combines base and transient"`, () => {
+			const orb = createRenderer()
+			orb.applyLevel(3)
+			const base = 1 - 1 / (1 + 3 * 0.5)
+			expect(orb.baseIntensity).toBeCloseTo(base, 10)
+			orb.injectColor(100)
+
+			const [particle] = particlesOf(orb)
+			const angle = particle.angle
+			orb.update(16)
+
+			const swirl = 1 - 16 / 1000
+			expect(particle.angle - angle).toBeCloseTo(
+				particle.speed * 16 * 0.002 * (1 + (base + swirl) * 2),
+				10,
+			)
+
+			// About 1000 ms later the burst is gone and the base remains.
+			for (let ms = 16; ms < 1008; ms += 16) orb.update(16)
+			expect(orb.swirlIntensity).toBe(0)
+			expect(orb.baseIntensity).toBeCloseTo(base, 10)
+		})
+
+		it(`@spec ${BUBBLES} "Color injection uses bubble's existing hue"`, () => {
+			seedRandom()
+			for (let run = 0; run < 100; run++) {
+				const orb = createRenderer()
+
+				// Outside the base range 220-280, so every particle near it is new.
+				orb.injectColor(100)
+
+				const injected = particlesOf(orb).filter(within10(100))
+				expect(injected.length).toBeGreaterThanOrEqual(10)
+				expect(injected.length).toBeLessThanOrEqual(15)
+				expect(orb.swirlIntensity).toBe(1)
+				expect(orb.colorPalette).toEqual([100])
+			}
+		})
+
+		it(`@spec ${BUBBLES} "Accumulated follows produce diverse orb colors"`, () => {
+			seedRandom()
+			const orb = createRenderer()
+
+			for (const hue of [142, 287, 35]) orb.injectColor(hue)
+
+			const particles = particlesOf(orb)
+			for (const hue of [142, 287, 35]) {
+				expect(particles.some(within10(hue))).toBe(true)
+			}
+			expect(particles.some((p) => p.hue >= 220 && p.hue <= 277)).toBe(true)
 		})
 	})
 })

@@ -1139,7 +1139,7 @@ export const CloseIsTheScroll = {
 		const dialog = await ready(canvasElement)
 		const hides = watchHide(canvasElement)
 
-		// @spec components/infrastructure/fan/web/global/bottom-sheet "Close animation completes within 160ms"
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "The close is the dismiss scroll"
 		await userEvent.click(zoneOf(canvasElement))
 		await waitFor(() => expect(dialog.matches(':popover-open')).toBe(false))
 		await expect(hides).toHaveLength(1)
@@ -1397,7 +1397,7 @@ export const MotionPreference = {
 		const seconds = (value: string) => Number.parseFloat(value)
 		const closed = countEvents(canvasElement, 'sheet-closed')
 
-		// @spec components/infrastructure/fan/web/global/bottom-sheet "Close animation completes within 160ms (legacy duration removed)"
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "The dismiss scroll is smooth unless motion is reduced"
 		// @spec components/infrastructure/fan/web/global/bottom-sheet "Reduced motion"
 		await userEvent.click(zoneOf(canvasElement))
 		if (reduced) {

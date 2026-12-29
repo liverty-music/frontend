@@ -8,17 +8,17 @@
  * the publisher guarantees.
  *
  * Fires on any authentication — not only sign-up — because a returning user who
- * browsed anonymously (accumulating guest follows) and then SIGNS IN via
- * Settings (a path that does NOT clearAll) would otherwise lose those
- * follows in-session until a cold-boot reconcile healed them. `FollowStore`'s
+ * browsed anonymously (accumulating guest follows) and then SIGNS IN, from
+ * Welcome or Settings, keeps them on the device; without this event they would
+ * stay unmerged until a cold-boot reconcile healed them. `FollowStore`'s
  * `migrateGuestFollows` is receipt-guarded, idempotent, and a no-op on an empty
  * queue, so publishing unconditionally on a successful callback is safe: an
  * empty-queue callback does nothing and already-migrated state is not
  * re-migrated (the per-account receipt makes the queue-level migration
  * exactly-once).
  *
- * NOT published from `UserService.create()`: that method is also reached on the
- * idempotent cache-miss recovery, so owning the publish in the callback keeps
+ * NOT published from `UserStore.ensureLoaded()`: that method also runs at
+ * start-up and on route loads, so owning the publish in the callback keeps
  * the trigger at the single auth-boundary site with the resolved `userId`.
  *
  * Subscribers run best-effort and are NOT awaited by the publisher — follow

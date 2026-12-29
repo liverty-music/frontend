@@ -55,22 +55,17 @@ function createMockOnboarding() {
 	}
 }
 
-// UserStore is now the single owner of the User entity AND the guest slice on
-// this path: the auth bootstrap (`current` / `create` / `ensureLoaded`,
-// absorbed from the former UserService) plus the guest home read (`guestHome`)
-// and the home/language/help-seen reset (`clearGuest`). Tests assign to
-// `current` directly to simulate the post-RPC entity state the production
-// store's write-throughs would produce. create / ensureLoaded resolve a
-// ProvisionResult { user, created }; per-test overrides set `created` to drive
-// the post-signup-dialog assertions.
-function createMockUserStore(home: string | null = null) {
+// UserStore owns the User entity and the guest slice on this path: the account
+// load (`ensureLoaded`, `current`) and the guest reset (`clearGuest`).
+// `ensureLoaded` resolves a ProvisionResult { user, created }; per-test
+// overrides set `created` to drive the post-signup-dialog assertions. What the
+// store does with a guest home is in test/services/guest-data.spec.ts.
+function createMockUserStore() {
 	const stub = { id: 'u1', email: 'u@test.com', name: 'U' }
 	return {
 		current: stub as unknown as
 			import('../../src/entities/user').User | undefined,
-		guestHome: home,
 		clearGuest: vi.fn(),
-		create: vi.fn().mockResolvedValue({ user: stub, created: true }),
 		ensureLoaded: vi.fn().mockResolvedValue({ user: stub, created: false }),
 	}
 }
@@ -81,7 +76,7 @@ describe('SignInCallbackRoute', () => {
 	// UserStore is the single owner of both the User entity bootstrap and the
 	// guest slice on this path. `mockUserService` is kept as an alias to the
 	// same merged store object so the existing entity-bootstrap assertions read
-	// naturally (create / ensureLoaded / current) while still resolving the one
+	// naturally (ensureLoaded / current) while still resolving the one
 	// IUserStore the route now injects.
 	let mockUserStore: ReturnType<typeof createMockUserStore>
 	let mockUserService: ReturnType<typeof createMockUserStore>
@@ -117,8 +112,8 @@ describe('SignInCallbackRoute', () => {
 		setStatus: ReturnType<typeof vi.fn>
 	}
 
-	function setup(guestHome: string | null = null) {
-		mockUserStore = createMockUserStore(guestHome)
+	function setup() {
+		mockUserStore = createMockUserStore()
 		mockUserService = mockUserStore
 		storage = createMemoryStorage()
 		journeyStore = {
@@ -227,7 +222,6 @@ describe('SignInCallbackRoute', () => {
 			expect(mockUserService.ensureLoaded).toHaveBeenCalledWith(
 				expect.stringMatching(/^(en|ja)$/),
 			)
-			expect(mockUserService.create).not.toHaveBeenCalled()
 			expect(mockOnboarding.finish).toHaveBeenCalled()
 			expect(mockUserStore.clearGuest).toHaveBeenCalled()
 			expect(result).toBe('/timetable')
@@ -237,17 +231,10 @@ describe('SignInCallbackRoute', () => {
 		// @spec stories/merge-guest-data-on-signup "Follow call fails during merge"
 		// @spec stories/sign-up-or-sign-in "Registration Callback for an already registered identity"
 		// The merge is a published event, so onboarding completes whatever its outcome.
-		// The store answers the guest's Create with the account that exists
-		// (created=false, test/services/user-store.spec.ts: "returns an existing
-		// User as stored"), so no Create RPC runs and the guest home is not applied.
-		it('keeps the existing account and still requests the guest merge when a guest with a chosen home signs in', async () => {
+		it('keeps the existing account and still requests the guest merge', async () => {
 			mockAuth.handleCallback = vi
 				.fn()
 				.mockResolvedValue(authUser('existing@example.com'))
-			setup('JP-27')
-			mockUserService.create = vi
-				.fn()
-				.mockResolvedValue({ user: mockUserService.current, created: false })
 
 			storage.removeItem('postSignup.shown')
 			const result = await sut.canLoad({}, {} as RouteNode)
@@ -263,54 +250,39 @@ describe('SignInCallbackRoute', () => {
 			expect(result).toBe('/timetable')
 		})
 
-		it('delegates Get-or-Create to UserStore.ensureLoaded — Create is NOT called from auth-callback when there is no guest home', async () => {
-			mockAuth.handleCallback = vi
-				.fn()
-				.mockResolvedValue(authUser('new@example.com'))
-			// ensureLoaded internally calls Get, then Create when Get answers
-			// NotFound. Auth-callback only invokes Create explicitly when there is
-			// a guestHome to persist atomically.
+		it('completes the callback when no account can be resolved', async () => {
+			mockAuth.handleCallback = vi.fn().mockResolvedValue(authUser(undefined))
+			mockUserService.current = undefined
 			mockUserService.ensureLoaded = vi
 				.fn()
 				.mockResolvedValue({ user: undefined, created: false })
 
 			const result = await sut.canLoad({}, {} as RouteNode)
 
-			expect(mockUserService.ensureLoaded).toHaveBeenCalledTimes(1)
-			expect(mockUserService.create).not.toHaveBeenCalled()
+			expect(mockEa.publish).not.toHaveBeenCalledWith(
+				expect.any(GuestMigrationRequested),
+			)
 			expect(mockOnboarding.finish).toHaveBeenCalled()
 			expect(mockUserStore.clearGuest).toHaveBeenCalled()
 			expect(result).toBe('/timetable')
 		})
 
-		it('explicitly calls Create with home when guest selected one — sign-up flow + created=true sets postSignupShown flag', async () => {
+		it('sets postSignupShown for a new account from the sign-up flow', async () => {
 			// @spec components/infrastructure/fan/web/global/post-signup-dialog "Sign-up from the landing page"
-			// @spec stories/sign-up-or-sign-in "New fan signs up after choosing a home"
 			// @spec stories/complete-onboarding "Completion latches on sign-in or sign-up"
 			mockAuth.handleCallback = vi
 				.fn()
 				.mockResolvedValue(authUser('new@example.com', 'signup'))
-			setup('JP-13')
-			// Genuinely new account: Create minted a fresh row.
-			mockUserService.create = vi
+			mockUserService.ensureLoaded = vi
 				.fn()
 				.mockResolvedValue({ user: mockUserService.current, created: true })
 
 			storage.removeItem('postSignup.shown')
 			const result = await sut.canLoad({}, {} as RouteNode)
 
-			// Assert email + locale + home are forwarded. Passing the
-			// locale at signup time is what makes the new user row carry
-			// the visitor's anonymous-period language — without the arg
-			// the backend would receive an empty preferred_language and
-			// protovalidate would reject the Create.
-			// The app is in Japanese (the mock i18n's locale).
-			expect(mockUserService.create).toHaveBeenCalledWith(
-				'new@example.com',
-				'ja',
-				expect.objectContaining({ countryCode: 'JP', level1: 'JP-13' }),
-			)
-			expect(mockUserService.ensureLoaded).not.toHaveBeenCalled()
+			// The visitor's language goes with the account load: a new account is
+			// created with it (the app is in Japanese, the mock i18n's locale).
+			expect(mockUserService.ensureLoaded).toHaveBeenCalledWith('ja')
 			expect(mockOnboarding.finish).toHaveBeenCalled()
 			expect(result).toBe('/timetable')
 			expect(storage.getItem('postSignup.shown')).toBe('pending')
@@ -407,7 +379,6 @@ describe('SignInCallbackRoute', () => {
 				mockAuth.handleCallback = vi
 					.fn()
 					.mockResolvedValue(concertPageUser('/concerts/ev-1'))
-				setup(null)
 				mockUserService.ensureLoaded = vi
 					.fn()
 					.mockResolvedValue({ user: mockUserService.current, created: true })
@@ -416,10 +387,9 @@ describe('SignInCallbackRoute', () => {
 				const result = await sut.canLoad({}, {} as RouteNode)
 
 				// The guest chose no home: the account is created without one
-				// (ensureLoaded's Create) and the callback goes straight back to the
+				// (by ensureLoaded) and the callback goes straight back to the
 				// concert page; the Timetable and My Artists ask for the home later.
 				expect(mockUserService.ensureLoaded).toHaveBeenCalledWith('ja')
-				expect(mockUserService.create).not.toHaveBeenCalled()
 				expect(result).toBe('/concerts/ev-1')
 				expect(mockOnboarding.finish).toHaveBeenCalled()
 				expect(mockEa.publish).toHaveBeenCalledWith(
@@ -455,13 +425,12 @@ describe('SignInCallbackRoute', () => {
 		// @spec components/infrastructure/fan/web/global/post-signup-dialog "Dialog shown after first signup"
 		it('a NEW no-home account still migrates and shows postSignup (sign-up flow; migration fires regardless of home; created=true)', async () => {
 			// New account where the visitor skipped home selection: guestHome is
-			// null so provisioning goes through ensureLoaded (not Create), which
-			// reports created=true (cache-miss Create path). Arriving via the sign-up
+			// absent, and ensureLoaded reports
+			// created=true. Arriving via the sign-up
 			// flow, the migration trigger and the postSignup flag MUST still fire.
 			mockAuth.handleCallback = vi
 				.fn()
 				.mockResolvedValue(authUser('new@example.com', 'signup'))
-			setup(null)
 			mockUserService.ensureLoaded = vi
 				.fn()
 				.mockResolvedValue({ user: mockUserService.current, created: true })
@@ -470,7 +439,6 @@ describe('SignInCallbackRoute', () => {
 			const result = await sut.canLoad({}, {} as RouteNode)
 
 			expect(mockUserService.ensureLoaded).toHaveBeenCalled()
-			expect(mockUserService.create).not.toHaveBeenCalled()
 			// Migration published with the provisioned user id → migration runs.
 			expect(mockEa.publish).toHaveBeenCalledWith(
 				new GuestMigrationRequested('u1'),
@@ -494,7 +462,6 @@ describe('SignInCallbackRoute', () => {
 			mockAuth.handleCallback = vi
 				.fn()
 				.mockResolvedValue(authUser('returning@example.com'))
-			setup(null)
 			mockUserService.ensureLoaded = vi
 				.fn()
 				.mockResolvedValue({ user: mockUserService.current, created: false })
@@ -503,7 +470,6 @@ describe('SignInCallbackRoute', () => {
 			const result = await sut.canLoad({}, {} as RouteNode)
 
 			expect(mockUserService.ensureLoaded).toHaveBeenCalled()
-			expect(mockUserService.create).not.toHaveBeenCalled()
 			// Migration fires on sign-in too (Correction 1).
 			expect(mockEa.publish).toHaveBeenCalledWith(
 				new GuestMigrationRequested('u1'),
@@ -522,7 +488,6 @@ describe('SignInCallbackRoute', () => {
 			mockAuth.handleCallback = vi
 				.fn()
 				.mockResolvedValue(authUser('returning@example.com'))
-			setup(null)
 			mockUserService.ensureLoaded = vi
 				.fn()
 				.mockResolvedValue({ user: mockUserService.current, created: true })
@@ -543,7 +508,6 @@ describe('SignInCallbackRoute', () => {
 			mockAuth.handleCallback = vi
 				.fn()
 				.mockResolvedValue(authUser('someone@example.com'))
-			setup(null)
 			mockUserService.ensureLoaded = vi
 				.fn()
 				.mockResolvedValue({ user: mockUserService.current, created: true })
@@ -577,20 +541,6 @@ describe('SignInCallbackRoute', () => {
 
 			expect(result).toBe(true)
 			expect(sut.failed).toBe(true)
-		})
-
-		it('does not invoke explicit Create when email is missing even with guest home', async () => {
-			mockAuth.handleCallback = vi.fn().mockResolvedValue(authUser(undefined))
-			setup('JP-13')
-			mockUserService.ensureLoaded = vi
-				.fn()
-				.mockResolvedValue({ user: undefined, created: false })
-
-			const result = await sut.canLoad({}, {} as RouteNode)
-
-			expect(mockUserService.create).not.toHaveBeenCalled()
-			expect(mockUserService.ensureLoaded).toHaveBeenCalled()
-			expect(result).toBe('/timetable')
 		})
 
 		it('surfaces ensureLoaded errors as a login failure', async () => {
@@ -651,7 +601,6 @@ describe('SignInCallbackRoute', () => {
 				expect(storage.getItem(StorageKeys.language)).toBe('en')
 				// The existing account is used as it is: no Create with the
 				// device's language or a home, and no home is asked for.
-				expect(mockUserService.create).not.toHaveBeenCalled()
 				expect(mockUserService.current?.preferredLanguage).toBe('en')
 				expect(result).toBe('/timetable')
 			})
