@@ -265,7 +265,8 @@ export function paintLabel(
 	const usableWidth = radius * 1.6
 	for (let i = 0; i < lines.length; i++) {
 		const offsetY = lineHeight * (i - (lines.length - 1) / 2)
-		// White with the halo, as on every artist colour (design-tokens "Artist colours").
+		// White with the halo, as on the artist cards (design-tokens "White text on
+		// artist cards carries a dark halo").
 		drawHaloText(ctx, lines[i], cx, cy + offsetY, hue, undefined, usableWidth)
 	}
 }

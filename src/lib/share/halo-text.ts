@@ -2,7 +2,8 @@ import { artistColor } from '../../adapter/view/artist-colors'
 
 /**
  * Draws white text on an artist's colour with the halo of design-tokens
- * "Artist colours": two tight passes, one soft pass, then the plain fill.
+ * "White text on artist cards carries a dark halo": two tight passes, one soft
+ * pass, then the plain fill.
  *
  * The CSS halo (`--artist-halo-shadow`) is 0.08em, 0.08em and 0.4em of blur.
  * Canvas `shadowBlur` is twice the standard deviation where CSS blur is the
