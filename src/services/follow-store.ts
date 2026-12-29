@@ -111,15 +111,20 @@ export class FollowStore {
 	// boot prefetch and Discovery so the list is not fetched twice.
 	private sessionLoad: Promise<FollowedArtist[]> | null = null
 
-	/** The last choice made for each artist; the next one aborts it. */
-	private readonly choices = new Map<string, AbortController>()
+	/**
+	 * The last follow or unfollow of each artist, and the last hype level; a
+	 * later choice aborts it. A follow or unfollow replaces a hype level too.
+	 */
+	private readonly followChoices = new Map<string, AbortController>()
+	private readonly hypeChoices = new Map<string, AbortController>()
 	/** The call of each artist that is on its way; the next one waits for it. */
 	private readonly calls = new Map<string, Promise<void>>()
 	/**
-	 * Artists whose unfollow was replaced by a later choice before it was saved:
-	 * the server still follows them.
+	 * The artists the server holds as followed: the last follow-list read, plus
+	 * the follows and unfollows it accepted since. A failed call rolls back to
+	 * this, not to what the screen showed before it.
 	 */
-	private readonly unsavedUnfollows = new Set<string>()
+	private readonly serverFollows = new Map<string, Artist>()
 
 	constructor() {
 		// GuestMigrationRequested fires on every successful authenticated callback
@@ -142,9 +147,11 @@ export class FollowStore {
 		// receipt's lifetime is one authenticated session, not forever.
 		this.ea.subscribe(SignedOut, () => {
 			// Nothing of the session that ended is sent again.
-			for (const choice of this.choices.values()) choice.abort()
-			this.choices.clear()
-			this.unsavedUnfollows.clear()
+			for (const choices of [this.followChoices, this.hypeChoices]) {
+				for (const choice of choices.values()) choice.abort()
+				choices.clear()
+			}
+			this.serverFollows.clear()
 			this.clear()
 			this.clearReceipts()
 			clearKeptFollows()
@@ -171,7 +178,9 @@ export class FollowStore {
 	/**
 	 * Follow an artist with optimistic UI update.
 	 * Guest users persist to localStorage. Authenticated users call the backend
-	 * RPC with rollback on failure.
+	 * RPC with rollback on failure. A failed follow of an artist the server
+	 * holds as followed all the same (an unfollow that never reached it) is not
+	 * rolled back, and resolves.
 	 *
 	 * At the plan's follow limit (a guest: 30) nothing is followed and a
 	 * {@link FollowLimitReachedError} is thrown; the server's own refusal at the
@@ -193,11 +202,10 @@ export class FollowStore {
 		this.errorBoundary.addBreadcrumb('action', 'follow_artist')
 		this.logger.info('Following artist', { artist: artist.name })
 
-		this.choose(artist.id)
+		const choice = this.chooseFollow(artist.id)
 
 		// Optimistic update
-		const prev = this.followedArtists
-		this.followedArtists = [...prev, artist]
+		this.followedArtists = [...this.followedArtists, artist]
 
 		if (!this.authService.isAuthenticated) {
 			this.followGuest(artist)
@@ -222,7 +230,7 @@ export class FollowStore {
 
 		try {
 			await this.inTurn(artist.id, () => this.rpcClient.follow(artist.id))
-			this.unsavedUnfollows.delete(artist.id)
+			this.serverFollows.set(artist.id, artist)
 			// Confirm only after the RPC resolves, so a failed follow (rolled back
 			// below) never delivers a false "committed" pulse.
 			this.haptic.confirm()
@@ -232,17 +240,20 @@ export class FollowStore {
 				followed: this.followedCount,
 			})
 		} catch (err) {
-			// Not rolled back when the unfollow this follow replaced was never
-			// saved: the fan follows the artist, as they just asked.
-			if (this.unsavedUnfollows.delete(artist.id)) {
+			// Rollback, unless a later choice is waiting for its own answer.
+			if (!choice.aborted) {
+				const at = this.followedArtists.findIndex((a) => a.id === artist.id)
+				this.showServerFollow(artist.id, at)
+			}
+			// The server holds the follow all the same when the unfollow this one
+			// replaced never reached it: the fan follows the artist, as asked.
+			if (this.serverFollows.has(artist.id)) {
 				this.logger.warn('Follow failed; the artist is still followed', {
 					artist: artist.name,
 					error: err,
 				})
 				return
 			}
-			// Rollback
-			this.followedArtists = prev
 			if (err instanceof ConnectError) {
 				if (err.code === Code.FailedPrecondition) {
 					this.logger.info('Server refused the follow at the plan limit', {
@@ -302,15 +313,15 @@ export class FollowStore {
 	 * once (rolled back, and the error rethrown, if the RPC fails).
 	 *
 	 * With `secondAttempt` a failed call is sent once more first. False when a
-	 * later choice for the artist replaced this one while it waited: nothing was
-	 * sent again and the caller changes nothing.
+	 * later follow or unfollow of the artist replaced this one while it waited:
+	 * nothing was sent again and the caller changes nothing.
 	 */
 	public async unfollow(
 		artistId: string,
 		options: { secondAttempt?: boolean } = {},
 	): Promise<boolean> {
 		this.errorBoundary.addBreadcrumb('action', 'unfollow_artist')
-		const choice = this.choose(artistId)
+		const choice = this.chooseFollow(artistId)
 		if (!this.authService.isAuthenticated) {
 			this.unfollowGuest(artistId)
 			forgetTierExcluded(artistId)
@@ -326,7 +337,6 @@ export class FollowStore {
 		// Optimistic update: the artist leaves the list (and the count drops) at
 		// once, and comes back at its old place if the server refuses.
 		const index = this.followedArtists.findIndex((a) => a.id === artistId)
-		const removed = this.followedArtists[index]
 		this.followedArtists = this.followedArtists.filter((a) => a.id !== artistId)
 		try {
 			const sent = await this.send(
@@ -334,21 +344,13 @@ export class FollowStore {
 				() => this.inTurn(artistId, () => this.rpcClient.unfollow(artistId)),
 				options.secondAttempt,
 			)
-			if (!sent) {
-				this.unsavedUnfollows.add(artistId)
-				return false
-			}
+			if (!sent) return false
 		} catch (err) {
-			if (choice.aborted) this.unsavedUnfollows.add(artistId)
-			// Rollback, unless a follow put the artist back meanwhile.
-			if (removed && !this.followedIds.has(artistId)) {
-				const next = [...this.followedArtists]
-				next.splice(index, 0, removed)
-				this.followedArtists = next
-			}
+			// Rollback, unless a later choice is waiting for its own answer.
+			if (!choice.aborted) this.showServerFollow(artistId, index)
 			throw err
 		}
-		this.unsavedUnfollows.delete(artistId)
+		this.serverFollows.delete(artistId)
 		// A list read while the call was on its way still held the artist. Not
 		// after a later follow, which put it back.
 		if (!choice.aborted) {
@@ -392,6 +394,8 @@ export class FollowStore {
 			result = [...this.guestFollowsState]
 		} else {
 			result = await this.rpcClient.list(signal)
+			this.serverFollows.clear()
+			for (const { artist } of result) this.serverFollows.set(artist.id, artist)
 			const sub = this.authService.user?.profile.sub
 			if (sub)
 				saveKeptFollows(
@@ -442,7 +446,7 @@ export class FollowStore {
 		hype: Hype,
 		options: { secondAttempt?: boolean } = {},
 	): Promise<boolean> {
-		const choice = this.choose(artistId)
+		const choice = this.chooseHype(artistId)
 		if (!this.authService.isAuthenticated) {
 			this.setHypeGuest(artistId, hype)
 			this.promptCards.rearm()
@@ -463,15 +467,33 @@ export class FollowStore {
 		return true
 	}
 
-	/**
-	 * A new choice for the artist (follow, unfollow or a hype level): the call
-	 * of an earlier one is not sent again, or it would undo this one.
-	 */
-	private choose(artistId: string): AbortSignal {
-		this.choices.get(artistId)?.abort()
+	/** A follow or unfollow: no earlier call for the artist is sent again. */
+	private chooseFollow(artistId: string): AbortSignal {
+		this.hypeChoices.get(artistId)?.abort()
+		return this.choose(this.followChoices, artistId)
+	}
+
+	/** A hype level: an earlier one is not sent again, or it would undo this one. */
+	private chooseHype(artistId: string): AbortSignal {
+		return this.choose(this.hypeChoices, artistId)
+	}
+
+	private choose(
+		choices: Map<string, AbortController>,
+		artistId: string,
+	): AbortSignal {
+		choices.get(artistId)?.abort()
 		const choice = new AbortController()
-		this.choices.set(artistId, choice)
+		choices.set(artistId, choice)
 		return choice.signal
+	}
+
+	/** Shows the artist as the server holds it, at `index` when followed. */
+	private showServerFollow(artistId: string, index: number): void {
+		const next = this.followedArtists.filter((a) => a.id !== artistId)
+		const artist = this.serverFollows.get(artistId)
+		if (artist) next.splice(index, 0, artist)
+		this.followedArtists = next
 	}
 
 	/**

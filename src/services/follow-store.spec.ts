@@ -179,6 +179,14 @@ describe('FollowStore', () => {
 		sut = new FollowStore()
 	})
 
+	/** The signed-in fan follows these artists, as a list read says. */
+	async function givenFollowed(...artists: Artist[]): Promise<void> {
+		mockRpcClient.list.mockResolvedValueOnce(
+			artists.map((artist) => ({ artist, hype: DEFAULT_HYPE })),
+		)
+		await sut.listFollowed()
+	}
+
 	function fireMigrationRequested(userId: string): Promise<void> {
 		const handler = subscriptions.get(GuestMigrationRequested)
 		handler?.(new GuestMigrationRequested(userId))
@@ -375,16 +383,57 @@ describe('FollowStore', () => {
 		it('puts the artist back at its old place and rethrows when the server refuses', async () => {
 			const error = new ConnectError('down', Code.Unavailable)
 			mockRpcClient.unfollow.mockRejectedValueOnce(error)
-			sut.followedArtists = [
+			await givenFollowed(
 				makeArtist('a1', 'One'),
 				makeArtist('a2', 'Two'),
 				makeArtist('a3', 'Three'),
-			]
+			)
 
 			await expect(sut.unfollow('a2')).rejects.toBe(error)
 
 			expect(sut.followedArtists.map((a) => a.id)).toEqual(['a1', 'a2', 'a3'])
 			expect(mockHaptic.confirm).not.toHaveBeenCalled()
+		})
+	})
+
+	describe('rollback to what the server holds', () => {
+		/** A call that fails when `fail` is called. */
+		const failingCall = () => {
+			let fail = (): void => {}
+			const answer = new Promise<undefined>((_resolve, reject) => {
+				fail = () => reject(new ConnectError('down', Code.Unavailable))
+			})
+			return { answer, fail: () => fail() }
+		}
+
+		it('takes back only its own artist when a follow fails after another one', async () => {
+			const first = failingCall()
+			mockRpcClient.follow.mockReturnValueOnce(first.answer)
+
+			const refused = sut.follow(makeArtist('a1', 'One'))
+			await sut.follow(makeArtist('a2', 'Two'))
+			first.fail()
+
+			await expect(refused).rejects.toThrow('down')
+			expect(sut.followedArtists.map((a) => a.id)).toEqual(['a2'])
+		})
+
+		it('does not bring back an artist whose follow and unfollow both failed', async () => {
+			const follow = failingCall()
+			mockRpcClient.follow.mockReturnValueOnce(follow.answer)
+			mockRpcClient.unfollow.mockRejectedValueOnce(
+				new ConnectError('down', Code.Unavailable),
+			)
+
+			const followed = sut.follow(makeArtist('a1', 'One'))
+			const refused = expect(followed).rejects.toThrow('down')
+			await vi.waitFor(() => expect(mockRpcClient.follow).toHaveBeenCalled())
+			const unfollowed = expect(sut.unfollow('a1')).rejects.toThrow('down')
+			follow.fail()
+
+			await refused
+			await unfollowed
+			expect(sut.followedArtists).toEqual([])
 		})
 	})
 
