@@ -142,9 +142,8 @@ export class ArtistBubbles {
 	// Seconds of drift. It adds up only while the frame loop runs, so a pause
 	// (search, the Concerts view, a hidden page) leaves no jump.
 	private driftClock = 0
-	// Pending `audio.prepare()` (an idle callback id, or a timer id as a fallback).
-	private audioPrepareHandle = 0
-	private audioPrepareIsTimer = false
+	// The timer of `audio.prepare()`; null until the first field is in place.
+	private audioTimer: number | null = null
 	// Device pixels per CSS px the canvas renders at.
 	private dpr = 1
 	// The canvas size in CSS px, read on layout only (never per frame).
@@ -306,7 +305,6 @@ export class ArtistBubbles {
 		// Start the sprite worker now, so its module has loaded by the time the
 		// artists arrive.
 		this.sprites.start()
-		this.scheduleAudioPrepare()
 		document.addEventListener('visibilitychange', this.onVisibilityChange)
 
 		// Honor prefers-reduced-motion for the visual micro-interactions only;
@@ -387,28 +385,22 @@ export class ArtistBubbles {
 	}
 
 	/**
-	 * Build the audio graph within 1 s of opening Discovery, off the first
-	 * tap's handler. The context stays suspended until the tap's `unlock()`.
+	 * Build the audio graph once, a moment after the first field is in place, so
+	 * that neither the entrance nor (usually) the first tap pays for it. The
+	 * browser holds the main thread until the audio device answers: 214 ms on a
+	 * Windows Chrome that had played no sound yet (2026-12-29). No way to create
+	 * the context avoids that wait, so it goes where only the slow drift moves.
+	 * The context stays suspended until the tap's `unlock()`, which also builds
+	 * it for a fan who taps before this.
 	 */
 	private scheduleAudioPrepare(): void {
-		const prepare = () => {
-			this.audioPrepareHandle = 0
-			this.audio.prepare()
-		}
-		if (typeof requestIdleCallback === 'function') {
-			this.audioPrepareIsTimer = false
-			this.audioPrepareHandle = requestIdleCallback(prepare, { timeout: 1000 })
-		} else {
-			this.audioPrepareIsTimer = true
-			this.audioPrepareHandle = window.setTimeout(prepare, 1000)
-		}
-	}
-
-	private cancelAudioPrepare(): void {
-		if (!this.audioPrepareHandle) return
-		if (this.audioPrepareIsTimer) window.clearTimeout(this.audioPrepareHandle)
-		else cancelIdleCallback(this.audioPrepareHandle)
-		this.audioPrepareHandle = 0
+		if (this.audioTimer !== null) return
+		const shown = this.shownBubbles()
+		if (shown.length === 0 || shown.some((b) => b.entrance)) return
+		this.audioTimer = window.setTimeout(
+			() => this.audio.prepare(),
+			AUDIO_PREPARE_DELAY_MS,
+		)
 	}
 
 	/** Hiding the page ends the visit's frame measurement. */
@@ -474,7 +466,7 @@ export class ArtistBubbles {
 		this.detached = true
 		this.settleSizeWait()
 		cancelAnimationFrame(this.animFrameId)
-		this.cancelAudioPrepare()
+		if (this.audioTimer !== null) window.clearTimeout(this.audioTimer)
 		document.removeEventListener('visibilitychange', this.onVisibilityChange)
 		this.sprites.stop()
 		this.layoutObserver?.disconnect()
@@ -868,6 +860,7 @@ export class ArtistBubbles {
 				applyEntrance(b, this.animation.reducedMotion)
 			}
 		}
+		this.scheduleAudioPrepare()
 		this.orbRenderer.update(delta)
 		this.absorptionAnimator.update(delta)
 		this.tapEffects.update(delta)
@@ -1158,6 +1151,10 @@ export class ArtistBubbles {
 		)
 	}
 }
+
+// From the first field being in place to building the audio graph. The names
+// that are still fading in are done by then, and a tap this soon is rare.
+const AUDIO_PREPARE_DELAY_MS = 1000
 
 // Device pixel ratio the canvas renders at, at most.
 const MAX_CANVAS_DPR = 2
