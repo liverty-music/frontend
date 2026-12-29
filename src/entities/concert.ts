@@ -70,12 +70,10 @@ export interface Concert {
 
 /** A group of concerts for a single date, split by proximity lane. */
 export interface DateGroup {
-	label: string
+	/** The date `YYYY-MM-DD`; '' when the group carries no date. */
 	dateKey: string
 	/** True when this group is the first entry for its month (drives separator rendering). */
 	isFirstOfMonth: boolean
-	/** Formatted month label shown in the separator, e.g. "2026年7月". Empty when !isFirstOfMonth. */
-	monthSeparatorLabel: string
 	home: Concert[]
 	nearby: Concert[]
 	away: Concert[]

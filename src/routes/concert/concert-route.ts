@@ -26,6 +26,7 @@ import {
 	Events,
 	IAnalyticsService,
 } from '../../lib/analytics/analytics-service'
+import { formatYenAmount } from '../../lib/format-currency'
 import { shareAddress } from '../../lib/share/share-address'
 import type { ConcertSharedProps } from '../../services/analytics-events'
 import { IAuthService } from '../../services/auth-service'
@@ -420,7 +421,7 @@ export class ConcertRoute implements IRouteViewModel {
 		const held = this.heldStock
 		return this.tickets.stocks.map((stock) => ({
 			stock,
-			price: stock.price.toLocaleString('ja-JP'),
+			price: formatYenAmount(stock.price, this.lang),
 			offered: held === null || held.id === stock.id,
 			actionUrl:
 				sale.method === 'lottery'

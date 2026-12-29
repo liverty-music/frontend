@@ -67,10 +67,8 @@ describe('TimetableGrid', () => {
 		it('accepts date groups', () => {
 			const groups: DateGroup[] = [
 				{
-					label: '2026-04-01',
 					dateKey: '2026-04-01',
 					isFirstOfMonth: false,
-					monthSeparatorLabel: '',
 					home: [],
 					nearby: [],
 					away: [],
@@ -197,10 +195,8 @@ describe('TimetableGrid', () => {
 				Array.from({ length: days }, (_, i) => {
 					const dateKey = `${month}-${String(i + 1).padStart(2, '0')}`
 					return {
-						label: dateKey,
 						dateKey,
 						isFirstOfMonth: i === 0,
-						monthSeparatorLabel: '',
 						home: [],
 						nearby: [],
 						away: [],
@@ -658,10 +654,8 @@ describe('TimetableGrid', () => {
 		function matchedGroups(count: number): DateGroup[] {
 			return [
 				{
-					label: '2026-04-01',
 					dateKey: '2026-04-01',
 					isFirstOfMonth: false,
-					monthSeparatorLabel: '',
 					home: Array.from({ length: count }, (_, i) =>
 						makeConcert({ id: `e${i}`, matched: true }),
 					),
@@ -703,10 +697,8 @@ describe('TimetableGrid', () => {
 		it('clears the timeline scope when nothing is matched', () => {
 			sut.dateGroups = [
 				{
-					label: '2026-04-01',
 					dateKey: '2026-04-01',
 					isFirstOfMonth: false,
-					monthSeparatorLabel: '',
 					home: [makeConcert({ id: 'e0', matched: false })],
 					nearby: [],
 					away: [],

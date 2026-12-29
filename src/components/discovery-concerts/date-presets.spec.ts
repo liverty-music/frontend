@@ -122,17 +122,25 @@ describe('formatRangeLabel', () => {
 	// @spec components/infrastructure/fan/web/route/discovery "Single-day range"
 	it('renders a single localized day when from === to', () => {
 		const day = { year: 2026, month: 8, day: 12 }
-		expect(formatRangeLabel({ from: day, to: day })).toBe('8/12')
+		expect(formatRangeLabel({ from: day, to: day }, 'ja')).toBe('8/12')
 	})
 
 	// @spec components/infrastructure/fan/web/route/discovery "Period row shows a localized range"
 	it('joins two localized days with a wave dash for a multi-day range', () => {
-		expect(
-			formatRangeLabel({
-				from: { year: 2026, month: 8, day: 12 },
-				to: { year: 2026, month: 8, day: 20 },
-			}),
-		).toBe('8/12〜8/20')
+		const range = {
+			from: { year: 2026, month: 8, day: 12 },
+			to: { year: 2026, month: 8, day: 20 },
+		}
+		expect(formatRangeLabel(range, 'ja')).toBe('8/12〜8/20')
+	})
+
+	// @spec components/infrastructure/fan/web/global/i18n "Date formatting follows active locale"
+	it('joins two days with an en dash in English', () => {
+		const range = {
+			from: { year: 2026, month: 8, day: 12 },
+			to: { year: 2026, month: 8, day: 20 },
+		}
+		expect(formatRangeLabel(range, 'en')).toBe('8/12 – 8/20')
 	})
 })
 

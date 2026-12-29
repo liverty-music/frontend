@@ -5,7 +5,7 @@ import type { Ticket } from '@buf/liverty-music_schema.bufbuild_es/liverty_music
 import { TicketStatus } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/ticket_pb.js'
 import { timestampDate } from '@bufbuild/protobuf/wkt'
 import { Code, ConnectError } from '@connectrpc/connect'
-import { ILogger, resolve } from 'aurelia'
+import { computed, ILogger, resolve } from 'aurelia'
 
 import { IOrderRpcClient } from '../../adapter/rpc/client/order-client'
 import { ITicketRpcClient } from '../../adapter/rpc/client/ticket-client'
@@ -38,8 +38,8 @@ export type OrderStatusKind =
 export interface OrderView {
 	id: string
 	statusKind: OrderStatusKind
-	/** Formatted total amount e.g. "¥10,000" */
-	amountFormatted: string
+	/** Total amount in `currency`. */
+	amount: number
 	/** E.g. "JPY" */
 	currency: string
 	/** Displayable card brand, e.g. "visa" — empty string when unavailable. */
@@ -156,7 +156,7 @@ export class OrderRoute {
 			id: o.id?.value ?? '',
 			statusKind: this.orderStatusKind(o.status),
 			// JPY yen values are whole numbers well within Number.MAX_SAFE_INTEGER.
-			amountFormatted: this.formatAmount(Number(o.amount), o.currency),
+			amount: Number(o.amount),
 			currency: o.currency,
 			cardBrand: o.payment?.cardBrand ?? '',
 			cardLast4: o.payment?.cardLast4 ?? '',
@@ -198,9 +198,13 @@ export class OrderRoute {
 		}
 	}
 
-	private formatAmount(amount: number, currency: string): string {
+	/** The total as money in the fan's language, e.g. "¥10,000". */
+	// `@computed`, here and on `formatDate`: the template calls them, and they
+	// read the language, which a method call would not otherwise follow.
+	@computed
+	public formatAmount(amount: number, currency: string): string {
 		try {
-			return new Intl.NumberFormat('ja-JP', {
+			return new Intl.NumberFormat(this.userStore.currentLanguage, {
 				style: 'currency',
 				currency: currency || 'JPY',
 			}).format(amount)
@@ -245,11 +249,12 @@ export class OrderRoute {
 	}
 
 	/**
-	 * Formats a date to a readable Japanese locale string, or `—` when unavailable.
+	 * A date in the fan's language, or `—` when unavailable.
 	 */
+	@computed
 	public formatDate(date: Date | null): string {
 		if (!date) return '—'
-		return date.toLocaleDateString('ja-JP', {
+		return date.toLocaleDateString(this.userStore.currentLanguage, {
 			year: 'numeric',
 			month: 'long',
 			day: 'numeric',

@@ -2,6 +2,7 @@
 <import from="./home-column.css"></import>
 <import from="./stage-header"></import>
 <import from="./laser-beams"></import>
+<import from="../../value-converters/date"></import>
 <!-- A date row, its lanes and one lane are blocks of their own, without a
      component: a row is built for every date in the window, so it adds no
      controller to the ones its cards already have. -->
@@ -98,10 +99,10 @@
       data-date-key.bind="group.dateKey"
     >
       <div if.bind="group.isFirstOfMonth" class="[ month-separator ] [ md-typescale-label-small ]" aria-hidden="true">
-        ${group.monthSeparatorLabel}
+        ${group.dateKey | date:'month'}
       </div>
       <header class="[ date-separator ] [ content-arrive ]">
-        <time class="md-typescale-title-large" datetime.attr="group.dateKey">${group.label}</time>
+        <time class="md-typescale-title-large" datetime.attr="group.dateKey">${group.dateKey | date:'day-heading'}</time>
       </header>
 
       <ol class="[ lane-grid ]" role="list">

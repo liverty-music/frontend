@@ -34,6 +34,7 @@ import {
 	IAnalyticsService,
 } from '../../lib/analytics/analytics-service'
 import { tierProperty } from '../../lib/analytics/follow-properties'
+import { formatYenAmount } from '../../lib/format-currency'
 import { IFollowPlanStore } from '../../services/follow-plan-store'
 import {
 	CARD_FORM_OPTIONS,
@@ -180,16 +181,16 @@ export class PlanList {
 	/** What a year of the chosen tier costs, as the confirmations state it. */
 	public get yearlyTotal(): string {
 		const monthly = this.targetSpec?.monthlyPriceYen ?? 0
-		return (monthly * 12).toLocaleString('en-US')
+		return this.yen(monthly * 12)
 	}
 
 	/** Today's charge and the next one, as the upgrade confirmation reads. */
 	public get chargeLabel(): string {
-		return this.quote?.chargeAmountYen.toLocaleString('en-US') ?? ''
+		return this.quote ? this.yen(this.quote.chargeAmountYen) : ''
 	}
 
 	public get nextChargeLabel(): string {
-		return this.quote?.nextChargeAmountYen.toLocaleString('en-US') ?? ''
+		return this.quote ? this.yen(this.quote.nextChargeAmountYen) : ''
 	}
 
 	/** The next charge's date, from the quote that gave its amount. */
@@ -314,6 +315,10 @@ export class PlanList {
 		// Leaving the screen mid-request would drop its result.
 		if (this.busy) return
 		await this.router.load(path)
+	}
+
+	private yen(amount: number): string {
+		return formatYenAmount(amount, currentLanguage(this.i18n))
 	}
 
 	private dateLabel(date: Date | undefined): string {

@@ -299,15 +299,7 @@ export class ConcertStore {
 			const monthKey = group.dateKey.slice(0, 7) // "2026-07"
 			const isFirstOfMonth = monthKey !== '' && monthKey !== lastMonthKey
 			if (isFirstOfMonth) lastMonthKey = monthKey
-			let monthSeparatorLabel = ''
-			if (isFirstOfMonth) {
-				const [year, month] = monthKey.split('-').map(Number)
-				monthSeparatorLabel = new Date(year, month - 1, 1).toLocaleDateString(
-					'ja-JP',
-					{ year: 'numeric', month: 'long' },
-				)
-			}
-			return { ...group, isFirstOfMonth, monthSeparatorLabel }
+			return { ...group, isFirstOfMonth }
 		})
 	}
 
@@ -325,23 +317,15 @@ export class ConcertStore {
 		// field would roll `new Date(2026, -1, 15)` to 2025-12-15 and
 		// produce a malformed `2026-00-15` dateKey, silently
 		// misbucketing the whole group. Treat any zero component as
-		// unpopulated and fall back to today / empty key.
+		// unpopulated: an empty key.
 		const rawLd = group.date?.value
 		const ld =
 			rawLd && rawLd.year !== 0 && rawLd.month !== 0 && rawLd.day !== 0
 				? rawLd
 				: undefined
-		const jsDate = ld ? new Date(ld.year, ld.month - 1, ld.day) : new Date()
-
 		const dateKey = ld
 			? `${ld.year}-${String(ld.month).padStart(2, '0')}-${String(ld.day).padStart(2, '0')}`
 			: ''
-
-		const label = jsDate.toLocaleDateString('ja-JP', {
-			month: 'long',
-			day: 'numeric',
-			weekday: 'short',
-		})
 
 		// unresolved collects concerts whose performers don't resolve in
 		// artistMap so we can emit a single batched warn at the end of
@@ -451,10 +435,8 @@ export class ConcertStore {
 			})
 
 		const result = {
-			label,
 			dateKey,
 			isFirstOfMonth: false,
-			monthSeparatorLabel: '',
 			home: convert(group.home, 'home'),
 			nearby: convert(group.nearby, 'nearby'),
 			away: convert(group.away, 'away'),

@@ -24,6 +24,7 @@ import {
 	Events,
 	IAnalyticsService,
 } from '../../lib/analytics/analytics-service'
+import { formatYenAmount } from '../../lib/format-currency'
 import {
 	displayLanguage,
 	formatPastMoment,
@@ -911,7 +912,10 @@ export class TicketsRoute {
 			)
 			this.saveSnapshot()
 		} catch (err) {
-			this.logger.warn('Withdraw failed', { listingId: listing.id, error: err })
+			this.logger.warn('Withdraw failed', {
+				listingId: listing.id,
+				error: err,
+			})
 			const closed = ConnectError.from(err).code === Code.FailedPrecondition
 			this.resaleMessage = {
 				ticketId: ticket.id,
@@ -937,7 +941,7 @@ export class TicketsRoute {
 
 	/** A yen amount with thousands separators, e.g. "4,500". */
 	public yen(amount: number): string {
-		return amount.toLocaleString('ja-JP')
+		return formatYenAmount(amount, this.userStore.currentLanguage)
 	}
 
 	/** A date as month/day in the viewer's time zone, e.g. "11/14". */

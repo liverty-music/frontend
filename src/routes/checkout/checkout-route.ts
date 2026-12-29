@@ -37,6 +37,7 @@ import {
 	Events,
 	IAnalyticsService,
 } from '../../lib/analytics/analytics-service'
+import { formatYenAmount } from '../../lib/format-currency'
 import { toDomesticDisplay, toE164 } from '../../lib/to-e164'
 import {
 	priceBucket,
@@ -353,7 +354,7 @@ export class CheckoutRoute implements IRouteViewModel {
 
 	/** A yen amount with thousands separators, e.g. "6,000". */
 	public yen(amount: number): string {
-		return amount.toLocaleString('ja-JP')
+		return formatYenAmount(amount, this.lang)
 	}
 
 	/** Seconds left on the hold, never below 0. */

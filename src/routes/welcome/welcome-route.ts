@@ -5,7 +5,14 @@ import {
 	type NavigationInstruction,
 } from '@aurelia/router'
 import { tasksSettled } from '@aurelia/runtime'
-import { IEventAggregator, ILogger, INode, observable, resolve } from 'aurelia'
+import {
+	IEventAggregator,
+	ILogger,
+	INode,
+	observable,
+	resolve,
+	watch,
+} from 'aurelia'
 
 import { Snack } from '../../../shared/ui/snack-bar/snack'
 import { ILocalStorage } from '../../adapter/storage/local-storage'
@@ -28,7 +35,10 @@ import { animationsFinished } from '../../lib/dom/animations-finished'
 import { isFromTodayInJapan } from '../../lib/time-format/time-format'
 import { IAnimationPreference } from '../../services/animation-preference'
 import { IAuthService } from '../../services/auth-service'
-import { IConcertStore } from '../../services/concert-store'
+import {
+	IConcertStore,
+	type ProximityGroup,
+} from '../../services/concert-store'
 import { IErrorBoundaryService } from '../../services/error-boundary-service'
 import { IUserStore } from '../../services/user-store'
 import {
@@ -76,6 +86,8 @@ export class WelcomeRoute implements IRouteViewModel {
 
 	/** Preview concert data for the timetable demo on the welcome page. */
 	@observable public dateGroups: DateGroup[] = []
+	/** The `ListByArtists` groups the preview is built from; null before a load. */
+	private previewSource: ProximityGroup[] | null = null
 
 	/**
 	 * Guided demo phase. Starts on the mock notification (S0); advances to the
@@ -178,7 +190,9 @@ export class WelcomeRoute implements IRouteViewModel {
 	private onHeroSeen(): void {
 		if (this.heroViewed) return
 		this.heroViewed = true
-		this.analytics.capture(Events.WelcomeHeroViewed, { film: this.openingFilm })
+		this.analytics.capture(Events.WelcomeHeroViewed, {
+			film: this.openingFilm,
+		})
 	}
 
 	/** The visitor chose another opening film. */
@@ -352,78 +366,89 @@ export class WelcomeRoute implements IRouteViewModel {
 				this.abortController.signal,
 			)
 
-			// Build artist map from configured names (preview has no followed artists).
-			// Preview-only synthetic hype. Intentionally NOT DEFAULT_HYPE — `watch`
-			// makes preview concerts render as "unmatched" (faded-poster treatment)
-			// per the passion-level hype-lane match rule, which keeps the welcome
-			// page softer than a real fan's timetable. Changing this to DEFAULT_HYPE
-			// would shift the visual treatment to "matched" (festival-stage) and
-			// alter the welcome page's intended aesthetic.
-			const artistMap = new Map<string, { artist: Artist; hype: Hype }>()
-			for (const [id, name] of getPreviewArtistNameMap()) {
-				artistMap.set(id, {
-					artist: { id, name, mbid: '' },
-					hype: 'watch',
-				})
-			}
-
 			// The list reaches into the past; a sample of past dates tells a
 			// visitor the service is stale.
-			const allGroups = this.concertService.toDateGroups(
-				groups.filter((g) => isFromTodayInJapan(g.date?.value)),
-				artistMap,
+			this.previewSource = groups.filter((g) =>
+				isFromTodayInJapan(g.date?.value),
 			)
-
-			// Cap preview at ~30 concerts to avoid overwhelming the visitor
-			const MAX_PREVIEW_CONCERTS = 30
-			const capped: DateGroup[] = []
-			let total = 0
-			const artistsWithData = new Set<string>()
-
-			for (const g of allGroups) {
-				const concerts = [...g.home, ...g.nearby, ...g.away]
-				// resolved counts only the concerts that contribute a real
-				// artist to artistsWithData. Counting every concert (incl.
-				// those with blank artistId from a failed performer
-				// resolution) could exhaust the 30-slot cap on unresolved
-				// rows alone, breaking the loop before enough artist-matched
-				// concerts are seen and silently suppressing the preview
-				// even when valid data exists past the cap boundary.
-				let resolved = 0
-				for (const c of concerts) {
-					if (c.artistId) {
-						artistsWithData.add(c.artistId)
-						resolved++
-					}
-				}
-				total += resolved
-				// Drop the entire group when none of its concerts resolved
-				// AND strip blank-artist concerts from partially-resolved
-				// groups before pushing. The previous group-level guard
-				// alone still leaked individual ghost cards from a mixed
-				// group into the unauthenticated preview.
-				if (resolved > 0) {
-					capped.push({
-						...g,
-						home: g.home.filter((c) => c.artistId),
-						nearby: g.nearby.filter((c) => c.artistId),
-						away: g.away.filter((c) => c.artistId),
-					})
-				}
-				if (total >= MAX_PREVIEW_CONCERTS) break
-			}
-
-			if (artistsWithData.size < PREVIEW_MIN_ARTISTS_WITH_CONCERTS) {
-				this.logger.debug('Not enough artists with concerts for preview', {
-					found: artistsWithData.size,
-				})
-				return
-			}
-
-			this.dateGroups = capped
+			this.showPreview(this.previewSource)
 		} catch (err) {
 			this.logger.warn('Preview data load failed', { error: err })
 		}
+	}
+
+	/** Venue and area names are chosen by language when the cards are built. */
+	@watch((vm: WelcomeRoute) => vm.currentLocale)
+	protected onCurrentLanguageChanged(): void {
+		if (this.previewSource) this.showPreview(this.previewSource)
+	}
+
+	/** Build the demo's cards from `groups`, unless too few artists have concerts. */
+	private showPreview(groups: ProximityGroup[]): void {
+		// Build artist map from configured names (preview has no followed artists).
+		// Preview-only synthetic hype. Intentionally NOT DEFAULT_HYPE — `watch`
+		// makes preview concerts render as "unmatched" (faded-poster treatment)
+		// per the passion-level hype-lane match rule, which keeps the welcome
+		// page softer than a real fan's timetable. Changing this to DEFAULT_HYPE
+		// would shift the visual treatment to "matched" (festival-stage) and
+		// alter the welcome page's intended aesthetic.
+		const artistMap = new Map<string, { artist: Artist; hype: Hype }>()
+		for (const [id, name] of getPreviewArtistNameMap()) {
+			artistMap.set(id, {
+				artist: { id, name, mbid: '' },
+				hype: 'watch',
+			})
+		}
+
+		const allGroups = this.concertService.toDateGroups(groups, artistMap)
+
+		// Cap preview at ~30 concerts to avoid overwhelming the visitor
+		const MAX_PREVIEW_CONCERTS = 30
+		const capped: DateGroup[] = []
+		let total = 0
+		const artistsWithData = new Set<string>()
+
+		for (const g of allGroups) {
+			const concerts = [...g.home, ...g.nearby, ...g.away]
+			// resolved counts only the concerts that contribute a real
+			// artist to artistsWithData. Counting every concert (incl.
+			// those with blank artistId from a failed performer
+			// resolution) could exhaust the 30-slot cap on unresolved
+			// rows alone, breaking the loop before enough artist-matched
+			// concerts are seen and silently suppressing the preview
+			// even when valid data exists past the cap boundary.
+			let resolved = 0
+			for (const c of concerts) {
+				if (c.artistId) {
+					artistsWithData.add(c.artistId)
+					resolved++
+				}
+			}
+			total += resolved
+			// Drop the entire group when none of its concerts resolved
+			// AND strip blank-artist concerts from partially-resolved
+			// groups before pushing. The previous group-level guard
+			// alone still leaked individual ghost cards from a mixed
+			// group into the unauthenticated preview.
+			if (resolved > 0) {
+				capped.push({
+					...g,
+					home: g.home.filter((c) => c.artistId),
+					nearby: g.nearby.filter((c) => c.artistId),
+					away: g.away.filter((c) => c.artistId),
+				})
+			}
+			if (total >= MAX_PREVIEW_CONCERTS) break
+		}
+
+		if (artistsWithData.size < PREVIEW_MIN_ARTISTS_WITH_CONCERTS) {
+			this.logger.debug('Not enough artists with concerts for preview', {
+				found: artistsWithData.size,
+			})
+			return
+		}
+
+		this.dateGroups = capped
 	}
 
 	/**
@@ -578,10 +603,8 @@ function buildDevPreviewGroups(): DateGroup[] {
 
 	return [
 		{
-			label: '9月15日（月）',
 			dateKey: '2026-09-15',
 			isFirstOfMonth: true,
-			monthSeparatorLabel: '2026年9月',
 			home: [
 				concert(
 					'm1',
@@ -620,10 +643,8 @@ function buildDevPreviewGroups(): DateGroup[] {
 			],
 		},
 		{
-			label: '9月20日（土）',
 			dateKey: '2026-09-20',
 			isFirstOfMonth: false,
-			monthSeparatorLabel: '',
 			home: [
 				concert(
 					'm4',
@@ -651,10 +672,8 @@ function buildDevPreviewGroups(): DateGroup[] {
 			away: [],
 		},
 		{
-			label: '9月28日（日）',
 			dateKey: '2026-09-28',
 			isFirstOfMonth: false,
-			monthSeparatorLabel: '',
 			home: [
 				concert(
 					'm6',

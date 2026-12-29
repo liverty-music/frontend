@@ -83,7 +83,7 @@ describe('TimetableGrid composition', () => {
 
 	it('renders multiple date groups in order', async () => {
 		const groups: DateGroup[] = [
-			makeDateGroup({ dateKey: '2026-04-01', label: '4月1日' }),
+			makeDateGroup({ dateKey: '2026-04-01' }),
 			makeDateGroup({
 				dateKey: '2026-04-02',
 				label: '4月2日',

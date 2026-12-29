@@ -53,10 +53,8 @@ function ev(
  */
 const DATE_GROUPS: DateGroup[] = [
 	{
-		label: '7月15日 (水)',
 		dateKey: '2026-07-15',
 		isFirstOfMonth: true,
-		monthSeparatorLabel: '2026年7月',
 		home: [ev('VAUNDY', 'home', true, '2026-07-15T19:00:00+09:00')],
 		nearby: [
 			ev('Mrs. GREEN APPLE', 'nearby', true, '2026-07-15T19:00:00+09:00'),
@@ -64,10 +62,8 @@ const DATE_GROUPS: DateGroup[] = [
 		away: [ev('YOASOBI', 'away', false, '2026-07-15T19:00:00+09:00')],
 	},
 	{
-		label: '7月18日 (土)',
 		dateKey: '2026-07-18',
 		isFirstOfMonth: false,
-		monthSeparatorLabel: '',
 		home: [ev('Aimer', 'home', true, '2026-07-18T18:00:00+09:00')],
 		nearby: [],
 		away: [ev('King Gnu', 'away', false, '2026-07-18T18:00:00+09:00')],
@@ -82,10 +78,8 @@ const MANY_GROUPS: DateGroup[] = Array.from({ length: 20 }, (_, i) => {
 	const day = 1 + i
 	const date = `2026-08-${String(day).padStart(2, '0')}`
 	return {
-		label: `8月${day}日`,
 		dateKey: date,
 		isFirstOfMonth: i === 0,
-		monthSeparatorLabel: i === 0 ? '2026年8月' : '',
 		home: [ev('VAUNDY', 'home', true, `${date}T19:00:00+09:00`)],
 		nearby: [ev('Aimer', 'nearby', true, `${date}T19:00:00+09:00`)],
 		away: [ev('King Gnu', 'away', false, `${date}T19:00:00+09:00`)],
@@ -103,10 +97,8 @@ const UNEVEN_GROUPS: DateGroup[] = Array.from({ length: 30 }, (_, i) => {
 	const date = `2026-09-${String(day).padStart(2, '0')}`
 	const count = 1 + (i % 4)
 	return {
-		label: `9月${day}日`,
 		dateKey: date,
 		isFirstOfMonth: i === 0,
-		monthSeparatorLabel: i === 0 ? '2026年9月' : '',
 		home: Array.from({ length: count }, () =>
 			ev('VAUNDY', 'home', true, `${date}T19:00:00+09:00`),
 		),
@@ -183,7 +175,9 @@ async function expectDatesAndLanesAsLists(
 	for (const [i, item] of items.entries()) {
 		const date = item.querySelector('.date-separator > time')
 		await expect(date).toHaveAttribute('datetime', dateGroups[i].dateKey)
-		await expect(date).toHaveTextContent(dateGroups[i].label)
+		// Stories run in Japanese: "7月15日(水)".
+		const day = Number(dateGroups[i].dateKey.slice(8))
+		await expect(date).toHaveTextContent(`7月${day}日`)
 
 		const list = within(item).getByRole('list')
 		await expect(list).toHaveAttribute('role', 'list')
@@ -601,10 +595,8 @@ const LONG_GROUPS: DateGroup[] = Array.from({ length: 225 }, (_, i) => {
 	const d = new Date(Date.UTC(2026, 0, 1 + i))
 	const date = d.toISOString().slice(0, 10)
 	return {
-		label: date,
 		dateKey: date,
 		isFirstOfMonth: d.getUTCDate() === 1,
-		monthSeparatorLabel: '',
 		home: [ev('VAUNDY', 'home', i % 5 === 0, `${date}T19:00:00+09:00`)],
 		nearby: [ev('Aimer', 'nearby', false, `${date}T19:00:00+09:00`)],
 		away: [],
@@ -940,10 +932,8 @@ const ONE_LANE_EMPTY: DateGroup[] = (['home', 'nearby', 'away'] as const).map(
 		const date = `2026-07-${15 + i}`
 		const at = `${date}T19:00:00+09:00`
 		return {
-			label: `7月${15 + i}日`,
 			dateKey: date,
 			isFirstOfMonth: i === 0,
-			monthSeparatorLabel: i === 0 ? '2026年7月' : '',
 			home: empty === 'home' ? [] : [ev('VAUNDY', 'home', false, at)],
 			nearby: empty === 'nearby' ? [] : [ev('Aimer', 'nearby', false, at)],
 			away: empty === 'away' ? [] : [ev('King Gnu', 'away', false, at)],
@@ -1001,10 +991,8 @@ export const BeamsEnabled = {
  */
 const EVERY_LANE: DateGroup[] = [
 	{
-		label: '7月15日 (水)',
 		dateKey: '2026-07-15',
 		isFirstOfMonth: true,
-		monthSeparatorLabel: '2026年7月',
 		home: [ev('VAUNDY', 'home', true, '2026-07-15T19:00:00+09:00')],
 		nearby: [
 			ev('Mrs. GREEN APPLE', 'nearby', true, '2026-07-15T19:00:00+09:00'),
@@ -1336,10 +1324,8 @@ const THREE_MONTHS: DateGroup[] = [
 		const day = 1 + i * 3
 		const date = `${month}-${String(day).padStart(2, '0')}`
 		return {
-			label: date,
 			dateKey: date,
 			isFirstOfMonth: i === 0,
-			monthSeparatorLabel: i === 0 ? String(month) : '',
 			home: [ev('VAUNDY', 'home', false, `${date}T19:00:00+09:00`)],
 			nearby: [ev('Aimer', 'nearby', false, `${date}T19:00:00+09:00`)],
 			away: [ev('King Gnu', 'away', false, `${date}T19:00:00+09:00`)],
@@ -1658,10 +1644,8 @@ const DEAL_GROUPS: DateGroup[] = Array.from({ length: 120 }, (_, i) => {
 	const date = d.toISOString().slice(0, 10)
 	const at = `${date}T19:00:00+09:00`
 	return {
-		label: date,
 		dateKey: date,
 		isFirstOfMonth: d.getUTCDate() === 1,
-		monthSeparatorLabel: '',
 		home: [ev('VAUNDY', 'home', false, at), ev('YOASOBI', 'home', false, at)],
 		nearby: [ev('Aimer', 'nearby', false, at)],
 		away:
