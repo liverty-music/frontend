@@ -37,9 +37,11 @@ const FANART_THUMB_URL =
 // sheet never requests it.
 const CDN_HOST = 'https://cdn.liverty-music.app'
 const CATALOG_BACKGROUND = 'https://assets.fanart.tv/fanart/music/x/bg.jpg'
-const heroWire = (widths: number[]) => ({
+const cdnHeroUrl = (width: number) =>
+	`${CDN_HOST}/cdn/artists/a1/10361/${width}.webp`
+const heroWire = (widths: number[], heroUrl: (width: number) => string) => ({
 	images: widths.map((width) => ({
-		url: { value: `${CDN_HOST}/cdn/artists/a1/10361/${width}.webp` },
+		url: { value: heroUrl(width) },
 		width,
 	})),
 })
@@ -82,7 +84,10 @@ tomorrow.setDate(tomorrow.getDate() + 1)
  *  - artist 2 (Vaundy): has no fanart
  *  - artist 3 (Ado): has only artist_thumb (no artist_background)
  */
-function listFollowedResponse(heroWidths: number[] = FOUR_WIDTHS) {
+function listFollowedResponse(
+	heroWidths: number[],
+	heroUrl: (width: number) => string,
+) {
 	return {
 		artists: [
 			{
@@ -93,7 +98,7 @@ function listFollowedResponse(heroWidths: number[] = FOUR_WIDTHS) {
 					fanart: {
 						artistBackground: { value: CATALOG_BACKGROUND },
 						artistThumb: { value: FANART_THUMB_URL },
-						artistHero: heroWire(heroWidths),
+						artistHero: heroWire(heroWidths, heroUrl),
 					},
 				},
 				hype: 4, // AWAY
@@ -201,6 +206,7 @@ function listByFollowerResponse() {
 async function mockRpcRoutes(
 	page: Page,
 	heroWidths: number[] = FOUR_WIDTHS,
+	heroUrl = cdnHeroUrl,
 ): Promise<void> {
 	await page.route('**/liverty_music.rpc.**', (route) => {
 		const url = route.request().url()
@@ -235,7 +241,7 @@ async function mockRpcRoutes(
 			return route.fulfill({
 				status: 200,
 				contentType: 'application/json',
-				body: JSON.stringify(listFollowedResponse(heroWidths)),
+				body: JSON.stringify(listFollowedResponse(heroWidths, heroUrl)),
 			})
 		}
 
@@ -415,15 +421,21 @@ test.describe('Event detail sheet hero image', () => {
 
 /**
  * Records the hero image's opacity on every frame, from the moment the image
- * is inserted (a mutation, before its load event), into `window.__heroOpacity`.
+ * is inserted (a mutation, before its load event), into `window.__heroOpacity`,
+ * and whether the image was already loaded then.
  */
 async function watchHeroOpacity(page: Page): Promise<void> {
 	await page.evaluate(() => {
-		const w = window as unknown as { __heroOpacity: number[] }
+		const w = window as unknown as {
+			__heroOpacity: number[]
+			__heroCompleteAtFirst?: boolean
+		}
 		w.__heroOpacity = []
 		const sample = () => {
-			const img = document.querySelector('.sheet-hero-img')
-			if (img) w.__heroOpacity.push(Number(getComputedStyle(img).opacity))
+			const img = document.querySelector<HTMLImageElement>('.sheet-hero-img')
+			if (!img) return
+			w.__heroCompleteAtFirst ??= img.complete && img.naturalWidth > 0
+			w.__heroOpacity.push(Number(getComputedStyle(img).opacity))
 		}
 		new MutationObserver(sample).observe(document.body, {
 			childList: true,
@@ -446,6 +458,15 @@ function noisePng(width: number, height: number): Buffer {
 	for (let y = 0; y < height; y++) {
 		randomFillSync(rows, y * (width * 3 + 1) + 1, width * 3)
 	}
+	return rgbPng(width, height, rows)
+}
+
+/** A black image of `width` x `height`, small enough for a `data:` URL. */
+const flatPng = (width: number, height: number) =>
+	rgbPng(width, height, Buffer.alloc((width * 3 + 1) * height))
+
+/** A PNG of RGB `rows`, each led by its filter byte. */
+function rgbPng(width: number, height: number, rows: Buffer): Buffer {
 	const chunk = (type: string, data: Buffer) => {
 		const head = Buffer.alloc(4)
 		head.writeUInt32BE(data.length)
@@ -465,6 +486,14 @@ function noisePng(width: number, height: number): Buffer {
 		chunk('IEND', Buffer.alloc(0)),
 	])
 }
+
+/** Whether the hero was already loaded when the sheet put it on the page. */
+const heroCompleteAtFirst = (page: Page) =>
+	page.evaluate(
+		() =>
+			(window as unknown as { __heroCompleteAtFirst?: boolean })
+				.__heroCompleteAtFirst,
+	)
 
 const heroOpacities = (page: Page) =>
 	page.evaluate(
@@ -501,6 +530,7 @@ test.describe('Event detail sheet hero image arrival', () => {
 			timeout: 10_000,
 		})
 
+		expect(await heroCompleteAtFirst(page)).toBe(false)
 		const seen = await heroOpacities(page)
 		expect(seen[0]).toBe(0)
 		expect(seen.some((o) => o > 0.05 && o < 0.95)).toBe(true)
@@ -540,27 +570,23 @@ test.describe('Event detail sheet hero image arrival', () => {
 	test('5.2e: the hero fades in when the browser already has the image', async ({
 		page,
 	}) => {
-		const requested = await mockArtistImages(page)
+		// A `data:` image, because a mocked request cannot be cached: Playwright
+		// turns the browser's cache off while `page.route` is on, and since
+		// Chromium 161 that also stops it from reusing an image the page holds.
+		const hero = `data:image/png;base64,${flatPng(640, 360).toString('base64')}`
+		await mockRpcRoutes(page, FOUR_WIDTHS, () => hero)
 		await page.goto('/timetable')
 		await expect(page.locator('[data-live-card]').first()).toBeVisible({
 			timeout: 15_000,
 		})
-		// The browser already has every width of the hero, decoded. The page keeps
-		// the images: once they are garbage-collected the browser may drop them
-		// from its memory cache, the only cache there is while `page.route` is on.
-		await page.evaluate(async (widths) => {
-			const held = await Promise.all(
-				widths.map(async (width) => {
-					const image = new Image()
-					image.src = `https://cdn.liverty-music.app/cdn/artists/a1/10361/${width}.webp`
-					await image.decode()
-					return image
-				}),
-			)
-			;(window as unknown as { __heldImages: unknown }).__heldImages = held
-		}, FOUR_WIDTHS)
-		const warmedRequests = requested.length
-		expect(warmedRequests).toBe(FOUR_WIDTHS.length)
+		// The page keeps the decoded image: once it is garbage-collected the
+		// browser may drop it from memory.
+		await page.evaluate(async (url) => {
+			const image = new Image()
+			image.src = url
+			await image.decode()
+			;(window as unknown as { __heldImage: unknown }).__heldImage = image
+		}, hero)
 
 		await watchHeroOpacity(page)
 		await openYoasobi(page)
@@ -568,9 +594,8 @@ test.describe('Event detail sheet hero image arrival', () => {
 			timeout: 10_000,
 		})
 
-		// The sheet's image came from what the browser holds: no request for it
-		// reached the network (the mocked CDN saw only the warm-up).
-		expect(requested).toHaveLength(warmedRequests)
+		// The image was there from the start, with no load to wait for.
+		expect(await heroCompleteAtFirst(page)).toBe(true)
 		const seen = await heroOpacities(page)
 		expect(seen[0]).toBe(0)
 		expect(seen.some((o) => o > 0.05 && o < 0.95)).toBe(true)
