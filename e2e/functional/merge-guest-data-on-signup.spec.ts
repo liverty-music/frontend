@@ -243,11 +243,11 @@ test.describe('data merge on authentication', () => {
 				timeout: 20_000,
 			})
 			.toBeGreaterThan(0)
-		await expect(page.getByRole('status', { name: 'Loading' })).toBeVisible()
+		await expect(page.getByRole('status', { name: '読み込み中' })).toBeVisible()
 		// eslint-disable-next-line playwright/no-wait-for-timeout -- checks that the screen stays on the callback over time
 		await page.waitForTimeout(1000)
 		await expect(page).toHaveURL(/\/auth\/callback/)
-		await expect(page.getByRole('status', { name: 'Loading' })).toBeVisible()
+		await expect(page.getByRole('status', { name: '読み込み中' })).toBeVisible()
 
 		releaseUser()
 		await expect(page).toHaveURL(/\/timetable/, { timeout: 20_000 })
