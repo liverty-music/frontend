@@ -44,7 +44,7 @@
             <console-button variant="tonal" click.trigger="loadSeatTypes()">${'common.retry' & t}</console-button>
           </div>
           <template if.bind="seatTypeState === 'ready'">
-            <ul if.bind="seatTypes.length" class="seat-type-list" aria-labelledby="concert-seat-types-heading">
+            <ul if.bind="seatTypes.length" class="seat-type-list" role="list" aria-labelledby="concert-seat-types-heading">
               <li repeat.for="seatType of seatTypes; key: id" class="[ seat-type ] [ cluster ]" data-seat-type.bind="seatType.id">
                 <span class="[ seat-type-name ] [ md-typescale-title-small ]">${seatType.name}</span>
                 <span class="seat-type-price">${seatType.price | yen} ${'stock.taxIncluded' & t}</span>

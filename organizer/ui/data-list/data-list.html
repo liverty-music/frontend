@@ -21,7 +21,7 @@
   </template>
 </template>
 
-<ul class="list" aria-label.bind="label">
+<ul class="list" role="list" aria-label.bind="label">
   <li repeat.for="row of rows; key: id">
     <list-item href.bind="row.href">
       <span if.bind="row.subtitle" slot="overline"><cell-text value.bind="row.subtitle"></cell-text></span>

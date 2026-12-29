@@ -16,7 +16,7 @@
     <section if.bind="groups.length" class="[ groups ] [ bleed ]" aria-label.bind="'home.listLabel' & t" data-testid="home-items">
       <section repeat.for="group of groups; key: kind" class="group" data-group.bind="group.kind">
         <h2 class="[ subheader ] [ md-typescale-title-small ]" id.bind="`home-${group.kind}`">${`home.kind.${group.kind}` & t}</h2>
-        <ul class="list" aria-labelledby.bind="`home-${group.kind}`">
+        <ul class="list" role="list" aria-labelledby.bind="`home-${group.kind}`">
           <li repeat.for="item of group.items; key: key" data-kind.bind="item.kind">
             <list-item href.bind="item.actionHref">
               <template switch.bind="item.kind">

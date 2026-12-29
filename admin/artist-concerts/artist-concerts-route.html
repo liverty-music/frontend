@@ -42,7 +42,7 @@
 
   <p if.bind="isEmpty" class="artist-concerts-state">No concerts.</p>
 
-  <ul if.bind="phase === 'ready' && rows.length > 0" class="artist-concerts-list">
+  <ul if.bind="phase === 'ready' && rows.length > 0" class="artist-concerts-list" role="list">
     <li
       repeat.for="row of rows"
       class="[ artist-concerts-row ] [ flow ]"
