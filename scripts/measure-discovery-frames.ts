@@ -184,6 +184,8 @@ const NAMES = [
 ]
 
 let similarCalls = 0
+// The requests with events the pages sent to analytics.
+let analyticsBatches = 0
 
 function artists(n: number, prefix: string): unknown {
 	return {
@@ -368,6 +370,14 @@ function probe(): void {
 	Object.defineProperty(navigator, 'userActivation', {
 		value: { hasBeenActive: false, isActive: false },
 	})
+	// PostHog takes an automated browser for a bot and drops every event, so the
+	// work a fan's phone does for them would be missing.
+	const agent = navigator.userAgent.replace('HeadlessChrome', 'Chrome')
+	Object.defineProperties(navigator, {
+		webdriver: { value: false },
+		userAgent: { value: agent },
+		userAgentData: { value: undefined },
+	})
 	w.__audio = []
 	window.AudioContext = new Proxy(window.AudioContext, {
 		construct(Target, args) {
@@ -503,6 +513,7 @@ async function mockNetwork(
 	)
 	await context.route(`${ANALYTICS_HOST}/**`, (route) => {
 		const { pathname } = new URL(route.request().url())
+		if (pathname.endsWith('/e/')) analyticsBatches++
 		const headers = { 'access-control-allow-origin': '*' }
 		// A part of the SDK it loads by itself (`/static/<version>/<name>.js`).
 		if (pathname.startsWith('/static/')) {
@@ -741,7 +752,16 @@ async function firstLoad(browser: Browser, build: Served): Promise<void> {
 		)
 		.then((created) => created.jsonValue())
 		.catch(() => [])
+	// The SDK sends its first events a few seconds after it started.
+	for (let i = 0; i < 20 && analyticsBatches === 0; i++) {
+		await page.waitForTimeout(500)
+	}
 	await context.close()
+	if (analyticsBatches === 0) {
+		throw new Error(
+			`${build.name} sent no analytics event, so its frames would miss the work analytics does in production.`,
+		)
+	}
 	const { p95, max, longFrames } = summarize(entrance)
 	const created = (audio || []).map(
 		(a) =>
