@@ -74,11 +74,26 @@ export async function configStaleWhileRevalidate(
 	try {
 		return await fromNetwork
 	} catch (err) {
-		const newest = (await cache.keys()).at(-1)
-		const other = newest && (await cache.match(newest.url))
-		if (other) return other
+		const newest = await newestCopy(cache)
+		if (newest) return newest
 		throw err
 	}
+}
+
+/**
+ * The `/config.json` copy last read online, for worker code that runs without
+ * a page and so asks for no build's address. Undefined when none is kept.
+ */
+export async function newestKeptConfig(
+	cacheStorage: CacheStorage = caches,
+): Promise<Response | undefined> {
+	return newestCopy(await cacheStorage.open(OFFLINE_CONFIG_CACHE))
+}
+
+/** `keys()` answers in the order the copies were put. */
+async function newestCopy(cache: Cache): Promise<Response | undefined> {
+	const newest = (await cache.keys()).at(-1)
+	return newest && cache.match(newest.url)
 }
 
 /** Stores `response` under `url` and drops all but the last two copies. */

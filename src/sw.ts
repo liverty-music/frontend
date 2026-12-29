@@ -29,7 +29,10 @@ import {
 	FOLLOW_WRITES,
 	isRpcMethod,
 } from './lib/offline/rpc-write-route'
-import { handlePushSubscriptionChange } from './lib/push/push-renewal'
+import {
+	deleteAbandonedConfigCache,
+	handlePushSubscriptionChange,
+} from './lib/push/push-renewal'
 import { Events } from './services/analytics-events'
 import {
 	isSamePage,
@@ -232,7 +235,7 @@ self.addEventListener('notificationclick', (event) => {
 //
 // The browser rotates/expires push subscriptions and fires
 // `pushsubscriptionchange` — possibly with no client open. Renew the browser
-// subscription with the VAPID key (read cache-first from `/config.json`) so a
+// subscription with the VAPID key the server's `/config.json` names now, so a
 // valid endpoint keeps existing; the actual backend re-registration is done by
 // an open client (or the app-open recovery path), since the SW cannot read the
 // JWT. `pushsubscriptionchange` is not in the default SW lib types, so it is
@@ -280,6 +283,10 @@ type SyncEventLike = ExtendableEvent & { tag: string }
 
 self.addEventListener('activate', (event) => {
 	event.waitUntil(Promise.all([self.clients.claim(), flushInteractionStash()]))
+})
+
+self.addEventListener('activate', (event) => {
+	event.waitUntil(deleteAbandonedConfigCache())
 })
 
 self.addEventListener('message', (event) => {
