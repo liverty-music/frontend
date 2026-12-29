@@ -1211,6 +1211,14 @@ describe('AnalyticsService', () => {
 			posthogStub.register.mock.calls.filter(
 				(c) => 'release_version' in (c[0] as object),
 			)
+		/** The properties of an event as the SDK would send it. */
+		const sent = (event = '$pageview'): object => {
+			const [, config] = posthogStub.init.mock.calls[0]
+			const { before_send } = config as {
+				before_send: (e: object) => { properties: object }
+			}
+			return before_send({ event, properties: {} }).properties
+		}
 
 		it(`@spec ${SPEC} "Event of a released app"`, async () => {
 			mockConfig.current = {
@@ -1220,10 +1228,10 @@ describe('AnalyticsService', () => {
 			const sut = new AnalyticsService()
 			await sut._waitForInitForTests()
 
-			expect(posthogStub.register).toHaveBeenCalledWith({
-				display_mode: 'browser',
-				release_version: 'v1.214.0',
-			})
+			expect(sent()).toEqual({ release_version: 'v1.214.0' })
+			// Nothing stored on the device: a super property would outlive the
+			// build, and a rolled-back app would state the release it left.
+			expect(releaseRegisters()).toEqual([])
 		})
 
 		it(`@spec ${SPEC} "Release after analytics is turned off and on again"`, async () => {
@@ -1242,7 +1250,7 @@ describe('AnalyticsService', () => {
 				superProperties = {}
 			})
 			posthogStub.opt_in_capturing.mockImplementation(() => {
-				statedAtOptIn = superProperties
+				statedAtOptIn = { ...superProperties, ...sent('$opt_in') }
 			})
 			const sut = new AnalyticsService()
 			await sut._waitForInitForTests()
@@ -1266,9 +1274,7 @@ describe('AnalyticsService', () => {
 			const sut = new AnalyticsService()
 			await sut._waitForInitForTests()
 
-			expect(posthogStub.register).toHaveBeenCalledWith({
-				display_mode: 'browser',
-			})
+			expect(sent()).toEqual({})
 			expect(releaseRegisters()).toEqual([])
 		})
 	})

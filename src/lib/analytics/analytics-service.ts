@@ -7,7 +7,12 @@ import {
 	ILogger,
 	resolve,
 } from 'aurelia'
-import type { CaptureOptions, PostHog, PostHogConfig } from 'posthog-js'
+import type {
+	CaptureOptions,
+	CaptureResult,
+	PostHog,
+	PostHogConfig,
+} from 'posthog-js'
 
 import { saveAuthAttempt } from '../../adapter/storage/auth-attempt-storage'
 import {
@@ -654,7 +659,9 @@ export class AnalyticsService implements IAnalyticsService {
 				// design D11). An error report keeps the timetable filter keys
 				// and has tokens redacted (OpenSpec `global/analytics`).
 				before_send: (event) =>
-					filterAnalyticsEvent(event, origin, this.config.zitadelIssuer),
+					this.stateRelease(
+						filterAnalyticsEvent(event, origin, this.config.zitadelIssuer),
+					),
 				loaded: () => {
 					this.logger.debug('PostHog SDK loaded')
 				},
@@ -867,18 +874,29 @@ export class AnalyticsService implements IAnalyticsService {
 	}
 
 	/**
-	 * Every event states whether the app runs installed or in a tab, and the
-	 * release that sent it. Super properties, so they are set again after each
-	 * `reset()`, which clears them (OpenSpec `global/analytics`, "Events state
-	 * how the app is running" and "Events state the app's release"). A local
-	 * build has no release, and its events state none.
+	 * Every event states whether the app runs installed or in a tab. A
+	 * super property, so it is set again after each `reset()`, which clears
+	 * them (OpenSpec `global/analytics`, "Events state how the app is
+	 * running").
 	 */
 	private registerAppState(): void {
+		this.posthog?.register({ display_mode: displayMode() })
+	}
+
+	/**
+	 * Every event states the release that sent it (OpenSpec
+	 * `global/analytics`, "Events state the app's release"). Added as each
+	 * event is sent, not registered as a super property: a stored one would
+	 * outlive the build, and a rolled-back app would state the release it
+	 * left. A local build has no release, and its events state none.
+	 */
+	private stateRelease(event: CaptureResult | null): CaptureResult | null {
 		const release = this.config.releaseVersion
-		this.posthog?.register({
-			display_mode: displayMode(),
-			...(release ? { release_version: release } : {}),
-		})
+		if (event === null || !release) return event
+		return {
+			...event,
+			properties: { ...event.properties, release_version: release },
+		}
 	}
 
 	/**
