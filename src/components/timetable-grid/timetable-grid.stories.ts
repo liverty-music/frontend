@@ -5,7 +5,7 @@ import {
 	type StoryObj,
 } from '@aurelia/storybook'
 import { CustomElement, Registration } from 'aurelia'
-import { expect, fn, userEvent, waitFor } from 'storybook/test'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { composite, contrast, resolveColor } from '../../../.storybook/contrast'
 import { noGuide } from '../../../.storybook/guide'
@@ -155,6 +155,43 @@ async function expectBeamWiring(
 		const card = cardFor(canvasElement, name)
 		if (!card) throw new Error(`no card for beam ${name}`)
 		await expect(getComputedStyle(card).viewTimelineName).toBe(name)
+	}
+}
+
+/**
+ * What a screen reader gets: the dates as a list, each separator a date, and
+ * each date's lanes as a list with one item for each lane shown. The lists name
+ * `role="list"` themselves, since Safari drops the semantics of a list whose
+ * markers are removed, and no browser engine here reproduces that.
+ */
+async function expectDatesAndLanesAsLists(
+	canvasElement: HTMLElement,
+	dateGroups: DateGroup[],
+	lanes: number,
+): Promise<void> {
+	const dates = canvasElement.querySelector<HTMLElement>('.concert-scroll')
+	if (!dates) throw new Error('concert-scroll not rendered')
+	await expect(within(canvasElement).getAllByRole('list')).toContain(dates)
+	await expect(dates).toHaveAttribute('role', 'list')
+
+	// The list also holds rows that are not dates (the month jump, the empty
+	// state): a date is an item with a separator.
+	const items = within(dates)
+		.getAllByRole('listitem')
+		.filter((item) => item.querySelector(':scope > .date-separator'))
+	await expect(items).toHaveLength(dateGroups.length)
+	for (const [i, item] of items.entries()) {
+		const date = item.querySelector('.date-separator > time')
+		await expect(date).toHaveAttribute('datetime', dateGroups[i].dateKey)
+		await expect(date).toHaveTextContent(dateGroups[i].label)
+
+		const list = within(item).getByRole('list')
+		await expect(list).toHaveAttribute('role', 'list')
+		const laneItems = within(list).getAllByRole('listitem')
+		await expect(laneItems).toHaveLength(lanes)
+		await expect(laneItems.every((lane) => lane.parentElement === list)).toBe(
+			true,
+		)
 	}
 }
 
@@ -741,6 +778,9 @@ export const HideAwayTwoLane = {
 
 		const away = canvasElement.querySelector('[data-lane="away"]')
 		await expect(away).toBeNull()
+
+		// @spec components/infrastructure/fan/web/global/timetable-grid "A screen reader reads dates and lanes as lists"
+		await expectDatesAndLanesAsLists(canvasElement, DATE_GROUPS, 2)
 	},
 } satisfies Story
 
@@ -910,6 +950,14 @@ const ONE_LANE_EMPTY: DateGroup[] = (['home', 'nearby', 'away'] as const).map(
 		}
 	},
 )
+
+export const DatesAndLanesReadAsLists = {
+	render: () => highwayStory(DATE_GROUPS),
+	play: async ({ canvasElement }) => {
+		// @spec components/infrastructure/fan/web/global/timetable-grid "A screen reader reads dates and lanes as lists"
+		await expectDatesAndLanesAsLists(canvasElement, DATE_GROUPS, 3)
+	},
+} satisfies Story
 
 export const EmptyLanes = {
 	render: () => highwayStory(ONE_LANE_EMPTY),
