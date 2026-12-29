@@ -957,6 +957,15 @@ describe('AnalyticsService', () => {
 		})
 	})
 
+	it('starts the SDK without its survey script, which the app does not use', async () => {
+		const sut = new AnalyticsService()
+		await sut._waitForInitForTests()
+
+		expect(posthogStub.init.mock.calls[0][1]).toMatchObject({
+			disable_surveys: true,
+		})
+	})
+
 	describe('session replay', () => {
 		const SPEC = 'components/infrastructure/fan/web/global/analytics'
 

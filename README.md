@@ -103,8 +103,9 @@ production build on the frame reference setup of the Discovery spec
 ("Physics-Based Bubble Animation", "The first bubble field bleeds in" and
 "Revealed bubble names fade in on real time"): a guest's field of 50 artists, a
 412 × 1,200 px viewport (where the field is tall enough to show 50 bubbles),
-the network mocked and `config.json` served with `logLevel: info`. It prints,
-per run and as medians, against the spec's bounds:
+the network mocked, `config.json` served with `logLevel: info`, and analytics
+on: its SDK and session recorder start during the entrance, as in production.
+It prints, per run and as medians, against the spec's bounds:
 
 | Scene | CPU throttling | Artists arrive |
 |---|---|---|
@@ -116,6 +117,15 @@ The mocked answers wait for the ghosts because answers that come at once reach
 the canvas before any ghost, and no entrance with arriving names is played; the
 script stops when the first field was not all ghosts bleeding in. A name cannot
 show before its bubble, so the names are timed on a field that has settled.
+
+The line `first load` comes before the rounds and is held to no bound: the
+entrance of the first page the browser loads, its long frames with their
+scripts, and when the page created its `AudioContext`. The rounds run in a
+browser that is already warm and cannot show what a fan meets who has just
+opened the browser: there, creating an `AudioContext` alone stopped the page for
+0.2 s (2026-12-29). Read this line only when Chrome was started for the run on a
+new `--user-data-dir`; to repeat it, close Chrome and start another.
+
 Run it with `node`, which strips the types itself (`tsx` adds helpers to the
 functions the script sends into the page, and they fail there):
 

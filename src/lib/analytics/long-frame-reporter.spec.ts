@@ -11,7 +11,9 @@ describe('createLongFrameReporter', () => {
 			{ duration: 80 },
 			{
 				duration: 120.4,
-				scripts: [{ sourceFunctionName: 'loop', sourceURL: 'app.js' }],
+				scripts: [
+					{ duration: 90, sourceFunctionName: 'loop', sourceURL: 'app.js' },
+				],
 			},
 		])
 
@@ -21,6 +23,27 @@ describe('createLongFrameReporter', () => {
 			top_function: 'loop',
 			top_script: 'app.js',
 			route: '/discovery',
+		})
+	})
+
+	it('names the longest script of the frame, not the first to run', () => {
+		const capture = vi.fn()
+		const report = createLongFrameReporter(capture, () => '/discovery', 20)
+
+		report([
+			{
+				duration: 250,
+				scripts: [
+					{ duration: 8, sourceFunctionName: 'loop', sourceURL: 'a.js' },
+					{ duration: 214, sourceFunctionName: 'prepare', sourceURL: 'b.js' },
+					{ duration: 12, sourceFunctionName: 'flush', sourceURL: 'c.js' },
+				],
+			},
+		])
+
+		expect(capture.mock.calls[0][0]).toMatchObject({
+			top_function: 'prepare',
+			top_script: 'b.js',
 		})
 	})
 

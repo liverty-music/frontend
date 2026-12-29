@@ -1223,23 +1223,78 @@ describe('ArtistBubbles', () => {
 		})
 	})
 
+	// Building the audio graph waits for the audio device: about 0.2 s without a
+	// frame in a browser that has played no sound yet.
 	describe('audio graph', () => {
-		it('builds the audio graph within 1 s of attach, outside the first tap', async () => {
-			const prepare = vi.spyOn((sut as any).audio, 'prepare')
+		let prepare: ReturnType<typeof vi.spyOn>
+		let now: number
+		const ghost = (id: string): Artist => ({
+			id,
+			name: '',
+			mbid: '',
+			isGhost: true,
+		})
+
+		beforeEach(() => {
+			vi.spyOn(globalThis, 'requestAnimationFrame').mockReturnValue(1)
+			installSprites(sut)
+			prepare = vi.spyOn((sut as any).audio, 'prepare')
+		})
+
+		/** Run the loop and the clock for `ms`, one frame every 16 ms. */
+		async function run(ms: number) {
+			for (let t = 0; t < ms; t += 16) {
+				now += 16
+				;(sut as any).loop(now)
+				await vi.advanceTimersByTimeAsync(16)
+			}
+		}
+
+		it('is not built while the first field bleeds in, but within 1.1 s after', async () => {
+			sut.artists = [ghost('g1'), ghost('g2')]
 			await sut.attached()
+			now = performance.now()
+			const entering = () =>
+				(sut as any).shownBubbles().some((b: any) => b.entrance !== undefined)
+
+			await run(160)
+			expect(entering()).toBe(true)
+			while (entering()) await run(16)
 			expect(prepare).not.toHaveBeenCalled()
 
-			await vi.advanceTimersByTimeAsync(1000)
+			await run(1100)
 
 			expect(prepare).toHaveBeenCalledOnce()
 		})
 
-		it('cancels the pending preparation when detached first', async () => {
-			const prepare = vi.spyOn((sut as any).audio, 'prepare')
+		it('waits for the first bubble when the field is still empty', async () => {
+			sut.artists = []
 			await sut.attached()
+			now = performance.now()
+
+			await run(1500)
+
+			expect(prepare).not.toHaveBeenCalled()
+		})
+
+		it('is built within 1.1 s for a cached field, which does not bleed in', async () => {
+			sut.artists = [makeArtist('a', 'A'), makeArtist('b', 'B')]
+			await sut.attached()
+			now = performance.now()
+
+			await run(1100)
+
+			expect(prepare).toHaveBeenCalledOnce()
+		})
+
+		it('is not built after the canvas is detached', async () => {
+			sut.artists = [makeArtist('a', 'A')]
+			await sut.attached()
+			now = performance.now()
+			await run(160)
 
 			sut.detaching()
-			await vi.advanceTimersByTimeAsync(1000)
+			await vi.advanceTimersByTimeAsync(2000)
 
 			expect(prepare).not.toHaveBeenCalled()
 		})

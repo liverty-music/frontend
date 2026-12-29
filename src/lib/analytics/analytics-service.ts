@@ -655,6 +655,11 @@ export class AnalyticsService implements IAnalyticsService {
 				// the banner's Error ID. A project-side "exception autocapture"
 				// toggle must not add a second, ID-less capture path.
 				capture_exceptions: false,
+				// The app shows no PostHog survey. Without this the SDK fetches and
+				// runs its survey script on every page load, even when the project
+				// has no survey: 64 to 81 ms while the first bubbles of Discovery
+				// bleed in, in a browser that had not compiled it yet (2026-12-29).
+				disable_surveys: true,
 				// The release the build uploaded its source maps for.
 				...(releaseId && { error_tracking: { release: { id: releaseId } } }),
 				// No address on the app's own origin leaves the device with its
