@@ -242,6 +242,40 @@ describe('MyArtistsRoute, saving through the transport', () => {
 		expect(page.messages()).toEqual(['myArtists.failedHype'])
 	})
 
+	it('shows the level the server holds when a replaced pick is saved after the later one failed', async () => {
+		let save = (): void => {}
+		const held = new Promise<Response>((resolve) => {
+			save = () => resolve(ok()() as Response)
+		})
+		const page = await open({
+			'FollowService/SetHype': [() => held, unavailable],
+		})
+
+		await page.pick('away')
+		await page.pick('nearby')
+		await vi.advanceTimersByTimeAsync(AFTER_THE_WAIT)
+		expect(page.sut.artists[0].hype).toBe('home')
+		save()
+		await vi.advanceTimersByTimeAsync(0)
+
+		expect(page.sut.artists[0].hype).toBe('away')
+		expect(page.store.hypeByArtist.get(id(1))).toBe('away')
+	})
+
+	it('keeps an artist off the image when the move that replaced the one onto it fails too', async () => {
+		const page = await open({ 'FollowService/SetHype': [unavailable] })
+		const artist = () => page.sut.artists[0]
+		page.sut.onTierMove(artist(), 'excluded')
+
+		page.sut.onTierMove(artist(), 'away')
+		await vi.advanceTimersByTimeAsync(0)
+		page.sut.onTierMove(artist(), 'nearby')
+		await vi.advanceTimersByTimeAsync(10_000)
+
+		expect(artist().hype).toBe('home')
+		expect(page.sut.excludedIds).toEqual([id(1)])
+	})
+
 	// @spec components/infrastructure/fan/web/route/my-artists "Artist followed again during the wait"
 	it(`@spec ${SPEC} "Artist followed again during the wait"`, async () => {
 		const page = await open({

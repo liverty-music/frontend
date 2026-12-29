@@ -86,6 +86,14 @@ export class MyArtistsRoute {
 	private prevHypes = new Map<string, Hype>()
 	/** The levels the server holds: what a failed save goes back to. */
 	private savedHypes = new Map<string, Hype>()
+	/** Artists whose level a failed save put back, until the next pick. */
+	private readonly putBack = new Set<string>()
+	/**
+	 * What a failed save undoes besides the level (a move off 「画像に載せない」),
+	 * kept until a save of the artist succeeds: a later pick may replace the one
+	 * that made the move.
+	 */
+	private readonly undoOnFailure = new Map<string, () => void>()
 
 	// Undo state
 	private undoArtist: MyArtist | null = null
@@ -607,7 +615,7 @@ export class MyArtistsRoute {
 	 * fails), and put back with the failure message when both attempts fail. `snack` says
 	 * whether a signed-in fan then hears which concerts reach them by push; a move
 	 * in the Tier view says it already in its row. `rollback` runs when the
-	 * level is put back.
+	 * level is put back, also when it is a later pick's save that failed.
 	 */
 	private applyHype(
 		artist: MyArtist,
@@ -637,6 +645,8 @@ export class MyArtistsRoute {
 		// Authenticated: accept and persist
 		this.prevHypes.set(artistId, hype)
 
+		this.putBack.delete(artistId)
+		if (options.rollback) this.undoOnFailure.set(artistId, options.rollback)
 		this.followStore
 			.setHype(artistId, hype, { secondAttempt: true })
 			.then((sent) => {
@@ -644,6 +654,13 @@ export class MyArtistsRoute {
 				if (!sent) return
 				this.logger.info('Hype level updated', { artistId, hype })
 				this.savedHypes.set(artistId, hype)
+				this.undoOnFailure.delete(artistId)
+				// A replaced pick can be saved after the later one failed and put an
+				// older level on screen: show the one the server now holds.
+				if (this.putBack.delete(artistId)) {
+					artist.hype = hype
+					this.prevHypes.set(artistId, hype)
+				}
 				if (options.snack) void this.showHypeSnack(artist, hype)
 			})
 			.catch((error) => {
@@ -654,7 +671,9 @@ export class MyArtistsRoute {
 				const saved = this.savedHypes.get(artistId) ?? prev
 				artist.hype = saved
 				this.prevHypes.set(artistId, saved)
-				options.rollback?.()
+				this.putBack.add(artistId)
+				this.undoOnFailure.get(artistId)?.()
+				this.undoOnFailure.delete(artistId)
 				this.ea.publish(new Snack(this.i18n.tr('myArtists.failedHype')))
 			})
 	}
@@ -680,9 +699,7 @@ export class MyArtistsRoute {
 			if (wasExcluded) this.setExcluded(id, false)
 			this.applyHype(artist, row, {
 				snack: false,
-				rollback: () => {
-					if (wasExcluded) this.setExcluded(id, true)
-				},
+				rollback: wasExcluded ? () => this.setExcluded(id, true) : undefined,
 			})
 			this.tierAnnouncement = this.i18n.tr('myArtists.tier.moved', {
 				name,

@@ -13,7 +13,8 @@ export interface SentCall {
 	at: number
 }
 
-export type Answer = () => Response
+/** A promise holds the answer back until the spec gives it. */
+export type Answer = () => Response | Promise<Response>
 
 const json = (body: unknown, status: number): Response =>
 	new Response(JSON.stringify(body), {
