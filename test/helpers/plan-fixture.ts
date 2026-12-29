@@ -15,6 +15,7 @@ import { IAnalyticsService } from '../../src/lib/analytics/analytics-service'
 import ja from '../../src/locales/ja/translation.json'
 import { IFollowPlanStore } from '../../src/services/follow-plan-store'
 import { IStripeService } from '../../src/services/stripe-service'
+import { IUserStore } from '../../src/services/user-store'
 import { createMockAnalytics } from './mock-analytics'
 import { createMockAppConfig } from './mock-app-config'
 
@@ -152,6 +153,15 @@ export function fakeStripe() {
 	return stripe
 }
 
+/** The fan's User store: a verified email, unless the spec says otherwise. */
+export function fakeUsers(emailVerified = true) {
+	const users = {
+		current: { id: 'user-1', emailVerified },
+		refresh: vi.fn(async () => users.current),
+	}
+	return users
+}
+
 /** The registrations the plan list needs, with fakes for the network. */
 export function planListDeps(
 	store: ReturnType<typeof fakePlanStore>,
@@ -159,8 +169,10 @@ export function planListDeps(
 	router = { load: vi.fn(async () => true) },
 	analytics = createMockAnalytics(),
 	config: AppConfig = createMockAppConfig(),
+	users = fakeUsers(),
 ) {
 	return [
+		Registration.instance(IUserStore, users),
 		Registration.instance(IAppConfig, config),
 		Registration.instance(IAnalyticsService, analytics),
 		jaI18n(),

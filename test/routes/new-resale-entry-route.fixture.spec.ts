@@ -1,4 +1,5 @@
 import { I18nConfiguration } from '@aurelia/i18n'
+import { IRouter } from '@aurelia/router'
 import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import { EventSchema } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/event_pb.js'
@@ -107,6 +108,9 @@ interface Setup {
 	readonly entries?: ResaleEntry[]
 	/** ConcertService.Get's answer; the event by default. */
 	readonly concertGet?: ReturnType<typeof vi.fn>
+	/** The fan's User at hand, and what reading it again answers. */
+	readonly user?: { emailVerified: boolean }
+	readonly userReadAgain?: { emailVerified: boolean }
 }
 
 /** Renders the real template with the ja bundle, loaded for S席. */
@@ -132,6 +136,7 @@ async function render(setup: Setup = {}) {
 			.mockResolvedValue({ id: 'ca-1', secret: 'secret-1' }),
 		confirm: vi.fn().mockResolvedValue(entry()),
 	}
+	const router = { load: vi.fn() }
 	const fixture = await createFixture(
 		'<new-resale-entry-route></new-resale-entry-route>',
 		class App {},
@@ -155,9 +160,11 @@ async function render(setup: Setup = {}) {
 			Registration.instance(IResaleEntryRpcClient, client),
 			Registration.instance(IStripeService, stripe),
 			Registration.instance(IUserStore, {
-				current: { id: 'u1' },
+				current: { id: 'u1', ...setup.user },
 				currentLanguage: 'ja',
+				refresh: vi.fn(async () => setup.userReadAgain ?? setup.user),
 			}),
+			Registration.instance(IRouter, router),
 			NewResaleEntryRoute,
 		],
 	).started
@@ -168,7 +175,7 @@ async function render(setup: Setup = {}) {
 	vm.loading({ id: EVENT_ID }, routeNodeWithQuery({ stock: STOCK_ID }))
 	await vi.waitFor(() => expect(vm.step).not.toBe('loading'))
 	await tasksSettled()
-	return { fixture, vm, client, stripe }
+	return { fixture, vm, client, stripe, router }
 }
 
 /** Choose 2 tickets, fill in the details and reach the final confirmation. */
@@ -186,6 +193,48 @@ const byTestId = (host: HTMLElement, id: string) =>
 	host.querySelector(`[data-testid="${id}"]`)
 
 useViewerZone('Asia/Tokyo')
+
+describe('NewResaleEntryRoute unverified email (fixture)', () => {
+	const SPEC = 'components/infrastructure/fan/web/route/new-resale-entry'
+
+	it(`@spec ${SPEC} "Not verified"`, async () => {
+		const { fixture, vm, client, router } = await render({
+			user: { emailVerified: false },
+		})
+
+		await toConfirmation(vm)
+
+		expect(client.authorizeCard).not.toHaveBeenCalled()
+		expect(byTestId(fixture.appHost, 'resale-entry-payment')).toBeNull()
+		expect(
+			byTestId(fixture.appHost, 'resale-entry-email-unverified')?.textContent,
+		).toContain(ja.emailVerification.required.body)
+		;(
+			byTestId(fixture.appHost, 'email-unverified-settings') as HTMLElement
+		).click()
+		expect(router.load).toHaveBeenCalledExactlyOnceWith('/settings')
+		await fixture.stop(true)
+	})
+
+	it(`@spec ${SPEC} "Refused by the server"`, async () => {
+		const { fixture, vm, client } = await render({
+			user: { emailVerified: true },
+			userReadAgain: { emailVerified: false },
+		})
+		client.authorizeCard.mockRejectedValue(
+			new ConnectError('refused', Code.FailedPrecondition),
+		)
+
+		await toConfirmation(vm)
+
+		expect(vm.step).toBe('email-unverified')
+		expect(vm.message).toBeNull()
+		expect(
+			byTestId(fixture.appHost, 'resale-entry-email-unverified')?.textContent,
+		).toContain(ja.emailVerification.required.body)
+		await fixture.stop(true)
+	})
+})
 
 describe('NewResaleEntryRoute applying (fixture)', () => {
 	// @spec components/infrastructure/fan/web/route/new-resale-entry "Terms shown when the resale screen opens"

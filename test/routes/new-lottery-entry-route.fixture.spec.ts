@@ -5,6 +5,7 @@ import { createFixture } from '@aurelia/testing'
 import { EventSchema } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/event_pb.js'
 import { SeriesSchema } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/series_pb.js'
 import { create } from '@bufbuild/protobuf'
+import { Code, ConnectError } from '@connectrpc/connect'
 import { CustomElement, Registration } from 'aurelia'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -79,7 +80,18 @@ const concert = {
  * Renders the real lottery entry template with the real translation bundles
  * and the route loaded for the presale and its S席 stock.
  */
-async function render(lng: 'ja' | 'en', user?: Record<string, string>) {
+async function render(
+	lng: 'ja' | 'en',
+	user?: Record<string, unknown>,
+	options: {
+		/** What reading the User again answers; the User at hand by default. */
+		userReadAgain?: Record<string, unknown>
+		/** AuthorizeCard's answer. */
+		authorizeCard?: ReturnType<typeof vi.fn>
+	} = {},
+) {
+	const authorizeCard = options.authorizeCard ?? vi.fn()
+	const router = { load: vi.fn() }
 	const fixture = await createFixture(
 		'<new-lottery-entry-route></new-lottery-entry-route>',
 		class App {},
@@ -103,14 +115,15 @@ async function render(lng: 'ja' | 'en', user?: Record<string, string>) {
 			Registration.instance(IHeldSeatTypeService, {
 				heldTickets: vi.fn().mockResolvedValue(null),
 			}),
-			Registration.instance(ILotteryEntryRpcClient, {}),
+			Registration.instance(ILotteryEntryRpcClient, { authorizeCard }),
 			Registration.instance(IStripeService, { isConfigured: true }),
 			Registration.instance(IIdentityVerificationService, {}),
 			Registration.instance(IUserStore, {
 				current: user,
 				currentLanguage: lng,
+				refresh: vi.fn(async () => options.userReadAgain ?? user),
 			}),
-			Registration.instance(IRouter, { load: vi.fn() }),
+			Registration.instance(IRouter, router),
 			NewLotteryEntryRoute,
 		],
 	).started
@@ -124,7 +137,7 @@ async function render(lng: 'ja' | 'en', user?: Record<string, string>) {
 	)
 	await vi.waitFor(() => expect(vm.step).toBe('count'))
 	await tasksSettled()
-	return { fixture, vm }
+	return { fixture, vm, authorizeCard, router }
 }
 
 const byTestId = (host: HTMLElement, id: string) =>
@@ -133,6 +146,63 @@ const phoneError = (host: HTMLElement) =>
 	host.querySelector('#lottery-entry-phone-error')
 const phoneInput = (host: HTMLElement) =>
 	host.querySelector('input[type="tel"]') as HTMLInputElement
+
+describe('NewLotteryEntryRoute unverified email (fixture)', () => {
+	const SPEC = 'components/infrastructure/fan/web/route/new-lottery-entry'
+
+	/** Fill in the 本人確認 step and continue from it. */
+	async function continueWithDetails(vm: NewLotteryEntryRoute) {
+		vm.toPersonalDetails()
+		vm.fullName = '山田 花子'
+		vm.phoneNumber = '090-1234-5678'
+		await vm.toPayment()
+		await tasksSettled()
+	}
+
+	it(`@spec ${SPEC} "Not verified"`, async () => {
+		const { fixture, vm, authorizeCard, router } = await render('ja', {
+			id: 'u1',
+			emailVerified: false,
+		})
+
+		await continueWithDetails(vm)
+
+		expect(authorizeCard).not.toHaveBeenCalled()
+		expect(byTestId(fixture.appHost, 'lottery-entry-payment')).toBeNull()
+		expect(
+			byTestId(fixture.appHost, 'lottery-entry-email-unverified')?.textContent,
+		).toContain(ja.emailVerification.required.body)
+		;(
+			byTestId(fixture.appHost, 'email-unverified-settings') as HTMLElement
+		).click()
+		expect(router.load).toHaveBeenCalledExactlyOnceWith('/settings')
+		await fixture.stop(true)
+	})
+
+	it(`@spec ${SPEC} "Refused by the server"`, async () => {
+		const { fixture, vm } = await render(
+			'ja',
+			{ id: 'u1', emailVerified: true },
+			{
+				userReadAgain: { id: 'u1', emailVerified: false },
+				authorizeCard: vi
+					.fn()
+					.mockRejectedValue(
+						new ConnectError('refused', Code.FailedPrecondition),
+					),
+			},
+		)
+
+		await continueWithDetails(vm)
+
+		expect(vm.step).toBe('email-unverified')
+		expect(vm.message).toBeNull()
+		expect(
+			byTestId(fixture.appHost, 'lottery-entry-email-unverified')?.textContent,
+		).toContain(ja.emailVerification.required.body)
+		await fixture.stop(true)
+	})
+})
 
 describe('NewLotteryEntryRoute seat type (fixture)', () => {
 	it('shows the sale name, the event, the seat type, the price and offers 1 to 4 tickets', async () => {

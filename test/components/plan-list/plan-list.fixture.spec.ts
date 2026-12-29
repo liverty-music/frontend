@@ -1,7 +1,7 @@
 import { IRouter } from '@aurelia/router'
 import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import {
 	AlreadyPayingError,
@@ -20,6 +20,7 @@ import { createMockAppConfig } from '../../helpers/mock-app-config'
 import {
 	fakePlanStore,
 	fakeStripe,
+	fakeUsers,
 	PERIOD_END,
 	plan,
 	planListDeps,
@@ -39,8 +40,10 @@ async function render(
 	context: PlanListContext,
 	followCount = 0,
 	config: AppConfig = createMockAppConfig(),
+	users = fakeUsers(),
 ) {
 	const store = fakePlanStore(initial)
+	const router = { load: vi.fn(async () => true) }
 	const stripe = fakeStripe()
 	const analytics = createMockAnalytics()
 	const keepRequests: KeepPickerRequestedDetail[] = []
@@ -60,7 +63,10 @@ async function render(
 				planChanged.push(tier)
 			}
 		},
-		[...planListDeps(store, stripe, undefined, analytics, config), PlanList],
+		[
+			...planListDeps(store, stripe, router, analytics, config, users),
+			PlanList,
+		],
 	).started
 	const snacks = snacksOf(fixture.container)
 	const host = fixture.appHost
@@ -81,6 +87,8 @@ async function render(
 		fixture,
 		store,
 		stripe,
+		router,
+		users,
 		analytics,
 		snacks,
 		keepRequests,
@@ -460,6 +468,55 @@ describe('PlanList', () => {
 			'お支払いが完了しました。プランの切り替えまで、少しお待ちください。',
 		])
 		expect(r.planChanged).toEqual([])
+		await r.fixture.stop(true)
+	})
+
+	const unverified = () =>
+		render(
+			plan('liveHouse'),
+			'plan',
+			0,
+			createMockAppConfig(),
+			fakeUsers(false),
+		)
+
+	it(`@spec ${SPEC} "Not verified"`, async () => {
+		for (const tier of ['hall', 'arena']) {
+			const r = await unverified()
+
+			await r.tap(r.action(tier))
+
+			expect(r.byTestId('plan-pay-sheet')).toBeNull()
+			expect(r.stripe.createPlanElements).not.toHaveBeenCalled()
+			expect(r.byTestId('plan-email-sheet')?.textContent).toContain(
+				translation.emailVerification.required.body,
+			)
+			await r.tap(r.byTestId('email-unverified-settings'))
+			expect(r.router.load).toHaveBeenCalledExactlyOnceWith('/settings')
+			await r.fixture.stop(true)
+		}
+	})
+
+	it(`@spec ${SPEC} "Refused by the server"`, async () => {
+		const r = await render(plan('liveHouse'), 'plan')
+		r.store.subscribe.mockRejectedValueOnce(
+			new AlreadyPayingError(new Error('FailedPrecondition')),
+		)
+		// The copy at hand says verified; the User read again does not.
+		r.users.refresh.mockResolvedValueOnce({
+			id: 'user-1',
+			emailVerified: false,
+		})
+
+		await r.tap(r.action('hall'))
+		await r.tap(r.byTestId('plan-pay-submit'))
+
+		expect(r.byTestId('plan-email-sheet')?.textContent).toContain(
+			translation.emailVerification.required.body,
+		)
+		expect(r.byTestId('plan-pay-sheet')).toBeNull()
+		expect(r.store.awaitPaidTier).not.toHaveBeenCalled()
+		expect(r.snacks).toEqual([])
 		await r.fixture.stop(true)
 	})
 

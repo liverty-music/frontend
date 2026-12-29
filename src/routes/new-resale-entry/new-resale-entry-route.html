@@ -1,6 +1,7 @@
 <template role="main" class="[ new-resale-entry-route ] [ flow page entry-page ]">
 <import from="../../components/entry-form/entry-form"></import>
 <import from="../../components/page-error/page-error"></import>
+<import from="../../components/email-unverified-notice/email-unverified-notice"></import>
 
 	<state-placeholder if.bind="step === 'loading'" loading.bind="true" variant="card" rows="2" label.bind="'newResaleEntry.loading' | t"></state-placeholder>
 
@@ -37,6 +38,12 @@
 			<li t="newResaleEntry.how.allOrNothing"></li>
 			<li t="newResaleEntry.how.chargedOnWin"></li>
 		</ul>
+	</section>
+
+	<!-- No card is asked for while the fan's email is not verified -->
+	<section class="[ entry-panel card ] [ flow wrapper ] [ content-arrive ]" if.bind="step === 'email-unverified'" data-testid="resale-entry-email-unverified">
+		<h2 class="[ entry-step-title ] [ md-typescale-title-large-emphasized ]" t="emailVerification.required.title"></h2>
+		<email-unverified-notice></email-unverified-notice>
 	</section>
 
 	<section class="[ entry-panel card ] [ flow wrapper ] [ content-arrive ]" if.bind="step === 'closed'" data-testid="resale-entry-closed">

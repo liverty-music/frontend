@@ -1458,6 +1458,11 @@
 		}
 	},
 	"emailVerification": {
+		"required": {
+			"title": "Verify your email address",
+			"body": "A verified email address is needed to pay. Verify it in Settings, then try again.",
+			"action": "Open Settings"
+		},
 		"title": "Verify your email",
 		"changeTitle": "Change your email",
 		"sentTo": "We sent a 6-digit code to {{email}}. It works for 1 hour.",

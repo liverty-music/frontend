@@ -43,6 +43,7 @@ import {
 	CARD_FORM_OPTIONS,
 	IStripeService,
 } from '../../services/stripe-service'
+import { isRefusedForUnverifiedEmail } from '../../services/unverified-email'
 import { IUserStore } from '../../services/user-store'
 import {
 	type ConcertPageConcert,
@@ -71,6 +72,7 @@ export type LotteryEntryStep =
 	| 'not-found'
 	| 'closed'
 	| 'verify-required'
+	| 'email-unverified'
 	| 'count'
 	| 'personal-details'
 	| 'payment'
@@ -385,6 +387,11 @@ export class NewLotteryEntryRoute implements IRouteViewModel {
 	public async toPayment(): Promise<void> {
 		if (!this.isPersonalDetailsValid || this.busy || !this.sale || !this.stock)
 			return
+		if (this.userStore.current?.emailVerified === false) {
+			this.message = null
+			this.step = 'email-unverified'
+			return
+		}
 		if (
 			this.cardConfirmed &&
 			this.cardAuthorization?.ticketCount === this.ticketCount
@@ -463,6 +470,12 @@ export class NewLotteryEntryRoute implements IRouteViewModel {
 			return
 		}
 		if (code === Code.FailedPrecondition) {
+			if (await isRefusedForUnverifiedEmail(this.userStore, this.logger)) {
+				if (this.signal?.aborted) return
+				this.step = 'email-unverified'
+				return
+			}
+			if (this.signal?.aborted) return
 			if (this.sale && !isWindowOpen(this.sale, new Date())) {
 				this.message = { key: 'newLotteryEntry.closed' }
 				return
