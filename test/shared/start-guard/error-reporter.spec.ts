@@ -142,6 +142,27 @@ describe('createErrorReporter', () => {
 		)
 	})
 
+	// @spec components/infrastructure/fan/web/global/analytics "Error report on a referral link"
+	it('keeps no query of an address that an error message quotes', async () => {
+		await createErrorReporter()(
+			new Error(
+				`Failed to load ${location.origin}/concerts/x?artists=a1&ref=member-a`,
+			),
+			ABOUT,
+			TARGET,
+		)
+
+		expect(sent().properties.$exception_list[0].value).toBe(
+			`Failed to load ${location.origin}/concerts/x`,
+		)
+	})
+
+	it('asks PostHog to derive no location from the address it connects from', async () => {
+		await createErrorReporter()(new Error('boom'), ABOUT, TARGET)
+
+		expect(sent().properties.$geoip_disable).toBe(true)
+	})
+
 	it('records a rejection with a plain value', async () => {
 		await createErrorReporter()({ code: 3 }, ABOUT, TARGET)
 

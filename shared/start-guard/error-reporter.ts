@@ -13,7 +13,10 @@ import {
 
 import { redactSecrets } from '../analytics/redact-secrets'
 import { releaseIdOf } from '../analytics/release-id'
-import { stripUrl } from '../analytics/strip-own-url-query'
+import {
+	stripOwnQueriesInText,
+	stripUrl,
+} from '../analytics/strip-own-url-query'
 import {
 	DEFAULT_POSTHOG_API_HOST,
 	type SendErrorReport,
@@ -93,7 +96,12 @@ export function createErrorReporter(): SendErrorReport {
 				$exception_level: built.$exception_level,
 				$exception_list: built.$exception_list.map((exception) => ({
 					...exception,
-					value: withoutOrderId(redactSecrets(String(exception.value))),
+					value: withoutOrderId(
+						stripOwnQueriesInText(
+							redactSecrets(String(exception.value)),
+							location.origin,
+						),
+					),
 					...(exception.stacktrace && {
 						stacktrace: {
 							...exception.stacktrace,
@@ -116,6 +124,9 @@ export function createErrorReporter(): SendErrorReport {
 				display_mode: isInstalledApp() ? 'standalone' : 'browser',
 				$raw_user_agent: navigator.userAgent,
 				$process_person_profile: false,
+				// PostHog derives a country and city from the sender's address
+				// before it discards it, unless the event says not to.
+				$geoip_disable: true,
 			}
 			const response = await fetch(`${apiHost.replace(/\/$/, '')}/i/v0/e/`, {
 				method: 'POST',
