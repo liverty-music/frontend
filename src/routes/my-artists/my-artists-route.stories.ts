@@ -451,7 +451,7 @@ export const Widths = {
 		}),
 	play: async ({ canvasElement }) => {
 		await rendered(canvasElement, 15)
-		// @spec components/infrastructure/fan/web/route/my-artists "Slider spans header dot columns"
+		// @spec components/infrastructure/fan/web/route/my-artists "Header column alignment matches artist row dot positions"
 		for (const route of canvasElement.querySelectorAll('my-artists-route')) {
 			await expectDotsUnderLabels(route)
 		}
@@ -463,7 +463,7 @@ export const Widths = {
 			'[data-artist-rows] .artist-row',
 		)
 		if (!firstRow) throw new Error('no artist row rendered')
-		// @spec components/infrastructure/fan/web/route/my-artists "Slider renders on each artist row"
+		// @spec components/infrastructure/fan/web/route/my-artists "Each row offers the four levels"
 		// @spec components/infrastructure/fan/web/global/design-tokens "Neighbouring controls"
 		expectTargets(firstRow, '.hype-label')
 		// The name on the left and the slider on its right, on one row: four
@@ -590,7 +590,7 @@ export const PickingHypeLevels = {
 			changes.push(`${input.name}:${input.checked}`)
 		})
 
-		// @spec components/infrastructure/fan/web/route/my-artists "Native radio input semantics"
+		// @spec components/infrastructure/fan/web/route/my-artists "A screen reader hears the levels"
 		const fieldset = table.closest('fieldset')
 		if (!fieldset) throw new Error('the table is not in a fieldset')
 		const legend = fieldset.querySelector(':scope > legend')
@@ -614,7 +614,7 @@ export const PickingHypeLevels = {
 		])
 		await expect(first.active()).toBe('watch')
 
-		// @spec components/infrastructure/fan/web/route/my-artists "User taps a dot"
+		// @spec components/infrastructure/fan/web/route/my-artists "A tap picks a level"
 		// A dot is tapped.
 		const picks: Array<{ id: string; level: string }> = []
 		table.addEventListener('hype-changed', (e) => {
@@ -638,7 +638,7 @@ export const PickingHypeLevels = {
 		await expect(picks).toEqual([{ id: 'artist-1', level: 'nearby' }])
 		await waitFor(() => expect(saved).toContain('artist-1:nearby'))
 
-		// @spec components/infrastructure/fan/web/route/my-artists "Parent accepts hype selection"
+		// @spec components/infrastructure/fan/web/route/my-artists "A tap picks a level"
 		// The route keeps the pick: the save succeeded, and the dot stays.
 		await waitFor(() => expect(saved).toContain('artist-1:nearby'))
 		await expect(first.active()).toBe('nearby')
@@ -647,7 +647,7 @@ export const PickingHypeLevels = {
 		await expect(first.active()).toBe('nearby')
 		await expect(first.radios[2]?.checked).toBe(true)
 
-		// @spec components/infrastructure/fan/web/route/my-artists "Parent reverts hype selection"
+		// @spec components/infrastructure/fan/web/route/my-artists "Hype change fails"
 		// The route reverts a pick whose save fails (after its one retry).
 		const second = hypeRow(canvasElement, 'artist-2')
 		await expect(second.active()).toBe('home')
@@ -824,7 +824,7 @@ export const ActiveDotByLevel = {
 		}
 		const tone = (alpha: string) => `oklch(from var(--_color) l c h / ${alpha})`
 
-		// @spec components/infrastructure/fan/web/route/my-artists "Active dot reflects hype tier CSS effects"
+		// @spec components/infrastructure/fan/web/route/my-artists "Each level has its own look"
 		// The level's name is the dot's `data-level`.
 		const levels = ['watch', 'home', 'nearby', 'away']
 		await expect(

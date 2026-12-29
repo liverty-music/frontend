@@ -64,13 +64,18 @@ async function render(answer: 'keep' | 'revert-now' | 'revert-later') {
 }
 
 describe('artist hype row radios', () => {
-	// The radio side of "Native radio input semantics"; the whole scenario is
-	// checked in the My Artists route story.
+	// @spec components/infrastructure/fan/web/route/my-artists "A screen reader hears the levels"
 	it('checks exactly the radio of the artist’s current level from the first display on', async () => {
 		const { fixture, radios, checked } = await render('keep')
 
 		expect(radios).toHaveLength(4)
 		expect(radios.every((r) => r.name === 'hype-a1')).toBe(true)
+		// Each choice is named by the artist and the level.
+		const names = radios.map((r) =>
+			r.closest('hype-dot-radio, label')?.textContent?.trim(),
+		)
+		expect(new Set(names).size).toBe(4)
+		for (const name of names) expect(name).toMatch(/^[^,]+, .+/)
 		expect(checked()).toEqual(['home'])
 		await fixture.stop(true)
 	})
@@ -85,8 +90,7 @@ describe('artist hype row radios', () => {
 		await fixture.stop(true)
 	})
 
-	// The radio side of "Parent reverts hype selection"; the whole scenario is
-	// checked in the My Artists route story.
+	// @spec components/infrastructure/fan/web/route/my-artists "Hype change fails"
 	it('checks the previous level’s radio again when the page puts it back at once', async () => {
 		const { fixture, radios, checked } = await render('revert-now')
 
