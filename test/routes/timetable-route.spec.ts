@@ -251,7 +251,7 @@ describe('TimetableRoute', () => {
 			expect(sut.needsRegion).toBe(false)
 		})
 
-		// @spec components/infrastructure/fan/web/global/prompt-card "One prompt card at the top of the list"
+		// The service decides, as global/prompt-card "One prompt card at the top of the list" states.
 		it('asks the prompt card service which card the Timetable opens with', () => {
 			expect(sut.promptCard).toBe('sign_up@timetable')
 

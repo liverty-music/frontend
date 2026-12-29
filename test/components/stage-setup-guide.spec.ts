@@ -148,7 +148,7 @@ describe('StageSetupGuide', () => {
 			expect(create().stepKey).toBe('stageSetup.other.step1')
 		})
 
-		// @spec components/infrastructure/fan/web/global/home-screen-install "The 開演準備 guide"
+		// Where Safari places its share button (global/home-screen-install "The 開演準備 guide").
 		it("points the first step's arrow at the bottom toolbar on iPhone and the top on iPad", () => {
 			const ua = vi.spyOn(navigator, 'userAgent', 'get')
 

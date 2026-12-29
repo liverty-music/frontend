@@ -302,7 +302,7 @@ test.describe('a guest request for ticket sale notifications survives sign-up', 
 			await flowShot(page, 'A guest opens a concert: the 🔔 guide moment')
 
 			// @spec components/infrastructure/fan/web/global/concert-sheet "Guest presses the button"
-			// @spec stories/sign-up-or-sign-in "Sign-up from the notification button"
+			// @spec stories/sign-up-or-sign-in "Sign-up from the ticket sale notification button"
 			// @spec components/infrastructure/fan/web/global/prompt-card "The concert sheet's notification button"
 			await pressNotifyAndChoose(page, 'Sign Up', 'The sign-up dialog')
 

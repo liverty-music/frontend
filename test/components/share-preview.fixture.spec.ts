@@ -256,7 +256,7 @@ describe('share preview', () => {
 		expect(view.button()?.disabled).toBe(true)
 	})
 
-	it(`@spec ${SPEC} "One image"`, async () => {
+	it('offers one image without a choice', async () => {
 		const view = await open(one())
 
 		expect(view.checks()).toHaveLength(0)

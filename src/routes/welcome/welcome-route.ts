@@ -549,7 +549,7 @@ export class WelcomeRoute implements IRouteViewModel {
 		// Guest follows, home and help-seen flags are kept, exactly as for sign-up
 		// and the Settings [Log In]: the auth callback merges them into the
 		// account and then clears the guest slices (spec stories/sign-up-or-sign-in,
-		// "A sign-in from any screen resolves the account with Create"). Leftover
+		// "Guest follows and hype levels are merged after the account is resolved"). Leftover
 		// guest data cannot make an existing user see PostSignupDialog: the callback
 		// shows it only for the sign-up flow marker AND a User the server just created.
 		this.errorBoundary.addBreadcrumb('action', 'start_sign_in')

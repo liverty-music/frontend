@@ -132,11 +132,10 @@ export const SignUp = {
 		await expect(canvas.getByRole('button', { name: '閉じる' })).toBeVisible()
 		// @spec components/infrastructure/fan/web/global/ui-primitives "Filled button on a prompt card"
 		await expectFilledAction(canvasElement)
-		// @spec components/infrastructure/fan/web/global/prompt-card "The prompt card's presentation"
+		// The brand gradient line of global/prompt-card "The prompt card's presentation".
 		const before = getComputedStyle(card, '::before')
 		await expect(before.height).toBe('2px')
 		await expect(before.backgroundImage).toContain('linear-gradient')
-		// @spec components/infrastructure/fan/web/global/prompt-card "Prompt cards are reported"
 		await expect(signUpSpies.capture).toHaveBeenCalledWith(
 			'prompt_card.shown',
 			{
@@ -144,7 +143,7 @@ export const SignUp = {
 				screen: 'timetable',
 			},
 		)
-		// @spec components/infrastructure/fan/web/global/design-tokens "Every control is at least 48 × 48 px to touch"
+		// As global/design-tokens "Every control is at least 48 × 48 px to touch" states.
 		expectTargets(card)
 	},
 } satisfies Story

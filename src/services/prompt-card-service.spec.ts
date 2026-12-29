@@ -67,7 +67,7 @@ describe('PromptCardService', () => {
 	})
 
 	describe('which card', () => {
-		// @spec components/infrastructure/fan/web/global/prompt-card "One prompt card at the top of the list"
+		// @spec components/infrastructure/fan/web/global/prompt-card "Guest on the Timetable after onboarding"
 		it('asks a guest who completed onboarding to sign up, on both screens', () => {
 			const sut = new PromptCardService()
 
@@ -83,7 +83,7 @@ describe('PromptCardService', () => {
 			expect(sut.cardFor('timetable')).toBeNull()
 		})
 
-		// @spec components/infrastructure/fan/web/global/prompt-card "Guest during onboarding on My Artists"
+		// @spec components/infrastructure/fan/web/global/prompt-card "Guest on My Artists during onboarding"
 		it('asks a guest during onboarding to sign up on My Artists', () => {
 			state.isCompleted = false
 			const sut = new PromptCardService()

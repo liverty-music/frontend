@@ -254,7 +254,7 @@ describe('WelcomeRoute — canLoad for a guest', () => {
 		sut = new WelcomeRoute()
 	})
 
-	// @spec components/infrastructure/fan/web/route/welcome "Returning guest opens Welcome"
+	// @spec components/infrastructure/fan/web/route/welcome "Returning guest opens the app"
 	it('shows Welcome to a returning guest (onboarding complete, follows an artist)', async () => {
 		mockOnboarding.isCompleted = true
 		mockFollowStore.guestFollows = [{}, {}]
