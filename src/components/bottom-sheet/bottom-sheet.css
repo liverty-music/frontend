@@ -169,9 +169,19 @@
 			block-size: 100svh;
 		}
 
+		.sheet-popover[data-closing] {
+			pointer-events: none;
+		}
+
 		.scroll-area:not([data-dismissable="true"]) .dismiss-zone {
 			pointer-events: none;
 			scroll-snap-align: none;
+		}
+
+		/* A sheet that must be answered is still closed by its screen, and the
+		   close is the scroll to the dismiss stop: give it that stop back. */
+		.sheet-popover[data-closing] .scroll-area .dismiss-zone {
+			scroll-snap-align: start;
 		}
 
 		@media (prefers-reduced-motion: reduce) {

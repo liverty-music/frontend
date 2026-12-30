@@ -102,7 +102,7 @@ describe('BottomSheet', () => {
 		})
 
 		it('does not watch when the consumer owns a history entry', () => {
-			// @spec components/infrastructure/fan/web/global/bottom-sheet "Back on a sheet with its own history entry"
+			// @spec components/infrastructure/fan/web/global/bottom-sheet "Back on a sheet with its own address"
 			sut.ownsHistory = true
 			openAndSettle()
 			expect(watchers).toHaveLength(0)
@@ -116,6 +116,7 @@ describe('BottomSheet', () => {
 
 		// Two watchers made without a user gesture share a group, and one back
 		// gesture would close both.
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "Back over two sheets"
 		it('holds one watcher for stacked sheets, for the one on top', () => {
 			const tracker = container.get(IBottomSheetTracker)
 			const sheet = (takesCloseRequest: boolean) => ({
@@ -272,6 +273,7 @@ describe('BottomSheet', () => {
 	})
 
 	describe('background inert', () => {
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "A snack or a confirmation over a sheet"
 		it('inerts the rest of the page but keeps an element marked data-over-sheets interactive', () => {
 			// body > shell > [main > dialog, snack-bar[data-over-sheets], aside]
 			const shell = document.createElement('div')

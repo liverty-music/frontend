@@ -263,7 +263,7 @@ export const HandleAndBody = {
 			return value
 		}
 
-		// @spec components/infrastructure/fan/web/global/bottom-sheet "Handle bar rendering"
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "The handle"
 		await expect(handleArea.getBoundingClientRect().height).toBe(48)
 		await expect(handle.width).toBe('32px')
 		await expect(handle.height).toBe('4px')
@@ -272,7 +272,7 @@ export const HandleAndBody = {
 		)
 		await expect(handle.backgroundColor).toBe(role('on-surface-variant'))
 
-		// @spec components/infrastructure/fan/web/global/bottom-sheet "Sheet body structure"
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "Shape and size"
 		const style = getComputedStyle(body)
 		await expect(body.tagName).toBe('SECTION')
 		await expect(style.borderTopLeftRadius).toBe('28px')
@@ -510,7 +510,7 @@ export const OpenAndCloseByBinding = {
 		}) as typeof area.scrollTo
 		const hides = watchHide(canvasElement)
 
-		// @spec components/infrastructure/fan/web/global/bottom-sheet "Basic open/close via bindable"
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "Content in a sheet"
 		await expect(dialog.matches(':popover-open')).toBe(false)
 		await open(canvasElement)
 		await expect(dialog.matches(':popover-open')).toBe(true)
@@ -551,7 +551,7 @@ export const CloseOnAStalledPage = {
 
 		vmOf(canvasElement).open = false
 		await waitFor(() => expect(dialog.matches(':popover-open')).toBe(false))
-		// @spec components/infrastructure/fan/web/global/bottom-sheet "Basic open/close via bindable"
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "Content in a sheet"
 		await expect(hides[0].visible).toBeLessThanOrEqual(0.1)
 	},
 } satisfies Story
@@ -582,7 +582,7 @@ export const CloseWhenTheScrollStartsLate = {
 
 		vmOf(canvasElement).open = false
 		await waitFor(() => expect(dialog.matches(':popover-open')).toBe(false))
-		// @spec components/infrastructure/fan/web/global/bottom-sheet "Basic open/close via bindable"
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "Content in a sheet"
 		await expect(hides[0].visible).toBeLessThanOrEqual(0.1)
 	},
 } satisfies Story
@@ -600,7 +600,7 @@ export const Structure = {
 		const area = scrollAreaOf(canvasElement)
 		const body = bodyOf(canvasElement)
 
-		// @spec components/infrastructure/fan/web/global/bottom-sheet "DOM structure"
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "Content in a sheet"
 		await expect(dialog.parentElement).toBe(host)
 		await expect(dialog.tagName).toBe('DIALOG')
 		await expect(dialog.getAttribute('popover')).toBe('manual')
@@ -653,7 +653,7 @@ export const InertAndFocusTrap = {
 		const outside = outsideOf(canvasElement)
 		await open(canvasElement)
 
-		// @spec components/infrastructure/fan/web/global/bottom-sheet "Background inert and focus trap"
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "The page behind"
 		await expect(outside.inert).toBe(true)
 		outside.focus()
 		await expect(document.activeElement).not.toBe(outside)
@@ -692,7 +692,7 @@ export const BackgroundLiveWhileClosing = {
 		canvasElement.addEventListener('sheet-closed', () => {
 			closed = true
 		})
-		// @spec components/infrastructure/fan/web/global/bottom-sheet "Background interactive during the close animation"
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "A tap while it closes"
 		await userEvent.click(zoneOf(canvasElement))
 		await expect(dialog.matches(':popover-open')).toBe(true)
 		await expect(outside.inert).toBe(false)
@@ -722,7 +722,7 @@ export const StableWhileContentChanges = {
 				bodyOf(canvasElement).getBoundingClientRect().bottom - innerHeight,
 			)
 
-		// @spec components/infrastructure/fan/web/global/bottom-sheet "Layout stability with dynamic sheet content"
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "The sheet stays put when its content changes"
 		await expect(getComputedStyle(bodyOf(canvasElement)).contain).toBe('layout')
 		for (const shown of [true, false, true]) {
 			// A re-snap the guard failed to prevent begins when the new content is
@@ -765,7 +765,7 @@ export const InitialSnap = {
 			window.requestAnimationFrame = raf
 		}
 
-		// @spec components/infrastructure/fan/web/global/bottom-sheet "Initial snap animation"
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "The browser's own scrolling"
 		const style = getComputedStyle(area)
 		// The entry slide is the sheet body's, not the scroll area's.
 		await expect(style.animationName).toBe('initial-snap')
@@ -834,7 +834,7 @@ export const ScrollSnapDismiss = {
 		const area = scrollAreaOf(canvasElement)
 		const zone = zoneOf(canvasElement)
 
-		// @spec components/infrastructure/fan/web/global/bottom-sheet "Scroll-snap dismiss"
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "Swipe down"
 		await expect(area.dataset.dismissable).toBe('true')
 		await waitFor(() =>
 			expect(getComputedStyle(zone).scrollSnapAlign).toBe('start'),
@@ -887,7 +887,7 @@ export const SwipeDownDismiss = {
 		const hides = watchHide(canvasElement)
 		const closed = countEvents(canvasElement, 'sheet-closed')
 
-		// @spec components/infrastructure/fan/web/global/bottom-sheet "Responsive swipe-down dismiss detection"
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "Swipe down"
 		await expect(observed).toEqual([bodyOf(canvasElement)])
 		await expect(registered).not.toContain('scrollsnapchange')
 		const swiped = await swipeVertically('.sheet-body', [600])
@@ -897,6 +897,12 @@ export const SwipeDownDismiss = {
 		await expect(vmOf(canvasElement).open).toBe(false)
 		await expect(hides).toHaveLength(1)
 		await expect(hides[0].visible).toBeLessThanOrEqual(0.1)
+
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "It does not come back"
+		window.scrollTo(0, 0)
+		await nextPaint()
+		await expect(dialog.matches(':popover-open')).toBe(false)
+		await expect(hides).toHaveLength(1)
 	},
 } satisfies Story
 
@@ -914,7 +920,7 @@ export const NoRatioHeuristics = {
 		const hides = watchHide(canvasElement)
 		touch(area)
 
-		// @spec components/infrastructure/fan/web/global/bottom-sheet "Early close on pointerup at dismiss threshold"
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "Released part of the way"
 		// The old pointerup rule closed below a quarter of the scroll range.
 		await restAfter(area, () => jumpTo(area, maxScroll(area) * 0.2))
 		// A close taken on this would lift the inert as it began, then scroll the
@@ -943,7 +949,7 @@ export const IgnoresProgrammaticScroll = {
 		const dialog = dialogOf(canvasElement)
 		const closed = countEvents(canvasElement, 'sheet-closed')
 
-		// @spec components/infrastructure/fan/web/global/bottom-sheet "Dismiss detection ignores programmatic and initial-snap scroll"
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "The browser's own scrolling"
 		// Past the initial-snap animation and a settle on the body (`ready`),
 		// untouched.
 		await expect(dialog.matches(':popover-open')).toBe(true)
@@ -993,7 +999,7 @@ export const ObserverOnly = {
 			}
 		}
 
-		// @spec components/infrastructure/fan/web/global/bottom-sheet "Fallback dismiss detection where scrollsnapchange is unsupported"
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "Swipe down"
 		await expect(registered).not.toContain('scrollsnapchange')
 		await expect(registered).not.toContain('scrollend')
 		await expect(registered).not.toContain('pointerup')
@@ -1014,7 +1020,7 @@ export const NoBounceBack = {
 		const closed = countEvents(canvasElement, 'sheet-closed')
 		const hides = watchHide(canvasElement)
 
-		// @spec components/infrastructure/fan/web/global/bottom-sheet "Bounce-back prevention after dismiss-zone snap"
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "A swipe taken back"
 		const rest = watchScrollRest(area)
 		const dragged = await swipeVertically('.sheet-body', [
 			Math.round(maxScroll(area) * 0.4),
@@ -1139,7 +1145,7 @@ export const CloseIsTheScroll = {
 		const dialog = await ready(canvasElement)
 		const hides = watchHide(canvasElement)
 
-		// @spec components/infrastructure/fan/web/global/bottom-sheet "The close is the dismiss scroll"
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "It slides out"
 		await userEvent.click(zoneOf(canvasElement))
 		await waitFor(() => expect(dialog.matches(':popover-open')).toBe(false))
 		await expect(hides).toHaveLength(1)
@@ -1167,7 +1173,7 @@ export const TapOutside = {
 		const hides = watchHide(canvasElement)
 		const closed = countEvents(canvasElement, 'sheet-closed')
 
-		// @spec components/infrastructure/fan/web/global/bottom-sheet "Tap-outside dismiss"
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "Tap outside"
 		await userEvent.click(zoneOf(canvasElement))
 		await waitFor(() => expect(closed.n).toBe(1))
 		await expect(dialog.matches(':popover-open')).toBe(false)
@@ -1204,7 +1210,7 @@ export const BackdropFollowsScroll = {
 		const opacity = () =>
 			Number.parseFloat(getComputedStyle(dialog, '::backdrop').opacity)
 
-		// @spec components/infrastructure/fan/web/global/bottom-sheet "Gesture-coupled backdrop fade"
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "The page clears with the swipe"
 		await expect(CSS.supports('animation-timeline: scroll()')).toBe(true)
 		await expect(opacity()).toBeCloseTo(1, 1)
 		jumpTo(area, maxScroll(area) / 2)
@@ -1292,7 +1298,7 @@ export const NotDismissable = {
 			scrolls.push(1)
 		}) as typeof area.scrollTo
 
-		// @spec components/infrastructure/fan/web/global/bottom-sheet "Non-dismissable mode"
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "No way to dismiss it"
 		await expect(dialog.matches(':popover-open')).toBe(true)
 		await expect(outsideOf(canvasElement).inert).toBe(true)
 		await expect(area.dataset.dismissable).toBe('false')
@@ -1327,7 +1333,7 @@ export const SlottedContent = {
 		const content = canvasElement.querySelector('.story-content') as HTMLElement
 		const handle = canvasElement.querySelector('.handle-bar') as HTMLElement
 
-		// @spec components/infrastructure/fan/web/global/bottom-sheet "Slotted content"
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "Content in a sheet"
 		await expect(bodyOf(canvasElement).contains(content)).toBe(true)
 		await expect(content.closest('bottom-sheet')).not.toBeNull()
 		await expect(
@@ -1361,18 +1367,16 @@ export const FocusAndHistory = {
 		try {
 			await open(canvasElement)
 
-			// @spec components/infrastructure/fan/web/global/bottom-sheet "Focus management"
+			// @spec components/infrastructure/fan/web/global/bottom-sheet "Focus goes in and comes back"
 			await expect(bodyOf(canvasElement).contains(document.activeElement)).toBe(
 				true,
 			)
-			// @spec components/infrastructure/fan/web/global/bottom-sheet "History integration"
 			await expect(history.length).toBe(length)
 			await expect(pushed).toHaveLength(0)
 
 			await finish(canvasElement)
-			// @spec components/infrastructure/fan/web/global/bottom-sheet "Focus management"
+			// @spec components/infrastructure/fan/web/global/bottom-sheet "Focus goes in and comes back"
 			await expect(document.activeElement).toBe(outside)
-			// @spec components/infrastructure/fan/web/global/bottom-sheet "History integration"
 			await expect(history.length).toBe(length)
 			await expect(pushed).toHaveLength(0)
 		} finally {
@@ -1397,8 +1401,7 @@ export const MotionPreference = {
 		const seconds = (value: string) => Number.parseFloat(value)
 		const closed = countEvents(canvasElement, 'sheet-closed')
 
-		// @spec components/infrastructure/fan/web/global/bottom-sheet "The dismiss scroll is smooth unless motion is reduced"
-		// @spec components/infrastructure/fan/web/global/bottom-sheet "Reduced motion"
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "Smooth unless motion is reduced"
 		await userEvent.click(zoneOf(canvasElement))
 		if (reduced) {
 			await expect(getComputedStyle(area).scrollBehavior).toBe('auto')
@@ -1479,7 +1482,7 @@ export const DetachCleanup = {
 			IntersectionObserver.prototype.disconnect = disconnect
 		}
 
-		// @spec components/infrastructure/fan/web/global/bottom-sheet "Detach cleanup"
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "Leaving the screen"
 		await expect(host.isConnected).toBe(false)
 		await expect(hides.length).toBeGreaterThanOrEqual(1)
 		await expect(outside.inert).toBe(false)
@@ -1507,7 +1510,7 @@ export const TextOnDarkSurface = {
 			'var(--md-sys-color-on-surface)',
 		)
 
-		// @spec components/infrastructure/fan/web/global/bottom-sheet "Bottom-sheet text is readable on dark background"
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "Readable text"
 		const texts = [
 			dialog,
 			canvasElement.querySelector('.sheet-heading'),
@@ -1562,7 +1565,6 @@ export const GlobalTextRuleHasNoSpecificity = {
 			}
 		}
 
-		// @spec components/infrastructure/fan/web/global/bottom-sheet "Global rule uses zero specificity"
 		await expect(rules.length).toBeGreaterThan(0)
 		for (const selector of rules) {
 			await expect(selector).toMatch(/^:where\(.*\)$/)
@@ -1609,8 +1611,8 @@ export const CloseEvents = {
 		})
 		const hides = watchHide(canvasElement)
 
-		// @spec components/infrastructure/fan/web/global/bottom-sheet "Dismissable mode with close-request dismiss (ESC / Android back)"
-		// @spec components/infrastructure/fan/web/global/bottom-sheet "Sheet closed event"
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "Escape"
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "Tap outside"
 		// Escape: the scroll-to-closed-stop dismiss, `open` false, `sheet-closed`.
 		await open(canvasElement)
 		await userEvent.keyboard('{Escape}')
@@ -1726,5 +1728,114 @@ export const OpenedOverAnotherSheet = {
 			await closed('under')
 			await closed('over')
 		}
+	},
+} satisfies Story
+
+// A sheet that must be answered has no dismiss stop, but the scroll range above
+// it remains: a long swipe carries the body off the screen mid-gesture.
+export const SwipeNotDismissable = {
+	render: behaviour,
+	args: { open: true, dismissable: false },
+	play: async ({ canvasElement }) => {
+		await ready(canvasElement)
+		const area = scrollAreaOf(canvasElement)
+		const closed = countEvents(canvasElement, 'sheet-closed')
+
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "A long swipe on it"
+		const rest = watchScrollRest(area)
+		const swiped = await swipeVertically('.sheet-body', [600])
+		if (!swiped) return
+		await waitFor(() => expect(rest.atRest).toBe(true), { timeout: 10_000 })
+		rest.stop()
+		await bodyReported(canvasElement)
+
+		await expect(dialogOf(canvasElement).matches(':popover-open')).toBe(true)
+		await expect(closed.n).toBe(0)
+		await expect(outsideOf(canvasElement).inert).toBe(true)
+		await finish(canvasElement)
+	},
+} satisfies Story
+
+// While the sheet slides away it is still in the top layer over the page, so a
+// tap has to fall through it. `click()` would skip hit testing.
+export const TapWhileClosing = {
+	render: behaviour,
+	args: { open: true },
+	play: async ({ canvasElement }) => {
+		await ready(canvasElement)
+		const closed = countEvents(canvasElement, 'sheet-closed')
+		const outside = outsideOf(canvasElement)
+
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "A tap while it closes"
+		await userEvent.click(zoneOf(canvasElement))
+		await expect(dialogOf(canvasElement).matches(':popover-open')).toBe(true)
+		const box = outside.getBoundingClientRect()
+		await expect(
+			document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2),
+		).toBe(outside)
+
+		await waitFor(() => expect(closed.n).toBe(1))
+	},
+} satisfies Story
+
+// A tap that lands on the page while the sheet slides away may ask for the sheet
+// again: the close is over by then, so the request is not lost.
+export const ReopenByTapWhileClosing = {
+	render: behaviour,
+	args: { open: true },
+	play: async ({ canvasElement }) => {
+		await ready(canvasElement)
+		const closed = countEvents(canvasElement, 'sheet-closed')
+		const outside = outsideOf(canvasElement)
+		outside.addEventListener('click', () => {
+			vmOf(canvasElement).open = true
+		})
+
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "Opened again while closing"
+		await userEvent.click(zoneOf(canvasElement))
+		await userEvent.click(outside)
+		await ready(canvasElement)
+		await expect(dialogOf(canvasElement).matches(':popover-open')).toBe(true)
+		await expect(vmOf(canvasElement).open).toBe(true)
+		await expect(closed.n).toBe(1)
+		await finish(canvasElement)
+	},
+} satisfies Story
+
+export const ReopenByScreenWhileClosing = {
+	render: behaviour,
+	args: { open: true },
+	play: async ({ canvasElement }) => {
+		await ready(canvasElement)
+		const hidden = countEvents(canvasElement, 'sheet-hidden')
+
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "Opened again while closing"
+		vmOf(canvasElement).open = false
+		vmOf(canvasElement).open = true
+		await ready(canvasElement)
+		await expect(dialogOf(canvasElement).matches(':popover-open')).toBe(true)
+		await expect(dialogOf(canvasElement).hasAttribute('data-closing')).toBe(
+			false,
+		)
+		await expect(vmOf(canvasElement).open).toBe(true)
+		await expect(hidden.n).toBe(0)
+		await finish(canvasElement)
+	},
+} satisfies Story
+
+// The screen closes a sheet that must be answered (a payment that succeeded):
+// it has no dismiss snap point while open, and must still slide out.
+export const CloseNotDismissable = {
+	render: behaviour,
+	args: { open: true, dismissable: false },
+	play: async ({ canvasElement }) => {
+		await ready(canvasElement)
+		const hides = watchHide(canvasElement)
+
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "Closed by the screen"
+		vmOf(canvasElement).open = false
+		await waitFor(() => expect(hides).toHaveLength(1))
+		await expect(hides[0].visible).toBeLessThanOrEqual(0.1)
+		await finish(canvasElement)
 	},
 } satisfies Story

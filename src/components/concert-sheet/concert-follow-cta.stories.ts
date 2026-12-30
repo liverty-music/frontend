@@ -73,7 +73,7 @@ export const NotFollowedAt320 = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement)
 		const button = canvas.getByRole('button', { name: 'Follow' })
-		// @spec components/infrastructure/fan/web/global/bottom-sheet "Follow button visible for unfollowed artist in Concerts view context"
+		// @spec components/infrastructure/fan/web/global/concert-sheet "An artist not followed"
 		expectBesideName(canvas.getByTestId('row-0'), button)
 		await userEvent.click(button)
 		await expect(followed).toHaveBeenCalled()
@@ -85,7 +85,7 @@ export const NotFollowedAt412 = {
 	render: render(412, [SHORT_NAME]),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement)
-		// @spec components/infrastructure/fan/web/global/bottom-sheet "Follow button visible for unfollowed artist in Concerts view context"
+		// @spec components/infrastructure/fan/web/global/concert-sheet "An artist not followed"
 		expectBesideName(
 			canvas.getByTestId('row-0'),
 			canvas.getByRole('button', { name: 'Follow' }),
@@ -106,7 +106,7 @@ export const LongArtistName = {
 		const name = longRow.querySelector('.sheet-artist-name') as HTMLElement
 		const lineHeight = Number.parseFloat(getComputedStyle(name).lineHeight)
 
-		// @spec components/infrastructure/fan/web/global/bottom-sheet "Long artist name"
+		// @spec components/infrastructure/fan/web/global/concert-sheet "A long artist name beside the button"
 		expect(name.getBoundingClientRect().height).toBeGreaterThan(
 			lineHeight * 1.5,
 		)
