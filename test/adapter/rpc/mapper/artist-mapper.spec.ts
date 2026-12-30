@@ -96,7 +96,6 @@ describe('catalogArtistFrom', () => {
 })
 
 describe('fanartFrom', () => {
-	// @spec components/infrastructure/fan/web/global/timetable-grid "ListFollowed returns artist with fanart"
 	it('maps all fanart fields', () => {
 		const proto = {
 			artistThumb: { value: 'thumb.png' },
