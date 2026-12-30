@@ -15,6 +15,7 @@ import { expect, userEvent, waitFor } from 'storybook/test'
 import { withSafeArea } from '../.storybook/gestures'
 import { atSize } from '../.storybook/viewport'
 import { Snack, type SnackSeverity } from '../shared/ui/snack-bar/snack'
+import { FakeFollowStore } from '../test/helpers/fake-follow-store'
 import { ILocalStorage } from './adapter/storage/local-storage'
 import { AppShell, tabs } from './app-shell'
 import { BottomNavBar } from './components/bottom-nav-bar/bottom-nav-bar'
@@ -174,8 +175,11 @@ function shell({
 		],
 	}
 	for (const [key, [token, value]] of Object.entries(pageItems)) {
-		const base = fakes[key]?.[1] ?? {}
-		fakes[key] = [token, Object.assign(base, value)]
+		// Adds what the page's fake lacks to it, so a fake with getters keeps them.
+		for (const [name, shells] of Object.entries(fakes[key]?.[1] ?? {})) {
+			if (!(name in value)) Object.assign(value, { [name]: shells })
+		}
+		fakes[key] = [token, value]
 	}
 	return defineAureliaStory({
 		template: '<app-shell></app-shell>',
@@ -555,11 +559,7 @@ function myArtistsItems(follows: FollowedArtist[]) {
 	return {
 		follow: [
 			IFollowStore,
-			{
-				listFollowed: async () => follows,
-				unfollow: async () => {},
-				setHype: async () => {},
-			},
+			new FakeFollowStore({ listFollowed: async () => follows }),
 		],
 		userStore: [
 			IUserStore,

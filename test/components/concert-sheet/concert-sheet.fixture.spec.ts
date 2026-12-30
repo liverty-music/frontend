@@ -954,6 +954,45 @@ describe('ConcertSheet out-of-range notice (fixture)', () => {
 		await fixture.stop(true)
 	})
 
+	it.each([
+		['saved', '全ての新着ライブをプッシュ通知します🔔'],
+		['refused', '今は東京周辺の新着ライブだけプッシュ通知対象です'],
+	] as const)(
+		'keeps the notice as it is until the new level is %s',
+		async (end, after) => {
+			const save = Promise.withResolvers<void>()
+			// As the store does: the new level at once, the old one back when refused.
+			const setHype = async (artistId: string, hype: string) => {
+				harness.hypeByArtist.set(artistId, hype)
+				await save.promise.catch((err) => {
+					harness.hypeByArtist.set(artistId, 'nearby')
+					throw err
+				})
+			}
+			const fixture = await render(event({ lane: 'away', matched: false }), {
+				signedIn: true,
+				hype: 'nearby',
+				push: 'on',
+				japanese: true,
+				setHype,
+			})
+			const text = () => textOf(fixture.appHost, `${notice} .out-of-range-text`)
+
+			await press(fixture.appHost, `${notice} .out-of-range-action`)
+			expect(harness.hypeByArtist.get('a1')).toBe('away')
+			expect(text()).toBe('今は東京周辺の新着ライブだけプッシュ通知対象です')
+
+			if (end === 'saved') save.resolve()
+			else save.reject(new Error('unavailable'))
+			await vi.waitFor(() =>
+				expect(fixture.component.sheet.hypeUpdating).toBe(false),
+			)
+			await tasksSettled()
+			expect(text()).toBe(after)
+			await fixture.stop(true)
+		},
+	)
+
 	// @spec components/infrastructure/fan/web/global/concert-sheet "Matched concert"
 	it('shows no notice for a concert the level matches', async () => {
 		const fixture = await render(event({ lane: 'away' }), {

@@ -12,6 +12,7 @@ import type { FollowPlan } from '../../src/entities/follow-plan'
 import { PlanRoute } from '../../src/routes/plan/plan-route'
 import { IAuthService } from '../../src/services/auth-service'
 import { IFollowStore } from '../../src/services/follow-store'
+import { FakeFollowStore } from '../helpers/fake-follow-store'
 import {
 	fakePlanStore,
 	fakeStripe,
@@ -42,15 +43,13 @@ async function render(
 	initial: FollowPlan,
 	followCount: number,
 	signedIn = true,
-	/** A merge of guest follows still running when the screen opens. */
-	merging: {
-		done: Promise<void>
-		followCountAfter: number
-		/** The read after the merge; by default it answers at once. */
-		recount?: () => Promise<FollowedArtist[]>
-	} | null = null,
 ) {
 	const store = fakePlanStore(initial)
+	const source = {
+		listFollowed: async () => follows(followCount),
+		unfollow: async (_id: string): Promise<unknown> => undefined,
+	}
+	const followStore = new FakeFollowStore(source)
 	const stripe = fakeStripe()
 	const location = { assign: vi.fn() }
 	const auth = {
@@ -64,18 +63,7 @@ async function render(
 			...planListDeps(store, stripe),
 			Registration.instance(IDocumentLocation, location),
 			Registration.instance(IAuthService, auth),
-			Registration.instance(IFollowStore, {
-				guestMergeInProgress: merging?.done ?? null,
-				listFollowed: merging
-					? vi
-							.fn(async () => follows(merging.followCountAfter))
-							.mockResolvedValueOnce(follows(followCount))
-							.mockImplementationOnce(
-								merging.recount ??
-									(async () => follows(merging.followCountAfter)),
-							)
-					: vi.fn(async () => follows(followCount)),
-			}),
+			Registration.instance(IFollowStore, followStore as never),
 			StatePlaceholder,
 			PlanList,
 			PlanRoute,
@@ -113,6 +101,8 @@ async function render(
 		host,
 		vm,
 		store,
+		followStore,
+		source,
 		auth,
 		location,
 		snacks,
@@ -124,58 +114,30 @@ async function render(
 }
 
 describe('PlanRoute', () => {
-	it('counts the guest follows again once their merge is through', async () => {
-		let finish = (): void => {}
-		const done = new Promise<void>((resolve) => {
-			finish = resolve
-		})
-		const r = await render(plan('liveHouse'), 1, true, {
-			done,
-			followCountAfter: 20,
-		})
-		// The plans do not wait for the merge.
+	it('counts the guest follows as the store merges them, without another read', async () => {
+		const r = await render(plan('liveHouse'), 1)
 		expect(r.q('plan-usage')?.textContent).toContain('フォロー中 1 / 30組')
 
-		finish()
-		await done
-		for (let i = 0; i < 5; i++) await Promise.resolve()
+		r.followStore.show(follows(20))
 		await tasksSettled()
 
 		expect(r.q('plan-usage')?.textContent).toContain('フォロー中 20 / 30組')
 		await r.fixture.stop(true)
 	})
 
-	it('keeps the plan it shows when the count after the merge cannot be read', async () => {
-		const r = await render(plan('liveHouse'), 1, true, {
-			done: Promise.resolve(),
-			followCountAfter: 20,
-			recount: async () => {
-				throw new ConnectError('down', Code.Unavailable)
-			},
-		})
+	it('leaves out an artist whose unfollow is being saved, and counts it again when refused', async () => {
+		const r = await render(plan('liveHouse'), 2)
+		const call = Promise.withResolvers<undefined>()
+		r.source.unfollow = () => call.promise
 
+		const unfollowed = r.followStore.unfollow('a0')
+		await tasksSettled()
 		expect(r.q('plan-usage')?.textContent).toContain('フォロー中 1 / 30組')
-		await r.fixture.stop(true)
-	})
 
-	it('drops a count after the merge that answers after a newer load', async () => {
-		let answer: (follows: FollowedArtist[]) => void = () => {}
-		const r = await render(plan('liveHouse'), 1, true, {
-			done: Promise.resolve(),
-			followCountAfter: 20,
-			recount: () =>
-				new Promise((resolve) => {
-					answer = resolve
-				}),
-		})
-		await r.vm.load()
+		call.reject(new ConnectError('down', Code.Unavailable))
+		await expect(unfollowed).rejects.toThrow('down')
 		await tasksSettled()
-
-		answer(follows(5))
-		for (let i = 0; i < 5; i++) await Promise.resolve()
-		await tasksSettled()
-
-		expect(r.q('plan-usage')?.textContent).toContain('フォロー中 20 / 30組')
+		expect(r.q('plan-usage')?.textContent).toContain('フォロー中 2 / 30組')
 		await r.fixture.stop(true)
 	})
 

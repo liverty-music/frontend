@@ -637,7 +637,8 @@ export class DiscoveryRoute {
 		this.bubbleStore.remove(artistId)
 
 		try {
-			await this.followStore.follow(artist)
+			const outcome = await this.followStore.follow(artist)
+			if (outcome === 'superseded') return
 		} catch (err) {
 			// Rollback: re-add at the tap position (reconcile pops it back in).
 			this.bubbleStore.restore(artist, position)
@@ -735,7 +736,8 @@ export class DiscoveryRoute {
 		})
 
 		try {
-			await this.followStore.follow(artist)
+			const outcome = await this.followStore.follow(artist)
+			if (outcome === 'superseded') return
 		} catch (err) {
 			// The store rolled the follow back; stay in search mode so the fan
 			// can try again from the same results.

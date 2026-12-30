@@ -2,6 +2,11 @@ import { Code, ConnectError } from '@connectrpc/connect'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { Snack } from '../../shared/ui/snack-bar/snack'
+import {
+	reactions,
+	seededRandom,
+	SimulatedServer,
+} from '../../test/helpers/simulated-server'
 import type { ILocalStorage } from '../adapter/storage/local-storage'
 import { guestMergedReceiptKey } from '../constants/storage-keys'
 import type { Artist } from '../entities/artist'
@@ -169,15 +174,23 @@ describe('FollowStore', () => {
 		mockAuth.isAuthenticated = true
 		mockFollowPlan.plan = { tier: 'liveHouse' }
 		mockFollowPlan.followLimit = 30
-		// clearAllMocks keeps per-test mockImplementation overrides, so restore
-		// the happy-path RPC defaults to prevent one test's failure-injection
-		// (e.g. follow throwing) from leaking into the next.
-		mockRpcClient.follow.mockImplementation(async (_id: string) => undefined)
-		mockRpcClient.setHype.mockImplementation(
-			async (_id: string, _hype: Hype) => undefined,
-		)
+		// clearAllMocks keeps the answers a test queued or overrode: start each
+		// test with a server that accepts every call.
+		mockRpcClient.list.mockReset().mockImplementation(async () => [])
+		mockRpcClient.follow.mockReset().mockImplementation(async () => undefined)
+		mockRpcClient.unfollow.mockReset().mockImplementation(async () => undefined)
+		mockRpcClient.setHype.mockReset().mockImplementation(async () => undefined)
 		sut = new FollowStore()
 	})
+
+	/** Reads a follow list with these artists, as a screen that opens does. */
+	async function show(...artists: Artist[]): Promise<void> {
+		mockRpcClient.list.mockResolvedValueOnce(
+			artists.map((artist) => ({ artist, hype: DEFAULT_HYPE })),
+		)
+		await sut.listFollowed()
+		mockRpcClient.list.mockClear()
+	}
 
 	function fireMigrationRequested(userId: string): Promise<void> {
 		const handler = subscriptions.get(GuestMigrationRequested)
@@ -302,8 +315,8 @@ describe('FollowStore', () => {
 		})
 
 		it('refuses a signed-in follow at the tier limit without asking the server', async () => {
-			sut.followedArtists = Array.from({ length: 30 }, (_, i) =>
-				makeArtist(`a${i}`, `A${i}`),
+			await show(
+				...Array.from({ length: 30 }, (_, i) => makeArtist(`a${i}`, `A${i}`)),
 			)
 
 			await expect(sut.follow(makeArtist('new', 'New'))).rejects.toBeInstanceOf(
@@ -369,7 +382,7 @@ describe('FollowStore', () => {
 					answer = () => r(undefined)
 				}),
 			)
-			sut.followedArtists = [makeArtist('a1', 'One'), makeArtist('a2', 'Two')]
+			await show(makeArtist('a1', 'One'), makeArtist('a2', 'Two'))
 
 			const unfollowed = sut.unfollow('a1')
 
@@ -384,11 +397,11 @@ describe('FollowStore', () => {
 		it('puts the artist back at its old place and rethrows when the server refuses', async () => {
 			const error = new ConnectError('down', Code.Unavailable)
 			mockRpcClient.unfollow.mockRejectedValueOnce(error)
-			sut.followedArtists = [
+			await show(
 				makeArtist('a1', 'One'),
 				makeArtist('a2', 'Two'),
 				makeArtist('a3', 'Three'),
-			]
+			)
 
 			await expect(sut.unfollow('a2')).rejects.toBe(error)
 
@@ -404,7 +417,7 @@ describe('FollowStore', () => {
 		beforeEach(() => localStorage.setItem(KEY, JSON.stringify(['a1', 'a2'])))
 
 		it('forgets a signed-in fan’s unfollowed artist', async () => {
-			sut.followedArtists = [makeArtist('a1', 'One')]
+			await show(makeArtist('a1', 'One'))
 
 			await sut.unfollow('a1')
 
@@ -413,7 +426,7 @@ describe('FollowStore', () => {
 
 		it('keeps it when the server refuses the unfollow', async () => {
 			mockRpcClient.unfollow.mockRejectedValueOnce(new Error('network error'))
-			sut.followedArtists = [makeArtist('a1', 'One')]
+			await show(makeArtist('a1', 'One'))
 
 			await expect(sut.unfollow('a1')).rejects.toThrow('network error')
 
@@ -433,7 +446,7 @@ describe('FollowStore', () => {
 		it('calls invalidateFollowerCache on successful unfollow', async () => {
 			mockRpcClient.unfollow.mockResolvedValueOnce(undefined)
 			// Seed followedArtists so the filter doesn't no-op into empty
-			sut.followedArtists = [makeArtist('a1', 'Artist One')]
+			await show(makeArtist('a1', 'Artist One'))
 
 			await sut.unfollow('a1')
 
@@ -442,7 +455,7 @@ describe('FollowStore', () => {
 
 		it('does NOT call invalidateFollowerCache when unfollow RPC fails', async () => {
 			mockRpcClient.unfollow.mockRejectedValueOnce(new Error('network error'))
-			sut.followedArtists = [makeArtist('a1', 'Artist One')]
+			await show(makeArtist('a1', 'Artist One'))
 
 			await expect(sut.unfollow('a1')).rejects.toThrow('network error')
 
@@ -521,45 +534,14 @@ describe('FollowStore', () => {
 		})
 	})
 
-	describe('getFollowedArtistMap — always issues RPC (hype data not cached)', () => {
-		// @spec components/infrastructure/fan/web/route/timetable "The levels are read on each load"
-		it('calls FollowService.List RPC when followedArtists is empty', async () => {
-			mockRpcClient.list.mockResolvedValueOnce([
-				makeFollowedArtist('a1', 'Artist One'),
-			])
-
-			await sut.getFollowedArtistMap()
-
-			expect(mockRpcClient.list).toHaveBeenCalledTimes(1)
-		})
-
-		// @spec components/infrastructure/fan/web/route/timetable "The levels are read on each load"
-		it('calls FollowService.List RPC on each call (hype data lives in RPC response)', async () => {
-			mockRpcClient.list.mockResolvedValue([
-				makeFollowedArtist('a1', 'Artist One'),
-			])
-			// Even with followedArtists populated, FollowService.List must be called
-			// to retrieve per-artist hype values which are not stored in followedArtists.
-			sut.followedArtists = [makeArtist('a1', 'Artist One')]
-
-			await sut.getFollowedArtistMap()
-
-			expect(mockRpcClient.list).toHaveBeenCalledTimes(1)
-		})
-	})
-
 	describe('ensureLoaded', () => {
 		it('loads the signed-in follow list once and shares it between callers', async () => {
 			mockRpcClient.list.mockResolvedValue([makeFollowedArtist('a1', 'One')])
 
-			const [first, second] = await Promise.all([
-				sut.ensureLoaded(),
-				sut.ensureLoaded(),
-			])
+			await Promise.all([sut.ensureLoaded(), sut.ensureLoaded()])
 			await sut.ensureLoaded()
 
 			expect(mockRpcClient.list).toHaveBeenCalledOnce()
-			expect(first).toBe(second)
 			expect(sut.followedArtists).toEqual([makeArtist('a1', 'One')])
 		})
 
@@ -586,26 +568,12 @@ describe('FollowStore', () => {
 	})
 
 	describe('listFollowed', () => {
-		it('tells of a merge of guest follows while it runs, without holding a read back', async () => {
-			guestSeed = [makeFollow('a1')]
-			sut = new FollowStore()
-			let finish = (): void => {}
-			mockRpcClient.follow.mockImplementationOnce(
-				() =>
-					new Promise<undefined>((resolve) => {
-						finish = () => resolve(undefined)
-					}),
-			)
-			expect(sut.guestMergeInProgress).toBeNull()
-			const merge = sut.migrateGuestFollows('user-1')
-			const inProgress = sut.guestMergeInProgress
-			expect(inProgress).not.toBeNull()
-
+		// @spec components/infrastructure/fan/web/route/timetable "The levels are read on each load"
+		it('asks the server on each call', async () => {
 			await sut.listFollowed()
-			finish()
-			await Promise.all([merge, inProgress])
+			await sut.listFollowed()
 
-			expect(sut.guestMergeInProgress).toBeNull()
+			expect(mockRpcClient.list).toHaveBeenCalledTimes(2)
 		})
 
 		it('sets followedArtists to the mapped Artist array when authenticated', async () => {
@@ -648,8 +616,8 @@ describe('FollowStore', () => {
 		})
 
 		it('sets followedArtists to [] when result is empty', async () => {
+			await show(makeArtist('stale', 'Stale Artist'))
 			mockRpcClient.list.mockResolvedValueOnce([])
-			sut.followedArtists = [makeArtist('stale', 'Stale Artist')]
 
 			await sut.listFollowed()
 
@@ -1120,11 +1088,11 @@ describe('FollowStore', () => {
 	})
 
 	describe('SignedOut → self-clear + cache eviction', () => {
-		it('clears the guest follow queue and evicts the projection', () => {
+		it('clears the guest follow queue and evicts the projection', async () => {
 			mockAuth.isAuthenticated = false
 			guestSeed = [makeFollow('a1')]
 			sut = new FollowStore()
-			sut.followedArtists = [makeArtist('a1', 'Artist a1')]
+			await sut.listFollowed()
 
 			const handler = subscriptions.get(SignedOut)
 			handler?.(new SignedOut())
@@ -1174,8 +1142,8 @@ describe('FollowStore', () => {
 			expect(lsMap.get('referral')).toBe(kept)
 		})
 
-		it('clear() is idempotent and evicts the projection', () => {
-			sut.followedArtists = [makeArtist('a1', 'Artist a1')]
+		it('clear() is idempotent and evicts the projection', async () => {
+			await show(makeArtist('a1', 'Artist a1'))
 			sut.clear()
 			sut.clear()
 			expect(sut.guestFollows).toHaveLength(0)
@@ -1189,5 +1157,419 @@ describe('FollowStore', () => {
 			lsMap.set(guestMergedReceiptKey('user-1'), '1')
 			expect(sut.hasReceipt('user-1')).toBe(true)
 		})
+	})
+
+	// liverty-music/frontend#1448: every order in which a list read, the fan's
+	// choices and the merge of guest follows can overlap.
+	describe('a list read that overlaps with the fan’s choices', () => {
+		/** The account's follows as `FollowService.List` answers them. */
+		const answer = (...follows: [id: string, hype?: Hype][]) =>
+			follows.map(([id, hype = 'home']) => makeFollow(id, hype))
+		const shownIds = () => sut.followedArtists.map((a) => a.id)
+
+		/** Shows the account's follows before the test starts. */
+		async function follows(...list: [id: string, hype?: Hype][]) {
+			mockRpcClient.list.mockResolvedValueOnce(answer(...list))
+			await sut.listFollowed()
+		}
+
+		/** Holds back the next answer of a call; `answer` or `refuse` ends it. */
+		function hold(call: ReturnType<typeof vi.fn>) {
+			const { promise, resolve, reject } = Promise.withResolvers<unknown>()
+			call.mockImplementationOnce(() => promise)
+			return { answer: resolve, refuse: () => reject(new Error('unavailable')) }
+		}
+
+		// @spec stories/follow-an-artist "List arrives while a follow is being saved"
+		it('case 1: keeps a follow being saved when a list without it arrives', async () => {
+			const follow = hold(mockRpcClient.follow)
+			const followed = sut.follow(makeArtist('yorushika', 'ヨルシカ'))
+			await vi.waitFor(() => expect(mockRpcClient.follow).toHaveBeenCalled())
+
+			await follows(['vaundy'])
+			expect(shownIds()).toEqual(['vaundy', 'yorushika'])
+
+			follow.answer(undefined)
+			await followed
+			expect(shownIds()).toEqual(['vaundy', 'yorushika'])
+		})
+
+		// @spec stories/follow-an-artist "List from before an unfollow arrives after it"
+		it('case 2: a list from before an unfollow does not bring the artist back', async () => {
+			await follows(['vaundy'], ['ado'])
+			const list = hold(mockRpcClient.list)
+			const read = sut.listFollowed()
+
+			await sut.unfollow('vaundy')
+			list.answer(answer(['vaundy'], ['ado'], ['yoasobi']))
+			await read
+
+			expect(shownIds()).toEqual(['ado', 'yoasobi'])
+			expect(sut.keptFollowedArtists().map((a) => a.id)).toEqual([
+				'ado',
+				'yoasobi',
+			])
+		})
+
+		// @spec stories/set-hype-for-an-artist "List from before the save arrives after it"
+		it('case 2: a list from before a saved level does not bring the old one back', async () => {
+			await follows(['yorushika', 'home'])
+			const list = hold(mockRpcClient.list)
+			const read = sut.listFollowed()
+
+			await sut.setHype('yorushika', 'away')
+			list.answer(answer(['yorushika', 'home']))
+			await read
+
+			expect(sut.hypeByArtist.get('yorushika')).toBe('away')
+		})
+
+		// @spec stories/follow-an-artist "An earlier list arrives last"
+		it('case 2: the later of two reads stays when the earlier one arrives last', async () => {
+			const first = hold(mockRpcClient.list)
+			const second = hold(mockRpcClient.list)
+			const reads = [sut.listFollowed(), sut.listFollowed()]
+
+			second.answer(answer(['ado']))
+			await reads[1]
+			first.answer(answer(['vaundy']))
+			await reads[0]
+
+			expect(shownIds()).toEqual(['ado'])
+		})
+
+		// @spec stories/follow-an-artist "List arrives between the two attempts of an unfollow"
+		it('case 3: keeps an unfollow through a list that arrives between its two attempts', async () => {
+			await follows(['vaundy'], ['ado'])
+			const first = hold(mockRpcClient.unfollow)
+			const second = hold(mockRpcClient.unfollow)
+			const unfollowed = sut.unfollow('vaundy', { secondAttempt: true })
+
+			first.refuse()
+			await vi.waitFor(() =>
+				expect(mockRpcClient.unfollow).toHaveBeenCalledTimes(2),
+			)
+			expect(shownIds()).toEqual(['ado'])
+			await follows(['vaundy'], ['ado'])
+			expect(shownIds()).toEqual(['ado'])
+
+			second.answer(undefined)
+			await unfollowed
+			expect(shownIds()).toEqual(['ado'])
+		})
+
+		it('case 3: keeps a level being saved when a list with the old one arrives', async () => {
+			await follows(['yorushika', 'home'])
+			const save = hold(mockRpcClient.setHype)
+			const saved = sut.setHype('yorushika', 'away')
+
+			await follows(['yorushika', 'home'])
+			expect(sut.hypeByArtist.get('yorushika')).toBe('away')
+
+			save.answer(undefined)
+			await saved
+			expect(sut.hypeByArtist.get('yorushika')).toBe('away')
+		})
+
+		// @spec stories/follow-an-artist "List arrives after sign-out"
+		it('case 4: a list that arrives after sign-out is neither shown nor kept', async () => {
+			const list = hold(mockRpcClient.list)
+			const read = sut.listFollowed()
+
+			subscriptions.get(SignedOut)?.(new SignedOut())
+			list.answer(answer(['vaundy']))
+			await read
+
+			expect(shownIds()).toEqual([])
+			expect(sut.hypeByArtist.size).toBe(0)
+			expect(sut.keptFollowedArtists()).toEqual([])
+		})
+
+		// @spec stories/follow-an-artist "First of two follows fails"
+		it('case 6: a refused follow takes back only itself', async () => {
+			const ado = hold(mockRpcClient.follow)
+			const first = sut.follow(makeArtist('ado', 'Ado'))
+			const second = sut.follow(makeArtist('yoasobi', 'YOASOBI'))
+			await vi.waitFor(() =>
+				expect(mockRpcClient.follow).toHaveBeenCalledTimes(2),
+			)
+
+			ado.refuse()
+			await expect(first).rejects.toThrow('unavailable')
+			await second
+
+			expect(shownIds()).toEqual(['yoasobi'])
+		})
+	})
+
+	describe('guest follows waiting while the fan is signed in', () => {
+		const FAN = 'user-1'
+
+		/** Signs in with guest follows on the device. */
+		function signInWith(...queue: GuestFollowedArtist[]) {
+			guestSeed = queue
+			sut = new FollowStore()
+		}
+
+		/** A merge that followed the artist but could not set the guest's level. */
+		async function leaveLevelUnmerged() {
+			signInWith(makeFollow('vaundy', 'away'))
+			mockRpcClient.setHype.mockRejectedValueOnce(new Error('unavailable'))
+			await sut.migrateGuestFollows(FAN)
+			expect(sut.guestFollows).toHaveLength(1)
+			vi.clearAllMocks()
+		}
+
+		/** The next start of the app: a new store on what the device keeps. */
+		async function startAgain() {
+			vi.clearAllMocks()
+			sut = new FollowStore()
+			await sut.migrateGuestFollows(FAN)
+		}
+
+		// @spec stories/merge-guest-data-on-signup "Unfollowed artist is not merged again"
+		it('case 5: does not follow an artist again that the fan unfollowed', async () => {
+			await leaveLevelUnmerged()
+
+			await sut.unfollow('vaundy')
+			await startAgain()
+
+			expect(mockRpcClient.follow).not.toHaveBeenCalled()
+			expect(mockRpcClient.setHype).not.toHaveBeenCalled()
+		})
+
+		// @spec stories/merge-guest-data-on-signup "Newer level is not overwritten"
+		it('does not overwrite a level the fan set after the merge', async () => {
+			await leaveLevelUnmerged()
+
+			await sut.setHype('vaundy', 'home')
+			await startAgain()
+
+			expect(mockRpcClient.follow).not.toHaveBeenCalled()
+			expect(mockRpcClient.setHype).not.toHaveBeenCalled()
+		})
+
+		// @spec stories/merge-guest-data-on-signup "Unfollow while the merge runs"
+		it('skips an artist the fan unfollows before the merge reaches it', async () => {
+			signInWith(makeFollow('ado'), makeFollow('vaundy', 'away'))
+			const { promise, resolve } = Promise.withResolvers<undefined>()
+			mockRpcClient.follow.mockImplementationOnce(() => promise)
+			const merge = sut.migrateGuestFollows(FAN)
+
+			await sut.unfollow('vaundy')
+			resolve(undefined)
+			await merge
+
+			expect(mockRpcClient.follow.mock.calls).toEqual([['ado']])
+			expect(mockRpcClient.setHype).not.toHaveBeenCalled()
+			expect(sut.followedIds.has('vaundy')).toBe(false)
+		})
+
+		it('skips an artist whose unfollow is being saved when the merge reaches it', async () => {
+			signInWith(makeFollow('vaundy', 'away'))
+			const { promise, resolve } = Promise.withResolvers<undefined>()
+			mockRpcClient.unfollow.mockImplementationOnce(() => promise)
+			const unfollowed = sut.unfollow('vaundy')
+			const merge = sut.migrateGuestFollows(FAN)
+
+			resolve(undefined)
+			await Promise.all([unfollowed, merge])
+
+			expect(mockRpcClient.follow).not.toHaveBeenCalled()
+			expect(mockRpcClient.setHype).not.toHaveBeenCalled()
+			expect(sut.followedIds.has('vaundy')).toBe(false)
+		})
+
+		// @spec stories/merge-guest-data-on-signup "List read before the merge finished"
+		it('shows the merged artists after a list read before them, without another read', async () => {
+			signInWith(
+				makeFollow('a1', 'away'),
+				...['a2', 'a3', 'a4', 'a5'].map((id) => makeFollow(id)),
+			)
+			const { promise, resolve } = Promise.withResolvers<undefined>()
+			mockRpcClient.follow.mockImplementationOnce(() => promise)
+			const merge = sut.migrateGuestFollows(FAN)
+
+			await sut.listFollowed()
+			resolve(undefined)
+			await merge
+
+			expect(sut.followedArtists.map((a) => a.id)).toEqual([
+				'a1',
+				'a2',
+				'a3',
+				'a4',
+				'a5',
+			])
+			expect(sut.hypeByArtist.get('a1')).toBe('away')
+			expect(mockRpcClient.list).toHaveBeenCalledOnce()
+		})
+
+		// @spec stories/merge-guest-data-on-signup "Sign-out in the middle of the merge"
+		it('sends nothing more and writes no receipt once the fan signed out', async () => {
+			signInWith(...['a1', 'a2', 'a3', 'a4', 'a5'].map((id) => makeFollow(id)))
+			mockRpcClient.follow.mockImplementation(async (id: string) => {
+				if (id === 'a2') subscriptions.get(SignedOut)?.(new SignedOut())
+				return undefined
+			})
+
+			await sut.migrateGuestFollows(FAN)
+
+			expect(mockRpcClient.follow.mock.calls).toEqual([['a1'], ['a2']])
+			expect(lsMap.has(guestMergedReceiptKey(FAN))).toBe(false)
+			expect(sut.followedArtists).toEqual([])
+		})
+	})
+
+	describe('choices about one artist', () => {
+		async function follows(id: string, hype: Hype) {
+			mockRpcClient.list.mockResolvedValueOnce([makeFollow(id, hype)])
+			await sut.listFollowed()
+		}
+
+		// @spec stories/follow-an-artist "Unfollow right after a follow"
+		it('sends an unfollow only after the follow before it was answered', async () => {
+			const { promise, resolve } = Promise.withResolvers<undefined>()
+			mockRpcClient.follow.mockImplementationOnce(() => promise)
+			const followed = sut.follow(makeArtist('ado', 'Ado'))
+			await vi.waitFor(() => expect(mockRpcClient.follow).toHaveBeenCalled())
+
+			const unfollowed = sut.unfollow('ado')
+			await Promise.resolve()
+			expect(sut.followedIds.has('ado')).toBe(false)
+			expect(mockRpcClient.unfollow).not.toHaveBeenCalled()
+
+			resolve(undefined)
+			await Promise.all([followed, unfollowed])
+			expect(mockRpcClient.unfollow).toHaveBeenCalledOnce()
+			expect(sut.followedIds.has('ado')).toBe(false)
+		})
+
+		// @spec stories/follow-an-artist "Followed again before the second attempt"
+		it('sends no second attempt of an unfollow once the fan followed again', async () => {
+			await follows('vaundy', 'home')
+			const { promise, reject } = Promise.withResolvers<undefined>()
+			mockRpcClient.unfollow.mockImplementationOnce(() => promise)
+			const unfollowed = sut.unfollow('vaundy', { secondAttempt: true })
+			const followed = sut.follow(makeArtist('vaundy', 'Vaundy'))
+
+			reject(new Error('unavailable'))
+
+			expect(await unfollowed).toBe('superseded')
+			expect(await followed).toBe('saved')
+			expect(mockRpcClient.unfollow).toHaveBeenCalledOnce()
+			expect(sut.followedIds.has('vaundy')).toBe(true)
+			expect(sut.hypeByArtist.get('vaundy')).toBe('home')
+		})
+
+		// @spec stories/set-hype-for-an-artist "Another level while the first is being saved"
+		it('sends a later level only after the earlier one was answered', async () => {
+			await follows('ado', 'home')
+			const { promise, resolve } = Promise.withResolvers<undefined>()
+			mockRpcClient.setHype.mockImplementationOnce(() => promise)
+			const away = sut.setHype('ado', 'away')
+			const nearby = sut.setHype('ado', 'nearby')
+			await Promise.resolve()
+
+			expect(mockRpcClient.setHype.mock.calls).toEqual([['ado', 'away']])
+			resolve(undefined)
+			await Promise.all([away, nearby])
+
+			expect(mockRpcClient.setHype.mock.calls).toEqual([
+				['ado', 'away'],
+				['ado', 'nearby'],
+			])
+			expect(sut.hypeByArtist.get('ado')).toBe('nearby')
+		})
+	})
+
+	it('ends at what the server holds, whatever the order of the answers', async () => {
+		const ids = ['ado', 'vaundy', 'yorushika']
+		const levels: Hype[] = ['watch', 'home', 'nearby', 'away']
+		for (let seed = 1; seed <= 100; seed++) {
+			const random = seededRandom(seed)
+			const pick = <T>(list: readonly T[]) =>
+				list[Math.floor(random() * list.length)]
+			const network = new SimulatedServer(random)
+			const refuseSome = () => {
+				if (random() < 0.3) throw new Error('unavailable')
+			}
+			let account = new Map<string, Hype>()
+			mockRpcClient.follow.mockImplementation((id) => {
+				const to = account
+				return network.call(() => {
+					refuseSome()
+					if (!to.has(id)) to.set(id, DEFAULT_HYPE)
+					return undefined
+				})
+			})
+			mockRpcClient.unfollow.mockImplementation((id) => {
+				const to = account
+				return network.call(() => {
+					refuseSome()
+					to.delete(id)
+					return undefined
+				})
+			})
+			mockRpcClient.setHype.mockImplementation((id, hype) => {
+				const to = account
+				return network.call(() => {
+					refuseSome()
+					if (!to.has(id)) throw new Error('not followed')
+					to.set(id, hype)
+					return undefined
+				})
+			})
+			const answerList = (refuse: () => void) => {
+				const from = account
+				return network.call(() => {
+					refuse()
+					return [...from].map(([id, hype]) => ({
+						artist: makeArtist(id, id),
+						hype,
+					}))
+				})
+			}
+			const signIn = () => {
+				mockAuth.isAuthenticated = true
+				account = new Map([
+					['ado', 'home'],
+					['vaundy', 'watch'],
+				])
+				// Without one answered list the store cannot know the account.
+				mockRpcClient.list.mockImplementationOnce(() => answerList(() => {}))
+				void sut.listFollowed()
+			}
+			mockRpcClient.list.mockImplementation(() => answerList(refuseSome))
+			subscriptions.get(SignedOut)?.(new SignedOut())
+			signIn()
+
+			for (let i = 0; i < 60; i++) {
+				const move = random()
+				const id = pick(ids)
+				const options = { secondAttempt: random() < 0.5 }
+				const ignore = () => {}
+				if (move < 0.1) void sut.listFollowed().catch(ignore)
+				else if (move < 0.2) {
+					void sut.follow(makeArtist(id, id)).catch(ignore)
+				} else if (move < 0.3) void sut.unfollow(id, options).catch(ignore)
+				else if (move < 0.45) {
+					void sut.setHype(id, pick(levels), options).catch(ignore)
+				} else if (move < 0.47) {
+					mockAuth.isAuthenticated = false
+					subscriptions.get(SignedOut)?.(new SignedOut())
+					expect(sut.followedArtists).toEqual([])
+					signIn()
+				} else await network.step()
+			}
+			do await reactions()
+			while (await network.step())
+
+			const onServer = [...account].toSorted()
+			expect([...sut.hypeByArtist].toSorted(), `seed ${seed}`).toEqual(onServer)
+			expect(sut.followedArtists.map((a) => a.id).toSorted()).toEqual(
+				onServer.map(([id]) => id),
+			)
+		}
 	})
 })

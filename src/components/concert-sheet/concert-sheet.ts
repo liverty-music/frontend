@@ -154,6 +154,12 @@ export class ConcertSheet {
 
 	/** The event whose out-of-range level the fan widened, and to what. */
 	private widened: { eventId: string; hype: HypeLevel } | null = null
+	/**
+	 * The event whose out-of-range level is being widened, and the level it had.
+	 * The store shows the new level before it is saved; the notice stays as it
+	 * is until then.
+	 */
+	private widening: { eventId: string; from: HypeLevel } | null = null
 
 	private readonly logger = resolve(ILogger).scopeTo('ConcertSheet')
 	private readonly errorBoundary = resolve(IErrorBoundaryService)
@@ -692,7 +698,10 @@ export class ConcertSheet {
 				savedPlaces: words(widened.hype),
 			}
 		}
-		const hype = this.followStore.hypeByArtist.get(event.artistId)
+		const hype =
+			this.widening?.eventId === event.id
+				? this.widening.from
+				: this.followStore.hypeByArtist.get(event.artistId)
 		if (!hype || isHypeMatched(hype, lane)) return null
 		// 「も」 when the new level still pushes what the current one does.
 		const also = hype !== 'watch' && target !== 'away'
@@ -727,9 +736,12 @@ export class ConcertSheet {
 		)
 			return
 		const target = LOWEST_MATCHING_HYPE[lane]
+		const from = this.followStore.hypeByArtist.get(event.artistId)
+		this.widening = from ? { eventId: event.id, from } : null
 		this.hypeUpdating = true
 		try {
-			await this.followStore.setHype(event.artistId, target)
+			const outcome = await this.followStore.setHype(event.artistId, target)
+			if (outcome === 'superseded') return
 			this.widened = { eventId: event.id, hype: target }
 		} catch (err) {
 			this.logger.warn('Failed to widen the hype level', { error: err })
@@ -737,6 +749,7 @@ export class ConcertSheet {
 				new Snack(this.i18n.tr('concertSheet.outOfRange.failed'), 'error'),
 			)
 		} finally {
+			this.widening = null
 			this.hypeUpdating = false
 		}
 	}

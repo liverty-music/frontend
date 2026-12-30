@@ -35,7 +35,9 @@ import { SignedOut } from './events/signed-out'
 import { IFollowPlanStore } from './follow-plan-store'
 import { DailyFollowCapError, FollowLimitReachedError } from './follow-refusal'
 import { IHapticService } from './haptic-service'
+import { KeyedQueue } from './keyed-queue'
 import { IPromptCardService } from './prompt-card-service'
+import { type Change, ServerBackedMap } from './server-backed-map'
 
 export const IFollowStore = DI.createInterface<IFollowStore>(
 	'IFollowStore',
@@ -45,14 +47,41 @@ export const IFollowStore = DI.createInterface<IFollowStore>(
 export interface IFollowStore extends FollowStore {}
 
 /**
+ * How a follow, an unfollow or a hype level ended when it did not fail.
+ * `superseded`: its outcome no longer matters, because it failed after the fan
+ * had made a later choice about the same artist, or the fan signed out. The
+ * caller then says nothing about it, neither that it worked nor that it failed.
+ */
+export type SaveOutcome = 'saved' | 'superseded'
+
+export interface SaveOptions {
+	/** Send a failed call once more before the choice counts as refused. */
+	secondAttempt?: boolean
+}
+
+/** What belongs to one signed-in session. Sign-out puts a new one in place. */
+class FollowSession {
+	/** The account's follows by artist id, with the fan's unanswered choices. */
+	public readonly follows = new ServerBackedMap<string, FollowedArtist>()
+	/** The calls that change them, one at a time for each artist. */
+	public readonly calls = new KeyedQueue<string>()
+	/** The follow list read once for the session (`ensureLoaded`). */
+	public load: Promise<void> | null = null
+}
+
+/**
  * Observable owner of the follow set + hype, resolving guest (localStorage) vs
  * authenticated (backend) sources INTERNALLY so callers never branch on
  * `auth.isAuthenticated`.
  *
  * Single owner of the follow slice. It owns:
  *
- *   - the optimistic follow/unfollow/setHype/listFollowed facade and its
- *     `@observable followedArtists` projection,
+ *   - the follow/unfollow/setHype/listFollowed facade and the observable
+ *     `follows`, `followedArtists` and `hypeByArtist`,
+ *   - for a signed-in fan, what these three hold: never an answer of the server
+ *     as such, but the last known server state with the fan's unanswered choices
+ *     applied (`ServerBackedMap`), so a list that arrives while a choice is being
+ *     saved does not take the choice back,
  *   - the guest-vs-authed branching (guest persists to localStorage via the
  *     `guest-storage` adapter with NO RPC; authed calls `IFollowRpcClient`),
  *   - the persisted guest follow queue (push/splice in place for Aurelia array
@@ -90,13 +119,18 @@ export class FollowStore {
 	private readonly followPlan = resolve(IFollowPlanStore)
 	private readonly i18n = resolve(I18N)
 
-	@observable public followedArtists: Artist[] = []
-
 	/**
-	 * The hype level per followed artist, as of the last follow-list read or
-	 * hype save. Replaced (never mutated) on every change so observers fire: the
-	 * Timetable re-derives its highlights when a level changes, for example after
-	 * the app raised it for a journey or the fan undid that raise.
+	 * The fan's follows by artist id, in the order of the follow list. This and
+	 * the two views of it below are replaced (never mutated) together, in
+	 * `show()` only, so observers fire.
+	 */
+	@observable public follows: ReadonlyMap<string, FollowedArtist> = new Map()
+	/** The artists of `follows`. */
+	@observable public followedArtists: Artist[] = []
+	/**
+	 * The hype levels of `follows`. The Timetable re-derives its highlights when
+	 * a level changes, for example after the app raised it for a journey or the
+	 * fan undid that raise.
 	 */
 	@observable public hypeByArtist: ReadonlyMap<string, Hype> = new Map()
 
@@ -106,10 +140,12 @@ export class FollowStore {
 	 * still sees the change.
 	 */
 	private readonly guestFollowsState: GuestFollowedArtist[] = loadFollows()
-	// The signed-in follow list loaded once for this session, shared by the
-	// boot prefetch and Discovery so the list is not fetched twice.
-	private sessionLoad: Promise<FollowedArtist[]> | null = null
-	private merge: Promise<void> | null = null
+	/**
+	 * The current session. Work that waits for an answer keeps the session it
+	 * began in: once that one is no longer current, the fan has signed out, and
+	 * the work changes nothing any more.
+	 */
+	private session = new FollowSession()
 
 	constructor() {
 		// GuestMigrationRequested fires on every successful authenticated callback
@@ -155,17 +191,16 @@ export class FollowStore {
 	}
 
 	/**
-	 * Follow an artist with optimistic UI update.
-	 * Guest users persist to localStorage. Authenticated users call the backend
-	 * RPC with rollback on failure.
+	 * Follow an artist, shown at once. A guest's follow is kept on the device, a
+	 * signed-in fan's is saved by the server.
 	 *
 	 * At the plan's follow limit (a guest: 30) nothing is followed and a
 	 * {@link FollowLimitReachedError} is thrown; the server's own refusal at the
-	 * limit is rolled back and thrown the same way. A refusal for the daily cap
-	 * of 50 new follows is rolled back and thrown as a {@link DailyFollowCapError}.
+	 * limit takes the follow back and is thrown the same way. A refusal for the
+	 * daily cap of 50 new follows is thrown as a {@link DailyFollowCapError}.
 	 */
-	public async follow(artist: Artist): Promise<void> {
-		if (this.followedIds.has(artist.id)) return
+	public async follow(artist: Artist): Promise<SaveOutcome> {
+		if (this.follows.has(artist.id)) return 'saved'
 		// Read before any wait: the fan may have moved on by the time it ends.
 		const screen = followScreen(window.location.pathname)
 		if (await this.atLimit()) {
@@ -175,16 +210,13 @@ export class FollowStore {
 			throw new FollowLimitReachedError()
 		}
 		// A second tap may have followed it while the plan was being read.
-		if (this.followedIds.has(artist.id)) return
+		if (this.follows.has(artist.id)) return 'saved'
 		this.errorBoundary.addBreadcrumb('action', 'follow_artist')
 		this.logger.info('Following artist', { artist: artist.name })
 
-		// Optimistic update
-		const prev = this.followedArtists
-		this.followedArtists = [...prev, artist]
-
 		if (!this.authService.isAuthenticated) {
 			this.followGuest(artist)
+			this.show()
 			// The follow set changed: the timetable rendered for it is stale.
 			this.concertStore.invalidateFollowerCache()
 			this.promptCards.rearm()
@@ -201,22 +233,24 @@ export class FollowStore {
 			this.logger.info('Artist followed (guest)', {
 				followed: this.followedCount,
 			})
-			return
+			return 'saved'
 		}
 
 		try {
-			await this.rpcClient.follow(artist.id)
-			// Confirm only after the RPC resolves, so a failed follow (rolled back
-			// below) never delivers a false "committed" pulse.
+			const outcome = await this.save(artist.id, followed(artist), () =>
+				this.rpcClient.follow(artist.id),
+			)
+			if (outcome === 'superseded') return outcome
+			// Confirm only once the server has it, so a failed follow never
+			// delivers a false "committed" pulse.
 			this.haptic.confirm()
 			this.concertStore.invalidateFollowerCache()
 			this.promptCards.rearm()
 			this.logger.info('Artist followed', {
 				followed: this.followedCount,
 			})
+			return outcome
 		} catch (err) {
-			// Rollback
-			this.followedArtists = prev
 			if (err instanceof ConnectError) {
 				if (err.code === Code.FailedPrecondition) {
 					this.logger.info('Server refused the follow at the plan limit', {
@@ -271,94 +305,80 @@ export class FollowStore {
 	}
 
 	/**
-	 * Unfollow an artist. Unauthenticated users write to guest storage.
-	 * Authenticated users call the backend RPC, after removing the artist at
-	 * once (rolled back, and the error rethrown, if the RPC fails).
+	 * Unfollow an artist, shown at once. A guest's is kept on the device, a
+	 * signed-in fan's is saved by the server; when that fails, the artist comes
+	 * back at its old place and the error is rethrown.
 	 */
-	public async unfollow(artistId: string): Promise<void> {
+	public async unfollow(
+		artistId: string,
+		options?: SaveOptions,
+	): Promise<SaveOutcome> {
 		this.errorBoundary.addBreadcrumb('action', 'unfollow_artist')
-		if (!this.authService.isAuthenticated) {
-			this.unfollowGuest(artistId)
-			forgetTierExcluded(artistId)
-			this.concertStore.invalidateFollowerCache()
-			this.followedArtists = this.followedArtists.filter(
-				(a) => a.id !== artistId,
+		if (this.authService.isAuthenticated) {
+			const outcome = await this.save(
+				artistId,
+				() => undefined,
+				() => this.rpcClient.unfollow(artistId),
+				options,
 			)
-			// Meaningful confirm: only after the removal has committed. No-op
-			// where the Vibration API is unavailable.
-			this.haptic.confirm()
-			return
+			if (outcome === 'superseded') return outcome
+			// The fan's own choice: a guest follow still waiting for the merge must
+			// not follow the artist again.
+			this.removeGuestFollows([artistId])
+		} else {
+			this.unfollowGuest(artistId)
+			this.show()
 		}
-		// Optimistic update: the artist leaves the list (and the count drops) at
-		// once, and comes back at its old place if the server refuses.
-		const index = this.followedArtists.findIndex((a) => a.id === artistId)
-		const removed = this.followedArtists[index]
-		this.followedArtists = this.followedArtists.filter((a) => a.id !== artistId)
-		try {
-			await this.rpcClient.unfollow(artistId)
-		} catch (err) {
-			// Rollback, unless a follow put the artist back meanwhile.
-			if (removed && !this.followedIds.has(artistId)) {
-				const next = [...this.followedArtists]
-				next.splice(index, 0, removed)
-				this.followedArtists = next
-			}
-			throw err
-		}
-		// Confirm only after the RPC resolves, so a rejected unfollow never
-		// pulses for an action that did not take effect.
+		// Only after the removal has committed, so a refused one neither pulses
+		// nor drops anything.
 		forgetTierExcluded(artistId)
 		this.haptic.confirm()
 		this.concertStore.invalidateFollowerCache()
+		return 'saved'
 	}
 
 	/**
-	 * The follow list, loaded once per signed-in session: later calls reuse the
-	 * load in flight or done (follow, unfollow and `listFollowed` keep the
-	 * projection current after it). Started at boot by `FollowPrefetchTask`, so
-	 * Discovery usually finds it ready instead of waiting a round trip before
-	 * choosing seeds. A failed load is retried by the next call. A guest's
-	 * persisted queue is read each time, and `followedArtists` holds it before
-	 * this returns.
+	 * Reads the follow list into `follows` once per signed-in session: later
+	 * calls reuse the read under way or done. Started at boot by
+	 * `FollowPrefetchTask`, so Discovery usually finds it ready instead of
+	 * waiting a round trip before choosing seeds. A failed read is retried by the
+	 * next call. A guest's persisted queue is read each time, and `follows` holds
+	 * it before this returns.
 	 */
-	public ensureLoaded(): Promise<FollowedArtist[]> {
+	public ensureLoaded(): Promise<void> {
 		if (!this.authService.isAuthenticated) return this.listFollowed()
-		this.sessionLoad ??= this.listFollowed().catch((err: unknown) => {
-			this.sessionLoad = null
+		const session = this.session
+		session.load ??= this.listFollowed().catch((err: unknown) => {
+			session.load = null
 			throw err
 		})
-		return this.sessionLoad
+		return session.load
 	}
 
 	/**
-	 * The merge of guest follows into the account that is running, or null. It
-	 * settles whether or not every follow made it. A list read while it runs
-	 * may miss some: a screen that shows their number reads it again after.
+	 * Read the follow list into `follows`: a guest's from the device, a signed-in
+	 * fan's from the server. It returns nothing, so that no caller shows the
+	 * server's answer without the choices still being saved: read `follows`.
 	 */
-	public get guestMergeInProgress(): Promise<void> | null {
-		return this.merge
-	}
-
-	/**
-	 * List followed artists. Unauthenticated users read from guest storage.
-	 * Authenticated users call the backend FollowService.List RPC.
-	 */
-	public async listFollowed(signal?: AbortSignal): Promise<FollowedArtist[]> {
-		let result: FollowedArtist[]
+	public async listFollowed(signal?: AbortSignal): Promise<void> {
 		if (!this.authService.isAuthenticated) {
-			result = [...this.guestFollowsState]
-		} else {
-			result = await this.rpcClient.list(signal)
-			const sub = this.authService.user?.profile.sub
-			if (sub)
-				saveKeptFollows(
-					sub,
-					result.map((f) => f.artist),
-				)
+			this.show()
+			return
 		}
-		this.followedArtists = result.map((f) => f.artist)
-		this.hypeByArtist = new Map(result.map((f) => [f.artist.id, f.hype]))
-		return result
+		const session = this.session
+		const read = session.follows.beginRead()
+		let list: FollowedArtist[]
+		try {
+			list = await this.rpcClient.list(signal)
+		} catch (err) {
+			session.follows.failRead(read)
+			throw err
+		}
+		session.follows.answerRead(read, new Map(list.map((f) => [f.artist.id, f])))
+		if (session !== this.session) return
+		this.show()
+		const sub = this.authService.user?.profile.sub
+		if (sub) saveKeptFollows(sub, this.followedArtists)
 	}
 
 	/**
@@ -370,8 +390,8 @@ export class FollowStore {
 	 */
 	public async rereadHype(artistId: string): Promise<Hype | undefined> {
 		const before = this.hypeByArtist.get(artistId)
-		const list = await this.listFollowed()
-		const after = list.find((f) => f.artist.id === artistId)?.hype
+		await this.listFollowed()
+		const after = this.hypeByArtist.get(artistId)
 		if (after !== before) this.concertStore.invalidateFollowerCache()
 		return after
 	}
@@ -390,40 +410,81 @@ export class FollowStore {
 	}
 
 	/**
-	 * Set the hype level for a followed artist. Unauthenticated users persist to
-	 * guest storage; authenticated users call the backend RPC.
+	 * Set the hype level of a followed artist, shown at once. A guest's is kept
+	 * on the device, a signed-in fan's is saved by the server; when that fails,
+	 * the last saved level shows again and the error is rethrown.
 	 */
-	public async setHype(artistId: string, hype: Hype): Promise<void> {
+	public async setHype(
+		artistId: string,
+		hype: Hype,
+		options?: SaveOptions,
+	): Promise<SaveOutcome> {
 		if (!this.authService.isAuthenticated) {
 			this.setHypeGuest(artistId, hype)
+			this.show()
 			this.promptCards.rearm()
-			return
+			return 'saved'
 		}
-		await this.rpcClient.setHype(artistId, hype)
-		this.recordHype(artistId, hype)
+		const outcome = await this.save(
+			artistId,
+			atLevel(hype),
+			() => this.rpcClient.setHype(artistId, hype),
+			options,
+		)
+		if (outcome === 'superseded') return outcome
+		// The fan's own choice: a guest level still waiting for the merge must not
+		// replace it.
+		this.removeGuestFollows([artistId])
 		this.promptCards.rearm()
 		// Hype is rendered from the follower-scoped concert list, so a successful
 		// change must invalidate it (after the RPC succeeds) or the timetable would
 		// paint the old hype lane from cache for up to the stale window.
 		this.concertStore.invalidateFollowerCache()
+		return outcome
 	}
 
 	/**
-	 * Build a lookup map of followed artists keyed by artist ID.
-	 * Used by timetable-route to enrich concert data with artist info and hype levels.
+	 * Shows a signed-in fan's choice at once and sends it after the calls about
+	 * the same artist that are still under way. The choice stays shown until the
+	 * server has accepted it or refused its last attempt; a refusal is thrown.
 	 */
-	public async getFollowedArtistMap(
-		signal?: AbortSignal,
-	): Promise<Map<string, { artist: Artist; hype: Hype }>> {
-		const followed = await this.listFollowed(signal)
-		const map = new Map<string, { artist: Artist; hype: Hype }>()
-		for (const fa of followed) {
-			const id = fa.artist.id
-			if (id) {
-				map.set(id, { artist: fa.artist, hype: fa.hype })
+	private save(
+		artistId: string,
+		change: Change<FollowedArtist>,
+		send: () => Promise<void>,
+		{ secondAttempt = false }: SaveOptions = {},
+	): Promise<SaveOutcome> {
+		const session = this.session
+		const { follows } = session
+		const choice = follows.start(artistId, change)
+		this.show()
+		return session.calls.run(artistId, async () => {
+			let attemptsLeft = secondAttempt ? 2 : 1
+			while (session === this.session) {
+				attemptsLeft--
+				try {
+					await send()
+				} catch (err) {
+					const superseded = follows.hasAnotherPending(choice)
+					if (attemptsLeft > 0 && !superseded) {
+						this.logger.warn('Saving a follow choice failed, trying again', {
+							artistId,
+							error: err,
+						})
+						continue
+					}
+					follows.refuse(choice)
+					if (session !== this.session || superseded) break
+					this.show()
+					throw err
+				}
+				follows.accept(choice)
+				if (session !== this.session) break
+				this.show()
+				return 'saved'
 			}
-		}
-		return map
+			return 'superseded'
+		})
 	}
 
 	/**
@@ -448,19 +509,9 @@ export class FollowStore {
 	 * call multiple times for the same account (backend Follow/SetHype are
 	 * idempotent; the receipt makes the queue-level migration exactly-once).
 	 */
-	public migrateGuestFollows(userId: string): Promise<void> {
-		const run = this.mergeGuestFollows(userId)
-		const settled: Promise<void> = run
-			.catch(() => {})
-			.then(() => {
-				if (this.merge === settled) this.merge = null
-			})
-		this.merge = settled
-		return run
-	}
-
-	private async mergeGuestFollows(userId: string): Promise<void> {
+	public async migrateGuestFollows(userId: string): Promise<void> {
 		// Snapshot the queue up-front; the drain is applied once at the end.
+		const session = this.session
 		const queue = [...this.guestFollowsState]
 		if (queue.length === 0) {
 			// Nothing to migrate, but still record that this account has been
@@ -485,7 +536,13 @@ export class FollowStore {
 		for (const follow of queue) {
 			const { id, name } = follow.artist
 			try {
-				await this.rpcClient.follow(id)
+				const sent = await this.mergeCall(
+					session,
+					id,
+					followed(follow.artist),
+					() => this.rpcClient.follow(id),
+				)
+				if (!sent) continue
 			} catch (err) {
 				if (
 					err instanceof ConnectError &&
@@ -519,7 +576,9 @@ export class FollowStore {
 			// receipt suppresses re-migration.
 			if (follow.hypeSetBy === 'fan') {
 				try {
-					await this.rpcClient.setHype(id, follow.hype)
+					await this.mergeCall(session, id, atLevel(follow.hype), () =>
+						this.rpcClient.setHype(id, follow.hype),
+					)
 				} catch (err) {
 					allMigrated = false
 					this.logger.warn('Failed to set hype during migration', {
@@ -533,6 +592,10 @@ export class FollowStore {
 
 			migratedIds.push(id)
 		}
+
+		// Signed out meanwhile: the guest data and the receipts now belong to
+		// whoever uses the app next.
+		if (session !== this.session) return
 
 		// Single batched drain: remove the fully-migrated and the dropped items,
 		// one write.
@@ -563,7 +626,29 @@ export class FollowStore {
 	}
 
 	/**
-	 * Clear the guest follow state AND evict the followed-artist projection.
+	 * Sends one call of the merge after the calls about the same artist that are
+	 * still under way, and shows its result. False when nothing was sent: the fan
+	 * signed out, or their own choice took the artist out of the guest follows.
+	 */
+	private mergeCall(
+		session: FollowSession,
+		artistId: string,
+		change: Change<FollowedArtist>,
+		send: () => Promise<void>,
+	): Promise<boolean> {
+		return session.calls.run(artistId, async () => {
+			if (session !== this.session) return false
+			if (!hasFollow(this.guestFollowsState, artistId)) return false
+			await send()
+			session.follows.accept(session.follows.start(artistId, change))
+			if (session === this.session) this.show()
+			return true
+		})
+	}
+
+	/**
+	 * Clear the guest follow state AND what is shown of the signed-in session,
+	 * and start a new session: answers still on their way belong to the old one.
 	 * Idempotent and order-independent — safe to call on `SignedOut` regardless
 	 * of other stores' clear order. Preserves the privacy guarantee of the old
 	 * `GuestService.clearAll()` sign-out path: a next visitor on a shared browser
@@ -571,16 +656,24 @@ export class FollowStore {
 	 */
 	public clear(): void {
 		this.clearGuestFollows()
-		this.sessionLoad = null
-		this.followedArtists = []
-		this.hypeByArtist = new Map()
+		this.session = new FollowSession()
+		this.show()
 		this.logger.info('Follow state cleared')
 	}
 
-	private recordHype(artistId: string, hype: Hype): void {
-		const next = new Map(this.hypeByArtist)
-		next.set(artistId, hype)
-		this.hypeByArtist = next
+	/**
+	 * Puts the current follows where the screens read them: a guest's from the
+	 * device, a signed-in fan's from the session. The same follows again are not
+	 * put there, so a choice that is accepted redraws nothing.
+	 */
+	private show(): void {
+		const next = this.authService.isAuthenticated
+			? this.session.follows.value
+			: new Map(this.guestFollowsState.map((f) => [f.artist.id, { ...f }]))
+		if (sameFollows(this.follows, next)) return
+		this.follows = next
+		this.followedArtists = [...next.values()].map((f) => f.artist)
+		this.hypeByArtist = new Map([...next].map(([id, f]) => [id, f.hype]))
 	}
 
 	// --- Guest follow queue (localStorage-backed) ---
@@ -620,7 +713,6 @@ export class FollowStore {
 	private setHypeGuest(artistId: string, hype: Hype): void {
 		const entry = this.guestFollowsState.find((f) => f.artist.id === artistId)
 		if (entry) {
-			this.recordHype(artistId, hype)
 			entry.hype = hype
 			// The guest's own choice, also when it equals the default level: the
 			// merge then keeps it as the fan's choice.
@@ -705,4 +797,27 @@ export class FollowStore {
 	private clearReceipts(): void {
 		this.storage.removeByPrefix(GUEST_MERGED_RECEIPT_PREFIX)
 	}
+}
+
+/** A follow: at the server's default level, unless the artist is followed. */
+function followed(artist: Artist): Change<FollowedArtist> {
+	return (current) => current ?? { artist, hype: DEFAULT_HYPE }
+}
+
+/** A hype level: nothing to set when the artist is not followed. */
+function atLevel(hype: Hype): Change<FollowedArtist> {
+	return (current) => current && { ...current, hype }
+}
+
+function sameFollows(
+	a: ReadonlyMap<string, FollowedArtist>,
+	b: ReadonlyMap<string, FollowedArtist>,
+): boolean {
+	const others = [...b.values()]
+	return (
+		a.size === b.size &&
+		[...a.values()].every(
+			(f, i) => f.artist === others[i].artist && f.hype === others[i].hype,
+		)
+	)
 }

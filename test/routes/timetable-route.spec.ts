@@ -113,8 +113,8 @@ function makeConcertService() {
 
 function makeFollowService() {
 	return {
-		getFollowedArtistMap: vi.fn().mockResolvedValue(new Map()),
-		listFollowed: vi.fn().mockResolvedValue([]),
+		listFollowed: vi.fn(async () => {}),
+		follows: new Map(),
 		followedIds: new Set<string>(),
 		followedCount: 0,
 		hypeByArtist: new Map<string, string>(),

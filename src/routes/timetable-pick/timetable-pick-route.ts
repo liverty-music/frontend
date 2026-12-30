@@ -141,12 +141,14 @@ export class TimetablePickRoute {
 		const generation = ++this.generation
 		this.state = 'loading'
 		try {
-			const [journeys, follows, groups] = await Promise.all([
-				this.journeys.load(),
-				this.follows.getFollowedArtistMap(),
+			const [groups] = await Promise.all([
 				this.concerts.listFollowed(),
+				this.journeys.load(),
+				this.follows.listFollowed(),
 			])
 			if (generation !== this.generation) return
+			const { follows } = this.follows
+			const { journeyMap: journeys } = this.journeys
 			this.dates = this.concerts.toDateGroups(groups, follows)
 			this.hypes = new Map([...follows].map(([id, f]) => [id, f.hype]))
 			const language = this.i18n.getLocale()

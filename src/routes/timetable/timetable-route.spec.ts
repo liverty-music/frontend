@@ -31,8 +31,9 @@ const mockFollowStore = {
 	followedArtists: [] as unknown[],
 	followedIds: new Set<string>(),
 	followedCount: 0,
+	follows: new Map<string, unknown>(),
 	hypeByArtist: new Map<string, string>(),
-	getFollowedArtistMap: vi.fn(async () => new Map()),
+	listFollowed: vi.fn(async () => {}),
 }
 const mockJourneyStore = {
 	journeyMap: new Map(),
@@ -2252,18 +2253,14 @@ describe('TimetableRoute', () => {
 		/** The fan's concerts, each of a followed artist, `paid` of them marked. */
 		function fanHas(concerts: DateGroup[], paid: number) {
 			mockConcertService.toDateGroups.mockReturnValue(concerts)
-			mockFollowStore.getFollowedArtistMap.mockResolvedValue(
-				new Map(
-					concerts.map((_, i) => [
-						`artist-${i}`,
-						{ artist: makeArtist(`artist-${i}`, `Artist ${i}`), hype: 'away' },
-					]),
-				),
+			mockFollowStore.follows = new Map(
+				concerts.map((_, i) => [
+					`artist-${i}`,
+					{ artist: makeArtist(`artist-${i}`, `Artist ${i}`), hype: 'away' },
+				]),
 			)
-			mockJourneyStore.load.mockResolvedValue(
-				new Map(
-					Array.from({ length: paid }, (_, i) => [`concert-${i}`, 'paid']),
-				),
+			mockJourneyStore.journeyMap = new Map(
+				Array.from({ length: paid }, (_, i) => [`concert-${i}`, 'paid']),
 			)
 		}
 
@@ -2275,7 +2272,8 @@ describe('TimetableRoute', () => {
 
 		afterEach(() => {
 			vi.useRealTimers()
-			mockFollowStore.getFollowedArtistMap.mockResolvedValue(new Map())
+			mockFollowStore.follows = new Map()
+			mockJourneyStore.journeyMap = new Map()
 			mockJourneyStore.load.mockResolvedValue(new Map())
 		})
 

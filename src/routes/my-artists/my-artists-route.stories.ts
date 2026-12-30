@@ -24,6 +24,7 @@ import { scrollEnded } from '../../../.storybook/scroll-ended'
 import { expectTargets } from '../../../.storybook/target-size'
 import { transitionsEnded } from '../../../.storybook/transitions-ended'
 import { watchViewTransition } from '../../../.storybook/view-transition'
+import { FakeFollowStore } from '../../../test/helpers/fake-follow-store'
 import { IHistory } from '../../adapter/browser/history'
 import { artistColor, artistHue } from '../../adapter/view/artist-colors'
 import { HomeAreaSelector } from '../../components/home-area-selector/home-area-selector'
@@ -107,12 +108,13 @@ function items(
 			plan,
 			ensureLoaded: async () => plan,
 		}),
-		Registration.instance(IFollowStore, {
-			listFollowed: async () => follows(count, hypes),
-			unfollow: async () => {},
-			setHype,
-			guestFollows: [],
-		}),
+		Registration.instance(
+			IFollowStore,
+			new FakeFollowStore({
+				listFollowed: async () => follows(count, hypes),
+				setHype,
+			}),
+		),
 		// The route names its view in the address; the canvas keeps its own.
 		Registration.instance(IHistory, { replaceState: () => {} }),
 		Registration.instance(IAuthService, auth),
