@@ -1,11 +1,11 @@
 import { I18N } from '@aurelia/i18n'
+import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import {
 	BindingMode,
 	CustomElement,
 	IEventAggregator,
 	Registration,
-	runTasks,
 } from 'aurelia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -206,7 +206,7 @@ describe('TimetableGrid composition', () => {
 		const cardsBefore = [...host.querySelectorAll('[data-live-card]')]
 
 		;(result.component as { beams: boolean }).beams = true
-		runTasks()
+		await tasksSettled()
 
 		// The marker the stylesheet keys the timelines off, and one beam per
 		// matched concert, each following the name its card already carries.
@@ -250,7 +250,7 @@ describe('TimetableGrid composition', () => {
 			sharedDeps,
 		).started
 		fixture = result as any
-		runTasks()
+		await tasksSettled()
 
 		expect(
 			result.appHost.querySelectorAll('[data-live-card][data-matched]'),

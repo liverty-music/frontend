@@ -1,6 +1,7 @@
 import { I18N } from '@aurelia/i18n'
+import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
-import { IEventAggregator, Registration, runTasks } from 'aurelia'
+import { IEventAggregator, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ConcertCard } from '../../../src/components/timetable-grid/concert-card'
@@ -46,14 +47,14 @@ class FakeObserver {
 		this.targets.clear()
 	}
 	/** Report the observed marker matching `selector` as in reach. */
-	reach(selector: string) {
+	async reach(selector: string) {
 		const target = [...this.targets].find((t) => t.matches(selector))
 		if (!target) throw new Error(`${selector} is not observed`)
 		this.callback(
 			[{ target, isIntersecting: true } as IntersectionObserverEntry],
 			this as unknown as IntersectionObserver,
 		)
-		runTasks()
+		await tasksSettled()
 	}
 }
 
@@ -187,7 +188,7 @@ describe('TimetableGrid date window', () => {
 		let steps = 0
 		while (!builtKeys(appHost).includes(groups[59].dateKey)) {
 			// The bottom edge: the month-jump row follows it.
-			observer.reach('.window-edge:not(:first-child)')
+			await observer.reach('.window-edge:not(:first-child)')
 			steps += 1
 			expect(steps).toBeLessThan(10)
 		}
@@ -206,7 +207,7 @@ describe('TimetableGrid date window', () => {
 		if (!observer) throw new Error('no edge observer')
 		expect(builtKeys(appHost)[0]).toBe(groups[38].dateKey)
 
-		observer.reach('.window-edge:first-child')
+		await observer.reach('.window-edge:first-child')
 		expect(builtKeys(appHost)[0]).toBe(groups[26].dateKey)
 		// Everything already built stays built.
 		expect(builtKeys(appHost)).toContain(groups[40].dateKey)
@@ -224,7 +225,7 @@ describe('TimetableGrid date window', () => {
 		;(fixture.component as { groups: DateGroup[] }).groups = dates(60).filter(
 			(_, i) => i !== 31,
 		)
-		runTasks()
+		await tasksSettled()
 
 		const after = builtKeys(fixture.appHost)
 		expect(after[0]).toBe(before[0])
@@ -243,7 +244,7 @@ describe('TimetableGrid date window', () => {
 		// A filter keeps only dates before anything that was built.
 		const earlier = dates(60).slice(0, 20)
 		;(fixture.component as { groups: DateGroup[] }).groups = earlier
-		runTasks()
+		await tasksSettled()
 
 		// Not collapsed to one date: a full window over what remains.
 		expect(builtKeys(fixture.appHost)).toHaveLength(12)
@@ -263,7 +264,7 @@ describe('TimetableGrid date window', () => {
 		// An edge already in reach stays in reach across the replacement, so the
 		// observer would never report it again unless it is observed afresh.
 		;(fixture.component as { groups: DateGroup[] }).groups = dates(60)
-		runTasks()
+		await tasksSettled()
 
 		expect(observer.observed).toBe(before + 2)
 		expect(observer.targets.size).toBe(2)
