@@ -1,0 +1,56 @@
+<import from="./display-name-sheet.css"></import>
+
+<bottom-sheet
+  open.bind="isOpen"
+  sheet-closed.trigger="isOpen = false"
+  heading.bind="'displayName.label' | t"
+>
+  <!-- `novalidate` and no `maxlength`: the view model checks the rule and says
+       what is wrong; `maxlength` counts UTF-16 units, which would cut an emoji
+       short of the 20 characters. -->
+  <form
+    class="[ display-name ] [ stack ]"
+    submit.trigger="save()"
+    novalidate
+    data-testid="display-name-sheet"
+  >
+    <p id="display-name-note" t="displayName.note" class="[ display-name-note ] [ md-typescale-body-medium ]"></p>
+    <label class="[ display-name-field ] [ stack ]">
+      <span t="displayName.label" class="[ md-typescale-label-large ]"></span>
+      <input
+        type="text"
+        autocomplete="nickname"
+        enterkeyhint="done"
+        value.bind="value"
+        input.trigger="edited()"
+        aria-invalid.bind="problem !== null"
+        aria-describedby="display-name-note display-name-error"
+        class="[ text-field ] [ md-typescale-body-large ]"
+        data-testid="display-name-input"
+      />
+    </label>
+    <p
+      if.bind="problem"
+      id="display-name-error"
+      role="alert"
+      class="[ field-error ] [ md-typescale-body-medium ]"
+      data-testid="display-name-error"
+    ><svg-icon name="warning" size="sm" aria-hidden="true"></svg-icon><span t.bind="'displayName.problem.' + problem"></span></p>
+    <p
+      if.bind="saveFailed"
+      role="alert"
+      class="[ field-error ] [ md-typescale-body-medium ]"
+      data-testid="display-name-save-error"
+    ><svg-icon name="warning" size="sm" aria-hidden="true"></svg-icon><span t="displayName.saveFailed"></span></p>
+    <div class="[ sheet-actions ]">
+      <button
+        type="submit"
+        class="[ button ] [ state-layer ]"
+        data-busy.bind="saving || null"
+        aria-busy.bind="saving || null"
+        t="displayName.save"
+        data-testid="display-name-save"
+      ></button>
+    </div>
+  </form>
+</bottom-sheet>

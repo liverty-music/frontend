@@ -173,9 +173,34 @@ export function drawCrowd(
 	}
 }
 
-/** The line at the top: the app's name. */
-export function drawBrand(ctx: CanvasRenderingContext2D): void {
+/** The room left between the app's name and the display name. */
+const BRAND_GAP = 40
+
+/**
+ * The line at the top: the app's name, and at its end the display name of the
+ * person who makes the image, when they have one, cut with 「…」 when it does
+ * not fit. Every shared image draws its line with this.
+ */
+export function drawBrand(
+	ctx: CanvasRenderingContext2D,
+	displayName?: string,
+): void {
 	say(ctx, 'LIVERTY MUSIC', 60, 84, latin(34), '#fff')
+	if (!displayName) return
+	const room =
+		IMAGE_WIDTH - 2 * 60 - ctx.measureText('LIVERTY MUSIC').width - BRAND_GAP
+	const name = fitText(
+		ctx,
+		displayName,
+		room,
+		34,
+		(px) => jp(700, px),
+		MIN_NAME_PX,
+	)
+	ctx.fillStyle = '#fff'
+	ctx.textAlign = 'right'
+	ctx.fillText(name, IMAGE_WIDTH - 60, 84)
+	ctx.textAlign = 'left'
 }
 
 /**

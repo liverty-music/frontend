@@ -19,6 +19,7 @@ import { IConcertStore } from '../../services/concert-store'
 import { IFollowStore } from '../../services/follow-store'
 import { IHapticService } from '../../services/haptic-service'
 import { ITicketJourneyStore } from '../../services/ticket-journey-store'
+import { IUserStore } from '../../services/user-store'
 import '../tickets/virtual-ticket/ticket-fonts'
 import { lineupWords } from '../timetable/share/lineup-words'
 import {
@@ -64,6 +65,8 @@ export class TimetablePickRoute {
 
 	private posterFile: File | null = null
 	private concertCount = 0
+	/** The drawn poster shows a display name. */
+	private drawnWithName = false
 	private dates: DateGroup[] = []
 	private hypes = new Map<string, Hype>()
 	/** The tickets torn, as against thrown away, by key. */
@@ -91,6 +94,7 @@ export class TimetablePickRoute {
 	private readonly audio = resolve(IAudioEngine)
 	private readonly haptics = resolve(IHapticService)
 	private readonly device = resolve(IShareDevice)
+	private readonly userStore = resolve(IUserStore)
 	private readonly analytics = resolve(IAnalyticsService)
 	private readonly ea = resolve(IEventAggregator)
 	private readonly logger = resolve(ILogger).scopeTo('TimetablePickRoute')
@@ -299,12 +303,15 @@ export class TimetablePickRoute {
 				this.hypes,
 			)
 			const { renderPoster } = await import('../timetable/share/lineup-image')
+			const displayName = this.userStore.currentDisplayName ?? undefined
 			const blob = await renderPoster({
 				lineup,
+				displayName,
 				text: lineupWords(this.i18n),
 			})
 			if (drawing !== this.drawing) return
 			this.concertCount = lineup.concerts.length
+			this.drawnWithName = displayName !== undefined
 			this.posterFile = new File([blob], 'liverty-lineup-poster.png', {
 				type: 'image/png',
 			})
@@ -335,6 +342,7 @@ export class TimetablePickRoute {
 				outcome: outcome === 'shared' ? 'completed' : outcome,
 				concert_count: this.concertCount,
 				images: 'poster',
+				has_display_name: this.drawnWithName,
 			})
 		} catch (err) {
 			this.logger.warn('Sharing the poster failed', { error: err })

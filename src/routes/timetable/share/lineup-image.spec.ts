@@ -384,3 +384,37 @@ describe('what the images say of the fan', () => {
 		expect(written.filter((text) => !allowed.test(text))).toEqual([])
 	})
 })
+
+// @spec components/infrastructure/fan/web/global/share-preview "Fan with a display name"
+// @spec components/infrastructure/fan/web/global/share-preview "No display name"
+describe('the display name on the live lineup images', () => {
+	const lineup: LiveLineup = {
+		year: 2027,
+		concerts: [concert('Vaundy', 5)],
+		more: 0,
+	}
+
+	it.each([
+		['poster', drawPoster],
+		['timetable', drawTimetableGrid],
+	])('the %s shows it once, on the line of the app name', (_, painter) => {
+		const { ctx, written } = recordingCanvas()
+
+		painter(ctx, { lineup, displayName: 'りん', text: TEXT })
+
+		const brand = written.find((w) => w.text === 'LIVERTY MUSIC')
+		const names = written.filter((w) => w.text === 'りん')
+		expect(names).toHaveLength(1)
+		expect(names[0].y).toBe(brand?.y)
+	})
+
+	it.each([
+		['poster', drawPoster],
+		['timetable', drawTimetableGrid],
+	])('the %s has nothing else on that line without one', (_, painter) => {
+		const written = draw(painter, lineup.concerts)
+
+		const brand = written.find((w) => w.text === 'LIVERTY MUSIC')
+		expect(written.filter((w) => w.y === brand?.y)).toEqual([brand])
+	})
+})

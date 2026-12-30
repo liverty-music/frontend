@@ -10,11 +10,13 @@ import {
 
 import { Snack } from '../../../../shared/ui/snack-bar/snack'
 import { artistHue } from '../../../adapter/view/artist-colors'
+import type { DisplayNameSheet } from '../../../components/display-name-sheet/display-name-sheet'
 import { shareAddress } from '../../../lib/share/share-address'
 import { IShareDevice } from '../../../lib/share/share-device'
 import { shareFile } from '../../../lib/share/share-file'
 import { pathOf } from '../../../route-specs'
 import type { ShareImagesOutcome } from '../../../services/analytics-events'
+import { IUserStore } from '../../../services/user-store'
 import type { MyArtist } from '../my-artists-route'
 
 /** Detail of the `tier-shared` event: how the fan's share ended. */
@@ -22,12 +24,16 @@ export interface TierSharedDetail {
 	outcome: ShareImagesOutcome
 	artistCount: number
 	excludedCount: number
+	/** The shared image showed a display name. */
+	hasDisplayName: boolean
 }
 
 /**
  * 「この Tier 表を Share」: draws the tier list image of the rows as they are, so
  * the tap opens the device's share sheet at once, with the hashtag and the
  * Welcome address. A browser that cannot share files downloads the image.
+ * Beside it stands the display name the image shows, which opens the sheet
+ * that sets it.
  */
 export class TierShareButton {
 	/** The artists in the rows AWAY, NEARBY and HOME, in that order. */
@@ -38,11 +44,17 @@ export class TierShareButton {
 	public state: 'drawing' | 'ready' | 'failed' = 'drawing'
 	public file: File | null = null
 	private artistCount = 0
+	/** The drawn image shows a display name. */
+	private drawnWithName = false
 	/** Bumped on every drawing, so a late one is dropped. */
 	private generation = 0
 	/** The device's share sheet is open. */
 	private sharing = false
 
+	/** Set by the template. */
+	public displayNameSheet?: DisplayNameSheet
+
+	public readonly userStore = resolve(IUserStore)
 	private readonly element = resolve(INode) as HTMLElement
 	private readonly device = resolve(IShareDevice)
 	private readonly ea = resolve(IEventAggregator)
@@ -55,7 +67,12 @@ export class TierShareButton {
 
 	/** What the image shows: a change of it draws the image again. */
 	public get drawn(): string {
-		return this.artists.map((a) => `${a.artist.name}\n${a.hype}`).join('\n')
+		const name = this.userStore.currentDisplayName ?? ''
+		return `${name}\n${this.artists.map((a) => `${a.artist.name}\n${a.hype}`).join('\n')}`
+	}
+
+	public openDisplayName(): void {
+		this.displayNameSheet?.open('tier')
 	}
 
 	public attached(): void {
@@ -81,6 +98,7 @@ export class TierShareButton {
 			this.state = 'ready'
 			return
 		}
+		const displayName = this.userStore.currentDisplayName ?? undefined
 		const tr = (key: string, options?: Record<string, unknown>): string =>
 			this.i18n.tr(key, options)
 		try {
@@ -89,6 +107,7 @@ export class TierShareButton {
 				await import('./tier-image')
 			const image = await renderTierImage({
 				artists,
+				displayName,
 				text: {
 					title: [tr('tierShare.title1'), tr('tierShare.title2')],
 					captions: {
@@ -104,6 +123,7 @@ export class TierShareButton {
 				tierArtists(artists).length,
 				TIER_ARTIST_LIMIT,
 			)
+			this.drawnWithName = displayName !== undefined
 			this.file = new File([image], 'liverty-tier-list.png', {
 				type: 'image/png',
 			})
@@ -136,6 +156,7 @@ export class TierShareButton {
 						outcome: outcome === 'shared' ? 'completed' : outcome,
 						artistCount: this.artistCount,
 						excludedCount: this.excludedCount,
+						hasDisplayName: this.drawnWithName,
 					},
 				}),
 			)

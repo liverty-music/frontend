@@ -19,6 +19,7 @@ export function userFrom(proto: ProtoUser): User {
 		// hide" posture for an unexpected DB state.
 		preferredLanguage: proto.preferredLanguage,
 		fullName: proto.fullName?.value || undefined,
+		displayName: proto.displayName?.value || undefined,
 		phoneNumber: proto.phoneNumber?.value || undefined,
 	}
 }

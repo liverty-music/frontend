@@ -6,5 +6,10 @@
 			gap: var(--space-2xs);
 			justify-items: center;
 		}
+
+		/* A name of 20 wide characters wraps inside a narrow phone. */
+		.tier-share-name-text {
+			overflow-wrap: anywhere;
+		}
 	}
 }

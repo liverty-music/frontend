@@ -2295,11 +2295,21 @@ describe('TimetableRoute', () => {
 			expect(mockAnalytics.capture.mock.calls).toEqual([
 				[
 					'timetable.shared',
-					{ outcome: 'completed', concert_count: 5, images: 'poster' },
+					{
+						outcome: 'completed',
+						concert_count: 5,
+						images: 'poster',
+						has_display_name: false,
+					},
 				],
 				[
 					'timetable.shared',
-					{ outcome: 'downloaded', concert_count: 5, images: 'both' },
+					{
+						outcome: 'downloaded',
+						concert_count: 5,
+						images: 'both',
+						has_display_name: false,
+					},
 				],
 			])
 		})

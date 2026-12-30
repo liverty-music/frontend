@@ -48,10 +48,12 @@
   </p>
 
   <section if.bind="found" class="[ users-detail ] [ flow ]" data-testid="users-detail">
-    <h2 class="users-section-title">${found.name}</h2>
+    <h2 class="users-section-title">${found.email}</h2>
     <dl class="users-facts">
       <dt>Email</dt>
       <dd data-testid="users-email">${found.email}</dd>
+      <dt>Display name</dt>
+      <dd data-testid="users-display-name">${found.displayName}</dd>
       <dt>ID</dt>
       <dd data-testid="users-id">${found.id}</dd>
     </dl>
@@ -95,7 +97,7 @@
   >
     <div class="[ users-dialog-body ] [ flow ]">
       <h2 id="users-delete-title" class="users-section-title">Delete this account?</h2>
-      <p class="users-dialog-target">${found.name} (${found.email})</p>
+      <p class="users-dialog-target">${found.email}</p>
       <p class="users-error">
         This permanently removes the account and its sign-in. It cannot be
         undone. Order and ticket records remain.

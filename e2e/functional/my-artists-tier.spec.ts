@@ -399,10 +399,13 @@ test(`@spec ${CAPABILITY} "A few artists fill the screen"`, async ({
 	// The two rows with no artist get the same share of the room left over,
 	// and each is taller than its band alone (about 40 px).
 	expect(Math.abs(heights[0] - heights[2])).toBeLessThanOrEqual(1)
-	expect(heights[0]).toBeGreaterThan(80)
-	// The rows reach down to the share button: no blank page under them.
+	expect(heights[0]).toBeGreaterThan(60)
+	// The share button and the display name's control under it are in the lower
+	// part of the screen, and the rows reach down to them: no blank page.
 	const share = await page.getByTestId('tier-share').boundingBox()
-	expect(share?.y ?? 0).toBeGreaterThan(560)
+	const name = await page.getByTestId('tier-display-name').boundingBox()
+	expect(share?.y ?? 0).toBeGreaterThan(812 / 2)
+	expect(name?.y ?? 0).toBeGreaterThan(560)
 })
 
 test(`@spec ${CAPABILITY} "An empty row names a drop only in edit mode"`, async ({

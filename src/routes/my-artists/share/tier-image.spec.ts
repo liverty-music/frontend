@@ -33,9 +33,9 @@ const artist = (name: string, hype: Hype): TierImageArtist => ({
 const many = (count: number, hype: Hype, prefix = 'A') =>
 	Array.from({ length: count }, (_, i) => artist(`${prefix}${i}`, hype))
 
-function draw(artists: TierImageArtist[]) {
+function draw(artists: TierImageArtist[], displayName?: string) {
 	const { ctx, written } = recordingCanvas()
-	drawTierImage(ctx, { artists, text: TEXT })
+	drawTierImage(ctx, { artists, displayName, text: TEXT })
 	return written
 }
 
@@ -246,5 +246,50 @@ describe('tier list image', () => {
 		expect(written.filter((t) => /#|liverty-music|君は/.test(t))).toEqual([])
 		const home = tierLayout(artists).rows[2]
 		expect(home.y + home.height).toBe(1256)
+	})
+})
+
+describe('the display name on the tier list image', () => {
+	const PREVIEW = 'components/infrastructure/fan/web/global/share-preview'
+	const artists = [artist('Vaundy', 'away')]
+
+	it(`@spec ${PREVIEW} "Fan with a display name"`, () => {
+		const written = draw(artists, 'りん')
+
+		const brand = written.find((w) => w.text === 'LIVERTY MUSIC')
+		const names = written.filter((w) => w.text === 'りん')
+		expect(names).toHaveLength(1)
+		expect(names[0].y).toBe(brand?.y)
+	})
+
+	it(`@spec ${PREVIEW} "No display name"`, () => {
+		const written = draw(artists)
+
+		const brand = written.find((w) => w.text === 'LIVERTY MUSIC')
+		expect(written.filter((w) => w.y === brand?.y)).toEqual([brand])
+		expect(written.map((w) => w.text)).not.toContain('')
+	})
+
+	it(`@spec ${PREVIEW} "Twenty wide characters"`, () => {
+		const written = draw(artists, 'あ'.repeat(20))
+
+		const brand = written.find((w) => w.text === 'LIVERTY MUSIC')
+		const name = written.find((w) => w.text.startsWith('あ'))
+		if (!brand || !name) throw new Error('no line')
+		// The name ends at the right margin; its start clears the app's name.
+		const width = [...name.text].length * name.px * 0.6
+		expect(name.x).toBe(1080 - 60)
+		expect(name.x - width).toBeGreaterThan(
+			brand.x + brand.text.length * brand.px * 0.6,
+		)
+		expect(name.px).toBeGreaterThanOrEqual(24)
+	})
+
+	it('cuts a name that does not fit at the smallest size with …', () => {
+		const written = draw(artists, 'W'.repeat(60))
+
+		const name = written.find((w) => w.text.startsWith('W'))
+		expect(name?.text).toMatch(/^W+…$/)
+		expect(name?.px).toBe(24)
 	})
 })

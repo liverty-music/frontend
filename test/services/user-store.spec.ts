@@ -432,7 +432,12 @@ describe('UserStore', () => {
 
 			const result = await store.ensureLoaded('ja')
 
-			expect(rpc.create).toHaveBeenCalledWith(userEmail, 'ja', undefined)
+			expect(rpc.create).toHaveBeenCalledWith(
+				userEmail,
+				'ja',
+				undefined,
+				undefined,
+			)
 			expect(result).toEqual({ user: stubUser, created: true })
 		})
 
@@ -504,7 +509,12 @@ describe('UserStore', () => {
 
 			const result = await store.ensureLoaded('ja')
 
-			expect(rpc.create).toHaveBeenCalledWith('u@test.com', 'ja', home)
+			expect(rpc.create).toHaveBeenCalledWith(
+				'u@test.com',
+				'ja',
+				home,
+				undefined,
+			)
 			expect(result).toEqual({ user: stubUser, created: true })
 		})
 
@@ -597,7 +607,12 @@ describe('UserStore', () => {
 			await startAgain(rpc)
 			await tasksSettled()
 
-			expect(rpc.create).toHaveBeenLastCalledWith(userEmail, 'ja', tokyo)
+			expect(rpc.create).toHaveBeenLastCalledWith(
+				userEmail,
+				'ja',
+				tokyo,
+				undefined,
+			)
 			expect(localStorage.getItem(GUEST_HOME_KEY)).toBeNull()
 		})
 

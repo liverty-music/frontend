@@ -6,6 +6,7 @@
 <import from="../../components/settings-list/settings-list.css"></import>
 <import from="../../components/confirm-dialog/confirm-dialog"></import>
 <import from="../../components/email-verification-sheet/email-verification-sheet"></import>
+<import from="../../components/display-name-sheet/display-name-sheet"></import>
 
 <!-- The page title ("Settings") is owned by the shell-hosted <page-header>,
      driven from the route's data.titleKey. -->
@@ -42,6 +43,29 @@
     <h2 t="settings.account" class="[ settings-section-title ] [ md-typescale-title-small ]"></h2>
 
     <ul class="[ settings-card card ]" role="list">
+      <!-- The public name on the images the fan shares, first in the section.
+           The full name is shown only under Name on your tickets. -->
+      <li class="settings-list-item" if.bind="hasAccount">
+        <list-item
+          if.bind="userStore.currentDisplayName"
+          icon="edit"
+          label.bind="'displayName.label' | t"
+          supporting.bind="userStore.currentDisplayName"
+          test-id="settings-display-name"
+          caret.bind="true"
+          click.trigger="openDisplayName()"
+        ></list-item>
+        <list-item
+          else
+          icon="edit"
+          label.bind="'displayName.label' | t"
+          supporting.bind="'settings.notSet' | t"
+          test-id="settings-display-name"
+          caret.bind="true"
+          click.trigger="openDisplayName()"
+        ></list-item>
+      </li>
+
       <!-- Email Verification. The badge is a polite live region associated
            with the address, and carries a status icon and text so the state is
            not told by color alone. -->
@@ -494,6 +518,9 @@
     test-id="settings-personal-details-confirm"
   ></confirm-dialog>
 </bottom-sheet>
+
+<!-- The display name, opened by its row in Account. -->
+<display-name-sheet if.bind="auth.isAuthenticated" component.ref="displayNameSheet"></display-name-sheet>
 
 <!-- Where a fan confirms their email address, opened by the email row. -->
 <email-verification-sheet if.bind="auth.isAuthenticated" component.ref="emailVerificationSheet"></email-verification-sheet>

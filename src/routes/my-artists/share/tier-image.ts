@@ -50,6 +50,8 @@ export interface TierImageText {
 
 export interface TierImage {
 	artists: readonly TierImageArtist[]
+	/** The display name of whoever makes the image; absent: none is shown. */
+	displayName?: string
 	text: TierImageText
 }
 
@@ -270,7 +272,7 @@ export function drawTierImage(
 
 	drawStage(ctx, 93, SKY_TIER)
 	drawCrowd(ctx, 12, 1215)
-	drawBrand(ctx)
+	drawBrand(ctx, image.displayName)
 
 	ctx.save()
 	ctx.shadowColor = TITLE_GLOW
@@ -397,6 +399,7 @@ export async function renderTierImage(image: TierImage): Promise<Blob> {
 	const { text } = image
 	const written = [
 		'LIVERTY MUSIC AWAY NEARBY HOME …',
+		image.displayName ?? '',
 		...text.title,
 		...Object.values(text.captions),
 		text.more(0),

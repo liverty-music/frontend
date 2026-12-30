@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createMockI18n } from '../../../../test/helpers/mock-i18n'
 import { IShareDevice } from '../../../lib/share/share-device'
+import { IUserStore } from '../../../services/user-store'
 import type { MyArtist } from '../my-artists-route'
 import { TierShareButton, type TierSharedDetail } from './tier-share-button'
 
@@ -19,7 +20,7 @@ vi.mock('./tier-image', () => ({
 const artist = (name: string, hype: string): MyArtist =>
 	({ artist: { id: name, name, mbid: '' }, hype }) as unknown as MyArtist
 
-function button(canShareFiles = true) {
+function button(canShareFiles = true, displayName: string | null = null) {
 	const element = document.createElement('div')
 	const shared: ShareData[] = []
 	const downloaded: File[] = []
@@ -33,6 +34,7 @@ function button(canShareFiles = true) {
 		Registration.instance(I18N, createMockI18n()),
 		Registration.instance(ILogger, { scopeTo: () => ({ warn: vi.fn() }) }),
 		Registration.instance(IEventAggregator, { publish: vi.fn() }),
+		Registration.instance(IUserStore, { currentDisplayName: displayName }),
 		Registration.instance(IShareDevice, {
 			navigator: {
 				canShare: () => canShareFiles,
@@ -102,7 +104,55 @@ describe('the tier list share button', () => {
 		await sut.share()
 
 		expect(events).toEqual([
-			{ outcome: 'completed', artistCount: 2, excludedCount: 1 },
+			{
+				outcome: 'completed',
+				artistCount: 2,
+				excludedCount: 1,
+				hasDisplayName: false,
+			},
 		])
+	})
+
+	it(`@spec components/infrastructure/fan/web/global/share-preview "Tier list shared with a name"`, async () => {
+		const { sut, events } = button(true, 'りん')
+		await sut.draw()
+
+		await sut.share()
+
+		expect(events[0].hasDisplayName).toBe(true)
+		expect(JSON.stringify(events)).not.toContain('りん')
+	})
+
+	it(`@spec ${SPEC} "Guest adds a name before sharing"`, async () => {
+		const { sut, shared } = button()
+		await sut.draw()
+
+		Object.assign(sut.userStore, { currentDisplayName: 'りん' })
+		// The change drops the old image before the new one is drawn.
+		const drawing = sut.draw()
+		expect(sut.canShare).toBe(false)
+		await drawing
+		await sut.share()
+
+		expect(render.mock.lastCall?.[0].displayName).toBe('りん')
+		expect(shared).toHaveLength(1)
+	})
+
+	it(`@spec ${SPEC} "Name already set"`, async () => {
+		const { sut } = button(true, 'りん')
+
+		await sut.draw()
+
+		expect(render.mock.lastCall?.[0].displayName).toBe('りん')
+	})
+
+	it(`@spec ${SPEC} "Sharing without a name"`, async () => {
+		const { sut, shared } = button()
+		await sut.draw()
+
+		await sut.share()
+
+		expect(render.mock.lastCall?.[0].displayName).toBeUndefined()
+		expect(shared).toHaveLength(1)
 	})
 })

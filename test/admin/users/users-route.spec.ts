@@ -23,11 +23,11 @@ const { UsersRoute } = await import('../../../admin/users/users-route')
 
 const ROUTE_SPEC = 'components/infrastructure/admin/web/route/users'
 
-function makeUser(): User {
+function makeUser(displayName: string | null = 'りん'): User {
 	return create(UserSchema, {
 		id: { value: '018f0000-0000-7000-8000-000000000001' },
 		email: { value: 'fan@example.com' },
-		name: 'Hanako',
+		...(displayName ? { displayName: { value: displayName } } : {}),
 	})
 }
 
@@ -124,7 +124,8 @@ describe('UsersRoute', () => {
 
 		expect(client.getByEmail).toHaveBeenCalledWith('fan@example.com')
 		const detail = q(fixture, 'users-detail')
-		expect(detail?.textContent).toContain('Hanako')
+		expect(detail).not.toBeNull()
+		expect(q(fixture, 'users-display-name')?.textContent).toBe('りん')
 		expect(q(fixture, 'users-email')?.textContent).toBe('fan@example.com')
 		expect(q(fixture, 'users-id')?.textContent).toBe(
 			'018f0000-0000-7000-8000-000000000001',
@@ -136,6 +137,25 @@ describe('UsersRoute', () => {
 		expect(
 			fixture.appHost.querySelectorAll('[data-testid="users-detail"]'),
 		).toHaveLength(1)
+	})
+
+	it(`@spec ${ROUTE_SPEC} "Fan without a display name"`, async () => {
+		const client = mockClient()
+		client.getByEmail.mockResolvedValue({ user: makeUser(null), blockers: [] })
+		const fixture = await build(client)
+		await lookUp(fixture, 'fan@example.com')
+
+		expect(q(fixture, 'users-display-name')?.textContent).toBe('—')
+	})
+
+	it(`@spec ${ROUTE_SPEC} "Dialog names the User by email address"`, async () => {
+		const fixture = await build(mockClient())
+		await lookUp(fixture, 'fan@example.com')
+		q<HTMLButtonElement>(fixture, 'users-delete')?.click()
+		await tasksSettled()
+
+		expect(dialogOf(fixture).textContent).toContain('fan@example.com')
+		expect(dialogOf(fixture).textContent).not.toContain('りん')
 	})
 
 	it('shows a found fan with no blocker as deletable', async () => {
@@ -209,10 +229,10 @@ describe('UsersRoute', () => {
 		q<HTMLButtonElement>(fixture, 'users-delete')?.click()
 		await tasksSettled()
 
-		// The dialog names the User and says what stays; Cancel takes focus.
+		// The dialog names the User by email address and says what stays; Cancel
+		// takes focus.
 		const dialog = dialogOf(fixture)
 		expect(dialog.hasAttribute('open')).toBe(true)
-		expect(dialog.textContent).toContain('Hanako')
 		expect(dialog.textContent).toContain('fan@example.com')
 		expect(dialog.textContent).toContain('permanently')
 		expect(dialog.textContent).toContain('Order and ticket records remain')

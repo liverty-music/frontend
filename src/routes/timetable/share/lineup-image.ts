@@ -46,6 +46,8 @@ export interface LineupImageText {
 
 export interface LineupImage {
 	lineup: LiveLineup
+	/** The display name of whoever makes the image; absent: none is shown. */
+	displayName?: string
 	text: LineupImageText
 }
 
@@ -361,7 +363,7 @@ export function drawPoster(
 
 	drawStage(ctx, 77, SKY_POSTER)
 	drawCrowd(ctx, 31, 1212)
-	drawBrand(ctx)
+	drawBrand(ctx, image.displayName)
 	drawTitle(ctx, image)
 
 	for (const { acts, baseline } of lines) {
@@ -517,7 +519,7 @@ export function drawTimetableGrid(
 
 	drawStage(ctx, 41, SKY_TIMETABLE)
 	const stage = readStageColors()
-	drawBrand(ctx)
+	drawBrand(ctx, image.displayName)
 	drawTitle(ctx, image)
 	for (const [i, [level, name]] of STAGES.entries()) {
 		const x = columnX(i)
@@ -603,9 +605,10 @@ function shrinkText(
 // ---- As files ----
 
 /** Every character the images draw, so their fonts are loaded first. */
-function glyphs({ lineup, text }: LineupImage): string {
+function glyphs({ lineup, text, displayName }: LineupImage): string {
 	return [
-		'LIVERTY MUSIC',
+		'LIVERTY MUSIC …',
+		displayName ?? '',
 		...text.title,
 		text.chasing,
 		text.more(lineup.more),

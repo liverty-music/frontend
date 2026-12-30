@@ -164,6 +164,7 @@ export class MyArtistsRoute {
 			outcome: detail.outcome,
 			artist_count: detail.artistCount,
 			excluded_count: detail.excludedCount,
+			has_display_name: detail.hasDisplayName,
 		})
 		// The fan stays here whatever the outcome, on the tier list story too:
 		// onboarding forces no navigation, and the Timetable is on the bottom
