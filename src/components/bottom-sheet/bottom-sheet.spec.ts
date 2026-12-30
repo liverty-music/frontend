@@ -130,7 +130,7 @@ describe('BottomSheet', () => {
 		})
 	})
 
-	// @spec components/infrastructure/fan/web/global/bottom-sheet "Content in a sheet"
+	// @spec components/infrastructure/fan/web/global/bottom-sheet "Open from the start"
 	it('survives a failed showPopover before attach and opens at attached()', () => {
 		popover.showPopover.mockImplementationOnce(() => {
 			throw new DOMException('not connected', 'InvalidStateError')

@@ -78,6 +78,7 @@ const asked = fn()
 export const HandleCloses = {
 	render: handleRender(true, asked),
 	play: async ({ canvasElement }) => {
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "The handle closes it"
 		const handle = canvasElement.querySelector('.handle-bar') as HTMLElement
 		await expect(handle.tagName).toBe('BUTTON')
 		await expect(handle.getAttribute('aria-label')).toBe('閉じる')

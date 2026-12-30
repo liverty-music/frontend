@@ -1787,7 +1787,7 @@ export const CloseNotDismissable = {
 		await ready(canvasElement)
 		const hides = watchHide(canvasElement)
 
-		// @spec components/infrastructure/fan/web/global/bottom-sheet "It slides out"
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "Closed by the screen"
 		vmOf(canvasElement).open = false
 		await waitFor(() => expect(hides).toHaveLength(1))
 		await expect(hides[0].visible).toBeLessThanOrEqual(0.1)
