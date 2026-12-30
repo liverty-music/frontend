@@ -15,7 +15,6 @@ const PUBLIC_METHODS = new Set([
 	'ConcertService/Get',
 	'TicketSaleService/ListByEvent',
 	'UserService/RequestPasskeyRecovery',
-	'UserService/VerifyEmail',
 ])
 
 /** `Service/Method` of a fan RPC's address, or '' for any other address. */
