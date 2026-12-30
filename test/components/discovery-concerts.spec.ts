@@ -218,6 +218,7 @@ describe('DiscoveryConcerts', () => {
 				WEEKEND.to,
 				expect.any(AbortSignal),
 			)
+			await vi.waitFor(() => expect(sut.dateGroups).toHaveLength(1))
 		})
 
 		it('aborts the request in flight when the filter changes', async () => {

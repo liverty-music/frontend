@@ -137,7 +137,6 @@ describe('fanartFrom', () => {
 		).toBeUndefined()
 	})
 
-	// @spec components/infrastructure/fan/web/global/concert-sheet "Artist has no hero"
 	it('returns undefined for missing optional fields', () => {
 		const result = fanartFrom({} as any)
 
