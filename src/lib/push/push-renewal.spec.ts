@@ -141,6 +141,7 @@ describe('renewPushSubscription', () => {
 		} as unknown as ServiceWorkerRegistration
 	}
 
+	// @spec components/infrastructure/fan/web/global/service-worker "The subscription is replaced"
 	it('subscribes with the VAPID key and notifies open clients on renewal', async () => {
 		const client = { postMessage: vi.fn() }
 		const clients = fakeClients([client])
@@ -175,6 +176,7 @@ describe('renewPushSubscription', () => {
 		expect(subscribe).not.toHaveBeenCalled()
 	})
 
+	// @spec components/infrastructure/fan/web/global/service-worker "Renewal cannot obtain a new subscription"
 	it('is non-fatal when a new subscription cannot be obtained', async () => {
 		subscribe = vi.fn(async () => {
 			throw new DOMException('permission revoked', 'NotAllowedError')

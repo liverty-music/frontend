@@ -137,7 +137,6 @@ describe('fanartFrom', () => {
 		).toBeUndefined()
 	})
 
-	// @spec components/infrastructure/fan/web/global/timetable-grid "ListFollowed returns artist without fanart"
 	it('returns undefined for missing optional fields', () => {
 		const result = fanartFrom({} as any)
 

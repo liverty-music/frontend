@@ -382,7 +382,7 @@ export const TabPage = {
 			await shown(canvasElement)
 			const root = shellOf(canvasElement)
 
-			// @spec components/infrastructure/fan/web/global/bottom-nav-bar "App shell uses CSS Grid layout with named areas"
+			// @spec components/infrastructure/fan/web/global/bottom-nav-bar "Header, screen and navigation bar stack"
 			const grid = getComputedStyle(root)
 			await expect(grid.display).toBe('grid')
 			await expect(grid.gridTemplateAreas).toBe(

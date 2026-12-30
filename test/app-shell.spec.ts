@@ -327,7 +327,7 @@ describe('app-shell', () => {
 	})
 
 	describe('chrome', () => {
-		// @spec components/infrastructure/fan/web/global/bottom-nav-bar "Navigation hidden on Landing Page and auth callback only"
+		// @spec components/infrastructure/fan/web/global/bottom-nav-bar "Navigation hidden on fullscreen screens"
 		// @spec components/infrastructure/fan/web/global/bottom-nav-bar "Fullscreen route"
 		it.each([
 			'welcome',

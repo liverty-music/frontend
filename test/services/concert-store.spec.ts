@@ -320,6 +320,29 @@ describe('ConcertStore', () => {
 			},
 		)
 
+		// @spec components/infrastructure/fan/web/global/concert-sheet "Opened from the Concerts view"
+		it('keeps the hero the response carries for a performer', () => {
+			const c = concert('c-hero', 'a1')
+			Object.assign(c.artists[0], {
+				fanart: {
+					artistHero: {
+						images: [
+							{ url: { value: 'https://cdn.example/h.webp' }, width: 640 },
+						],
+					},
+				},
+			})
+
+			const [dg] = sut.toDateGroupsForLocation(
+				[{ date: { value: dateLD }, home: [c], nearby: [], away: [] } as never],
+				new Map(),
+			)
+
+			expect(dg.home[0].artist?.fanart?.artistHero).toEqual([
+				{ url: 'https://cdn.example/h.webp', width: 640 },
+			])
+		})
+
 		it(`@spec ${SPEC} "Followed artist matched by hype and lane"`, () => {
 			const { home, nearby } = lanes('a1', new Map([['a1', 'home']]))
 			expect(home.matched).toBe(true)
@@ -471,7 +494,6 @@ describe('ConcertStore', () => {
 	})
 
 	describe('toDateGroups (fanart enrichment)', () => {
-		// @spec components/infrastructure/fan/web/global/timetable-grid "Timetable events enriched with fanart"
 		it('attaches the fanart of the followed artist, looked up by artist ID, to each Concert', () => {
 			const dateLD = { year: 2026, month: 3, day: 15 }
 			const fanart = {

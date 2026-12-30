@@ -14,7 +14,7 @@ function routeStyles(dir: string): string[] {
 }
 
 describe('route components and the navigation bar', () => {
-	// @spec components/infrastructure/fan/web/global/bottom-nav-bar "Pages do not compensate for navigation bar height"
+	// @spec components/infrastructure/fan/web/global/bottom-nav-bar "Header, screen and navigation bar stack"
 	it('use no viewport-relative heights or bottom padding for the bar', () => {
 		const offenders = routeStyles(ROUTES).filter((file) =>
 			/\b100d?vh\b|\bpb-14\b/.test(readFileSync(file, 'utf8')),
