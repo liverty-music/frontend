@@ -6,12 +6,13 @@ import { CustomElement, Registration } from 'aurelia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createMockAnalytics } from '../../../test/helpers/mock-analytics'
+import { IEmailVerificationRpcClient } from '../../adapter/rpc/client/email-verification-client'
 import { IUserRpcClient } from '../../adapter/rpc/client/user-client'
 import { BusyOnClickCustomAttribute } from '../../custom-attributes/busy-on-click'
 import { IAnalyticsService } from '../../lib/analytics/analytics-service'
 import ja from '../../locales/ja/translation.json'
 import { IAuthService } from '../../services/auth-service'
-import { IUserStore } from '../../services/user-store'
+import { IUserStore, UserStore } from '../../services/user-store'
 import { DisplayNameSheet } from './display-name-sheet'
 
 const SPEC = 'components/infrastructure/fan/web/global/display-name-sheet'
@@ -33,14 +34,18 @@ function makeStore(name: string | null, signedIn: boolean) {
 		currentDisplayName: name,
 		async saveDisplayName(next: string | null): Promise<void> {
 			if (signedIn) await rpc.setDisplayName(next)
-			else localStorage.setItem('guest.displayName', next ?? '')
 			store.currentDisplayName = next
 		},
 	}
 	return { store, rpc }
 }
 
-async function render(name: string | null = null, signedIn = false) {
+async function render(
+	name: string | null = null,
+	signedIn = false,
+	/** The store the sheet saves through; a stand-in unless the real one. */
+	real = false,
+) {
 	const { store, rpc } = makeStore(name, signedIn)
 	const analytics = createMockAnalytics()
 	const fixture = await createFixture
@@ -53,8 +58,11 @@ async function render(name: string | null = null, signedIn = false) {
 					fallbackLng: 'ja',
 				}
 			}),
-			Registration.instance(IUserStore, store),
-			Registration.instance(IUserRpcClient, {}),
+			real
+				? Registration.singleton(IUserStore, UserStore)
+				: Registration.instance(IUserStore, store),
+			Registration.instance(IUserRpcClient, rpc),
+			Registration.instance(IEmailVerificationRpcClient, {}),
 			Registration.instance(IAuthService, { isAuthenticated: signedIn }),
 			Registration.instance(IAnalyticsService, analytics),
 			BottomSheetStub,
@@ -136,16 +144,22 @@ describe('the display name sheet', () => {
 	})
 
 	it(`@spec ${SPEC} "Guest"`, async () => {
-		const r = await render()
+		const r = await render(null, false, true)
 		await r.open()
 
 		await r.enter('りん')
 		await r.save()
 
 		expect(r.rpc.setDisplayName).not.toHaveBeenCalled()
-		expect(localStorage.getItem('guest.displayName')).toBe('りん')
 		expect(r.sut.isOpen).toBe(false)
 		await r.stop()
+
+		// A reload: a new app over the same device.
+		const reloaded = await render(null, false, true)
+		await reloaded.open()
+
+		expect(reloaded.input().value).toBe('りん')
+		await reloaded.stop()
 	})
 
 	it(`@spec ${SPEC} "Removing it"`, async () => {
@@ -185,7 +199,7 @@ describe('the display name sheet', () => {
 		await r.save()
 
 		expect(r.error()).toBe(ja.displayName.problem.invalid)
-		expect(localStorage.getItem('guest.displayName')).toBeNull()
+		expect(r.sut.isOpen).toBe(true)
 		await r.stop()
 	})
 
