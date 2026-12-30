@@ -71,7 +71,13 @@ async function signUpCode(
 	await expect
 		.poll(
 			async () => {
-				const sent = (await emailsTo(email)).find(
+				// The account exists by now: a failed search is tried again, since
+				// giving up would leave it behind.
+				const emails = await emailsTo(email).catch((err: unknown) => {
+					console.warn(`Could not search Postmark for ${email}: ${err}`)
+					return []
+				})
+				const sent = emails.find(
 					(m) => !earlier.has(m.MessageID) && SIGN_UP_SUBJECT.test(m.Subject),
 				)
 				code = sent?.Subject.match(SIGN_UP_SUBJECT)?.[0] ?? ''

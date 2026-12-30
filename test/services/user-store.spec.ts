@@ -472,6 +472,27 @@ describe('UserStore', () => {
 		})
 	})
 
+	describe('ensureLoaded overtaken by a sign-out', () => {
+		it('does not put the User back when the read answers after it', async () => {
+			const rpc = makeRpcClient()
+			let answer: (user: unknown) => void = () => {}
+			rpc.get.mockImplementationOnce(
+				() =>
+					new Promise((resolve) => {
+						answer = resolve
+					}),
+			)
+			const { store } = build({ auth: makeAuthWithProfile(), rpc })
+			const loading = store.ensureLoaded('ja')
+
+			store.clear()
+			answer(stubUser)
+
+			expect(await loading).toEqual({ user: undefined, created: false })
+			expect(store.current).toBeUndefined()
+		})
+	})
+
 	describe('ensureLoaded with a guest home', () => {
 		it('creates a new User with the guest home and reports created=true', async () => {
 			const rpc = makeRpcClient()

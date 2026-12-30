@@ -231,7 +231,12 @@ export class UserStore {
 
 		try {
 			this.logger.info('Loading user profile from backend')
-			this.current = await this.rpcClient.get()
+			const changes = this.changes
+			const user = await this.rpcClient.get()
+			if (this.changes !== changes) {
+				return { user: this.current, created: false }
+			}
+			this.current = user
 			this.guestHome = null
 			return { user: this.current, created: false }
 		} catch (err) {
