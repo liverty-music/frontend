@@ -555,6 +555,64 @@ describe('ConcertStore', () => {
 		})
 	})
 
+	describe('toDateGroups (the hero of the response)', () => {
+		// The map holds what the fan followed: a guest's copy from the day of
+		// the follow, or the welcome preview's bare name.
+		// @spec components/infrastructure/fan/web/global/concert-sheet "Artist has a hero"
+		it('takes the images from the performer of the response, not from the follow', () => {
+			const artistMap = new Map([
+				[
+					'a1',
+					{
+						artist: { id: 'a1', name: 'Followed', mbid: '' },
+						hype: 'watch' as const,
+					},
+				],
+			])
+			const [dg] = sut.toDateGroups(
+				[
+					{
+						date: { value: { year: 2026, month: 3, day: 15 } },
+						home: [
+							{
+								event: {
+									id: { value: 'c1' },
+									seriesId: { value: 's1' },
+									localDate: { value: { year: 2026, month: 3, day: 15 } },
+									venue: { name: { value: 'Venue' } },
+								},
+								artists: [
+									{
+										id: { value: 'a1' },
+										name: { value: 'Followed' },
+										fanart: {
+											artistHero: {
+												images: [
+													{
+														url: { value: 'https://cdn.example/h.webp' },
+														width: 640,
+													},
+												],
+											},
+										},
+									},
+								],
+								series: { id: { value: 's1' }, title: { value: 'Show' } },
+							},
+						],
+						nearby: [],
+						away: [],
+					} as never,
+				],
+				artistMap,
+			)
+
+			expect(dg.home[0].artist?.fanart?.artistHero).toEqual([
+				{ url: 'https://cdn.example/h.webp', width: 640 },
+			])
+		})
+	})
+
 	describe('toDateGroups (performer resolution)', () => {
 		// A Concert as the RPC client resolves it: its Event, its Series and
 		// its performing Artists.

@@ -371,6 +371,7 @@ export class ConcertStore {
 				// primary identity for this card", consistent with the
 				// timetable's single-artist-per-row model.
 				let entry: { artist: Artist; hype: Hype } | undefined
+				let performer: (typeof c.artists)[number] | undefined
 				for (const p of c.artists) {
 					// Skip performers whose id is missing/empty — otherwise an
 					// `artistMap.get('')` would spuriously resolve if any
@@ -381,6 +382,7 @@ export class ConcertStore {
 					const candidateEntry = artistMap.get(candidate)
 					if (candidateEntry) {
 						entry = candidateEntry
+						performer = p
 						break
 					}
 				}
@@ -408,13 +410,19 @@ export class ConcertStore {
 						}
 					}
 				}
+				// The response's performer carries the images of today. The
+				// entry's artist may be a guest's copy from the day of the follow,
+				// or the welcome preview's bare name.
+				const fanart = performer?.fanart && artistFrom(performer).fanart
+				const artist =
+					entry && fanart ? { ...entry.artist, fanart } : entry?.artist
 				const hypeLevel: HypeLevel = entry?.hype ?? DEFAULT_HYPE
 				const event = concertFrom(
 					c,
 					entry?.artist.name ?? '',
 					hypeLevel,
 					isHypeMatched(hypeLevel, lane),
-					entry?.artist,
+					artist,
 					this.userStore.currentLanguage,
 				)
 				if (!event) return []
