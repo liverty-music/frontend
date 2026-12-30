@@ -855,7 +855,7 @@ describe('TimetableRoute', () => {
 
 		it('opens the detail sheet for a discovered concert', () => {
 			// @spec components/infrastructure/fan/web/route/timetable "Open detail from timetable"
-			// @spec components/infrastructure/fan/web/route/timetable "Event selection handled by timetable"
+			// @spec components/infrastructure/fan/web/route/timetable "A discovered concert"
 			// @spec components/infrastructure/fan/web/global/bottom-sheet "Follow button hidden in My Timetable context"
 			const open = vi.fn()
 			sut.detailSheet = { open } as unknown as typeof sut.detailSheet
@@ -871,7 +871,7 @@ describe('TimetableRoute', () => {
 		})
 
 		it('navigates to the concert page for a first-party concert', () => {
-			// @spec components/infrastructure/fan/web/route/timetable "First-party concert opens its concert page"
+			// @spec components/infrastructure/fan/web/route/timetable "A concert an Organizer sells"
 			const open = vi.fn()
 			sut.detailSheet = { open } as unknown as typeof sut.detailSheet
 
@@ -884,7 +884,7 @@ describe('TimetableRoute', () => {
 		})
 
 		it('restores the timetable at the date the fan left on return', () => {
-			// @spec components/infrastructure/fan/web/route/timetable "Back from the concert page"
+			// @spec components/infrastructure/fan/web/route/timetable "Back from the Concert page"
 			const anchor = { dateKey: '2026-11-20', offset: 120 }
 			sut.highway = { scrollAnchor: anchor } as unknown as typeof sut.highway
 			// The timetable the fan scrolled is the one in the session cache.

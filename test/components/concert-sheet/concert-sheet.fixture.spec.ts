@@ -461,7 +461,7 @@ describe('ConcertSheet ticket section (fixture)', () => {
 	// @spec components/infrastructure/fan/web/route/timetable "Display ticket journey status"
 	// @spec components/infrastructure/fan/web/route/timetable "One row for four statuses"
 	// @spec components/infrastructure/fan/web/route/timetable "Canonical presentation kept"
-	// @spec components/infrastructure/fan/web/route/timetable "Meaning survives without colour"
+	// @spec components/infrastructure/fan/web/route/timetable "Told without colour"
 	it('shows the four other statuses in one row in journey order, 落選 after a separator', async () => {
 		const fixture = await render(event(), { signedIn: true, japanese: true })
 		const row = fixture.appHost.querySelector('.journey-row') as Element

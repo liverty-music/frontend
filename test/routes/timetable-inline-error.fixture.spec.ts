@@ -54,6 +54,7 @@ async function render(loadError: unknown, lng: 'ja' | 'en' = 'ja') {
 
 describe('timetable inline error', () => {
 	// @spec components/infrastructure/fan/web/global/error-messages "Timetable fails to load"
+	// @spec components/infrastructure/fan/web/route/timetable "The first load fails"
 	it('shows the catalog message and a retry button, never the server message', async () => {
 		const { fixture, loadData } = await render(
 			new ConnectError(
