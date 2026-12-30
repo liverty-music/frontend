@@ -159,7 +159,7 @@ test.describe('Artist filter bar bottom sheet', () => {
 		await mockRpcRoutes(page)
 	})
 
-	test('@spec components/infrastructure/fan/web/global/bottom-sheet "Opening the bottom sheet"', async ({
+	test('@spec components/infrastructure/fan/web/global/artist-filter-bar "Opening the filter sheet"', async ({
 		page,
 	}) => {
 		// Seed: post-onboarding guest with home set and followed artists

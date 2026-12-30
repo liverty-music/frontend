@@ -69,7 +69,7 @@ async function touchDrag(page: Page, x: number, y: number, dy: number) {
 	await at('touchEnd')
 }
 
-test(`@spec ${SHEET} "Back gesture closes the sheet"`, async ({ page }) => {
+test(`@spec ${SHEET} "Back closes the sheet"`, async ({ page }) => {
 	await watchCloseRequests(page)
 	await mockBackend(page)
 	await page.goto('/tickets')

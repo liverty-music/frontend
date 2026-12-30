@@ -130,7 +130,7 @@ describe('BottomSheet', () => {
 		})
 	})
 
-	// @spec components/infrastructure/fan/web/global/bottom-sheet "Open bound to true at component creation time"
+	// @spec components/infrastructure/fan/web/global/bottom-sheet "Content in a sheet"
 	it('survives a failed showPopover before attach and opens at attached()', () => {
 		popover.showPopover.mockImplementationOnce(() => {
 			throw new DOMException('not connected', 'InvalidStateError')
@@ -223,7 +223,7 @@ describe('BottomSheet', () => {
 		})
 
 		it('ignores a scrollend that leaves the sheet short of the closed stop', () => {
-			// @spec components/infrastructure/fan/web/global/bottom-sheet "The close is the dismiss scroll"
+			// @spec components/infrastructure/fan/web/global/bottom-sheet "It slides out"
 			openAndSettle()
 			sut.openChanged(false)
 			const scrollend = (): void => {
@@ -307,7 +307,7 @@ describe('BottomSheet', () => {
 			expect(popover.hidePopover).not.toHaveBeenCalled()
 		})
 
-		// @spec components/infrastructure/fan/web/global/bottom-sheet "Just-opened dismiss guard"
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "Just opened"
 		it('suppresses every dismiss signal until the body has settled, then releases', () => {
 			sut.openChanged(true)
 			touchScrollArea() // even a user gesture cannot dismiss a sheet still opening

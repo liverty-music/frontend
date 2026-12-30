@@ -856,7 +856,7 @@ describe('TimetableRoute', () => {
 		it('opens the detail sheet for a discovered concert', () => {
 			// @spec components/infrastructure/fan/web/route/timetable "Open detail from timetable"
 			// @spec components/infrastructure/fan/web/route/timetable "A discovered concert"
-			// @spec components/infrastructure/fan/web/global/bottom-sheet "Follow button hidden in My Timetable context"
+			// @spec components/infrastructure/fan/web/global/concert-sheet "Opened from the Timetable"
 			const open = vi.fn()
 			sut.detailSheet = { open } as unknown as typeof sut.detailSheet
 

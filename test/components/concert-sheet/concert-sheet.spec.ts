@@ -99,6 +99,7 @@ describe('ConcertSheet', () => {
 	})
 
 	describe('googleMapsUrl', () => {
+		// @spec components/infrastructure/fan/web/global/concert-sheet "The map link"
 		it('should construct URL with venue and localized area label', () => {
 			sut.event = makeEvent({ venueName: 'Budokan', locationLabel: 'Tokyo' })
 
@@ -122,6 +123,7 @@ describe('ConcertSheet', () => {
 	})
 
 	describe('calendarUrl', () => {
+		// @spec components/infrastructure/fan/web/global/concert-sheet "The calendar link"
 		it('should construct Google Calendar URL', () => {
 			sut.event = makeEvent({
 				title: 'Rock Show',

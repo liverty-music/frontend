@@ -420,8 +420,8 @@ describe('TimetableRoute', () => {
 	})
 
 	describe('countedArtists', () => {
-		// @spec components/infrastructure/fan/web/global/bottom-sheet "Chips ordered by concert count descending"
-		// @spec components/infrastructure/fan/web/global/bottom-sheet "Zero-concert artists hidden"
+		// @spec components/infrastructure/fan/web/global/artist-filter-bar "Chips ordered by concert count descending"
+		// @spec components/infrastructure/fan/web/global/artist-filter-bar "Zero-concert artists hidden"
 		it('counts over the unfiltered set, hides zero, sorts by count then name', () => {
 			mockFollowStore.followedArtists = [
 				makeArtist('a1', 'Beta'),
@@ -443,7 +443,7 @@ describe('TimetableRoute', () => {
 			])
 		})
 
-		// @spec components/infrastructure/fan/web/global/bottom-sheet "Counts stable while filtering"
+		// @spec components/infrastructure/fan/web/global/artist-filter-bar "Counts stable while filtering"
 		it('keeps counts stable over the unfiltered set while a filter is active', () => {
 			mockFollowStore.followedArtists = [
 				makeArtist('a1', 'One'),
@@ -903,7 +903,6 @@ describe('TimetableRoute', () => {
 			)
 		})
 
-		// @spec components/infrastructure/fan/web/route/timetable "Fresh load defaults to today onward"
 		// @spec components/infrastructure/fan/web/route/timetable "Fresh load defaults to today onward"
 		it('requests ListFollowed without `from` when no ?from is given', async () => {
 			mockConcertService.listFollowed.mockClear()

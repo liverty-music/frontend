@@ -113,7 +113,7 @@ export const ChipsWithCounts = {
 		await openFilter(canvasElement)
 		const chips = [...canvasElement.querySelectorAll('label.artist-chip')]
 
-		// @spec components/infrastructure/fan/web/global/bottom-sheet "Artist chip shows upcoming-concert count"
+		// @spec components/infrastructure/fan/web/global/artist-filter-bar "Artist chip shows upcoming-concert count"
 		await expect(chips).toHaveLength(ARTISTS.length)
 		for (const [i, artist] of ARTISTS.entries()) {
 			const count = chips[i].querySelector('.artist-count') as HTMLElement
@@ -145,7 +145,7 @@ export const LongArtistName = {
 		const chip = chipOf(canvasElement, LONG_NAME)
 		const label = chip.querySelector('.chip-label') as HTMLElement
 
-		// @spec components/infrastructure/fan/web/global/bottom-sheet "A long artist name is truncated"
+		// @spec components/infrastructure/fan/web/global/artist-filter-bar "A long artist name is truncated"
 		await expect(chip.getBoundingClientRect().right).toBeLessThanOrEqual(
 			list.getBoundingClientRect().right + 0.5,
 		)
@@ -167,7 +167,7 @@ export const CurrentFilterPreselected = {
 	play: async ({ canvasElement }) => {
 		await openFilter(canvasElement)
 
-		// @spec components/infrastructure/fan/web/global/bottom-sheet "Pre-selecting current filter"
+		// @spec components/infrastructure/fan/web/global/artist-filter-bar "The applied filter is chosen"
 		await expect(checkedIds(canvasElement)).toEqual(['2Vaundy'])
 		const chip = chipOf(canvasElement, 'Vaundy')
 		await expect(getComputedStyle(chip).backgroundColor).toBe(
@@ -193,7 +193,7 @@ export const ChipSelectedState = {
 			'rgba(0, 0, 0, 0)',
 		)
 
-		// @spec components/infrastructure/fan/web/global/bottom-sheet "Chip selected state"
+		// @spec components/infrastructure/fan/web/global/artist-filter-bar "A chosen artist chip"
 		await userEvent.click(chip)
 		await userEvent.unhover(chip)
 		const container = resolveColor(
@@ -290,14 +290,14 @@ export const ClearAll = {
 			name: '全て解除',
 		})
 
-		// @spec components/infrastructure/fan/web/global/bottom-sheet "Clear all button disabled when nothing selected"
+		// @spec components/infrastructure/fan/web/global/artist-filter-bar "Nothing to clear"
 		await expect(checkedIds(canvasElement)).toEqual([])
 		await expect(
 			canvasElement.querySelectorAll('.journey-list input:checked'),
 		).toHaveLength(0)
 		await expect(clear).toBeDisabled()
 
-		// @spec components/infrastructure/fan/web/global/bottom-sheet "Clear all pending selections"
+		// @spec components/infrastructure/fan/web/global/artist-filter-bar "Clear all pending selections"
 		await userEvent.click(chipOf(canvasElement, 'YOASOBI'))
 		await expect(clear).toBeEnabled()
 		await userEvent.click(
@@ -332,7 +332,7 @@ export const ConfirmSelection = {
 		await userEvent.click(chipOf(canvasElement, 'Ado'))
 		await expect(committed(canvasElement)).toBe('')
 
-		// @spec components/infrastructure/fan/web/global/bottom-sheet "Confirming selection"
+		// @spec components/infrastructure/fan/web/global/artist-filter-bar "Confirming selection"
 		await userEvent.click(
 			within(canvasElement).getByRole('button', { name: '完了' }),
 		)
@@ -355,7 +355,7 @@ export const ConfirmEmptySelection = {
 		const dialog = await openFilter(canvasElement)
 		await expect(committed(canvasElement)).toBe('a1,a2')
 
-		// @spec components/infrastructure/fan/web/global/bottom-sheet "Confirming empty selection"
+		// @spec components/infrastructure/fan/web/global/artist-filter-bar "Confirming empty selection"
 		// By deselecting each chip.
 		await userEvent.click(chipOf(canvasElement, 'YOASOBI'))
 		await userEvent.click(chipOf(canvasElement, 'Vaundy'))
@@ -393,7 +393,7 @@ export const SnapsFlushToBottom = {
 		const area = canvasElement.querySelector('.scroll-area') as HTMLElement
 		const zone = canvasElement.querySelector('.dismiss-zone') as HTMLElement
 
-		// @spec components/infrastructure/fan/web/global/bottom-sheet "Sheet snaps flush to viewport bottom"
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "Content in a sheet"
 		await expect(getComputedStyle(body).scrollSnapAlign).toBe('end')
 		await expect(
 			Math.abs(body.getBoundingClientRect().bottom - innerHeight),

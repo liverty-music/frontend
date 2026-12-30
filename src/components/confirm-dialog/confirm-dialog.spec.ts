@@ -50,6 +50,7 @@ describe('confirm-dialog', () => {
 	// (the concert sheet asks a guest to sign up), and an inert ancestor makes a
 	// modal dialog inside it inert too: its buttons cannot be pressed. Chromium
 	// 160 does so; Chromium 156 did not.
+	// @spec components/infrastructure/fan/web/global/bottom-sheet "A snack or a confirmation over a sheet"
 	it('stays operable over an open bottom sheet', async () => {
 		const { vm } = await render()
 		const host = (vm.dialog as HTMLDialogElement).closest('confirm-dialog')
