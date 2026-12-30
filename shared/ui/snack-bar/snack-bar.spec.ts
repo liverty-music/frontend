@@ -110,7 +110,7 @@ describe('SnackBar', () => {
 		})
 	})
 
-	// @spec components/infrastructure/fan/web/global/snack-bar "Snack display on event publish"
+	// @spec components/infrastructure/fan/web/global/snack-bar "A message is shown"
 	it('shows a published snack at once when none is shown', () => {
 		const snack = publish('Hello')
 
@@ -167,7 +167,6 @@ describe('SnackBar', () => {
 			expect(await showOrder()).toEqual(['one', 'two', 'three'])
 		})
 
-		// @spec components/infrastructure/fan/web/global/snack-bar "Multiple simultaneous snacks"
 		it('never shows two snacks, however many are published', async () => {
 			for (const m of ['1', '2', '3', '4', '5']) publish(m)
 
@@ -236,7 +235,7 @@ describe('SnackBar', () => {
 	})
 
 	describe('handle', () => {
-		// @spec components/infrastructure/fan/web/global/snack-bar "Programmatic dismiss via handle"
+		// @spec components/infrastructure/fan/web/global/snack-bar "Closed by the screen that sent it"
 		it('stops showing a shown snack and calls onDismiss once', () => {
 			const onDismiss = vi.fn()
 			const snack = publish('Saved', { onDismiss })

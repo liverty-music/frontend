@@ -36,7 +36,7 @@
       data-attention.bind="snack.attention || null"
     ><au-slot name="action">${snack.action.label}</au-slot></button>
     <button
-      if.bind="dismissible"
+      if.bind="closeLabel"
       type="button"
       click.trigger="onClose()"
       class="[ snack-close-btn icon-button ] [ state-layer ]"

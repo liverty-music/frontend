@@ -411,7 +411,7 @@ describe('ConcertSheet ticket section (fixture)', () => {
 		await fixture.stop(true)
 	})
 
-	// @spec components/infrastructure/fan/web/global/snack-bar "Fire-and-forget operations provide user feedback on failure"
+	// @spec components/infrastructure/fan/web/global/snack-bar "The screen shows the saved value again"
 	it.each([
 		['setting', 'tracking', 'applied'],
 		['clearing', 'applied', 'applied'],
