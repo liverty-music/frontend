@@ -307,6 +307,21 @@ describe('BottomSheet', () => {
 			expect(popover.hidePopover).not.toHaveBeenCalled()
 		})
 
+		// A swipe that leaves the screen while the sheet must be answered is not
+		// acted on; once it may be dismissed the body is measured again, or an
+		// unseen sheet would stay over the page.
+		it('measures the body again when it becomes dismissable', () => {
+			openAndSettle()
+			const measure = vi.spyOn(
+				sut as unknown as { armObserver(): void },
+				'armObserver',
+			)
+
+			sut.dismissableChanged(true)
+
+			expect(measure).toHaveBeenCalledOnce()
+		})
+
 		// @spec components/infrastructure/fan/web/global/bottom-sheet "Just opened"
 		it('suppresses every dismiss signal until the body has settled, then releases', () => {
 			sut.openChanged(true)

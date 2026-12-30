@@ -1778,6 +1778,51 @@ export const TapWhileClosing = {
 	},
 } satisfies Story
 
+// A tap that lands on the page while the sheet slides away may ask for the sheet
+// again: the close is over by then, so the request is not lost.
+export const ReopenByTapWhileClosing = {
+	render: behaviour,
+	args: { open: true },
+	play: async ({ canvasElement }) => {
+		await ready(canvasElement)
+		const closed = countEvents(canvasElement, 'sheet-closed')
+		const outside = outsideOf(canvasElement)
+		outside.addEventListener('click', () => {
+			vmOf(canvasElement).open = true
+		})
+
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "Opened again while closing"
+		await userEvent.click(zoneOf(canvasElement))
+		await userEvent.click(outside)
+		await ready(canvasElement)
+		await expect(dialogOf(canvasElement).matches(':popover-open')).toBe(true)
+		await expect(vmOf(canvasElement).open).toBe(true)
+		await expect(closed.n).toBe(1)
+		await finish(canvasElement)
+	},
+} satisfies Story
+
+export const ReopenByScreenWhileClosing = {
+	render: behaviour,
+	args: { open: true },
+	play: async ({ canvasElement }) => {
+		await ready(canvasElement)
+		const hidden = countEvents(canvasElement, 'sheet-hidden')
+
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "Opened again while closing"
+		vmOf(canvasElement).open = false
+		vmOf(canvasElement).open = true
+		await ready(canvasElement)
+		await expect(dialogOf(canvasElement).matches(':popover-open')).toBe(true)
+		await expect(dialogOf(canvasElement).hasAttribute('data-closing')).toBe(
+			false,
+		)
+		await expect(vmOf(canvasElement).open).toBe(true)
+		await expect(hidden.n).toBe(0)
+		await finish(canvasElement)
+	},
+} satisfies Story
+
 // The screen closes a sheet that must be answered (a payment that succeeded):
 // it has no dismiss snap point while open, and must still slide out.
 export const CloseNotDismissable = {

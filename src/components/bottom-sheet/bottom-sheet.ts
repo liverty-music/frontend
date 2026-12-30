@@ -106,6 +106,14 @@ export class BottomSheet {
 		}
 	}
 
+	/**
+	 * A sheet that becomes dismissable may already be off the screen (swiped away
+	 * while it had to be answered); a fresh observer reports where the body is.
+	 */
+	public dismissableChanged(isDismissable: boolean): void {
+		if (isDismissable && this.showing && !this.dismissing) this.armObserver()
+	}
+
 	public attached(): void {
 		this.applyAriaLabel()
 		// `open` may have been bound `true` before the popover ref was wired;
@@ -125,6 +133,11 @@ export class BottomSheet {
 
 	public detaching(): void {
 		// Programmatic teardown — do not emit `sheet-closed`.
+		this.teardown()
+	}
+
+	/** Undo everything `show()` did, without telling the parent anything. */
+	private teardown(): void {
 		this.clearScrollWatch()
 		this.clearInteractionWatch()
 		this.io?.disconnect()
@@ -191,7 +204,13 @@ export class BottomSheet {
 
 	/** Show the popover and set up focus-trap, background inert, and observers. */
 	private show(): void {
-		if (!this.popoverEl || this.showing) return
+		if (!this.popoverEl) return
+		if (this.showing) {
+			if (!this.dismissing) return
+			// Asked open again while sliding away: drop that close and open afresh.
+			this.teardown()
+			this.restoreFocus()
+		}
 		try {
 			this.settled = false
 			this.userInteracted = false
@@ -235,6 +254,9 @@ export class BottomSheet {
 		// The sheet stays in the top layer until it has slid away: let taps
 		// through it, or the page it just released would not receive them.
 		this.popoverEl?.setAttribute('data-closing', '')
+		// Those taps may ask for this sheet again, so the first touch on the page
+		// ends the close before its click reaches the parent.
+		document.addEventListener('pointerdown', this.onPagePointerDown, true)
 		this.scrollToClosed()
 	}
 
@@ -480,7 +502,14 @@ export class BottomSheet {
 		}
 	}
 
+	private readonly onPagePointerDown = (): void => {
+		// The fan is touching something else: do not pull the focus back.
+		this.previouslyFocused = null
+		this.finalizeClose()
+	}
+
 	private clearScrollWatch(): void {
+		document.removeEventListener('pointerdown', this.onPagePointerDown, true)
 		this.quietWait?.cancel()
 		this.quietWait = undefined
 		if (this.scrollEndHandler && this.scrollArea) {
