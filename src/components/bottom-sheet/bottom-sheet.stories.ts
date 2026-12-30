@@ -1774,6 +1774,10 @@ export const TapWhileClosing = {
 			document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2),
 		).toBe(outside)
 
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "A touch ends the slide"
+		await userEvent.click(outside)
+		await expect(dialogOf(canvasElement).matches(':popover-open')).toBe(false)
+
 		await waitFor(() => expect(closed.n).toBe(1))
 	},
 } satisfies Story
