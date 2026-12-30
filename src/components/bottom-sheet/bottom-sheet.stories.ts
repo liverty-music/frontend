@@ -1775,3 +1775,20 @@ export const TapWhileClosing = {
 		await waitFor(() => expect(closed.n).toBe(1))
 	},
 } satisfies Story
+
+// The screen closes a sheet that must be answered (a payment that succeeded):
+// it has no dismiss snap point while open, and must still slide out.
+export const CloseNotDismissable = {
+	render: behaviour,
+	args: { open: true, dismissable: false },
+	play: async ({ canvasElement }) => {
+		await ready(canvasElement)
+		const hides = watchHide(canvasElement)
+
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "The close is the dismiss scroll"
+		vmOf(canvasElement).open = false
+		await waitFor(() => expect(hides).toHaveLength(1))
+		await expect(hides[0].visible).toBeLessThanOrEqual(0.1)
+		await finish(canvasElement)
+	},
+} satisfies Story

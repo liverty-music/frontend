@@ -178,6 +178,12 @@
 			scroll-snap-align: none;
 		}
 
+		/* A sheet that must be answered is still closed by its screen, and the
+		   close is the scroll to the dismiss stop: give it that stop back. */
+		.sheet-popover[data-closing] .scroll-area .dismiss-zone {
+			scroll-snap-align: start;
+		}
+
 		@media (prefers-reduced-motion: reduce) {
 			.scroll-area > sheet-surface > .sheet-body {
 				animation: fade-from-clear var(--md-sys-motion-duration-reduced-fade)

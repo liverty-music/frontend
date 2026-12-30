@@ -308,12 +308,14 @@ export class BottomSheet {
 
 	private hide(): void {
 		this.popoverEl?.removeAttribute('open')
-		this.popoverEl?.removeAttribute('data-closing')
 		try {
 			this.popoverEl?.hidePopover()
 		} catch {
 			// Already hidden or not in DOM.
 		}
+		// Only once hidden: removing it first takes a must-answer sheet's
+		// dismiss stop away, and it snaps back into view for a frame.
+		this.popoverEl?.removeAttribute('data-closing')
 	}
 
 	/**
