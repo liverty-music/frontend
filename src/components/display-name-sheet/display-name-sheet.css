@@ -1,0 +1,22 @@
+/* The display name sheet: one field and Save. The sheet is the surface and
+   draws the title; the gutters match the other sheets' forms. */
+@layer block {
+	@scope (display-name-sheet) {
+		.display-name {
+			--stack-gap: var(--space-xs);
+
+			padding-block-end: var(--space-l);
+			padding-inline: var(--space-m);
+		}
+
+		.display-name-note {
+			color: var(--md-sys-color-on-surface-variant);
+		}
+
+		.display-name-field {
+			--stack-gap: var(--space-3xs);
+
+			color: var(--md-sys-color-on-surface);
+		}
+	}
+}

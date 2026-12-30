@@ -46,6 +46,13 @@ export interface User {
 	 */
 	readonly fullName?: string
 	/**
+	 * The public name the fan chose, shown on the images they share. Absent
+	 * until they choose one; never taken from any other name.
+	 *
+	 * @source proto/liverty_music/entity/v1/user.proto — User.display_name
+	 */
+	readonly displayName?: string
+	/**
 	 * The 本人確認 phone number in E.164 form, shown on the fan's tickets and
 	 * prefilled at lottery entry and checkout. Absent until the fan first gives
 	 * it.

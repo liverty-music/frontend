@@ -12,7 +12,7 @@ import {
 	Registration,
 	resolve,
 } from 'aurelia'
-import { expect, userEvent, waitFor } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import { expectAriaTree } from '../../../.storybook/aria'
 import { resolveColor } from '../../../.storybook/contrast'
@@ -123,6 +123,10 @@ function items(
 			needsHome: false,
 			currentHome: 'JP-13',
 			saveHome: async () => {},
+			currentDisplayName: null as string | null,
+			async saveDisplayName(name: string | null) {
+				this.currentDisplayName = name
+			},
 		}),
 		Registration.instance(IActionMenuService, {
 			register: (_owner: object, actions: MenuAction[]) => {
@@ -1298,7 +1302,43 @@ export const GuestsFirstTierList = {
 		await waitFor(() =>
 			expect(captured).toContainEqual([
 				'tier.shared',
-				{ outcome: 'completed', artist_count: 3, excluded_count: 0 },
+				{
+					outcome: 'completed',
+					artist_count: 3,
+					excluded_count: 0,
+					has_display_name: false,
+				},
+			]),
+		)
+	},
+} satisfies Story
+
+/** A guest names the image from beside the share button, then shares it. */
+export const GuestNamesTheTierList = {
+	render: () => guestScreen(3, ['nearby']),
+	play: async ({ canvasElement }) => {
+		captured.length = 0
+		shared.length = 0
+		await rendered(canvasElement, 3)
+		const share = await onTierView(canvasElement)
+		const name = within(canvasElement).getByTestId('tier-display-name')
+		await expect(name.textContent?.trim()).toBe('画像に名前を載せる')
+
+		// @spec components/infrastructure/fan/web/route/my-artists "Guest adds a name before sharing"
+		await userEvent.click(name)
+		const input = await within(canvasElement).findByTestId('display-name-input')
+		await userEvent.type(input, 'りん')
+		await userEvent.click(
+			within(canvasElement).getByTestId('display-name-save'),
+		)
+		await waitFor(() => expect(name.textContent).toContain('りん'))
+		await waitFor(() => expect(share.disabled).toBe(false))
+		await userEvent.click(share)
+		await waitFor(() => expect(shared).toHaveLength(1))
+		await waitFor(() =>
+			expect(captured).toContainEqual([
+				'tier.shared',
+				expect.objectContaining({ has_display_name: true }),
 			]),
 		)
 	},
@@ -1341,6 +1381,9 @@ export const ShareHiddenWhileEditing = {
 		const edit = await editAction()
 		edit.invoke()
 		await waitFor(() => expect(shareButton(canvasElement)).toBeNull())
+		await expect(
+			canvasElement.querySelector('[data-testid="tier-display-name"]'),
+		).toBeNull()
 		await expect(canvasElement.querySelector('.edit-action-bar')).not.toBeNull()
 	},
 } satisfies Story

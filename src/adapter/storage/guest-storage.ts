@@ -1,3 +1,4 @@
+import { displayNameProblem } from '../../entities/display-name'
 import {
 	DEFAULT_HYPE,
 	type FollowedArtist,
@@ -6,6 +7,7 @@ import {
 
 const KEY_FOLLOWED = 'guest.followedArtists'
 const KEY_HOME = 'guest.home'
+const KEY_DISPLAY_NAME = 'guest.displayName'
 
 export function saveFollows(follows: readonly GuestFollowedArtist[]): void {
 	localStorage.setItem(KEY_FOLLOWED, JSON.stringify(follows))
@@ -36,6 +38,23 @@ export function saveHome(code: string | null): void {
 
 export function loadHome(): string | null {
 	return localStorage.getItem(KEY_HOME)
+}
+
+export function saveDisplayName(name: string | null): void {
+	if (name !== null) {
+		localStorage.setItem(KEY_DISPLAY_NAME, name)
+	} else {
+		localStorage.removeItem(KEY_DISPLAY_NAME)
+	}
+}
+
+/**
+ * The guest's display name. A stored value that breaks the rule counts as
+ * none, so that it can never make a sign-up fail.
+ */
+export function loadDisplayName(): string | null {
+	const name = localStorage.getItem(KEY_DISPLAY_NAME)
+	return name !== null && displayNameProblem(name) === null ? name : null
 }
 
 /**

@@ -39,6 +39,7 @@ vi.mock('oidc-client-ts')
 
 const HOME_KEY = 'guest.home'
 const FOLLOWS_KEY = 'guest.followedArtists'
+const NAME_KEY = 'guest.displayName'
 const email = 'fan@example.com'
 
 const artist = (id: string): Artist =>
@@ -66,12 +67,20 @@ function createApp({ realAuthService = false } = {}) {
 	}
 	const userRpc = {
 		get: vi.fn().mockRejectedValue(new ConnectError('none', Code.NotFound)),
-		create: vi.fn(async (_email: string, lang: string, home: unknown) => ({
-			id: 'u1',
-			email,
-			preferredLanguage: lang,
-			home,
-		})),
+		create: vi.fn(
+			async (
+				_email: string,
+				lang: string,
+				home: unknown,
+				displayName?: string,
+			) => ({
+				id: 'u1',
+				email,
+				preferredLanguage: lang,
+				home,
+				displayName,
+			}),
+		),
 		setHome: vi.fn(),
 		setPreferredLanguage: vi.fn(),
 	}
@@ -124,12 +133,13 @@ function createApp({ realAuthService = false } = {}) {
 		ea,
 		users,
 		follows,
-		/** The guest's choices: two followed artists, one level chosen, a home. */
+		/** The guest's choices: two follows, one level, a home and a name. */
 		async chooseAsGuest(): Promise<void> {
 			await follows.follow(artist('a1'))
 			await follows.follow(artist('a2'))
 			await follows.setHype('a2', 'away')
 			await users.saveHome('JP-13')
+			await users.saveDisplayName('りん')
 		},
 		welcome: (): WelcomeRoute => container.invoke(WelcomeRoute),
 		/** A sign-up or sign-in coming back from hosted login. */
@@ -211,9 +221,15 @@ describe('guest data', () => {
 
 			expect(storedFollows().map((f) => f.artist.id)).toEqual(['a2'])
 			expect(localStorage.getItem(HOME_KEY)).toBe('JP-13')
+			expect(localStorage.getItem(NAME_KEY)).toBe('りん')
+			await app.users.saveDisplayName(null)
+			expect(localStorage.getItem(NAME_KEY)).toBeNull()
+			await app.users.saveDisplayName('りん')
 
 			app.signOut()
 
+			expect(localStorage.getItem(NAME_KEY)).toBeNull()
+			expect(app.users.guestDisplayName).toBeNull()
 			expect(storedFollows()).toEqual([])
 			expect(app.follows.guestFollows).toEqual([])
 			expect(app.users.guestHome).toBeNull()
@@ -228,17 +244,20 @@ describe('guest data', () => {
 			const chosen = {
 				follows: storedFollows(),
 				home: localStorage.getItem(HOME_KEY),
+				name: localStorage.getItem(NAME_KEY),
 			}
+			expect(chosen.name).toBe('りん')
 			expect(chosen.follows.map((f) => f.hype)).toEqual(['nearby', 'away'])
 			const kept = () => ({
 				follows: storedFollows(),
 				home: localStorage.getItem(HOME_KEY),
+				name: localStorage.getItem(NAME_KEY),
 			})
 			return { app, chosen, kept }
 		}
 
 		// @spec stories/merge-guest-data-on-signup "Get Started keeps the guest data"
-		it('keeps the follows, hype levels and home area on [Get Started]', async () => {
+		it('keeps the follows, hype levels, home area and name on [Get Started]', async () => {
 			const { app, chosen, kept } = await guestOnWelcome()
 
 			await app.welcome().handleGetStarted()
@@ -247,7 +266,7 @@ describe('guest data', () => {
 		})
 
 		// @spec stories/merge-guest-data-on-signup "Log In on Welcome keeps the guest data for the merge"
-		it('keeps the follows, hype levels and home area when hosted login opens', async () => {
+		it('keeps the follows, hype levels, home area and name when hosted login opens', async () => {
 			const { app, chosen, kept } = await guestOnWelcome()
 			let atHostedLogin: unknown
 			app.auth.signIn.mockImplementation(async () => {
@@ -274,6 +293,7 @@ describe('guest data', () => {
 				email,
 				'ja',
 				home,
+				'りん',
 			)
 			expect(app.users.current?.home).toEqual(home)
 			expect(localStorage.getItem(HOME_KEY)).toBeNull()
@@ -309,7 +329,7 @@ describe('guest data', () => {
 		// @spec stories/merge-guest-data-on-signup "Cleanup after successful migration"
 		// @spec stories/merge-guest-data-on-signup "All guest data cleared after a merge"
 		// @spec components/infrastructure/fan/web/global/i18n "Resetting guest state does not change the rendered locale"
-		it('leaves no follow, home area or shown hype snack, and keeps the language', async () => {
+		it('leaves no follow, home area, name or shown hype snack, and keeps the language', async () => {
 			const app = createApp()
 			await app.chooseAsGuest()
 			saveHypeSnackSeen('away')
@@ -321,6 +341,8 @@ describe('guest data', () => {
 			expect(app.follows.guestFollows).toEqual([])
 			expect(app.users.guestHome).toBeNull()
 			expect(localStorage.getItem(HOME_KEY)).toBeNull()
+			expect(app.users.guestDisplayName).toBeNull()
+			expect(localStorage.getItem(NAME_KEY)).toBeNull()
 			expect(loadHypeSnackSeen('away')).toBe(false)
 			expect(localStorage.getItem('language')).toBe('ja')
 			expect(app.users.currentLanguage).toBe('ja')
@@ -404,7 +426,7 @@ describe('guest data', () => {
 		}
 
 		// @spec stories/merge-guest-data-on-signup "Account switch over a lapsed session drops the guest data"
-		it('removes the guest follows and home area, and sends neither for the account', async () => {
+		it('removes the guest follows, home area and name, and sends none for the account', async () => {
 			loginAsAnotherAccount()
 			const app = createApp({ realAuthService: true })
 			// As at app start: the router runs after the restore has settled.
@@ -421,9 +443,11 @@ describe('guest data', () => {
 			expect(app.follows.guestFollows).toEqual([])
 			expect(localStorage.getItem(HOME_KEY)).toBeNull()
 			expect(app.users.guestHome).toBeNull()
+			expect(localStorage.getItem(NAME_KEY)).toBeNull()
 			expect(app.userRpc.create).toHaveBeenCalledExactlyOnceWith(
 				email,
 				'ja',
+				undefined,
 				undefined,
 			)
 			expect(app.userRpc.setHome).not.toHaveBeenCalled()
@@ -434,7 +458,7 @@ describe('guest data', () => {
 
 	describe('at sign-out', () => {
 		// @spec stories/merge-guest-data-on-signup "Cleanup on sign-out"
-		it('leaves no guest follow and no guest home area on the device', async () => {
+		it('leaves no guest follow, home area or name on the device', async () => {
 			const app = createApp()
 			await app.chooseAsGuest()
 
@@ -442,6 +466,7 @@ describe('guest data', () => {
 
 			expect(storedFollows()).toEqual([])
 			expect(localStorage.getItem(HOME_KEY)).toBeNull()
+			expect(localStorage.getItem(NAME_KEY)).toBeNull()
 		})
 
 		// @spec stories/merge-guest-data-on-signup "Sign-out clears each store independently"

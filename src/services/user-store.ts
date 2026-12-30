@@ -6,7 +6,12 @@ import { IEmailVerificationRpcClient } from '../adapter/rpc/client/email-verific
 import { IUserRpcClient } from '../adapter/rpc/client/user-client'
 import { clearConcertsFilter } from '../adapter/storage/concerts-filter-storage'
 import { clearEmailVerificationResume } from '../adapter/storage/email-verification-storage'
-import { loadHome, saveHome } from '../adapter/storage/guest-storage'
+import {
+	loadDisplayName,
+	loadHome,
+	saveDisplayName,
+	saveHome,
+} from '../adapter/storage/guest-storage'
 import { clearOnboardingSeenFlags } from '../adapter/storage/onboarding-storage'
 import { clearTicketPresets } from '../adapter/storage/ticket-preset-storage'
 import { codeToHome, type User } from '../entities/user'
@@ -39,7 +44,8 @@ export interface ProvisionResult {
 }
 
 /**
- * Observable owner of the current user's `home` and `preferredLanguage`,
+ * Observable owner of the current user's `home`, `preferredLanguage` and
+ * display name,
  * resolving guest (localStorage) vs authenticated (backend) sources
  * INTERNALLY so callers never branch on `auth.isAuthenticated`.
  *
@@ -53,7 +59,7 @@ export interface ProvisionResult {
  *
  * Every exposed value depends ONLY on observable state:
  *   - `current` is @observable.
- *   - `guestHome` is @observable.
+ *   - `guestHome` and `guestDisplayName` are @observable.
  *   - `i18nLocale` mirrors the active i18n locale, kept in sync via the
  *     i18n locale-changed event. It is the single source of truth for the
  *     guest locale and for a signed-in fan whose account has not loaded (a render-time
@@ -106,6 +112,9 @@ export class UserStore {
 	 */
 	@observable public guestHome: string | null = loadHome()
 
+	/** The guest's display name, kept on the device like the guest home. */
+	@observable public guestDisplayName: string | null = loadDisplayName()
+
 	/**
 	 * Reactive mirror of the active i18n locale, normalized to a supported
 	 * code. Seeded from the current locale and updated whenever i18n publishes
@@ -127,6 +136,7 @@ export class UserStore {
 		this.ea.subscribe(SignedOut, () => {
 			this.clear()
 			this.guestHome = null
+			this.forgetGuestDisplayName()
 			clearConcertsFilter()
 			clearTicketPresets()
 			clearEmailVerificationResume()
@@ -183,6 +193,35 @@ export class UserStore {
 	}
 
 	/**
+	 * The display name the person's images show, or `null` for none: the
+	 * signed-in fan's `User.displayName`, or the guest's on the device.
+	 */
+	public get currentDisplayName(): string | null {
+		if (this.auth.isAuthenticated) {
+			return this.current?.displayName ?? null
+		}
+		return this.guestDisplayName
+	}
+
+	/**
+	 * Save the display name, or remove it with `null`: through
+	 * `UserService.SetDisplayName` for a signed-in fan, on the device for a
+	 * guest. The name MUST follow the rule. Rejects when SetDisplayName fails.
+	 */
+	public async saveDisplayName(name: string | null): Promise<void> {
+		if (!this.auth.isAuthenticated) {
+			this.guestDisplayName = name
+			return
+		}
+		const updated = await this.rpcClient.setDisplayName(name)
+		if (updated) {
+			this.changed(updated)
+		} else if (this.current) {
+			this.changed({ ...this.current, displayName: name ?? undefined })
+		}
+	}
+
+	/**
 	 * The current user's effective preferred language (ISO 639-1 code).
 	 *
 	 * Authenticated: `User.preferredLanguage`, normalized to a SUPPORTED code
@@ -219,10 +258,10 @@ export class UserStore {
 	//      a guaranteed user.
 	// No request names the user: the backend takes the caller from the token.
 	//
-	// A new account is created with the guest home, so the onboarding choice is
-	// saved with it; an existing account keeps its own. Either way the guest home
-	// leaves the device once the account is loaded, so one that outlived its
-	// sign-in (the callback could not load or create the account) is settled by
+	// A new account is created with the guest home and display name, so the
+	// guest's choices are saved with it; an existing account keeps its own.
+	// Either way both leave the device once the account is loaded, so one that
+	// outlived its sign-in (the callback could not load or create the account) is settled by
 	// the next load.
 	public async ensureLoaded(
 		preferredLanguage: string,
@@ -238,6 +277,7 @@ export class UserStore {
 			}
 			this.current = user
 			this.guestHome = null
+			this.forgetGuestDisplayName()
 			return { user: this.current, created: false }
 		} catch (err) {
 			if (!(err instanceof ConnectError && err.code === Code.NotFound)) {
@@ -260,8 +300,18 @@ export class UserStore {
 		// Create requires preferred_language; pass the current effective locale
 		// so the new row carries the language the visitor was experiencing.
 		this.logger.info('Bootstrapping via idempotent Create (no user yet)')
-		this.changed(await this.rpcClient.create(email, preferredLanguage, home))
-		if (this.current) this.guestHome = null
+		this.changed(
+			await this.rpcClient.create(
+				email,
+				preferredLanguage,
+				home,
+				this.guestDisplayName ?? undefined,
+			),
+		)
+		if (this.current) {
+			this.guestHome = null
+			this.forgetGuestDisplayName()
+		}
 		return { user: this.current, created: this.current !== undefined }
 	}
 
@@ -383,6 +433,20 @@ export class UserStore {
 		clearOnboardingSeenFlags()
 		clearConcertsFilter()
 		this.logger.info('Local home preferences cleared')
+	}
+
+	/**
+	 * Drop the guest's display name. The stored value is removed even when the
+	 * field already reads `null`, as it does for a value that breaks the rule.
+	 */
+	private forgetGuestDisplayName(): void {
+		this.guestDisplayName = null
+		saveDisplayName(null)
+	}
+
+	/** Persist the guest's display name on change. */
+	public guestDisplayNameChanged(newValue: string | null): void {
+		saveDisplayName(newValue)
 	}
 
 	/**

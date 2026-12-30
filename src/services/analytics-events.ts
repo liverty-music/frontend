@@ -331,6 +331,15 @@ export type SharePreviewOpenedProps = {
 	item_count: number
 }
 
+/** The screen the display name sheet was opened from. */
+export type DisplayNameSurface = 'tier' | 'settings'
+
+/** The fan saved a new or removed display name; the name is never sent. */
+export type DisplayNameChangedProps = {
+	surface: DisplayNameSurface
+	is_set: boolean
+}
+
 /** How a share of images from a share preview ended. */
 export type ShareImagesOutcome = 'completed' | 'cancelled' | 'downloaded'
 
@@ -342,6 +351,8 @@ export type TimetableSharedProps = {
 	concert_count: number
 	/** Which of the two images the fan chose. */
 	images: 'poster' | 'timetable' | 'both'
+	/** The shared images showed a display name. */
+	has_display_name: boolean
 }
 
 /** The fan's share of the tier list image ended. */
@@ -352,6 +363,8 @@ export type TierSharedProps = {
 	artist_count: number
 	/** Artists the fan keeps off the image. */
 	excluded_count: number
+	/** The shared image showed a display name. */
+	has_display_name: boolean
 }
 
 /** The fan shared the image of a virtual ticket. */
@@ -600,6 +613,7 @@ export const Events = {
 	AppShared: 'app.shared',
 	TimetableShared: 'timetable.shared',
 	TierShared: 'tier.shared',
+	DisplayNameChanged: 'display_name.changed',
 	SharePreviewOpened: 'share.preview.opened',
 	TicketImageShared: 'ticket.image.shared',
 	HomeAreaPromptShown: 'home_area.prompt.shown',
@@ -661,6 +675,7 @@ export type EventPropsMap = {
 	'app.shared': AppSharedProps
 	'timetable.shared': TimetableSharedProps
 	'tier.shared': TierSharedProps
+	'display_name.changed': DisplayNameChangedProps
 	'share.preview.opened': SharePreviewOpenedProps
 	'ticket.image.shared': TicketImageSharedProps
 	'home_area.prompt.shown': HomeAreaPromptShownProps

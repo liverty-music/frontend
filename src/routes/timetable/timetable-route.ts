@@ -284,6 +284,8 @@ export class TimetableRoute {
 		const tr = (key: string, options?: Record<string, unknown>): string =>
 			this.i18n.tr(key, options)
 		const hashtag = tr('lineupShare.hashtag', { year })
+		// Whether the images the preview last drew show a display name.
+		let drawnWithName = false
 		preview.open({
 			kind: 'timetable',
 			heading: tr('lineupShare.heading'),
@@ -303,7 +305,9 @@ export class TimetableRoute {
 					}
 				}
 				const text = lineupWords(this.i18n)
-				const image: LineupImage = { lineup, text }
+				const displayName = this.userStore.currentDisplayName ?? undefined
+				drawnWithName = displayName !== undefined
+				const image: LineupImage = { lineup, displayName, text }
 				// The drawing code is fetched when a fan first shares: it is not
 				// needed for the first screen.
 				const { renderPoster, renderTimetableGrid } =
@@ -336,6 +340,7 @@ export class TimetableRoute {
 					concert_count: concertCount,
 					images:
 						images.length > 1 ? 'both' : (images[0] as 'poster' | 'timetable'),
+					has_display_name: drawnWithName,
 				})
 			},
 		})

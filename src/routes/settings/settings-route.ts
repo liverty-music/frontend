@@ -11,6 +11,7 @@ import {
 } from '../../adapter/storage/email-verification-storage'
 import { ILocalStorage } from '../../adapter/storage/local-storage'
 import type { ConfirmDialog } from '../../components/confirm-dialog/confirm-dialog'
+import type { DisplayNameSheet } from '../../components/display-name-sheet/display-name-sheet'
 import type { EmailVerificationSheet } from '../../components/email-verification-sheet/email-verification-sheet'
 import type { HomeAreaSheet } from '../../components/home-area-sheet/home-area-sheet'
 import { IAppConfig } from '../../config/app-config'
@@ -186,6 +187,13 @@ export class SettingsRoute {
 	/** 確認する for an address that is not verified, 変更 for a verified one. */
 	public get emailActionKey(): string {
 		return this.emailVerified ? 'settings.changeEmail' : 'settings.confirmEmail'
+	}
+
+	/** The display name sheet, set by the template for a signed-in fan. */
+	public displayNameSheet?: DisplayNameSheet
+
+	public openDisplayName(): void {
+		this.displayNameSheet?.open('settings')
 	}
 
 	/** Open the email verification sheet. */

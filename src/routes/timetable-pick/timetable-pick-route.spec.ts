@@ -12,6 +12,7 @@ import { IConcertStore } from '../../services/concert-store'
 import { IFollowStore } from '../../services/follow-store'
 import { IHapticService } from '../../services/haptic-service'
 import { ITicketJourneyStore } from '../../services/ticket-journey-store'
+import { IUserStore } from '../../services/user-store'
 import type { PickFace } from './pick-face'
 import { TimetablePickRoute } from './timetable-pick-route'
 
@@ -42,6 +43,7 @@ function setup(
 		[IAudioEngine, { playPaper: () => {} }],
 		[IHapticService, { pulse: () => {} }],
 		[IShareDevice, {}],
+		[IUserStore, { currentDisplayName: null }],
 		[IAnalyticsService, {}],
 		[IEventAggregator, { publish: () => {} }],
 	]
@@ -184,6 +186,7 @@ describe('TimetablePickRoute', () => {
 			[IAudioEngine, { playPaper: () => {} }],
 			[IHapticService, { pulse: () => {} }],
 			[IShareDevice, {}],
+			[IUserStore, { currentDisplayName: null }],
 			[IAnalyticsService, {}],
 			[
 				IEventAggregator,

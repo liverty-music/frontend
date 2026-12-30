@@ -297,7 +297,8 @@
 			"moved": "Moved {{name}} to {{row}}",
 			"kept": "{{name}} is kept off the image",
 			"moveToExcluded": "Move to “Keep off the image”",
-			"loadFailed": "Couldn't load the Tier view. Try again"
+			"loadFailed": "Couldn't load the Tier view. Try again",
+			"addName": "Put your name on the image"
 		}
 	},
 	"discovery": {
@@ -870,7 +871,7 @@
 		},
 		"privacy": {
 			"title": "Privacy Policy",
-			"lastUpdated": "December 29, 2026",
+			"lastUpdated": "December 30, 2026",
 			"intro": "pannpers.dev (\"we\" or \"us\") establishes this Privacy Policy (the \"Policy\") regarding the handling of users' personal information in the application \"Liverty Music\" (the \"Service\"), as set out below. We comply with Japan's Act on the Protection of Personal Information (the \"APPI\") and other applicable laws.",
 			"sections": [
 				{
@@ -886,6 +887,7 @@
 					"body": [
 						"In providing the Service, we collect the following personal information:",
 						"- Account information: email address and account identifier (user ID)",
+						"- Display name (optional; collected when you set one, and shown on the images you share)",
 						"- Wallet address (safe_address): an address derived from the user ID, used to identify the account",
 						"- Home area (a setting for your region of residence)",
 						"- Artists you follow",
@@ -903,6 +905,7 @@
 					"body": [
 						"We use the personal information we collect for the following purposes:",
 						"- Providing the Service and authenticating users",
+						"- Showing your display name on the images you share",
 						"- Improving the Service through usage analysis",
 						"- Measuring advertising effectiveness",
 						"- Detecting and fixing defects",
@@ -963,7 +966,7 @@
 					"heading": "9. Deleting Your Account",
 					"body": [
 						"You can delete your account and leave the Service at any time from \"Delete account\" in Settings. While you have a ticket for an upcoming concert, a resale listing on sale, a lottery entry or an official resale entry awaiting its draw or a purchase being paid, your account cannot be deleted until those are finished.",
-						"Deleting your account removes your account, your sign-in (including your passkeys), the artists you follow, your notification settings and your identity verification result.",
+						"Deleting your account removes your account, your display name, your sign-in (including your passkeys), the artists you follow, your notification settings and your identity verification result.",
 						"Records of orders and tickets are kept for 7 years after your account is deleted, for accounting, tax and dispute handling. The kept records are no longer linked to the deleted account.",
 						"Payment records are kept for 7 years from the day after March 15 of the year following the transaction, including payments for a plan, for accounting and tax handling, whether or not your account has been deleted.",
 						"Usage analytics data already collected is kept in a form that no longer identifies you."
@@ -1796,5 +1799,15 @@
 		"loadFailed": "The concerts could not be loaded",
 		"saveFailed": "Could not save it. Tear it again",
 		"removeFailed": "Could not put the stub back"
+	},
+	"displayName": {
+		"label": "Display name",
+		"note": "This name goes on the images you share. It doesn't have to be your real name.",
+		"save": "Save",
+		"saveFailed": "Couldn't save your name. Try again.",
+		"problem": {
+			"tooLong": "Use 20 characters or fewer.",
+			"invalid": "That name has a character that can't be used."
+		}
 	}
 }

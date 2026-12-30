@@ -1,5 +1,6 @@
 <import from="./tier-share-button.css"></import>
 <import from="../../../components/state-placeholder/state-placeholder"></import>
+<import from="../../../components/display-name-sheet/display-name-sheet"></import>
 
 <state-placeholder
   if.bind="state === 'failed'"
@@ -17,3 +18,22 @@
   <svg-icon name="share" size="sm" aria-hidden="true"></svg-icon>
   <span t="myArtists.tier.share"></span>
 </button>
+
+<!-- The display name the image shows: the name, or the way to add one. -->
+<button
+  type="button"
+  class="[ button tier-share-name ] [ state-layer ]"
+  data-variant="outlined"
+  data-testid="tier-display-name"
+  aria-haspopup="dialog"
+  click.trigger="openDisplayName()"
+>
+  <svg-icon name="edit" size="sm" aria-hidden="true"></svg-icon>
+  <template if.bind="userStore.currentDisplayName">
+    <span class="visually-hidden" t="displayName.label"></span>
+    <span class="tier-share-name-text">${userStore.currentDisplayName}</span>
+  </template>
+  <span else t="myArtists.tier.addName"></span>
+</button>
+
+<display-name-sheet component.ref="displayNameSheet"></display-name-sheet>

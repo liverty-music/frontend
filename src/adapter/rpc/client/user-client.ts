@@ -37,11 +37,13 @@ export class UserRpcClient {
 		email: string,
 		preferredLanguage: string,
 		home?: { countryCode: string; level1: string },
+		displayName?: string,
 	): Promise<User | undefined> {
 		const resp = await this.userClient.create({
 			email: { value: email },
 			preferredLanguage,
 			...(home ? { home } : {}),
+			...(displayName ? { displayName: { value: displayName } } : {}),
 		})
 		return resp.user ? userFrom(resp.user) : undefined
 	}
@@ -63,6 +65,17 @@ export class UserRpcClient {
 				? { phoneNumber: { value: details.phoneNumber } }
 				: {}),
 		})
+		return resp.user ? userFrom(resp.user) : undefined
+	}
+
+	/**
+	 * Sets, changes or, with `null`, removes the caller's display name
+	 * (`UserService.SetDisplayName`).
+	 */
+	public async setDisplayName(name: string | null): Promise<User | undefined> {
+		const resp = await this.userClient.setDisplayName(
+			name ? { displayName: { value: name } } : {},
+		)
 		return resp.user ? userFrom(resp.user) : undefined
 	}
 

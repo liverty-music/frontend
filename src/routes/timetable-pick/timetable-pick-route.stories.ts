@@ -17,6 +17,7 @@ import { IConcertStore } from '../../services/concert-store'
 import { IFollowStore } from '../../services/follow-store'
 import { IHapticService } from '../../services/haptic-service'
 import { ITicketJourneyStore } from '../../services/ticket-journey-store'
+import { IUserStore } from '../../services/user-store'
 import { lineupYear } from '../timetable/share/live-lineup'
 import { TimetablePickRoute } from './timetable-pick-route'
 
@@ -108,6 +109,7 @@ function items({ count = 4, marked = 0, saveFails = 0 }: Setup = {}) {
 			playPaper: () => {},
 		}),
 		Registration.instance(IHapticService, { pulse: () => {} }),
+		Registration.instance(IUserStore, { currentDisplayName: null }),
 		Registration.instance(IShareDevice, {
 			navigator: {
 				canShare: () => true,

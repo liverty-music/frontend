@@ -22,7 +22,8 @@ export interface BlockerRow {
 /** The found User, flattened for the template. */
 export interface UserRow {
 	readonly id: string
-	readonly name: string
+	/** The public name the fan chose; a dash while they have none. */
+	readonly displayName: string
 	readonly email: string
 	readonly blockers: readonly BlockerRow[]
 }
@@ -50,7 +51,7 @@ function toUserRow(found: FoundUser): UserRow {
 	const user = found.user
 	return {
 		id: user?.id?.value ?? '',
-		name: user?.name || EMPTY,
+		displayName: user?.displayName?.value || EMPTY,
 		email: user?.email?.value ?? EMPTY,
 		blockers: found.blockers.map(toBlockerRow),
 	}

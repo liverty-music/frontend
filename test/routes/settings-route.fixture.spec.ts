@@ -73,6 +73,9 @@ function makeUserStore(user: User) {
 		refresh: vi.fn(async (): Promise<User> => store.current),
 		currentHome: null,
 		currentLanguage: 'ja',
+		get currentDisplayName(): string | null {
+			return store.current.displayName ?? null
+		},
 		updatePersonalDetails: vi.fn(
 			async (details: { fullName?: string; phoneNumber?: string }) => {
 				store.current = { ...store.current, ...details }
@@ -1285,6 +1288,49 @@ describe('SettingsRoute tell a friend (fixture)', () => {
 			ja.settings.tellFriend.failed,
 		)
 		expect(r.analytics.capture).not.toHaveBeenCalled()
+		await r.fixture.stop(true)
+	})
+})
+
+describe('SettingsRoute display name row (fixture)', () => {
+	const SPEC = 'components/infrastructure/fan/web/route/settings'
+	const nameRow = (host: HTMLElement) =>
+		host.querySelector<HTMLElement>('[data-testid="settings-display-name"]')
+
+	it(`@spec ${SPEC} "Fan with both names"`, async () => {
+		const r = await render(
+			makeUserStore({
+				id: 'user-1',
+				displayName: 'りん',
+				fullName: '山田 花子',
+			} as User),
+		)
+
+		expect(nameRow(r.host)?.textContent).toContain('りん')
+		expect(nameRow(r.host)?.textContent).not.toContain('山田')
+		expect(r.row().textContent).toContain('山田 花子')
+		const account = nameRow(r.host)?.closest('ul')
+		expect(account?.querySelector('[data-testid]')).toBe(nameRow(r.host))
+
+		await r.fixture.stop(true)
+	})
+
+	it(`@spec ${SPEC} "Not set"`, async () => {
+		const r = await render(makeUserStore({ id: 'user-1' } as User))
+
+		expect(nameRow(r.host)?.textContent).toContain(ja.settings.notSet)
+
+		await r.fixture.stop(true)
+	})
+
+	it(`@spec ${SPEC} "Guest"`, async () => {
+		const r = await render(
+			makeUserStore({ id: 'user-1' } as User),
+			makeAuth(false),
+		)
+
+		expect(nameRow(r.host)).toBeNull()
+
 		await r.fixture.stop(true)
 	})
 })
