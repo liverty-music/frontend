@@ -140,6 +140,13 @@ describe('ConcertSheet', () => {
 			expect(url).toContain('location=Budokan')
 		})
 
+		// @spec components/infrastructure/fan/web/global/concert-sheet "The calendar link without a start time"
+		it('runs from 19:00 to 21:00 when the concert has no start time', () => {
+			sut.event = makeEvent({ date: new Date(2026, 2, 15), startTime: '' })
+
+			expect(sut.calendarUrl).toContain('dates=20260315T190000/20260315T210000')
+		})
+
 		it('should return "#" when no event', () => {
 			sut.event = null
 			expect(sut.calendarUrl).toBe('#')
