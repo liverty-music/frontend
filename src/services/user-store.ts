@@ -94,6 +94,9 @@ export class UserStore {
 	// returns the interface type. Production code never resolves the
 	// concrete class.
 	@observable public current: User | undefined = undefined
+	// Counts the changes this device made to `current`: a read asked for before
+	// one of them is older than what it holds.
+	private changes = 0
 
 	/**
 	 * Guest (unauthenticated) home area (ISO 3166-2 code). First-class
@@ -252,7 +255,7 @@ export class UserStore {
 		// Create requires preferred_language; pass the current effective locale
 		// so the new row carries the language the visitor was experiencing.
 		this.logger.info('Bootstrapping via idempotent Create (no user yet)')
-		this.current = await this.rpcClient.create(email, preferredLanguage, home)
+		this.changed(await this.rpcClient.create(email, preferredLanguage, home))
 		if (this.current) this.guestHome = null
 		return { user: this.current, created: this.current !== undefined }
 	}
@@ -262,7 +265,7 @@ export class UserStore {
 	 * forced re-auth, account switch) and is idempotent.
 	 */
 	public clear(): void {
-		this.current = undefined
+		this.changed(undefined)
 		this.logger.info('User profile cleared')
 	}
 
@@ -276,9 +279,9 @@ export class UserStore {
 		// empty response patch the cached field locally rather than
 		// wiping `current` and losing the rest of the profile.
 		if (updated) {
-			this.current = updated
+			this.changed(updated)
 		} else if (this.current) {
-			this.current = { ...this.current, home }
+			this.changed({ ...this.current, home })
 		}
 		this.ea.publish(new HomeChanged())
 		return this.current
@@ -292,9 +295,9 @@ export class UserStore {
 		// it omitted the user field, patch the cached field locally with the
 		// value we successfully sent rather than wiping `current`.
 		if (updated) {
-			this.current = updated
+			this.changed(updated)
 		} else if (this.current) {
-			this.current = { ...this.current, preferredLanguage }
+			this.changed({ ...this.current, preferredLanguage })
 		}
 		return this.current
 	}
@@ -310,9 +313,9 @@ export class UserStore {
 	}): Promise<User | undefined> {
 		const updated = await this.rpcClient.update(details)
 		if (updated) {
-			this.current = updated
+			this.changed(updated)
 		} else if (this.current) {
-			this.current = { ...this.current, ...details }
+			this.changed({ ...this.current, ...details })
 		}
 		return this.current
 	}
@@ -324,9 +327,17 @@ export class UserStore {
 	 * `current` then stays as it was.
 	 */
 	public async refresh(): Promise<User | undefined> {
+		const changes = this.changes
 		const user = await this.rpcClient.get()
+		if (this.changes !== changes) return this.current
 		if (user) this.current = user
 		return user
+	}
+
+	/** Replace `current` with what this device just changed. */
+	private changed(user: User | undefined): void {
+		this.changes++
+		this.current = user
 	}
 
 	/**
@@ -336,7 +347,7 @@ export class UserStore {
 	 */
 	public async confirmEmail(code: string): Promise<User> {
 		const user = await this.emailVerifications.confirm(code)
-		this.current = user
+		this.changed(user)
 		return user
 	}
 

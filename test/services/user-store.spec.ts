@@ -699,6 +699,30 @@ describe('UserStore', () => {
 	})
 
 	describe('confirmEmail', () => {
+		it('stands against a read that was asked for before it and answers after', async () => {
+			const rpc = makeRpcClient()
+			let answer: (user: unknown) => void = () => {}
+			rpc.get.mockImplementationOnce(
+				() =>
+					new Promise((resolve) => {
+						answer = resolve
+					}),
+			)
+			const confirmed = { ...stubUser, emailVerified: true }
+			const { store } = build({
+				auth: makeAuthWithProfile(),
+				rpc,
+				emailVerifications: { confirm: vi.fn().mockResolvedValue(confirmed) },
+			})
+			const read = store.refresh()
+
+			await store.confirmEmail('123456')
+			answer({ ...stubUser, emailVerified: false })
+
+			expect(await read).toBe(confirmed)
+			expect(store.current).toBe(confirmed)
+		})
+
 		it('replaces current with the User holding the confirmed address', async () => {
 			const confirmed = {
 				...stubUser,
