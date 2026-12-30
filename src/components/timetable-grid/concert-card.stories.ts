@@ -286,8 +286,8 @@ export const TrackingJourneyBadge = {
 		),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement)
-		// @spec components/infrastructure/fan/web/route/timetable "Same status looks the same everywhere"
-		// @spec components/infrastructure/fan/web/route/timetable "Icon-only rendering retains an accessible name"
+		// @spec components/infrastructure/fan/web/route/timetable "The same status on every surface"
+		// @spec components/infrastructure/fan/web/route/timetable "An icon alone is named"
 		const badge = canvas.getByRole('img', { name: '追跡中' })
 		await expect(badge).toHaveTextContent('🔔')
 	},

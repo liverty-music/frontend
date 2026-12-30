@@ -504,7 +504,7 @@ describe('TimetableRoute', () => {
 			expect(sut.dateGroups).toEqual([])
 		})
 
-		// @spec components/infrastructure/fan/web/route/timetable "Cache hit on Timetable re-entry"
+		// @spec components/infrastructure/fan/web/route/timetable "Returning within 24 hours"
 		it('reads the concert list through the cached read on warm re-entry, without forcing a refetch', async () => {
 			mockConcertService.peekDateGroups.mockReturnValue(makeCachedGroups())
 			sut.needsRegion = false
@@ -620,7 +620,7 @@ describe('TimetableRoute', () => {
 
 	describe('loadData() cold load — loading and empty states', () => {
 		it('stays unsettled while loading, then settles with no groups', async () => {
-			// @spec components/infrastructure/fan/web/route/timetable "Loading and empty states"
+			// @spec components/infrastructure/fan/web/route/timetable "Empty state waits for a settled load"
 			mockConcertService.peekDateGroups.mockReturnValue(null)
 			mockConcertService.toDateGroups.mockReturnValue([])
 			let release: (v: never[]) => void = () => {}
@@ -1987,6 +1987,7 @@ describe('TimetableRoute', () => {
 			)
 		})
 
+		// @spec components/infrastructure/fan/web/route/timetable "A reload fails"
 		it('keeps the loaded timetable, with no error state, when a reload for the same fan fails', async () => {
 			mockAuth.isAuthenticated = true
 			const loaded = makeTimetable(1)
@@ -2012,7 +2013,7 @@ describe('TimetableRoute', () => {
 	})
 
 	describe('PWA resume revalidation', () => {
-		// @spec components/infrastructure/fan/web/route/timetable "Revalidation on PWA resume"
+		// @spec components/infrastructure/fan/web/route/timetable "Back to the foreground"
 		it('forces a ListFollowed refetch on foreground return and swaps the fresh timetable in place', async () => {
 			mockAuth.isAuthenticated = true
 			mockUserStore.current = { home: 'JP-13' }
