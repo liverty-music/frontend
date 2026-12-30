@@ -510,8 +510,6 @@ describe('ConcertStore', () => {
 			} as unknown as ResolvedConcert
 		}
 
-		// @spec components/infrastructure/fan/web/global/timetable-grid "Lane 1 - HOME STAGE"
-		// @spec components/infrastructure/fan/web/global/timetable-grid "Lane 2 - NEAR STAGE"
 		// @spec components/infrastructure/fan/web/route/timetable "Concerts of several artists"
 		it('keeps one group per date, in the order the server sends them', () => {
 			const groupFor = (day: number, artistId: string) => ({
@@ -543,6 +541,8 @@ describe('ConcertStore', () => {
 			])
 		})
 
+		// @spec components/infrastructure/fan/web/global/timetable-grid "Lane 1 - HOME STAGE"
+		// @spec components/infrastructure/fan/web/global/timetable-grid "Lane 2 - NEAR STAGE"
 		// @spec components/infrastructure/fan/web/global/timetable-grid "Lane 3 - AWAY STAGE"
 		it('puts the proto fields home, nearby and away into the HOME, NEAR and AWAY lanes', () => {
 			const [group] = sut.toDateGroups(
