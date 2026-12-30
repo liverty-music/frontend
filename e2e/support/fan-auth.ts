@@ -27,6 +27,8 @@ function unsignedIdToken(clientId: string): string {
 			aud: clientId,
 			sub: FAN_SUB,
 			email: FAN_EMAIL,
+			// As Zitadel sends it: when the fan signed in.
+			auth_time: now,
 			iat: now,
 			exp: now + 3600,
 		}),

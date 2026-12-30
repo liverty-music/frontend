@@ -129,11 +129,17 @@ export class PasskeysRoute {
 			const [passkeys, records] = await Promise.all([
 				this.client.list(),
 				this.loadRecords(),
+				this.loadUser(),
 			])
 			this.passkeys = this.join(passkeys, records)
 			this.listState = 'ready'
 			this.compareWithBeforeAdd()
 		} catch (err) {
+			if (err instanceof ConnectError) {
+				this.logger.warn('Failed to read the User', { code: err.code })
+				this.listState = 'error'
+				return
+			}
 			if (!(err instanceof PasskeyRequestError)) throw err
 			this.logger.warn('Failed to list passkeys', { failure: err.failure })
 			if (err.failure === 'unauthenticated') {
@@ -142,6 +148,14 @@ export class PasskeysRoute {
 			}
 			this.listState = 'error'
 		}
+	}
+
+	/**
+	 * Adding a passkey names the fan to the hosted login by the User's email,
+	 * which the start of the app may have failed to read.
+	 */
+	private async loadUser(): Promise<void> {
+		if (!this.userStore.current) await this.userStore.refresh()
 	}
 
 	/**

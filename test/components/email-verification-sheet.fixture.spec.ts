@@ -489,6 +489,26 @@ describe('email-verification-sheet: a new code', () => {
 		expect(sheet.users.refresh).toHaveBeenCalledTimes(2)
 	})
 
+	it('leaves a new code usable when the check of the old one fails after it', async () => {
+		const sheet = await setup({ pending: verification(OLD, 61) })
+		await sheet.open()
+		let fail: (reason: ConnectError) => void = () => {}
+		sheet.users.confirmEmail.mockImplementationOnce(
+			() =>
+				new Promise<User>((_resolve, reject) => {
+					fail = reject
+				}),
+		)
+		await sheet.enter('123456')
+
+		await sheet.tap('resend')
+		fail(refusal(Code.FailedPrecondition))
+		await sheet.settle()
+
+		expect(sheet.q('code-error')).toBeNull()
+		expect(sheet.q<HTMLInputElement>('code')?.disabled).toBe(false)
+	})
+
 	it('suggests the spam folder', async () => {
 		const sheet = await setup()
 		await sheet.open()
@@ -589,6 +609,15 @@ describe('email-verification-sheet: another address', () => {
 		// The proof of the sign-in does not outlive the sheet.
 		after.vm.close()
 		expect(after.freshSignIn.discard).toHaveBeenCalled()
+	})
+
+	it('says nothing was sent when the fan is back without having signed in', async () => {
+		const sheet = await setup({ user: { emailVerified: true } })
+
+		await sheet.open({ email: NEW })
+
+		expect(sheet.q('send-error')?.dataset.problem).toBe('signInFailed')
+		expect(sheet.q<HTMLInputElement>('address')?.value).toBe(NEW)
 	})
 
 	const submit = async (sheet: Awaited<ReturnType<typeof setup>>) => {

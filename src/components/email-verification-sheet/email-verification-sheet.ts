@@ -156,9 +156,14 @@ export class EmailVerificationSheet {
 		this.analytics.capture(Events.EmailVerificationOpened, {})
 		if (resume) {
 			this.view = 'address'
-			if (resume.failure) {
+			// Without a sign-in to send with, the fan came back without making
+			// one, as when the browser's back reloads the app.
+			const failure =
+				resume.failure ??
+				(this.freshSignIn.sessionFor('emailVerification') ? null : 'failed')
+			if (failure) {
 				this.sendProblem =
-					resume.failure === 'otherAccount' ? 'otherAccount' : 'signInFailed'
+					failure === 'otherAccount' ? 'otherAccount' : 'signInFailed'
 			}
 			// Only the current address is shown from it; the step stands without.
 			try {
@@ -253,6 +258,7 @@ export class EmailVerificationSheet {
 	public async confirm(): Promise<void> {
 		if (this.confirming || this.code.length !== EMAIL_CODE_LENGTH) return
 		const opening = this.opening
+		const verification = this.verification
 		const before = this.user?.email
 		this.confirming = true
 		this.codeProblem = null
@@ -267,7 +273,10 @@ export class EmailVerificationSheet {
 		} catch (err) {
 			if (!(err instanceof ConnectError)) throw err
 			this.logger.warn('The code was not confirmed', { code: err.code })
-			if (this.opening === opening) await this.refuse(err.code)
+			// A new code may have gone out meanwhile: the refusal is the old one's.
+			if (this.opening === opening && this.verification === verification) {
+				await this.refuse(err.code)
+			}
 		} finally {
 			if (this.opening === opening) this.confirming = false
 		}

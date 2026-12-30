@@ -28,6 +28,8 @@ const NEW_EMAIL = 'hanako@example.com'
 interface Setup {
 	/** Set when the fan is back from signing in for another address. */
 	resume?: EmailVerificationResume
+	/** The sign-in the sheet asked for was made. */
+	signedInAgain?: boolean
 	verified?: boolean
 	/** Seconds since the pending code was created; no pending code if absent. */
 	pendingAgeSec?: number
@@ -111,7 +113,10 @@ function story(setup: Setup = {}) {
 				},
 			}),
 			Registration.instance(IFreshSignInService, {
-				sessionFor: () => null,
+				sessionFor: () =>
+					setup.signedInAgain
+						? { idToken: 'fresh-id-token', receivedAt: Date.now() }
+						: null,
 				start: async () => {},
 				discard: () => {},
 			}),
@@ -335,7 +340,12 @@ export const AddressAlreadyVerified = {
 
 /** Back from the sign-in, the typed address ready to send. */
 export const AfterSignInAgain = {
-	render: () => story({ verified: true, resume: { email: NEW_EMAIL } }),
+	render: () =>
+		story({
+			verified: true,
+			signedInAgain: true,
+			resume: { email: NEW_EMAIL },
+		}),
 	play: async ({ canvasElement }) => {
 		const content = await shown(canvasElement, 'address')
 		await expect(within(content).getByRole('textbox')).toHaveValue(NEW_EMAIL)

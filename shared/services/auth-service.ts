@@ -80,6 +80,18 @@ function createSettings(config: AppConfig): UserManagerSettings {
 		// read (email, name, preferred_username, project roles) are in it.
 		// Calling userinfo cost a CORS preflight and a GET on every sign-in.
 		loadUserInfo: false,
+		// The claims oidc-client-ts drops from the profile by default, without
+		// `auth_time`: the fan app sends another email address without a new
+		// sign-in while this one is within 5 minutes.
+		filterProtocolClaims: [
+			'nbf',
+			'jti',
+			'nonce',
+			'acr',
+			'amr',
+			'azp',
+			'at_hash',
+		],
 		// Use localStorage instead of sessionStorage for better compatibility with Playwright storageState
 		userStore: new WebStorageStateStore({ store: window.localStorage }),
 		// Disable session monitor in all environments: the self-hosted Zitadel

@@ -176,7 +176,14 @@ const mounted: { stop: (dispose?: boolean) => unknown }[] = []
 
 async function renderManagement(
 	passkeys: Passkey[],
-	listRecords: () => Promise<PasskeyRecord[]> = async () => [],
+	{
+		listRecords = async () => [],
+		users = fanUsers(),
+	}: {
+		listRecords?: () => Promise<PasskeyRecord[]>
+		/** Stand-in for the UserStore. */
+		users?: object
+	} = {},
 ) {
 	const records = { list: vi.fn(listRecords) }
 	let stored = [...passkeys]
@@ -209,7 +216,7 @@ async function renderManagement(
 			}),
 			Registration.instance(IAuthService, mainAuth()),
 			Registration.instance(IFreshSignInService, passkeyAuth),
-			Registration.instance(IUserStore, fanUsers()),
+			Registration.instance(IUserStore, users),
 			Registration.instance(IPasskeyClient, client),
 			Registration.instance(IPasskeyRpcClient, records),
 			Registration.instance(IDocumentLocation, location),
@@ -295,14 +302,16 @@ describe('Passkey management lists, adds and removes passkeys (fixture)', () => 
 			id: 'pk-9',
 			name: 'Google Pixel 9, Android, Chrome',
 		}
-		const { names, added, q } = await renderManagement([pixel], async () => [
-			{
-				id: 'pk-9',
-				providerName: 'Google Password Manager',
-				// 2026-10-20 10:00 JST
-				createTime: new Date('2026-10-20T01:00:00Z'),
-			},
-		])
+		const { names, added, q } = await renderManagement([pixel], {
+			listRecords: async () => [
+				{
+					id: 'pk-9',
+					providerName: 'Google Password Manager',
+					// 2026-10-20 10:00 JST
+					createTime: new Date('2026-10-20T01:00:00Z'),
+				},
+			],
+		})
 		expect(names()).toEqual(['Google Password Manager'])
 		expect(added()).toEqual(['2026-10-20'])
 		expect(q('passkeys-added')?.textContent).toContain('2026')
@@ -310,16 +319,15 @@ describe('Passkey management lists, adds and removes passkeys (fixture)', () => 
 
 	it('shows a passkey without a record by its name and no date', async () => {
 		// @spec components/infrastructure/fan/web/route/settings "Passkey without a record"
-		const { names, added } = await renderManagement(
-			[IPHONE, WINDOWS],
-			async () => [
+		const { names, added } = await renderManagement([IPHONE, WINDOWS], {
+			listRecords: async () => [
 				{
 					id: 'pk-1',
 					providerName: 'iCloud Keychain',
 					createTime: new Date('2026-10-01T00:00:00Z'),
 				},
 			],
-		)
+		})
 		expect(names()).toEqual(['iCloud Keychain', 'Windows, Chrome'])
 		expect(added()).toEqual(['2026-10-01', undefined])
 	})
@@ -342,6 +350,23 @@ describe('Passkey management lists, adds and removes passkeys (fixture)', () => 
 	it('names a passkey without a name "Passkey"', async () => {
 		const { names } = await renderManagement([{ id: 'pk-3', name: '' }, IPHONE])
 		expect(names()[0]).toBe(ja.passkeys.unnamed)
+	})
+
+	it('reads the User for the add button when the start of the app could not', async () => {
+		const users = {
+			current: undefined as { email: string } | undefined,
+			refresh: vi.fn(async () => {
+				users.current = { email: 'fan@example.com' }
+				return users.current
+			}),
+		}
+		const screen = await renderManagement([IPHONE], { users })
+
+		screen.q<HTMLButtonElement>('passkeys-add')?.click()
+
+		expect(screen.location.assign).toHaveBeenCalledWith(
+			'https://auth.test.local/ui/v2/login/passkey/set?loginName=fan%40example.com&organization=test-org-id',
+		)
 	})
 
 	it('adds a passkey on this device in the hosted login and lists one more on return', async () => {

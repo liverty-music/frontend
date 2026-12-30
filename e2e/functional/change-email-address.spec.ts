@@ -20,11 +20,17 @@ test.describe.configure({ timeout: 60_000 })
  */
 
 const STORY = 'stories/change-email-address'
+const SHEET =
+	'components/infrastructure/fan/web/global/email-verification-sheet'
 const NEW_EMAIL = 'new@example.com'
 const CODE = '123456'
 
-/** The fan's account and its EmailVerification, as the backend keeps them. */
-async function openSettings(page: Page) {
+/**
+ * The fan's account and its EmailVerification, as the backend keeps them. The
+ * session is a stored one that does not say when the fan signed in, or with
+ * `signIn` one the app gets itself from the identity provider.
+ */
+async function openSettings(page: Page, { signIn = false } = {}) {
 	let email = FAN_EMAIL
 	let pending: { email: { value: string }; createTime: string } | undefined
 	const user = () => ({
@@ -38,6 +44,7 @@ async function openSettings(page: Page) {
 	await mockIdentityProvider(page)
 	const calls = await mockFanRpc(page, {
 		'UserService/Get': () => ({ body: { user: user() } }),
+		'UserService/Create': () => ({ body: { user: user() } }),
 		'FollowPlanService/Get': {
 			followPlan: { tier: 'FOLLOW_PLAN_TIER_HALL' },
 		},
@@ -64,16 +71,26 @@ async function openSettings(page: Page) {
 			if (sessionStorage.getItem('__seeded')) return
 			sessionStorage.setItem('__seeded', '1')
 			localStorage.setItem('language', 'ja')
+			localStorage.setItem('onboardingComplete', 'true')
 			localStorage.setItem('onboarding.celebrationShown', '1')
 			localStorage.setItem('pwa.installed', 'true')
+			localStorage.setItem('ui.notificationPromptDismissed', 'true')
+			localStorage.setItem('guest.home', 'JP-13')
 			// eslint-disable-next-line no-new-func -- the serialized seeder
-			new Function(`return (${seed})`)()(fan)
+			if (seed) new Function(`return (${seed})`)()(fan)
 		},
 		{
 			fan: { sub: FAN_SUB, email: FAN_EMAIL },
-			seed: seedSignedIn.toString(),
+			seed: signIn ? null : seedSignedIn.toString(),
 		},
 	)
+	if (signIn) {
+		await page.goto('/settings/plan')
+		await page.getByTestId('plan-sign-up').click({ timeout: 20_000 })
+		await expect(page.getByTestId('plan-usage')).toBeVisible({
+			timeout: 30_000,
+		})
+	}
 	await page.goto('/settings')
 	await expect(page.locator('#account-email')).toHaveText(FAN_EMAIL, {
 		timeout: 20_000,
@@ -121,6 +138,19 @@ test(`@spec ${STORY} "Changed"`, async ({ page }) => {
 	const [create] = callsOf(calls, 'EmailVerificationService/Create')
 	expect(create.body.email).toEqual({ value: NEW_EMAIL })
 	expect(create.body.idToken).toBeTruthy()
+})
+
+test(`@spec ${SHEET} "Just signed in"`, async ({ page }) => {
+	// What the app keeps of its token's claims is what decides here.
+	const { calls } = await openSettings(page, { signIn: true })
+
+	await page.getByRole('button', { name: '変更' }).click()
+	await page.getByTestId('email-verification-address').fill(NEW_EMAIL)
+	await page.getByTestId('email-verification-send').click()
+
+	await expect(sheet(page)).toHaveAttribute('data-view', 'code')
+	const [create] = callsOf(calls, 'EmailVerificationService/Create')
+	expect(create.body.email).toEqual({ value: NEW_EMAIL })
 })
 
 test(`@spec ${STORY} "Never confirmed"`, async ({ page }) => {
