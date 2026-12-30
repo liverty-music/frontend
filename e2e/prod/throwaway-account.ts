@@ -106,6 +106,41 @@ export function signedInFan(page: Page): Promise<string | null> {
 	})
 }
 
+/** The names a passkey is registered under. */
+interface PasskeyUser {
+	readonly name: string
+	readonly displayName: string
+}
+
+/**
+ * The names of each passkey the page's next documents ask the browser to
+ * create. Call it after the virtual authenticator is installed: it wraps the
+ * authenticator's `navigator.credentials.create`.
+ */
+async function recordPasskeyUsers(page: Page): Promise<PasskeyUser[]> {
+	const users: PasskeyUser[] = []
+	await page.exposeFunction('recordPasskeyUser', (user: PasskeyUser) => {
+		users.push(user)
+	})
+	await page.addInitScript(() => {
+		const report = window as unknown as {
+			recordPasskeyUser(user: PasskeyUser): Promise<void>
+		}
+		const create = navigator.credentials.create.bind(navigator.credentials)
+		navigator.credentials.create = async (options) => {
+			const user = options?.publicKey?.user
+			if (user) {
+				await report.recordPasskeyUser({
+					name: user.name,
+					displayName: user.displayName,
+				})
+			}
+			return create(options)
+		}
+	})
+	return users
+}
+
 /**
  * Sign up from Settings as a guest with a passkey, and wait until the app has
  * the new account signed in. The page's context must have the virtual
@@ -116,22 +151,17 @@ export async function signUp(
 	email: string,
 	onSubmit: () => void,
 ): Promise<void> {
+	const passkeyUsers = await recordPasskeyUsers(page)
 	await page.goto('/settings?lang=ja')
 	await page.getByTestId('settings-sign-up').click({ timeout: 30_000 })
 	await page.waitForURL(/auth\.liverty-music\.app\/.*register/)
 
 	// The form does not register a value filled before it has hydrated.
-	for (const [name, value] of [
-		['firstname', 'E2E'],
-		['lastname', 'Throwaway'],
-		['email', email],
-	]) {
-		const input = page.locator(`input[name="${name}"]`)
-		await expect(async () => {
-			await input.fill(value)
-			expect(await input.inputValue()).toBe(value)
-		}).toPass()
-	}
+	const emailField = page.getByTestId('email-text-input')
+	await expect(async () => {
+		await emailField.fill(email)
+		expect(await emailField.inputValue()).toBe(email)
+	}).toPass()
 	// @spec components/infrastructure/fan/web/global/hosted-login "Sign-up offers only a passkey"
 	await expect(page.getByText('パスワード', { exact: true })).toHaveCount(0)
 	await expect(page.locator('input[type="password"]')).toHaveCount(0)
@@ -155,6 +185,10 @@ export async function signUp(
 	await page.locator('a[href*="/passkey/set"]').click()
 	await page.waitForURL(/\/ui\/v2\/login\/passkey\/set/)
 	await page.getByTestId('submit-button').click()
+	// @spec components/infrastructure/fan/web/global/hosted-login "Passkey of a new fan"
+	await expect
+		.poll(() => passkeyUsers)
+		.toEqual([{ name: email, displayName: '' }])
 
 	// Back in the app once the sign-up callback has run. The guest chose no
 	// home area, so the callback asks for one before it creates the account.
