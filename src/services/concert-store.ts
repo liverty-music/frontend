@@ -7,6 +7,7 @@ import {
 	type ProximityGroup,
 	type ResolvedConcert,
 } from '../adapter/rpc/client/concert-client'
+import { artistFrom } from '../adapter/rpc/mapper/artist-mapper'
 import { loadFollows, loadHome } from '../adapter/storage/guest-storage'
 import { artistHue } from '../adapter/view/artist-colors'
 import { codeToHome, displayName } from '../constants/iso3166'
@@ -255,11 +256,8 @@ export class ConcertStore {
 				for (const p of c.artists) {
 					const id = p.id?.value
 					if (!id || everyone.has(id)) continue
-					const artist = {
-						id,
-						name: p.name?.value ?? '',
-						mbid: p.mbid?.value ?? '',
-					}
+					// The whole performer: the concert sheet shows its hero.
+					const artist = artistFrom(p)
 					everyone.set(id, { artist, hype: 'watch' })
 					const hype = hypeByArtist.get(id)
 					if (hype) followed.set(id, { artist, hype })
