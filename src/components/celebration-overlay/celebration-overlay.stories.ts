@@ -4,7 +4,7 @@ import {
 	type Meta,
 	type StoryObj,
 } from '@aurelia/storybook'
-import { DI, Registration, runTasks } from 'aurelia'
+import { DI, Registration } from 'aurelia'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import {
@@ -158,9 +158,9 @@ const render = (args: Args) =>
 			tier: TIERS[args.tier],
 			open: true,
 			// Gone and back in one go, so it plays from the start.
-			replay(this: { open: boolean }) {
+			async replay(this: { open: boolean }) {
 				this.open = false
-				runTasks()
+				await tasksSettled()
 				this.open = true
 			},
 			close(this: { open: boolean }) {
