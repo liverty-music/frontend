@@ -28,6 +28,13 @@ async function expectNotFound(page: Page): Promise<void> {
 }
 
 test.describe('hosted login offers no password setup', () => {
+	test('the sign-up page asks for the email address only', async ({ page }) => {
+		// @spec components/infrastructure/fan/web/global/hosted-login "One field"
+		await openSignUp(page)
+		await expect(page.getByRole('textbox')).toHaveCount(1)
+		await expect(page.getByTestId('email-text-input')).toBeVisible()
+	})
+
 	test('password pages opened by address are not found', async ({ page }) => {
 		// @spec components/infrastructure/fan/web/global/hosted-login "Password pages opened by address"
 		const { search } = await openSignUp(page)
@@ -35,7 +42,7 @@ test.describe('hosted login offers no password setup', () => {
 		const organization = params.get('organization') ?? ''
 
 		for (const path of [
-			`/register/password?firstname=E2E&lastname=Probe&email=e2e-probe%40liverty-music.app&organization=${organization}`,
+			`/register/password?email=e2e-probe%40liverty-music.app&organization=${organization}`,
 			`/password/set?organization=${organization}`,
 			`/password/set?code=ABCDEF&userId=1&organization=${organization}`,
 			`/password/change?organization=${organization}`,
