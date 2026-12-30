@@ -52,6 +52,14 @@ export class ServerBackedMap<K, V> {
 		return applied(this.confirmed, this.pending)
 	}
 
+	/**
+	 * The last known server state without the unanswered choices; undefined until
+	 * a first read is answered, when only the accepted choices are known.
+	 */
+	public get saved(): ReadonlyMap<K, V> | undefined {
+		return this.appliedRead > 0 ? this.confirmed : undefined
+	}
+
 	/** The fan made a choice: the value has it from now on. */
 	public start(
 		key: K,

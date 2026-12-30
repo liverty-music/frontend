@@ -1211,6 +1211,37 @@ describe('FollowStore', () => {
 			])
 		})
 
+		it('keeps only saved follows on the device, not a choice that may be refused', async () => {
+			await follows(['vaundy'])
+			const follow = hold(mockRpcClient.follow)
+			const unfollow = hold(mockRpcClient.unfollow)
+			const followed = sut.follow(makeArtist('yorushika', 'Yorushika'))
+			await vi.waitFor(() => expect(mockRpcClient.follow).toHaveBeenCalled())
+			const unfollowed = sut.unfollow('vaundy')
+			mockRpcClient.list.mockResolvedValueOnce(answer(['vaundy']))
+			await sut.listFollowed()
+
+			follow.refuse()
+			unfollow.refuse()
+			await expect(followed).rejects.toThrow('unavailable')
+			await expect(unfollowed).rejects.toThrow('unavailable')
+
+			expect(sut.keptFollowedArtists().map((a) => a.id)).toEqual(['vaundy'])
+		})
+
+		it('keeps a follow saved after the last list, and nothing before the first one', async () => {
+			const kept = () => sut.keptFollowedArtists().map((a) => a.id)
+			await follows(['vaundy'])
+			await sut.follow(makeArtist('yorushika', 'Yorushika'))
+			await sut.unfollow('vaundy')
+			expect(kept()).toEqual(['yorushika'])
+
+			// The next start: the whole list is not known yet.
+			sut = new FollowStore()
+			await sut.follow(makeArtist('ado', 'Ado'))
+			expect(kept()).toEqual(['yorushika'])
+		})
+
 		// @spec stories/set-hype-for-an-artist "List from before the save arrives after it"
 		it('case 2: a list from before a saved level does not bring the old one back', async () => {
 			await follows(['yorushika', 'home'])
@@ -1584,9 +1615,12 @@ describe('FollowStore', () => {
 
 			const onServer = [...account].toSorted()
 			expect([...sut.hypeByArtist].toSorted(), `seed ${seed}`).toEqual(onServer)
-			expect(sut.followedArtists.map((a) => a.id).toSorted()).toEqual(
-				onServer.map(([id]) => id),
-			)
+			const followedOnServer = onServer.map(([id]) => id)
+			for (const artists of [sut.followedArtists, sut.keptFollowedArtists()]) {
+				expect(artists.map((a) => a.id).toSorted(), `seed ${seed}`).toEqual(
+					followedOnServer,
+				)
+			}
 		}
 	})
 })

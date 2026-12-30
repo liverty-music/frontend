@@ -378,8 +378,7 @@ export class FollowStore {
 		session.follows.answerRead(read, new Map(list.map((f) => [f.artist.id, f])))
 		if (session !== this.session) return
 		this.show()
-		const sub = this.authService.user?.profile.sub
-		if (sub) saveKeptFollows(sub, this.followedArtists)
+		this.keepSaved()
 	}
 
 	/**
@@ -398,8 +397,8 @@ export class FollowStore {
 	}
 
 	/**
-	 * The signed-in fan's followed artists as of the last follow-list load,
-	 * kept on this device; empty for a guest or when nothing is kept. A hint for
+	 * The signed-in fan's followed artists as the server was last known to hold
+	 * them, kept on this device; empty for a guest or when nothing is kept. A hint for
 	 * choosing Discovery's seeds before this session's list arrives — the
 	 * follow state itself is `followedArtists`.
 	 */
@@ -486,6 +485,7 @@ export class FollowStore {
 				follows.accept(choice)
 				if (session !== this.session) break
 				this.show()
+				this.keepSaved()
 				return 'saved'
 			}
 			return 'superseded'
@@ -646,7 +646,10 @@ export class FollowStore {
 			if (!hasFollow(this.guestFollowsState, artistId)) return false
 			await send()
 			session.follows.accept(session.follows.start(artistId, change))
-			if (session === this.session) this.show()
+			if (session === this.session) {
+				this.show()
+				this.keepSaved()
+			}
 			return true
 		})
 	}
@@ -679,6 +682,21 @@ export class FollowStore {
 		this.follows = next
 		this.followedArtists = [...next.values()].map((f) => f.artist)
 		this.hypeByArtist = new Map([...next].map(([id, f]) => [id, f.hype]))
+	}
+
+	/**
+	 * Keeps the follows the server holds on the device, for the next start:
+	 * without the unanswered choices, which it may still refuse, and only once
+	 * the whole list is known.
+	 */
+	private keepSaved(): void {
+		const sub = this.authService.user?.profile.sub
+		const { saved } = this.session.follows
+		if (!sub || !saved) return
+		saveKeptFollows(
+			sub,
+			[...saved.values()].map((f) => f.artist),
+		)
 	}
 
 	// --- Guest follow queue (localStorage-backed) ---
