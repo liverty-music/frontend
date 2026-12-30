@@ -14,11 +14,13 @@ const mockLogger = {
 }
 const mockAuth = { isAuthenticated: true }
 // Captures the SignedOut handler the store subscribes in its constructor.
+let homeChangedHandler: (() => void) | undefined
 let signedOutHandler: (() => void) | undefined
 const mockEa = {
 	subscribe: vi.fn((event: { name?: string }, handler: () => void) => {
-		// The store also subscribes HomeChanged; keep only SignedOut here.
+		// Keep the handler of each event the store subscribes.
 		if (event?.name === 'SignedOut') signedOutHandler = handler
+		if (event?.name === 'HomeChanged') homeChangedHandler = handler
 		return { dispose: vi.fn() }
 	}),
 }
@@ -467,6 +469,20 @@ describe('ConcertStore', () => {
 	})
 
 	describe('SignedOut', () => {
+		// @spec components/infrastructure/fan/web/route/timetable "A new home area or a sign-out"
+		it('drops the concerts read for the old home area', async () => {
+			mockRpcClient.listFollowed.mockResolvedValue(makeGroups(1))
+			await sut.listFollowed()
+			sut.setDateGroups('JP-13|2026-04-01|a1', [])
+
+			homeChangedHandler?.()
+
+			expect(sut.peekDateGroups('JP-13|2026-04-01|a1')).toBeNull()
+			await sut.listFollowed()
+			expect(mockRpcClient.listFollowed).toHaveBeenCalledTimes(2)
+		})
+
+		// @spec components/infrastructure/fan/web/route/timetable "A new home area or a sign-out"
 		it('drops every cached list and the timetable view state', async () => {
 			mockRpcClient.listFollowed.mockResolvedValue(makeGroups(1))
 			await sut.listFollowed()
