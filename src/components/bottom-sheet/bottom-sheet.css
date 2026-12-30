@@ -169,6 +169,10 @@
 			block-size: 100svh;
 		}
 
+		.sheet-popover[data-closing] {
+			pointer-events: none;
+		}
+
 		.scroll-area:not([data-dismissable="true"]) .dismiss-zone {
 			pointer-events: none;
 			scroll-snap-align: none;

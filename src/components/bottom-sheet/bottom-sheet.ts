@@ -179,7 +179,12 @@ export class BottomSheet {
 		// The other close paths do not come through here — tap-outside, ESC and
 		// a programmatic close all run `startDismiss()`, which finalizes from
 		// its own scroll watcher.
-		if (this.settled && this.userInteracted && ratio <= 0.1) {
+		if (
+			this.dismissable &&
+			this.settled &&
+			this.userInteracted &&
+			ratio <= 0.1
+		) {
 			this.finalizeClose()
 		}
 	}
@@ -227,6 +232,9 @@ export class BottomSheet {
 		// Lift inert as the close begins so the background is interactive during
 		// the dismiss scroll (removes the prior during-close operation lock).
 		this.tracker.releaseScreen(this)
+		// The sheet stays in the top layer until it has slid away: let taps
+		// through it, or the page it just released would not receive them.
+		this.popoverEl?.setAttribute('data-closing', '')
 		this.scrollToClosed()
 	}
 
@@ -300,6 +308,7 @@ export class BottomSheet {
 
 	private hide(): void {
 		this.popoverEl?.removeAttribute('open')
+		this.popoverEl?.removeAttribute('data-closing')
 		try {
 			this.popoverEl?.hidePopover()
 		} catch {

@@ -1728,3 +1728,50 @@ export const OpenedOverAnotherSheet = {
 		}
 	},
 } satisfies Story
+
+// A sheet that must be answered has no dismiss stop, but the scroll range above
+// it remains: a long swipe carries the body off the screen mid-gesture.
+export const SwipeNotDismissable = {
+	render: behaviour,
+	args: { open: true, dismissable: false },
+	play: async ({ canvasElement }) => {
+		await ready(canvasElement)
+		const area = scrollAreaOf(canvasElement)
+		const closed = countEvents(canvasElement, 'sheet-closed')
+
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "Non-dismissable mode"
+		const rest = watchScrollRest(area)
+		const swiped = await swipeVertically('.sheet-body', [600])
+		if (!swiped) return
+		await waitFor(() => expect(rest.atRest).toBe(true), { timeout: 10_000 })
+		rest.stop()
+		await bodyReported(canvasElement)
+
+		await expect(dialogOf(canvasElement).matches(':popover-open')).toBe(true)
+		await expect(closed.n).toBe(0)
+		await expect(outsideOf(canvasElement).inert).toBe(true)
+		await finish(canvasElement)
+	},
+} satisfies Story
+
+// While the sheet slides away it is still in the top layer over the page, so a
+// tap has to fall through it. `click()` would skip hit testing.
+export const TapWhileClosing = {
+	render: behaviour,
+	args: { open: true },
+	play: async ({ canvasElement }) => {
+		await ready(canvasElement)
+		const closed = countEvents(canvasElement, 'sheet-closed')
+		const outside = outsideOf(canvasElement)
+
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "Background interactive during the close animation"
+		await userEvent.click(zoneOf(canvasElement))
+		await expect(dialogOf(canvasElement).matches(':popover-open')).toBe(true)
+		const box = outside.getBoundingClientRect()
+		await expect(
+			document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2),
+		).toBe(outside)
+
+		await waitFor(() => expect(closed.n).toBe(1))
+	},
+} satisfies Story
