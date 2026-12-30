@@ -389,6 +389,27 @@ describe('Passkey management lists, adds and removes passkeys (fixture)', () => 
 		])
 	})
 
+	it('goes nowhere when the screen was left while the User was being read', async () => {
+		let answer: () => void = () => {}
+		const users = {
+			current: undefined,
+			refresh: vi.fn(
+				() =>
+					new Promise<{ email: string }>((resolve) => {
+						answer = () => resolve({ email: 'fan@example.com' })
+					}),
+			),
+		}
+		const screen = await renderManagement([IPHONE], { users })
+		screen.q<HTMLButtonElement>('passkeys-add')?.click()
+
+		screen.vm.unloading()
+		answer()
+		await screen.settle()
+
+		expect(screen.location.assign).not.toHaveBeenCalled()
+	})
+
 	it('adds a passkey on this device in the hosted login and lists one more on return', async () => {
 		// @spec components/infrastructure/fan/web/route/settings "Add a passkey on this device"
 		const first = await renderManagement([IPHONE])

@@ -77,6 +77,8 @@ export class PasskeysRoute {
 	/** The page's own element, set by the template. */
 	public page?: HTMLElement
 	public removalFailed = false
+	/** The fan has left the screen. */
+	private left = false
 	public removing = false
 
 	/**
@@ -115,6 +117,7 @@ export class PasskeysRoute {
 	}
 
 	public unloading(): void {
+		this.left = true
 		this.freshSignIn.discard()
 	}
 
@@ -273,7 +276,7 @@ export class PasskeysRoute {
 	 */
 	public async addOnThisDevice(): Promise<void> {
 		const email = await this.userEmail()
-		if (email === null) return
+		if (email === null || this.left) return
 		savePasskeyIdsBeforeAdd(this.passkeys.map((p) => p.id))
 		savePasskeyReturn(PASSKEY_MANAGEMENT_PATH)
 		const base = this.config.zitadelIssuer.replace(/\/+$/, '')
@@ -296,6 +299,7 @@ export class PasskeysRoute {
 			if (!(err instanceof ConnectError)) throw err
 			this.logger.warn('Failed to read the User', { code: err.code })
 		}
+		if (this.left) return null
 		this.ea.publish(
 			new Snack(this.i18n.tr('passkeys.addOutcome.failed'), 'error'),
 		)
