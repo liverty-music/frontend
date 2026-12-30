@@ -558,7 +558,6 @@ describe('ConcertStore', () => {
 	describe('toDateGroups (the hero of the response)', () => {
 		// The map holds what the fan followed: a guest's copy from the day of
 		// the follow, or the welcome preview's bare name.
-		// @spec components/infrastructure/fan/web/global/concert-sheet "Artist has a hero"
 		it('takes the images from the performer of the response, not from the follow', () => {
 			const artistMap = new Map([
 				[
