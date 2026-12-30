@@ -463,7 +463,7 @@ describe('TimetableRoute', () => {
 	})
 
 	describe('loadData() fast-path (warm re-entry)', () => {
-		// @spec components/infrastructure/fan/web/global/bottom-nav-bar "A cached result is reflected from the component lifecycle"
+		// @spec components/infrastructure/fan/web/route/timetable "Header and nav switch before the timetable renders"
 		it('parks the cache in loading() and reflects it from binding(), before the first render', async () => {
 			const cached = makeCachedGroups()
 			mockConcertService.peekDateGroups.mockReturnValue(cached)

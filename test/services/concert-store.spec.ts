@@ -494,7 +494,7 @@ describe('ConcertStore', () => {
 	})
 
 	describe('toDateGroups (fanart enrichment)', () => {
-		// @spec components/infrastructure/fan/web/global/timetable-grid "Timetable events enriched with fanart"
+		// @spec components/infrastructure/fan/web/global/concert-sheet "Artist has a hero"
 		it('attaches the fanart of the followed artist, looked up by artist ID, to each Concert', () => {
 			const dateLD = { year: 2026, month: 3, day: 15 }
 			const fanart = {

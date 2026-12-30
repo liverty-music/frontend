@@ -20,6 +20,7 @@ describe('detectCountryFromTimezone', () => {
 		vi.restoreAllMocks()
 	})
 
+	// @spec components/infrastructure/fan/web/global/i18n "Known timezone maps to a country"
 	it('returns "Japan" for Asia/Tokyo', async () => {
 		mockTimezone('Asia/Tokyo')
 		const detect = await importFresh()
@@ -62,6 +63,7 @@ describe('detectCountryFromTimezone', () => {
 		expect(detect()).toBe(country)
 	})
 
+	// @spec components/infrastructure/fan/web/global/i18n "Unknown or generic timezone"
 	it('returns empty string for unknown timezone', async () => {
 		mockTimezone('Etc/GMT+9')
 		const detect = await importFresh()

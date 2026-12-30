@@ -189,7 +189,7 @@ describe('DiscoveryConcerts', () => {
 			expect(mockConcert.listByLocation).toHaveBeenCalledTimes(1)
 		})
 
-		// @spec components/infrastructure/fan/web/route/discovery "Cache invalidated on filter change"
+		// @spec components/infrastructure/fan/web/route/discovery "Another area or period is loaded"
 		it('fetches again with the new parameters when the area or the period changes', async () => {
 			const sut = build()
 			sut.onRangeChanged(rangeEvent(WEEK, '7日以内'))
