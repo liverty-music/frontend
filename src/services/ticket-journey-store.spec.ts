@@ -170,6 +170,41 @@ describe('TicketJourneyStore', () => {
 			// The newer write-through survived; the stale snapshot did not overwrite it.
 			expect(sut.statusFor('e1')).toBe('applied')
 		})
+
+		// @spec stories/track-ticket-journey "Status saved during the first load"
+		it('shows the loaded statuses together with one saved during the first load', async () => {
+			const { promise, resolve } =
+				Promise.withResolvers<Map<string, JourneyStatus>>()
+			mockRpcClient.list.mockReturnValueOnce(promise)
+			const load = sut.load()
+
+			await sut.setStatus('e1', 'applied')
+			resolve(new Map<string, JourneyStatus>([['e2', 'paid']]))
+			await load
+
+			expect([...sut.journeyMap].toSorted()).toEqual([
+				['e1', 'applied'],
+				['e2', 'paid'],
+			])
+		})
+
+		it('keeps a status removed during a load removed', async () => {
+			const { promise, resolve } =
+				Promise.withResolvers<Map<string, JourneyStatus>>()
+			mockRpcClient.list.mockReturnValueOnce(promise)
+			const load = sut.load()
+
+			await sut.delete('e1')
+			resolve(
+				new Map<string, JourneyStatus>([
+					['e1', 'applied'],
+					['e2', 'paid'],
+				]),
+			)
+			await load
+
+			expect([...sut.journeyMap]).toEqual([['e2', 'paid']])
+		})
 	})
 
 	describe('sign-out', () => {
@@ -182,6 +217,24 @@ describe('TicketJourneyStore', () => {
 
 			expect(sut.statusFor('e1')).toBeUndefined()
 			expect(sut.journeyMap.size).toBe(0)
+		})
+
+		// @spec stories/track-ticket-journey "Statuses arrive after sign-out"
+		it('drops statuses that arrive after sign-out', async () => {
+			const list = Promise.withResolvers<Map<string, JourneyStatus>>()
+			mockRpcClient.list.mockReturnValueOnce(list.promise)
+			const save = Promise.withResolvers<undefined>()
+			mockRpcClient.setStatus.mockReturnValueOnce(save.promise)
+			const load = sut.load()
+			const saved = sut.setStatus('e1', 'applied')
+
+			subscriptions.get(SignedOut)?.(new SignedOut())
+			list.resolve(new Map<string, JourneyStatus>([['e2', 'paid']]))
+			save.resolve(undefined)
+			await Promise.all([load, saved])
+
+			expect(sut.journeyMap.size).toBe(0)
+			expect(sut.known).toBe(false)
 		})
 	})
 })

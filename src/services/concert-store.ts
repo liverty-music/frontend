@@ -279,11 +279,11 @@ export class ConcertStore {
 	 */
 	public toDateGroups(
 		groups: ProximityGroup[],
-		artistMap: Map<string, { artist: Artist; hype: Hype }>,
+		artistMap: ReadonlyMap<string, { artist: Artist; hype: Hype }>,
 		journeyMap: Map<string, JourneyStatus> = new Map(),
 		purchasedMap: Map<string, number> = new Map(),
 		/** Performers to fall back on when no performer is in `artistMap`. */
-		fallbackMap?: Map<string, { artist: Artist; hype: Hype }>,
+		fallbackMap?: ReadonlyMap<string, { artist: Artist; hype: Hype }>,
 	): DateGroup[] {
 		let lastMonthKey = ''
 		return groups.map((g) => {
@@ -305,10 +305,10 @@ export class ConcertStore {
 
 	private protoGroupToDateGroup(
 		group: ProximityGroup,
-		artistMap: Map<string, { artist: Artist; hype: Hype }>,
+		artistMap: ReadonlyMap<string, { artist: Artist; hype: Hype }>,
 		journeyMap: Map<string, JourneyStatus>,
 		purchasedMap: Map<string, number>,
-		fallbackMap?: Map<string, { artist: Artist; hype: Hype }>,
+		fallbackMap?: ReadonlyMap<string, { artist: Artist; hype: Hype }>,
 	): DateGroup {
 		// Same zero-component guard concertFrom applies to per-concert
 		// dates — a proto3-defaulted ProximityGroup.date with any zero

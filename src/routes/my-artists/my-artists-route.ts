@@ -56,7 +56,10 @@ export interface MyArtist extends FollowedArtist {
 }
 
 export class MyArtistsRoute {
+	/** The rows: the store's follows without the artist whose Undo is offered. */
 	public artists: MyArtist[] = []
+	/** A row for each followed artist by id; an artist keeps the same object. */
+	private rows = new Map<string, MyArtist>()
 	public isLoading = true
 
 	// Edit-mode state: toggles per-row remove controls. @observable so
@@ -82,12 +85,14 @@ export class MyArtistsRoute {
 	private tierViewLoad: Promise<boolean> | null = null
 	private left = false
 
-	// Hype state tracking
-	private prevHypes = new Map<string, Hype>()
+	/**
+	 * The artists that were kept off the tier list image before a move that is
+	 * not saved yet. The device holds that choice, not the follow store.
+	 */
+	private readonly keptOffBeforeMove = new Set<string>()
 
-	// Undo state
+	/** Removed from the list while its Undo is offered; not unfollowed yet. */
 	private undoArtist: MyArtist | null = null
-	private undoIndex = -1
 	private undoHandle: SnackHandle | null = null
 
 	private readonly logger = resolve(ILogger).scopeTo('MyArtistsRoute')
@@ -218,14 +223,10 @@ export class MyArtistsRoute {
 		this.isLoading = true
 
 		try {
-			const followed = await this.followStore.listFollowed(signal)
-			// A later load owns the screen: this answer is stale.
+			await this.followStore.listFollowed(signal)
+			// A later load owns the screen.
 			if (signal.aborted) return
-			this.artists = followed.map((fa) => ({
-				...fa,
-				hue: artistHue(fa.artist.name),
-			}))
-			this.prevHypes = new Map(this.artists.map((a) => [a.artist.id, a.hype]))
+			this.showFollows()
 			this.logger.info('Followed artists loaded', {
 				count: this.artists.length,
 			})
@@ -238,6 +239,25 @@ export class MyArtistsRoute {
 		} finally {
 			if (!signal.aborted) this.isLoading = false
 		}
+	}
+
+	/**
+	 * Builds the rows from the follow store, the one place that knows what the
+	 * fan follows, with the choices still being saved. Runs on every change of
+	 * it, and at once where this screen makes the change itself: a View
+	 * Transition and a row's own feedback read the rows in the same turn.
+	 */
+	@watch((vm: MyArtistsRoute) => vm.followStore.follows)
+	protected showFollows(): void {
+		const rows = new Map<string, MyArtist>()
+		for (const [id, { artist, hype }] of this.followStore.follows) {
+			const next = { artist, hype, hue: artistHue(artist.name) }
+			const row = this.rows.get(id)
+			rows.set(id, row ? Object.assign(row, next) : next)
+		}
+		this.rows = rows
+		const removedId = this.undoArtist?.artist.id
+		this.artists = [...rows.values()].filter((a) => a.artist.id !== removedId)
 	}
 
 	public attached(): void {
@@ -487,14 +507,13 @@ export class MyArtistsRoute {
 
 		const artistId = this.artistId(artist)
 		const artistName = this.artistName(artist)
-		const index = this.artists.findIndex((a) => a.artist.id === artistId)
-		if (index === -1) return
+		if (!this.artists.some((a) => a.artist.id === artistId)) return
 
-		// Optimistic removal, inside a View Transition.
+		// Removed from the rows at once, inside a View Transition. The unfollow
+		// is sent once its Undo is no longer offered.
 		const doRemove = () => {
-			this.artists.splice(index, 1)
 			this.undoArtist = artist
-			this.undoIndex = index
+			this.showFollows()
 			// Auto-exit edit mode when the last artist is removed
 			// (`editingChanged` shows the launcher again).
 			if (this.artists.length === 0) {
@@ -517,7 +536,7 @@ export class MyArtistsRoute {
 				},
 				onDismiss: () => {
 					if (this.undoArtist) {
-						this.commitUnfollow(this.undoArtist, this.undoIndex)
+						void this.commitUnfollow(this.undoArtist)
 						this.undoArtist = null
 						this.undoHandle = null
 					}
@@ -531,12 +550,13 @@ export class MyArtistsRoute {
 	private undo(): void {
 		if (!this.undoArtist) return
 
-		// Re-insert at original position, in the same transition as the removal
-		// so the rows below make room instead of jumping down.
-		const insertAt = Math.min(this.undoIndex, this.artists.length)
-		const restored = this.undoArtist
+		const artist = this.undoArtist
+		this.undoArtist = null
+		this.undoHandle = null
+		// Back at its place, in the same transition as the removal so the rows
+		// below make room instead of jumping down.
 		void this.transitions.run(() => {
-			this.artists.splice(insertAt, 0, restored)
+			this.showFollows()
 
 			// unfollowArtist() is only reachable via the edit-mode remove button,
 			// so edit mode was active when this artist was removed. Restore it so
@@ -544,142 +564,81 @@ export class MyArtistsRoute {
 			this.editing = true
 		})
 
-		this.logger.info('Undo unfollow', {
-			name: this.artistName(this.undoArtist),
-		})
-
-		this.undoArtist = null
-		this.undoHandle = null
+		this.logger.info('Undo unfollow', { name: this.artistName(artist) })
 	}
 
-	private commitUnfollow(artist: MyArtist, originalIndex: number): void {
-		const artistId = this.artistId(artist)
-		const artistName = this.artistName(artist)
-
-		if (!this.isAuthenticated) {
-			// Guest unfollow resolves synchronously (localStorage write, no RPC),
-			// so there is no retry/revert path — followStore routes to the guest
-			// queue internally based on auth state.
-			void this.followStore.unfollow(artistId)
-			this.logger.info('Unfollow committed (guest)', {
-				name: artistName,
+	/**
+	 * Unfollows the artist, with a second attempt for a signed-in fan. Refused
+	 * twice, the store shows the artist again and the fan is told.
+	 */
+	private async commitUnfollow(artist: MyArtist): Promise<void> {
+		const id = this.artistId(artist)
+		const name = this.artistName(artist)
+		try {
+			const outcome = await this.followStore.unfollow(id, {
+				secondAttempt: true,
 			})
-			return
+			if (outcome === 'superseded') return
+			this.keptOffBeforeMove.delete(id)
+			this.logger.info('Unfollow committed', { name })
+		} catch (err) {
+			this.logger.error('Failed to unfollow artist after retry', {
+				name,
+				error: err,
+			})
+			this.keepOffAgain(id)
+			this.ea.publish(
+				new Snack(this.i18n.tr('myArtists.failedUnfollow', { name })),
+			)
 		}
-
-		// Fire-and-forget RPC with 1 retry
-		this.followStore
-			.unfollow(artistId)
-			.then(() => {
-				this.logger.info('Unfollow committed', { name: artistName })
-			})
-			.catch((firstErr) => {
-				this.logger.warn('Unfollow failed, retrying', {
-					name: artistName,
-					error: firstErr,
-				})
-				this.followStore
-					.unfollow(artistId)
-					.then(() => {
-						this.logger.info('Unfollow committed on retry', {
-							name: artistName,
-						})
-					})
-					.catch((retryErr) => {
-						this.logger.error('Failed to unfollow artist after retry', {
-							name: artistName,
-							error: retryErr,
-						})
-						// Revert optimistic removal
-						const insertAt = Math.min(originalIndex, this.artists.length)
-						this.artists.splice(insertAt, 0, artist)
-						this.ea.publish(
-							new Snack(
-								this.i18n.tr('myArtists.failedUnfollow', {
-									name: artistName,
-								}),
-							),
-						)
-					})
-			})
 	}
 
 	// --- Hype level change (a row's `hype-changed` event) ---
 
 	/** A level picked with the 🔥 dots: saved, and a signed-in fan hears what it does. */
 	public onHypeInput(artist: MyArtist, newHype: Hype): void {
-		this.applyHype(artist, newHype, { snack: true })
+		void this.applyHype(artist, newHype, { snack: true })
 	}
 
 	/**
-	 * Apply a level for `artist`: at once on screen, saved by the follow store
-	 * (a guest's on the device, a signed-in fan's by RPC with one retry), and put
-	 * back with the failure message when the save fails twice. `snack` says
-	 * whether a signed-in fan then hears which concerts reach them by push; a move
-	 * in the Tier view says it already in its row. `rollback` runs when the
-	 * level is put back.
+	 * Sets a level for `artist`: shown at once, saved by the follow store (a
+	 * guest's on the device, a signed-in fan's by the server with a second
+	 * attempt), and back to the last saved one with the failure message when the
+	 * save is refused. `snack` says whether a signed-in fan then hears which
+	 * concerts reach them by push; a move in the Tier view says it already in its
+	 * row, and a guest's one prompt is the sign-up card. Never touches the
+	 * onboarding state (#444).
 	 */
-	private applyHype(
+	private async applyHype(
 		artist: MyArtist,
 		hype: Hype,
-		options: { snack: boolean; rollback?: () => void },
-	): void {
+		{ snack }: { snack: boolean },
+	): Promise<void> {
 		const artistId = artist.artist.id
-		const prev = this.prevHypes.get(artistId) ?? 'watch'
-		if (prev === hype) return
-
-		// Update the artist object so Aurelia re-renders the dot selection
-		artist.hype = hype
-
-		// Hype editing is fully decoupled from onboarding state (#444): every
-		// change applies and persists, and onboarding is never mutated here.
-		//
-		// Unauthenticated: persist to guest storage. The signup banner is already
-		// visible from loading(); no host-side toggle needed. followStore routes to
-		// the guest queue internally (synchronous localStorage write, no RPC). A
-		// guest hears no hype snack: the sign-up banner is their one prompt.
-		if (!this.isAuthenticated) {
-			this.prevHypes.set(artistId, hype)
-			void this.followStore.setHype(artistId, hype)
+		if (!this.changesLevel(artistId, hype)) return
+		const saving = this.followStore.setHype(artistId, hype, {
+			secondAttempt: true,
+		})
+		this.showFollows()
+		try {
+			// A later choice about the artist decides what is said and kept.
+			if ((await saving) === 'superseded') return
+		} catch (err) {
+			this.logger.error('Failed to update hype level after retry', {
+				artistId,
+				error: err,
+			})
+			this.keepOffAgain(artistId)
+			this.ea.publish(new Snack(this.i18n.tr('myArtists.failedHype')))
 			return
 		}
+		this.logger.info('Hype level updated', { artistId, hype })
+		this.keptOffBeforeMove.delete(artistId)
+		if (snack && this.isAuthenticated) void this.showHypeSnack(artist, hype)
+	}
 
-		// Authenticated: accept and persist
-		this.prevHypes.set(artistId, hype)
-
-		const saved = (): void => {
-			if (options.snack) void this.showHypeSnack(artist, hype)
-		}
-		this.followStore
-			.setHype(artistId, hype)
-			.then(() => {
-				this.logger.info('Hype level updated', { artistId, hype })
-				saved()
-			})
-			.catch((firstErr) => {
-				this.logger.warn('Hype level update failed, retrying', {
-					artistId,
-					error: firstErr,
-				})
-				this.followStore
-					.setHype(artistId, hype)
-					.then(() => {
-						this.logger.info('Hype level updated on retry', {
-							artistId,
-							hype,
-						})
-						saved()
-					})
-					.catch((retryErr) => {
-						this.logger.error('Failed to update hype level after retry', {
-							error: retryErr,
-						})
-						artist.hype = prev
-						this.prevHypes.set(artistId, prev)
-						options.rollback?.()
-						this.ea.publish(new Snack(this.i18n.tr('myArtists.failedHype')))
-					})
-			})
+	private changesLevel(artistId: string, hype: Hype): boolean {
+		return this.followStore.hypeByArtist.get(artistId) !== hype
 	}
 
 	// --- Moves in the Tier view (`tier-move`) ---
@@ -700,18 +659,22 @@ export class MyArtistsRoute {
 				this.tierAnnouncement = this.i18n.tr('myArtists.tier.kept', { name })
 				return
 			}
-			if (wasExcluded) this.setExcluded(id, false)
-			this.applyHype(artist, row, {
-				snack: false,
-				rollback: () => {
-					if (wasExcluded) this.setExcluded(id, true)
-				},
-			})
+			if (wasExcluded) {
+				this.setExcluded(id, false)
+				if (this.changesLevel(id, row)) this.keptOffBeforeMove.add(id)
+			}
+			void this.applyHype(artist, row, { snack: false })
 			this.tierAnnouncement = this.i18n.tr('myArtists.tier.moved', {
 				name,
 				row: row.toUpperCase(),
 			})
 		})
+	}
+
+	/** The artist's last move is refused: back off the image, if it came from there. */
+	private keepOffAgain(artistId: string): void {
+		if (this.keptOffBeforeMove.delete(artistId))
+			this.setExcluded(artistId, true)
 	}
 
 	private setExcluded(artistId: string, excluded: boolean): void {

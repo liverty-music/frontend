@@ -1,3 +1,5 @@
+import { I18N } from '@aurelia/i18n'
+import { createFixture } from '@aurelia/testing'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { DI, IEventAggregator, Registration } from 'aurelia'
 import {
@@ -12,10 +14,17 @@ import {
 
 import { Snack } from '../../shared/ui/snack-bar/snack'
 import { artistHue } from '../../src/adapter/view/artist-colors'
+import { IAppConfig } from '../../src/config/app-config'
+import { IAnalyticsService } from '../../src/lib/analytics/analytics-service'
 import { groupByTierRow } from '../../src/routes/my-artists/tier-view/tier-rows'
+import { IErrorBoundaryService } from '../../src/services/error-boundary-service'
 import { IHomeAreaPromptService } from '../../src/services/home-area-prompt-service'
 import { IPromptCoordinator } from '../../src/services/prompt-coordinator'
-import { createTestContainer } from '../helpers/create-container'
+import { FakeFollowStore } from '../helpers/fake-follow-store'
+import { createMockAnalytics } from '../helpers/mock-analytics'
+import { createMockAppConfig } from '../helpers/mock-app-config'
+import { createMockErrorBoundary } from '../helpers/mock-error-boundary'
+import { createMockI18n } from '../helpers/mock-i18n'
 import { createMockFollowPlanStore } from '../helpers/mock-rpc-clients'
 
 const mockIFollowStore = DI.createInterface('IFollowStore')
@@ -101,6 +110,28 @@ function makeFollowedArtist(id: string, name: string, hype = 'nearby') {
 	}
 }
 
+/**
+ * The route without its template, mounted so that it follows the store as it
+ * does in the app.
+ */
+function mount(
+	registrations: ReturnType<typeof Registration.instance>[],
+	i18n = createMockI18n(),
+) {
+	const { container, component } = createFixture('', MyArtistsRoute, [
+		Registration.instance(I18N, i18n),
+		Registration.instance(IAppConfig, createMockAppConfig()),
+		Registration.instance(IAnalyticsService, createMockAnalytics()),
+		Registration.instance(IErrorBoundaryService, createMockErrorBoundary()),
+		...registrations,
+	])
+	// As the snack bar does: a snack can be dismissed, which it reports at once.
+	container.get(IEventAggregator).subscribe?.(Snack, (snack: Snack) => {
+		snack.handle = { dismiss: () => snack.options?.onDismiss?.() }
+	})
+	return { container, route: component }
+}
+
 describe('MyArtistsRoute', () => {
 	let sut: InstanceType<typeof MyArtistsRoute>
 	let ea: IEventAggregator
@@ -154,17 +185,20 @@ describe('MyArtistsRoute', () => {
 		}
 		localStorage.clear()
 
-		const container = createTestContainer(
-			Registration.instance(mockIFollowStore, mockFollowService),
+		const mounted = mount([
+			Registration.instance(
+				mockIFollowStore,
+				new FakeFollowStore(mockFollowService as never),
+			),
 			Registration.instance(mockIFollowPlanStore, createMockFollowPlanStore()),
 			Registration.instance(mockIRouter, mockRouter),
 			Registration.instance(mockIOnboardingService, mockOnboarding),
 			Registration.instance(mockIAuthService, mockAuth),
 			Registration.instance(mockIGuideService, mockGuide),
 			Registration.instance(INotificationPromptService, notificationPrompt),
-		)
-		container.register(MyArtistsRoute)
-		sut = container.get(MyArtistsRoute)
+		])
+		const { container } = mounted
+		sut = mounted.route
 		ea = container.get(IEventAggregator)
 		homeArea = container.get(IHomeAreaPromptService)
 		prompts = container.get(IPromptCoordinator)
@@ -342,7 +376,7 @@ describe('MyArtistsRoute', () => {
 				settleFirst(first)
 				await earlier
 
-				expect(sut.artists).toEqual([])
+				// The skeleton stays, whatever the store holds by now.
 				expect(sut.isLoading).toBe(true)
 
 				second.resolve([makeFollowedArtist('new', 'New')])
@@ -771,8 +805,11 @@ describe('MyArtistsRoute', () => {
 				activateSpotlight: vi.fn(),
 				deactivateSpotlight: vi.fn(),
 			}
-			const container = createTestContainer(
-				Registration.instance(mockIFollowStore, mockFollowService),
+			const { route: onboardingSut } = mount([
+				Registration.instance(
+					mockIFollowStore,
+					new FakeFollowStore(mockFollowService as never),
+				),
 				Registration.instance(
 					mockIFollowPlanStore,
 					createMockFollowPlanStore(),
@@ -781,9 +818,7 @@ describe('MyArtistsRoute', () => {
 				Registration.instance(mockIOnboardingService, mockOnboarding),
 				Registration.instance(mockIAuthService, mockAuth),
 				Registration.instance(mockIGuideService, mockGuide),
-			)
-			container.register(MyArtistsRoute)
-			const onboardingSut = container.get(MyArtistsRoute)
+			])
 			await onboardingSut.loadArtists()
 
 			onboardingSut.unfollowArtist(onboardingSut.artists[0])
@@ -997,8 +1032,11 @@ describe('MyArtistsRoute', () => {
 					finish: vi.fn(),
 				}
 
-				const container = createTestContainer(
-					Registration.instance(mockIFollowStore, mockFollowService),
+				const mounted = mount([
+					Registration.instance(
+						mockIFollowStore,
+						new FakeFollowStore(mockFollowService as never),
+					),
 					Registration.instance(
 						mockIFollowPlanStore,
 						createMockFollowPlanStore(),
@@ -1009,9 +1047,8 @@ describe('MyArtistsRoute', () => {
 					Registration.instance(mockIGuideService, mockGuide),
 					Registration.instance(IEventAggregator, { publish: vi.fn() }),
 					Registration.instance(INotificationPromptService, notificationPrompt),
-				)
-				container.register(MyArtistsRoute)
-				onboardingSut = container.get(MyArtistsRoute)
+				])
+				onboardingSut = mounted.route
 				await onboardingSut.loadArtists()
 			})
 
@@ -1150,31 +1187,33 @@ describe('MyArtistsRoute', () => {
 			vi.waitFor(() => expect(notificationPrompt.pushState).toHaveBeenCalled())
 
 		beforeEach(async () => {
-			const { I18N } = await import('@aurelia/i18n')
 			const { createCatalogI18n } = await import('../helpers/catalog-i18n')
-			const container = createTestContainer(
-				Registration.instance(mockIFollowStore, mockFollowService),
-				Registration.instance(
-					mockIFollowPlanStore,
-					createMockFollowPlanStore(),
-				),
-				Registration.instance(mockIRouter, mockRouter),
-				Registration.instance(mockIOnboardingService, {
-					isOnboarding: false,
-					isCompleted: true,
-					finish: vi.fn(),
-				}),
-				Registration.instance(mockIAuthService, mockAuth),
-				Registration.instance(mockIGuideService, mockGuide),
-				Registration.instance(INotificationPromptService, notificationPrompt),
+			const mounted = mount(
+				[
+					Registration.instance(
+						mockIFollowStore,
+						new FakeFollowStore(mockFollowService as never),
+					),
+					Registration.instance(
+						mockIFollowPlanStore,
+						createMockFollowPlanStore(),
+					),
+					Registration.instance(mockIRouter, mockRouter),
+					Registration.instance(mockIOnboardingService, {
+						isOnboarding: false,
+						isCompleted: true,
+						finish: vi.fn(),
+					}),
+					Registration.instance(mockIAuthService, mockAuth),
+					Registration.instance(mockIGuideService, mockGuide),
+					Registration.instance(INotificationPromptService, notificationPrompt),
+				],
+				// The words the fan reads, from the real catalog.
+				createCatalogI18n(),
 			)
-			// The words the fan reads, from the real catalog.
-			container.deregister(I18N)
-			container.register(Registration.instance(I18N, createCatalogI18n()))
-			container.register(MyArtistsRoute)
-			route = container.get(MyArtistsRoute)
+			route = mounted.route
 			snacks = []
-			container
+			mounted.container
 				.get(IEventAggregator)
 				.subscribe(Snack, (snack: Snack) => snacks.push(snack))
 			mockFollowService.listFollowed.mockResolvedValue([
@@ -1391,8 +1430,11 @@ describe('MyArtistsRoute', () => {
 				await import('../../src/services/action-menu-service')
 			showLauncher = vi.fn()
 			fab = { register: vi.fn(() => vi.fn()), hide: vi.fn(() => showLauncher) }
-			const container = createTestContainer(
-				Registration.instance(mockIFollowStore, mockFollowService),
+			const mounted = mount([
+				Registration.instance(
+					mockIFollowStore,
+					new FakeFollowStore(mockFollowService as never),
+				),
 				Registration.instance(
 					mockIFollowPlanStore,
 					createMockFollowPlanStore(),
@@ -1407,9 +1449,8 @@ describe('MyArtistsRoute', () => {
 				Registration.instance(mockIGuideService, mockGuide),
 				Registration.instance(INotificationPromptService, notificationPrompt),
 				Registration.instance(IActionMenuService, fab),
-			)
-			container.register(MyArtistsRoute)
-			route = container.get(MyArtistsRoute)
+			])
+			route = mounted.route
 		})
 
 		// @spec components/infrastructure/fan/web/route/my-artists "Edit hidden when there is nothing to edit"

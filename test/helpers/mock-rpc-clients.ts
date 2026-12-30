@@ -49,13 +49,14 @@ export function createMockFollowStore(): Partial<IFollowStore> {
 		// (GuestService dissolved); expose an empty default so consumers reading
 		// `guestFollows` during onboarding don't throw.
 		guestFollows: [],
-		listFollowed: vi.fn().mockResolvedValue([]),
-		ensureLoaded: vi.fn().mockResolvedValue([]),
+		follows: new Map(),
+		listFollowed: vi.fn().mockResolvedValue(undefined),
+		ensureLoaded: vi.fn().mockResolvedValue(undefined),
 		atLimit: vi.fn().mockResolvedValue(false),
 		isAtLimit: vi.fn().mockReturnValue(false),
-		follow: vi.fn().mockResolvedValue(undefined),
-		unfollow: vi.fn().mockResolvedValue(undefined),
-		setHype: vi.fn().mockResolvedValue(undefined),
+		follow: vi.fn().mockResolvedValue('saved'),
+		unfollow: vi.fn().mockResolvedValue('saved'),
+		setHype: vi.fn().mockResolvedValue('saved'),
 	}
 }
 

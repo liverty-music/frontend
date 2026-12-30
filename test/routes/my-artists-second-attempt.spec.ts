@@ -2,6 +2,9 @@
  * My Artists saving through the real follow store, RPC client and transport, so
  * that the calls counted are the ones that leave the app.
  */
+import { I18N } from '@aurelia/i18n'
+import { tasksSettled } from '@aurelia/runtime'
+import { createFixture } from '@aurelia/testing'
 import { DI, IEventAggregator, Registration } from 'aurelia'
 import {
 	afterEach,
@@ -14,13 +17,23 @@ import {
 } from 'vitest'
 
 import { Snack } from '../../shared/ui/snack-bar/snack'
-import { createTestContainer } from '../helpers/create-container'
+import {
+	loadTierExcluded,
+	saveTierExcluded,
+} from '../../src/adapter/storage/tier-excluded-storage'
+import { IAppConfig } from '../../src/config/app-config'
+import { IAnalyticsService } from '../../src/lib/analytics/analytics-service'
+import { IErrorBoundaryService } from '../../src/services/error-boundary-service'
 import {
 	type Answer,
 	ok,
 	stubRpcServer,
 	unavailable,
 } from '../helpers/fake-rpc-server'
+import { createMockAnalytics } from '../helpers/mock-analytics'
+import { createMockAppConfig } from '../helpers/mock-app-config'
+import { createMockErrorBoundary } from '../helpers/mock-error-boundary'
+import { createMockI18n } from '../helpers/mock-i18n'
 import { createMockFollowPlanStore } from '../helpers/mock-rpc-clients'
 
 const mockIRouter = DI.createInterface('IRouter')
@@ -70,6 +83,8 @@ const { loadSharedValidator } =
 
 const APP_SHELL = 'components/infrastructure/fan/web/global/app-shell'
 const SPEC = 'components/infrastructure/fan/web/route/my-artists'
+const FOLLOW = 'stories/follow-an-artist'
+const HYPE = 'stories/set-hype-for-an-artist'
 
 const id = (n: number) => `0190a000-0000-7000-8000-00000000000${n}`
 const followed = (n: number, name: string) => ({
@@ -81,6 +96,24 @@ const THREE = [
 	followed(2, 'ONE OK ROCK'),
 	followed(3, 'Aimer'),
 ]
+
+/** An answer the test holds back until it gives one. */
+function held() {
+	const { promise, resolve } = Promise.withResolvers<Response>()
+	return {
+		answer: () => promise,
+		give: async (answer: Answer) => {
+			resolve(await answer())
+			await settle()
+		},
+	}
+}
+
+/** Lets what is already answered reach the screen; no time passes. */
+async function settle() {
+	for (let i = 0; i < 3; i++) await vi.advanceTimersByTimeAsync(0)
+	await tasksSettled()
+}
 
 /** Longer than the longest wait before a read is sent again. */
 const LONG_ENOUGH = 10_000
@@ -107,7 +140,12 @@ describe('MyArtistsRoute, saving through the transport', () => {
 			'FollowService/List': [ok({ artists: THREE })],
 			...answers,
 		})
-		const container = createTestContainer(
+		// Mounted, so that the screen follows the store as it does in the app.
+		const { container, component: sut } = createFixture('', MyArtistsRoute, [
+			Registration.instance(I18N, createMockI18n()),
+			Registration.instance(IAppConfig, createMockAppConfig()),
+			Registration.instance(IAnalyticsService, createMockAnalytics()),
+			Registration.instance(IErrorBoundaryService, createMockErrorBoundary()),
 			Registration.instance(mockIFollowPlanStore, createMockFollowPlanStore()),
 			Registration.instance(mockIRouter, { load: vi.fn() }),
 			Registration.instance(mockIOnboardingService, {
@@ -131,9 +169,7 @@ describe('MyArtistsRoute, saving through the transport', () => {
 			Registration.instance(INotificationPromptService, {
 				pushState: async () => 'granted',
 			}),
-		)
-		container.register(MyArtistsRoute)
-		const sut = container.get(MyArtistsRoute)
+		])
 		const snacks: Snack[] = []
 		container
 			.get(IEventAggregator)
@@ -142,19 +178,28 @@ describe('MyArtistsRoute, saving through the transport', () => {
 		await vi.advanceTimersByTimeAsync(0)
 		await load
 
-		/** Removes the artist and lets the Undo message go, which saves it. */
-		const unfollow = async (index: number) => {
+		/** Removes the artist and lets the Undo message go, which sends it. */
+		const remove = (index: number) => {
 			sut.unfollowArtist(sut.artists[index])
 			snacks.at(-1)?.options?.onDismiss?.()
+		}
+		const unfollow = async (index: number) => {
+			remove(index)
 			await vi.advanceTimersByTimeAsync(LONG_ENOUGH)
 		}
 		return {
 			sut,
 			server,
+			remove,
 			unfollow,
 			store: container.get(IFollowStore),
 			names: () => sut.artists.map((a) => a.artist.name),
 			messages: () => snacks.map((s) => s.message),
+			/** The levels sent to the server, in order. */
+			levels: () =>
+				server
+					.to('FollowService/SetHype')
+					.map(({ body }) => String(body.hype).replace('HYPE_TYPE_', '')),
 		}
 	}
 
@@ -198,5 +243,87 @@ describe('MyArtistsRoute, saving through the transport', () => {
 			'myArtists.unfollowed name=Aimer',
 			'myArtists.failedUnfollow name=Aimer',
 		])
+	})
+
+	it(`@spec ${FOLLOW} "List arrives between the two attempts of an unfollow"`, async () => {
+		const first = held()
+		const second = held()
+		const page = await open({
+			'FollowService/Unfollow': [first.answer, second.answer],
+		})
+
+		page.remove(2)
+		await settle()
+		await first.give(unavailable)
+		expect(page.server.to('FollowService/Unfollow')).toHaveLength(2)
+		// Another screen reads the list: the server still has Aimer in it.
+		await page.store.listFollowed()
+		await settle()
+
+		expect(page.store.followedIds.has(id(3))).toBe(false)
+		expect(page.names()).toEqual(['RADWIMPS', 'ONE OK ROCK'])
+
+		await second.give(ok())
+		expect(page.store.followedIds.has(id(3))).toBe(false)
+		expect(page.names()).toEqual(['RADWIMPS', 'ONE OK ROCK'])
+	})
+
+	it(`@spec ${HYPE} "Another level before the second attempt"`, async () => {
+		const away = held()
+		const page = await open({ 'FollowService/SetHype': [away.answer, ok()] })
+
+		page.sut.onHypeInput(page.sut.artists[0], 'away')
+		page.sut.onHypeInput(page.sut.artists[0], 'nearby')
+		await settle()
+		await away.give(unavailable)
+
+		expect(page.levels()).toEqual(['AWAY', 'NEARBY'])
+		expect(page.sut.artists[0].hype).toBe('nearby')
+		expect(page.messages()).not.toContain('myArtists.failedHype')
+	})
+
+	it(`@spec ${HYPE} "Another level during the second attempt"`, async () => {
+		const second = held()
+		const page = await open({
+			'FollowService/SetHype': [unavailable, second.answer, ok()],
+		})
+
+		page.sut.onHypeInput(page.sut.artists[0], 'away')
+		await settle()
+		page.sut.onHypeInput(page.sut.artists[0], 'nearby')
+		await second.give(unavailable)
+
+		expect(page.levels()).toEqual(['AWAY', 'AWAY', 'NEARBY'])
+		expect(page.sut.artists[0].hype).toBe('nearby')
+		expect(page.messages()).not.toContain('myArtists.failedHype')
+	})
+
+	it(`@spec ${HYPE} "Both levels refused"`, async () => {
+		const page = await open({ 'FollowService/SetHype': [unavailable] })
+
+		page.sut.onHypeInput(page.sut.artists[0], 'away')
+		page.sut.onHypeInput(page.sut.artists[0], 'nearby')
+		await vi.advanceTimersByTimeAsync(LONG_ENOUGH)
+		await settle()
+
+		expect(page.sut.artists[0].hype).toBe('home')
+		expect(
+			page.messages().filter((m) => m === 'myArtists.failedHype'),
+		).toHaveLength(1)
+	})
+
+	it('keeps an artist off the image again when two moves out of there are refused', async () => {
+		saveTierExcluded(new Set([id(1)]))
+		const page = await open({ 'FollowService/SetHype': [unavailable] })
+		page.sut.excludedIds = [id(1)]
+
+		page.sut.onTierMove(page.sut.artists[0], 'away')
+		page.sut.onTierMove(page.sut.artists[0], 'nearby')
+		expect(page.sut.excludedIds).toEqual([])
+		await vi.advanceTimersByTimeAsync(LONG_ENOUGH)
+		await settle()
+
+		expect(page.sut.excludedIds).toEqual([id(1)])
+		expect([...loadTierExcluded()]).toEqual([id(1)])
 	})
 })

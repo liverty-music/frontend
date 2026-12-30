@@ -365,11 +365,13 @@ export class TimetableRoute {
 		lineup: LiveLineup
 		offered: number
 	}> {
-		const [journeys, follows, groups] = await Promise.all([
-			this.journeyStore.load(),
-			this.followStore.getFollowedArtistMap(),
+		const [groups] = await Promise.all([
 			this.concertService.listFollowed(),
+			this.journeyStore.load(),
+			this.followStore.listFollowed(),
 		])
+		const { journeyMap: journeys } = this.journeyStore
+		const { follows } = this.followStore
 		const dates = this.concertService.toDateGroups(groups, follows)
 		const hypes = new Map([...follows].map(([id, follow]) => [id, follow.hype]))
 		return {
@@ -807,13 +809,13 @@ export class TimetableRoute {
 		this.logger.info('Loading timetable events')
 		const key = this.timetableKey()
 
-		const [artistMap, groups, journeyMap, purchasedMap] = await Promise.all([
-			this.followStore.getFollowedArtistMap(signal),
+		const [groups, purchasedMap] = await Promise.all([
 			forceConcerts
 				? this.concertService.revalidateFollower(this.sentFrom)
 				: this.concertService.listFollowed(this.sentFrom, signal),
-			this.fetchJourneyMap(signal),
 			this.fetchPurchasedMap(signal),
+			this.followStore.listFollowed(signal),
+			this.loadJourneys(signal),
 		])
 
 		if (groups.length === 0) {
@@ -824,10 +826,12 @@ export class TimetableRoute {
 			return []
 		}
 
+		// Taken from the stores only now: a level or a status changed while the
+		// concerts were still loading is drawn too.
 		const result = this.concertService.toDateGroups(
 			groups,
-			artistMap,
-			journeyMap,
+			this.followStore.follows,
+			this.journeyStore.journeyMap,
 			purchasedMap,
 		)
 		// Persist the rendered output in the singleton so the next TimetableRoute
@@ -836,18 +840,15 @@ export class TimetableRoute {
 		return result
 	}
 
-	private async fetchJourneyMap(
-		signal?: AbortSignal,
-	): Promise<Map<string, JourneyStatus>> {
+	private async loadJourneys(signal?: AbortSignal): Promise<void> {
 		// The store owns the journey map (network-first, guest→empty). A fetch
-		// failure must not blank the timetable, so fall back to an empty map.
+		// failure must not blank the timetable, so go on with what the store has.
 		try {
-			return await this.journeyStore.load(signal)
+			await this.journeyStore.load(signal)
 		} catch (err) {
-			this.logger.warn('Journey fetch failed, continuing without statuses', {
+			this.logger.warn('Journey fetch failed, continuing without it', {
 				error: err,
 			})
-			return new Map()
 		}
 	}
 

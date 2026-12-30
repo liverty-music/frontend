@@ -96,8 +96,8 @@ function items({ count = 4, marked = 0, saveFails = 0 }: Setup = {}) {
 			toDateGroups: () => groups,
 		}),
 		Registration.instance(IFollowStore, {
-			getFollowedArtistMap: async () =>
-				new Map(list.map((c) => [c.artistId, { hype: 'away' }])),
+			follows: new Map(list.map((c) => [c.artistId, { hype: 'away' }])),
+			listFollowed: async () => {},
 		}),
 		Registration.instance(ITicketJourneyStore, journeys),
 		Registration.instance(IAudioEngine, {

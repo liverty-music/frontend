@@ -23,7 +23,7 @@ import {
 	FollowLimitReachedError,
 	reportFollowRefusal,
 } from '../../services/follow-refusal'
-import { IFollowStore } from '../../services/follow-store'
+import { IFollowStore, type SaveOutcome } from '../../services/follow-store'
 import { currentLanguage } from '../../util/change-locale'
 import type { PlanSheet } from '../plan-list/plan-list'
 import { sellsPaidPlans } from '../plan-list/sells-paid-plans'
@@ -54,8 +54,10 @@ export class FollowLimitSheet {
 	/** The plan list has a payment or tier change in flight. */
 	public planBusy = false
 	/** The follow `show()` makes when the plan read again allows it. */
-	private pendingFollow: { artistId: string; following: Promise<void> } | null =
-		null
+	private pendingFollow: {
+		artistId: string
+		following: Promise<SaveOutcome>
+	} | null = null
 
 	private readonly auth = resolve(IAuthService)
 	private readonly followPlan = resolve(IFollowPlanStore)
@@ -164,7 +166,7 @@ export class FollowLimitSheet {
 		const following = this.followStore.follow(artist)
 		this.pendingFollow = { artistId: artist.id, following }
 		try {
-			await following
+			if ((await following) === 'superseded') return
 		} catch (err) {
 			// The server still counts the fan at the limit (follows made on
 			// another device): keep offering the plans. Publishing the refusal
@@ -225,7 +227,8 @@ export class FollowLimitSheet {
 			return
 		}
 		try {
-			await this.followStore.follow(artist)
+			const outcome = await this.followStore.follow(artist)
+			if (outcome === 'superseded') return
 		} catch (err) {
 			this.reportFailure(err, artist)
 			return
