@@ -18,6 +18,9 @@ import { defineConfig, devices } from '@playwright/test'
  *   E2E_EVENT_PUBLIC_ID=… E2E_EVENT_UNLISTED_ID=… E2E_EVENT_CANCELLED_ID=… \
  *     bun run test:e2e:prod
  *
+ * A spec that signs up a throwaway account reads the emailed code with
+ * `POSTMARK_SERVER_TOKEN` (`e2e/prod/throwaway-account.ts`).
+ *
  * `PROD_BASE_URL` / `PROD_API_BASE_URL` override the targets.
  */
 const STORAGE_STATE = '.auth/storageState.prod.json'
