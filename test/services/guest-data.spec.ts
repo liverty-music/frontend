@@ -89,6 +89,7 @@ function createApp({ realAuthService = false } = {}) {
 		Registration.instance(IFollowRpcClient, followRpc as never),
 		Registration.instance(IConcertStore, {
 			invalidateFollowerCache: vi.fn(),
+			forgetRendered: vi.fn(),
 		} as never),
 		Registration.instance(IPromptCardService, { rearm: vi.fn() } as never),
 		Registration.instance(IHapticService, {

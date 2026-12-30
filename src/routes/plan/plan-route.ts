@@ -153,7 +153,12 @@ export class PlanRoute {
 	}
 
 	public get selectedCount(): number {
-		return this.selected.length
+		return this.picks.length
+	}
+
+	/** The selected artists the fan still follows: a follow may be refused meanwhile. */
+	private get picks(): string[] {
+		return this.selected.filter((id) => this.followStore.follows.has(id))
 	}
 
 	/** How many more the fan must deselect; 0 when the picks fit. */
@@ -211,7 +216,7 @@ export class PlanRoute {
 		if (this.overBy > 0 || !this.keepReason) return
 		const tier = this.keepReason === 'tier' ? this.keepTier : null
 		try {
-			await this.followPlan.setKeptArtists(this.selected)
+			await this.followPlan.setKeptArtists(this.picks)
 			if (tier) await this.followPlan.setTier(tier)
 		} catch (err) {
 			this.logger.warn('Keeping the picks failed', { tier, error: err })

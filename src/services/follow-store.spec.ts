@@ -48,6 +48,7 @@ const mockRpcClient = {
 
 const mockConcertStore = {
 	invalidateFollowerCache: vi.fn(),
+	forgetRendered: vi.fn(),
 }
 
 // A closed prompt card comes back when the fan follows or changes a hype level.

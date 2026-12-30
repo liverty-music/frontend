@@ -164,6 +164,7 @@ describe('MyArtistsRoute, saving through the transport', () => {
 			}),
 			Registration.instance(IConcertStore, {
 				invalidateFollowerCache: vi.fn(),
+				forgetRendered: vi.fn(),
 			}),
 			Registration.instance(IHapticService, { confirm: vi.fn() }),
 			Registration.instance(INotificationPromptService, {

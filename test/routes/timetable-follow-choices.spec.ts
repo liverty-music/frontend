@@ -63,7 +63,10 @@ describe('TimetableRoute, while a choice is being saved', () => {
 
 	beforeEach(() => {
 		localStorage.clear()
-		followRpc.list.mockReset().mockImplementation(async () => [YORUSHIKA])
+		// Each answer is made of new objects, as the RPC client makes them.
+		followRpc.list
+			.mockReset()
+			.mockImplementation(async () => [structuredClone(YORUSHIKA)])
 		followRpc.setHype.mockReset().mockImplementation(async () => {})
 		concertRpc.listFollowed
 			.mockReset()
@@ -97,18 +100,33 @@ describe('TimetableRoute, while a choice is being saved', () => {
 			Registration.instance(IRouter, {}),
 			TimetableRoute,
 		)
-		const route = container.get(TimetableRoute)
+		/** The Timetable as the router opens it: a new instance on each visit. */
+		const open = () => {
+			const route = container.invoke(TimetableRoute)
+			const loaded = route.loadData()
+			// The first render: a timetable drawn on an earlier visit shows now.
+			route.binding()
+			return {
+				loaded,
+				/** Each shown concert: whether it is highlighted, and its status. */
+				shown: () =>
+					route.dateGroups
+						.flatMap((g) => g.away)
+						.map((c) => [c.id, c.matched, c.journeyStatus]),
+			}
+		}
 		return {
-			route,
+			open,
 			follows: container.get(IFollowStore),
 			journeys: container.get(ITicketJourneyStore),
-			/** Each shown concert: whether it is highlighted, and its status. */
-			shown: () =>
-				route.dateGroups
-					.flatMap((g) => g.away)
-					.map((c) => [c.id, c.matched, c.journeyStatus]),
 		}
 	}
+
+	type Visit = ReturnType<ReturnType<typeof setup>['open']>
+	const highlights = (visit: Visit) =>
+		visit.shown().map(([, matched]) => matched)
+	const statuses = (visit: Visit) =>
+		visit.shown().map(([id, , status]) => [id, status])
 
 	// @spec stories/set-hype-for-an-artist "Timetable opened while a level is being saved"
 	it('highlights for a level that is still being saved', async () => {
@@ -119,12 +137,10 @@ describe('TimetableRoute, while a choice is being saved', () => {
 
 		const saved = app.follows.setHype('yorushika', 'away')
 		// The follow list the Timetable reads still says Home.
-		await app.route.loadData()
+		const visit = app.open()
+		await visit.loaded
 
-		expect(app.shown()).toEqual([
-			['one', true, undefined],
-			['two', true, undefined],
-		])
+		expect(highlights(visit)).toEqual([true, true])
 		save.resolve(undefined)
 		await saved
 	})
@@ -133,28 +149,28 @@ describe('TimetableRoute, while a choice is being saved', () => {
 		const concerts = Promise.withResolvers<ProximityGroup[]>()
 		concertRpc.listFollowed.mockReturnValueOnce(concerts.promise)
 		const app = setup()
-		const load = app.route.loadData()
+		const visit = app.open()
 		await vi.waitFor(() => expect(app.follows.follows.size).toBe(1))
 
 		await app.follows.setHype('yorushika', 'away')
 		concerts.resolve(AWAY_LANE)
-		await load
+		await visit.loaded
 
-		expect(app.shown().map(([, matched]) => matched)).toEqual([true, true])
+		expect(highlights(visit)).toEqual([true, true])
 	})
 
 	// @spec stories/track-ticket-journey "Status saved during the first load"
 	it('shows the loaded statuses and one saved during the first load', async () => {
-		const statuses = Promise.withResolvers<Map<string, JourneyStatus>>()
-		journeyRpc.list.mockReturnValueOnce(statuses.promise)
+		const list = Promise.withResolvers<Map<string, JourneyStatus>>()
+		journeyRpc.list.mockReturnValueOnce(list.promise)
 		const app = setup()
-		const load = app.route.loadData()
+		const visit = app.open()
 
 		await app.journeys.setStatus('two', 'applied')
-		statuses.resolve(new Map([['one', 'paid']]))
-		await load
+		list.resolve(new Map([['one', 'paid']]))
+		await visit.loaded
 
-		expect(app.shown().map(([id, , status]) => [id, status])).toEqual([
+		expect(statuses(visit)).toEqual([
 			['one', 'paid'],
 			['two', 'applied'],
 		])
@@ -164,16 +180,75 @@ describe('TimetableRoute, while a choice is being saved', () => {
 		const concerts = Promise.withResolvers<ProximityGroup[]>()
 		concertRpc.listFollowed.mockReturnValueOnce(concerts.promise)
 		const app = setup()
-		const load = app.route.loadData()
+		const visit = app.open()
 		await vi.waitFor(() => expect(app.journeys.known).toBe(true))
 
 		await app.journeys.setStatus('two', 'applied')
 		concerts.resolve(AWAY_LANE)
-		await load
+		await visit.loaded
 
-		expect(app.shown().map(([id, , status]) => [id, status])).toEqual([
+		expect(statuses(visit)).toEqual([
 			['one', undefined],
 			['two', 'applied'],
 		])
+	})
+
+	describe('opened again', () => {
+		it('never shows the level from before the one being saved', async () => {
+			const save = Promise.withResolvers<undefined>()
+			followRpc.setHype.mockReturnValueOnce(save.promise)
+			const app = setup()
+			const first = app.open()
+			await first.loaded
+			expect(highlights(first)).toEqual([false, false])
+
+			const saved = app.follows.setHype('yorushika', 'away')
+			const second = app.open()
+
+			expect(highlights(second)).not.toContain(false)
+			await second.loaded
+			expect(highlights(second)).toEqual([true, true])
+			save.resolve(undefined)
+			await saved
+		})
+
+		it('never shows a level that was refused since', async () => {
+			const save = Promise.withResolvers<undefined>()
+			followRpc.setHype.mockReturnValueOnce(save.promise)
+			const app = setup()
+			await app.follows.listFollowed()
+			const saved = app.follows.setHype('yorushika', 'away')
+			const first = app.open()
+			await first.loaded
+			expect(highlights(first)).toEqual([true, true])
+
+			save.reject(new Error('unavailable'))
+			await expect(saved).rejects.toThrow('unavailable')
+			const second = app.open()
+
+			expect(highlights(second)).not.toContain(true)
+			await second.loaded
+			expect(highlights(second)).toEqual([false, false])
+		})
+
+		it('shows what it drew before at once when nothing changed', async () => {
+			const app = setup()
+			await app.open().loaded
+			// Another screen reads the same follow list again.
+			await app.follows.listFollowed()
+
+			expect(highlights(app.open())).toEqual([false, false])
+		})
+
+		it('shows a status saved on another screen at once', async () => {
+			const app = setup()
+			await app.open().loaded
+			await app.journeys.setStatus('two', 'applied')
+
+			expect(statuses(app.open())).toEqual([
+				['one', undefined],
+				['two', 'applied'],
+			])
+		})
 	})
 })

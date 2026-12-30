@@ -733,6 +733,8 @@ export class TimetableRoute {
 		if (cached === null || this.freshGroupsLanded) return
 
 		this.dateGroups = cached
+		// A status may have been saved on another screen since this was drawn.
+		this.onJourneyMapChanged(this.journeyStore.journeyMap)
 		this.hasSettled = true
 		this.timetableLoaded = true
 		this.reportFirstShown()
@@ -869,12 +871,6 @@ export class TimetableRoute {
 	}
 
 	/**
-	 * Keep the concerts' rendered `journeyStatus` in sync with the single source
-	 * of truth: when the store's observable map changes (e.g. a write from the
-	 * detail sheet), re-stamp each concert in place so the timetable cards and
-	 * journey filter reflect the change without a re-fetch or route re-entry.
-	 */
-	/**
 	 * Re-derive concert groups when the user's effective language changes.
 	 * This fires once after UserHydrationTask resolves preferredLanguage from the
 	 * server — e.g. a user with preferredLanguage='en' on a device whose i18n
@@ -923,6 +919,12 @@ export class TimetableRoute {
 	/** The background refresh a hype change started, while it runs. */
 	private hypeRefresh: Promise<void> | null = null
 
+	/**
+	 * Keep the concerts' rendered `journeyStatus` in sync with the single source
+	 * of truth: when the store's observable map changes (e.g. a write from the
+	 * detail sheet), re-stamp each concert in place so the timetable cards and
+	 * journey filter reflect the change without a re-fetch or route re-entry.
+	 */
 	@watch((vm: TimetableRoute) => vm.journeyStore.journeyMap)
 	protected onJourneyMapChanged(map: Map<string, JourneyStatus>): void {
 		for (const group of this.dateGroups) {

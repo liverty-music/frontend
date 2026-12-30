@@ -43,7 +43,7 @@ describe('A guest’s follows at the start of the app', () => {
 			}),
 			Registration.instance(IArtistStore, artists),
 			Registration.instance(IFollowRpcClient, {}),
-			Registration.instance(IConcertStore, {}),
+			Registration.instance(IConcertStore, { forgetRendered: () => {} }),
 			Registration.instance(IPromptCardService, {}),
 			Registration.instance(IHapticService, {}),
 			Registration.instance(IFollowPlanStore, {}),
