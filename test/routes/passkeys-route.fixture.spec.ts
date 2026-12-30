@@ -363,16 +363,37 @@ describe('Passkey management lists, adds and removes passkeys (fixture)', () => 
 		const screen = await renderManagement([IPHONE], { users })
 
 		screen.q<HTMLButtonElement>('passkeys-add')?.click()
+		await screen.settle()
 
 		expect(screen.location.assign).toHaveBeenCalledWith(
 			'https://auth.test.local/ui/v2/login/passkey/set?loginName=fan%40example.com&organization=test-org-id',
 		)
 	})
 
+	it('lists the passkeys, and only adding fails, while the User cannot be read', async () => {
+		const users = {
+			current: undefined,
+			refresh: vi.fn(async () => {
+				throw new ConnectError('down', Code.Unavailable)
+			}),
+		}
+		const screen = await renderManagement([IPHONE], { users })
+
+		expect(screen.names()).toEqual(['Apple iPhone, iOS, Mobile Safari'])
+		screen.q<HTMLButtonElement>('passkeys-add')?.click()
+		await screen.settle()
+
+		expect(screen.location.assign).not.toHaveBeenCalled()
+		expect(screen.snacks.map((n) => n.message)).toEqual([
+			ja.passkeys.addOutcome.failed,
+		])
+	})
+
 	it('adds a passkey on this device in the hosted login and lists one more on return', async () => {
 		// @spec components/infrastructure/fan/web/route/settings "Add a passkey on this device"
 		const first = await renderManagement([IPHONE])
 		first.q<HTMLButtonElement>('passkeys-add')?.click()
+		await first.settle()
 
 		// Off to the hosted login's passkey creation for this fan and org.
 		expect(first.location.assign).toHaveBeenCalledWith(
@@ -391,6 +412,7 @@ describe('Passkey management lists, adds and removes passkeys (fixture)', () => 
 		const first = await renderManagement([IPHONE])
 		expect(first.snacks).toEqual([])
 		first.q<HTMLButtonElement>('passkeys-add')?.click()
+		await first.settle()
 
 		// Back through the app root: the root route takes the marker, passkey
 		// management opens again (after its own sign-in) and lists one more.
@@ -409,6 +431,7 @@ describe('Passkey management lists, adds and removes passkeys (fixture)', () => 
 		// @spec components/infrastructure/fan/web/route/settings "Passkey not added"
 		const page = await renderManagement([IPHONE])
 		page.q<HTMLButtonElement>('passkeys-add')?.click()
+		await page.settle()
 
 		// The browser refused the creation in the hosted login; the fan goes
 		// back and the page is restored from the bfcache (no route hook runs).
@@ -437,6 +460,7 @@ describe('Passkey management lists, adds and removes passkeys (fixture)', () => 
 		// @spec components/infrastructure/fan/web/route/settings "Passkey not added"
 		const first = await renderManagement([IPHONE, WINDOWS])
 		first.q<HTMLButtonElement>('passkeys-add')?.click()
+		await first.settle()
 		const reloaded = await renderManagement([IPHONE, WINDOWS])
 		expect(reloaded.snacks.map((n) => n.message)).toEqual([
 			ja.passkeys.addOutcome.notAdded,

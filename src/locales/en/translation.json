@@ -1536,7 +1536,8 @@
 		"addExistingNote": "If this device's passkey manager already has a passkey for this account, no new one is created.",
 		"addOutcome": {
 			"added": "Passkey added.",
-			"notAdded": "No passkey was added. If this device already has a passkey, you can sign in with it as it is."
+			"notAdded": "No passkey was added. If this device already has a passkey, you can sign in with it as it is.",
+			"failed": "Could not start adding a passkey. Please try again in a moment."
 		}
 	},
 	"deleteAccount": {

@@ -129,17 +129,11 @@ export class PasskeysRoute {
 			const [passkeys, records] = await Promise.all([
 				this.client.list(),
 				this.loadRecords(),
-				this.loadUser(),
 			])
 			this.passkeys = this.join(passkeys, records)
 			this.listState = 'ready'
 			this.compareWithBeforeAdd()
 		} catch (err) {
-			if (err instanceof ConnectError) {
-				this.logger.warn('Failed to read the User', { code: err.code })
-				this.listState = 'error'
-				return
-			}
 			if (!(err instanceof PasskeyRequestError)) throw err
 			this.logger.warn('Failed to list passkeys', { failure: err.failure })
 			if (err.failure === 'unauthenticated') {
@@ -148,14 +142,6 @@ export class PasskeysRoute {
 			}
 			this.listState = 'error'
 		}
-	}
-
-	/**
-	 * Adding a passkey names the fan to the hosted login by the User's email,
-	 * which the start of the app may have failed to read.
-	 */
-	private async loadUser(): Promise<void> {
-		if (!this.userStore.current) await this.userStore.refresh()
 	}
 
 	/**
@@ -285,15 +271,35 @@ export class PasskeysRoute {
 	 * so it registers without asking again; it then sends the fan to the app
 	 * root, which reopens this screen from the stored marker.
 	 */
-	public addOnThisDevice(): void {
+	public async addOnThisDevice(): Promise<void> {
+		const email = await this.userEmail()
+		if (email === null) return
 		savePasskeyIdsBeforeAdd(this.passkeys.map((p) => p.id))
 		savePasskeyReturn(PASSKEY_MANAGEMENT_PATH)
 		const base = this.config.zitadelIssuer.replace(/\/+$/, '')
 		const params = new URLSearchParams({
-			loginName: this.userStore.current?.email ?? '',
+			loginName: email,
 			organization: this.config.zitadelOrgId ?? '',
 		})
 		this.location.assign(`${base}/ui/v2/login/passkey/set?${params}`)
+	}
+
+	/**
+	 * The email that names the fan to the hosted login, read now when the start
+	 * of the app could not. Null, and said in a snack, when it cannot be.
+	 */
+	private async userEmail(): Promise<string | null> {
+		try {
+			const user = this.userStore.current ?? (await this.userStore.refresh())
+			if (user) return user.email
+		} catch (err) {
+			if (!(err instanceof ConnectError)) throw err
+			this.logger.warn('Failed to read the User', { code: err.code })
+		}
+		this.ea.publish(
+			new Snack(this.i18n.tr('passkeys.addOutcome.failed'), 'error'),
+		)
+		return null
 	}
 
 	private async reauthenticate(): Promise<void> {
