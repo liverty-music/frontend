@@ -202,6 +202,17 @@ describe('ConcertSheet (fixture)', () => {
 		await without.stop(true)
 	})
 
+	it('shows no open time when it is not known', async () => {
+		// @spec components/infrastructure/fan/web/route/timetable "An unknown open time"
+		const fixture = await render(event({ openTime: undefined }))
+		const times = fixture.appHost.querySelector('[data-testid="event-times"]')
+
+		expect(times?.textContent).toContain('19:00')
+		expect(times?.textContent).not.toContain('concert.open')
+		expect(times?.textContent).not.toContain('—')
+		await fixture.stop(true)
+	})
+
 	it('links to Google Maps with the venue and area, labelled by its i18n key', async () => {
 		// @spec components/infrastructure/fan/web/route/timetable "Google Maps link"
 		const fixture = await render(event())

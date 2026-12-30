@@ -111,7 +111,6 @@ export const DateAndVenueOnly = {
 	args: { openTimeLabel: '', startTimeLabel: '', prefecture: '' },
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement)
-		// @spec components/infrastructure/fan/web/route/timetable "An unknown open time"
 		await expect(canvas.getByTestId('event-times').textContent?.trim()).toBe('')
 		await expect(canvas.queryByTestId('event-prefecture')).toBeNull()
 		await expect(canvas.getByTestId('event-maps')).toBeVisible()
