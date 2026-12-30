@@ -682,6 +682,7 @@ export class FollowStore {
 		this.follows = next
 		this.followedArtists = [...next.values()].map((f) => f.artist)
 		this.hypeByArtist = new Map([...next].map(([id, f]) => [id, f.hype]))
+		this.concertStore.forgetRendered()
 	}
 
 	/**
@@ -832,15 +833,15 @@ function atLevel(hype: Hype): Change<FollowedArtist> {
 	return (current) => current && { ...current, hype }
 }
 
+/**
+ * Whether both hold the same follows in the same order. Compared by content:
+ * every answer of the server is made of new objects.
+ */
 function sameFollows(
 	a: ReadonlyMap<string, FollowedArtist>,
 	b: ReadonlyMap<string, FollowedArtist>,
 ): boolean {
-	const others = [...b.values()]
-	return (
-		a.size === b.size &&
-		[...a.values()].every(
-			(f, i) => f.artist === others[i].artist && f.hype === others[i].hype,
-		)
-	)
+	const content = (follows: ReadonlyMap<string, FollowedArtist>) =>
+		JSON.stringify([...follows.values()])
+	return a.size === b.size && content(a) === content(b)
 }

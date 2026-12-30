@@ -416,6 +416,22 @@ describe('PlanRoute', () => {
 		},
 	)
 
+	it('neither counts nor keeps a selected artist whose follow was refused meanwhile', async () => {
+		const r = await render(plan('hall', { nextTier: 'liveHouse' }), 40)
+		r.vm.openKeepPicker('scheduled')
+		await tasksSettled()
+		const [refused] = r.selectedIds()
+
+		r.followStore.show(follows(40).filter((f) => f.artist.id !== refused))
+		await tasksSettled()
+
+		expect(r.q('plan-keep-counter')?.textContent).toBe('選択中 29 / 30組')
+		await r.tap(r.q('plan-keep-confirm'))
+		expect(r.store.setKeptArtists.mock.calls[0][0]).toHaveLength(29)
+		expect(r.store.setKeptArtists.mock.calls[0][0]).not.toContain(refused)
+		await r.fixture.stop(true)
+	})
+
 	it('leaves the plan as it was when going back from the keep picker', async () => {
 		const r = await render(plan('arena', { periodEndTime: PERIOD_END }), 80)
 		await r.tap(r.q('plan-action-hall'))

@@ -72,8 +72,9 @@ export class ConcertStore {
 	// re-instantiated on every navigation: on re-entry it is painted at once (no
 	// spinner) and a background refresh then replaces it. It is valid only for
 	// the timetable inputs it was built from (home area, date window), named by
-	// `key`; any other key reads nothing. A follow-set change clears it
-	// (invalidateFollowerCache), so neither ever paints a stale timetable.
+	// `key`; any other key reads nothing. It is also drawn from the fan's follows
+	// and levels: FollowStore drops it (forgetRendered) whenever those change, a
+	// choice still being saved included, so it never paints an old level.
 	private rendered: RenderedTimetable | null = null
 
 	// Guest / preview proximity list, keyed by the sorted artist-id set plus
@@ -197,11 +198,20 @@ export class ConcertStore {
 		if (this.rendered?.key === key) this.rendered.anchor = anchor
 	}
 
+	/**
+	 * Drop the last rendered timetable, whose artists or highlights no longer
+	 * match the follows. The concert lists stay: only an accepted choice changes
+	 * what the server lists.
+	 */
+	public forgetRendered(): void {
+		this.rendered = null
+	}
+
 	public invalidateFollowerCache(): void {
 		// A follow-set change invalidates every date-window variant, so clear all
 		// keys, not just the today-onward one.
 		this.followerConcerts.clear()
-		this.rendered = null
+		this.forgetRendered()
 	}
 
 	public async listByArtists(
