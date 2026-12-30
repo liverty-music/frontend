@@ -49,8 +49,9 @@ export interface IFollowStore extends FollowStore {}
 /**
  * How a follow, an unfollow or a hype level ended when it did not fail.
  * `superseded`: its outcome no longer matters, because it failed after the fan
- * had made a later choice about the same artist, or the fan signed out. The
- * caller then says nothing about it, neither that it worked nor that it failed.
+ * had made a later choice that replaces it, or was a level for a follow that
+ * was refused, or the fan signed out. The caller then says nothing about it,
+ * neither that it worked nor that it failed.
  */
 export type SaveOutcome = 'saved' | 'superseded'
 
@@ -429,7 +430,7 @@ export class FollowStore {
 			artistId,
 			atLevel(hype),
 			() => this.rpcClient.setHype(artistId, hype),
-			options,
+			{ ...options, partial: true },
 		)
 		if (outcome === 'superseded') return outcome
 		// The fan's own choice: a guest level still waiting for the merge must not
@@ -452,20 +453,24 @@ export class FollowStore {
 		artistId: string,
 		change: Change<FollowedArtist>,
 		send: () => Promise<void>,
-		{ secondAttempt = false }: SaveOptions = {},
+		{
+			secondAttempt = false,
+			partial = false,
+		}: SaveOptions & { partial?: boolean } = {},
 	): Promise<SaveOutcome> {
 		const session = this.session
 		const { follows } = session
-		const choice = follows.start(artistId, change)
+		const choice = follows.start(artistId, change, { partial })
 		this.show()
 		return session.calls.run(artistId, async () => {
 			let attemptsLeft = secondAttempt ? 2 : 1
-			while (session === this.session) {
+			// A level goes with the follow it was picked on when that is refused.
+			while (session === this.session && follows.isPending(choice)) {
 				attemptsLeft--
 				try {
 					await send()
 				} catch (err) {
-					const superseded = follows.hasAnotherPending(choice)
+					const superseded = follows.isReplaced(choice)
 					if (attemptsLeft > 0 && !superseded) {
 						this.logger.warn('Saving a follow choice failed, trying again', {
 							artistId,

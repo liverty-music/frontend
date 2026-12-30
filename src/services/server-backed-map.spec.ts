@@ -93,17 +93,65 @@ describe('ServerBackedMap', () => {
 		expect(map.value).toEqual(server({ a: 'home' }))
 	})
 
-	it('knows whether another choice about the same key is unanswered', () => {
+	it('knows whether a later choice about the same key replaces one', () => {
 		const map = read({ a: 'home' })
 		const first = map.start('a', to('away'))
 		map.start('b', to('away'))
-		expect(map.hasAnotherPending(first)).toBe(false)
+		expect(map.isReplaced(first)).toBe(false)
 
 		const second = map.start('a', to('nearby'))
-		expect(map.hasAnotherPending(first)).toBe(true)
+		expect(map.isReplaced(first)).toBe(true)
+		expect(map.isReplaced(second)).toBe(false)
 
 		map.accept(second)
-		expect(map.hasAnotherPending(first)).toBe(false)
+		expect(map.isReplaced(first)).toBe(false)
+	})
+
+	describe('a partial choice', () => {
+		const level =
+			(value: string): Change<string> =>
+			(current) =>
+				current && value
+		const partial = { partial: true }
+
+		it('replaces an earlier partial one, not the choice it was made on', () => {
+			const map = read({})
+			const follow = map.start('a', to('home'))
+			const away = map.start('a', level('away'), partial)
+			const nearby = map.start('a', level('nearby'), partial)
+
+			expect(map.isReplaced(follow)).toBe(false)
+			expect(map.isReplaced(away)).toBe(true)
+			map.start('a', gone)
+			expect(map.isReplaced(follow)).toBe(true)
+			expect(map.isReplaced(nearby)).toBe(true)
+		})
+
+		it('goes with the refused choice it was made on', () => {
+			const map = read({})
+			const follow = map.start('a', to('home'))
+			const away = map.start('a', level('away'), partial)
+			const again = map.start('a', to('home'))
+			const nearby = map.start('a', level('nearby'), partial)
+
+			map.refuse(follow)
+
+			expect(map.isPending(away)).toBe(false)
+			expect(map.isPending(again)).toBe(true)
+			expect(map.isPending(nearby)).toBe(true)
+			expect(map.value).toEqual(server({ a: 'nearby' }))
+		})
+
+		it('stays when the key is there without the refused choice', () => {
+			const map = read({ a: 'home' })
+			const follow = map.start('a', (current) => current ?? 'home')
+			const away = map.start('a', level('away'), partial)
+
+			map.refuse(follow)
+
+			expect(map.isPending(away)).toBe(true)
+			expect(map.value).toEqual(server({ a: 'away' }))
+		})
 	})
 
 	it('holds what the server holds after any order of reads, choices, refusals and sign-outs', async () => {

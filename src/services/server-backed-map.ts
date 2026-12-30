@@ -5,6 +5,11 @@ export type Change<V> = (current: V | undefined) => V | undefined
 export interface Choice<K, V> {
 	readonly key: K
 	readonly change: Change<V>
+	/**
+	 * It changes a part of what the key holds (a level) and needs the key to be
+	 * there, instead of deciding whether it is (followed, not followed).
+	 */
+	readonly partial: boolean
 }
 
 /** One read of the server's state, as {@link ServerBackedMap.beginRead} hands it out. */
@@ -48,8 +53,12 @@ export class ServerBackedMap<K, V> {
 	}
 
 	/** The fan made a choice: the value has it from now on. */
-	public start(key: K, change: Change<V>): Choice<K, V> {
-		const choice = { key, change }
+	public start(
+		key: K,
+		change: Change<V>,
+		{ partial = false }: { partial?: boolean } = {},
+	): Choice<K, V> {
+		const choice = { key, change, partial }
 		this.pending.add(choice)
 		return choice
 	}
@@ -61,16 +70,43 @@ export class ServerBackedMap<K, V> {
 		for (const read of this.reads) read.accepted.push(choice)
 	}
 
-	/** The server refused the choice: the value is as if it was never made. */
+	/**
+	 * The server refused the choice: the value is as if it was never made. When
+	 * the key is not there without it, the partial choices made on top of it have
+	 * nothing left to change and go with it.
+	 */
 	public refuse(choice: Choice<K, V>): void {
+		const later = this.laterThan(choice)
 		this.pending.delete(choice)
+		if (choice.partial || this.confirmed.has(choice.key)) return
+		for (const other of later) {
+			if (!other.partial) return
+			this.pending.delete(other)
+		}
 	}
 
-	/** Whether the fan made another choice about the same key that is unanswered. */
-	public hasAnotherPending(choice: Choice<K, V>): boolean {
-		return [...this.pending].some(
-			(other) => other !== choice && other.key === choice.key,
+	/** Whether the choice still waits for its answer. */
+	public isPending(choice: Choice<K, V>): boolean {
+		return this.pending.has(choice)
+	}
+
+	/**
+	 * Whether the fan has made a later choice that makes this one's outcome
+	 * irrelevant. A level picked for an artist whose follow is being saved does
+	 * not replace the follow: it depends on it.
+	 */
+	public isReplaced(choice: Choice<K, V>): boolean {
+		return this.laterThan(choice).some(
+			(other) => choice.partial || !other.partial,
 		)
+	}
+
+	/** The unanswered choices about the same key made after this one. */
+	private laterThan(choice: Choice<K, V>): Choice<K, V>[] {
+		const pending = [...this.pending]
+		return pending
+			.slice(pending.indexOf(choice) + 1)
+			.filter((other) => other.key === choice.key)
 	}
 
 	/** Call it before the request is sent. */

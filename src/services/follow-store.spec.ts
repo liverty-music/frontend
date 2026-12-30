@@ -1462,6 +1462,23 @@ describe('FollowStore', () => {
 			expect(sut.hypeByArtist.get('vaundy')).toBe('home')
 		})
 
+		// @spec stories/follow-an-artist "Follow refused after a level was picked"
+		it('reports a refused follow although a level was picked on it, and drops the level', async () => {
+			const { promise, reject } = Promise.withResolvers<undefined>()
+			mockRpcClient.follow.mockImplementationOnce(() => promise)
+			const followed = sut.follow(makeArtist('ado', 'Ado'))
+			await vi.waitFor(() => expect(mockRpcClient.follow).toHaveBeenCalled())
+			const away = sut.setHype('ado', 'away', { secondAttempt: true })
+			expect(sut.hypeByArtist.get('ado')).toBe('away')
+
+			reject(new ConnectError('at the limit', Code.FailedPrecondition))
+
+			await expect(followed).rejects.toBeInstanceOf(FollowLimitReachedError)
+			expect(await away).toBe('superseded')
+			expect(mockRpcClient.setHype).not.toHaveBeenCalled()
+			expect(sut.followedIds.has('ado')).toBe(false)
+		})
+
 		// @spec stories/set-hype-for-an-artist "Another level while the first is being saved"
 		it('sends a later level only after the earlier one was answered', async () => {
 			await follows('ado', 'home')
