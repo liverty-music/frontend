@@ -364,6 +364,8 @@ test.describe('sign-up and sign-in start only where the person chooses', () => {
 		await expect(
 			page.locator('.prompt-card[data-kind="sign_up"] .prompt-card-action'),
 		).not.toBeVisible()
+		// The address was confirmed in the hosted login: no sheet asks for it.
+		await expect(page.locator('dialog[open]')).toHaveCount(0)
 	})
 
 	test(`@spec ${STORY} "Sign-up from a concert page returns to it"`, async ({
@@ -383,6 +385,28 @@ test.describe('sign-up and sign-in start only where the person chooses', () => {
 		})
 		await expect(page.getByTestId('event-signup')).toHaveCount(0)
 		expect(callsOf(calls, 'UserService/Create')).toHaveLength(1)
+		await expect(page.locator('dialog[open]')).toHaveCount(0)
+	})
+
+	test('a sign-up from the Plan screen returns to it and opens no sheet', async ({
+		page,
+	}) => {
+		await seedFollowingGuest(page)
+		const calls = await mockAccount(page, () => ({ body: { user } }))
+		await page.goto('/settings/plan')
+
+		await page.getByTestId('plan-sign-up').click({ timeout: 20_000 })
+
+		await expect
+			.poll(() => callsOf(calls, 'UserService/Create').length, {
+				timeout: 30_000,
+			})
+			.toBe(1)
+		await page.waitForURL((url) => url.pathname === '/settings/plan', {
+			timeout: 30_000,
+		})
+		await expect(page.getByTestId('plan-guest')).toHaveCount(0)
+		await expect(page.locator('dialog[open]')).toHaveCount(0)
 	})
 
 	test(`@spec ${STORY} "No forced sign-up"`, async ({ page }) => {

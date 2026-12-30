@@ -1,5 +1,6 @@
 <template role="main" class="[ new-lottery-entry-route ] [ flow page entry-page ]">
 	<import from="../../components/entry-form/entry-form"></import>
+	<import from="../../components/email-unverified-notice/email-unverified-notice"></import>
 
 	<state-placeholder if.bind="step === 'loading'" loading.bind="true" variant="card" rows="2" label.bind="'newLotteryEntry.loading' | t"></state-placeholder>
 
@@ -20,7 +21,7 @@
 
 	<!-- What is entered: the sale's name, the event, the seat type, its price and the limit -->
 	<section
-		if.bind="sale && event && (step === 'verify-required' || step === 'count' || step === 'personal-details' || step === 'payment' || step === 'submitting')"
+		if.bind="sale && event && (step === 'verify-required' || step === 'email-unverified' || step === 'count' || step === 'personal-details' || step === 'payment' || step === 'submitting')"
 		class="[ entry-panel card ] [ flow wrapper ] [ content-arrive ]"
 		data-testid="lottery-entry-summary"
 	>
@@ -37,6 +38,12 @@
 		<h2 class="[ entry-step-title ] [ md-typescale-title-large-emphasized ]" t="newLotteryEntry.verify.title"></h2>
 		<p class="[ entry-lead ] [ md-typescale-body-medium ]" t="newLotteryEntry.verify.body"></p>
 		<button type="button" class="[ button entry-action ] [ state-layer ]" click.trigger="goToVerify()" t="newLotteryEntry.verify.action"></button>
+	</section>
+
+	<!-- No card is asked for while the fan's email is not verified -->
+	<section class="[ entry-panel card ] [ flow wrapper ] [ content-arrive ]" if.bind="step === 'email-unverified'" data-testid="lottery-entry-email-unverified">
+		<h2 class="[ entry-step-title ] [ md-typescale-title-large-emphasized ]" t="emailVerification.required.title"></h2>
+		<email-unverified-notice></email-unverified-notice>
 	</section>
 
 	<!-- Step 1: ticket count -->

@@ -26,6 +26,7 @@ import {
 	FreshSignInService,
 	IFreshSignInService,
 } from '../../src/services/fresh-sign-in-service'
+import { IUserStore } from '../../src/services/user-store'
 import { createTestContainer } from '../helpers/create-container'
 import { createMockAppConfig } from '../helpers/mock-app-config'
 import { mockFreshSignInUserManager } from '../helpers/mock-fresh-sign-in-user-manager'
@@ -36,6 +37,9 @@ vi.mock('oidc-client-ts', async (importOriginal) => {
 })
 
 const FAN_SUB = 'zitadel-user-1'
+
+/** The fan's User: every login hint comes from its email. */
+const fanUsers = () => ({ current: { email: 'fan@example.com' } })
 const nowSec = () => Math.floor(Date.now() / 1000)
 
 /** The signed-in fan of the main session. */
@@ -43,7 +47,7 @@ function mainAuth() {
 	return {
 		isAuthenticated: true,
 		ready: Promise.resolve(),
-		user: { profile: { sub: FAN_SUB, email: 'fan@example.com' } },
+		user: { profile: { sub: FAN_SUB } },
 	}
 }
 
@@ -64,6 +68,7 @@ describe('Passkey management requires a recent sign-in', () => {
 		manager = mockFreshSignInUserManager()
 		container = createTestContainer(
 			Registration.instance(IAuthService, mainAuth()),
+			Registration.instance(IUserStore, fanUsers()),
 			Registration.instance(IPasskeyClient, {
 				list: vi.fn(async () => [IPHONE]),
 			}),
@@ -171,7 +176,14 @@ const mounted: { stop: (dispose?: boolean) => unknown }[] = []
 
 async function renderManagement(
 	passkeys: Passkey[],
-	listRecords: () => Promise<PasskeyRecord[]> = async () => [],
+	{
+		listRecords = async () => [],
+		users = fanUsers(),
+	}: {
+		listRecords?: () => Promise<PasskeyRecord[]>
+		/** Stand-in for the UserStore. */
+		users?: object
+	} = {},
 ) {
 	const records = { list: vi.fn(listRecords) }
 	let stored = [...passkeys]
@@ -204,6 +216,7 @@ async function renderManagement(
 			}),
 			Registration.instance(IAuthService, mainAuth()),
 			Registration.instance(IFreshSignInService, passkeyAuth),
+			Registration.instance(IUserStore, users),
 			Registration.instance(IPasskeyClient, client),
 			Registration.instance(IPasskeyRpcClient, records),
 			Registration.instance(IDocumentLocation, location),
@@ -289,14 +302,16 @@ describe('Passkey management lists, adds and removes passkeys (fixture)', () => 
 			id: 'pk-9',
 			name: 'Google Pixel 9, Android, Chrome',
 		}
-		const { names, added, q } = await renderManagement([pixel], async () => [
-			{
-				id: 'pk-9',
-				providerName: 'Google Password Manager',
-				// 2026-10-20 10:00 JST
-				createTime: new Date('2026-10-20T01:00:00Z'),
-			},
-		])
+		const { names, added, q } = await renderManagement([pixel], {
+			listRecords: async () => [
+				{
+					id: 'pk-9',
+					providerName: 'Google Password Manager',
+					// 2026-10-20 10:00 JST
+					createTime: new Date('2026-10-20T01:00:00Z'),
+				},
+			],
+		})
 		expect(names()).toEqual(['Google Password Manager'])
 		expect(added()).toEqual(['2026-10-20'])
 		expect(q('passkeys-added')?.textContent).toContain('2026')
@@ -304,16 +319,15 @@ describe('Passkey management lists, adds and removes passkeys (fixture)', () => 
 
 	it('shows a passkey without a record by its name and no date', async () => {
 		// @spec components/infrastructure/fan/web/route/settings "Passkey without a record"
-		const { names, added } = await renderManagement(
-			[IPHONE, WINDOWS],
-			async () => [
+		const { names, added } = await renderManagement([IPHONE, WINDOWS], {
+			listRecords: async () => [
 				{
 					id: 'pk-1',
 					providerName: 'iCloud Keychain',
 					createTime: new Date('2026-10-01T00:00:00Z'),
 				},
 			],
-		)
+		})
 		expect(names()).toEqual(['iCloud Keychain', 'Windows, Chrome'])
 		expect(added()).toEqual(['2026-10-01', undefined])
 	})
@@ -338,10 +352,69 @@ describe('Passkey management lists, adds and removes passkeys (fixture)', () => 
 		expect(names()[0]).toBe(ja.passkeys.unnamed)
 	})
 
+	it('reads the User for the add button when the start of the app could not', async () => {
+		const users = {
+			current: undefined as { email: string } | undefined,
+			refresh: vi.fn(async () => {
+				users.current = { email: 'fan@example.com' }
+				return users.current
+			}),
+		}
+		const screen = await renderManagement([IPHONE], { users })
+
+		screen.q<HTMLButtonElement>('passkeys-add')?.click()
+		await screen.settle()
+
+		expect(screen.location.assign).toHaveBeenCalledWith(
+			'https://auth.test.local/ui/v2/login/passkey/set?loginName=fan%40example.com&organization=test-org-id',
+		)
+	})
+
+	it('lists the passkeys, and only adding fails, while the User cannot be read', async () => {
+		const users = {
+			current: undefined,
+			refresh: vi.fn(async () => {
+				throw new ConnectError('down', Code.Unavailable)
+			}),
+		}
+		const screen = await renderManagement([IPHONE], { users })
+
+		expect(screen.names()).toEqual(['Apple iPhone, iOS, Mobile Safari'])
+		screen.q<HTMLButtonElement>('passkeys-add')?.click()
+		await screen.settle()
+
+		expect(screen.location.assign).not.toHaveBeenCalled()
+		expect(screen.snacks.map((n) => n.message)).toEqual([
+			ja.passkeys.addOutcome.failed,
+		])
+	})
+
+	it('goes nowhere when the screen was left while the User was being read', async () => {
+		let answer: () => void = () => {}
+		const users = {
+			current: undefined,
+			refresh: vi.fn(
+				() =>
+					new Promise<{ email: string }>((resolve) => {
+						answer = () => resolve({ email: 'fan@example.com' })
+					}),
+			),
+		}
+		const screen = await renderManagement([IPHONE], { users })
+		screen.q<HTMLButtonElement>('passkeys-add')?.click()
+
+		screen.vm.unloading()
+		answer()
+		await screen.settle()
+
+		expect(screen.location.assign).not.toHaveBeenCalled()
+	})
+
 	it('adds a passkey on this device in the hosted login and lists one more on return', async () => {
 		// @spec components/infrastructure/fan/web/route/settings "Add a passkey on this device"
 		const first = await renderManagement([IPHONE])
 		first.q<HTMLButtonElement>('passkeys-add')?.click()
+		await first.settle()
 
 		// Off to the hosted login's passkey creation for this fan and org.
 		expect(first.location.assign).toHaveBeenCalledWith(
@@ -360,6 +433,7 @@ describe('Passkey management lists, adds and removes passkeys (fixture)', () => 
 		const first = await renderManagement([IPHONE])
 		expect(first.snacks).toEqual([])
 		first.q<HTMLButtonElement>('passkeys-add')?.click()
+		await first.settle()
 
 		// Back through the app root: the root route takes the marker, passkey
 		// management opens again (after its own sign-in) and lists one more.
@@ -378,6 +452,7 @@ describe('Passkey management lists, adds and removes passkeys (fixture)', () => 
 		// @spec components/infrastructure/fan/web/route/settings "Passkey not added"
 		const page = await renderManagement([IPHONE])
 		page.q<HTMLButtonElement>('passkeys-add')?.click()
+		await page.settle()
 
 		// The browser refused the creation in the hosted login; the fan goes
 		// back and the page is restored from the bfcache (no route hook runs).
@@ -406,6 +481,7 @@ describe('Passkey management lists, adds and removes passkeys (fixture)', () => 
 		// @spec components/infrastructure/fan/web/route/settings "Passkey not added"
 		const first = await renderManagement([IPHONE, WINDOWS])
 		first.q<HTMLButtonElement>('passkeys-add')?.click()
+		await first.settle()
 		const reloaded = await renderManagement([IPHONE, WINDOWS])
 		expect(reloaded.snacks.map((n) => n.message)).toEqual([
 			ja.passkeys.addOutcome.notAdded,

@@ -1,4 +1,5 @@
 <import from="./plan-list.css"></import>
+<import from="../email-unverified-notice/email-unverified-notice"></import>
 
 <!-- The tiers, smallest first. Each card names the tier, its limit and its
      price; the button depends on `context` (see PlanList.rows). -->
@@ -51,6 +52,21 @@
     <a class="text-link" href="/legal/terms" click.trigger:prevent="openLegal('/legal/terms')" t="planList.terms" data-testid="plan-link-terms"></a>
   </span>
 </p>
+
+<!-- In place of the payment confirmation while the fan's email is not
+     verified: no card is asked for. -->
+<bottom-sheet
+  open.bind="sheet === 'email-unverified'"
+  heading.bind="'emailVerification.required.title' | t"
+  sheet-closed.trigger="closeSheet()"
+>
+  <section class="[ plan-list-sheet ] [ stack ]" data-testid="plan-email-sheet">
+    <email-unverified-notice></email-unverified-notice>
+    <div class="[ sheet-actions ]">
+      <button type="button" class="[ button ] [ state-layer ]" data-variant="outlined" click.trigger="closeSheet()" t="planList.cancel"></button>
+    </div>
+  </section>
+</bottom-sheet>
 
 <!-- Payment confirmation for a first paid tier: the 特商法 final
      confirmation. It states what the fan buys and takes the card. -->

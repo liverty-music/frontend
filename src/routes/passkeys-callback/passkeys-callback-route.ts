@@ -1,6 +1,10 @@
 import type { NavigationInstruction } from '@aurelia/router'
 import { ILogger, resolve } from 'aurelia'
 
+import {
+	loadEmailVerificationResume,
+	saveEmailVerificationResume,
+} from '../../adapter/storage/email-verification-storage'
 import { IAuthService } from '../../services/auth-service'
 import {
 	FRESH_SIGN_IN_SCREENS,
@@ -20,7 +24,8 @@ export type PasskeysCallbackFailure = 'failed' | 'otherAccount'
  *
  * When the sign-in fails or names another account, passkey management's
  * failure is shown here; the withdrawal screen is opened instead, and says
- * itself that the account was not deleted.
+ * itself that the account was not deleted. So is Settings for an address
+ * change, where the email verification sheet opens again with the outcome.
  *
  * Like the main auth callback, it resolves in canLoad so the router redirects
  * inside its own transition.
@@ -62,6 +67,11 @@ export class PasskeysCallbackRoute {
 		failure: PasskeysCallbackFailure,
 	): boolean | NavigationInstruction {
 		if (returnTo === 'deleteAccount') return FRESH_SIGN_IN_SCREENS.deleteAccount
+		if (returnTo === 'emailVerification') {
+			const resume = loadEmailVerificationResume()
+			if (resume) saveEmailVerificationResume({ ...resume, failure })
+			return FRESH_SIGN_IN_SCREENS.emailVerification
+		}
 		this.failure = failure
 		return true
 	}

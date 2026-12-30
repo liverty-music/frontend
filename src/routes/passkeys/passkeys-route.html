@@ -48,7 +48,7 @@
 
     <button
       type="button"
-      click.trigger="addOnThisDevice()"
+      busy-on-click.bind="() => addOnThisDevice()"
       aria-describedby="passkeys-add-note passkeys-add-existing-note"
       class="[ button ] [ state-layer ]"
       data-testid="passkeys-add"

@@ -14,6 +14,21 @@ export interface UserHome {
 export interface User {
 	/** The internal UUID assigned by the backend. Used on per-user RPC requests. */
 	readonly id: string
+	/**
+	 * The address the account signs in with and receives emails at. Read it from
+	 * here, never from the sign-in token, which keeps the old address until it is
+	 * renewed.
+	 *
+	 * @source proto/liverty_music/entity/v1/user.proto — User.email
+	 */
+	readonly email: string
+	/**
+	 * Whether the fan confirmed `email` with a code. A payment starts only for a
+	 * User whose email is verified.
+	 *
+	 * @source proto/liverty_music/entity/v1/user.proto — User.email_verified
+	 */
+	readonly emailVerified: boolean
 	readonly home?: UserHome
 	/**
 	 * The user's preferred display language as an ISO 639-1 two-letter code

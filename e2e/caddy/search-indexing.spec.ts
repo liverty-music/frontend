@@ -31,8 +31,6 @@ const INDEXABLE: readonly RouteName[] = [
 	'welcome',
 	'concert',
 	'sign-in-help',
-	// Reached from an emailed link; it shows no account data.
-	'verify-email',
 	// The analytics settings of whoever reads it; public and linkable.
 	'consent',
 	'legal/terms',

@@ -76,6 +76,7 @@ describe('FreshSignInService', () => {
 			userId: 'zitadel-user-1',
 			accessToken: 'passkey-token',
 			idToken: 'fresh-id-token',
+			receivedAt: expect.any(Number),
 			returnTo: 'passkeys',
 		})
 		expect(sut.sessionFor('passkeys')).toEqual(session)

@@ -6,6 +6,8 @@ export function userFrom(proto: ProtoUser): User {
 	const home = proto.home
 	return {
 		id: proto.id?.value ?? '',
+		email: proto.email?.value ?? '',
+		emailVerified: proto.emailVerified,
 		home: home
 			? {
 					countryCode: home.countryCode,

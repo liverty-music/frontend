@@ -128,6 +128,9 @@ async function render(
 		sale?: TicketSale
 		stripe?: Parameters<typeof Registration.instance>[1]
 		extra?: unknown[]
+		/** The fan's User at hand, and what reading it again answers. */
+		user?: { emailVerified: boolean }
+		userReadAgain?: { emailVerified: boolean }
 	} = {},
 ) {
 	const checkoutClient = {
@@ -170,8 +173,9 @@ async function render(
 				get: vi.fn().mockResolvedValue(identityVerification),
 			}),
 			Registration.instance(IUserStore, {
-				current: undefined,
+				current: options.user,
 				currentLanguage: lng,
+				refresh: vi.fn(async () => options.userReadAgain ?? options.user),
 			}),
 			Registration.instance(IPushService, {}),
 			Registration.instance(INotificationManager, { permission: 'default' }),
@@ -306,8 +310,13 @@ function stripeWith(answers: {
 }
 
 /** Opens the card step of an open sale and continues with the card entered. */
-async function continueWithCard(stripe: ReturnType<typeof stripeWith>) {
+async function continueWithCard(
+	stripe: ReturnType<typeof stripeWith>,
+	options: Parameters<typeof render>[2] = {},
+	refusal?: ConnectError,
+) {
 	const rendered = await render('ja', undefined, {
+		...options,
 		sale: openSale,
 		stripe,
 		extra: [
@@ -315,7 +324,8 @@ async function continueWithCard(stripe: ReturnType<typeof stripeWith>) {
 		],
 	})
 	const { fixture, vm, checkoutClient } = rendered
-	checkoutClient.authorizeCard.mockResolvedValue('cs_1')
+	if (refusal) checkoutClient.authorizeCard.mockRejectedValue(refusal)
+	else checkoutClient.authorizeCard.mockResolvedValue('cs_1')
 	await vm.hold()
 	vm.fullName = '山田 花子'
 	vm.phoneNumber = '090-1234-5678'
@@ -374,6 +384,64 @@ describe('CheckoutRoute card failures (fixture)', () => {
 		expect(host.textContent).not.toContain('Your card number is incomplete')
 		// Nothing is authorized for a card the form refused.
 		expect(checkoutClient.authorizeCard).not.toHaveBeenCalled()
+		await fixture.stop(true)
+	})
+})
+
+describe('CheckoutRoute unverified email (fixture)', () => {
+	const SPEC = 'components/infrastructure/fan/web/route/checkout'
+	beforeEach(() => {
+		localStorage.clear()
+	})
+
+	it(`@spec ${SPEC} "Not verified"`, async () => {
+		const stripe = stripeWith({})
+		const { fixture, vm, checkoutClient, router } = await render(
+			'ja',
+			undefined,
+			{
+				sale: openSale,
+				stripe,
+				user: { emailVerified: false },
+				extra: [
+					Registration.instance(IAppConfig, {
+						stripePublishableKey: 'pk_test_x',
+					}),
+				],
+			},
+		)
+		await vm.hold()
+		vm.fullName = '山田 花子'
+		vm.phoneNumber = '090-1234-5678'
+
+		await vm.toPayment()
+		await tasksSettled()
+
+		expect(checkoutClient.authorizeCard).not.toHaveBeenCalled()
+		expect(byTestId(fixture.appHost, 'checkout-payment')).toBeNull()
+		expect(
+			byTestId(fixture.appHost, 'checkout-email-unverified')?.textContent,
+		).toContain(ja.emailVerification.required.body)
+		byTestId(fixture.appHost, 'email-unverified-settings')?.click()
+		expect(router.load).toHaveBeenCalledExactlyOnceWith('/settings')
+		await fixture.stop(true)
+	})
+
+	it(`@spec ${SPEC} "Refused by the server"`, async () => {
+		const { fixture, vm } = await continueWithCard(
+			stripeWith({}),
+			{
+				user: { emailVerified: true },
+				userReadAgain: { emailVerified: false },
+			},
+			new ConnectError('refused', Code.FailedPrecondition),
+		)
+
+		expect(vm.step).toBe('email-unverified')
+		expect(
+			byTestId(fixture.appHost, 'checkout-email-unverified')?.textContent,
+		).toContain(ja.emailVerification.required.body)
+		expect(byTestId(fixture.appHost, 'checkout-message')).toBeNull()
 		await fixture.stop(true)
 	})
 })

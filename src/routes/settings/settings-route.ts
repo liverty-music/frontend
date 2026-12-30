@@ -1,11 +1,17 @@
 import { I18N } from '@aurelia/i18n'
 import { IRouter } from '@aurelia/router'
-import { Code, ConnectError } from '@connectrpc/connect'
+import { tasksSettled } from '@aurelia/runtime'
+import { ConnectError } from '@connectrpc/connect'
 import { IEventAggregator, ILogger, resolve, watch } from 'aurelia'
 
 import { Snack } from '../../../shared/ui/snack-bar/snack'
+import {
+	clearEmailVerificationResume,
+	loadEmailVerificationResume,
+} from '../../adapter/storage/email-verification-storage'
 import { ILocalStorage } from '../../adapter/storage/local-storage'
 import type { ConfirmDialog } from '../../components/confirm-dialog/confirm-dialog'
+import type { EmailVerificationSheet } from '../../components/email-verification-sheet/email-verification-sheet'
 import type { HomeAreaSheet } from '../../components/home-area-sheet/home-area-sheet'
 import { IAppConfig } from '../../config/app-config'
 import {
@@ -97,10 +103,10 @@ export class SettingsRoute {
 	public readonly supportedLanguages = SUPPORTED_LANGUAGES
 	private isToggling = false
 
-	public resendSuccess = false
-
 	/** Bound via `component.ref`: the confirmations asked before acting. */
 	public signOutConfirm?: ConfirmDialog
+	/** Bound via `component.ref`: opened by the email row. */
+	public emailVerificationSheet?: EmailVerificationSheet
 	public personalDetailsConfirm?: ConfirmDialog
 
 	/**
@@ -164,9 +170,53 @@ export class SettingsRoute {
 		return code ? displayName(code, lang) : ''
 	}
 
-	/** The identity provider's current verification state of the address. */
+	/** The fan's User is loaded, so the email row has an address to show. */
+	public get hasAccount(): boolean {
+		return this.userStore.current !== undefined
+	}
+
+	public get email(): string {
+		return this.userStore.current?.email ?? ''
+	}
+
 	public get emailVerified(): boolean {
-		return this.auth.emailVerified
+		return this.userStore.current?.emailVerified === true
+	}
+
+	/** 確認する for an address that is not verified, 変更 for a verified one. */
+	public get emailActionKey(): string {
+		return this.emailVerified ? 'settings.changeEmail' : 'settings.confirmEmail'
+	}
+
+	/** Open the email verification sheet. */
+	public openEmailVerification(): void {
+		void this.emailVerificationSheet?.show()
+	}
+
+	/** Back from the sign-in the sheet's address step asked for: open it again. */
+	private async reopenEmailVerification(): Promise<void> {
+		const resume = loadEmailVerificationResume()
+		if (!resume) return
+		clearEmailVerificationResume()
+		await this.auth.ready
+		if (!this.auth.isAuthenticated) return
+		// The sheet is rendered for a signed-in fan only.
+		await tasksSettled()
+		await this.emailVerificationSheet?.show(resume)
+	}
+
+	/**
+	 * Read the User again, so a verification or a change made since it was
+	 * loaded, on this device or another, shows. A failed read keeps what is
+	 * shown.
+	 */
+	private async refreshUser(): Promise<void> {
+		if (!this.auth.isAuthenticated) return
+		try {
+			await this.userStore.refresh()
+		} catch (err) {
+			this.logger.warn('Failed to read the User', { error: err })
+		}
 	}
 
 	// ── 本人確認 (identity verification, identity-ekyc-jpki) ───────────────────
@@ -443,7 +493,7 @@ export class SettingsRoute {
 		void this.loadIdentityVerification()
 		// The badge reads the current state on opening, and again whenever the
 		// fan returns to the tab (e.g. after verifying on their phone).
-		void this.auth.refreshEmailVerified()
+		void this.refreshUser()
 		// The Plan row shows the tier once the plan is read.
 		if (this.auth.isAuthenticated) {
 			this.followPlan.ensureLoaded().catch((err: unknown) => {
@@ -465,6 +515,7 @@ export class SettingsRoute {
 	public attached(): void {
 		document.addEventListener('visibilitychange', this.onVisibilityChange)
 		this.announceIdentityVerified()
+		void this.reopenEmailVerification()
 	}
 
 	public detaching(): void {
@@ -473,7 +524,7 @@ export class SettingsRoute {
 
 	private readonly onVisibilityChange = (): void => {
 		if (document.visibilityState !== 'visible') return
-		void this.auth.refreshEmailVerified()
+		void this.refreshUser()
 	}
 
 	/** The success snackbar, once, when the fan arrives from a verified callback. */
@@ -721,27 +772,6 @@ export class SettingsRoute {
 			)
 		} finally {
 			this.isToggling = false
-		}
-	}
-
-	public async resendVerification(): Promise<void> {
-		// Re-entrancy and the in-flight busy state are handled by `busy-on-click`.
-		this.resendSuccess = false
-
-		try {
-			await this.userStore.resendEmailVerification()
-			this.resendSuccess = true
-		} catch (err) {
-			if (err instanceof ConnectError && err.code === Code.ResourceExhausted) {
-				this.ea.publish(
-					new Snack(this.i18n.tr('settings.resendRateLimited'), 'error'),
-				)
-			} else {
-				this.logger.error('Failed to resend verification email', err)
-				this.ea.publish(
-					new Snack(this.i18n.tr('settings.resendError'), 'error'),
-				)
-			}
 		}
 	}
 

@@ -19,7 +19,6 @@ export const ROUTE_SPECS = {
 	'sign-in-callback': { spec: null, path: 'auth/callback' },
 	'passkeys-callback': { spec: null, path: 'auth/passkeys-callback' },
 	'sign-in-help': { spec: 'route/sign-in-help', path: 'sign-in-help' },
-	'verify-email': { spec: 'route/verify-email', path: 'verify-email' },
 	timetable: { spec: 'route/timetable', path: 'timetable' },
 	'timetable-pick': { spec: 'route/timetable', path: 'timetable/pick' },
 	concert: { spec: 'route/concert', path: 'concerts/:id' },

@@ -586,6 +586,28 @@ describe('FollowStore', () => {
 	})
 
 	describe('listFollowed', () => {
+		it('tells of a merge of guest follows while it runs, without holding a read back', async () => {
+			guestSeed = [makeFollow('a1')]
+			sut = new FollowStore()
+			let finish = (): void => {}
+			mockRpcClient.follow.mockImplementationOnce(
+				() =>
+					new Promise<undefined>((resolve) => {
+						finish = () => resolve(undefined)
+					}),
+			)
+			expect(sut.guestMergeInProgress).toBeNull()
+			const merge = sut.migrateGuestFollows('user-1')
+			const inProgress = sut.guestMergeInProgress
+			expect(inProgress).not.toBeNull()
+
+			await sut.listFollowed()
+			finish()
+			await Promise.all([merge, inProgress])
+
+			expect(sut.guestMergeInProgress).toBeNull()
+		})
+
 		it('sets followedArtists to the mapped Artist array when authenticated', async () => {
 			mockRpcClient.list.mockResolvedValueOnce([
 				makeFollowedArtist('a1', 'Artist One'),

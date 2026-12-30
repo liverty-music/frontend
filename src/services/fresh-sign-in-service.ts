@@ -47,6 +47,8 @@ export const ZITADEL_API_AUDIENCE_SCOPE =
 export const FRESH_SIGN_IN_SCREENS = {
 	passkeys: PASSKEY_MANAGEMENT_PATH,
 	deleteAccount: DELETE_ACCOUNT_PATH,
+	// The email verification sheet's address step, over Settings.
+	emailVerification: '/settings',
 } as const
 
 /** A screen the fresh sign-in returns to. */
@@ -89,6 +91,11 @@ export interface FreshSignInSession {
 	 * UserService.Delete takes. A credential: never log or store it.
 	 */
 	readonly idToken: string
+	/**
+	 * When the app received the tokens (`Date.now()`). Its age is counted by
+	 * the device's clock alone, which may differ from the server's `auth_time`.
+	 */
+	readonly receivedAt: number
 	/** The screen the sign-in was started for. */
 	readonly returnTo: FreshSignInScreen
 }
@@ -121,8 +128,8 @@ export const IFreshSignInService = DI.createInterface<IFreshSignInService>(
 export interface IFreshSignInService extends FreshSignInService {}
 
 /**
- * The short-lived, re-authenticated sign-in behind passkey management and the
- * withdrawal screen (OpenSpec changes `fan-passkey-recovery-and-management`
+ * The short-lived, re-authenticated sign-in behind passkey management, the
+ * withdrawal screen and an email address change (OpenSpec changes `fan-passkey-recovery-and-management`
  * design D3, and `delete-fan-accounts` design D4).
  *
  * A second oidc-client-ts `UserManager`, separate from the main session's:
@@ -146,6 +153,7 @@ export class FreshSignInService {
 	private readonly logger = resolve(ILogger).scopeTo('FreshSignInService')
 	private readonly userManager: UserManager
 	private user: User | null = null
+	private receivedAt = 0
 
 	constructor() {
 		const config = resolve(IAppConfig)
@@ -231,6 +239,7 @@ export class FreshSignInService {
 			throw new FreshSignInError(returnTo, 'signinCallback returned no user')
 		}
 		this.user = user
+		this.receivedAt = Date.now()
 		const session = this.toSession(user)
 		if (!session) {
 			throw new FreshSignInError(returnTo, 'fresh sign-in already expired')
@@ -252,6 +261,7 @@ export class FreshSignInService {
 			userId: user.profile.sub,
 			accessToken: user.access_token,
 			idToken: user.id_token ?? '',
+			receivedAt: this.receivedAt,
 			returnTo: screenOf(user.state),
 		}
 	}

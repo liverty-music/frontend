@@ -23,6 +23,7 @@ import { IFollowPlanStore } from '../../src/services/follow-plan-store'
 import { IIdentityVerificationService } from '../../src/services/identity-verification-service'
 import { IPushService } from '../../src/services/push-service'
 import { IUserStore, UserStore } from '../../src/services/user-store'
+import { emailVerificationSheetFakes } from '../helpers/email-verification-fakes'
 import { createMockAnalytics } from '../helpers/mock-analytics'
 import { createMockFollowPlanStore } from '../helpers/mock-rpc-clients'
 import { SETTINGS_ROWS } from '../helpers/settings-rows'
@@ -106,6 +107,7 @@ async function render(o: Options) {
 			}),
 			Registration.instance(IRouter, { load: vi.fn() }),
 			Registration.instance(IFollowPlanStore, createMockFollowPlanStore()),
+			...emailVerificationSheetFakes(),
 			Registration.instance(IAudioEngine, { muted: false, volume: 0.5 }),
 			Registration.instance(IAppConfig, { vapidPublicKey: '' }),
 			Registration.instance(IConsentService, {

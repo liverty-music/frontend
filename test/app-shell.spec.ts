@@ -81,10 +81,6 @@ vi.mock(
 	stub('SignInHelpRoute'),
 )
 vi.mock(
-	'../src/routes/verify-email/verify-email-route',
-	stub('VerifyEmailRoute'),
-)
-vi.mock(
 	'../src/routes/passkeys-callback/passkeys-callback-route',
 	stub('PasskeysCallbackRoute'),
 )
@@ -352,12 +348,6 @@ describe('app-shell', () => {
 			await go('sign-in-help')
 			expect(displayedRoute()).toBe('sign-in-help-route')
 			expect(headerTitle()).toBe('nav.signInHelp')
-		})
-
-		it('opens the email verification screen for a guest', async () => {
-			await go('verify-email')
-			expect(displayedRoute()).toBe('verify-email-route')
-			expect(headerTitle()).toBe('nav.verifyEmail')
 		})
 
 		// @spec components/infrastructure/fan/web/global/page-header "A screen attaches under the chrome it shows"
@@ -763,22 +753,13 @@ describe('app-shell', () => {
 			expect(path()).toBe(address)
 		})
 
-		// @spec components/infrastructure/fan/web/route/verify-email "The screen's address"
-		it("serves the verification screen at /verify-email with the link's user and code", async () => {
-			await go('verify-email?user=u-1&code=c-1')
-			expect(displayedRoute()).toBe('verify-email-route')
-			expect(path()).toBe('/verify-email')
-			const query = new URLSearchParams(window.location.search)
-			expect(query.get('user')).toBe('u-1')
-			expect(query.get('code')).toBe('c-1')
-		})
-
 		it.each([
 			// @spec components/infrastructure/fan/web/route/timetable "The old address is gone"
 			['dashboard'],
 			// @spec components/infrastructure/fan/web/route/concert "The old address is gone"
 			['events/e-1'],
 			['passkey-recovery'],
+			['verify-email'],
 		])('shows the not-found screen at the old address /%s', async (old) => {
 			await go('discovery')
 			await go(old)

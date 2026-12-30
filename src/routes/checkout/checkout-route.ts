@@ -54,6 +54,7 @@ import {
 	type CheckoutCard,
 	IStripeService,
 } from '../../services/stripe-service'
+import { isRefusedForUnverifiedEmail } from '../../services/unverified-email'
 import { IUserStore } from '../../services/user-store'
 import {
 	type ConcertPageConcert,
@@ -83,6 +84,7 @@ export type CheckoutStep =
 	| 'unavailable'
 	| 'not-found'
 	| 'verify-required'
+	| 'email-unverified'
 	| 'count'
 	| 'personal-details'
 	| 'payment'
@@ -588,6 +590,10 @@ export class CheckoutRoute implements IRouteViewModel {
 	public async toPayment(): Promise<void> {
 		if (!this.isPersonalDetailsValid || this.busy || !this.checkout) return
 		this.message = null
+		if (this.userStore.current?.emailVerified === false) {
+			this.step = 'email-unverified'
+			return
+		}
 		if (this.card) {
 			await this.reauthorizeCard()
 			return
@@ -615,7 +621,7 @@ export class CheckoutRoute implements IRouteViewModel {
 			this.step = 'confirm'
 		} catch (err) {
 			if (this.signal?.aborted) return
-			this.explainAuthorizeCardFailure(err)
+			await this.explainAuthorizeCardFailure(err)
 		} finally {
 			this.busy = false
 		}
@@ -679,15 +685,22 @@ export class CheckoutRoute implements IRouteViewModel {
 			this.step = 'confirm'
 		} catch (err) {
 			if (this.signal?.aborted) return
-			this.explainAuthorizeCardFailure(err)
+			await this.explainAuthorizeCardFailure(err)
 		} finally {
 			this.busy = false
 		}
 	}
 
-	private explainAuthorizeCardFailure(err: unknown): void {
+	private async explainAuthorizeCardFailure(err: unknown): Promise<void> {
 		const code = ConnectError.from(err).code
 		if (code === Code.FailedPrecondition) {
+			if (await isRefusedForUnverifiedEmail(this.userStore, this.logger)) {
+				if (this.signal?.aborted) return
+				this.forgetCard()
+				this.step = 'email-unverified'
+				return
+			}
+			if (this.signal?.aborted) return
 			// The hold ended: the fan starts again.
 			this.message = { key: 'checkout.payment.holdEnded' }
 			return
@@ -925,6 +938,8 @@ const UNREPORTED_STEPS: ReadonlySet<CheckoutStep> = new Set([
 	'loading',
 	'unavailable',
 	'not-found',
+	// Not a step of the checkout the funnel counts.
+	'email-unverified',
 ])
 
 function isReportedStep(step: CheckoutStep): step is ReportedCheckoutStep {

@@ -26,6 +26,7 @@ import { IIdentityVerificationService } from '../../src/services/identity-verifi
 import { IPushService } from '../../src/services/push-service'
 import { ITicketJourneyStore } from '../../src/services/ticket-journey-store'
 import { IUserStore } from '../../src/services/user-store'
+import { emailVerificationSheetFakes } from '../helpers/email-verification-fakes'
 import { createMockAnalytics } from '../helpers/mock-analytics'
 import { createMockFollowPlanStore } from '../helpers/mock-rpc-clients'
 import { SETTINGS_ROWS } from '../helpers/settings-rows'
@@ -119,6 +120,7 @@ describe('Sign-out from the settings screen (fixture)', () => {
 				}),
 				Registration.instance(IRouter, { load: vi.fn() }),
 				Registration.instance(IFollowPlanStore, createMockFollowPlanStore()),
+				...emailVerificationSheetFakes(),
 				Registration.instance(IAudioEngine, { muted: false, volume: 0.5 }),
 				Registration.instance(IAppConfig, { vapidPublicKey: '' }),
 				Registration.instance(IConsentService, {
@@ -240,6 +242,7 @@ async function renderGuest() {
 			}),
 			Registration.instance(IRouter, { load: vi.fn() }),
 			Registration.instance(IFollowPlanStore, createMockFollowPlanStore()),
+			...emailVerificationSheetFakes(),
 			Registration.instance(IAudioEngine, { muted: false, volume: 0.5 }),
 			Registration.instance(IAppConfig, { vapidPublicKey: '' }),
 			Registration.instance(IConsentService, {

@@ -57,6 +57,7 @@ export async function seedSignedInFan(
 			user: {
 				id: { value: FAN_SUB },
 				email: { value: FAN_EMAIL },
+				emailVerified: true,
 				home: { countryCode: 'JP', level1: 'JP-13' },
 			},
 		},

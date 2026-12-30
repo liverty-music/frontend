@@ -41,6 +41,8 @@ import {
 	IStripeService,
 	type PaymentErrorKey,
 } from '../../services/stripe-service'
+import { isRefusedForUnverifiedEmail } from '../../services/unverified-email'
+import { IUserStore } from '../../services/user-store'
 import { currentLanguage } from '../../util/change-locale'
 import { formatPlanDate } from '../../util/plan-date'
 import { sellsPaidPlans } from './sells-paid-plans'
@@ -63,7 +65,8 @@ export interface PlanRow {
 }
 
 /** The sheet the list has open over itself. */
-export type PlanSheet = 'pay' | 'upgrade' | 'downgrade' | null
+export type PlanSheet =
+	'pay' | 'upgrade' | 'downgrade' | 'email-unverified' | null
 
 /** Detail of `plan-changed`: the tier the fan is on now. */
 export interface PlanChangedDetail {
@@ -128,6 +131,7 @@ export class PlanList {
 	private readonly logger = resolve(ILogger).scopeTo('PlanList')
 	private readonly analytics = resolve(IAnalyticsService)
 	private readonly store = resolve(IFollowPlanStore)
+	private readonly users = resolve(IUserStore)
 	private readonly stripe = resolve(IStripeService)
 	private readonly ea = resolve(IEventAggregator)
 	private readonly i18n = resolve(I18N)
@@ -222,8 +226,10 @@ export class PlanList {
 				this.ea.publish(new Snack(this.i18n.tr('planList.pay.pending'), 'info'))
 				return
 			}
-			if (plan.tier === 'liveHouse') await this.openPayment(tier)
-			else await this.openUpgrade(tier)
+			if (plan.tier !== 'liveHouse') await this.openUpgrade(tier)
+			else if (this.users.current?.emailVerified === false)
+				this.sheet = 'email-unverified'
+			else await this.openPayment(tier)
 			return
 		}
 		if (this.followCount > row.spec.followLimit) {
@@ -266,6 +272,12 @@ export class PlanList {
 			// paid tier as after a payment, without asking for another. The paid
 			// tier may be the other one: wait for whichever shows.
 			if (err instanceof AlreadyPayingError) {
+				// The server answers an unverified email with the same code.
+				if (await isRefusedForUnverifiedEmail(this.users, this.logger)) {
+					this.destroyPaymentElement()
+					this.sheet = 'email-unverified'
+					return
+				}
 				await this.awaitPaidTier(null)
 				return
 			}

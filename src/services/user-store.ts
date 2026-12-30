@@ -2,8 +2,10 @@ import { I18N, Signals } from '@aurelia/i18n'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { DI, IEventAggregator, ILogger, observable, resolve } from 'aurelia'
 
+import { IEmailVerificationRpcClient } from '../adapter/rpc/client/email-verification-client'
 import { IUserRpcClient } from '../adapter/rpc/client/user-client'
 import { clearConcertsFilter } from '../adapter/storage/concerts-filter-storage'
+import { clearEmailVerificationResume } from '../adapter/storage/email-verification-storage'
 import { loadHome, saveHome } from '../adapter/storage/guest-storage'
 import { clearOnboardingSeenFlags } from '../adapter/storage/onboarding-storage'
 import { clearTicketPresets } from '../adapter/storage/ticket-preset-storage'
@@ -60,6 +62,7 @@ export interface ProvisionResult {
 export class UserStore {
 	private readonly logger = resolve(ILogger).scopeTo('UserStore')
 	private readonly rpcClient = resolve(IUserRpcClient)
+	private readonly emailVerifications = resolve(IEmailVerificationRpcClient)
 	private readonly auth = resolve(IAuthService)
 	private readonly i18n = resolve(I18N)
 	private readonly ea = resolve(IEventAggregator)
@@ -91,6 +94,9 @@ export class UserStore {
 	// returns the interface type. Production code never resolves the
 	// concrete class.
 	@observable public current: User | undefined = undefined
+	// Counts the changes this device made to `current`: a read asked for before
+	// one of them is older than what it holds.
+	private changes = 0
 
 	/**
 	 * Guest (unauthenticated) home area (ISO 3166-2 code). First-class
@@ -123,6 +129,7 @@ export class UserStore {
 			this.guestHome = null
 			clearConcertsFilter()
 			clearTicketPresets()
+			clearEmailVerificationResume()
 		})
 		// The i18n subsystem publishes `{ oldLocale, newLocale }` on this EA
 		// channel after every successful setLocale. Mirroring it into an
@@ -224,7 +231,12 @@ export class UserStore {
 
 		try {
 			this.logger.info('Loading user profile from backend')
-			this.current = await this.rpcClient.get()
+			const changes = this.changes
+			const user = await this.rpcClient.get()
+			if (this.changes !== changes) {
+				return { user: this.current, created: false }
+			}
+			this.current = user
 			this.guestHome = null
 			return { user: this.current, created: false }
 		} catch (err) {
@@ -233,6 +245,9 @@ export class UserStore {
 			}
 		}
 
+		// The one read of the token's email: Create takes the address from the
+		// sign-in identity and ignores this one, but the request still has to
+		// carry a well-formed one. Everywhere else the User's email is used.
 		const email = this.auth.user?.profile.email
 		if (!email) {
 			this.logger.warn(
@@ -245,7 +260,7 @@ export class UserStore {
 		// Create requires preferred_language; pass the current effective locale
 		// so the new row carries the language the visitor was experiencing.
 		this.logger.info('Bootstrapping via idempotent Create (no user yet)')
-		this.current = await this.rpcClient.create(email, preferredLanguage, home)
+		this.changed(await this.rpcClient.create(email, preferredLanguage, home))
 		if (this.current) this.guestHome = null
 		return { user: this.current, created: this.current !== undefined }
 	}
@@ -255,7 +270,7 @@ export class UserStore {
 	 * forced re-auth, account switch) and is idempotent.
 	 */
 	public clear(): void {
-		this.current = undefined
+		this.changed(undefined)
 		this.logger.info('User profile cleared')
 	}
 
@@ -269,9 +284,9 @@ export class UserStore {
 		// empty response patch the cached field locally rather than
 		// wiping `current` and losing the rest of the profile.
 		if (updated) {
-			this.current = updated
+			this.changed(updated)
 		} else if (this.current) {
-			this.current = { ...this.current, home }
+			this.changed({ ...this.current, home })
 		}
 		this.ea.publish(new HomeChanged())
 		return this.current
@@ -285,9 +300,9 @@ export class UserStore {
 		// it omitted the user field, patch the cached field locally with the
 		// value we successfully sent rather than wiping `current`.
 		if (updated) {
-			this.current = updated
+			this.changed(updated)
 		} else if (this.current) {
-			this.current = { ...this.current, preferredLanguage }
+			this.changed({ ...this.current, preferredLanguage })
 		}
 		return this.current
 	}
@@ -303,15 +318,42 @@ export class UserStore {
 	}): Promise<User | undefined> {
 		const updated = await this.rpcClient.update(details)
 		if (updated) {
-			this.current = updated
+			this.changed(updated)
 		} else if (this.current) {
-			this.current = { ...this.current, ...details }
+			this.changed({ ...this.current, ...details })
 		}
 		return this.current
 	}
 
-	public async resendEmailVerification(): Promise<void> {
-		await this.rpcClient.resendEmailVerification()
+	/**
+	 * Read the signed-in fan's User again (`UserService.Get`), so a change made
+	 * since it was loaded, on this device or another, shows: whether the email
+	 * is verified, and the email itself. Rejects when it cannot be read, and
+	 * `current` then stays as it was.
+	 */
+	public async refresh(): Promise<User | undefined> {
+		const changes = this.changes
+		const user = await this.rpcClient.get()
+		if (this.changes !== changes) return this.current
+		if (user) this.current = user
+		return user
+	}
+
+	/** Replace `current` with what this device just changed. */
+	private changed(user: User | undefined): void {
+		this.changes++
+		this.current = user
+	}
+
+	/**
+	 * Confirm the fan's EmailVerification with the code from the email
+	 * (`EmailVerificationService.Confirm`). The returned User, with its email
+	 * verified, replaces `current`.
+	 */
+	public async confirmEmail(code: string): Promise<User> {
+		const user = await this.emailVerifications.confirm(code)
+		this.changed(user)
+		return user
 	}
 
 	/**

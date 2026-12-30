@@ -17,6 +17,7 @@ import type {
 import { IAnalyticsService } from '../../lib/analytics/analytics-service'
 import { IFollowPlanStore } from '../../services/follow-plan-store'
 import { IStripeService } from '../../services/stripe-service'
+import { IUserStore } from '../../services/user-store'
 import { PlanList } from './plan-list'
 
 // The plan list resolves the plan store, so every service it uses is a fake
@@ -48,7 +49,12 @@ function story(
 	{
 		tier = 'hall',
 		config = { environment: 'dev' },
-	}: { tier?: FollowPlanTier; config?: Partial<AppConfig> } = {},
+		emailVerified = true,
+	}: {
+		tier?: FollowPlanTier
+		config?: Partial<AppConfig>
+		emailVerified?: boolean
+	} = {},
 ) {
 	return defineAureliaStory({
 		template: '<plan-list plan.bind="plan"></plan-list>',
@@ -70,6 +76,7 @@ function story(
 				setTier: async () => ({ plan: {}, paymentSecret: 'pi_story' }),
 			}),
 			Registration.instance(IStripeService, declinedCard),
+			Registration.instance(IUserStore, { current: { emailVerified } }),
 			Registration.instance(IRouter, { load: async () => true }),
 			Registration.instance(IAnalyticsService, { capture: () => {} }),
 		],
@@ -107,6 +114,19 @@ type Story = StoryObj<typeof meta>
 /** A HALL fan's cards. */
 export const HallFan: Story = {
 	render: () => story(quoted(200, 700)),
+}
+
+/** A first paid tier chosen with an email that is not verified: no card. */
+export const EmailUnverified: Story = {
+	render: () =>
+		story(quoted(200, 700), { tier: 'liveHouse', emailVerified: false }),
+	play: async ({ canvasElement }) => {
+		await userEvent.click(within(canvasElement).getByTestId('plan-action-hall'))
+		const sheet = await within(document.body).findByTestId('plan-email-sheet')
+		await waitFor(() => expect(sheet).toBeVisible())
+		await transitionsEnded(sheet.closest<HTMLElement>('dialog') ?? sheet)
+		await expect(within(sheet).getByTestId('email-unverified')).toBeVisible()
+	},
 }
 
 /** Production before the switch to live payments: no paid plan to choose. */

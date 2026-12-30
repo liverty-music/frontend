@@ -54,6 +54,8 @@ export class PlanRoute {
 
 	public loadState: PlanLoadState = 'loading'
 	public follows: FollowedArtist[] = []
+	/** Counts the loads; a late count for an earlier one is dropped. */
+	private loads = 0
 
 	/** The keep picker is open for this reason; null shows the plans. */
 	public keepReason: KeepReason | null = null
@@ -68,7 +70,10 @@ export class PlanRoute {
 	}
 
 	public async load(): Promise<void> {
+		const load = ++this.loads
 		this.loadState = 'loading'
+		// Read before the list: a merge that ends while it is read is still seen.
+		const merging = this.followStore.guestMergeInProgress
 		try {
 			const [, follows] = await Promise.all([
 				this.followPlan.refresh(),
@@ -76,9 +81,25 @@ export class PlanRoute {
 			])
 			this.follows = follows
 			this.loadState = 'ready'
+			if (merging) void this.countAfter(merging, load)
 		} catch (err) {
 			this.logger.warn('Loading the plan failed', { error: err })
 			this.loadState = 'error'
+		}
+	}
+
+	/**
+	 * A sign-up started here comes back while the guest's follows are still being
+	 * merged into the account: count them again once they are. A failed read
+	 * keeps the plan that is shown, and a newer load has its own count.
+	 */
+	private async countAfter(merge: Promise<void>, load: number): Promise<void> {
+		await merge
+		try {
+			const follows = await this.followStore.listFollowed()
+			if (load === this.loads) this.follows = follows
+		} catch (err) {
+			this.logger.warn('Counting the merged follows failed', { error: err })
 		}
 	}
 
@@ -240,10 +261,12 @@ export class PlanRoute {
 		})
 	}
 
+	/** A sign-up started here comes back here, to the plans it was asked for. */
 	public async signUp(): Promise<void> {
 		await this.auth.signUp({
 			uiLocales: currentLanguage(this.i18n),
 			source: 'plan',
+			returnTo: '/settings/plan',
 		})
 	}
 }

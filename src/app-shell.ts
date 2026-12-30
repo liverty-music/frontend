@@ -185,20 +185,6 @@ export const routes = [
 		data: { auth: false, titleKey: titleKeyOf('sign-in-help') },
 	},
 	{
-		// The link of a verification email opens here, on any device and
-		// without sign-in; the fan confirms the address with one tap
-		// (OpenSpec change `fan-email-verification-in-app`, design D4).
-		...screen('verify-email'),
-		component: lazyRoute(
-			() => import('./routes/verify-email/verify-email-route'),
-		),
-		data: {
-			auth: false,
-			inAppBrowser: true,
-			titleKey: titleKeyOf('verify-email'),
-		},
-	},
-	{
 		// Marking concerts by tearing their tickets, opened by Timetable's share
 		// action. It takes the whole screen and has its own back button.
 		...screen('timetable-pick'),

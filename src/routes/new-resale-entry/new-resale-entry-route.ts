@@ -33,6 +33,7 @@ import {
 	CARD_FORM_OPTIONS,
 	IStripeService,
 } from '../../services/stripe-service'
+import { isRefusedForUnverifiedEmail } from '../../services/unverified-email'
 import { IUserStore } from '../../services/user-store'
 import {
 	type BusinessDetails,
@@ -73,6 +74,7 @@ export type ResaleEntryStep =
 	| 'applied'
 	| 'other-seat-type'
 	| 'limit'
+	| 'email-unverified'
 	| 'count'
 	| 'personal-details'
 	| 'payment'
@@ -384,6 +386,11 @@ export class NewResaleEntryRoute implements IRouteViewModel {
 	 */
 	public async toPayment(): Promise<void> {
 		if (!this.isPersonalDetailsValid || this.busy || !this.stock) return
+		if (this.userStore.current?.emailVerified === false) {
+			this.message = null
+			this.step = 'email-unverified'
+			return
+		}
 		if (!this.countOptions.includes(this.ticketCount)) {
 			// The server refuses a count over what the fan may still apply
 			// for; send nothing.
@@ -438,6 +445,12 @@ export class NewResaleEntryRoute implements IRouteViewModel {
 				return
 			}
 			if (code === Code.FailedPrecondition) {
+				if (await isRefusedForUnverifiedEmail(this.userStore, this.logger)) {
+					if (this.signal?.aborted) return
+					this.step = 'email-unverified'
+					return
+				}
+				if (this.signal?.aborted) return
 				await this.explainRefusal(err)
 				return
 			}

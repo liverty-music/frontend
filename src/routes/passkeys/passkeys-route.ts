@@ -25,6 +25,7 @@ import {
 	IFreshSignInService,
 	PASSKEY_MANAGEMENT_PATH,
 } from '../../services/fresh-sign-in-service'
+import { IUserStore } from '../../services/user-store'
 import { IViewTransitionService } from '../../services/view-transition-service'
 import { currentLanguage } from '../../util/change-locale'
 
@@ -57,6 +58,7 @@ export type PasskeyListState = 'loading' | 'ready' | 'error'
  */
 export class PasskeysRoute {
 	private readonly auth = resolve(IAuthService)
+	private readonly userStore = resolve(IUserStore)
 	private readonly freshSignIn = resolve(IFreshSignInService)
 	private readonly client = resolve(IPasskeyClient)
 	private readonly records = resolve(IPasskeyRpcClient)
@@ -75,6 +77,8 @@ export class PasskeysRoute {
 	/** The page's own element, set by the template. */
 	public page?: HTMLElement
 	public removalFailed = false
+	/** The fan has left the screen. */
+	private left = false
 	public removing = false
 
 	/**
@@ -113,6 +117,7 @@ export class PasskeysRoute {
 	}
 
 	public unloading(): void {
+		this.left = true
 		this.freshSignIn.discard()
 	}
 
@@ -269,21 +274,42 @@ export class PasskeysRoute {
 	 * so it registers without asking again; it then sends the fan to the app
 	 * root, which reopens this screen from the stored marker.
 	 */
-	public addOnThisDevice(): void {
+	public async addOnThisDevice(): Promise<void> {
+		const email = await this.userEmail()
+		if (email === null || this.left) return
 		savePasskeyIdsBeforeAdd(this.passkeys.map((p) => p.id))
 		savePasskeyReturn(PASSKEY_MANAGEMENT_PATH)
 		const base = this.config.zitadelIssuer.replace(/\/+$/, '')
 		const params = new URLSearchParams({
-			loginName: this.auth.user?.profile.email ?? '',
+			loginName: email,
 			organization: this.config.zitadelOrgId ?? '',
 		})
 		this.location.assign(`${base}/ui/v2/login/passkey/set?${params}`)
 	}
 
+	/**
+	 * The email that names the fan to the hosted login, read now when the start
+	 * of the app could not. Null, and said in a snack, when it cannot be.
+	 */
+	private async userEmail(): Promise<string | null> {
+		try {
+			const user = this.userStore.current ?? (await this.userStore.refresh())
+			if (user) return user.email
+		} catch (err) {
+			if (!(err instanceof ConnectError)) throw err
+			this.logger.warn('Failed to read the User', { code: err.code })
+		}
+		if (this.left) return null
+		this.ea.publish(
+			new Snack(this.i18n.tr('passkeys.addOutcome.failed'), 'error'),
+		)
+		return null
+	}
+
 	private async reauthenticate(): Promise<void> {
 		this.freshSignIn.discard()
 		await this.freshSignIn.start('passkeys', {
-			loginHint: this.auth.user?.profile.email,
+			loginHint: this.userStore.current?.email,
 			uiLocales: currentLanguage(this.i18n),
 		})
 	}

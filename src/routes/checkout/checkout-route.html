@@ -1,4 +1,5 @@
 <import from="./checkout-route.css"></import>
+<import from="../../components/email-unverified-notice/email-unverified-notice"></import>
 
 <main class="[ checkout ] [ flow page ]" data-step.bind="step">
 
@@ -15,7 +16,7 @@
 
   <!-- Event summary, shown on every step of the checkout -->
   <section
-    if.bind="event && (step === 'verify-required' || step === 'count' || step === 'personal-details' || step === 'payment' || step === 'confirm')"
+    if.bind="event && (step === 'verify-required' || step === 'email-unverified' || step === 'count' || step === 'personal-details' || step === 'payment' || step === 'confirm')"
     class="[ checkout-summary ] [ content-arrive ]"
     data-testid="checkout-summary"
   >
@@ -31,6 +32,12 @@
     <h2 class="[ checkout-step-title ] [ md-typescale-title-large-emphasized ]" t="checkout.verify.title"></h2>
     <p data-testid="checkout-verify-body" t.bind="verificationRequirement === 'jpkiOnly' ? 'checkout.verify.bodyJpki' : 'checkout.verify.bodyAny'"></p>
     <button type="button" class="[ button checkout-action ] [ state-layer ]" click.trigger="goToVerify()" data-testid="checkout-verify-action" t="checkout.verify.action"></button>
+  </section>
+
+  <!-- No card is asked for while the fan's email is not verified -->
+  <section if.bind="step === 'email-unverified'" class="[ checkout-panel card ] [ flow ]" data-testid="checkout-email-unverified">
+    <h2 class="[ checkout-step-title ] [ md-typescale-title-large-emphasized ]" t="emailVerification.required.title"></h2>
+    <email-unverified-notice></email-unverified-notice>
   </section>
 
   <!-- Step 1: count -->

@@ -109,6 +109,7 @@ export class FollowStore {
 	// The signed-in follow list loaded once for this session, shared by the
 	// boot prefetch and Discovery so the list is not fetched twice.
 	private sessionLoad: Promise<FollowedArtist[]> | null = null
+	private merge: Promise<void> | null = null
 
 	constructor() {
 		// GuestMigrationRequested fires on every successful authenticated callback
@@ -330,6 +331,15 @@ export class FollowStore {
 	}
 
 	/**
+	 * The merge of guest follows into the account that is running, or null. It
+	 * settles whether or not every follow made it. A list read while it runs
+	 * may miss some: a screen that shows their number reads it again after.
+	 */
+	public get guestMergeInProgress(): Promise<void> | null {
+		return this.merge
+	}
+
+	/**
 	 * List followed artists. Unauthenticated users read from guest storage.
 	 * Authenticated users call the backend FollowService.List RPC.
 	 */
@@ -438,7 +448,18 @@ export class FollowStore {
 	 * call multiple times for the same account (backend Follow/SetHype are
 	 * idempotent; the receipt makes the queue-level migration exactly-once).
 	 */
-	public async migrateGuestFollows(userId: string): Promise<void> {
+	public migrateGuestFollows(userId: string): Promise<void> {
+		const run = this.mergeGuestFollows(userId)
+		const settled: Promise<void> = run
+			.catch(() => {})
+			.then(() => {
+				if (this.merge === settled) this.merge = null
+			})
+		this.merge = settled
+		return run
+	}
+
+	private async mergeGuestFollows(userId: string): Promise<void> {
 		// Snapshot the queue up-front; the drain is applied once at the end.
 		const queue = [...this.guestFollowsState]
 		if (queue.length === 0) {

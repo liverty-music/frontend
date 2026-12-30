@@ -1,5 +1,6 @@
 import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
+import { Code, ConnectError } from '@connectrpc/connect'
 import { CustomElement, Registration } from 'aurelia'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -41,6 +42,13 @@ async function render(
 	initial: FollowPlan,
 	followCount: number,
 	signedIn = true,
+	/** A merge of guest follows still running when the screen opens. */
+	merging: {
+		done: Promise<void>
+		followCountAfter: number
+		/** The read after the merge; by default it answers at once. */
+		recount?: () => Promise<FollowedArtist[]>
+	} | null = null,
 ) {
 	const store = fakePlanStore(initial)
 	const stripe = fakeStripe()
@@ -57,7 +65,16 @@ async function render(
 			Registration.instance(IDocumentLocation, location),
 			Registration.instance(IAuthService, auth),
 			Registration.instance(IFollowStore, {
-				listFollowed: vi.fn(async () => follows(followCount)),
+				guestMergeInProgress: merging?.done ?? null,
+				listFollowed: merging
+					? vi
+							.fn(async () => follows(merging.followCountAfter))
+							.mockResolvedValueOnce(follows(followCount))
+							.mockImplementationOnce(
+								merging.recount ??
+									(async () => follows(merging.followCountAfter)),
+							)
+					: vi.fn(async () => follows(followCount)),
 			}),
 			StatePlaceholder,
 			PlanList,
@@ -107,6 +124,72 @@ async function render(
 }
 
 describe('PlanRoute', () => {
+	it('counts the guest follows again once their merge is through', async () => {
+		let finish = (): void => {}
+		const done = new Promise<void>((resolve) => {
+			finish = resolve
+		})
+		const r = await render(plan('liveHouse'), 1, true, {
+			done,
+			followCountAfter: 20,
+		})
+		// The plans do not wait for the merge.
+		expect(r.q('plan-usage')?.textContent).toContain('フォロー中 1 / 30組')
+
+		finish()
+		await done
+		for (let i = 0; i < 5; i++) await Promise.resolve()
+		await tasksSettled()
+
+		expect(r.q('plan-usage')?.textContent).toContain('フォロー中 20 / 30組')
+		await r.fixture.stop(true)
+	})
+
+	it('keeps the plan it shows when the count after the merge cannot be read', async () => {
+		const r = await render(plan('liveHouse'), 1, true, {
+			done: Promise.resolve(),
+			followCountAfter: 20,
+			recount: async () => {
+				throw new ConnectError('down', Code.Unavailable)
+			},
+		})
+
+		expect(r.q('plan-usage')?.textContent).toContain('フォロー中 1 / 30組')
+		await r.fixture.stop(true)
+	})
+
+	it('drops a count after the merge that answers after a newer load', async () => {
+		let answer: (follows: FollowedArtist[]) => void = () => {}
+		const r = await render(plan('liveHouse'), 1, true, {
+			done: Promise.resolve(),
+			followCountAfter: 20,
+			recount: () =>
+				new Promise((resolve) => {
+					answer = resolve
+				}),
+		})
+		await r.vm.load()
+		await tasksSettled()
+
+		answer(follows(5))
+		for (let i = 0; i < 5; i++) await Promise.resolve()
+		await tasksSettled()
+
+		expect(r.q('plan-usage')?.textContent).toContain('フォロー中 20 / 30組')
+		await r.fixture.stop(true)
+	})
+
+	it('asks a sign-up started here to come back here', async () => {
+		const r = await render(plan('liveHouse'), 0, false)
+
+		await r.tap(r.q('plan-sign-up'))
+
+		expect(r.auth.signUp).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({ returnTo: '/settings/plan' }),
+		)
+		await r.fixture.stop(true)
+	})
+
 	it(`@spec ${SPEC} "LIVE HOUSE fan with 28 follows"`, async () => {
 		const r = await render(plan('liveHouse'), 28)
 

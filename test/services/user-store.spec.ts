@@ -5,6 +5,7 @@ import { Code, ConnectError } from '@connectrpc/connect'
 import { IEventAggregator, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { IEmailVerificationRpcClient } from '../../src/adapter/rpc/client/email-verification-client'
 import { IUserRpcClient } from '../../src/adapter/rpc/client/user-client'
 import type { User } from '../../src/entities/user'
 import { IAuthService } from '../../src/services/auth-service'
@@ -87,7 +88,6 @@ function makeRpcClient() {
 		update: vi.fn(),
 		setHome: vi.fn(),
 		setPreferredLanguage: vi.fn(),
-		resendEmailVerification: vi.fn(),
 	}
 }
 
@@ -104,12 +104,17 @@ function seedGuest(opts?: { home?: string | null }) {
 function build(opts: {
 	auth: IAuthService
 	rpc?: ReturnType<typeof makeRpcClient>
+	emailVerifications?: { confirm: ReturnType<typeof vi.fn> }
 }) {
 	const { ea, emitLocaleChange, emitSignedOut } = makeEa()
 	const rpc = opts.rpc ?? makeRpcClient()
 	const container = createTestContainer(
 		Registration.instance(IAuthService, opts.auth),
 		Registration.instance(IUserRpcClient, rpc as never),
+		Registration.instance(
+			IEmailVerificationRpcClient,
+			(opts.emailVerifications ?? { confirm: vi.fn() }) as never,
+		),
 		Registration.instance(IEventAggregator, ea as never),
 	)
 	container.register(Registration.singleton(IUserStore, UserStore))
@@ -374,6 +379,15 @@ describe('UserStore', () => {
 			expect(localStorage.getItem('discovery.concertsFilter')).toBeNull()
 		})
 
+		it('sign-out forgets an email verification sheet left to sign in', () => {
+			sessionStorage.setItem('emailVerification.resume', '{}')
+			const { emitSignedOut } = build({ auth: makeAuth(true) })
+
+			emitSignedOut()
+
+			expect(sessionStorage.getItem('emailVerification.resume')).toBeNull()
+		})
+
 		// @spec components/infrastructure/fan/web/route/tickets "Design forgotten on sign-out"
 		it('sign-out forgets the designs picked for the virtual tickets', () => {
 			localStorage.setItem(
@@ -455,6 +469,27 @@ describe('UserStore', () => {
 
 			await expect(store.ensureLoaded('ja')).rejects.toThrow(/down/)
 			expect(rpc.create).not.toHaveBeenCalled()
+		})
+	})
+
+	describe('ensureLoaded overtaken by a sign-out', () => {
+		it('does not put the User back when the read answers after it', async () => {
+			const rpc = makeRpcClient()
+			let answer: (user: unknown) => void = () => {}
+			rpc.get.mockImplementationOnce(
+				() =>
+					new Promise((resolve) => {
+						answer = resolve
+					}),
+			)
+			const { store } = build({ auth: makeAuthWithProfile(), rpc })
+			const loading = store.ensureLoaded('ja')
+
+			store.clear()
+			answer(stubUser)
+
+			expect(await loading).toEqual({ user: undefined, created: false })
+			expect(store.current).toBeUndefined()
 		})
 	})
 
@@ -659,6 +694,75 @@ describe('UserStore', () => {
 		})
 	})
 
+	describe('refresh', () => {
+		it('replaces current with the User the server returns', async () => {
+			const rpc = makeRpcClient()
+			const verified = { ...stubUser, emailVerified: true }
+			rpc.get.mockResolvedValue(verified)
+			const { store } = build({ auth: makeAuthWithProfile(), rpc })
+
+			const result = await store.refresh()
+
+			expect(result).toBe(verified)
+			expect(store.current).toBe(verified)
+		})
+
+		it('keeps current when the server returns no User', async () => {
+			const rpc = makeRpcClient()
+			rpc.get.mockResolvedValueOnce(stubUser).mockResolvedValue(undefined)
+			const { store } = build({ auth: makeAuthWithProfile(), rpc })
+			await store.refresh()
+
+			await store.refresh()
+
+			expect(store.current).toBe(stubUser)
+		})
+	})
+
+	describe('confirmEmail', () => {
+		it('stands against a read that was asked for before it and answers after', async () => {
+			const rpc = makeRpcClient()
+			let answer: (user: unknown) => void = () => {}
+			rpc.get.mockImplementationOnce(
+				() =>
+					new Promise((resolve) => {
+						answer = resolve
+					}),
+			)
+			const confirmed = { ...stubUser, emailVerified: true }
+			const { store } = build({
+				auth: makeAuthWithProfile(),
+				rpc,
+				emailVerifications: { confirm: vi.fn().mockResolvedValue(confirmed) },
+			})
+			const read = store.refresh()
+
+			await store.confirmEmail('123456')
+			answer({ ...stubUser, emailVerified: false })
+
+			expect(await read).toBe(confirmed)
+			expect(store.current).toBe(confirmed)
+		})
+
+		it('replaces current with the User holding the confirmed address', async () => {
+			const confirmed = {
+				...stubUser,
+				email: 'new@example.com',
+				emailVerified: true,
+			}
+			const confirm = vi.fn().mockResolvedValue(confirmed)
+			const { store } = build({
+				auth: makeAuthWithProfile(),
+				emailVerifications: { confirm },
+			})
+
+			await store.confirmEmail('123456')
+
+			expect(confirm).toHaveBeenCalledWith('123456')
+			expect(store.current).toBe(confirmed)
+		})
+	})
+
 	describe('updatePersonalDetails', () => {
 		it('calls Update with the given fields and replaces current', async () => {
 			const rpc = makeRpcClient()
@@ -673,18 +777,6 @@ describe('UserStore', () => {
 			expect(rpc.update).toHaveBeenCalledWith({ phoneNumber: '+819098765432' })
 			expect(result).toBe(updated)
 			expect(store.current).toBe(updated)
-		})
-	})
-
-	describe('resendEmailVerification', () => {
-		it('forwards to the RPC client without a user id', async () => {
-			const rpc = makeRpcClient()
-			rpc.resendEmailVerification.mockResolvedValue(undefined)
-			const { store } = build({ auth: makeAuthWithProfile(), rpc })
-
-			await store.resendEmailVerification()
-
-			expect(rpc.resendEmailVerification).toHaveBeenCalledWith()
 		})
 	})
 

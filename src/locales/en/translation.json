@@ -429,11 +429,8 @@
 		"signUp": "Sign up",
 		"emailVerified": "Verified",
 		"emailNotVerified": "Not verified",
-		"resendVerification": "Resend",
-		"resending": "Sending...",
-		"resendSent": "Sent!",
-		"resendError": "Couldn't send the verification email — your connection may be unstable. Wait a moment and try again.",
-		"resendRateLimited": "Too many requests. Please try again later.",
+		"confirmEmail": "Verify",
+		"changeEmail": "Change",
 		"signOut": "Sign Out",
 		"signOutConfirm": {
 			"title": "Sign out?",
@@ -519,7 +516,6 @@
 		"newResaleEntry": "Resale Entry",
 		"resaleEntries": "Resale Entries",
 		"signInHelp": "Can't Sign In",
-		"verifyEmail": "Verify Email",
 		"welcome": "Welcome",
 		"consent": "Privacy & Analytics",
 		"legalTerms": "Terms of Service",
@@ -1461,6 +1457,44 @@
 			"failed": "The card could not be checked. Try again."
 		}
 	},
+	"emailVerification": {
+		"required": {
+			"title": "Verify your email address",
+			"body": "A verified email address is needed to pay. Verify it in Settings, then try again.",
+			"action": "Open Settings"
+		},
+		"title": "Verify your email",
+		"changeTitle": "Change your email",
+		"sentTo": "We sent a 6-digit code to {{email}}. It works for 1 hour.",
+		"spam": "Not there? Check your spam folder too.",
+		"codeLabel": "Verification code",
+		"confirming": "Checking the code",
+		"confirmAgain": "Try again",
+		"code": {
+			"wrong": "That code is wrong. Enter it again.",
+			"dead": "This code no longer works. Send a new one.",
+			"tooMany": "Too many codes were tried. Send a new one.",
+			"taken": "This address cannot be used. Enter another one.",
+			"failed": "We could not check the code. Check your connection and try again."
+		},
+		"send": {
+			"tooMany": "Too many codes were requested. Try again in 10 minutes.",
+			"failed": "We could not send a code. Try again.",
+			"alreadyVerified": "This address is already verified.",
+			"otherAccount": "You signed in to another account, so nothing was sent.",
+			"signInFailed": "The sign-in did not finish, so nothing was sent."
+		},
+		"resend": "Resend code",
+		"resendIn": "Resend code ({{seconds}}s)",
+		"resent": "We sent a new code.",
+		"otherAddress": "Use another address",
+		"addressKept": "{{email}} stays in use until the new address is verified.",
+		"addressLabel": "New email address",
+		"addressInvalid": "Enter a valid email address.",
+		"sendCode": "Send code",
+		"verified": "Email address verified",
+		"loadFailed": "Could not load. Try again."
+	},
 	"signInHelp": {
 		"lead": "We'll email your account's address a link that creates a new passkey.",
 		"noteValidity": "The link works for 1 hour.",
@@ -1474,17 +1508,6 @@
 		"resendIn": "Send again in {{seconds}}s",
 		"tooMany": "Too many requests. Try again later.",
 		"failed": "We couldn't send the request. Try again."
-	},
-	"verifyEmail": {
-		"lead": "Tap the button below to finish verifying the email address you registered with Liverty Music.",
-		"confirm": "Verify email address",
-		"retry": "Try again",
-		"failed": "We couldn't verify it. Check your connection and try again.",
-		"verified": "Your email address is verified.",
-		"openApp": "Open the app",
-		"invalid": "This link has expired or has already been used.",
-		"invalidNext": "Tap Resend in Settings to get a new email, then open its link.",
-		"tooMany": "Too many attempts. Please try again later."
 	},
 	"passkeys": {
 		"lead": "These passkeys sign in to your account. Remove any you no longer use or don't recognize.",
@@ -1513,7 +1536,8 @@
 		"addExistingNote": "If this device's passkey manager already has a passkey for this account, no new one is created.",
 		"addOutcome": {
 			"added": "Passkey added.",
-			"notAdded": "No passkey was added. If this device already has a passkey, you can sign in with it as it is."
+			"notAdded": "No passkey was added. If this device already has a passkey, you can sign in with it as it is.",
+			"failed": "Could not start adding a passkey. Please try again in a moment."
 		}
 	},
 	"deleteAccount": {

@@ -9,6 +9,7 @@ import { expect, userEvent, waitFor } from 'storybook/test'
 
 import { transitionsEnded } from '../../../.storybook/transitions-ended'
 import { atWidth } from '../../../.storybook/viewport'
+import { IEmailVerificationRpcClient } from '../../adapter/rpc/client/email-verification-client'
 import { ILocalStorage } from '../../adapter/storage/local-storage'
 import { ConfirmDialog } from '../../components/confirm-dialog/confirm-dialog'
 import { HomeAreaSelector } from '../../components/home-area-selector/home-area-selector'
@@ -24,6 +25,7 @@ import { IAudioEngine } from '../../services/audio-engine'
 import { IAuthService } from '../../services/auth-service'
 import { IErrorBoundaryService } from '../../services/error-boundary-service'
 import { IFollowPlanStore } from '../../services/follow-plan-store'
+import { IFreshSignInService } from '../../services/fresh-sign-in-service'
 import { IIdentityVerificationService } from '../../services/identity-verification-service'
 import { IPushService } from '../../services/push-service'
 import { IUserStore } from '../../services/user-store'
@@ -37,8 +39,6 @@ import { SettingsRoute } from './settings-route'
 const items = [
 	Registration.instance(IAuthService, {
 		isAuthenticated: false,
-		emailVerified: false,
-		refreshEmailVerified: async () => {},
 	}),
 	Registration.instance(IUserStore, {
 		currentLanguage: 'ja',
@@ -141,6 +141,9 @@ export const ShortScreen = {
 // A key registered twice resolves to the first one, so this list repeats the
 // fakes it shares with `items` instead of overriding them.
 const signedInItems = [
+	// The email verification sheet, closed until the email row is tapped.
+	Registration.instance(IEmailVerificationRpcClient, {}),
+	Registration.instance(IFreshSignInService, { discard: () => {} }),
 	Registration.instance(ILocalStorage, {}),
 	Registration.instance(IErrorBoundaryService, {}),
 	Registration.instance(IRouter, { load: async () => true }),
@@ -153,14 +156,18 @@ const signedInItems = [
 	Registration.instance(IActionMenuService, { isLeftHanded: false }),
 	Registration.instance(IAuthService, {
 		isAuthenticated: true,
-		emailVerified: false,
-		user: { profile: { email: 'fan@example.com' } },
-		refreshEmailVerified: async () => {},
+		user: { profile: {} },
 	}),
 	Registration.instance(IUserStore, {
 		currentLanguage: 'ja',
 		currentHome: 'JP-13',
-		current: { fullName: '山田 太郎', phoneNumber: '+819012345678' },
+		current: {
+			email: 'fan@example.com',
+			emailVerified: false,
+			fullName: '山田 太郎',
+			phoneNumber: '+819012345678',
+		},
+		refresh: async () => undefined,
 	}),
 	Registration.instance(IPushService, {
 		resolvePushState: async () => 'enabled',

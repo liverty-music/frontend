@@ -12,9 +12,85 @@ import { chooseHomeAtSignUp } from '../support/fan-auth'
  * there and leaves it out of the bounce rate, while mail to a made-up address
  * that cannot receive it counts toward Postmark's 10% bounce-rate limit for
  * the whole account.
+ *
+ * The hosted login emails a code during the sign-up. The dropped mail is still
+ * listed by Postmark's Messages API, so the code is read there, with the
+ * server token in `POSTMARK_SERVER_TOKEN`:
+ *
+ * POSTMARK_SERVER_TOKEN=$(pulumi env get liverty-music/prod \
+ *   pulumiConfig.postmark.serverApiToken --value string --show-secrets)
  */
 export function throwawayEmail(label: string): string {
 	return `e2e-${label}-${Date.now()}@blackhole.postmarkapp.com`
+}
+
+/** An email Postmark has sent, as its message search lists it. */
+interface SentEmail {
+	readonly MessageID: string
+	readonly Subject: string
+}
+
+/** The sign-up code, 6 capitals and digits, starts the subject in both languages. */
+const SIGN_UP_SUBJECT = /^[0-9A-Z]{6}(?![0-9A-Za-z])/
+
+/** The emails Postmark holds for this address. */
+async function emailsTo(email: string): Promise<SentEmail[]> {
+	const token = process.env.POSTMARK_SERVER_TOKEN
+	if (!token) {
+		throw new Error(
+			'POSTMARK_SERVER_TOKEN is not set: the sign-up code is read from Postmark',
+		)
+	}
+	const query = new URLSearchParams({
+		count: '10',
+		offset: '0',
+		recipient: email,
+	})
+	// Not Playwright's request context, which would record the token.
+	const response = await fetch(
+		`https://api.postmarkapp.com/messages/outbound?${query}`,
+		{
+			headers: {
+				Accept: 'application/json',
+				'X-Postmark-Server-Token': token,
+			},
+		},
+	)
+	if (!response.ok) {
+		throw new Error(`Postmark answered ${response.status} to the search`)
+	}
+	return ((await response.json()) as { Messages: SentEmail[] }).Messages
+}
+
+/** The code of the sign-up email to this address that is not among `earlier`. */
+async function signUpCode(
+	email: string,
+	earlier: ReadonlySet<string>,
+): Promise<string> {
+	let code = ''
+	await expect
+		.poll(
+			async () => {
+				// The account exists by now: a failed search is tried again, since
+				// giving up would leave it behind.
+				const emails = await emailsTo(email).catch((err: unknown) => {
+					console.warn(`Could not search Postmark for ${email}: ${err}`)
+					return []
+				})
+				const sent = emails.find(
+					(m) => !earlier.has(m.MessageID) && SIGN_UP_SUBJECT.test(m.Subject),
+				)
+				code = sent?.Subject.match(SIGN_UP_SUBJECT)?.[0] ?? ''
+				return code
+			},
+			{
+				message: `the sign-up code emailed to ${email}`,
+				timeout: 90_000,
+				intervals: [2_000],
+			},
+		)
+		.not.toBe('')
+	return code
 }
 
 /** The signed-in fan's identity (`sub`) from the app's stored OIDC session. */
@@ -59,10 +135,24 @@ export async function signUp(
 	// @spec components/infrastructure/fan/web/global/hosted-login "Sign-up offers only a passkey"
 	await expect(page.getByText('パスワード', { exact: true })).toHaveCount(0)
 	await expect(page.locator('input[type="password"]')).toHaveCount(0)
+	// Read before continuing, so a missing token fails before an account exists.
+	const earlier = new Set((await emailsTo(email)).map((m) => m.MessageID))
 	await page.getByRole('button', { name: '続行' }).click()
-	// Continuing creates the account; its passkey is registered next.
+	// Continuing creates the account; its code is typed next, then its passkey
+	// is registered.
 	onSubmit()
 
+	// @spec components/infrastructure/fan/web/global/hosted-login "New fan"
+	await page.waitForURL(/\/ui\/v2\/login\/verify/)
+	const code = await signUpCode(email, earlier)
+	const codeField = page.locator('input[name="code"]')
+	await expect(async () => {
+		await codeField.fill(code)
+		expect(await codeField.inputValue()).toBe(code)
+	}).toPass()
+	await page.getByTestId('submit-button').click()
+	await page.waitForURL(/\/ui\/v2\/login\/authenticator\/set/)
+	await page.locator('a[href*="/passkey/set"]').click()
 	await page.waitForURL(/\/ui\/v2\/login\/passkey\/set/)
 	await page.getByTestId('submit-button').click()
 
