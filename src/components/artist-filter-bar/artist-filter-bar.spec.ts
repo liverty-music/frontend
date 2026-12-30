@@ -149,7 +149,7 @@ describe('ArtistFilterBar', () => {
 		})
 	})
 
-	// @spec components/infrastructure/fan/web/route/timetable "Same status looks the same everywhere"
+	// @spec components/infrastructure/fan/web/route/timetable "The same status on every surface"
 	it('shows the bell from the canonical map on the Tracking chip', () => {
 		expect(sut.processStatuses[0]).toMatchObject({
 			status: 'tracking',

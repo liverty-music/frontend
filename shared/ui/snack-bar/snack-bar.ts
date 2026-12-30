@@ -42,11 +42,12 @@ export class SnackBar {
 	 */
 	@bindable public replace = false
 
-	/** Shows a close button on every snack (the console's M3 snackbar). */
-	@bindable public dismissible = false
-
-	/** Accessible name of the close button. */
-	@bindable public closeLabel = '閉じる'
+	/**
+	 * Accessible name of the close button. A snack has the button only when its
+	 * app gives it one, so a button can neither lack a name nor default to one
+	 * language.
+	 */
+	@bindable public closeLabel?: string
 
 	/** Shows the severity icon before the message (the fan app). */
 	@bindable public icons = true

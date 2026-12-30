@@ -37,7 +37,7 @@ function leaves(node: unknown, prefix: string): string[] {
 }
 
 describe('event detail sheet copy', () => {
-	// @spec components/infrastructure/fan/web/route/timetable "Required i18n keys"
+	// @spec components/infrastructure/fan/web/route/timetable "Every text exists in both languages"
 	it('defines every required concertSheet key in both locales', () => {
 		const required = [
 			'concertSheet.ariaLabel',
@@ -70,7 +70,7 @@ describe('event detail sheet copy', () => {
 		}
 	})
 
-	// @spec components/infrastructure/fan/web/route/timetable "Static labels are i18n-keyed"
+	// @spec components/infrastructure/fan/web/route/timetable "Every text exists in both languages"
 	it('embeds no literal text in the sheet template', () => {
 		// The component file is wrapped in <template>, and the row repeats an
 		// inner <template>; a template keeps its children in `.content`, so walk
@@ -120,8 +120,7 @@ describe('event detail sheet copy', () => {
 		expect(words).toEqual([])
 	})
 
-	// @spec components/infrastructure/fan/web/route/timetable "Journey status enum values are i18n-keyed"
-	// @spec components/infrastructure/fan/web/route/timetable "Adding a new TicketJourneyStatus value"
+	// @spec components/infrastructure/fan/web/route/timetable "A journey status in words"
 	it('has a label for every journey status in both locales', () => {
 		const statuses: readonly JourneyStatus[] = JOURNEY_NAV_ORDER
 		for (const status of statuses) {
@@ -132,7 +131,6 @@ describe('event detail sheet copy', () => {
 		}
 	})
 
-	// @spec components/infrastructure/fan/web/route/timetable "Single source of truth"
 	it('inlines no per-status label, icon or hue in the surfaces that show a status', () => {
 		const icons = ['📝', '💰', '🎟️', '💔', '👀']
 		for (const [name, source] of Object.entries({

@@ -197,7 +197,7 @@ describe('FollowStore', () => {
 	})
 
 	describe('follow — cache invalidation', () => {
-		// @spec components/infrastructure/fan/web/route/timetable "Cache invalidated after follow"
+		// @spec components/infrastructure/fan/web/route/timetable "After a follow or a hype change"
 		it('calls invalidateFollowerCache on successful follow', async () => {
 			mockRpcClient.follow.mockResolvedValueOnce(undefined)
 			const artist = makeArtist('a1', 'Artist One')
@@ -207,7 +207,7 @@ describe('FollowStore', () => {
 			expect(mockConcertStore.invalidateFollowerCache).toHaveBeenCalledOnce()
 		})
 
-		// @spec components/infrastructure/fan/web/route/timetable "Cache not invalidated on follow RPC failure"
+		// @spec components/infrastructure/fan/web/route/timetable "A change that is not saved"
 		it('does NOT call invalidateFollowerCache when follow RPC fails', async () => {
 			mockRpcClient.follow.mockRejectedValueOnce(new Error('network error'))
 			const artist = makeArtist('a1', 'Artist One')
@@ -450,6 +450,24 @@ describe('FollowStore', () => {
 		})
 	})
 
+	describe('hype change — cache invalidation', () => {
+		// @spec components/infrastructure/fan/web/route/timetable "After a follow or a hype change"
+		it('drops the loaded concerts when a hype change is saved', async () => {
+			await sut.setHype('a1', 'nearby')
+
+			expect(mockConcertStore.invalidateFollowerCache).toHaveBeenCalledOnce()
+		})
+
+		// @spec components/infrastructure/fan/web/route/timetable "A change that is not saved"
+		it('keeps the loaded concerts when a hype change fails', async () => {
+			mockRpcClient.setHype.mockRejectedValueOnce(new Error('unavailable'))
+
+			await expect(sut.setHype('a1', 'nearby')).rejects.toThrow('unavailable')
+
+			expect(mockConcertStore.invalidateFollowerCache).not.toHaveBeenCalled()
+		})
+	})
+
 	describe('hype levels after a journey (rereadHype)', () => {
 		it('re-reads the follow list past the session load and returns the level', async () => {
 			mockRpcClient.list.mockResolvedValue([makeFollow('a1')])
@@ -504,7 +522,7 @@ describe('FollowStore', () => {
 	})
 
 	describe('getFollowedArtistMap — always issues RPC (hype data not cached)', () => {
-		// @spec components/infrastructure/fan/web/route/timetable "Follow state not yet loaded"
+		// @spec components/infrastructure/fan/web/route/timetable "The levels are read on each load"
 		it('calls FollowService.List RPC when followedArtists is empty', async () => {
 			mockRpcClient.list.mockResolvedValueOnce([
 				makeFollowedArtist('a1', 'Artist One'),
@@ -515,7 +533,7 @@ describe('FollowStore', () => {
 			expect(mockRpcClient.list).toHaveBeenCalledTimes(1)
 		})
 
-		// @spec components/infrastructure/fan/web/route/timetable "Follow state already in memory"
+		// @spec components/infrastructure/fan/web/route/timetable "The levels are read on each load"
 		it('calls FollowService.List RPC on each call (hype data lives in RPC response)', async () => {
 			mockRpcClient.list.mockResolvedValue([
 				makeFollowedArtist('a1', 'Artist One'),

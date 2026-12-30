@@ -386,7 +386,7 @@ describe('app-shell', () => {
 		it('shows the displayed tab route’s title and highlights its tab', async () => {
 			// Settings is not a tab: its header still reads the invariant tab
 			// label `nav.settings`, and no tab is highlighted.
-			// @spec components/infrastructure/fan/web/route/settings "Header shares the navigation tab label source"
+			// @spec components/infrastructure/fan/web/global/page-header "Japanese display keeps the English title"
 			// @spec components/infrastructure/fan/web/global/bottom-nav-bar "Route outside every tab"
 			await go('settings')
 			expect(headerTitle()).toBe('nav.settings')
@@ -401,7 +401,7 @@ describe('app-shell', () => {
 			expect(activeTabs()).toEqual(['timetable'])
 		})
 
-		// @spec components/infrastructure/fan/web/route/settings "Header reads \"Settings\" regardless of active locale"
+		// @spec components/infrastructure/fan/web/global/page-header "Japanese display keeps the English title"
 		it('titles Settings "Settings" in Japanese, not 設定', async () => {
 			await fixture.stop(true)
 			fixture = await renderShell({ japanese: true })

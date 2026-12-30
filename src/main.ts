@@ -14,7 +14,6 @@ import { registerSW } from 'virtual:pwa-register'
 
 import { isReloading } from '../shared/pwa/reload-for-missing-files'
 import { IEarlySnacks } from '../shared/ui/snack-bar/early-snacks'
-import type { SnackHandle } from '../shared/ui/snack-bar/snack'
 import { Snack } from '../shared/ui/snack-bar/snack'
 import { showStartupError } from '../shared/ui/startup-error/startup-error'
 import { IArtistRpcClient } from './adapter/rpc/client/artist-client'
@@ -80,6 +79,7 @@ import { IConsentService } from './lib/consent/consent-service'
 import { FanI18nConfiguration } from './lib/i18n/fan-i18n-configuration'
 import { PUSH_SUBSCRIPTION_CHANGED_MESSAGE } from './lib/push/push-renewal'
 import { checkForServiceWorkerUpdates } from './lib/pwa/sw-update-check'
+import { createUpdateOffer } from './lib/pwa/update-offer'
 import { documentTitle } from './route-title'
 import { IActionMenuService } from './services/action-menu-service'
 import { Events } from './services/analytics-events'
@@ -394,27 +394,9 @@ bootstrap().catch(showStaticErrorPage)
 // single-shot location.reload() internally, so NO manual controllerchange
 // listener should be added here (double-reload risk per design D1).
 if (!import.meta.env.DEV) {
-	// Active update Snack handle — non-null while the snack is showing. Used to
-	// dismiss and replace before publishing a second onNeedRefresh snack.
-	let activeUpdateSnackHandle: SnackHandle | null = null
-
+	const offerUpdate = createUpdateOffer(() => updateSW(true))
 	const showUpdateSnack = () => {
-		if (!_pwaEa || !_pwaI18n) return
-		if (activeUpdateSnackHandle !== null) {
-			activeUpdateSnackHandle.dismiss()
-			activeUpdateSnackHandle = null
-		}
-		const snack = new Snack(_pwaI18n.tr('pwa.updateAvailable'), 'info', {
-			duration: Infinity,
-			icon: null,
-			attention: true,
-			action: {
-				label: _pwaI18n.tr('pwa.updateAction'),
-				callback: () => updateSW(true),
-			},
-		})
-		_pwaEa.publish(snack)
-		activeUpdateSnackHandle = snack.handle
+		if (_pwaEa && _pwaI18n) offerUpdate(_pwaEa, _pwaI18n)
 	}
 	_showUpdateSnack = showUpdateSnack
 

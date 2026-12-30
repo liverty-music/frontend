@@ -130,7 +130,7 @@ describe('BottomSheet', () => {
 		})
 	})
 
-	// @spec components/infrastructure/fan/web/global/bottom-sheet "Open bound to true at component creation time"
+	// @spec components/infrastructure/fan/web/global/bottom-sheet "Open from the start"
 	it('survives a failed showPopover before attach and opens at attached()', () => {
 		popover.showPopover.mockImplementationOnce(() => {
 			throw new DOMException('not connected', 'InvalidStateError')
@@ -223,7 +223,7 @@ describe('BottomSheet', () => {
 		})
 
 		it('ignores a scrollend that leaves the sheet short of the closed stop', () => {
-			// @spec components/infrastructure/fan/web/global/bottom-sheet "The close is the dismiss scroll"
+			// @spec components/infrastructure/fan/web/global/bottom-sheet "It slides out"
 			openAndSettle()
 			sut.openChanged(false)
 			const scrollend = (): void => {
@@ -307,7 +307,22 @@ describe('BottomSheet', () => {
 			expect(popover.hidePopover).not.toHaveBeenCalled()
 		})
 
-		// @spec components/infrastructure/fan/web/global/bottom-sheet "Just-opened dismiss guard"
+		// A swipe that leaves the screen while the sheet must be answered is not
+		// acted on; once it may be dismissed the body is measured again, or an
+		// unseen sheet would stay over the page.
+		it('measures the body again when it becomes dismissable', () => {
+			openAndSettle()
+			const measure = vi.spyOn(
+				sut as unknown as { armObserver(): void },
+				'armObserver',
+			)
+
+			sut.dismissableChanged(true)
+
+			expect(measure).toHaveBeenCalledOnce()
+		})
+
+		// @spec components/infrastructure/fan/web/global/bottom-sheet "Just opened"
 		it('suppresses every dismiss signal until the body has settled, then releases', () => {
 			sut.openChanged(true)
 			touchScrollArea() // even a user gesture cannot dismiss a sheet still opening

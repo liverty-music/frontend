@@ -334,6 +334,7 @@ describe('SettingsRoute', () => {
 			expect(sut.languageSelectorOpen).toBe(false)
 		})
 
+		// @spec components/infrastructure/fan/web/route/settings "The change fails unexpectedly"
 		it('rethrows non-ConnectError and keeps the sheet open so the failure is not masked', async () => {
 			await sut.loading()
 			const bug = new TypeError('missing dep')

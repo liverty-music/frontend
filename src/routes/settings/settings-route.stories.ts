@@ -110,7 +110,7 @@ export const ShortScreen = {
 			items,
 		}),
 	play: async ({ canvasElement }) => {
-		// @spec components/infrastructure/fan/web/route/settings "Content track item can shrink"
+		// @spec components/infrastructure/fan/web/route/settings "A long Settings page scrolls"
 		const route = await waitFor(() => {
 			const el = canvasElement.querySelector<HTMLElement>('settings-route')
 			if (!el?.querySelector('[data-testid="settings-scroll"]'))

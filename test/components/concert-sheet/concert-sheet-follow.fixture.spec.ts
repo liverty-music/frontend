@@ -154,7 +154,7 @@ async function render(ev: Concert, isConcertsView: boolean, o: Options = {}) {
 }
 
 describe('ConcertSheet follow CTA (fixture)', () => {
-	// @spec components/infrastructure/fan/web/global/bottom-sheet "Follow button visible for unfollowed artist in Concerts view context"
+	// @spec components/infrastructure/fan/web/global/concert-sheet "An artist not followed"
 	// @spec components/infrastructure/fan/web/global/concert-sheet "Order of the sheet"
 	it('shows the follow button beside the artist name, under the event title and above the date and venue', async () => {
 		const { fixture, button, header } = await render(event(), true)
@@ -179,7 +179,7 @@ describe('ConcertSheet follow CTA (fixture)', () => {
 		await fixture.stop(true)
 	})
 
-	// @spec components/infrastructure/fan/web/global/bottom-sheet "Follow button hidden in My Timetable context"
+	// @spec components/infrastructure/fan/web/global/concert-sheet "Opened from the Timetable"
 	it('shows no follow CTA in My Timetable, even for an unfollowed artist', async () => {
 		const { fixture, button, following } = await render(event(), false)
 
@@ -195,7 +195,7 @@ describe('ConcertSheet follow CTA (fixture)', () => {
 		await fixture.stop(true)
 	})
 
-	// @spec components/infrastructure/fan/web/global/bottom-sheet "Follow action from detail sheet"
+	// @spec components/infrastructure/fan/web/global/concert-sheet "Following from the sheet"
 	it('follows the artist and turns the button into a Following indicator', async () => {
 		const { fixture, followStore, button, following } = await render(
 			event(),
@@ -214,7 +214,7 @@ describe('ConcertSheet follow CTA (fixture)', () => {
 		await fixture.stop(true)
 	})
 
-	// @spec components/infrastructure/fan/web/global/bottom-sheet "Follow button absent when artist data is unresolved"
+	// @spec components/infrastructure/fan/web/global/concert-sheet "An artist not yet resolved"
 	it('shows no follow button, and throws nothing, when the artist is unresolved', async () => {
 		const { fixture, followStore, button } = await render(
 			event({ artist: undefined }),
@@ -228,7 +228,7 @@ describe('ConcertSheet follow CTA (fixture)', () => {
 		await fixture.stop(true)
 	})
 
-	// @spec components/infrastructure/fan/web/global/bottom-sheet "No follow button for already-followed artist"
+	// @spec components/infrastructure/fan/web/global/concert-sheet "An artist already followed"
 	it('shows no follow button for an artist the fan already follows', async () => {
 		const { fixture, button } = await render(event(), true, {
 			followed: ['a1'],
@@ -238,7 +238,7 @@ describe('ConcertSheet follow CTA (fixture)', () => {
 		await fixture.stop(true)
 	})
 
-	// @spec components/infrastructure/fan/web/global/bottom-sheet "Follow prompt for unauthenticated user"
+	// @spec components/infrastructure/fan/web/global/concert-sheet "A guest"
 	it('shows a guest no follow button in any context', async () => {
 		for (const concertsView of [true, false]) {
 			const { fixture, followStore, button, following } = await render(
@@ -255,7 +255,7 @@ describe('ConcertSheet follow CTA (fixture)', () => {
 		}
 	})
 
-	// @spec components/infrastructure/fan/web/global/bottom-sheet "Fan at the limit taps Follow"
+	// @spec components/infrastructure/fan/web/global/concert-sheet "Fan at the limit taps Follow"
 	// @spec stories/choose-a-follow-plan "Fan at the limit in the concert sheet"
 	it('keeps 「Follow」 and opens the follow-limit sheet at the limit', async () => {
 		const { fixture, button, published } = await render(event(), true, {
@@ -272,7 +272,7 @@ describe('ConcertSheet follow CTA (fixture)', () => {
 		await fixture.stop(true)
 	})
 
-	// @spec components/infrastructure/fan/web/global/bottom-sheet "Daily cap reached"
+	// @spec components/infrastructure/fan/web/global/concert-sheet "Daily cap reached"
 	it('reads 「Follow」 again and says the daily cap is reached', async () => {
 		const { fixture, button, published } = await render(event(), true, {
 			followError: new DailyFollowCapError(),
@@ -288,7 +288,7 @@ describe('ConcertSheet follow CTA (fixture)', () => {
 		await fixture.stop(true)
 	})
 
-	// @spec components/infrastructure/fan/web/global/snack-bar "Fire-and-forget operations provide user feedback on failure"
+	// @spec components/infrastructure/fan/web/global/snack-bar "The screen shows the saved value again"
 	it('reads 「Follow」 again and says the follow was not saved', async () => {
 		const { fixture, button, published } = await render(event(), true, {
 			followError: new Error('unavailable'),

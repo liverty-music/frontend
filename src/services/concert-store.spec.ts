@@ -14,11 +14,13 @@ const mockLogger = {
 }
 const mockAuth = { isAuthenticated: true }
 // Captures the SignedOut handler the store subscribes in its constructor.
+let homeChangedHandler: (() => void) | undefined
 let signedOutHandler: (() => void) | undefined
 const mockEa = {
 	subscribe: vi.fn((event: { name?: string }, handler: () => void) => {
-		// The store also subscribes HomeChanged; keep only SignedOut here.
+		// Keep the handler of each event the store subscribes.
 		if (event?.name === 'SignedOut') signedOutHandler = handler
+		if (event?.name === 'HomeChanged') homeChangedHandler = handler
 		return { dispose: vi.fn() }
 	}),
 }
@@ -96,7 +98,7 @@ describe('ConcertStore', () => {
 	})
 
 	describe('listFollowed — caching', () => {
-		// @spec components/infrastructure/fan/web/route/timetable "Cache hit on Timetable re-entry"
+		// @spec components/infrastructure/fan/web/route/timetable "Returning within 24 hours"
 		it('returns cached result on second call without issuing RPC', async () => {
 			const groups = makeGroups(2)
 			mockRpcClient.listFollowed.mockResolvedValueOnce(groups)
@@ -108,7 +110,6 @@ describe('ConcertStore', () => {
 			expect(result).toEqual(groups)
 		})
 
-		// @spec components/infrastructure/fan/web/route/timetable "Cache miss on first load"
 		it('issues RPC on first call (cache miss) and stores result', async () => {
 			const groups = makeGroups(3)
 			mockRpcClient.listFollowed.mockResolvedValueOnce(groups)
@@ -119,7 +120,7 @@ describe('ConcertStore', () => {
 			expect(result).toEqual(groups)
 		})
 
-		// @spec components/infrastructure/fan/web/route/timetable "Cache expiry after 24 hours"
+		// @spec components/infrastructure/fan/web/route/timetable "After 24 hours"
 		it('serves the stale value then revalidates in the background after TTL expiry', async () => {
 			const first = makeGroups(1)
 			const second = makeGroups(2)
@@ -331,7 +332,7 @@ describe('ConcertStore', () => {
 	})
 
 	describe('invalidateFollowerCache', () => {
-		// @spec components/infrastructure/fan/web/route/timetable "Cache invalidated after follow"
+		// @spec components/infrastructure/fan/web/route/timetable "After a follow or a hype change"
 		it('causes next listFollowed() call to issue RPC', async () => {
 			mockRpcClient.listFollowed.mockResolvedValue(makeGroups(1))
 
@@ -468,6 +469,20 @@ describe('ConcertStore', () => {
 	})
 
 	describe('SignedOut', () => {
+		// @spec components/infrastructure/fan/web/route/timetable "A new home area or a sign-out"
+		it('drops the concerts read for the old home area', async () => {
+			mockRpcClient.listFollowed.mockResolvedValue(makeGroups(1))
+			await sut.listFollowed()
+			sut.setDateGroups('JP-13|2026-04-01|a1', [])
+
+			homeChangedHandler?.()
+
+			expect(sut.peekDateGroups('JP-13|2026-04-01|a1')).toBeNull()
+			await sut.listFollowed()
+			expect(mockRpcClient.listFollowed).toHaveBeenCalledTimes(2)
+		})
+
+		// @spec components/infrastructure/fan/web/route/timetable "A new home area or a sign-out"
 		it('drops every cached list and the timetable view state', async () => {
 			mockRpcClient.listFollowed.mockResolvedValue(makeGroups(1))
 			await sut.listFollowed()
@@ -494,6 +509,37 @@ describe('ConcertStore', () => {
 				artists: [{ id: { value: 'a1' }, name: { value: 'Band' } }],
 			} as unknown as ResolvedConcert
 		}
+
+		// @spec components/infrastructure/fan/web/route/timetable "Concerts of several artists"
+		it('keeps one group per date, in the order the server sends them', () => {
+			const groupFor = (day: number, artistId: string) => ({
+				date: { value: { year: 2026, month: 7, day } },
+				home: [
+					{
+						...concertOf(`on-${day}`),
+						event: create(EventSchema, {
+							id: { value: `on-${day}` },
+							localDate: { value: { year: 2026, month: 7, day } },
+						}),
+						artists: [{ id: { value: artistId }, name: { value: artistId } }],
+					},
+				],
+				nearby: [],
+				away: [],
+			})
+			const followed = (id: string) =>
+				[id, { artist: { id, name: id, mbid: '' }, hype: 'home' }] as const
+
+			const groups = sut.toDateGroups(
+				[groupFor(15, 'a1'), groupFor(20, 'a2')] as unknown as ProximityGroup[],
+				new Map([followed('a1'), followed('a2')]),
+			)
+
+			expect(groups.map((g) => g.home.map((c) => c.id))).toEqual([
+				['on-15'],
+				['on-20'],
+			])
+		})
 
 		// @spec components/infrastructure/fan/web/global/timetable-grid "Lane 1 - HOME STAGE"
 		// @spec components/infrastructure/fan/web/global/timetable-grid "Lane 2 - NEAR STAGE"
