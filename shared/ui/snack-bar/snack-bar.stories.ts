@@ -187,21 +187,31 @@ function snackStory(props: {
 				expect(canvas.getByText(props.message)).toBeInTheDocument(),
 			)
 			const { item, surface } = await openSnack(canvasElement)
-			// @spec components/infrastructure/fan/web/global/snack-bar "Snack severity visual variants"
+			// @spec components/infrastructure/fan/web/global/snack-bar "Info"
+			// @spec components/infrastructure/fan/web/global/snack-bar "Error"
 			await expect(item.getAttribute('data-severity')).toBe(props.severity)
 			await expect(getComputedStyle(surface).backgroundImage).toContain(
 				'linear-gradient',
 			)
+			// @spec components/infrastructure/fan/web/global/snack-bar "Warning"
+			const surfaceStyle = getComputedStyle(surface)
+			await expect(
+				surfaceStyle.getPropertyValue('--_bg-from').trim() ===
+					surfaceStyle.getPropertyValue('--_bg-to').trim(),
+			).toBe(props.severity === 'warning')
 			// @spec components/infrastructure/fan/web/global/snack-bar "Message contrast on every severity"
 			await expectMessageContrast(surface)
 			// @spec components/infrastructure/fan/web/global/snack-bar "Action contrast on every severity"
 			await expectActionContrast(
 				canvas.getByRole('button', { name: props.actionLabel }),
 			)
-			// @spec components/infrastructure/fan/web/global/snack-bar "Accessibility"
+			// @spec components/infrastructure/fan/web/global/snack-bar "The page stays usable"
+			// @spec components/infrastructure/fan/web/global/snack-bar "No close button in the fan app"
+			// @spec components/infrastructure/fan/web/global/snack-bar "Announced to screen readers"
 			await expect(item.getAttribute('role')).toBe('status')
 			await expect(item.getAttribute('popover')).toBe('manual')
 			await expect(item.matches(':modal')).toBe(false)
+			await expect(item.querySelector('.snack-close-btn')).toBeNull()
 		},
 	} satisfies Story
 }
@@ -257,7 +267,7 @@ export const UpdateAction = {
 
 		const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 		if (reduced) {
-			// @spec components/infrastructure/fan/web/global/snack-bar "Reduced motion preference"
+			// @spec components/infrastructure/fan/web/global/snack-bar "With reduced motion"
 			const snackItem = canvasElement.querySelector('.snack-item')
 			if (!snackItem) throw new Error('no snack')
 			// A fade of at most 100 ms, and no movement.
@@ -399,7 +409,7 @@ export const ExitMotion = {
 		const exit = item.getAnimations()
 
 		if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-			// @spec components/infrastructure/fan/web/global/snack-bar "Reduced motion preference"
+			// @spec components/infrastructure/fan/web/global/snack-bar "With reduced motion"
 			// It fades out over at most 100 ms and does not move.
 			const properties = exit.map(
 				(a) => (a as CSSTransition).transitionProperty,
@@ -414,7 +424,7 @@ export const ExitMotion = {
 			await waitFor(() => expect(item.isConnected).toBe(false))
 			return
 		}
-		// @spec components/infrastructure/fan/web/global/snack-bar "DOM cleanup after exit transition"
+		// @spec components/infrastructure/fan/web/global/snack-bar "It rises and sinks"
 		// Halfway through, the snack is fading and still in the document.
 		const fade = exit.find(
 			(a) => (a as CSSTransition).transitionProperty === 'opacity',
@@ -632,7 +642,7 @@ export const SwipeUpdateSnack = {
 
 		if (!(await swipeSideways('.snack-surface', 0.7 * width))) return
 
-		// @spec components/infrastructure/fan/web/global/snack-bar "Swipe on a snack that stays until the fan acts"
+		// @spec components/infrastructure/fan/web/global/snack-bar "Swiping the update offer away"
 		// The swipe's snap and the exit motion run first.
 		await waitFor(() => expect(item.isConnected).toBe(false))
 		await expect(record.dismissals).toBe(1)
@@ -672,7 +682,7 @@ export const RisesAndSinks = {
 	render: demo(),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement)
-		// @spec components/infrastructure/fan/web/global/snack-bar "CSS entry animation"
+		// @spec components/infrastructure/fan/web/global/snack-bar "It rises and sinks"
 		// Shown and read in one task, as the exit below: no frame can advance the
 		// entry before it is read.
 		canvas.getByRole('button', { name: 'Show snack' }).click()
@@ -687,7 +697,7 @@ export const RisesAndSinks = {
 		await expect(enter.fromOpacity).toBe(0)
 		await expect(enter.toOpacity).toBe(1)
 
-		// @spec components/infrastructure/fan/web/global/snack-bar "CSS exit animation"
+		// @spec components/infrastructure/fan/web/global/snack-bar "It rises and sinks"
 		// Let the entry finish, then close the popover (what a dismiss calls)
 		// and read the exit in the same task.
 		await settled(item)
@@ -708,7 +718,7 @@ export const RisesAndSinks = {
 export const AboveOpenDialog = {
 	render: demo(),
 	play: async ({ canvasElement }) => {
-		// @spec components/infrastructure/fan/web/global/snack-bar "Top Layer stacking with dialogs"
+		// @spec components/infrastructure/fan/web/global/snack-bar "Above an open dialog"
 		const canvas = within(canvasElement)
 		const show = canvas.getByRole('button', { name: 'Show snack' })
 		const dialog = document.createElement('dialog')

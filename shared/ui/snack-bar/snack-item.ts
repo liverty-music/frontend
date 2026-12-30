@@ -52,8 +52,12 @@ export interface SnackLeavingDetail {
 export class SnackItem {
 	@bindable public snack!: Snack
 	@bindable public icons = true
-	@bindable public dismissible = false
-	@bindable public closeLabel = '閉じる'
+	/**
+	 * Accessible name of the close button. A snack has the button only when its
+	 * app gives it one, so a button can neither lack a name nor default to one
+	 * language.
+	 */
+	@bindable public closeLabel?: string
 
 	/** The horizontal scroller that holds the surface between two gutters. */
 	public swipe!: HTMLElement

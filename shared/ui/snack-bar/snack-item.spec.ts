@@ -58,7 +58,7 @@ describe('SnackItem', () => {
 		vi.useRealTimers()
 	})
 
-	// @spec components/infrastructure/fan/web/global/snack-bar "Snack display on event publish"
+	// @spec components/infrastructure/fan/web/global/snack-bar "A message is shown"
 	it('shows its popover when attached', () => {
 		show('Hello')
 		expect(host.showPopover).toHaveBeenCalledOnce()
@@ -280,7 +280,7 @@ describe('SnackItem', () => {
 	})
 
 	describe('actions', () => {
-		// @spec components/infrastructure/fan/web/global/snack-bar "Snack action button"
+		// @spec components/infrastructure/fan/web/global/snack-bar "A snack with an action"
 		it('calls the action callback and dismisses', () => {
 			const callback = vi.fn()
 			show('undo', { action: { label: 'Undo', callback } })
@@ -304,7 +304,7 @@ describe('SnackItem', () => {
 				.filter((event) => event.type === 'snack-leaving')
 		}
 
-		// @spec components/infrastructure/fan/web/global/snack-bar "DOM cleanup after exit transition"
+		// @spec components/infrastructure/fan/web/global/snack-bar "It rises and sinks"
 		it('is detached only after the exit motion has ended', async () => {
 			show('Saved')
 			// The 500 ms exit transition ends 490 ms after hidePopover().
@@ -324,7 +324,7 @@ describe('SnackItem', () => {
 			expect(ended).toBe(true)
 		})
 
-		// @spec components/infrastructure/fan/web/global/snack-bar "Reduced motion preference"
+		// @spec components/infrastructure/fan/web/global/snack-bar "With reduced motion"
 		it('is detached at once when no motion plays', async () => {
 			show('Saved')
 			let ended = false
