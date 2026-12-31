@@ -424,7 +424,11 @@ describe('email-verification-sheet: the code', () => {
 		await sheet.enter('123456')
 
 		expect(document.activeElement).toBe(field)
-		expect(field.closest('[inert]')).toBeNull()
+		// The property: jsdom does not implement `inert`, so no attribute or lost
+		// focus would show it.
+		expect(
+			field.closest<HTMLElement>('.email-verification-code-step')?.inert,
+		).toBeFalsy()
 		expect(field.readOnly).toBe(true)
 		expect(sheet.host.querySelector('verification-mark')).not.toBeNull()
 		expect(sheet.host.textContent).toContain('確認しています')
