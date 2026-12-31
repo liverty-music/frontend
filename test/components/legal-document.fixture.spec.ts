@@ -296,7 +296,7 @@ const WITHDRAWAL_DISCLOSURES = {
 		// What blocks it.
 		'開催前の公演のチケット、出品中のリセール、抽選待ちの応募、抽選待ちの公式リセールの申し込み、または手続き中の購入があるときは、それらが終わるまで削除できません',
 		// What is removed.
-		'アカウント、表示名、ログイン情報（パスキーを含む）、フォロー中のアーティスト、通知の設定および本人確認の結果を削除します',
+		'アカウント、ニックネーム、ログイン情報（パスキーを含む）、フォロー中のアーティスト、通知の設定および本人確認の結果を削除します',
 		// What is kept, for how many years and why.
 		'注文およびチケットの取引記録は、会計、税務および紛争への対応のため、アカウントの削除後も7年間保管します',
 		// What happens to analytics data.
@@ -305,7 +305,7 @@ const WITHDRAWAL_DISCLOSURES = {
 	en: [
 		'You can delete your account and leave the Service at any time from "Delete account" in Settings',
 		'While you have a ticket for an upcoming concert, a resale listing on sale, a lottery entry or an official resale entry awaiting its draw or a purchase being paid, your account cannot be deleted until those are finished',
-		'removes your account, your display name, your sign-in (including your passkeys), the artists you follow, your notification settings and your identity verification result',
+		'removes your account, your nickname, your sign-in (including your passkeys), the artists you follow, your notification settings and your identity verification result',
 		'Records of orders and tickets are kept for 7 years after your account is deleted, for accounting, tax and dispute handling',
 		'Usage analytics data already collected is kept in a form that no longer identifies you',
 	],
@@ -747,21 +747,21 @@ describe('Legal pages give the support address', () => {
 	}
 })
 
-// What the Privacy Policy says about the display name, per language.
+// What the Privacy Policy says about the nickname, per language.
 const DISPLAY_NAME = {
 	ja: [
-		'・表示名 (任意。利用者が設定した場合に取得し、利用者がシェアする画像に表示します)',
-		'・利用者がシェアする画像への表示名の表示',
-		'アカウント、表示名、ログイン情報',
+		'・ニックネーム (任意。利用者が設定した場合に取得し、利用者がシェアする画像に表示します)',
+		'・利用者がシェアする画像へのニックネームの表示',
+		'アカウント、ニックネーム、ログイン情報',
 	],
 	en: [
-		'- Display name (optional; collected when you set one, and shown on the images you share)',
-		'- Showing your display name on the images you share',
-		'removes your account, your display name, your sign-in',
+		'- Nickname (optional; collected when you set one, and shown on the images you share)',
+		'- Showing your nickname on the images you share',
+		'removes your account, your nickname, your sign-in',
 	],
 } as const
 
-describe('Privacy Policy discloses the display name', () => {
+describe('Privacy Policy discloses the nickname', () => {
 	for (const lng of ['ja', 'en'] as const) {
 		it(`lists it as optional, its use and its removal in ${lng}`, async () => {
 			// @spec components/infrastructure/fan/web/global/legal-document "Display name in the policy"

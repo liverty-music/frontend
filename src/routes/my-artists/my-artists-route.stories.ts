@@ -1322,7 +1322,7 @@ export const GuestNamesTheTierList = {
 		await rendered(canvasElement, 3)
 		const share = await onTierView(canvasElement)
 		const name = within(canvasElement).getByTestId('tier-display-name')
-		await expect(name.textContent?.trim()).toBe('画像に名前を載せる')
+		await expect(name.textContent?.trim()).toBe('ニックネームを入れる')
 
 		// @spec components/infrastructure/fan/web/route/my-artists "Guest adds a name before sharing"
 		await userEvent.click(name)
