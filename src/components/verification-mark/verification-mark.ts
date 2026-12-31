@@ -28,9 +28,9 @@ const BITS = Array.from({ length: 12 }, (_, i) => {
 	const size = 7 + (i % 3) * 3
 	return {
 		d: pathOf(CHECKING_SHAPES[i % CHECKING_SHAPES.length] as Shape, size),
-		x: Math.round(Math.cos(angle) * reach),
-		y: Math.round(Math.sin(angle) * reach * 0.66),
-		turn: (i % 2 ? 1 : -1) * (90 + i * 12),
+		x: `${Math.round(Math.cos(angle) * reach)}px`,
+		y: `${Math.round(Math.sin(angle) * reach * 0.66)}px`,
+		turn: `${(i % 2 ? 1 : -1) * (90 + i * 12)}deg`,
 		tone: ['primary', 'secondary', 'accent'][i % 3],
 	}
 })
