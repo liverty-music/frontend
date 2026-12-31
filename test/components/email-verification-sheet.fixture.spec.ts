@@ -436,6 +436,40 @@ describe('email-verification-sheet: the code', () => {
 		expect(sheet.users.confirmEmail).toHaveBeenCalledOnce()
 	})
 
+	it('takes no tap on the hidden buttons while it checks a code', async () => {
+		const sheet = await setup({ pending: verification(OLD, 61) })
+		await sheet.open()
+		sheet.users.confirmEmail.mockImplementationOnce(
+			() => new Promise<User>(() => {}),
+		)
+		// The property: jsdom does not implement `inert`.
+		const inert = (testId: string) =>
+			sheet.q(testId)?.closest<HTMLElement>('.sheet-actions')?.inert
+		expect(inert('resend')).toBeFalsy()
+
+		await sheet.enter('123456')
+
+		expect(inert('resend')).toBe(true)
+		expect(inert('other-address')).toBe(true)
+	})
+
+	it('keeps the focus in the code field when the code is confirmed again', async () => {
+		const sheet = await setup({ pending: verification() })
+		await sheet.open()
+		sheet.users.confirmEmail
+			.mockRejectedValueOnce(refusal(Code.Unavailable))
+			.mockImplementationOnce(() => new Promise<User>(() => {}))
+		await sheet.enter('123456')
+		const again = sheet.q<HTMLButtonElement>('confirm-again')
+		// As a tap or the keyboard leaves it: on the button.
+		again?.focus()
+
+		await sheet.tap('confirm-again')
+
+		expect(sheet.q('confirm-again')).toBeNull()
+		expect(document.activeElement).toBe(sheet.q('code'))
+	})
+
 	it(`@spec ${SPEC} "Wrong code"`, async () => {
 		const sheet = await setup({ pending: verification() })
 		await sheet.open()
@@ -615,6 +649,22 @@ describe('email-verification-sheet: a new code', () => {
 		expect(sheet.users.refresh).toHaveBeenCalledTimes(2)
 	})
 
+	it("names the User's email when another device changed the address", async () => {
+		const sheet = await setup({ pending: verification(OLD, 61) })
+		await sheet.open()
+		sheet.rpc.create.mockRejectedValueOnce(refusal(Code.FailedPrecondition))
+		sheet.users.refresh.mockResolvedValueOnce({
+			...sheet.users.current,
+			email: NEW,
+			emailVerified: true,
+		})
+
+		await sheet.tap('resend')
+
+		expect(sheet.text('verified')).toContain(NEW)
+		expect(sheet.text('verified')).not.toContain(OLD)
+	})
+
 	it('leaves a new code usable when the check of the old one fails after it', async () => {
 		const sheet = await setup({ pending: verification(OLD, 61) })
 		await sheet.open()
@@ -625,9 +675,21 @@ describe('email-verification-sheet: a new code', () => {
 					fail = reject
 				}),
 		)
-		await sheet.enter('123456')
-
+		// The buttons take no tap while a code is checked, so the new code is
+		// asked for first, and answers while the old one is being checked.
+		let send: (sent: EmailVerification) => void = () => {}
+		sheet.rpc.create.mockImplementationOnce(
+			() =>
+				new Promise<EmailVerification>((resolve) => {
+					send = resolve
+				}),
+		)
 		await sheet.tap('resend')
+		await sheet.enter('123456')
+		expect(sheet.users.confirmEmail).toHaveBeenCalledOnce()
+		send(verification())
+		await sheet.settle()
+
 		fail(refusal(Code.FailedPrecondition))
 		await sheet.settle()
 

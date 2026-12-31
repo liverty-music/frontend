@@ -84,7 +84,8 @@
           <p if.bind="resent" role="status" class="[ email-verification-note ] [ md-typescale-body-medium ]" t="emailVerification.resent" data-testid="email-verification-resent"></p>
           <p class="[ email-verification-note ] [ md-typescale-body-small ]" t="emailVerification.spam"></p>
 
-          <div class="[ sheet-actions ]">
+          <!-- Unseen while the code is checked, so they take no tap or focus. -->
+          <div class="[ sheet-actions ]" inert.bind="confirming">
             <button
               type="button"
               class="[ button ] [ state-layer ]"
