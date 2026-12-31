@@ -77,5 +77,15 @@ export const Verified = {
 		}
 		const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 		await expect(getComputedStyle(burst).display === 'none').toBe(reduced)
+		// Reduced, the mark only fades in: nothing grows and nothing is drawn.
+		const animationOf = (selector: string) =>
+			getComputedStyle(canvasElement.querySelector(selector) as Element)
+				.animationName
+		await expect(animationOf('.verification-mark-hero')).toBe(
+			reduced ? 'mark-fade-in' : 'mark-grow',
+		)
+		await expect(animationOf('.verification-mark-check')).toBe(
+			reduced ? 'none' : 'mark-draw',
+		)
 	},
 } satisfies Story

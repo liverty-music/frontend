@@ -313,6 +313,7 @@ describe('email-verification-sheet: the code', () => {
 		expect(sheet.view()).toBe('verified')
 		expect(sheet.text('verified')).toContain('メールアドレスを確認しました')
 		expect(sheet.text('verified')).toContain(OLD)
+		expect(sheet.host.querySelector('.verification-mark-check')).not.toBeNull()
 		expect(sheet.q('verified')?.closest('output')).not.toBeNull()
 		expect(sheet.vm.open).toBe(true)
 		// The sheet says it, so no snack repeats it.
@@ -418,9 +419,13 @@ describe('email-verification-sheet: the code', () => {
 		sheet.users.confirmEmail.mockImplementationOnce(
 			() => new Promise<User>(() => {}),
 		)
+		const field = sheet.q<HTMLInputElement>('code') as HTMLInputElement
+		field.focus()
 		await sheet.enter('123456')
 
-		expect(sheet.q<HTMLInputElement>('code')?.readOnly).toBe(true)
+		expect(document.activeElement).toBe(field)
+		expect(field.closest('[inert]')).toBeNull()
+		expect(field.readOnly).toBe(true)
 		expect(sheet.host.querySelector('verification-mark')).not.toBeNull()
 		expect(sheet.host.textContent).toContain('確認しています')
 		await sheet.enter('999999')
@@ -592,10 +597,16 @@ describe('email-verification-sheet: a new code', () => {
 		const sheet = await setup({ pending: verification(OLD, 61) })
 		await sheet.open()
 		sheet.rpc.create.mockRejectedValueOnce(refusal(Code.FailedPrecondition))
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
 
-		await sheet.tap('resend')
+		sheet.q<HTMLButtonElement>('resend')?.click()
+		await vi.advanceTimersByTimeAsync(100)
 
 		expect(sheet.view()).toBe('verified')
+		expect(sheet.text('verified')).toContain('メールアドレスを確認しました')
+		expect(sheet.text('verified')).toContain(OLD)
+		await vi.advanceTimersByTimeAsync(VERIFIED_SHOW_MS)
+		expect(sheet.vm.open).toBe(false)
 		// Read again, so the screen behind shows the address as verified.
 		expect(sheet.users.refresh).toHaveBeenCalledTimes(2)
 	})
