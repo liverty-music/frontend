@@ -82,6 +82,10 @@ test(`@spec ${STORY} "Verified from Settings"`, async ({ page }) => {
 	await page.getByRole('button', { name: '確認する', exact: true }).click()
 	await page.getByTestId('email-verification-code').fill(CODE)
 
+	// The sheet says it is verified, then closes on its own.
+	await expect(page.getByTestId('email-verification-verified')).toContainText(
+		'メールアドレスを確認しました',
+	)
 	await expect(page.locator('#email-verification-status')).toHaveText(
 		'確認済み',
 	)

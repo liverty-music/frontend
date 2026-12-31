@@ -1,0 +1,108 @@
+/*
+  A hero moment (M3 Expressive, "Combine tactics to create hero moments"):
+  shape, colour and motion together, once, when the address is verified. M3 has
+  no success or check mark component, so the check, the small shapes and the
+  sizes are this app's own.
+*/
+@layer block {
+	@scope (verification-mark) {
+		:scope {
+			display: grid;
+			justify-items: center;
+		}
+
+		.verification-mark {
+			overflow: visible;
+			inline-size: 100%;
+			max-inline-size: 20rem;
+			block-size: auto;
+		}
+
+		/* Half size while checking; the verified shape grows with the fast spatial
+		   spring, which goes past its size and comes back. */
+		.verification-mark-hero {
+			transform: scale(0.51);
+			animation: mark-appear var(--md-sys-motion-spring-spatial-duration)
+				var(--md-sys-motion-spring-spatial);
+		}
+
+		.verification-mark-shape {
+			fill: var(--color-brand-primary);
+		}
+
+		[data-verified="true"] .verification-mark-hero {
+			transform: scale(1);
+			animation: mark-grow var(--md-sys-motion-spring-spatial-fast-duration)
+				var(--md-sys-motion-spring-spatial-fast);
+		}
+
+		[data-verified="true"] .verification-mark-shape {
+			fill: var(--color-success);
+			animation: mark-verified var(--md-sys-motion-spring-effects-slow-duration)
+				var(--md-sys-motion-spring-effects-slow);
+		}
+
+		.verification-mark-check {
+			fill: none;
+			stroke: var(--md-sys-color-surface);
+			stroke-dasharray: 100;
+			stroke-linecap: round;
+			stroke-linejoin: round;
+			stroke-width: 11;
+
+			animation: mark-draw var(--md-sys-motion-duration-medium4)
+				var(--md-sys-motion-easing-emphasized-decelerate)
+				var(--md-sys-motion-duration-short3) backwards;
+		}
+
+		/* Reduced motion (M3: subtle fades, no decorative effects): nothing grows
+		   or is drawn; the mark fades in. */
+		@media (prefers-reduced-motion: reduce) {
+			.verification-mark-hero,
+			[data-verified="true"] .verification-mark-hero {
+				animation: mark-fade-in var(--md-sys-motion-duration-reduced-fade)
+					linear;
+			}
+
+			[data-verified="true"] .verification-mark-shape,
+			.verification-mark-check {
+				animation: none;
+			}
+		}
+
+		@keyframes mark-appear {
+			from {
+				transform: scale(0);
+			}
+		}
+
+		@keyframes mark-grow {
+			from {
+				transform: scale(0.51);
+			}
+		}
+
+		/* Through the brand's blue: the straight way from magenta to green is muddy. */
+		@keyframes mark-verified {
+			0% {
+				fill: var(--color-brand-primary);
+			}
+
+			50% {
+				fill: var(--color-brand-secondary);
+			}
+		}
+
+		@keyframes mark-draw {
+			from {
+				stroke-dashoffset: 100;
+			}
+		}
+
+		@keyframes mark-fade-in {
+			from {
+				opacity: 0;
+			}
+		}
+	}
+}

@@ -32,9 +32,12 @@ import { currentLanguage } from '../../util/change-locale'
 /** Seconds after a code was asked for before another one can be. */
 export const RESEND_WAIT_SEC = 60
 
+/** How long the sheet shows that the address is verified before it closes. */
+export const VERIFIED_SHOW_MS = 2200
+
 /** What the sheet shows. */
 export type EmailVerificationView =
-	'loading' | 'loadFailed' | 'code' | 'address'
+	'loading' | 'loadFailed' | 'code' | 'address' | 'verified'
 
 /**
  * Why the last code was refused. `dead`, `tooMany` and `taken` end the code:
@@ -67,6 +70,8 @@ export class EmailVerificationSheet {
 	/** The digits in the code field. */
 	public code = ''
 	public confirming = false
+	/** The address just verified, for the last step. */
+	public verifiedAddress = ''
 	public codeProblem: CodeProblem | null = null
 
 	/** The address typed in the address step. */
@@ -97,6 +102,7 @@ export class EmailVerificationSheet {
 	private countdown: ReturnType<typeof setInterval> | null = null
 	/** The time of day from which another code may be asked for. */
 	private resendAt = 0
+	private closeTimer: ReturnType<typeof setTimeout> | undefined
 
 	/** The address the code went to. */
 	public get codeAddress(): string {
@@ -139,7 +145,9 @@ export class EmailVerificationSheet {
 	 */
 	public async show(resume?: EmailVerificationResume): Promise<void> {
 		const opening = ++this.opening
+		clearTimeout(this.closeTimer)
 		this.view = 'loading'
+		this.verifiedAddress = ''
 		this.verification = null
 		this.user = this.users.current ?? null
 		this.code = ''
@@ -268,8 +276,12 @@ export class EmailVerificationSheet {
 				is_change:
 					!!before && before.toLowerCase() !== user.email.toLowerCase(),
 			})
-			this.ea.publish(new Snack(this.i18n.tr('emailVerification.verified')))
-			if (this.opening === opening) this.end()
+			if (this.opening === opening) {
+				this.showVerified(user.email)
+			} else {
+				// Closed while the code was checked: the sheet cannot say it.
+				this.ea.publish(new Snack(this.i18n.tr('emailVerification.verified')))
+			}
 		} catch (err) {
 			if (!(err instanceof ConnectError)) throw err
 			this.logger.warn('The code was not confirmed', { code: err.code })
@@ -314,7 +326,9 @@ export class EmailVerificationSheet {
 			// on another device.
 			if (err.code === Code.FailedPrecondition) {
 				await this.readVerifiedUser()
-				if (this.opening === opening && this.view === 'code') this.end()
+				if (this.opening === opening && this.view === 'code') {
+					this.showVerified(this.codeAddress)
+				}
 				return
 			}
 			this.sendProblem =
@@ -322,6 +336,19 @@ export class EmailVerificationSheet {
 		} finally {
 			if (this.opening === opening) this.sending = false
 		}
+	}
+
+	/** Say in the sheet that the address is verified, then close it. */
+	private showVerified(email: string): void {
+		const opening = this.opening
+		this.verifiedAddress = email
+		this.view = 'verified'
+		this.stopCountdown()
+		// The keyboard would cover the sheet.
+		this.codeInput?.blur()
+		this.closeTimer = setTimeout(() => {
+			if (this.opening === opening) this.end()
+		}, VERIFIED_SHOW_MS)
 	}
 
 	/** So the screen behind the sheet shows the address as verified. */
@@ -427,9 +454,14 @@ export class EmailVerificationSheet {
 		this.sendProblem = 'signInFailed'
 	}
 
-	/** A dismiss or a screen change: closed without verifying. */
+	/** A dismiss or a screen change. */
 	public close(): void {
 		if (!this.open) return
+		// Closed early from the last step: the address is verified already.
+		if (this.view === 'verified') {
+			this.end()
+			return
+		}
 		this.analytics.capture(Events.EmailVerificationDismissed, {
 			step: this.view === 'address' ? 'address' : 'code',
 		})
@@ -441,6 +473,7 @@ export class EmailVerificationSheet {
 		// The proof of the fresh sign-in never outlives the sheet.
 		this.freshSignIn.discard()
 		this.opening++
+		clearTimeout(this.closeTimer)
 		this.open = false
 		this.stopCountdown()
 	}
