@@ -72,6 +72,8 @@ interface Setup {
 	freshIdToken?: string
 	/** Seconds since that sign-in. */
 	freshAgoSec?: number
+	/** Let the mark move, for a test that drives its frames. */
+	motion?: boolean
 }
 
 const mounted: { stop: (dispose?: boolean) => unknown }[] = []
@@ -82,6 +84,7 @@ async function setup({
 	signedInAgoSec = 3 * 24 * 60 * 60,
 	freshIdToken,
 	freshAgoSec = 0,
+	motion = false,
 }: Setup = {}) {
 	let current = {
 		id: 'user-1',
@@ -147,7 +150,7 @@ async function setup({
 			Registration.instance(IFreshSignInService, freshSignIn),
 			Registration.instance(IAnalyticsService, analytics),
 			// jsdom has no matchMedia; still, the mark draws without frames.
-			Registration.instance(IAnimationPreference, { reducedMotion: true }),
+			Registration.instance(IAnimationPreference, { reducedMotion: !motion }),
 			BottomSheetStub,
 			SvgIconStub,
 			StatePlaceholderStub,
@@ -317,6 +320,36 @@ describe('email-verification-sheet: the code', () => {
 		await vi.advanceTimersByTimeAsync(VERIFIED_SHOW_MS)
 
 		expect(sheet.vm.open).toBe(false)
+	})
+
+	it('stops drawing the mark when the sheet is closed while the code is checked', async () => {
+		const frames = new Set<number>()
+		let asked = 0
+		const request = vi
+			.spyOn(globalThis, 'requestAnimationFrame')
+			.mockImplementation(() => {
+				frames.add(++asked)
+				return asked
+			})
+		const cancel = vi
+			.spyOn(globalThis, 'cancelAnimationFrame')
+			.mockImplementation((frame) => {
+				frames.delete(frame)
+			})
+		const sheet = await setup({ pending: verification(), motion: true })
+		await sheet.open()
+		sheet.users.confirmEmail.mockImplementationOnce(
+			() => new Promise<User>(() => {}),
+		)
+		await sheet.enter('123456')
+		expect(frames.size).toBe(1)
+
+		sheet.vm.close()
+		await sheet.settle()
+
+		expect(frames.size).toBe(0)
+		request.mockRestore()
+		cancel.mockRestore()
 	})
 
 	it('records no dismissal when the verified sheet is closed early', async () => {

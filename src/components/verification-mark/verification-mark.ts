@@ -46,6 +46,8 @@ const BITS = Array.from({ length: 12 }, (_, i) => {
  */
 export class VerificationMark {
 	@bindable public verified = false
+	/** Hold the drawing: nothing moves in a mark nobody sees. */
+	@bindable public paused = false
 
 	/** True once the verified shape stands still. */
 	public settled = false
@@ -85,6 +87,12 @@ export class VerificationMark {
 		this.start()
 	}
 
+	public pausedChanged(): void {
+		if (!this.isAttached) return
+		if (this.paused) this.stop()
+		else if (!this.settled) this.start()
+	}
+
 	/** Head for the verified shape from wherever the morph stands. */
 	private settleOn(): void {
 		this.from = this.shape
@@ -96,6 +104,7 @@ export class VerificationMark {
 
 	private start(): void {
 		this.stop()
+		if (this.paused) return
 		if (this.motion.reducedMotion) {
 			this.shape = this.verified
 				? VERIFIED_SHAPE

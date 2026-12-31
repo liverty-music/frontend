@@ -103,7 +103,7 @@
       <!-- The status region is there before its text, so a screen reader reads
            each change. -->
       <div class="[ email-verification-result ] [ stack ]">
-        <verification-mark if.bind="confirming || view === 'verified'" verified.bind="view === 'verified'"></verification-mark>
+        <verification-mark if.bind="confirming || view === 'verified'" verified.bind="view === 'verified'" paused.bind="!open"></verification-mark>
         <div role="status">
           <p if.bind="confirming && view !== 'verified'" class="[ email-verification-note ] [ md-typescale-body-medium ]" t="emailVerification.confirming"></p>
           <div if.bind="view === 'verified'" class="[ email-verification-verified ] [ stack ]" data-testid="email-verification-verified">
