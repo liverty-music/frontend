@@ -1,4 +1,5 @@
 <import from="./email-verification-sheet.css"></import>
+<import from="../verification-mark/verification-mark"></import>
 
 <!-- The sheet in which a fan confirms an email address. The code step
      takes the 6 digits from the email in one field, so a paste and the code a
@@ -19,78 +20,99 @@
       </div>
     </template>
 
-    <template if.bind="view === 'code'">
-      <p
-        id="email-verification-sent-to"
-        class="[ email-verification-sent-to ] [ md-typescale-body-large ]"
-        data-testid="email-verification-sent-to"
-        t="emailVerification.sentTo"
-        t-params.bind="{ email: codeAddress }"
-      ></p>
+    <!-- The code step and what follows the code share one cell, so the sheet
+         keeps its height. While the code is checked the step is only unseen, so
+         the field keeps the focus and the number keyboard for a wrong code. -->
+    <div if.bind="view === 'code' || view === 'verified'" class="email-verification-steps">
+      <div
+        class="[ email-verification-code-step ] [ stack ]"
+        data-unseen.bind="confirming || view === 'verified'"
+        inert.bind="view === 'verified'"
+      >
+          <p
+            id="email-verification-sent-to"
+            class="[ email-verification-sent-to ] [ md-typescale-body-large ]"
+            data-testid="email-verification-sent-to"
+            t="emailVerification.sentTo"
+            t-params.bind="{ email: codeAddress }"
+          ></p>
 
-      <label class="[ email-verification-field ] [ stack ]">
-        <span class="[ md-typescale-label-large ]" t="emailVerification.codeLabel"></span>
-        <!-- readonly, not disabled, while the code is checked: the field keeps
-             the focus and the number keyboard. -->
-        <input
-          ref="codeInput"
-          type="text"
-          inputmode="numeric"
-          autocomplete="one-time-code"
-          enterkeyhint="done"
-          input.trigger="onCodeInput()"
-          readonly.bind="confirming"
-          disabled.bind="codeEnded"
-          aria-busy.bind="confirming"
-          aria-invalid.bind="codeProblem !== null && codeProblem !== 'failed'"
-          aria-describedby="email-verification-sent-to email-verification-code-error"
-          class="[ email-verification-code text-field ] [ md-typescale-headline-small ]"
-          data-testid="email-verification-code"
-        />
-      </label>
-      <p if.bind="confirming" role="status" class="[ email-verification-note ] [ md-typescale-body-medium ]" t="emailVerification.confirming"></p>
-      <p
-        if.bind="codeProblem"
-        id="email-verification-code-error"
-        role="alert"
-        class="[ field-error ] [ md-typescale-body-medium ]"
-        data-testid="email-verification-code-error"
-        data-problem.bind="codeProblem"
-      ><svg-icon name="warning" size="sm" aria-hidden="true"></svg-icon><span t.bind="'emailVerification.code.' + codeProblem"></span></p>
-      <button
-        if.bind="codeProblem === 'failed'"
-        type="button"
-        class="[ button ] [ state-layer ]"
-        busy-on-click.bind="() => confirm()"
-        t="emailVerification.confirmAgain"
-        data-testid="email-verification-confirm-again"
-      ></button>
+          <label class="[ email-verification-field ] [ stack ]">
+            <span class="[ md-typescale-label-large ]" t="emailVerification.codeLabel"></span>
+            <!-- readonly, not disabled, while the code is checked: the field keeps
+                 the focus and the number keyboard. -->
+            <input
+              ref="codeInput"
+              type="text"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              enterkeyhint="done"
+              input.trigger="onCodeInput()"
+              readonly.bind="confirming"
+              disabled.bind="codeEnded"
+              aria-busy.bind="confirming"
+              aria-invalid.bind="codeProblem !== null && codeProblem !== 'failed'"
+              aria-describedby="email-verification-sent-to email-verification-code-error"
+              class="[ email-verification-code text-field ] [ md-typescale-headline-small ]"
+              data-testid="email-verification-code"
+            />
+          </label>
+          <p
+            if.bind="codeProblem"
+            id="email-verification-code-error"
+            role="alert"
+            class="[ field-error ] [ md-typescale-body-medium ]"
+            data-testid="email-verification-code-error"
+            data-problem.bind="codeProblem"
+          ><svg-icon name="warning" size="sm" aria-hidden="true"></svg-icon><span t.bind="'emailVerification.code.' + codeProblem"></span></p>
+          <button
+            if.bind="codeProblem === 'failed'"
+            type="button"
+            class="[ button ] [ state-layer ]"
+            busy-on-click.bind="() => confirm()"
+            t="emailVerification.confirmAgain"
+            data-testid="email-verification-confirm-again"
+          ></button>
 
-      <p
-        if.bind="sendProblem"
-        role="alert"
-        class="[ field-error ] [ md-typescale-body-medium ]"
-        data-testid="email-verification-send-error"
-        data-problem.bind="sendProblem"
-      ><svg-icon name="warning" size="sm" aria-hidden="true"></svg-icon><span t.bind="'emailVerification.send.' + sendProblem"></span></p>
-      <p if.bind="resent" role="status" class="[ email-verification-note ] [ md-typescale-body-medium ]" t="emailVerification.resent" data-testid="email-verification-resent"></p>
-      <p class="[ email-verification-note ] [ md-typescale-body-small ]" t="emailVerification.spam"></p>
+          <p
+            if.bind="sendProblem"
+            role="alert"
+            class="[ field-error ] [ md-typescale-body-medium ]"
+            data-testid="email-verification-send-error"
+            data-problem.bind="sendProblem"
+          ><svg-icon name="warning" size="sm" aria-hidden="true"></svg-icon><span t.bind="'emailVerification.send.' + sendProblem"></span></p>
+          <p if.bind="resent" role="status" class="[ email-verification-note ] [ md-typescale-body-medium ]" t="emailVerification.resent" data-testid="email-verification-resent"></p>
+          <p class="[ email-verification-note ] [ md-typescale-body-small ]" t="emailVerification.spam"></p>
 
-      <div class="[ sheet-actions ]">
-        <button
-          type="button"
-          class="[ button ] [ state-layer ]"
-          data-variant="outlined"
-          busy-on-click.bind="() => resend()"
-          disabled.bind="resendIn > 0"
-          data-testid="email-verification-resend"
-        >
-          <span if.bind="resendIn > 0" t="emailVerification.resendIn" t-params.bind="{ seconds: resendIn }"></span>
-          <span else t="emailVerification.resend"></span>
-        </button>
-        <button type="button" class="[ button ] [ state-layer ]" data-variant="outlined" click.trigger="toAddressStep()" t="emailVerification.otherAddress" data-testid="email-verification-other-address"></button>
+          <div class="[ sheet-actions ]">
+            <button
+              type="button"
+              class="[ button ] [ state-layer ]"
+              data-variant="outlined"
+              busy-on-click.bind="() => resend()"
+              disabled.bind="resendIn > 0"
+              data-testid="email-verification-resend"
+            >
+              <span if.bind="resendIn > 0" t="emailVerification.resendIn" t-params.bind="{ seconds: resendIn }"></span>
+              <span else t="emailVerification.resend"></span>
+            </button>
+            <button type="button" class="[ button ] [ state-layer ]" data-variant="outlined" click.trigger="toAddressStep()" t="emailVerification.otherAddress" data-testid="email-verification-other-address"></button>
+          </div>
       </div>
-    </template>
+
+      <!-- The status region is there before its text, so a screen reader reads
+           each change. -->
+      <div class="[ email-verification-result ] [ stack ]">
+        <verification-mark if.bind="confirming || view === 'verified'" verified.bind="view === 'verified'"></verification-mark>
+        <div role="status">
+          <p if.bind="confirming && view !== 'verified'" class="[ email-verification-note ] [ md-typescale-body-medium ]" t="emailVerification.confirming"></p>
+          <div if.bind="view === 'verified'" class="[ email-verification-verified ] [ stack ]" data-testid="email-verification-verified">
+            <p class="[ email-verification-headline ] [ md-typescale-headline-medium-emphasized ]" t="emailVerification.verified"></p>
+            <p class="[ email-verification-note email-verification-sent-to ] [ md-typescale-body-medium ]">${verifiedAddress}</p>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <!-- `novalidate`: the VM checks the address on submit and shows the error
          below the field, tied to it with aria-describedby. -->

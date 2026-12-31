@@ -140,7 +140,7 @@ type Messages = typeof ja.emailVerification
 /** The sheet's content, once it shows the step and has slid in. */
 async function shown(
 	canvasElement: HTMLElement,
-	view: 'loading' | 'loadFailed' | 'code' | 'address',
+	view: 'loading' | 'loadFailed' | 'code' | 'address' | 'verified',
 ): Promise<HTMLElement> {
 	const content = await waitFor(() => {
 		const found = canvasElement.ownerDocument.querySelector<HTMLElement>(
@@ -241,6 +241,21 @@ export const SentAgain = {
 			).toBeVisible(),
 		)
 		await expectMessages(content, (m) => [m.resent])
+		closeSheetsAfterTest()
+	},
+} satisfies Story
+
+/** A right code: the sheet says the address is verified before it closes. */
+export const Verified = {
+	render: () => story({ pendingAgeSec: 61 }),
+	play: async ({ canvasElement }) => {
+		const typed = await shown(canvasElement, 'code')
+		await enterCode(typed)
+		const content = await shown(canvasElement, 'verified')
+		await expect(
+			content.querySelector('.email-verification-code-step'),
+		).toHaveAttribute('inert')
+		await expectMessages(content, (m) => [m.verified])
 		closeSheetsAfterTest()
 	},
 } satisfies Story

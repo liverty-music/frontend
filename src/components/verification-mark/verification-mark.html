@@ -1,0 +1,25 @@
+<import from="./verification-mark.css"></import>
+<import from="./verification-mark-burst.css"></import>
+
+<!-- Decoration: the text beside it says what happens. -->
+<svg
+  class="verification-mark"
+  viewBox="-160 -84 320 168"
+  aria-hidden="true"
+  data-verified.bind="verified"
+  data-settled.bind="settled"
+>
+  <g if.bind="verified" class="verification-mark-burst">
+    <path
+      repeat.for="bit of bits"
+      class="verification-mark-bit"
+      d.attr="bit.d"
+      data-tone.bind="bit.tone"
+      style="--bit-x: ${bit.x}px; --bit-y: ${bit.y}px; --bit-turn: ${bit.turn}deg"
+    ></path>
+  </g>
+  <g class="verification-mark-hero">
+    <path ref="shapeElement" class="verification-mark-shape"></path>
+    <path if.bind="verified" class="verification-mark-check" pathLength="100" d="M-30 2 L-8 24 L32 -20"></path>
+  </g>
+</svg>

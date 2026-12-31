@@ -10,13 +10,17 @@ import {
 	type EmailVerificationResume,
 	loadEmailVerificationResume,
 } from '../../src/adapter/storage/email-verification-storage'
-import { EmailVerificationSheet } from '../../src/components/email-verification-sheet/email-verification-sheet'
+import {
+	EmailVerificationSheet,
+	VERIFIED_SHOW_MS,
+} from '../../src/components/email-verification-sheet/email-verification-sheet'
 import { BusyOnClickCustomAttribute } from '../../src/custom-attributes/busy-on-click'
 import type { EmailVerification } from '../../src/entities/email-verification'
 import type { User } from '../../src/entities/user'
 import { IAnalyticsService } from '../../src/lib/analytics/analytics-service'
 import en from '../../src/locales/en/translation.json'
 import ja from '../../src/locales/ja/translation.json'
+import { IAnimationPreference } from '../../src/services/animation-preference'
 import { IAuthService } from '../../src/services/auth-service'
 import { IFreshSignInService } from '../../src/services/fresh-sign-in-service'
 import { IUserStore } from '../../src/services/user-store'
@@ -142,6 +146,8 @@ async function setup({
 			Registration.instance(IAuthService, auth),
 			Registration.instance(IFreshSignInService, freshSignIn),
 			Registration.instance(IAnalyticsService, analytics),
+			// jsdom has no matchMedia; still, the mark draws without frames.
+			Registration.instance(IAnimationPreference, { reducedMotion: true }),
 			BottomSheetStub,
 			SvgIconStub,
 			StatePlaceholderStub,
@@ -181,6 +187,13 @@ async function setup({
 		await settle()
 	}
 
+	/** `enter` without waiting, for a test that runs the timers itself. */
+	async function type(value: string): Promise<void> {
+		const input = q<HTMLInputElement>('code') as HTMLInputElement
+		input.value = value
+		input.dispatchEvent(new Event('input'))
+	}
+
 	/** Type an address into the address step and send it. */
 	async function sendTo(address: string): Promise<void> {
 		const input = q<HTMLInputElement>('address') as HTMLInputElement
@@ -216,6 +229,7 @@ async function setup({
 		q,
 		open,
 		enter,
+		type,
 		sendTo,
 		tap,
 		text,
@@ -228,6 +242,7 @@ async function setup({
 }
 
 afterEach(async () => {
+	vi.useRealTimers()
 	for (const fixture of mounted.splice(0)) await fixture.stop(true)
 	sessionStorage.clear()
 })
@@ -280,15 +295,75 @@ describe('email-verification-sheet: the step the fan is at', () => {
 })
 
 describe('email-verification-sheet: the code', () => {
+	// @spec components/infrastructure/fan/web/global/email-verification-sheet "Verified"
 	it(`@spec ${SPEC} "Pasted code"`, async () => {
 		const sheet = await setup({ pending: verification() })
 		await sheet.open()
 
-		await sheet.enter('123456')
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+
+		void sheet.type('123456')
+		await vi.advanceTimersByTimeAsync(100)
 
 		expect(sheet.users.confirmEmail).toHaveBeenCalledExactlyOnceWith('123456')
+		expect(sheet.view()).toBe('verified')
+		expect(sheet.text('verified')).toContain('メールアドレスを確認しました')
+		expect(sheet.text('verified')).toContain(OLD)
+		expect(sheet.q('verified')?.closest('[role="status"]')).not.toBeNull()
+		expect(sheet.vm.open).toBe(true)
+		// The sheet says it, so no snack repeats it.
+		expect(sheet.published()).not.toContain('メールアドレスを確認しました')
+
+		await vi.advanceTimersByTimeAsync(VERIFIED_SHOW_MS)
+
+		expect(sheet.vm.open).toBe(false)
+	})
+
+	it('records no dismissal when the verified sheet is closed early', async () => {
+		const sheet = await setup({ pending: verification() })
+		await sheet.open()
+		await sheet.enter('123456')
+
+		sheet.vm.close()
+
+		expect(sheet.vm.open).toBe(false)
+		expect(sheet.analytics.capture).not.toHaveBeenCalledWith(
+			'email_verification.dismissed',
+			expect.anything(),
+		)
+	})
+
+	it(`@spec ${SPEC} "Closed while the code is checked"`, async () => {
+		const sheet = await setup({ pending: verification() })
+		await sheet.open()
+		let answer = (_user: User) => {}
+		sheet.users.confirmEmail.mockImplementationOnce(
+			() =>
+				new Promise<User>((resolve) => {
+					answer = resolve
+				}),
+		)
+		await sheet.enter('123456')
+		sheet.vm.close()
+
+		answer({ ...sheet.users.current, emailVerified: true })
+		await sheet.settle()
+
 		expect(sheet.vm.open).toBe(false)
 		expect(sheet.published()).toContain('メールアドレスを確認しました')
+	})
+
+	it('keeps a sheet opened again from being closed by the earlier success', async () => {
+		const sheet = await setup({ pending: verification() })
+		await sheet.open()
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+		void sheet.type('123456')
+		await vi.advanceTimersByTimeAsync(100)
+
+		void sheet.vm.show()
+		await vi.advanceTimersByTimeAsync(VERIFIED_SHOW_MS)
+
+		expect(sheet.vm.open).toBe(true)
 	})
 
 	it(`@spec ${SPEC} "Pasted with spaces"`, async () => {
@@ -380,7 +455,7 @@ describe('email-verification-sheet: the code', () => {
 
 		await sheet.tap('confirm-again')
 		expect(sheet.users.confirmEmail).toHaveBeenLastCalledWith('123456')
-		expect(sheet.vm.open).toBe(false)
+		expect(sheet.view()).toBe('verified')
 	})
 })
 
@@ -477,14 +552,14 @@ describe('email-verification-sheet: a new code', () => {
 		expect(sheet.users.confirmEmail).toHaveBeenCalledWith('123456')
 	})
 
-	it('closes as verified when the address was verified elsewhere', async () => {
+	it(`@spec ${SPEC} "Verified on another device"`, async () => {
 		const sheet = await setup({ pending: verification(OLD, 61) })
 		await sheet.open()
 		sheet.rpc.create.mockRejectedValueOnce(refusal(Code.FailedPrecondition))
 
 		await sheet.tap('resend')
 
-		expect(sheet.vm.open).toBe(false)
+		expect(sheet.view()).toBe('verified')
 		// Read again, so the screen behind shows the address as verified.
 		expect(sheet.users.refresh).toHaveBeenCalledTimes(2)
 	})

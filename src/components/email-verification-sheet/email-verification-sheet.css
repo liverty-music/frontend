@@ -22,6 +22,52 @@
 			--stack-gap: var(--space-s);
 		}
 
+		.email-verification-steps {
+			display: grid;
+			grid-template-areas: "step";
+
+			& > * {
+				grid-area: step;
+				min-inline-size: 0;
+			}
+		}
+
+		.email-verification-code-step {
+			--stack-gap: var(--space-s);
+
+			/* M3 Transitions, "Clean fades": out first, then what follows. */
+			transition: opacity var(--md-sys-motion-spring-effects-fast-duration)
+				var(--md-sys-motion-spring-effects-fast);
+
+			&[data-unseen="true"] {
+				pointer-events: none;
+				opacity: 0;
+			}
+		}
+
+		.email-verification-result {
+			--stack-gap: var(--space-s);
+
+			pointer-events: none;
+			align-content: center;
+			text-align: center;
+		}
+
+		.email-verification-verified {
+			--stack-gap: var(--space-2xs);
+
+			animation:
+				email-verification-fade var(--md-sys-motion-spring-effects-duration)
+					var(--md-sys-motion-spring-effects) backwards,
+				email-verification-rise var(--md-sys-motion-spring-spatial-duration)
+					var(--md-sys-motion-spring-spatial) backwards;
+		}
+
+		.email-verification-headline {
+			text-wrap: balance;
+			word-break: auto-phrase;
+		}
+
 		.email-verification-field {
 			--stack-gap: var(--space-3xs);
 		}
@@ -32,6 +78,18 @@
 		.email-verification-code {
 			font-variant-numeric: tabular-nums;
 			text-align: center;
+		}
+
+		@keyframes email-verification-fade {
+			from {
+				opacity: 0;
+			}
+		}
+
+		@keyframes email-verification-rise {
+			from {
+				transform: translateY(1rem);
+			}
 		}
 	}
 }

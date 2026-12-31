@@ -1,0 +1,54 @@
+@layer block {
+	/* The small shapes thrown out around the verified mark. */
+	@scope (.verification-mark-burst) {
+		.verification-mark-bit {
+			/* Where each one flies, set by the template. */
+			--bit-x: 0px;
+			--bit-y: 0px;
+			--bit-turn: 0deg;
+
+			transform: translate(var(--bit-x), var(--bit-y)) rotate(var(--bit-turn));
+			opacity: 0;
+			animation:
+				mark-throw var(--md-sys-motion-spring-spatial-slow-duration)
+					var(--md-sys-motion-spring-spatial-slow),
+				mark-fade var(--md-sys-motion-duration-extra-long4) linear;
+
+			&[data-tone="primary"] {
+				fill: var(--color-brand-primary);
+			}
+
+			&[data-tone="secondary"] {
+				fill: var(--color-brand-secondary);
+			}
+
+			&[data-tone="accent"] {
+				fill: var(--color-brand-accent);
+			}
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			:scope {
+				display: none;
+			}
+		}
+
+		@keyframes mark-throw {
+			from {
+				transform: scale(0);
+			}
+		}
+
+		/* Seen while they fly out, gone before the sheet closes. */
+		@keyframes mark-fade {
+			0%,
+			70% {
+				opacity: 1;
+			}
+
+			100% {
+				opacity: 0;
+			}
+		}
+	}
+}
