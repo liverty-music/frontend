@@ -269,6 +269,8 @@ export class EmailVerificationSheet {
 		const verification = this.verification
 		const before = this.user?.email
 		this.confirming = true
+		// 「もう一度確認」 goes away with the problem: the field takes its focus.
+		this.codeInput?.focus()
 		this.codeProblem = null
 		try {
 			const user = await this.users.confirmEmail(this.code)
@@ -325,9 +327,9 @@ export class EmailVerificationSheet {
 			// The address is the User's email and already verified: it was done
 			// on another device.
 			if (err.code === Code.FailedPrecondition) {
-				await this.readVerifiedUser()
+				const email = await this.readVerifiedEmail()
 				if (this.opening === opening && this.view === 'code') {
-					this.showVerified(this.codeAddress)
+					this.showVerified(email)
 				}
 				return
 			}
@@ -351,13 +353,19 @@ export class EmailVerificationSheet {
 		}, VERIFIED_SHOW_MS)
 	}
 
-	/** So the screen behind the sheet shows the address as verified. */
-	private async readVerifiedUser(): Promise<void> {
+	/**
+	 * The User's email, read again: another device verified it, and may have
+	 * changed it, so the address the sheet held is not named. The read also
+	 * makes the screen behind the sheet show it as verified. Empty when it
+	 * cannot be read.
+	 */
+	private async readVerifiedEmail(): Promise<string> {
 		try {
-			await this.users.refresh()
+			return (await this.users.refresh())?.email ?? ''
 		} catch (err) {
 			// The screens read the User again on their own when they open.
 			this.logger.warn('Failed to read the User', { error: err })
+			return ''
 		}
 	}
 

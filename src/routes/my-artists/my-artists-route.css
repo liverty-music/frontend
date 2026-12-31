@@ -29,6 +29,12 @@
 			align-content: center;
 		}
 
+		/* In the middle of the route, as the empty state is. */
+		page-error {
+			flex: 1;
+			align-content: center;
+		}
+
 		/* Title, subtitle and action: the placeholder's own gap, plus a step
 		   more before the subtitle and the action, each centred at its own
 		   width. */

@@ -86,6 +86,7 @@ function items(
 		auth = { isAuthenticated: true },
 		onboarding = { isOnboarding: false },
 		tier = 'arena',
+		listFollowed = async () => follows(count, hypes),
 		router = { load: async (_path: string) => true },
 	}: {
 		setHype?: (artistId: string, hype: Hype) => Promise<void>
@@ -94,6 +95,7 @@ function items(
 		onboarding?: { isOnboarding: boolean }
 		/** ARENA by default, so the remaining-follows card stays away. */
 		tier?: FollowPlanTier
+		listFollowed?: () => Promise<FollowedArtist[]>
 		router?: { load: (path: string) => Promise<boolean> }
 	} = {},
 ) {
@@ -111,7 +113,7 @@ function items(
 		Registration.instance(
 			IFollowStore,
 			new FakeFollowStore({
-				listFollowed: async () => follows(count, hypes),
+				listFollowed,
 				setHype,
 			}),
 		),
@@ -1143,6 +1145,60 @@ export const GuestWithNoFollowedArtist = {
 		await expect(route.promptCard).toBe('sign_up')
 		await tasksSettled()
 		await expect(canvasElement.querySelector('prompt-card')).toBeNull()
+	},
+} satisfies Story
+
+/**
+ * The follow list could not be read: the page error with a retry, not the empty
+ * state, which says that the fan follows no artist.
+ */
+export const LoadFailed = {
+	globals: { viewport: { value: 'mobile1' } },
+	render: () => {
+		let reads = 0
+		return defineAureliaStory({
+			template: frame(320, 600),
+			register,
+			items: items(3, {
+				listFollowed: async () => {
+					reads++
+					if (reads === 1) throw new Error('upstream connect error')
+					return follows(3)
+				},
+			}),
+		})
+	},
+	play: async ({ canvasElement }) => {
+		const host = canvasElement.querySelector('my-artists-route') as Element
+		await CustomElement.for<MyArtistsRoute>(host).viewModel.loading()
+		const canvas = within(canvasElement)
+		// @spec components/infrastructure/fan/web/global/ui-primitives "A screen that fails to load"
+		const alert = await canvas.findByRole('alert')
+		await expect(alert).toHaveTextContent(
+			'フォロー中のアーティストを読み込めなかったよ。もう一度試してね',
+		)
+		await expect(alert).not.toHaveTextContent('upstream connect error')
+		await expect(canvas.queryByTestId('discover-link')).toBeNull()
+		await expect(canvas.queryByTestId('my-artists-swap')).toBeNull()
+		await expect(fab.actions.map((a) => a.id)).not.toContain('edit')
+		// Centred on the screen, as the empty state is.
+		const area = (
+			canvasElement.querySelector('main') as Element
+		).getBoundingClientRect()
+		const icon = (
+			alert.querySelector('svg-icon') as Element
+		).getBoundingClientRect()
+		const retry = within(alert).getByRole('button')
+		const above = icon.top - area.top
+		const below = area.bottom - retry.getBoundingClientRect().bottom
+		await expect(Math.abs(above - below)).toBeLessThanOrEqual(1)
+
+		await userEvent.click(retry)
+
+		await waitFor(() =>
+			expect(canvasElement.querySelectorAll('.artist-row')).toHaveLength(3),
+		)
+		await expect(canvas.queryByRole('alert')).toBeNull()
 	},
 } satisfies Story
 
