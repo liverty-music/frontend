@@ -104,13 +104,13 @@
            each change. -->
       <div class="[ email-verification-result ] [ stack ]">
         <verification-mark if.bind="confirming || view === 'verified'" verified.bind="view === 'verified'" paused.bind="!open"></verification-mark>
-        <div role="status">
-          <p if.bind="confirming && view !== 'verified'" class="[ email-verification-note ] [ md-typescale-body-medium ]" t="emailVerification.confirming"></p>
-          <div if.bind="view === 'verified'" class="[ email-verification-verified ] [ stack ]" data-testid="email-verification-verified">
-            <p class="[ email-verification-headline ] [ md-typescale-headline-medium-emphasized ]" t="emailVerification.verified"></p>
-            <p class="[ email-verification-note email-verification-sent-to ] [ md-typescale-body-medium ]">${verifiedAddress}</p>
-          </div>
-        </div>
+        <output class="[ stack ]">
+          <span if.bind="confirming && view !== 'verified'" class="[ email-verification-note ] [ md-typescale-body-medium ]" t="emailVerification.confirming"></span>
+          <span if.bind="view === 'verified'" class="[ email-verification-verified ] [ stack ]" data-testid="email-verification-verified">
+            <span class="[ email-verification-headline ] [ md-typescale-headline-medium-emphasized ]" t="emailVerification.verified"></span>
+            <span class="[ email-verification-note email-verification-sent-to ] [ md-typescale-body-medium ]">${verifiedAddress}</span>
+          </span>
+        </output>
       </div>
     </div>
 

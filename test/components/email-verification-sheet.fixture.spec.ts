@@ -223,6 +223,7 @@ async function setup({
 	const i18n = fixture.container.get(I18N)
 
 	return {
+		host,
 		vm,
 		users,
 		rpc,
@@ -312,7 +313,7 @@ describe('email-verification-sheet: the code', () => {
 		expect(sheet.view()).toBe('verified')
 		expect(sheet.text('verified')).toContain('メールアドレスを確認しました')
 		expect(sheet.text('verified')).toContain(OLD)
-		expect(sheet.q('verified')?.closest('[role="status"]')).not.toBeNull()
+		expect(sheet.q('verified')?.closest('output')).not.toBeNull()
 		expect(sheet.vm.open).toBe(true)
 		// The sheet says it, so no snack repeats it.
 		expect(sheet.published()).not.toContain('メールアドレスを確認しました')
@@ -408,7 +409,7 @@ describe('email-verification-sheet: the code', () => {
 		expect(sheet.users.confirmEmail).toHaveBeenCalledExactlyOnceWith('123456')
 	})
 
-	it('waits for six digits, and takes no input while it checks them', async () => {
+	it(`@spec ${SPEC} "Code being checked"`, async () => {
 		const sheet = await setup({ pending: verification() })
 		await sheet.open()
 		await sheet.enter('12345')
@@ -420,6 +421,8 @@ describe('email-verification-sheet: the code', () => {
 		await sheet.enter('123456')
 
 		expect(sheet.q<HTMLInputElement>('code')?.readOnly).toBe(true)
+		expect(sheet.host.querySelector('verification-mark')).not.toBeNull()
+		expect(sheet.host.textContent).toContain('確認しています')
 		await sheet.enter('999999')
 		expect(sheet.users.confirmEmail).toHaveBeenCalledOnce()
 	})
