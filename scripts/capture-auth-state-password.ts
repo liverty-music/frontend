@@ -40,6 +40,8 @@ import * as path from 'node:path'
 
 import { chromium, type Locator, type Page } from '@playwright/test'
 
+import { pressWelcomeLogin } from '../e2e/support/welcome-login'
+
 /** Where each environment's test user signs in and its files live. */
 const TARGETS = {
 	dev: {
@@ -135,24 +137,8 @@ async function captureAuthStatePassword(): Promise<void> {
 		console.log('[2/4] Clicking welcome page Login CTA to start OIDC sign-in…')
 		// The welcome page does NOT auto-redirect to Zitadel — OIDC sign-in
 		// is only initiated by clicking the Login button wired to
-		// `handleLogin()` in `src/routes/welcome/welcome-route.ts`. The
-		// button carries `data-testid="welcome-login"` (the welcome HTML
-		// renders one of two button groups depending on `dateGroups.length`;
-		// `.first()` picks whichever is visible).
-		//
-		// When the welcome page has preview data, the CTA group sits in the
-		// footer below the sample timetable and is only built once scrolled
-		// toward, so scroll until it exists.
-		const loginButton = page.getByTestId('welcome-login').first()
-		for (let i = 0; i < 20 && (await loginButton.count()) === 0; i++) {
-			await page.mouse.wheel(0, 1500)
-			await page.waitForTimeout(500)
-		}
-		// The landing page keeps animating (the sample timetable's beams), so
-		// Playwright's stability wait never settles; scroll and click directly.
-		await loginButton.evaluate((el) => el.scrollIntoView({ block: 'center' }))
-		await loginButton.waitFor({ state: 'visible' })
-		await loginButton.click({ force: true })
+		// `handleLogin()` in `src/routes/welcome/welcome-route.ts`.
+		await pressWelcomeLogin(page)
 		// Wait for the cross-origin navigation to the Zitadel auth server.
 		// `waitForURL` matches against the full URL; the regex tolerates
 		// any path under the auth host.
