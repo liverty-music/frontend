@@ -139,6 +139,7 @@ async function render(
 	events = { publish: vi.fn(), subscribe: vi.fn() },
 	pwa = { isOfferedInstalling: false, startInstall: vi.fn(async () => {}) },
 	verification = makeVerification(),
+	releaseVersion?: string,
 ) {
 	const fixture = await createFixture
 		.html('<settings-route></settings-route>')
@@ -170,7 +171,7 @@ async function render(
 			Registration.instance(IAnalyticsService, analytics),
 			Registration.instance(IEventAggregator, events),
 			Registration.instance(IAudioEngine, { muted: false, volume: 0.5 }),
-			Registration.instance(IAppConfig, { vapidPublicKey: '' }),
+			Registration.instance(IAppConfig, { vapidPublicKey: '', releaseVersion }),
 			Registration.instance(IConsentService, {
 				analytics: true,
 				sessionReplay: true,
@@ -1330,6 +1331,72 @@ describe('SettingsRoute display name row (fixture)', () => {
 		)
 
 		expect(nameRow(r.host)).toBeNull()
+
+		await r.fixture.stop(true)
+	})
+})
+
+describe('SettingsRoute version row (fixture)', () => {
+	const SPEC = 'components/infrastructure/fan/web/route/settings'
+
+	afterEach(() => {
+		Reflect.deleteProperty(navigator, 'clipboard')
+	})
+
+	async function renderRelease(release?: string, isAuthenticated = true) {
+		const r = await render(
+			makeUserStore({ id: 'user-1' }),
+			makeAuth(isAuthenticated),
+			undefined,
+			undefined,
+			undefined,
+			undefined,
+			undefined,
+			undefined,
+			release,
+		)
+		const about = [...r.host.querySelectorAll('section')].find((section) =>
+			section.textContent?.includes(ja.settings.about),
+		)
+		const row = [
+			...(about?.querySelectorAll<HTMLElement>('button') ?? []),
+		].find((b) => b.textContent?.includes('バージョン'))
+		if (!row) throw new Error('no version row in the About section')
+		return { ...r, versionRow: row }
+	}
+
+	it.each([
+		['guest', false],
+		['signed-in fan', true],
+	])(`@spec ${SPEC} "Release shown" (%s)`, async (_, isAuthenticated) => {
+		const r = await renderRelease('v1.219.0', isAuthenticated)
+
+		expect(r.versionRow.textContent).toContain('v1.219.0')
+
+		await r.fixture.stop(true)
+	})
+
+	it(`@spec ${SPEC} "Release copied"`, async () => {
+		const writeText = vi.fn().mockResolvedValue(undefined)
+		Object.assign(navigator, { clipboard: { writeText } })
+		const r = await renderRelease('v1.219.0')
+
+		r.versionRow.click()
+		await settle()
+
+		expect(writeText).toHaveBeenCalledExactlyOnceWith('v1.219.0')
+		expect(r.events.publish).toHaveBeenCalledOnce()
+		expect(r.events.publish.mock.calls[0][0].message).toBe(
+			ja.settings.copyVersionSuccess,
+		)
+
+		await r.fixture.stop(true)
+	})
+
+	it(`@spec ${SPEC} "Local build"`, async () => {
+		const r = await renderRelease()
+
+		expect(r.versionRow.textContent).toContain('—')
 
 		await r.fixture.stop(true)
 	})
