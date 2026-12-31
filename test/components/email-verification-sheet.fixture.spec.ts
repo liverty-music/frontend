@@ -675,9 +675,21 @@ describe('email-verification-sheet: a new code', () => {
 					fail = reject
 				}),
 		)
-		await sheet.enter('123456')
-
+		// The buttons take no tap while a code is checked, so the new code is
+		// asked for first, and answers while the old one is being checked.
+		let send: (sent: EmailVerification) => void = () => {}
+		sheet.rpc.create.mockImplementationOnce(
+			() =>
+				new Promise<EmailVerification>((resolve) => {
+					send = resolve
+				}),
+		)
 		await sheet.tap('resend')
+		await sheet.enter('123456')
+		expect(sheet.users.confirmEmail).toHaveBeenCalledOnce()
+		send(verification())
+		await sheet.settle()
+
 		fail(refusal(Code.FailedPrecondition))
 		await sheet.settle()
 
