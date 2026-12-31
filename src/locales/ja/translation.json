@@ -276,6 +276,7 @@
 			"artistCol": "アーティスト",
 			"removeCol": "削除"
 		},
+		"loadFailed": "フォロー中のアーティストを読み込めなかったよ。もう一度試してね",
 		"edit": "編集",
 		"done": "完了",
 		"unfollowed": "{{name}}のフォローを解除しました",

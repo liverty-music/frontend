@@ -60,7 +60,8 @@ export class MyArtistsRoute {
 	public artists: MyArtist[] = []
 	/** A row for each followed artist by id; an artist keeps the same object. */
 	private rows = new Map<string, MyArtist>()
-	public isLoading = true
+	/** `error`: the follow list could not be read, so what the fan follows is unknown. */
+	public loadState: 'loading' | 'ready' | 'error' = 'loading'
 
 	// Edit-mode state: toggles per-row remove controls. @observable so
 	// `editingChanged` hides the launcher while editing (exit is via the in-list
@@ -142,7 +143,8 @@ export class MyArtistsRoute {
 	 */
 	public get remainingFollows(): number | null {
 		const plan = this.followPlan.plan
-		if (!this.isAuthenticated || !plan || this.isLoading) return null
+		if (!this.isAuthenticated || !plan || this.loadState !== 'ready')
+			return null
 		const remaining = Math.max(
 			0,
 			tierSpec(plan.tier).followLimit - this.artists.length,
@@ -188,7 +190,7 @@ export class MyArtistsRoute {
 		// AbortController is owned by loadArtists() (single owner): creating it
 		// here too would let loadArtists()'s abort-first abort the just-created
 		// controller, AbortError-ing the very first load.
-		this.isLoading = true
+		this.loadState = 'loading'
 		// `view=tier` in the address wins; otherwise the device's last choice.
 		this.view =
 			next?.queryParams.get('view') === 'tier' ? 'tier' : loadMyArtistsView()
@@ -221,13 +223,14 @@ export class MyArtistsRoute {
 		this.abortController?.abort()
 		this.abortController = new AbortController()
 		const { signal } = this.abortController
-		this.isLoading = true
+		this.loadState = 'loading'
 
 		try {
 			await this.followStore.listFollowed(signal)
 			// A later load owns the screen.
 			if (signal.aborted) return
 			this.showFollows()
+			this.loadState = 'ready'
 			this.logger.info('Followed artists loaded', {
 				count: this.artists.length,
 			})
@@ -237,8 +240,7 @@ export class MyArtistsRoute {
 			// An aborted read fails as a canceled ConnectError or an AbortError.
 			if (signal.aborted) return
 			this.logger.error('Failed to load followed artists', { error: err })
-		} finally {
-			if (!signal.aborted) this.isLoading = false
+			this.loadState = 'error'
 		}
 	}
 
@@ -347,7 +349,7 @@ export class MyArtistsRoute {
 	protected viewChanged(view: MyArtistsView): void {
 		if (view === 'tier') {
 			// While loading, the follows are not this visit's yet: the load asks.
-			if (!this.isLoading) this.requestTierMoment()
+			if (this.loadState === 'ready') this.requestTierMoment()
 		} else {
 			this.guide.dismiss('myArtists.tier', 'route_leave')
 		}
@@ -391,7 +393,7 @@ export class MyArtistsRoute {
 
 	/** Edit is available only once there are followed artists to edit. */
 	private get canEdit(): boolean {
-		return !this.isLoading && this.artists.length > 0
+		return this.loadState === 'ready' && this.artists.length > 0
 	}
 
 	/**

@@ -276,6 +276,7 @@
 			"artistCol": "Artist",
 			"removeCol": "Remove"
 		},
+		"loadFailed": "Couldn't load the artists you follow. Try again",
 		"edit": "Edit",
 		"done": "Done",
 		"unfollowed": "{{name}} unfollowed",

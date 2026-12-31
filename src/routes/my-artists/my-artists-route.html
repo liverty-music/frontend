@@ -5,6 +5,7 @@
 <import from="./artist-hype-table"></import>
 <import from="../../components/swap-tile/swap-tile"></import>
 <import from="../../components/follow-quota-card/follow-quota-card"></import>
+<import from="../../components/page-error/page-error"></import>
 
 <!-- The page title ("My Artists") is owned by the shell-hosted <page-header>,
      driven from the route's data.titleKey; it stays mounted across this route's
@@ -13,7 +14,7 @@
 <!-- Help sheet + edit toggle both live in the FAB launcher; page-help is
      opened via its ref. Its 「チュートリアル」 replays the hype dots' moment
      while a followed artist is listed. -->
-<page-help component.ref="pageHelp" page="my-artists" tier-replayable.bind="view === 'tier' && tierGuideId !== ''"></page-help>
+<page-help component.ref="pageHelp" page="my-artists" tier-replayable.bind="loadState === 'ready' && view === 'tier' && tierGuideId !== ''"></page-help>
 
 <main
   data-view.bind="view"
@@ -23,11 +24,20 @@
 >
   <!-- Loading state: content-shaped skeleton rows (replaces the centered
        spinner) so the swap to the hype table is layout-shift-free. -->
-  <state-placeholder if.bind="isLoading" loading.bind="true" rows.bind="6"></state-placeholder>
+  <state-placeholder if.bind="loadState === 'loading'" loading.bind="true" rows.bind="6"></state-placeholder>
+
+  <!-- The follow list could not be read. Not the empty state, which says that
+       the fan follows no artist. -->
+  <page-error
+    if.bind="loadState === 'error'"
+    message.bind="'myArtists.loadFailed' | t"
+    retry-action.bind="() => loadArtists()"
+    data-testid="my-artists-load-error"
+  ></page-error>
 
   <!-- Empty state -->
   <state-placeholder
-    if.bind="!isLoading && artists.length === 0"
+    if.bind="loadState === 'ready' && artists.length === 0"
     icon="music"
   >
     <div class="[ empty-text ] [ stack flow ]">
@@ -53,7 +63,7 @@
 
   <!-- The Tier view: the same artists in the rows AWAY, NEARBY and HOME. -->
   <au-compose
-    if.bind="!isLoading && artists.length > 0 && view === 'tier' && tierViewComponent"
+    if.bind="loadState === 'ready' && artists.length > 0 && view === 'tier' && tierViewComponent"
     component.bind="tierViewComponent"
     artists.bind="artists"
     excluded.bind="excludedIds"
@@ -64,7 +74,7 @@
 
   <!-- Artist hype table -->
   <artist-hype-table
-    if.bind="!isLoading && artists.length > 0 && view === 'list'"
+    if.bind="loadState === 'ready' && artists.length > 0 && view === 'list'"
     artists.bind="artists"
     editing.bind="editing"
     prompt-card.bind="promptCard"
@@ -75,7 +85,7 @@
   <!-- The swap tile between the list and the Tier view, at the bottom on the
        dominant-hand side. Hidden in edit mode, whose Done bar takes the place. -->
   <swap-tile
-    if.bind="!isLoading && artists.length > 0 && !editing"
+    if.bind="loadState === 'ready' && artists.length > 0 && !editing"
     class="swap-tile-slot"
     data-handed.bind="actionMenu.handed"
     view.bind="view"

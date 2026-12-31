@@ -226,7 +226,7 @@ describe('MyArtistsRoute', () => {
 		it('should fetch and populate followed artists', async () => {
 			await sut.loadArtists()
 
-			expect(sut.isLoading).toBe(false)
+			expect(sut.loadState).toBe('ready')
 			expect(sut.artists).toHaveLength(3)
 			expect(sut.artists[0].artist.name).toBe('RADWIMPS')
 			expect(sut.artists[0].artist.id).toBe('id-1')
@@ -238,7 +238,7 @@ describe('MyArtistsRoute', () => {
 			await sut.loadArtists()
 
 			expect(sut.artists).toHaveLength(0)
-			expect(sut.isLoading).toBe(false)
+			expect(sut.loadState).toBe('ready')
 		})
 
 		it('keeps the prompt when the load fails or another screen has taken over', async () => {
@@ -256,14 +256,28 @@ describe('MyArtistsRoute', () => {
 			expect(prompts.isHomeAreaPromptOpen).toBe(true)
 		})
 
-		it('should handle RPC errors gracefully', async () => {
+		it('does not pass a failed read off as an empty list', async () => {
 			mockFollowService.listFollowed.mockRejectedValue(
 				new Error('Network error'),
 			)
 			await sut.loadArtists()
 
-			expect(sut.isLoading).toBe(false)
+			// Not 'ready': an empty list there reads as "follows no artist".
+			expect(sut.loadState).toBe('error')
 			expect(sut.artists).toHaveLength(0)
+		})
+
+		it('offers no edit and no remaining follows after a failed read, and lists the artists after a retry', async () => {
+			mockFollowService.listFollowed.mockRejectedValueOnce(new Error('offline'))
+			await sut.loadArtists()
+
+			expect(sut.remainingFollows).toBeNull()
+			expect((sut as unknown as { canEdit: boolean }).canEdit).toBe(false)
+
+			await sut.loadArtists()
+
+			expect(sut.loadState).toBe('ready')
+			expect(sut.artists).toHaveLength(3)
 		})
 
 		it('should load artists from guest service for unauthenticated user', async () => {
@@ -274,7 +288,7 @@ describe('MyArtistsRoute', () => {
 
 			await sut.loadArtists()
 
-			expect(sut.isLoading).toBe(false)
+			expect(sut.loadState).toBe('ready')
 			expect(sut.artists).toHaveLength(1)
 			expect(sut.artists[0].artist.name).toBe('Guest Artist')
 			expect(sut.artists[0].hype).toBe('watch')
@@ -283,7 +297,7 @@ describe('MyArtistsRoute', () => {
 	})
 
 	describe('loading', () => {
-		it('is non-blocking: resolves before the fetch settles, isLoading true at attach', async () => {
+		it('is non-blocking: resolves before the fetch settles, still loading at attach', async () => {
 			let resolveFetch: (v: unknown[]) => void = () => {}
 			mockFollowService.listFollowed.mockReturnValue(
 				new Promise((r) => {
@@ -295,7 +309,7 @@ describe('MyArtistsRoute', () => {
 
 			// loading() resolved even though the fetch is still pending, so the
 			// view attaches immediately with the spinner visible.
-			expect(sut.isLoading).toBe(true)
+			expect(sut.loadState).toBe('loading')
 			expect(sut.artists).toHaveLength(0)
 
 			resolveFetch([makeFollowedArtist('id-1', 'RADWIMPS')])
@@ -320,7 +334,7 @@ describe('MyArtistsRoute', () => {
 			mockFollowService.listFollowed.mockImplementation(
 				(signal: AbortSignal) => {
 					atRead = {
-						isLoading: sut.isLoading,
+						loadState: sut.loadState,
 						view: sut.view,
 						promptCard: sut.promptCard,
 						signal: signal instanceof AbortSignal,
@@ -336,12 +350,12 @@ describe('MyArtistsRoute', () => {
 			} as never)
 
 			expect(atRead).toEqual({
-				isLoading: true,
+				loadState: 'loading',
 				view: 'tier',
 				promptCard: 'sign_up',
 				signal: true,
 			})
-			expect(sut.isLoading).toBe(true)
+			expect(sut.loadState).toBe('loading')
 		})
 
 		// @spec components/infrastructure/fan/web/global/app-shell "An earlier load answers late"
@@ -377,13 +391,13 @@ describe('MyArtistsRoute', () => {
 				await earlier
 
 				// The skeleton stays, whatever the store holds by now.
-				expect(sut.isLoading).toBe(true)
+				expect(sut.loadState).toBe('loading')
 
 				second.resolve([makeFollowedArtist('new', 'New')])
 				await later
 
 				expect(sut.artists.map((a) => a.artist.id)).toEqual(['new'])
-				expect(sut.isLoading).toBe(false)
+				expect(sut.loadState).toBe('ready')
 			},
 		)
 	})
@@ -394,7 +408,7 @@ describe('MyArtistsRoute', () => {
 	/** Open the screen and wait for its follows. */
 	async function open(address = tierAddress): Promise<void> {
 		await sut.loading(undefined, address)
-		await vi.waitFor(() => expect(sut.isLoading).toBe(false))
+		await vi.waitFor(() => expect(sut.loadState).toBe('ready'))
 		// The preload of the Tier view, which the swap tile waits for.
 		await vi.waitFor(() => expect(sut.tierViewComponent).toBeTruthy())
 	}
@@ -607,7 +621,7 @@ describe('MyArtistsRoute', () => {
 			await sut.loading(undefined, {
 				queryParams: new URLSearchParams(),
 			} as never)
-			await vi.waitFor(() => expect(sut.isLoading).toBe(false))
+			await vi.waitFor(() => expect(sut.loadState).toBe('ready'))
 
 			sut.switchView()
 
@@ -629,7 +643,7 @@ describe('MyArtistsRoute', () => {
 			await sut.loading(undefined, {
 				queryParams: new URLSearchParams(),
 			} as never)
-			await vi.waitFor(() => expect(sut.isLoading).toBe(false))
+			await vi.waitFor(() => expect(sut.loadState).toBe('ready'))
 			expect(sut.tierViewComponent).toBeFalsy()
 
 			sut.switchView()
@@ -1009,7 +1023,7 @@ describe('MyArtistsRoute', () => {
 			await sut.loadArtists()
 			sut.detaching()
 			// No errors thrown, cleanup completed
-			expect(sut.isLoading).toBe(false)
+			expect(sut.loadState).toBe('ready')
 		})
 	})
 
