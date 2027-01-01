@@ -1,9 +1,22 @@
-import { I18N } from '@aurelia/i18n'
-import { DI, IEventAggregator, ILogger, INode, Registration } from 'aurelia'
+import { I18N, I18nConfiguration } from '@aurelia/i18n'
+import { tasksSettled } from '@aurelia/runtime'
+import { createFixture } from '@aurelia/testing'
+import {
+	CustomElement,
+	DI,
+	IEventAggregator,
+	ILogger,
+	INode,
+	Registration,
+} from 'aurelia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { createMockAnalytics } from '../../../../test/helpers/mock-analytics'
 import { createMockI18n } from '../../../../test/helpers/mock-i18n'
+import { BusyOnClickCustomAttribute } from '../../../custom-attributes/busy-on-click'
+import { IAnalyticsService } from '../../../lib/analytics/analytics-service'
 import { IShareDevice } from '../../../lib/share/share-device'
+import ja from '../../../locales/ja/translation.json'
 import { IUserStore } from '../../../services/user-store'
 import type { MyArtist } from '../my-artists-route'
 import { TierShareButton, type TierSharedDetail } from './tier-share-button'
@@ -49,6 +62,60 @@ function button(canShareFiles = true, displayName: string | null = null) {
 	sut.artists = [artist('Vaundy', 'nearby'), artist('sumika', 'home')]
 	sut.excludedCount = 1
 	return { sut, shared, downloaded, events }
+}
+
+/** The sheet draws its content in place and says whether it is open. */
+const BottomSheetStub = CustomElement.define(
+	{
+		name: 'bottom-sheet',
+		template:
+			'<div data-testid="sheet" data-open="${open}"><au-slot></au-slot></div>',
+		bindables: ['open', 'heading'],
+	},
+	class {},
+)
+
+/** The button and its sheet as the template renders and binds them. */
+async function renderButton(displayName: string | null = null) {
+	const shared: ShareData[] = []
+	const fixture = await createFixture
+		.html('<tier-share-button artists.bind="artists"></tier-share-button>')
+		.component(
+			class {
+				artists = [artist('Vaundy', 'nearby'), artist('sumika', 'home')]
+			},
+		)
+		.deps(
+			I18nConfiguration.customize((options) => {
+				options.initOptions = {
+					lng: 'ja',
+					resources: { ja: { translation: ja } },
+					fallbackLng: 'ja',
+				}
+			}),
+			TierShareButton,
+			BottomSheetStub,
+			BusyOnClickCustomAttribute,
+			Registration.instance(IUserStore, { currentDisplayName: displayName }),
+			Registration.instance(IAnalyticsService, createMockAnalytics()),
+			Registration.instance(IShareDevice, {
+				navigator: {
+					canShare: () => true,
+					share: async (data?: ShareData) => {
+						shared.push(data as ShareData)
+					},
+				},
+				download: vi.fn(),
+			}),
+		)
+		.build().started
+	const find = <T extends HTMLElement>(testId: string): T =>
+		fixture.appHost.querySelector<T>(`[data-testid="${testId}"]`) as T
+	// The image is drawn: the share button can be tapped.
+	await vi.waitFor(() =>
+		expect(find<HTMLButtonElement>('tier-share').disabled).toBe(false),
+	)
+	return { fixture, shared, find }
 }
 
 describe('the tier list share button', () => {
@@ -139,20 +206,32 @@ describe('the tier list share button', () => {
 	})
 
 	it(`@spec ${SPEC} "Name already set"`, async () => {
-		const { sut } = button(true, 'りん')
-
-		await sut.draw()
+		const { fixture, find } = await renderButton('りん')
+		const control = find('tier-display-name')
 
 		expect(render.mock.lastCall?.[0].displayName).toBe('りん')
+		expect(control.textContent).toContain('りん')
+		expect(control.textContent).not.toContain(ja.myArtists.tier.addName)
+		expect(find('sheet').dataset.open).toBe('false')
+
+		control.click()
+		await tasksSettled()
+
+		expect(find('sheet').dataset.open).toBe('true')
+		expect(find<HTMLInputElement>('display-name-input').value).toBe('りん')
+		await fixture.stop(true)
 	})
 
 	it(`@spec ${SPEC} "Sharing without a name"`, async () => {
-		const { sut, shared } = button()
-		await sut.draw()
+		const { fixture, shared, find } = await renderButton()
 
-		await sut.share()
+		find('tier-share').click()
+		await tasksSettled()
 
+		expect(find('sheet').dataset.open).toBe('false')
+		await vi.waitFor(() => expect(shared).toHaveLength(1))
+		expect(shared[0].files).toHaveLength(1)
 		expect(render.mock.lastCall?.[0].displayName).toBeUndefined()
-		expect(shared).toHaveLength(1)
+		await fixture.stop(true)
 	})
 })
