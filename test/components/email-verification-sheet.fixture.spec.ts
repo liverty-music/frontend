@@ -252,6 +252,14 @@ afterEach(async () => {
 })
 
 describe('email-verification-sheet: the step the fan is at', () => {
+	/** The sheet says that it could not load, and offers 「再試行」. */
+	const expectLoadFailed = (sheet: Awaited<ReturnType<typeof setup>>) => {
+		expect(sheet.q('sheet')?.querySelector('[role="alert"]')?.textContent).toBe(
+			'読み込めませんでした。もう一度お試しください。',
+		)
+		expect(sheet.text('reload')).toBe('再試行')
+	}
+
 	it(`@spec ${SPEC} "Unverified email"`, async () => {
 		const sheet = await setup()
 
@@ -286,12 +294,24 @@ describe('email-verification-sheet: the step the fan is at', () => {
 		expect(sheet.rpc.create).not.toHaveBeenCalled()
 	})
 
-	it('offers a reload when the state cannot be read', async () => {
+	it(`@spec ${SPEC} "Step cannot be read"`, async () => {
 		const sheet = await setup()
 		sheet.rpc.get.mockRejectedValueOnce(refusal(Code.Unavailable))
 
 		await sheet.open()
-		expect(sheet.view()).toBe('loadFailed')
+		expectLoadFailed(sheet)
+
+		await sheet.tap('reload')
+		expect(sheet.view()).toBe('code')
+	})
+
+	it(`@spec ${SPEC} "First code cannot be sent"`, async () => {
+		const sheet = await setup()
+		sheet.rpc.create.mockRejectedValueOnce(refusal(Code.Unavailable))
+
+		await sheet.open()
+		expect(sheet.rpc.create).toHaveBeenCalledOnce()
+		expectLoadFailed(sheet)
 
 		await sheet.tap('reload')
 		expect(sheet.view()).toBe('code')
@@ -470,7 +490,7 @@ describe('email-verification-sheet: the code', () => {
 		expect(document.activeElement).toBe(sheet.q('code'))
 	})
 
-	it('moves the focus to the address field for another address', async () => {
+	it(`@spec ${SPEC} "Address step opened"`, async () => {
 		const sheet = await setup({ pending: verification() })
 		await sheet.open()
 		// As a tap or the keyboard leaves it: on the button.
@@ -481,7 +501,7 @@ describe('email-verification-sheet: the code', () => {
 		expect(document.activeElement).toBe(sheet.q('address'))
 	})
 
-	it('moves the focus to the code field once a code is sent to another address', async () => {
+	it(`@spec ${SPEC} "Code sent to another address"`, async () => {
 		const sheet = await setup({
 			user: { emailVerified: true },
 			signedInAgoSec: 60,
@@ -493,7 +513,7 @@ describe('email-verification-sheet: the code', () => {
 		expect(document.activeElement).toBe(sheet.q('code'))
 	})
 
-	it('moves the focus to the code field once a code is sent again', async () => {
+	it(`@spec ${SPEC} "Code sent again"`, async () => {
 		const sheet = await setup({ pending: verification(OLD, 61) })
 		await sheet.open()
 		sheet.q<HTMLButtonElement>('resend')?.focus()
@@ -503,7 +523,7 @@ describe('email-verification-sheet: the code', () => {
 		expect(document.activeElement).toBe(sheet.q('code'))
 	})
 
-	it("moves the focus to the step's field once a failed read is tried again", async () => {
+	it(`@spec ${SPEC} "Step read again"`, async () => {
 		const sheet = await setup({ pending: verification() })
 		sheet.rpc.get.mockRejectedValueOnce(refusal(Code.Unavailable))
 		await sheet.open()
@@ -534,11 +554,12 @@ describe('email-verification-sheet: the code', () => {
 		expect(document.activeElement).not.toBe(sheet.q('code'))
 	})
 
-	it('moves no focus to a field when the sheet opens', async () => {
+	it(`@spec ${SPEC} "Sheet opened"`, async () => {
 		const sheet = await setup({ pending: verification() })
 
 		await sheet.open()
 
+		expect(sheet.view()).toBe('code')
 		expect(document.activeElement).not.toBe(sheet.q('code'))
 	})
 
