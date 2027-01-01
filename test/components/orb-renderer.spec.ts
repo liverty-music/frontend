@@ -519,6 +519,19 @@ describe('OrbRenderer', () => {
 		const within10 = (hue: number) => (p: Particle) =>
 			Math.abs(p.hue - hue) <= 10
 
+		/** The outer radius of the glow, the first gradient the orb draws. */
+		function glowRadiusOf(orb: OrbRenderer): number {
+			const createRadialGradient = vi.fn((..._circles: number[]) => ({
+				addColorStop: () => {},
+			}))
+			const ctx = new Proxy<Record<string, unknown>>(
+				{ createRadialGradient },
+				{ get: (target, key) => target[key as string] ?? (() => {}) },
+			)
+			orb.render(ctx as unknown as CanvasRenderingContext2D)
+			return createRadialGradient.mock.calls[0][5]
+		}
+
 		/** The same "random" numbers on every run. */
 		function seedRandom(seed = 1): void {
 			let state = seed
@@ -598,6 +611,59 @@ describe('OrbRenderer', () => {
 			for (let ms = 16; ms < 1008; ms += 16) orb.update(16)
 			expect(orb.swirlIntensity).toBe(0)
 			expect(orb.baseIntensity).toBeCloseTo(base, 10)
+		})
+
+		it(`@spec ${BUBBLES} "Swirl triggers on color injection"`, () => {
+			// With no follow yet, 1x to 3x and back; with three, from and to the
+			// faster speed of that stage.
+			for (const level of [0, 3]) {
+				const orb = createRenderer()
+				orb.applyLevel(level)
+				/** How many times its normal speed a particle turns in a short frame. */
+				const speedOf = (ms: number) => {
+					const [particle] = particlesOf(orb)
+					const angle = particle.angle
+					orb.update(ms)
+					return (particle.angle - angle) / (particle.speed * ms * 0.002)
+				}
+				const calm = speedOf(0.01)
+				const calmGlow = glowRadiusOf(orb)
+
+				orb.injectColor(100)
+
+				// 0.4 more intensity, of which the glow takes 0.4 of the radius.
+				expect(glowRadiusOf(orb) - calmGlow).toBeCloseTo(
+					orb.orbRadius * Math.min(0.4, 1 - orb.baseIntensity) * 0.4,
+					1,
+				)
+				expect(speedOf(0.01) - calm).toBeCloseTo(2, 3)
+				for (let i = 0; i < 64; i++) orb.update(16)
+				expect(speedOf(0.01)).toBeCloseTo(calm, 3)
+			}
+		})
+
+		// @spec components/infrastructure/fan/web/global/artist-bubbles "Reduced motion user follows an artist"
+		it(`@spec ${BUBBLES} "Swirl during reduced motion preference"`, () => {
+			const orb = createReducedMotionRenderer()
+			orb.applyLevel(1)
+			const calm = glowRadiusOf(orb)
+
+			orb.injectColor(100)
+
+			expect(particlesOf(orb).some(within10(100))).toBe(true)
+			expect(orb.swirlIntensity).toBe(0)
+			expect(glowRadiusOf(orb)).toBe(calm)
+			const [particle] = particlesOf(orb)
+			const angle = particle.angle
+			orb.update(16)
+			expect(particle.angle - angle).toBeCloseTo(
+				particle.speed * 16 * 0.002,
+				10,
+			)
+
+			orb.applyLevel(2)
+			for (let i = 0; i < 200; i++) orb.update(16)
+			expect(orb.baseIntensity).toBeCloseTo(1 - 1 / (1 + 2 * 0.5), 5)
 		})
 
 		it(`@spec ${BUBBLES} "Color injection uses bubble's existing hue"`, () => {

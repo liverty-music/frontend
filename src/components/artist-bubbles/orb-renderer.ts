@@ -210,7 +210,8 @@ export class OrbRenderer {
 		for (const idx of indices) {
 			this.particles[idx].hue = hue + (Math.random() - 0.5) * 20
 		}
-		this.swirlIntensity = 1.0
+		// The swirl also grows the glow, so reduced motion takes the color alone.
+		this.swirlIntensity = this.reducedMotion ? 0 : 1.0
 
 		if (this.colorPalette.length >= MAX_PALETTE) {
 			this.colorPalette.shift()
