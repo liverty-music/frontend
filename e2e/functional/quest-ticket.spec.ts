@@ -25,7 +25,7 @@ test.use({ viewport: { width: 412, height: 915 }, locale: 'ja-JP' })
 
 const SPEC = 'components/infrastructure/fan/web/global/quest-ticket'
 
-test(`@spec ${SPEC} "One per screen"`, async ({ page }) => {
+test(`@spec ${SPEC} "Spread down the list"`, async ({ page }) => {
 	await seedQuestGuest(page)
 	await page.goto('/timetable')
 	await reveal(page, 'sign-up')
@@ -33,7 +33,20 @@ test(`@spec ${SPEC} "One per screen"`, async ({ page }) => {
 	const walked = await walkTickets(page)
 
 	expect(walked.kinds).toHaveLength(3)
-	expect(walked.most).toBe(1)
+	// The seats the session keeps name each ticket's date.
+	const at = await page.evaluate(() => {
+		const seats = JSON.parse(
+			sessionStorage.getItem('quest.seats') ?? '{}',
+		) as Record<string, { dateKey: string }>
+		const keys = Object.values(seats)
+			.map((s) => s.dateKey)
+			.sort()
+		return keys.map((key) =>
+			Math.round((Date.parse(key) - Date.parse(keys[0])) / 86_400_000),
+		)
+	})
+	// The fixture has a date every second day: 4 dates are 8 days.
+	expect(at).toEqual([0, 8, 16])
 })
 
 test('a ticket that has not shown yet takes neither a press nor focus', async ({
@@ -272,47 +285,27 @@ test(`@spec ${SPEC} "push ticket"`, async ({ page }) => {
 
 test(`@spec ${SPEC} "Scrolling to a ticket"`, async ({ page }) => {
 	await seedQuestGuest(page)
-	// At the first frame of a ticket's flight, how far the cards of its date
-	// have been dealt (1 = done; 0 = not started).
-	await page.addInitScript(() => {
-		const w = window as unknown as { __dealt: Record<string, number[]> }
-		w.__dealt = {}
-		const tick = (): void => {
-			for (const ticket of document.querySelectorAll<HTMLElement>(
-				'[data-testid="quest-ticket"][data-state="fly"]',
-			)) {
-				const kind = ticket.dataset.quest ?? ''
-				if (w.__dealt[kind]) continue
-				const cards = ticket
-					.closest('[data-date-key]')
-					?.querySelectorAll('concert-card')
-				w.__dealt[kind] = [...(cards ?? [])].map((card) => {
-					const deal = card
-						.getAnimations()
-						.find((a) => (a as CSSAnimation).animationName === 'deal-in')
-					if (!deal) return 0
-					if (deal.playState === 'finished') return 1
-					return deal.effect?.getComputedTiming().progress ?? 0
-				})
-			}
-			requestAnimationFrame(tick)
-		}
-		requestAnimationFrame(tick)
-	})
 	await page.goto('/timetable')
-
-	// A ticket far down the list: its date has not been seen yet.
 	await reveal(page, 'sign-up')
+	// The next ticket down: built, not yet seen.
+	const waiting = ticket(page).and(page.locator('[data-state="wait"]')).first()
+	await expect(waiting).toBeAttached()
+	const kind = (await waiting.getAttribute('data-quest')) ?? ''
 
-	const dealt = await page.evaluate(
-		() =>
-			(window as unknown as { __dealt: Record<string, number[]> }).__dealt[
-				'sign-up'
-			],
-	)
-	expect(dealt.length).toBeGreaterThan(0)
-	// Past the deal's overshoot (its 60% keyframe): the card is in its lane.
-	expect(Math.min(...dealt)).toBeGreaterThan(0.6)
+	// Only its top edge comes into view.
+	await waiting.evaluate((button) => {
+		const list = button.closest('.concert-scroll') as HTMLElement
+		const box = button.getBoundingClientRect()
+		const edge = list.getBoundingClientRect().bottom
+		list.scrollBy({
+			top: box.top - edge + box.height * 0.25,
+			behavior: 'instant',
+		})
+	})
+
+	await expect(ticket(page, kind)).toHaveAttribute('data-state', 'fly', {
+		timeout: 500,
+	})
 })
 
 test(`@spec ${SPEC} "Pressing a ticket"`, async ({ page }) => {
