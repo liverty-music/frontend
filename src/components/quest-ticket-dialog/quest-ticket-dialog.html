@@ -1,0 +1,115 @@
+<import from="../quest-ticket/quest-paper.css"></import>
+<import from="../quest-ticket/quest-back.css"></import>
+<import from="../quest-ticket/quest-foil.css"></import>
+<import from="../quest-ticket/quest-keyframes.css"></import>
+<import from="../quest-ticket/hook-lines"></import>
+<import from="./quest-ticket-dialog.css"></import>
+<import from="./quest-pass.css"></import>
+<import from="./quest-stub.css"></import>
+<import from="./quest-gloss.css"></import>
+<import from="./quest-torn.css"></import>
+
+<dialog
+	ref="dialog"
+	class="[ quest-dialog ]"
+	aria-labelledby="quest-dialog-hook"
+	data-testid="quest-dialog"
+	data-quest.bind="kind || undefined"
+	data-torn.bind="torn || undefined"
+	data-lit.bind="lit || undefined"
+	cancel.trigger="onCancel($event)"
+	click.trigger="onPress()"
+>
+	<template if.bind="kind">
+		<button
+			type="button"
+			class="[ dim ]"
+			ref="dim"
+			tabindex="-1"
+			aria-label.bind="'quest.closeLabel' | t"
+			click.trigger="settle()"
+		></button>
+		<div class="[ rays ]" ref="rays" style.bind="inks" aria-hidden="true"></div>
+		<div
+			class="[ big ]"
+			ref="big"
+			style.bind="inks"
+			pointermove.trigger="tilt($event)"
+			pointerleave.trigger="untilt()"
+		>
+			<div class="shadow" aria-hidden="true"></div>
+			<div class="face front">
+				<div class="paper b-body notch-end" ref="body">
+					<span class="art" aria-hidden="true" innerhtml.bind="art"></span>
+					<div class="b-text">
+						<span class="foil" aria-hidden="true"></span>
+						<h2 id="quest-dialog-hook">
+							<span
+								repeat.for="line of hookKey | t:{ year: year } | hookLines"
+								style="--n: ${line.weight}"
+								>${line.text}</span
+							>
+						</h2>
+						<p>${textKey | t}</p>
+						<button
+							type="button"
+							class="go"
+							ref="go"
+							disabled.bind="finishing"
+							click.trigger="act()"
+							data-testid="quest-go"
+						>
+							${buttonKey | t}
+						</button>
+						<button
+							type="button"
+							class="later"
+							disabled.bind="finishing"
+							click.trigger="decline()"
+							t="quest.later"
+							data-testid="quest-later"
+						></button>
+					</div>
+				</div>
+				<div class="paper b-stub notch-start" ref="stub">
+					<div>
+						<strong t="quest.admitOne"></strong>
+						<span>${number}</span>
+					</div>
+					<span class="bars" aria-hidden="true"></span>
+					<svg class="seal" ref="seal" viewBox="0 0 120 120" aria-hidden="true">
+						<defs>
+							<path
+								id="quest-seal-ring"
+								d="M60,60 m-45,0 a45,45 0 1,1 90,0 a45,45 0 1,1 -90,0"
+							/>
+						</defs>
+						<g fill="none" stroke="currentColor">
+							<circle cx="60" cy="60" r="56" stroke-width="5" />
+							<circle cx="60" cy="60" r="35" stroke-width="1.6" />
+						</g>
+						<text class="ring" fill="currentColor">
+							<textPath href="#quest-seal-ring">
+								LIVERTY MUSIC · ${number} · ${year} ·
+							</textPath>
+						</text>
+						<text
+							class="nice"
+							x="60"
+							y="67"
+							text-anchor="middle"
+							fill="currentColor"
+						>
+							Nice!
+						</text>
+					</svg>
+				</div>
+				<span class="sheen" aria-hidden="true"></span>
+			</div>
+			<span class="back" aria-hidden="true">LIVERTY<br />MUSIC</span>
+		</div>
+		<p class="[ message ]" ref="messageLine" role="status">
+			${message ? (message | t) : ''}
+		</p>
+	</template>
+</dialog>

@@ -111,6 +111,11 @@ const readAttributes = new Set([
 /** Text that stays as written in every language. */
 const brandTexts = new Set([
 	'Liverty Music',
+	// The printed back of a quest ticket
+	'LIVERTY',
+	'MUSIC',
+	// The stamp on a done quest ticket
+	'Nice!',
 	// Hype tier names
 	'Watch',
 	'Home',

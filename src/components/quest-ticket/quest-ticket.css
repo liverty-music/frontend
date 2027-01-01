@@ -9,20 +9,16 @@
 		}
 
 		.quest {
-			cursor: pointer;
-
 			position: relative;
 
 			display: block;
 
 			inline-size: 100%;
-			border: 0;
 			border-radius: 8px;
 
 			text-align: start;
 
 			perspective: 620px;
-			background: none;
 		}
 
 		.spin {

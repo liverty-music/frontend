@@ -1,0 +1,97 @@
+/* stylelint-disable no-unknown-custom-properties -- --a is the ticket's key ink, set inline by the template (quest-print.ts) */
+@layer block {
+	@scope (quest-ticket-dialog) {
+		.quest-dialog {
+			position: fixed;
+			inset: 0;
+
+			overflow: hidden;
+
+			inline-size: 100%;
+			max-inline-size: none;
+			block-size: 100%;
+			max-block-size: none;
+			border: 0;
+
+			perspective: 1300px;
+			background: none;
+
+			&::backdrop {
+				background: none;
+			}
+
+			&[open] {
+				display: grid;
+				place-items: center;
+			}
+		}
+
+		.dim {
+			cursor: default;
+
+			position: absolute;
+			inset: 0;
+
+			inline-size: 100%;
+
+			background: oklch(9% 0.03 275deg / 90%);
+		}
+
+		.rays {
+			pointer-events: none;
+
+			position: absolute;
+			inset-block-start: 44%;
+			inset-inline-start: 50%;
+			translate: -50% -50%;
+
+			inline-size: 900px;
+			block-size: 900px;
+
+			opacity: 0;
+			background: repeating-conic-gradient(var(--a) 0 7deg, #0000 7deg 18deg);
+
+			mask: radial-gradient(#0000 13%, #000 26%, #0000 62%);
+		}
+
+		.message {
+			pointer-events: none;
+
+			position: absolute;
+			inset-block-start: calc(50% - 98px);
+			inset-inline: 24px;
+			transform: translateZ(2px);
+
+			font:
+				400 25px / 1.45 "Dela Gothic One",
+				"Noto Sans JP",
+				sans-serif;
+			color: var(--color-white);
+			text-align: center;
+			text-shadow:
+				0 0 18px #06040f,
+				0 0 6px #06040f;
+			letter-spacing: -0.02em;
+			white-space: pre-line;
+
+			opacity: 0;
+		}
+
+		.big {
+			position: relative;
+			transform-style: preserve-3d;
+			inline-size: min(312px, 84vi);
+			block-size: min(596px, calc(100dvb - 56px));
+		}
+
+		.front {
+			position: absolute;
+			inset: 0;
+		}
+
+		.big .back {
+			border-radius: 16px;
+			font-size: 26px;
+		}
+	}
+}

@@ -6,12 +6,12 @@ import { vi } from 'vitest'
  * All methods are Vitest spy functions.
  */
 export function createMockLogger(): ILogger {
-	const mockLogger: ILogger = {
+	const mockLogger = {
 		scopeTo: vi.fn().mockReturnThis(),
 		debug: vi.fn(),
 		info: vi.fn(),
 		warn: vi.fn(),
 		error: vi.fn(),
 	}
-	return mockLogger as ILogger
+	return mockLogger as unknown as ILogger
 }

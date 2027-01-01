@@ -1,5 +1,21 @@
+/* stylelint-disable no-unknown-custom-properties -- --a is the ticket's key ink, set inline by the template (quest-print.ts) */
 @layer block {
 	@scope (quest-ticket) {
+		/* Behind the paper in the button's own perspective, so it needs no stacking
+		   order. */
+		.shadow {
+			position: absolute;
+			inset-block: 10px -5px;
+			inset-inline: 5px;
+			transform: translateZ(-1px);
+
+			border-radius: 8px;
+
+			box-shadow:
+				0 8px 18px #000b,
+				0 0 26px color-mix(in oklch, var(--a) 35%, transparent);
+		}
+
 		.sheen {
 			pointer-events: none;
 
