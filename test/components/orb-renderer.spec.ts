@@ -642,7 +642,55 @@ describe('OrbRenderer', () => {
 			}
 		})
 
+		it(`@spec ${BUBBLES} "Multiple rapid follows"`, () => {
+			seedRandom()
+			const orb = createRenderer()
+			orb.applyLevel(1)
+			const speedOf = (ms: number) => {
+				const [particle] = particlesOf(orb)
+				const angle = particle.angle
+				orb.update(ms)
+				return (particle.angle - angle) / (particle.speed * ms * 0.002)
+			}
+			const calm = speedOf(0.01)
+			const count = particlesOf(orb).length
+
+			orb.injectColor(100)
+			orb.update(500)
+			expect(speedOf(0.01) - calm, 'half of the first is left').toBeCloseTo(
+				1,
+				3,
+			)
+			orb.injectColor(180)
+
+			expect(speedOf(0.01) - calm).toBeCloseTo(2, 3)
+			expect(particlesOf(orb).some(within10(100))).toBe(true)
+			expect(
+				particlesOf(orb).filter(within10(180)).length,
+			).toBeGreaterThanOrEqual(10)
+			expect(particlesOf(orb)).toHaveLength(count)
+		})
+
+		it(`@spec ${BUBBLES} "Bubble tap triggers orb pulse"`, () => {
+			const calm = createRenderer()
+			const pulsing = createRenderer()
+			for (const orb of [calm, pulsing]) {
+				orb.applyLevel(0)
+				orb.applyLevel(1)
+			}
+			// The same follow without the pulse, to tell it from the color's own glow.
+			calm.injectColor(100)
+			pulsing.celebrate(100)
+
+			expect(frameOf(pulsing).radii[0]).toBeGreaterThan(frameOf(calm).radii[0])
+
+			for (const orb of [calm, pulsing]) orb.update(300)
+			expect(frameOf(pulsing).radii[0]).toBe(frameOf(calm).radii[0])
+			expect(pulsing.baseIntensity).toBeCloseTo(1 - 1 / (1 + 1 * 0.5), 10)
+		})
+
 		// @spec components/infrastructure/fan/web/global/artist-bubbles "Reduced motion user follows an artist"
+		// @spec components/infrastructure/fan/web/global/artist-bubbles "Pulse during reduced motion preference"
 		it(`@spec ${BUBBLES} "Swirl during reduced motion preference"`, () => {
 			const orb = createReducedMotionRenderer()
 			orb.applyLevel(1)
@@ -664,6 +712,9 @@ describe('OrbRenderer', () => {
 				particle.speed * 16 * 0.002,
 				10,
 			)
+
+			orb.update(300)
+			expect(frameOf(orb), 'the pulse is over').toEqual(calm)
 
 			orb.applyLevel(2)
 			for (let i = 0; i < 200; i++) orb.update(16)

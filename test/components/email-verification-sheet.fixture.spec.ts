@@ -743,7 +743,7 @@ describe('email-verification-sheet: a new code', () => {
 	})
 
 	// The User was verified on another device after the sheet read it.
-	it('shows the address as verified when the first code finds it verified', async () => {
+	it(`@spec ${SPEC} "Verified on another device before the first code"`, async () => {
 		const sheet = await setup()
 		sheet.rpc.create.mockRejectedValueOnce(refusal(Code.FailedPrecondition))
 		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
