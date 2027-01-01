@@ -13,7 +13,8 @@
 		"dismiss": "Dismiss",
 		"loading": "Loading",
 		"retry": "Retry",
-		"requiredNote": "* Required"
+		"requiredNote": "* Required",
+		"tooMany": "Too many requests. Wait a moment and try again."
 	},
 	"notFoundPage": {
 		"message": "Page not found",
@@ -1420,7 +1421,8 @@
 		"error": {
 			"cardDetails": "Check the card details.",
 			"declined": "The card could not be used.",
-			"failed": "The card could not be checked. Try again."
+			"failed": "The card could not be checked. Try again.",
+			"notStarted": "We couldn't finish preparing the payment. Wait a moment and try again."
 		}
 	},
 	"emailVerification": {
@@ -1444,7 +1446,7 @@
 			"failed": "We could not check the code. Check your connection and try again."
 		},
 		"send": {
-			"tooMany": "Too many codes were requested. Try again in 10 minutes.",
+			"tooMany": "Too many codes were requested. Try again later.",
 			"failed": "We could not send a code. Try again.",
 			"alreadyVerified": "This address is already verified.",
 			"otherAccount": "You signed in to another account, so nothing was sent.",

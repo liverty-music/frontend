@@ -489,6 +489,21 @@ describe('ConcertRoute', () => {
 		})
 	})
 
+	it('says to try later when an unfollow is refused for too many calls', async () => {
+		auth = createMockAuth({ isAuthenticated: true })
+		const sut = build()
+		await open(sut)
+		const performer = sut.event!.performers[0]
+		await sut.toggleFollow(performer)
+		follow.unfollow.mockRejectedValue(
+			new ConnectError('refused', Code.ResourceExhausted),
+		)
+
+		await sut.toggleFollow(performer)
+
+		expect(ea.published.map((x) => x.message)).toEqual(['common.tooMany'])
+	})
+
 	describe('date tabs', () => {
 		it('shows a tab per date of a two-day run, the displayed one selected', async () => {
 			// @spec components/infrastructure/fan/web/route/concert "Two-day run"

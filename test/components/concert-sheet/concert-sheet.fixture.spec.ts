@@ -2,6 +2,7 @@ import { I18nConfiguration } from '@aurelia/i18n'
 import { IRouter } from '@aurelia/router'
 import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
+import { Code, ConnectError } from '@connectrpc/connect'
 import { CustomElement, IEventAggregator, Registration } from 'aurelia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -992,6 +993,26 @@ describe('ConcertSheet out-of-range notice (fixture)', () => {
 			await fixture.stop(true)
 		},
 	)
+
+	it('says to try later when widening the level is refused for too many calls', async () => {
+		const fixture = await render(event({ lane: 'away', matched: false }), {
+			signedIn: true,
+			hype: 'nearby',
+			setHype: async () => {
+				throw new ConnectError('refused', Code.ResourceExhausted)
+			},
+		})
+		const published: Snack[] = []
+		fixture.container
+			.get(IEventAggregator)
+			.subscribe(Snack, (snack) => published.push(snack))
+
+		await press(fixture.appHost, `${notice} .out-of-range-action`)
+
+		expect(published.map((s) => s.message)).toEqual(['common.tooMany'])
+		expect(harness.setHype).toHaveBeenCalledTimes(1)
+		await fixture.stop(true)
+	})
 
 	// @spec components/infrastructure/fan/web/global/concert-sheet "Matched concert"
 	it('shows no notice for a concert the level matches', async () => {

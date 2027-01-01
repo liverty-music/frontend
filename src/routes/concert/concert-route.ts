@@ -37,6 +37,7 @@ import { IHeldSeatTypeService } from '../../services/held-seat-type-service'
 import { IPurchasedTicketStore } from '../../services/purchased-ticket-store'
 import { IUserStore } from '../../services/user-store'
 import { currentLanguage } from '../../util/change-locale'
+import { isTooManyRequests } from '../../util/too-many-requests'
 import {
 	buildIcs,
 	canonicalEventUrl,
@@ -512,7 +513,14 @@ export class ConcertRoute implements IRouteViewModel {
 				artistId: performer.id,
 				error: err,
 			})
-			this.ea.publish(new Snack(this.i18n.tr('concert.follow.failed'), 'error'))
+			this.ea.publish(
+				new Snack(
+					this.i18n.tr(
+						isTooManyRequests(err) ? 'common.tooMany' : 'concert.follow.failed',
+					),
+					'error',
+				),
+			)
 		} finally {
 			this.followUpdatingId = ''
 		}

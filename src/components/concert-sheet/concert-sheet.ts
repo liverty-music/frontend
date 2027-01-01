@@ -42,6 +42,7 @@ import {
 	CONCERT_QUERY_PARAM,
 	withoutConcertParam,
 } from '../../util/concert-sheet-link'
+import { isTooManyRequests } from '../../util/too-many-requests'
 import type { ConfirmDialog } from '../confirm-dialog/confirm-dialog'
 import {
 	eventCalendarUrl,
@@ -754,7 +755,14 @@ export class ConcertSheet {
 		} catch (err) {
 			this.logger.warn('Failed to widen the hype level', { error: err })
 			this.ea.publish(
-				new Snack(this.i18n.tr('concertSheet.outOfRange.failed'), 'error'),
+				new Snack(
+					this.i18n.tr(
+						isTooManyRequests(err)
+							? 'common.tooMany'
+							: 'concertSheet.outOfRange.failed',
+					),
+					'error',
+				),
 			)
 		} finally {
 			this.widening = null
@@ -895,7 +903,14 @@ export class ConcertSheet {
 		} catch (err) {
 			this.logger.warn('Failed to undo the hype raise', { error: err })
 			this.ea.publish(
-				new Snack(this.i18n.tr('concertSheet.undoFailed'), 'error'),
+				new Snack(
+					this.i18n.tr(
+						isTooManyRequests(err)
+							? 'common.tooMany'
+							: 'concertSheet.undoFailed',
+					),
+					'error',
+				),
 			)
 		}
 	}
