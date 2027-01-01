@@ -1815,33 +1815,20 @@ describe('DiscoveryRoute', () => {
 	})
 
 	describe('onboarding snack notification', () => {
-		it('should not publish a popoverGuide Snack when onboarding (replaced by PageHelp)', () => {
-			mockOnboarding.isOnboarding = true
+		it.each([{ isOnboarding: true }, { isOnboarding: false }])(
+			'publishes no Snack on arrival (onboarding: $isOnboarding)',
+			({ isOnboarding }) => {
+				mockOnboarding.isOnboarding = isOnboarding
 
-			sut.attached()
+				sut.attached()
 
-			const snackCalls = (
-				mockEa.publish as ReturnType<typeof vi.fn>
-			).mock.calls.filter(
-				([arg]: [unknown]) =>
-					arg instanceof Snack &&
-					(arg as Snack).message === 'discovery.popoverGuide',
-			)
-			expect(snackCalls).toHaveLength(0)
-			sut.detaching()
-		})
-
-		it('should not publish a Snack when not onboarding', () => {
-			mockOnboarding.isOnboarding = false
-
-			sut.attached()
-
-			const snackCalls = (
-				mockEa.publish as ReturnType<typeof vi.fn>
-			).mock.calls.filter(([arg]: [unknown]) => arg instanceof Snack)
-			expect(snackCalls).toHaveLength(0)
-			sut.detaching()
-		})
+				const snackCalls = (
+					mockEa.publish as ReturnType<typeof vi.fn>
+				).mock.calls.filter(([arg]: [unknown]) => arg instanceof Snack)
+				expect(snackCalls).toHaveLength(0)
+				sut.detaching()
+			},
+		)
 	})
 
 	describe('loading() — single-cache re-entry paint', () => {

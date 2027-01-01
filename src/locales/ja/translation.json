@@ -37,7 +37,6 @@
 		"cta": {
 			"getStarted": "アーティストをフォローする",
 			"login": "ログイン",
-			"loginHint": "アカウントをお持ちの方はログイン",
 			"cantSignIn": "ログインできない場合"
 		},
 		"shareNote": {
@@ -61,12 +60,6 @@
 			"coachMark": "カードをタップして、\nチケットや会場をチェック",
 			"sheetHint": "会場アクセスやカレンダー登録も、ここからすぐに！"
 		}
-	},
-	"signup": {
-		"title": "あと一歩で、好きなアーティストのライブを逃さなくなる",
-		"description": "アカウントを作ると：<br>🔔 新ライブが見つかったらすぐに通知<br>📱 どの端末からでもタイムテーブルを開ける<br>🎟 これから追加されるチケット情報も保存",
-		"button": "Passkeyでアカウント作成（30秒）",
-		"error": "アカウント作成を完了できませんでした。ネットワークが不安定なようです。少し時間を置いてもう一度お試しください。"
 	},
 	"homeAreaPrompt": {
 		"timetable": "あなたの HOME を選択してね。\nHOMEで開催されるライブが\nここに並ぶよ！"
@@ -202,15 +195,11 @@
 			"near": "NEAR",
 			"away": "AWAY"
 		},
-		"coachMark": {
-			"viewArtists": "アーティスト一覧も見てみよう！"
-		},
 		"celebration": {
 			"complete": "タイムテーブル​完成！",
 			"found": "{{artists}}組のアーティストの{{concerts}}公演が見つかりました",
 			"tapToView": "タップして見てみよう"
 		},
-		"loading": "イベントを読み込み中…",
 		"empty": {
 			"title": "新しいライブが見つかったら、すぐここに並べるね",
 			"subtitle": "フォローを増やすと、タイムテーブルがもっとにぎやかになるよ",
@@ -280,7 +269,6 @@
 		"done": "完了",
 		"unfollowed": "{{name}}のフォローを解除しました",
 		"undo": "元に戻す",
-		"unfollow": "フォロー解除",
 		"unfollowArtist": "{{name}}のフォローを解除",
 		"failedUnfollow": "{{name}}のフォロー解除に失敗しました",
 		"failedHype": "Hypeの更新に失敗しました",
@@ -311,15 +299,11 @@
 			"next": "次へ",
 			"tierAction": "Tier 表を作る"
 		},
-		"popoverGuide": "気になるアーティストをタップ — フォローしたアーティストのライブが、次のステップでタイムテーブルになります",
-		"generateTimetable": "👉 タイムテーブルを生成する",
-		"viewSchedule": "ライブスケジュールを見る（{{count}}アーティスト）",
 		"loadFailed": "アーティストを読み込めなかったよ。もう一度試してね",
 		"followFailed": "{{name}}のフォローを保存できませんでした。ネットワークが不安定なようです。少し時間を置いてもう一度お試しください。",
 		"hasUpcomingEvents": "{{name}}の開催予定のライブが見つかりました！",
 		"similarArtistsUnavailable": "{{name}}の類似アーティストはこれ以上ありません",
 		"similarArtistsError": "{{name}}の類似アーティストが見つかりませんでした",
-		"srStatus": "アーティスト探索: {{available}}アーティスト表示中、{{followed}}フォロー済み",
 		"searchPlaceholder": "アーティストを検索...",
 		"clearSearch": "検索をクリア",
 		"searching": "検索中...",
@@ -363,10 +347,6 @@
 		"investigation": "調査用の情報",
 		"errorMessage": "エラー：{{value}}",
 		"traceId": "トレースID：{{value}}"
-	},
-	"auth": {
-		"loginRequired": "ログインが必要です",
-		"lockedGeneric": "アーティストを見つけたら開放されます"
 	},
 	"settings": {
 		"sections": {
@@ -696,7 +676,6 @@
 	},
 	"pageHelp": {
 		"sheetAriaLabel": "ページのヘルプ",
-		"triggerAriaLabel": "ヘルプを表示",
 		"discovery": {
 			"findingSectionTitle": "アーティストの探し方",
 			"description": "気になるアーティストのバブルをタップして、フォローしよう！",
@@ -1047,8 +1026,6 @@
 		"filter": "絞り込み",
 		"share": "共有",
 		"help": "ヘルプ",
-		"leftHanded": "左利きモード",
-		"leftHandedDesc": "アクションメニューを左手側に開きます",
 		"settings": "設定",
 		"concertsFilter": "エリアと期間を変える",
 		"addToHomeScreen": "ホーム画面に追加"
@@ -1548,8 +1525,7 @@
 		"confirm": {
 			"title": "アカウントを削除しますか？",
 			"body": "本人であることを確かめるため、もう一度パスキーでログインしていただきます。ログインが終わると、すぐにアカウントが削除されます。",
-			"delete": "ログインして削除",
-			"cancel": "キャンセル"
+			"delete": "ログインして削除"
 		},
 		"deleting": "アカウントを削除しています…",
 		"notDeleted": "アカウントは削除されていません。削除するには、ログイン中のアカウントでもう一度ログインしてください。",
@@ -1586,7 +1562,6 @@
 		"shareFailed": "シェアできませんでした"
 	},
 	"tierShare": {
-		"name": "遠征 Tier 表",
 		"hashtag": "#遠征Tier表",
 		"title1": "好きなアーティストのためなら",
 		"title2": "どこまで行く?",

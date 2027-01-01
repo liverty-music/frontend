@@ -217,7 +217,8 @@ describe('members guide', () => {
 			ja.reception.issue,
 			ja.reception.revokeAndReissue,
 			ja.reception.guide,
-			ja.common.copy,
+			// The button names what it copies, such as 受付1をコピー.
+			ja.copyField.copy.replace('{{label}}を', ''),
 			ja.reception.share,
 			...Object.values(ja.reception.status),
 		])
