@@ -205,6 +205,11 @@ describe('PushServiceClient.registered', () => {
 		await svc.create('settings')
 		expect(svc.registered).toBe(true)
 
+		// A failed second registration takes nothing back from the backend.
+		mockRpc.create.mockRejectedValueOnce(new Error('offline'))
+		await expect(svc.create('settings')).rejects.toThrow('offline')
+		expect(svc.registered).toBe(true)
+
 		await svc.delete()
 		expect(svc.registered).toBe(false)
 

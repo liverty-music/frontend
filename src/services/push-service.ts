@@ -135,7 +135,7 @@ export class PushServiceClient {
 			this.logger.info('Push subscription registered successfully')
 			return endpoint
 		} catch (err) {
-			this.registered = false
+			this.registered ??= false
 			this.logger.error(
 				'Failed to register push subscription with backend',
 				err,
