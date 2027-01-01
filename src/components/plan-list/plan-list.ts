@@ -1,5 +1,6 @@
 import { I18N } from '@aurelia/i18n'
 import { IRouter } from '@aurelia/router'
+import { Code, ConnectError } from '@connectrpc/connect'
 import type {
 	Stripe,
 	StripeElements,
@@ -45,6 +46,7 @@ import { isRefusedForUnverifiedEmail } from '../../services/unverified-email'
 import { IUserStore } from '../../services/user-store'
 import { currentLanguage } from '../../util/change-locale'
 import { formatPlanDate } from '../../util/plan-date'
+import { isTooManyRequests } from '../../util/too-many-requests'
 import { sellsPaidPlans } from './sells-paid-plans'
 
 /** Where the list is shown: the follow-limit sheet or the Plan screen. */
@@ -110,7 +112,9 @@ export class PlanList {
 	 * (`busy.from-view`) that must stay open, and keep this list, until it ends.
 	 */
 	@bindable({ mode: BindingMode.fromView }) public busy = false
-	public errorKey: PaymentErrorKey | null = null
+	public errorKey:
+		PaymentErrorKey | 'payment.error.notStarted' | 'common.tooMany' | null =
+		null
 	/**
 	 * The payment confirmation secret of an upgrade the saved card did not pay:
 	 * the upgrade sheet then takes another card. Null while no payment waits.
@@ -119,6 +123,8 @@ export class PlanList {
 	/** The upgrade's amounts; null until they are read. */
 	public quote: FollowPlanQuote | null = null
 	public quoteFailed = false
+	/** What the sheet says when the amounts could not be read. */
+	public quoteFailedKey = ''
 	/** The amounts were read again because the confirmed ones had expired. */
 	public quoteUpdated = false
 	/** Counts the reads, so a late answer for a closed sheet is dropped. */
@@ -282,7 +288,7 @@ export class PlanList {
 				return
 			}
 			this.logger.warn('Paying for the plan failed', { tier, error: err })
-			this.errorKey = 'payment.error.failed'
+			this.errorKey = paymentFailureKey(err)
 		} finally {
 			this.busy = false
 		}
@@ -362,6 +368,9 @@ export class PlanList {
 				tier,
 				error: err,
 			})
+			this.quoteFailedKey = isTooManyRequests(err)
+				? 'common.tooMany'
+				: 'planList.upgrade.quoteFailed'
 			this.quoteFailed = true
 		}
 	}
@@ -479,7 +488,14 @@ export class PlanList {
 			}
 			this.logger.warn('Changing the tier failed', { tier, error: err })
 			this.sheet = null
-			this.ea.publish(new Snack(this.i18n.tr('planList.changeFailed'), 'error'))
+			this.ea.publish(
+				new Snack(
+					this.i18n.tr(
+						isTooManyRequests(err) ? 'common.tooMany' : 'planList.changeFailed',
+					),
+					'error',
+				),
+			)
 		} finally {
 			this.busy = false
 		}
@@ -526,4 +542,17 @@ export class PlanList {
 	public detaching(): void {
 		this.destroyPaymentElement()
 	}
+}
+
+/** What the payment sheet says after a failed start of the payment. */
+function paymentFailureKey(
+	err: unknown,
+): 'common.tooMany' | 'payment.error.notStarted' | 'payment.error.failed' {
+	if (isTooManyRequests(err)) return 'common.tooMany'
+	// Subscribe gives up waiting for the payment provider; sent again, it
+	// continues with the subscription under way.
+	if (err instanceof ConnectError && err.code === Code.Unavailable) {
+		return 'payment.error.notStarted'
+	}
+	return 'payment.error.failed'
 }

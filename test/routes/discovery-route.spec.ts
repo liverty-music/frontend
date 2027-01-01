@@ -1,6 +1,7 @@
 import { I18N, I18nConfiguration } from '@aurelia/i18n'
 import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
+import { Code, ConnectError } from '@connectrpc/connect'
 import { CustomElement, DI, IEventAggregator, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -1107,6 +1108,27 @@ describe('DiscoveryRoute', () => {
 			expect(mockFollowClient.follow).toHaveBeenCalledWith(tapped)
 			expect(sut.bubbleStore.field.some((a) => a.id === 'tapSim')).toBe(true)
 			expect(mockEa.publish).not.toHaveBeenCalledWith(expect.any(Snack))
+		})
+
+		it('says to try later, not that none were found, when similar artists are refused for too many calls', async () => {
+			;(
+				mockArtistClient.listSimilar as ReturnType<typeof vi.fn>
+			).mockRejectedValue(new ConnectError('refused', Code.ResourceExhausted))
+
+			await sut.onNeedMoreBubbles(
+				new CustomEvent('need-more-bubbles', {
+					detail: {
+						artistId: 'a1',
+						artistName: 'Tapped',
+						position: { x: 1, y: 1 },
+					},
+				}),
+			)
+
+			expect(mockEa.publish).toHaveBeenCalledWith(
+				expect.objectContaining({ message: 'common.tooMany' }),
+			)
+			expect(mockArtistClient.listSimilar).toHaveBeenCalledTimes(1)
 		})
 
 		// @spec components/infrastructure/fan/web/route/discovery "Similar artist bubble spawning"

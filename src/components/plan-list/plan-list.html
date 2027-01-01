@@ -153,7 +153,7 @@
     <template else>
       <p if.bind="!quoteFailed" class="[ plan-list-sheet-body ] [ md-typescale-body-medium ]" role="status" t="planList.upgrade.loading" data-testid="plan-quote-loading"></p>
       <template else>
-        <p class="[ plan-list-error ] [ md-typescale-body-medium ]" role="alert" t="planList.upgrade.quoteFailed" data-testid="plan-quote-failed"></p>
+        <p class="[ plan-list-error ] [ md-typescale-body-medium ]" role="alert" t.bind="quoteFailedKey" data-testid="plan-quote-failed"></p>
         <button type="button" class="[ button ] [ state-layer ]" data-variant="outlined" click.trigger="retryQuote()" t="planList.upgrade.retry" data-testid="plan-quote-retry"></button>
       </template>
     </template>

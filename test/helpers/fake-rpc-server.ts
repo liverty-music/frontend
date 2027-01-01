@@ -30,6 +30,9 @@ export const ok =
 /** What the API answers when no database connection becomes free. */
 export const unavailable: Answer = () => json({ code: 'unavailable' }, 503)
 
+/** What the API answers a caller who made too many calls. */
+export const tooMany: Answer = () => json({ code: 'resource_exhausted' }, 429)
+
 /** Answers nothing: the request ends when the app gives it up. */
 export const noAnswer: Answer = (signal) =>
 	new Promise((_, reject) => {

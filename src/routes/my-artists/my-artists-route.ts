@@ -44,6 +44,7 @@ import {
 } from '../../services/prompt-card-service'
 import { IUserStore } from '../../services/user-store'
 import { IViewTransitionService } from '../../services/view-transition-service'
+import { isTooManyRequests } from '../../util/too-many-requests'
 import type { TierSharedDetail } from './share/tier-share-button'
 import { groupByTierRow, type TierRowKey } from './tier-view/tier-rows'
 
@@ -579,7 +580,11 @@ export class MyArtistsRoute {
 			})
 			this.keepOffAgain(id)
 			this.ea.publish(
-				new Snack(this.i18n.tr('myArtists.failedUnfollow', { name })),
+				new Snack(
+					isTooManyRequests(err)
+						? this.i18n.tr('common.tooMany')
+						: this.i18n.tr('myArtists.failedUnfollow', { name }),
+				),
 			)
 		}
 	}
@@ -620,7 +625,13 @@ export class MyArtistsRoute {
 				error: err,
 			})
 			this.keepOffAgain(artistId)
-			this.ea.publish(new Snack(this.i18n.tr('myArtists.failedHype')))
+			this.ea.publish(
+				new Snack(
+					this.i18n.tr(
+						isTooManyRequests(err) ? 'common.tooMany' : 'myArtists.failedHype',
+					),
+				),
+			)
 			return
 		}
 		this.logger.info('Hype level updated', { artistId, hype })

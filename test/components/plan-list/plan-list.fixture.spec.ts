@@ -1,6 +1,7 @@
 import { IRouter } from '@aurelia/router'
 import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
+import { Code, ConnectError } from '@connectrpc/connect'
 import { describe, expect, it, vi } from 'vitest'
 
 import {
@@ -586,6 +587,50 @@ describe('PlanList', () => {
 			'カードを確認できませんでした。もう一度お試しください。',
 		)
 		expect(r.store.awaitPaidTier).not.toHaveBeenCalled()
+		await r.fixture.stop(true)
+	})
+
+	it.each([
+		[
+			Code.ResourceExhausted,
+			'操作が続いたため、受け付けられませんでした。少し時間を置いてもう一度お試しください。',
+		],
+		[
+			Code.Unavailable,
+			'お支払いの準備が終わりませんでした。少し時間を置いてもう一度お試しください。',
+		],
+	])(
+		'says to try later when starting the payment answers %s',
+		async (code, message) => {
+			const r = await render(plan('liveHouse'), 'plan')
+			await r.tap(r.action('hall'))
+			r.store.subscribe.mockRejectedValueOnce(new ConnectError('refused', code))
+
+			await r.tap(r.byTestId('plan-pay-submit'))
+
+			expect(r.byTestId('plan-pay-error')?.textContent).toBe(message)
+			expect(r.store.subscribe).toHaveBeenCalledTimes(1)
+			await r.fixture.stop(true)
+		},
+	)
+
+	it('says to try later when reading the amounts or the change is refused for too many calls', async () => {
+		const r = await render(plan('hall', { periodEndTime: PERIOD_END }), 'plan')
+		const refused = new ConnectError('refused', Code.ResourceExhausted)
+		r.store.previewError = refused
+		await r.tap(r.action('arena'))
+		expect(r.byTestId('plan-quote-failed')?.textContent).toBe(
+			'操作が続いたため、受け付けられませんでした。少し時間を置いてもう一度お試しください。',
+		)
+
+		r.store.previewError = null
+		await r.tap(r.byTestId('plan-quote-retry'))
+		r.store.setTierError = refused
+		await r.tap(r.byTestId('plan-upgrade-confirm'))
+
+		expect(r.snacks.map((s) => s.message)).toEqual([
+			'操作が続いたため、受け付けられませんでした。少し時間を置いてもう一度お試しください。',
+		])
 		await r.fixture.stop(true)
 	})
 
