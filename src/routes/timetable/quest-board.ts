@@ -336,7 +336,11 @@ export class QuestBoard {
 			isOfferedInstalling: this.pwa.isOfferedInstalling,
 			isInstalled: this.pwa.isInstalled,
 			canReceivePush: this.push.canReceivePush,
-			isPushOn: this.pushRegistered ?? this.push.isAllowed,
+			// Before the read an allowed browser counts as registered, except for
+			// an opened push ticket: a stamp waits for the answer.
+			isPushOn:
+				this.pushRegistered ??
+				(this.push.isAllowed && !this.store.opened.has('push')),
 			journeyCount: this.journeys.journeyMap.size,
 			journeyCandidateCount: this.screen.lineup.candidateCount,
 			fanHasSetHype: this.follows.fanHasSetHype,

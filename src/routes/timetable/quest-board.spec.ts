@@ -397,4 +397,21 @@ describe('QuestBoard', () => {
 
 		expect(dialog.open).toHaveBeenCalled()
 	})
+
+	// @spec components/infrastructure/fan/web/global/quest-ticket "Allowed but not registered"
+	it('stamps no push ticket before the subscription is read', async () => {
+		const first = board()
+		await first.sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+		await first.sut.open({ kind: 'push', from: document.body })
+
+		push.isAllowed = true
+		push.pushState.mockReturnValue(new Promise(() => {}))
+		const back = board()
+		void back.sut.refresh()
+		await back.sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+
+		expect(back.dialog.finish).not.toHaveBeenCalled()
+		expect(shown(back.sut)).toContain('push')
+		push.isAllowed = false
+	})
 })
