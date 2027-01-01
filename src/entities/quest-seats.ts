@@ -20,8 +20,11 @@ export interface DateLanes {
 	empty: readonly Lane[]
 }
 
-/** The fewest dates between two tickets. */
-export const SEAT_DISTANCE = 5
+/**
+ * The fewest dates between two tickets. Rows with one concert are short (about
+ * 120 px), so 7 dates are what keeps two tickets off one 412×915 screen.
+ */
+export const SEAT_DISTANCE = 7
 /** How much further than the fewest the next ticket is put at random. */
 const SEAT_SPREAD = 2
 /** The first ticket sits in one of the first dates. */

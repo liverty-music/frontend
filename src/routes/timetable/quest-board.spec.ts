@@ -30,7 +30,7 @@ function emptyDates(count: number): DateGroup[] {
 describe('QuestBoard', () => {
 	const auth = { isAuthenticated: true, signUp: vi.fn() }
 	const follows = { followedCount: 4, fanHasSetHype: false }
-	const journeys = { journeyMap: new Map<string, string>() }
+	const journeys = { journeyMap: new Map<string, string>(), known: true }
 	const pwa = {
 		isOfferedInstalling: false,
 		isInstalled: false,
@@ -38,13 +38,14 @@ describe('QuestBoard', () => {
 	}
 	const push = {
 		canReceivePush: true,
+		isAllowed: false,
 		pushState: vi.fn(),
 		accept: vi.fn(),
 	}
 	const analytics = { capture: vi.fn() }
 	const router = { load: vi.fn() }
 	const events = { publish: vi.fn() }
-	const lineup = async () => ({ lineupCount: 0, candidateCount: 2 })
+	const lineup = { lineupCount: 0, candidateCount: 2 }
 
 	function dialog() {
 		const fake = {
@@ -117,11 +118,22 @@ describe('QuestBoard', () => {
 		sessionStorage.clear()
 	})
 
+	// @spec components/infrastructure/fan/web/global/quest-ticket "Slow font"
+	it('places the tickets with the rows, not waiting for the push state', async () => {
+		push.pushState.mockReturnValue(new Promise(() => {}))
+		const { sut } = board()
+		void sut.refresh()
+
+		await sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+
+		expect(shown(sut)).toHaveLength(3)
+	})
+
 	// @spec components/infrastructure/fan/web/global/quest-ticket "Three of five"
 	it('shows the three Quests of highest priority', async () => {
 		const { sut } = board()
-		await sut.refresh(lineup)
-		await sut.show({ dates: emptyDates(30), hideAway: false })
+		await sut.refresh()
+		await sut.show({ dates: emptyDates(30), hideAway: false, lineup })
 
 		expect(shown(sut).sort()).toEqual(['follow', 'journey', 'push'])
 	})
@@ -129,9 +141,9 @@ describe('QuestBoard', () => {
 	// @spec components/infrastructure/fan/web/global/quest-ticket "Filtered"
 	it('shows none while no ticket may be shown', async () => {
 		const { sut } = board()
-		await sut.refresh(lineup)
-		await sut.show({ dates: emptyDates(30), hideAway: false })
-		await sut.show({ dates: null, hideAway: false })
+		await sut.refresh()
+		await sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+		await sut.show({ dates: null, hideAway: false, lineup })
 
 		expect(shown(sut)).toEqual([])
 	})
@@ -139,8 +151,8 @@ describe('QuestBoard', () => {
 	// @spec components/infrastructure/fan/web/global/quest-ticket "Signed-in fan with no concerts"
 	it('stands three tickets in one row on an empty Timetable', async () => {
 		const { sut } = board()
-		await sut.refresh(lineup)
-		await sut.show({ dates: [], hideAway: false })
+		await sut.refresh()
+		await sut.show({ dates: [], hideAway: false, lineup })
 
 		expect(Object.keys(sut.rows)).toEqual([''])
 		expect(Object.keys(sut.rows['']).sort()).toEqual(['away', 'home', 'near'])
@@ -149,8 +161,8 @@ describe('QuestBoard', () => {
 	// @spec components/infrastructure/fan/web/global/quest-ticket "Declined"
 	it('leaves the lane of a declined ticket empty', async () => {
 		const { sut } = board()
-		await sut.refresh(lineup)
-		await sut.show({ dates: emptyDates(30), hideAway: false })
+		await sut.refresh()
+		await sut.show({ dates: emptyDates(30), hideAway: false, lineup })
 		const lanes = (key: string) => Object.keys(sut.rows[key] ?? {})
 		const date = Object.keys(sut.rows).find((key) =>
 			Object.values(sut.rows[key]).some((s) => s[0].kind === 'journey'),
@@ -206,14 +218,14 @@ describe('QuestBoard', () => {
 	// @spec components/infrastructure/fan/web/global/quest-ticket "Plays once"
 	it('stamps an opened Quest once when it is done', async () => {
 		const first = board()
-		await first.sut.refresh(lineup)
-		await first.sut.show({ dates: emptyDates(30), hideAway: false })
+		await first.sut.refresh()
+		await first.sut.show({ dates: emptyDates(30), hideAway: false, lineup })
 		await first.sut.open({ kind: 'follow', from: document.body })
 
 		follows.followedCount = 5
 		const back = board()
-		await back.sut.refresh(lineup)
-		await back.sut.show({ dates: emptyDates(30), hideAway: false })
+		await back.sut.refresh()
+		await back.sut.show({ dates: emptyDates(30), hideAway: false, lineup })
 
 		expect(back.dialog.finish).toHaveBeenCalledTimes(1)
 		expect(analytics.capture).toHaveBeenCalledWith('quest.completed', {
@@ -222,8 +234,8 @@ describe('QuestBoard', () => {
 
 		await back.sut.closed('follow')
 		const again = board()
-		await again.sut.refresh(lineup)
-		await again.sut.show({ dates: emptyDates(30), hideAway: false })
+		await again.sut.refresh()
+		await again.sut.show({ dates: emptyDates(30), hideAway: false, lineup })
 
 		expect(again.dialog.finish).not.toHaveBeenCalled()
 		expect(shown(again.sut)).not.toContain('follow')
@@ -233,8 +245,8 @@ describe('QuestBoard', () => {
 	it('drops a Quest done without its ticket, with no stamp', async () => {
 		follows.followedCount = 5
 		const { sut, dialog } = board()
-		await sut.refresh(lineup)
-		await sut.show({ dates: emptyDates(30), hideAway: false })
+		await sut.refresh()
+		await sut.show({ dates: emptyDates(30), hideAway: false, lineup })
 
 		expect(shown(sut)).not.toContain('follow')
 		expect(dialog.finish).not.toHaveBeenCalled()
@@ -243,8 +255,8 @@ describe('QuestBoard', () => {
 	// @spec components/infrastructure/fan/web/global/quest-ticket "Next in line"
 	it('puts the next Quest where the torn ticket was', async () => {
 		const { sut } = board()
-		await sut.refresh(lineup)
-		await sut.show({ dates: emptyDates(30), hideAway: false })
+		await sut.refresh()
+		await sut.show({ dates: emptyDates(30), hideAway: false, lineup })
 		await sut.open({ kind: 'follow', from: document.body })
 
 		follows.followedCount = 5
@@ -276,8 +288,8 @@ describe('QuestBoard', () => {
 	it('gives a Quest stamped as another ticket closes its own next ticket', async () => {
 		const { sut, dialog, prompts } = board()
 		sut.start()
-		await sut.refresh(lineup)
-		await sut.show({ dates: emptyDates(30), hideAway: false })
+		await sut.refresh()
+		await sut.show({ dates: emptyDates(30), hideAway: false, lineup })
 		await sut.open({ kind: 'hype', from: document.body })
 		dialog.isOpen = false
 		await sut.open({ kind: 'follow', from: document.body })
@@ -303,8 +315,8 @@ describe('QuestBoard', () => {
 
 	it('keeps the other tickets in place on an empty Timetable, and puts the next one in the freed lane', async () => {
 		const { sut, dialog } = board()
-		await sut.refresh(lineup)
-		await sut.show({ dates: [], hideAway: false })
+		await sut.refresh()
+		await sut.show({ dates: [], hideAway: false, lineup })
 		const laneOf = (kind: QuestKind): string | undefined =>
 			Object.entries(sut.rows[''] ?? {}).find(
 				([, slots]) => slots[0].kind === kind,
@@ -331,8 +343,8 @@ describe('QuestBoard', () => {
 	// it on `rows` as `undefined`.
 	it('opens a ticket after the screen has read dates and lanes without one', async () => {
 		const { sut, dialog } = board()
-		await sut.refresh(lineup)
-		await sut.show({ dates: emptyDates(30), hideAway: false })
+		await sut.refresh()
+		await sut.show({ dates: emptyDates(30), hideAway: false, lineup })
 		Object.assign(sut.rows, { '2027-03-01': undefined })
 		for (const lanes of Object.values(sut.rows).filter(Boolean)) {
 			for (const lane of ['home', 'near', 'away'] as const) {

@@ -216,12 +216,17 @@ const snack = (page: Page, text: string) =>
 async function openSheet(page: Page, venue: string) {
 	await page.locator('[data-live-card]').first().waitFor({ timeout: 30_000 })
 	// The cards deal in with a transform; a click while one is still moving
-	// can miss it, so let every deal-in finish first.
+	// can miss it, so let every deal-in that is running finish first. A date
+	// below the view keeps its cards' deal-in waiting for the scroll.
 	await page.evaluate(() =>
 		Promise.all(
 			document
 				.getAnimations()
-				.filter((a) => (a as CSSAnimation).animationName === 'deal-in')
+				.filter(
+					(a) =>
+						(a as CSSAnimation).animationName === 'deal-in' &&
+						a.playState === 'running',
+				)
 				.map((a) => a.finished),
 		),
 	)

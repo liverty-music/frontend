@@ -64,6 +64,13 @@ export class NotificationPromptService {
 		)
 	}
 
+	/** This browser can receive push and notifications are allowed. */
+	public get isAllowed(): boolean {
+		return (
+			this.canReceivePush && this.notificationManager.permission === 'granted'
+		)
+	}
+
 	/** What push means for this browser now; see {@link PushState}. */
 	public async pushState(): Promise<PushState> {
 		if (!this.canReceivePush) {

@@ -21,11 +21,7 @@ test.use({ viewport: { width: 412, height: 915 }, locale: 'ja-JP' })
 
 const SPEC = 'components/infrastructure/fan/web/global/quest-ticket'
 
-// Fails when the seats fall 5 dates apart on dates of one concert each: such a
-// date is 122 px tall and the list 736 px, so the 5 dates the spec names as the
-// distance do not keep two tickets off one screen. The distance is the spec's
-// to change.
-test.fixme(`@spec ${SPEC} "One per screen"`, async ({ page }) => {
+test(`@spec ${SPEC} "One per screen"`, async ({ page }) => {
 	await seedQuestGuest(page)
 	await page.goto('/timetable')
 	await reveal(page, 'sign-up')

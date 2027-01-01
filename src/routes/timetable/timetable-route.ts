@@ -57,7 +57,7 @@ import { IResumeRevalidator } from '../../services/resume-revalidator'
 import { ITicketJourneyStore } from '../../services/ticket-journey-store'
 import { IUserStore } from '../../services/user-store'
 import { CONCERT_QUERY_PARAM } from '../../util/concert-sheet-link'
-import { QuestBoard } from './quest-board'
+import { type LineupCounts, QuestBoard } from './quest-board'
 import type { LineupImage } from './share/lineup-image'
 import { lineupWords } from './share/lineup-words'
 import {
@@ -986,7 +986,22 @@ export class TimetableRoute {
 		void this.quests.show({
 			dates: this.offersTickets ? this.filteredDateGroups : null,
 			hideAway: false,
+			lineup: this.countLineup(),
 		})
+	}
+
+	/** The lineup the Quests read, from the concerts already on the screen. */
+	private countLineup(): LineupCounts {
+		if (!this.isAuthenticated) return { lineupCount: 0, candidateCount: 0 }
+		const { journeyMap } = this.journeyStore
+		const hypes = new Map(
+			[...this.followStore.follows].map(([id, follow]) => [id, follow.hype]),
+		)
+		const lineup = liveLineup(this.dateGroups, journeyMap, hypes)
+		return {
+			lineupCount: lineup.concerts.length + lineup.more,
+			candidateCount: pickCandidates(this.dateGroups, journeyMap, hypes).length,
+		}
 	}
 
 	@watch((vm: TimetableRoute) => vm.filteredDateGroups)
@@ -1001,23 +1016,13 @@ export class TimetableRoute {
 	protected onTicketDueChanged(): void {
 		if (!this.isAttached) return
 		this.showTickets()
-		if (this.hasSettled) this.refreshTickets()
+		if (this.hasSettled) void this.quests.refresh()
 	}
 
 	/** Something a Quest is read from changed while the screen is up. */
 	@watch((vm: TimetableRoute) => vm.quests.factsKey)
 	protected onQuestFactsChanged(): void {
 		if (this.isAttached) void this.quests.place()
-	}
-
-	private refreshTickets(): void {
-		void this.quests.refresh(async () => {
-			const { lineup, offered } = await this.readLiveLineup()
-			return {
-				lineupCount: lineup.concerts.length + lineup.more,
-				candidateCount: offered,
-			}
-		})
 	}
 
 	public binding(): void {
@@ -1041,7 +1046,7 @@ export class TimetableRoute {
 		this.quests.shareLineup = () => this.openShare()
 		this.quests.start()
 		this.showTickets()
-		if (this.hasSettled) this.refreshTickets()
+		if (this.hasSettled) void this.quests.refresh()
 
 		// The celebration + completion-latch decisions are NO LONGER run here.
 		// loading() now fires the fetch non-blocking, so attached() can run while

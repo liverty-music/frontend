@@ -56,6 +56,8 @@ export interface QuestScreen {
 	/** Null while no ticket may be shown: loading, filtered, or not yet due. */
 	dates: readonly DateGroup[] | null
 	hideAway: boolean
+	/** Counted from the same concerts the screen shows. */
+	lineup: LineupCounts
 }
 
 /** The concerts the lineup Quests are read from. */
@@ -106,11 +108,13 @@ export class QuestBoard {
 	private readonly ea = resolve(IEventAggregator)
 	private readonly i18n = resolve(I18N)
 
-	private screen: QuestScreen = { dates: null, hideAway: false }
-	private lineup: LineupCounts = { lineupCount: 0, candidateCount: 0 }
-	private isPushOn = false
-	/** Until what is done is known, no ticket is placed. */
-	private known = false
+	private screen: QuestScreen = {
+		dates: null,
+		hideAway: false,
+		lineup: { lineupCount: 0, candidateCount: 0 },
+	}
+	/** Whether this browser is registered for push; null until it is read. */
+	private pushRegistered: boolean | null = null
 	/** The Quest whose stamp is playing. */
 	private tearing: QuestKind | null = null
 	private lifted: QuestKind | null = null
@@ -142,26 +146,19 @@ export class QuestBoard {
 		this.stops = []
 	}
 
-	/** Reads what only the server and the browser can say, then places. */
-	public async refresh(readLineup: () => Promise<LineupCounts>): Promise<void> {
+	/**
+	 * Reads what only the service worker can say. Nothing waits for it: the
+	 * tickets are placed with the rows, and an allowed browser counts as
+	 * registered until this says otherwise.
+	 */
+	public async refresh(): Promise<void> {
+		if (!this.auth.isAuthenticated) return
 		try {
-			if (this.auth.isAuthenticated) {
-				const [lineup, push] = await Promise.all([
-					readLineup(),
-					this.push.pushState(),
-				])
-				this.lineup = lineup
-				this.isPushOn = push === 'on'
-			} else {
-				this.lineup = { lineupCount: 0, candidateCount: 0 }
-				this.isPushOn = false
-			}
+			this.pushRegistered = (await this.push.pushState()) === 'on'
 		} catch (err) {
-			// Without these the tickets would offer what is already done.
-			this.logger.warn('Could not read what the Quests depend on', err)
+			this.logger.warn('Could not read the push state', err)
 			return
 		}
-		this.known = true
 		await this.place()
 	}
 
@@ -174,10 +171,8 @@ export class QuestBoard {
 	/** Something a Quest is read from changed. */
 	public async place(): Promise<void> {
 		const { dates, hideAway } = this.screen
-		// A guest's facts are all on the device: nothing to wait for, so the
-		// tickets are placed with the rows.
-		const known = this.known || !this.auth.isAuthenticated
-		if (!known || dates === null) {
+		// Without the journeys a ticket could offer what is already done.
+		if (!this.journeys.known || dates === null) {
 			this.rows = {}
 			return
 		}
@@ -241,7 +236,7 @@ export class QuestBoard {
 				inline: true,
 			})
 			if (outcome === 'granted') {
-				this.isPushOn = true
+				this.pushRegistered = true
 				await this.place()
 			} else if (this.dialog && outcome !== 'default') {
 				this.dialog.notice = outcome === 'denied' ? 'blocked' : 'failed'
@@ -300,7 +295,12 @@ export class QuestBoard {
 	private async completeIfDone(): Promise<void> {
 		const dialog = this.dialog
 		// A stamp waits for what only the server and the browser can say.
-		if (!dialog || !this.known || this.tearing || this.screen.dates === null)
+		if (
+			!dialog ||
+			!this.journeys.known ||
+			this.tearing ||
+			this.screen.dates === null
+		)
 			return
 		const [kind] = this.doneKinds(this.facts())
 		if (!kind) return
@@ -336,12 +336,12 @@ export class QuestBoard {
 			isOfferedInstalling: this.pwa.isOfferedInstalling,
 			isInstalled: this.pwa.isInstalled,
 			canReceivePush: this.push.canReceivePush,
-			isPushOn: this.isPushOn,
+			isPushOn: this.pushRegistered ?? this.push.isAllowed,
 			journeyCount: this.journeys.journeyMap.size,
-			journeyCandidateCount: this.lineup.candidateCount,
+			journeyCandidateCount: this.screen.lineup.candidateCount,
 			fanHasSetHype: this.follows.fanHasSetHype,
-			lineupCount: this.lineup.lineupCount,
-			lineupCandidateCount: this.lineup.candidateCount,
+			lineupCount: this.screen.lineup.lineupCount,
+			lineupCandidateCount: this.screen.lineup.candidateCount,
 			hasSharedTierList: this.store.shared.has('share-tier-list'),
 			hasSharedLineup: this.store.shared.has('share-lineup'),
 		}

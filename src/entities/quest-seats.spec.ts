@@ -121,12 +121,12 @@ describe('quest ticket seats', () => {
 	})
 
 	it(`@spec ${SPEC} "Next in line"`, () => {
-		const freed: Seat = { dateKey: day(6), lane: 'home' }
+		const freed: Seat = { dateKey: day(8), lane: 'home' }
 		const others: Seat[] = [{ dateKey: day(0), lane: 'home' }]
 
 		// Another lane of the same date is the nearest.
 		expect(replacementSeat(dates(20), freed, others, [])).toEqual({
-			dateKey: day(6),
+			dateKey: day(8),
 			lane: 'near',
 		})
 	})
