@@ -412,6 +412,7 @@ describe('app-shell', () => {
 		})
 
 		// @spec components/infrastructure/fan/web/global/page-header "A failed navigation leaves identity unchanged"
+		// @spec components/infrastructure/fan/web/global/error-banner "A screen fails to open"
 		it.each([
 			[
 				'cancelled by a guard',
@@ -537,10 +538,14 @@ describe('app-shell', () => {
 		})
 
 		// @spec components/infrastructure/fan/web/global/page-header "Redirects and the fallback route are reflected"
+		// @spec components/infrastructure/fan/web/global/error-banner "404 fallback route"
 		it('reflects the not-found fallback, not the requested path', async () => {
 			await go('settings')
 			await go('no/such/page')
 			expect(displayedRoute()).toBe('not-found-route')
+			const page = host().querySelector('au-viewport > *')
+			expect(page?.querySelector('h1')?.textContent).toBe('404')
+			expect(page?.querySelector('a')?.pathname).toBe('/timetable')
 			expect(host().querySelector(PAGE_HEADER)).toBeNull()
 			expect(host().querySelector(BOTTOM_NAV)).not.toBeNull()
 			expect(activeTabs()).toEqual([])
@@ -808,6 +813,7 @@ describe('app-shell', () => {
 		})
 	})
 
+	// @spec components/infrastructure/fan/web/global/error-banner "A screen fails to open"
 	it('reports a failed navigation to the error boundary', async () => {
 		await go('settings')
 		myArtistsGuard.fail = true
