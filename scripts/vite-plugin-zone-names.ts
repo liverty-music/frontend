@@ -5,13 +5,13 @@ import type { Plugin } from 'vite'
 
 /**
  * `virtual:zone-names`: the time zone city names of the pinned CLDR release,
- * generated from the `cldr-dates-full` package whenever the code that
- * imports it is built or served, so only the names reach the bundle.
+ * generated from the `cldr-dates-full` and `cldr-bcp47` packages whenever the
+ * code that imports it is built or served, so only the names reach the bundle.
  *
  * The names are the ones the backend's `scripts/areas` writes to its
  * `time_zones` table from the same CLDR release (OpenSpec `globalize-venues`,
  * design Decision 14): a locale's own exemplar cities, and Japan for
- * Asia/Tokyo. `cldr-dates-full` must therefore stay at the CLDR release the
+ * Asia/Tokyo. Both packages must therefore stay at the CLDR release the
  * backend pins.
  */
 
@@ -49,16 +49,39 @@ function exemplarCities(locale: string): Map<string, string> {
 }
 
 /**
- * The names a locale gives itself. The package's JSON also carries what a
+ * The current IANA name per older ID CLDR still keys a renamed zone by:
+ * `Asia/Calcutta` → `Asia/Kolkata`. CLDR never changes an ID it has published,
+ * and a browser may report either name for its own zone.
+ */
+function renamedZones(): Record<string, string> {
+	const data = JSON.parse(
+		readFileSync(require.resolve('cldr-bcp47/bcp47/timezone.json'), 'utf8'),
+	)
+	const types = Object.values(data.keyword.u.tz) as {
+		_alias?: string
+		_iana?: string
+	}[]
+	return Object.fromEntries(
+		types.flatMap(({ _alias, _iana }) =>
+			_alias && _iana ? [[_alias.split(' ')[0], _iana]] : [],
+		),
+	)
+}
+
+/**
+ * The names a locale gives itself, by the zone's current IANA name. The package's JSON also carries what a
  * locale inherits from CLDR's root locale (`und`), such as `São Paulo` in
  * English; the backend reads the locale's own file, so those are left out and
  * the zone is named from its IANA name (`Sao Paulo`).
  */
-function ownNames(locale: 'en' | 'ja'): Record<string, string> {
+function ownNames(
+	locale: 'en' | 'ja',
+	renamed: Record<string, string>,
+): Record<string, string> {
 	const root = exemplarCities('und')
-	const own = [...exemplarCities(locale)].filter(
-		([zone, city]) => root.get(zone) !== city,
-	)
+	const own = [...exemplarCities(locale)]
+		.filter(([id, city]) => root.get(id) !== city)
+		.map(([id, city]) => [renamed[id] ?? id, city])
 	return { ...Object.fromEntries(own), ...OVERRIDES[locale] }
 }
 
@@ -68,9 +91,11 @@ export function zoneNames(): Plugin {
 		resolveId: (id) => (id === MODULE_ID ? RESOLVED_ID : undefined),
 		load(id) {
 			if (id !== RESOLVED_ID) return undefined
+			const renamed = renamedZones()
 			return [
-				`export const ZONE_NAMES_EN = ${JSON.stringify(ownNames('en'))}`,
-				`export const ZONE_NAMES_JA = ${JSON.stringify(ownNames('ja'))}`,
+				`export const ZONE_NAMES_EN = ${JSON.stringify(ownNames('en', renamed))}`,
+				`export const ZONE_NAMES_JA = ${JSON.stringify(ownNames('ja', renamed))}`,
+				`export const RENAMED_ZONES = ${JSON.stringify(renamed)}`,
 			].join('\n')
 		},
 	}

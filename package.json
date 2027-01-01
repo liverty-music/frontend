@@ -33,6 +33,7 @@
 		"@posthog/core": "^1.73.3",
 		"@stripe/stripe-js": "^10.0.0",
 		"aurelia": "2.0.0-rc.2",
+		"cldr-bcp47": "49.1.0",
 		"cldr-dates-full": "49.1.0",
 		"i18next-browser-languagedetector": "^8.2.1",
 		"inapp-spy": "^5.0.10",
