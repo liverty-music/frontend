@@ -248,6 +248,7 @@ for (const { film, by } of WAYS) {
 	// @spec components/infrastructure/fan/web/route/welcome "Film and sound start together"
 	// @spec components/infrastructure/fan/web/route/welcome "Keyboard"
 	// @spec components/infrastructure/fan/web/route/welcome "The scroll control leads to Screen 1"
+	// @spec components/infrastructure/fan/web/route/welcome "The keyboard goes along"
 	// @spec components/infrastructure/fan/web/route/welcome "A film named by the address"
 	test(
 		`${film} waits, plays with its sound under the page’s Content-Security-Policy and leads to the demo by ${by}`,
@@ -293,6 +294,11 @@ for (const { film, by } of WAYS) {
 			await press(wayOn(page))
 			await expectScreen(page, 'hero')
 			await expect(headline(page)).toBeInViewport({ ratio: 1 })
+			if (by === 'keys') {
+				// The focus came along: the next Tab is on Screen 1.
+				await page.keyboard.press('Tab')
+				await expect(page.locator('welcome-hero :focus')).toBeAttached()
+			}
 
 			// With Screen 1 in its place, nothing is drawn for the opening any more.
 			const pictures = await countPictures(page)

@@ -313,6 +313,7 @@ export const OneScreenAtATime = {
 	render: () => routeWith('beam'),
 	play: async ({ canvasElement }) =>
 		withRoute(canvasElement, async (route) => {
+			// @spec components/infrastructure/fan/web/route/welcome "One screen at a time"
 			const screens = ['welcome-opening', 'welcome-hero', '.welcome-demo']
 			const reachable = () =>
 				screens.filter((s) => !route.querySelector<HTMLElement>(s)!.inert)

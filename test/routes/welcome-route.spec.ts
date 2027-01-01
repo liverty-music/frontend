@@ -604,6 +604,7 @@ describe('WelcomeRoute', () => {
 			expect(shown(0.55, 0.45)).toBe('opening')
 		})
 
+		// @spec components/infrastructure/fan/web/route/welcome "The keyboard goes along"
 		it('takes the focus along to the next screen, but only from the one left', async () => {
 			visit()
 			const { see } = watchScreens()
