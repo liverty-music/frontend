@@ -58,6 +58,9 @@ const GLIDE_SEC = 0.05
 /** Default low-pass resonance. */
 const FILTER_Q = 1.5
 
+/** How long a stopped clip fades (seconds): cut off at once, it would click. */
+const CLIP_FADE = 0.015
+
 /** The tutorial's notes: a major pentatonic (C5 to C6), walked in this order. */
 const TUTORIAL_SCALE = [523.25, 587.33, 659.25, 783.99, 880, 1046.5]
 const TUTORIAL_WALK = [0, 2, 1, 3, 2, 4, 3, 1, 4, 2, 5, 3]
@@ -130,6 +133,12 @@ export interface IAudioEngine {
 	playCelebration(): void
 	/** One movement of a paper ticket. */
 	playPaper(sound: PaperSound): void
+	/**
+	 * Play a rendered sound so that the moment `from` (in seconds) is heard now:
+	 * it starts further in by the output delay the browser reports, for example
+	 * that of Bluetooth headphones. Returns what stops it.
+	 */
+	playClip(clip: AudioBuffer, from: number): () => void
 	setMuted(muted: boolean): void
 	/** Apply volume to the live output. Does NOT persist — call `persistVolume`. */
 	setVolume(volume: number): void
@@ -148,9 +157,9 @@ export const FirstTapSoundTask = AppTask.creating(IAudioEngine, (audio) =>
 )
 
 /**
- * Low-latency, polyphonic Web Audio sound engine for discovery bubble
- * feedback. Tones are synthesized procedurally (no audio assets) so each
- * tap's pitch can be derived from the bubble's hue.
+ * The app's one Web Audio engine: it owns the AudioContext, the volume and the
+ * mute of Sound Effects. Every sound is synthesized, without audio files;
+ * Welcome's opening films bring theirs rendered (`playClip`).
  *
  * The AudioContext is created lazily: in the fan's first tap, or a moment
  * after the first bubble field, never while `holdCreation` is held and never
@@ -348,6 +357,54 @@ export class AudioEngine implements IAudioEngine {
 	public playPaper(sound: PaperSound): void {
 		if (this._muted || !this.ctx || !this.master) return
 		playPaperSound(this.ctx, this.master, sound)
+	}
+
+	public playClip(clip: AudioBuffer, from: number): () => void {
+		const { ctx, master } = this
+		if (this._muted || !ctx || !master) return () => {}
+		const askedAt = performance.now()
+		let stopped = false
+		let stop = (): void => {}
+		const start = (): void => {
+			if (stopped) return
+			// What was asked for goes on while the context resumes.
+			const waited = (performance.now() - askedAt) / 1000
+			const offset = from + waited + ctx.outputLatency
+			if (offset < clip.duration)
+				stop = this.startClip(ctx, master, clip, offset)
+		}
+		if (ctx.state === 'running') start()
+		// A phone interrupts the context in the background. If it stays
+		// interrupted, the clip stays silent.
+		else void ctx.resume().then(start, () => {})
+		return () => {
+			stopped = true
+			stop()
+		}
+	}
+
+	private startClip(
+		ctx: AudioContext,
+		master: GainNode,
+		clip: AudioBuffer,
+		offset: number,
+	): () => void {
+		const source = ctx.createBufferSource()
+		source.buffer = clip
+		const gain = ctx.createGain()
+		source.connect(gain)
+		gain.connect(master)
+		source.onended = (): void => {
+			source.disconnect()
+			gain.disconnect()
+		}
+		source.start(0, offset)
+		return () => {
+			const now = ctx.currentTime
+			gain.gain.setValueAtTime(1, now)
+			gain.gain.linearRampToValueAtTime(0, now + CLIP_FADE)
+			source.stop(now + CLIP_FADE)
+		}
 	}
 
 	/**
