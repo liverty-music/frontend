@@ -735,6 +735,32 @@ describe('TimetableRoute', () => {
 
 			expect(load).toHaveBeenCalledOnce()
 		})
+
+		it('never shows or keeps the answer of a refresh that started before', async () => {
+			primeTimetable(1)
+			await sut.loadData()
+			let answerLate!: (groups: never) => void
+			mockConcertService.listFollowed.mockReturnValueOnce(
+				new Promise((done) => {
+					answerLate = done as never
+				}),
+			)
+			const older = (
+				sut as unknown as { refreshInBackground(): Promise<void> }
+			).refreshInBackground()
+			primeTimetable(3)
+
+			;(
+				sut as unknown as { onGuestFollowsMerged(): void }
+			).onGuestFollowsMerged()
+			await vi.waitFor(() => expect(sut.dateGroups).toHaveLength(3))
+			mockConcertService.setDateGroups.mockClear()
+			answerLate([] as never)
+			await older
+
+			expect(sut.dateGroups).toHaveLength(3)
+			expect(mockConcertService.setDateGroups).not.toHaveBeenCalled()
+		})
 	})
 
 	describe('hype level changes (onHypeChanged)', () => {

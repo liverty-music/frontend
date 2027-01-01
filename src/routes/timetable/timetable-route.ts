@@ -806,6 +806,8 @@ export class TimetableRoute {
 			this.followStore.listFollowed(signal),
 			this.loadJourneys(signal),
 		])
+		// A later load replaced this one: its concerts are not kept either.
+		signal?.throwIfAborted()
 
 		if (groups.length === 0) {
 			this.logger.info('No concert groups returned')
@@ -911,8 +913,14 @@ export class TimetableRoute {
 	@watch((vm: TimetableRoute) => vm.followStore.merges)
 	protected onGuestFollowsMerged(): void {
 		this.mergesAtLoad = this.followStore.merges
-		if (this.isLoading || this.dateGroups.length === 0) void this.loadData()
-		else void this.refreshInBackground()
+		if (this.isLoading || this.dateGroups.length === 0) {
+			void this.loadData()
+			return
+		}
+		// A refresh on its way holds the older list and could end after this one.
+		this.abortController?.abort()
+		this.abortController = new AbortController()
+		void this.refreshInBackground()
 	}
 
 	/** The background refresh a hype change started, while it runs. */

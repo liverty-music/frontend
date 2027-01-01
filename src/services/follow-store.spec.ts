@@ -874,6 +874,20 @@ describe('FollowStore', () => {
 			])
 		})
 
+		it('reads the concerts again in a tab that waited for the merge of another', async () => {
+			guestSeed = ['a1', 'a2'].map((id) => makeFollow(id))
+			const merging = new FollowStore()
+			const waiting = new FollowStore()
+
+			await Promise.all([
+				merging.migrateGuestFollows('user-1'),
+				waiting.migrateGuestFollows('user-1'),
+			])
+
+			expect(mockRpcClient.follow).toHaveBeenCalledTimes(2)
+			expect([merging.merges, waiting.merges]).toEqual([1, 1])
+		})
+
 		it('reports a merge with no guest follows as zero', async () => {
 			sut = new FollowStore()
 

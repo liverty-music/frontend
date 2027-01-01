@@ -566,19 +566,29 @@ export class FollowStore {
 	 */
 	public async migrateGuestFollows(userId: string): Promise<void> {
 		const session = this.session
+		const before = this.guestFollowsState.length
 		// One tab at a time: every tab loads the account after a sign-in, and one
 		// that waited finds the queue drained.
-		await navigator.locks.request(MERGE_LOCK, () =>
-			this.mergeGuestFollows(session, userId),
-		)
+		await navigator.locks.request(MERGE_LOCK, async () => {
+			const sent = await this.mergeGuestFollows(session, userId)
+			if (session !== this.session) return
+			// Fewer follows without a call of this tab: another tab merged them
+			// while this one waited.
+			if (sent || this.guestFollowsState.length < before) {
+				// Lists read while the merge ran lack the artists saved after them.
+				this.concertStore.invalidateFollowerCache()
+				this.merges++
+			}
+		})
 	}
 
+	/** Resolves to whether a Follow was sent. */
 	private async mergeGuestFollows(
 		session: FollowSession,
 		userId: string,
-	): Promise<void> {
+	): Promise<boolean> {
 		// Signed out while another tab held the lock.
-		if (session !== this.session) return
+		if (session !== this.session) return false
 		// Snapshot the queue up-front; the drain is applied once at the end.
 		this.readGuestFollows()
 		const queue = [...this.guestFollowsState]
@@ -590,14 +600,14 @@ export class FollowStore {
 				residual: queue.length,
 			})
 			this.clearGuestFollows()
-			return
+			return false
 		}
 		if (queue.length === 0) {
 			// Nothing to migrate, but still record that this account has been
 			// reconciled so a later residual-queue reconcile clears without
 			// re-migrating.
 			this.finishMerge(userId, 0)
-			return
+			return false
 		}
 
 		this.logger.info('Migrating guest follows', {
@@ -676,16 +686,11 @@ export class FollowStore {
 
 		// Signed out meanwhile: the guest data and the receipts now belong to
 		// whoever uses the app next.
-		if (session !== this.session) return
+		if (session !== this.session) return false
 
 		// Single batched drain: remove the fully-migrated and the dropped items,
 		// one write.
 		this.removeGuestFollows([...migratedIds, ...droppedIds])
-		if (sent) {
-			// Lists read while the merge ran lack the artists saved after them.
-			this.concertStore.invalidateFollowerCache()
-			this.merges++
-		}
 		if (droppedIds.length > 0) {
 			this.ea.publish(
 				new Snack(
@@ -709,6 +714,7 @@ export class FollowStore {
 				{ userId, remaining: this.guestFollowsState.length },
 			)
 		}
+		return sent
 	}
 
 	/**
