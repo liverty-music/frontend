@@ -93,9 +93,11 @@ lint-no-data-interpolation:
 lint-no-bind-ternary:
 	! grep -rn 'data-[a-z-]*\.bind="[^"]*?[^"]*"' --include='*.html' src/
 
-## lint-no-div-popover: popover must use <dialog>, not <div> (multi-line aware)
+## lint-no-div-popover: a popover that is a dialog must use <dialog>, not <div> (multi-line aware).
+## A <div> passes only when it states a role other than dialog: ARIA allows no such
+## role on <dialog>, so the group of action-menu.html cannot be one.
 lint-no-div-popover:
-	! grep -Pzo '(?s)<div\b[^>]*\bpopover\b' -r --include='*.html' src/
+	! grep -Pzo '(?s)<div\b(?![^>]*\brole="(?!dialog"|alertdialog"))[^>]*\bpopover\b' -r --include='*.html' src/
 
 ## lint-no-div-role-status: status must use <output>, not <div> (multi-line aware)
 lint-no-div-role-status:
