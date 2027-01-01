@@ -81,7 +81,9 @@ async function openTimetable(page: Page): Promise<void> {
 			})),
 		}),
 	})
-	await page.goto('/timetable')
+	// Not until `load`: a font asked for before it holds it back, and "Slow
+	// connection" keeps the brand's fonts waiting until the screen is read.
+	await page.goto('/timetable', { waitUntil: 'domcontentloaded' })
 	await page.locator('[data-live-card]').first().waitFor({ timeout: 30_000 })
 }
 

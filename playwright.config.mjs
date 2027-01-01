@@ -13,6 +13,16 @@ import { viteWebServer } from './e2e/support/vite-web-server.ts'
 const preview = process.env.E2E_SERVER === 'preview'
 
 /**
+ * How long an assertion waits in the projects that run WebKit, whose first
+ * paint of a shadow or a blur is slow without a GPU. Mesa compiles the shaders
+ * on the CPU and the page draws no frame meanwhile: 3.2 to 3.8 s the first time
+ * the page-help sheet opens in a new container, so it came to rest after 4.6 to
+ * 4.9 s, next to the default limit of 5 s (measured on 2027-01-02). Every CI
+ * job starts with an empty shader cache.
+ */
+const WEBKIT_EXPECT = { timeout: 15_000 }
+
+/**
  * See https://playwright.dev/docs/test-configuration.
  */
 export default defineConfig({
@@ -93,6 +103,7 @@ export default defineConfig({
 		//   bun run playwright install webkit
 		{
 			name: 'webkit-repro',
+			expect: WEBKIT_EXPECT,
 			testMatch: 'e2e/functional/page-help-sheet-webkit.spec.ts',
 			use: {
 				...devices['iPhone 14'],
@@ -116,6 +127,7 @@ export default defineConfig({
 		// FAB must hold on Safari as well as on Chromium (`functional`).
 		{
 			name: 'webkit-shell',
+			expect: WEBKIT_EXPECT,
 			testMatch: [
 				'e2e/functional/fan-shell-navigation.spec.ts',
 				'e2e/functional/action-menu-arc.spec.ts',
@@ -149,6 +161,7 @@ export default defineConfig({
 		// runs the same spec in `functional`.
 		{
 			name: 'webkit-virtual-ticket',
+			expect: WEBKIT_EXPECT,
 			testMatch: 'e2e/functional/virtual-ticket.spec.ts',
 			use: {
 				...devices['iPhone 14'],
@@ -162,6 +175,7 @@ export default defineConfig({
 		// Chromium. Only the phone checks run here.
 		{
 			name: 'webkit-organizer-guide',
+			expect: WEBKIT_EXPECT,
 			testMatch: 'e2e/functional/organizer-guide.spec.ts',
 			grep: /"Opened on a phone"|"Help on a phone"/,
 			use: {
