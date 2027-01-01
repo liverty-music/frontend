@@ -30,11 +30,11 @@
 			aria-label.bind="'quest.closeLabel' | t"
 			click.trigger="settle()"
 		></button>
-		<div class="[ rays ]" ref="rays" style.bind="inks" aria-hidden="true"></div>
+		<div class="[ rays ]" ref="rays" style="--a: ${inks?.a}; --b: ${inks?.b}; --p: ${inks?.p}; --p2: ${inks?.sky}; --ink: ${inks?.ink}; --seal: ${inks?.seal}" aria-hidden="true"></div>
 		<div
 			class="[ big ]"
 			ref="big"
-			style.bind="inks"
+			style="--a: ${inks?.a}; --b: ${inks?.b}; --p: ${inks?.p}; --p2: ${inks?.sky}; --ink: ${inks?.ink}; --seal: ${inks?.seal}"
 			pointermove.trigger="tilt($event)"
 			pointerleave.trigger="untilt()"
 		>

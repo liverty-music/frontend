@@ -7,7 +7,12 @@ import { IAnimationPreference } from '../../services/animation-preference'
 import { IAudioEngine } from '../../services/audio-engine'
 import { IHapticService } from '../../services/haptic-service'
 import { IPromptCoordinator } from '../../services/prompt-coordinator'
-import { questInks, questNumber, questPaper } from '../quest-ticket/quest-print'
+import {
+	type QuestInks,
+	questInks,
+	questNumber,
+	questPaper,
+} from '../quest-ticket/quest-print'
 import { move, overSmall, throwBits } from './quest-motion'
 
 /** What the opened push ticket says instead of its offer. */
@@ -81,8 +86,8 @@ export class QuestTicketDialog {
 		return this.kind ? questNumber(this.kind) : ''
 	}
 
-	public get inks(): string {
-		return this.kind ? questInks(this.kind) : ''
+	public get inks(): QuestInks | null {
+		return this.kind ? questInks(this.kind) : null
 	}
 
 	public detaching(): void {

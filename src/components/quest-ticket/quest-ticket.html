@@ -9,7 +9,7 @@
 <button
 	type="button"
 	class="[ quest ]"
-	style.bind="inks"
+	style="--a: ${inks.a}; --b: ${inks.b}; --p: ${inks.p}; --p2: ${inks.sky}; --ink: ${inks.ink}; --seal: ${inks.seal}"
 	data-state.bind="state"
 	data-lifted.bind="lifted || undefined"
 	inert.bind="state === 'wait'"

@@ -6,7 +6,12 @@ import { IAnimationPreference } from '../../services/animation-preference'
 import { IAudioEngine } from '../../services/audio-engine'
 import { IBottomSheetTracker } from '../../services/bottom-sheet-tracker'
 import { IPromptCoordinator } from '../../services/prompt-coordinator'
-import { questFonts, questInks, questNumber } from './quest-print'
+import {
+	questFonts,
+	type QuestInks,
+	questInks,
+	questNumber,
+} from './quest-print'
 
 /** How long after a date is seen its ticket enters, once its cards are dealt. */
 const ENTER_MS = 650
@@ -63,7 +68,7 @@ export class QuestTicket {
 		return questNumber(this.kind)
 	}
 
-	public get inks(): string {
+	public get inks(): QuestInks {
 		return questInks(this.kind)
 	}
 

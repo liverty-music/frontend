@@ -70,10 +70,20 @@ const INKS: Record<
 	},
 }
 
-/** The ticket's inks as the custom properties its stylesheet and drawing read. */
-export function questInks(kind: QuestKind): string {
+/** A ticket's inks, which the templates set as custom properties. */
+export interface QuestInks {
+	a: string
+	b: string
+	p: string
+	sky: string
+	ink: string
+	seal: string
+}
+
+/** The inks the ticket's stylesheet and drawing read. */
+export function questInks(kind: QuestKind): QuestInks {
 	const ink = INKS[kind]
-	return `--a: ${ink.a}; --b: ${ink.b}; --p: ${ink.p}; --p2: ${ink.sky}; --ink: ${ink.ink}; --seal: ${ink.seal ?? '#c4122f'}`
+	return { ...ink, seal: ink.seal ?? '#c4122f' }
 }
 
 /** The colours of the paper bits a torn ticket throws. */
