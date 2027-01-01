@@ -310,18 +310,34 @@ describe('TicketWallet', () => {
 		const storage = new IndexedDbWalletStorage(new IDBFactory())
 		const { wallet, ea } = build(storage)
 		await wallet.checkDevice(true)
-		await wallet.saveSnapshot({ saveTime: new Date(0), groups: [] })
+		await wallet.saveSnapshot(
+			{ saveTime: new Date(0), groups: [] },
+			wallet.currentSession(),
+		)
 		expect(await wallet.loadSnapshot()).toEqual({
 			saveTime: new Date(0),
 			groups: [],
 		})
 
-		ea.publish(new SignedOut())
+		ea.publish(new SignedOut('signed_out'))
 		await vi.waitFor(async () => {
 			expect(await storage.getDeviceKey()).toBeUndefined()
 		})
 		expect(await wallet.loadSnapshot()).toBeUndefined()
 		expect((await wallet.checkDevice(false)).readiness).toBe('needs-connection')
+	})
+
+	// This tab may hear of the switch after the next fan registered a key here.
+	it('keeps the device when another tab stored another account', async () => {
+		const storage = new IndexedDbWalletStorage(new IDBFactory())
+		const { wallet, ea } = build(storage)
+		await wallet.checkDevice(true)
+
+		const ended = new SignedOut('elsewhere', true)
+		ea.publish(ended)
+		await ended.settled()
+
+		expect(await storage.getDeviceKey()).toBeDefined()
 	})
 
 	it('works for the session when IndexedDB is unavailable', async () => {
@@ -331,7 +347,7 @@ describe('TicketWallet', () => {
 			/^[0-9A-Z $%*+\-./:]+$/,
 		)
 		expect(await wallet.loadSnapshot()).toBeUndefined()
-		await wallet.saveSnapshot({})
+		await wallet.saveSnapshot({}, wallet.currentSession())
 		await wallet.clear()
 	})
 })

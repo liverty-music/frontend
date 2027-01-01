@@ -4,6 +4,7 @@ import { RouterConfiguration } from '@aurelia/router'
 import Aurelia, {
 	AppTask,
 	ConsoleSink,
+	IContainer,
 	IEventAggregator,
 	ILogger,
 	LoggerConfiguration,
@@ -80,6 +81,7 @@ import { PUSH_SUBSCRIPTION_CHANGED_MESSAGE } from './lib/push/push-renewal'
 import { checkForServiceWorkerUpdates } from './lib/pwa/sw-update-check'
 import { createUpdateOffer } from './lib/pwa/update-offer'
 import { documentTitle } from './route-title'
+import { followAccountLoad } from './services/account-first-load'
 import { IActionMenuService } from './services/action-menu-service'
 import { Events } from './services/analytics-events'
 import { IArtistBubbleStore } from './services/artist-bubble-store'
@@ -91,7 +93,6 @@ import { IConcertStore } from './services/concert-store'
 import { DiscoveryPrefetchTask } from './services/discovery-prefetch-task'
 import { IErrorBoundaryService } from './services/error-boundary-service'
 import { FollowPrefetchTask } from './services/follow-prefetch-task'
-import { FollowReconcileTask } from './services/follow-reconcile-task'
 import { IFollowStore } from './services/follow-store'
 import { GlobalErrorHandlingTask } from './services/global-error-handler'
 import { IHapticService } from './services/haptic-service'
@@ -110,10 +111,7 @@ import { IStripeService } from './services/stripe-service'
 import { ITicketJourneyService } from './services/ticket-journey-service'
 import { ITicketJourneyStore } from './services/ticket-journey-store'
 import { ITicketWallet } from './services/ticket-wallet'
-import {
-	IUserHydration,
-	UserHydrationTask,
-} from './services/user-hydration-task'
+import { UserHydrationTask } from './services/user-hydration-task'
 import { IUserStore } from './services/user-store'
 import { DateValueConverter } from './value-converters/date'
 
@@ -210,13 +208,6 @@ async function bootstrap(): Promise<void> {
 	// transport recording sink before any RPC client is used.
 	au.register(IRpcTelemetry)
 	au.register(AppTask.creating(IRpcTelemetry, () => undefined))
-	// The ticket wallet keeps the device key pair and the last tickets list in
-	// IndexedDB and removes both on SignedOut; construct it at boot so that
-	// subscription is live even when the tickets screen was never opened.
-	au.register(AppTask.creating(ITicketWallet, () => undefined))
-	// The quest tickets' session record is cleared on SignedOut too, also when a
-	// reload has not yet shown a screen that reads it.
-	au.register(AppTask.creating(IQuestStore, () => undefined))
 	// Remove what retired keys left on this device: the count of unanswered
 	// hype-change push offers, and the Concerts view's filter under its former
 	// name (`discovery.nearbyFilter`, now `discovery.concertsFilter`).
@@ -245,15 +236,6 @@ async function bootstrap(): Promise<void> {
 	// guest follow queue, and the auth-boundary transitions
 	// (GuestMigrationRequested → migrate, SignedOut → self-clear + cache eviction).
 	au.register(IFollowStore)
-	// FollowReconcileTask is an activating AppTask that heals partial follow
-	// migrations on boot, keyed on the per-account guest-merge receipt. Same-slot
-	// AppTasks (this and UserHydrationTask) run CONCURRENTLY via Promise.all, NOT
-	// sequentially in registration order, so this task does NOT depend on
-	// UserHydrationTask having populated `UserStore.current` first — it calls
-	// the idempotent `ensureLoaded` itself before reading `current.id`. It also
-	// eagerly resolves IFollowStore so its event subscriptions are live before
-	// any sign-up / sign-out fires.
-	au.register(FollowReconcileTask)
 	// Loads the follow list in the background once the session is known (does
 	// not block start-up): a guest's from the device, a signed-in fan's from the
 	// server, so Discovery can pick its seeds without waiting a round trip.
@@ -315,6 +297,26 @@ async function bootstrap(): Promise<void> {
 	au.register(GuideTargetCustomAttribute)
 	au.register(TileColorCustomAttribute)
 	au.register(DateValueConverter)
+	// Everything that keeps data of the signed-in fan on the device, and what
+	// follows the first load of the User, is constructed before the stored
+	// session is restored: a rejection at the start ends a session too, and a
+	// subscriber that came later would miss it.
+	au.register(
+		AppTask.creating(IContainer, (container) => {
+			followAccountLoad(container)
+			container.get(ITicketWallet)
+			container.get(IQuestStore)
+			container.get(IUserStore)
+			container.get(IFollowStore)
+			container.get(IIdentityVerificationService)
+			container.get(IAnalyticsService)
+			container.get(IPushService)
+			// A session that ends in one tab ends in every tab.
+			container.get(IAuthService).followOtherTabs(() => {
+				window.location.reload()
+			})
+		}),
+	)
 	au.app(AppShell)
 	await au.start()
 	callbackLoading?.remove()
@@ -339,29 +341,15 @@ async function bootstrap(): Promise<void> {
 		_pendingRefresh = false
 	}
 
-	// Push subscription recovery. On app open, reconcile the browser⇄backend
-	// push subscription so a permission-granted user whose subscription lapsed
-	// (410 cleanup, PWA reinstall, data clear) is auto re-subscribed instead of
-	// left silently OFF — the primary safety net for the 2026-08 silent outage.
-	// resolvePushState is permission-gated (returns immediately when permission
-	// is not `granted`), so this is cheap and never prompts. It also handles the
-	// SW `pushsubscriptionchange` signal, which the SW forwards to open clients
-	// because it cannot call the authenticated Create RPC itself.
-	{
-		const pushService = au.container.get(IPushService)
-		const userStore = au.container.get(IUserStore)
-		const recoverPush = (): void => {
-			void pushService.resolvePushState(userStore.current !== undefined)
-		}
-		// Wait for the user: the first render does not when the app opens on
-		// Discovery, and recovery needs to know whether someone is signed in.
-		void au.container.get(IUserHydration).ready.then(recoverPush)
-		navigator.serviceWorker?.addEventListener('message', (event) => {
-			if (event.data?.type === PUSH_SUBSCRIPTION_CHANGED_MESSAGE) {
-				recoverPush()
-			}
-		})
-	}
+	// The SW forwards `pushsubscriptionchange` to open clients, because it
+	// cannot call the authenticated Create RPC itself. The recovery of a start
+	// follows the first load of the User (`followAccountLoad`).
+	navigator.serviceWorker?.addEventListener('message', (event) => {
+		if (event.data?.type !== PUSH_SUBSCRIPTION_CHANGED_MESSAGE) return
+		void au.container
+			.get(IPushService)
+			.resolvePushState(au.container.get(IUserStore).current !== undefined)
+	})
 
 	// Test-only bridge: expose EA publish for snack-bar E2E tests.
 	// This allows Playwright to trigger real snacks without needing

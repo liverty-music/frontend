@@ -1039,3 +1039,42 @@ describe('ConcertSheet out-of-range notice (fixture)', () => {
 		await fixture.stop(true)
 	})
 })
+
+describe('ConcertSheet official site button', () => {
+	const SHEET = 'components/infrastructure/fan/web/global/concert-sheet'
+	const button = (root: Element) =>
+		root.querySelector<HTMLAnchorElement>('a.official-site')
+
+	it(`@spec ${SHEET} "Source page that is no web page"`, async () => {
+		const fixture = await render(
+			event({ sourceUrl: 'javascript:alert(document.domain)' }),
+			{ signedIn: true, japanese: true },
+		)
+
+		expect(button(fixture.appHost)).toBeNull()
+		// The rest of the ticket section stays.
+		const text = fixture.appHost.textContent ?? ''
+		expect(text).toContain('申込済み')
+		expect(text).toContain('チケット販売の通知を受け取る')
+		await fixture.stop(true)
+	})
+
+	it(`@spec ${SHEET} "No source page"`, async () => {
+		const fixture = await render(event({ sourceUrl: '' }))
+
+		expect(button(fixture.appHost)).toBeNull()
+		await fixture.stop(true)
+	})
+
+	it(`@spec ${SHEET} "Web page"`, async () => {
+		const fixture = await render(
+			event({ sourceUrl: 'https://artist.example/live' }),
+		)
+
+		expect(button(fixture.appHost)?.getAttribute('href')).toBe(
+			'https://artist.example/live',
+		)
+		expect(button(fixture.appHost)?.target).toBe('_blank')
+		await fixture.stop(true)
+	})
+})

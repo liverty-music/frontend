@@ -1,4 +1,14 @@
 {
+	"accountLoad": {
+		"title": "アカウントを読み込めませんでした",
+		"unusableTitle": "このアカウントは利用できません",
+		"kept": "この端末に保存した内容は失われていません。",
+		"followsKept": "フォローしたアーティストは、サインアウトしてもこの端末に残ります。",
+		"unusableBody": "サインアウトするか、サポートにご連絡ください。",
+		"retry": "もう一度試す",
+		"signOut": "サインアウト",
+		"contactSupport": "サポートに連絡"
+	},
 	"common": {
 		"dismiss": "閉じる",
 		"loading": "読み込み中",

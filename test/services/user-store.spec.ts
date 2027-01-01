@@ -11,6 +11,7 @@ import type { User } from '../../src/entities/user'
 import { IAuthService } from '../../src/services/auth-service'
 import { HomeChanged } from '../../src/services/events/home-changed'
 import { SignedOut } from '../../src/services/events/signed-out'
+import { UserLoaded } from '../../src/services/events/user-loaded'
 import { runUserHydration } from '../../src/services/user-hydration-task'
 import { IUserStore, UserStore } from '../../src/services/user-store'
 import { createTestContainer } from '../helpers/create-container'
@@ -42,11 +43,12 @@ type LocaleSubscriber = (payload: {
 
 function makeEa() {
 	let localeSubscriber: LocaleSubscriber | undefined
-	let signedOutSubscriber: (() => void) | undefined
+	let signedOutSubscriber: ((e: SignedOut) => void) | undefined
 	const ea = {
 		subscribe: vi.fn((channel: unknown, cb: LocaleSubscriber) => {
 			if (channel === Signals.I18N_EA_CHANNEL) localeSubscriber = cb
-			if (channel === SignedOut) signedOutSubscriber = cb as () => void
+			if (channel === SignedOut)
+				signedOutSubscriber = cb as unknown as (e: SignedOut) => void
 			return { dispose: vi.fn() }
 		}),
 		publish: vi.fn(),
@@ -58,8 +60,8 @@ function makeEa() {
 			localeSubscriber?.({ oldLocale: 'ja', newLocale })
 		},
 		// Simulate AuthService publishing SignedOut.
-		emitSignedOut(): void {
-			signedOutSubscriber?.()
+		emitSignedOut(ended = new SignedOut('signed_out')): void {
+			signedOutSubscriber?.(ended)
 		},
 	}
 }
@@ -323,7 +325,7 @@ describe('UserStore', () => {
 			expect(store.currentHome).toBe('JP-13')
 		})
 
-		it('clearGuest() clears the guest home but never the detector cache', () => {
+		it('clearGuestViewState() keeps the guest home for the account and the detector cache', () => {
 			// Seed the detector's own active-locale cache (written by
 			// i18next-browser-languagedetector, NOT the store).
 			localStorage.setItem(DETECTOR_LANGUAGE_KEY, 'en')
@@ -331,24 +333,23 @@ describe('UserStore', () => {
 			const { store } = build({ auth: makeAuth(false) })
 			store.setGuestHome('JP-13')
 
-			store.clearGuest()
-			// guest.home cleared ...
-			expect(localStorage.getItem(GUEST_HOME_KEY)).toBeNull()
-			// ... but the detector's 'language' cache survives, so a cancelled
-			// login does not lose the chosen UI language. The anonymous locale has
-			// no store-owned key for clearGuest to touch.
+			store.clearGuestViewState()
+			// The home area stays until the User is loaded ...
+			expect(localStorage.getItem(GUEST_HOME_KEY)).toBe('JP-13')
+			// ... and the detector's 'language' cache survives, so a cancelled
+			// login does not lose the chosen UI language.
 			expect(localStorage.getItem(DETECTOR_LANGUAGE_KEY)).toBe('en')
 		})
 
 		// @spec components/infrastructure/fan/web/global/page-help "Help-seen flags cleared on fresh onboarding"
 		// @spec components/infrastructure/fan/web/global/page-help "Seen guide moments are kept at sign-up"
-		it('clearGuest() clears the hype snack flags and keeps the seen guide moments', () => {
+		it('clearGuestViewState() clears the hype snack flags and keeps the seen guide moments', () => {
 			localStorage.setItem('onboarding.hypeSnackSeen:away', '1')
 			localStorage.setItem('guide.seen:myArtists.tier', '1')
 			localStorage.setItem('guide.discoveryViewSwapped', '1')
 			const { store } = build({ auth: makeAuth(false) })
 
-			store.clearGuest()
+			store.clearGuestViewState()
 
 			expect(localStorage.getItem('onboarding.hypeSnackSeen:away')).toBeNull()
 			expect(localStorage.getItem('guide.seen:myArtists.tier')).toBe('1')
@@ -356,14 +357,14 @@ describe('UserStore', () => {
 		})
 
 		// @spec components/infrastructure/fan/web/route/discovery "Signing in, signing up or signing out clears the kept filter"
-		it('clearGuest() (before sign-in, after sign-up) forgets the Concerts view filter', () => {
+		it('clearGuestViewState() (before sign-in, after sign-up) forgets the Concerts view filter', () => {
 			localStorage.setItem(
 				'discovery.concertsFilter',
 				JSON.stringify({ areaCode: 'JP-27', datePreset: 'weekend' }),
 			)
 			const { store } = build({ auth: makeAuth(false) })
 
-			store.clearGuest()
+			store.clearGuestViewState()
 
 			expect(localStorage.getItem('discovery.concertsFilter')).toBeNull()
 		})
@@ -633,6 +634,57 @@ describe('UserStore', () => {
 			expect(rpc.create).not.toHaveBeenCalled()
 			expect(rpc.setHome).not.toHaveBeenCalled()
 			expect(localStorage.getItem(GUEST_HOME_KEY)).toBeNull()
+		})
+	})
+
+	// sessionStorage is this tab's own: no other tab can clear it.
+	it("forgets this tab's unfinished verification when another account took over", () => {
+		sessionStorage.setItem('emailVerification.resume', '{}')
+		const { emitSignedOut } = build({ auth: makeAuth(true) })
+
+		emitSignedOut(new SignedOut('elsewhere', true))
+
+		expect(sessionStorage.getItem('emailVerification.resume')).toBeNull()
+	})
+
+	describe('a write that answers', () => {
+		function loadedEvents(ea: { publish: ReturnType<typeof vi.fn> }) {
+			return ea.publish.mock.calls.filter(([m]) => m instanceof UserLoaded)
+		}
+
+		it('ends a failed load and counts as the first load', async () => {
+			const rpc = makeRpcClient()
+			rpc.get.mockRejectedValue(new ConnectError('down', Code.Unavailable))
+			rpc.setPreferredLanguage.mockResolvedValue(stubUser)
+			const { store, ea } = build({ auth: makeAuthWithProfile(), rpc })
+			await expect(store.ensureLoaded('ja')).rejects.toThrow()
+
+			await store.updatePreferredLanguage('ja')
+
+			expect(store.loadFailure).toBeNull()
+			expect(loadedEvents(ea)).toHaveLength(1)
+		})
+
+		it('after its session ended changes nothing', async () => {
+			const rpc = makeRpcClient()
+			let answer: (user: User) => void = () => {}
+			rpc.setPreferredLanguage.mockReturnValue(
+				new Promise<User>((done) => {
+					answer = done
+				}),
+			)
+			const { store, ea, emitSignedOut } = build({
+				auth: makeAuthWithProfile(),
+				rpc,
+			})
+			const write = store.updatePreferredLanguage('en')
+
+			emitSignedOut()
+			answer(stubUser)
+			await write
+
+			expect(store.current).toBeUndefined()
+			expect(loadedEvents(ea)).toHaveLength(0)
 		})
 	})
 

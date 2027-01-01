@@ -47,8 +47,10 @@ function start(authenticated: boolean) {
 		Registration.instance(IUserRpcClient, rpc as never),
 		Registration.instance(IEmailVerificationRpcClient, {} as never),
 		Registration.instance(IEventAggregator, {
-			subscribe: (channel: unknown, callback: () => void) => {
-				if (channel === SignedOut) signOut = callback
+			subscribe: (channel: unknown, callback: (e: SignedOut) => void) => {
+				if (channel === SignedOut) {
+					signOut = () => callback(new SignedOut('signed_out'))
+				}
 				return { dispose: () => {} }
 			},
 			publish: () => {},

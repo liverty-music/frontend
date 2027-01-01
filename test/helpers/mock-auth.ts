@@ -51,6 +51,11 @@ export function createMockAuth(config: MockAuthConfig = {}): MockAuth {
 		ensureFreshToken: vi.fn().mockResolvedValue(null),
 		renewSession: vi.fn().mockResolvedValue(null),
 		restoring: false,
+		signedInThisLoad: false,
+		storedSub: vi
+			.fn()
+			.mockReturnValue(config.user?.profile?.sub ?? 'stored-sub'),
+		followOtherTabs: vi.fn(),
 		// Involuntary-logout cleanup (publishes SignedOut + captures return-to).
 		// Returns true = this caller should perform the redirect (single-shot latch).
 		prepareForcedReauth: vi.fn().mockResolvedValue(true),

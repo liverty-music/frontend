@@ -159,7 +159,7 @@ describe('ArtistBubbleStore', () => {
 
 		it('forgets the path on sign-out', async () => {
 			await sut.loadInitial()
-			subscriptions.get(SignedOut)?.(new SignedOut())
+			subscriptions.get(SignedOut)?.(new SignedOut('signed_out'))
 			expect(sut.lastInitialLoad).toBeNull()
 		})
 	})
@@ -968,7 +968,7 @@ describe('ArtistBubbleStore', () => {
 
 			const handler = subscriptions.get(SignedOut)
 			expect(handler).toBeDefined()
-			handler?.(new SignedOut())
+			handler?.(new SignedOut('signed_out'))
 
 			expect(sut.field).toHaveLength(0)
 		})

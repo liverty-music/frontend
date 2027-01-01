@@ -91,7 +91,7 @@ describe('Sign-out from the settings screen (fixture)', () => {
 			isAuthenticated: true,
 			user: { profile: { email: 'a@example.com', email_verified: true } },
 			signOut: vi.fn(async () => {
-				ea.publish(new SignedOut())
+				ea.publish(new SignedOut('signed_out'))
 				auth.isAuthenticated = false
 			}),
 		}

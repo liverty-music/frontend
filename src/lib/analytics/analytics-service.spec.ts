@@ -495,7 +495,7 @@ describe('AnalyticsService', () => {
 			await sut._waitForInitForTests()
 			sut.identify('user-1')
 
-			mockEa.publish(new SignedOut())
+			mockEa.publish(new SignedOut('signed_out'))
 
 			expect(posthogStub.reset).toHaveBeenCalledOnce()
 			sut.dispose()
@@ -507,7 +507,7 @@ describe('AnalyticsService', () => {
 			await sut._waitForInitForTests()
 			posthogStub.opt_out_capturing.mockReset()
 
-			mockEa.publish(new SignedOut())
+			mockEa.publish(new SignedOut('signed_out'))
 
 			// reset() clears the SDK's consent; the opt-out is reapplied after it.
 			expect(posthogStub.opt_out_capturing).toHaveBeenCalledOnce()
@@ -579,7 +579,7 @@ describe('AnalyticsService', () => {
 			const sut = new AnalyticsService()
 			sut.capture(Events.ArtistSearch, { query_length: 3, result_count: 1 })
 
-			mockEa.publish(new SignedOut())
+			mockEa.publish(new SignedOut('signed_out'))
 			await sut._waitForInitForTests()
 
 			expect(

@@ -1,3 +1,4 @@
+import { installAuthMocks, OIDC_AUTHORITY } from '../support/auth-mocks'
 import { fakeId } from '../support/fake-id'
 import {
 	callsOf,
@@ -11,6 +12,7 @@ import {
 } from '../support/fan-auth'
 import { enableAnalytics, named, recordPostHog } from '../support/posthog'
 import { expect, type Page, test } from '../support/test'
+import { pressWelcomeLogin } from '../support/welcome-login'
 
 // The first page load compiles the app on the dev server; allow for it.
 test.describe.configure({ timeout: 60_000 })
@@ -282,3 +284,226 @@ async function _setHypeOnRow(page: Page, row: number, hype: Hype) {
 		{ row, hype },
 	)
 }
+
+/** Follow an artist from Discover's search and wait until the follow is saved. */
+async function followBySearch(page: Page, name: string): Promise<void> {
+	await page.bringToFront()
+	await page.locator('.search-input').fill(name)
+	await page
+		.locator('.result-item', { hasText: name })
+		.click({ timeout: 20_000 })
+	await expect
+		.poll(async () => (await guestQueue(page)).map((f) => f.artist.name))
+		.toContain(name)
+}
+
+test(`@spec ${STORY} "Two tabs follow"`, async ({ context }) => {
+	const artists = [A, B]
+	await context.addInitScript(() => {
+		localStorage.setItem('onboardingComplete', 'true')
+		localStorage.setItem('onboarding.celebrationShown', '1')
+		localStorage.setItem('onboarding.helpSeen:discovery', '1')
+		localStorage.setItem('pwa.installed', 'true')
+		localStorage.setItem('language', 'en')
+	})
+	// Each tab finds one of the two artists by searching for it.
+	await context.route('**/liverty_music.rpc.**', (route) => {
+		const url = route.request().url()
+		if (!url.includes('ArtistService/Search')) {
+			return route.fulfill({ json: {} })
+		}
+		const { query } = JSON.parse(route.request().postData() ?? '{}')
+		return route.fulfill({
+			json: {
+				artists: artists
+					.filter((a) => a.name === query)
+					.map((a) => ({ id: { value: a.id }, name: { value: a.name } })),
+			},
+		})
+	})
+	const first = await context.newPage()
+	const second = await context.newPage()
+	await first.goto('/discovery')
+	await second.goto('/discovery')
+
+	await followBySearch(first, A.name)
+	await followBySearch(second, B.name)
+
+	for (const tab of [first, second]) {
+		await expect
+			.poll(async () => (await guestQueue(tab)).map((f) => f.artist.id).sort())
+			.toEqual([A.id, B.id].sort())
+	}
+	// The first tab shows both, and keeps showing what the other one saves
+	// without a reload.
+	const rows = first.locator('[data-artist-rows] .artist-row')
+	await first.bringToFront()
+	await first.locator('.nav-tab[data-nav="my-artists"]').click()
+	await expect(rows).toHaveCount(2)
+	await second.bringToFront()
+	await second.locator('.nav-tab[data-nav="my-artists"]').click()
+	await expect(second.locator('[data-artist-rows] .artist-row')).toHaveCount(2)
+})
+
+const FIVE = ['1', '2', '3', '4', '5'].map((n) => ({
+	id: fakeId(`merge-account-load-${n}`),
+	name: `Artist ${n}`,
+	mbid: '',
+}))
+const FIVE_IDS = FIVE.map((a) => a.id).sort()
+
+/** A guest with five follows and a home area. */
+function seedGuestWithFiveFollows(page: Page): Promise<void> {
+	return seedOnce(
+		page,
+		FIVE.map((artist) => ({ artist })),
+		{ onboardingComplete: 'true', 'guest.home': 'JP-27', language: 'ja' },
+	)
+}
+
+const notice = (page: Page) => page.getByTestId('account-load-notice')
+
+test(`@spec ${STORY} "Sign-out from an account that cannot be created"`, async ({
+	page,
+}) => {
+	await seedGuestWithFiveFollows(page)
+	// The first identity's User cannot be created; the other one's exists.
+	let otherAccount = false
+	const calls = await mockFanRpc(page, {
+		'UserService/Get': () =>
+			otherAccount ? { body: USER } : connectError('not_found', 404),
+		'UserService/Create': () => connectError('already_exists', 409),
+	})
+	await page.route(`${OIDC_AUTHORITY}/oidc/v1/end_session**`, (route) => {
+		const url = new URL(route.request().url())
+		return route.fulfill({
+			status: 302,
+			headers: {
+				location: url.searchParams.get('post_logout_redirect_uri') ?? '',
+			},
+		})
+	})
+	await mockIdentityProvider(page)
+	await page.goto('/my-artists')
+	await page
+		.locator('.prompt-card[data-kind="sign_up"] .prompt-card-action')
+		.click({ timeout: 20_000 })
+
+	await page.getByTestId('account-load-sign-out').click({ timeout: 30_000 })
+	// The identity provider returns to the app as a guest.
+	await expect(page).toHaveURL(/\/welcome/, { timeout: 30_000 })
+	await expect(notice(page)).toBeHidden()
+	expect(await guestQueue(page)).toHaveLength(5)
+	expect(followedIds(calls)).toEqual([])
+
+	otherAccount = true
+	await page.goto('/welcome')
+	await pressWelcomeLogin(page)
+
+	await expect
+		.poll(() => followedIds(calls).sort(), { timeout: 30_000 })
+		.toEqual(FIVE_IDS)
+	await expect.poll(() => guestQueue(page)).toEqual([])
+})
+
+test(`@spec ${STORY} "Account loaded at the second try"`, async ({ page }) => {
+	await seedGuestWithFiveFollows(page)
+	let serverDown = true
+	const calls = await mockFanRpc(page, {
+		'UserService/Get': () =>
+			serverDown
+				? connectError('unavailable', 503)
+				: connectError('not_found', 404),
+		'UserService/Create': USER,
+	})
+	await mockIdentityProvider(page)
+	await page.goto('/my-artists')
+	await page
+		.locator('.prompt-card[data-kind="sign_up"] .prompt-card-action')
+		.click({ timeout: 20_000 })
+
+	await expect(page.getByTestId('account-load-retry')).toBeVisible({
+		timeout: 30_000,
+	})
+	expect(followedIds(calls)).toEqual([])
+	expect(await guestQueue(page)).toHaveLength(5)
+	expect(await storage(page, 'guest.home')).toBe('JP-27')
+
+	serverDown = false
+	await page.getByTestId('account-load-retry').click()
+
+	await expect
+		.poll(() => followedIds(calls).sort(), { timeout: 30_000 })
+		.toEqual(FIVE_IDS)
+	await expect.poll(() => guestQueue(page)).toEqual([])
+	await expect(notice(page)).toBeHidden()
+	expect(callsOf(calls, 'UserService/Create')[0]?.body).toMatchObject({
+		home: { countryCode: 'JP', level1: 'JP-27' },
+	})
+})
+
+test(`@spec ${STORY} "Loaded again later"`, async ({ page }) => {
+	await seedGuestWithFiveFollows(page)
+	const calls = await mockFanRpc(page, {
+		'UserService/Get': () => connectError('not_found', 404),
+		'UserService/Create': USER,
+	})
+	await enableAnalytics(page)
+	const events = await recordPostHog(page)
+	await signUpFromMyArtists(page)
+	await expect
+		.poll(() => named(events, 'guest.follows.merged'), { timeout: 20_000 })
+		.toHaveLength(1)
+	const reads = callsOf(calls, 'UserService/Get').length
+	const follows = callsOf(calls, 'FollowService/Follow').length
+
+	// Settings, reached without a reload, reads the User again.
+	await page.locator('action-menu .action-menu-toggle').click()
+	await page.locator('action-menu .fab-item', { hasText: '設定' }).click()
+	await expect
+		.poll(() => callsOf(calls, 'UserService/Get').length)
+		.toBeGreaterThan(reads)
+	// eslint-disable-next-line playwright/no-wait-for-timeout -- nothing signals that no merge follows
+	await page.waitForTimeout(2000)
+
+	expect(callsOf(calls, 'FollowService/Follow')).toHaveLength(follows)
+	expect(named(events, 'guest.follows.merged')).toHaveLength(1)
+})
+
+test(`@spec ${STORY} "Merged in the meantime"`, async ({ context }) => {
+	const older = await context.newPage()
+	const signingUp = await context.newPage()
+	const answers = {
+		'UserService/Get': () => connectError('not_found', 404),
+		'UserService/Create': USER,
+	}
+	for (const tab of [older, signingUp]) await installAuthMocks(tab)
+	await seedGuestWithFiveFollows(older)
+	const olderCalls = await mockFanRpc(older, { 'UserService/Get': USER })
+	const calls = await mockFanRpc(signingUp, answers)
+	await older.goto('/my-artists')
+	await expect(older.locator('[data-artist-rows] .artist-row')).toHaveCount(5, {
+		timeout: 30_000,
+	})
+
+	await signingUp.bringToFront()
+	await signUpFromMyArtists(signingUp)
+	// Every tab loads the account, and one of them merges.
+	await expect
+		.poll(() => followedIds([...calls, ...olderCalls]).sort(), {
+			timeout: 30_000,
+		})
+		.toEqual(FIVE_IDS)
+	await expect.poll(() => guestQueue(signingUp)).toEqual([])
+
+	// The older tab goes on as the account, and its follows are not a guest's.
+	await older.bringToFront()
+	await expect
+		.poll(() => callsOf(olderCalls, 'UserService/Get').length, {
+			timeout: 30_000,
+		})
+		.toBeGreaterThan(0)
+	// A fixed wait: nothing signals that no late write follows.
+	await older.waitForTimeout(2000)
+	expect(await guestQueue(older)).toEqual([])
+})

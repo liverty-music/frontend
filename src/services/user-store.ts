@@ -4,6 +4,7 @@ import { DI, IEventAggregator, ILogger, observable, resolve } from 'aurelia'
 
 import { IEmailVerificationRpcClient } from '../adapter/rpc/client/email-verification-client'
 import { IUserRpcClient } from '../adapter/rpc/client/user-client'
+import { clearCheckoutIds } from '../adapter/storage/checkout-storage'
 import { clearConcertsFilter } from '../adapter/storage/concerts-filter-storage'
 import { clearEmailVerificationResume } from '../adapter/storage/email-verification-storage'
 import {
@@ -17,8 +18,14 @@ import { clearTicketPresets } from '../adapter/storage/ticket-preset-storage'
 import { codeToHome, type User } from '../entities/user'
 import { normalizeToSupportedLanguage } from '../util/change-locale'
 import { IAuthService } from './auth-service'
+import {
+	type AccountLoadErrorKind,
+	AccountLoadFailed,
+	type AccountLoadMoment,
+} from './events/account-load-failed'
 import { HomeChanged } from './events/home-changed'
 import { SignedOut } from './events/signed-out'
+import { UserLoaded } from './events/user-loaded'
 
 export const IUserStore = DI.createInterface<IUserStore>('IUserStore', (x) =>
 	x.singleton(UserStore),
@@ -48,6 +55,26 @@ export interface IUserStore extends UserStore {}
  *     guest locale and for a signed-in fan whose account has not loaded (a render-time
  *     `i18n.getLocale()` read is not observable and would freeze the binding).
  */
+export interface AccountLoadFailure {
+	readonly kind: AccountLoadErrorKind
+	readonly during: AccountLoadMoment
+}
+
+function loadErrorKind(err: unknown): AccountLoadErrorKind {
+	if (!(err instanceof ConnectError)) return 'other'
+	switch (err.code) {
+		case Code.Unavailable:
+		case Code.DeadlineExceeded:
+			return 'unavailable'
+		case Code.AlreadyExists:
+			return 'already_exists'
+		case Code.FailedPrecondition:
+			return 'failed_precondition'
+		default:
+			return 'other'
+	}
+}
+
 export class UserStore {
 	private readonly logger = resolve(ILogger).scopeTo('UserStore')
 	private readonly rpcClient = resolve(IUserRpcClient)
@@ -87,6 +114,18 @@ export class UserStore {
 	// one of them is older than what it holds.
 	private changes = 0
 
+	/** The last load of the signed-in fan's User, when it failed. */
+	@observable public loadFailure: AccountLoadFailure | null = null
+
+	/** The load under way; every caller shares its outcome. */
+	private loadInFlight: Promise<User | undefined> | null = null
+	/** How many sessions have ended since the app started. */
+	private ended = 0
+	/** This session's `UserLoaded` once published: what waits for it. */
+	private loaded: Promise<void> | null = null
+	/** Whether this session's first failed load was published. */
+	private failureReported = false
+
 	/**
 	 * Guest (unauthenticated) home area (ISO 3166-2 code). First-class
 	 * @observable owner, hydrated from localStorage and persisted via
@@ -116,13 +155,21 @@ export class UserStore {
 		// on this device does not inherit the area and period; so do the
 		// designs chosen for the account's tickets. A guest home a failed sign-in
 		// left behind is dropped as well.
-		this.ea.subscribe(SignedOut, () => {
+		this.ea.subscribe(SignedOut, (event) => {
+			this.ended++
+			this.loadInFlight = null
+			this.loaded = null
+			this.failureReported = false
+			this.loadFailure = null
 			this.clear()
+			// Kept for this tab alone, unlike the rest.
+			clearEmailVerificationResume()
+			if (event.nextAccountStored) return
 			this.guestHome = null
 			this.forgetGuestDisplayName()
 			clearConcertsFilter()
 			clearTicketPresets()
-			clearEmailVerificationResume()
+			clearCheckoutIds()
 		})
 		// The i18n subsystem publishes `{ oldLocale, newLocale }` on this EA
 		// channel after every successful setLocale. Mirroring it into an
@@ -196,11 +243,12 @@ export class UserStore {
 			this.guestDisplayName = name
 			return
 		}
+		const session = this.ended
 		const updated = await this.rpcClient.setDisplayName(name)
 		if (updated) {
-			this.changed(updated)
+			this.changed(updated, session)
 		} else if (this.current) {
-			this.changed({ ...this.current, displayName: name ?? undefined })
+			this.changed({ ...this.current, displayName: name ?? undefined }, session)
 		}
 	}
 
@@ -246,11 +294,61 @@ export class UserStore {
 	// Either way both leave the device once the account is loaded, so one that
 	// outlived its sign-in (the callback could not load or create the account) is settled by
 	// the next load.
-	public async ensureLoaded(
+	public ensureLoaded(preferredLanguage: string): Promise<User | undefined> {
+		if (this.current) return Promise.resolve(this.current)
+		if (this.loadInFlight) return this.loadInFlight
+		const load = this.load(preferredLanguage).finally(() => {
+			if (this.loadInFlight === load) this.loadInFlight = null
+		})
+		this.loadInFlight = load
+		return load
+	}
+
+	private async load(preferredLanguage: string): Promise<User | undefined> {
+		const ended = this.ended
+		try {
+			const user = await this.readOrCreate(preferredLanguage)
+			if (ended !== this.ended) return this.current
+			if (!user) {
+				this.fail('other')
+				return undefined
+			}
+			await this.reportLoaded(user)
+			return user
+		} catch (err) {
+			// A load the end of its session cut off says nothing about an account.
+			if (ended === this.ended) this.fail(loadErrorKind(err))
+			throw err
+		}
+	}
+
+	/**
+	 * The User is here, whether a load or a write brought it: a failed load is
+	 * over, and the session's first one is published. Resolves once what
+	 * follows it has settled.
+	 */
+	private reportLoaded(user: User): Promise<void> {
+		this.loadFailure = null
+		if (!this.loaded) {
+			const loaded = new UserLoaded(user.id)
+			// Read in a microtask, after the subscribers gave their work.
+			this.loaded = Promise.resolve().then(() => loaded.settled())
+			this.ea.publish(loaded)
+		}
+		return this.loaded
+	}
+
+	private fail(kind: AccountLoadErrorKind): void {
+		const during = this.auth.signedInThisLoad ? 'sign_in' : 'start'
+		this.loadFailure = { kind, during }
+		if (this.failureReported) return
+		this.failureReported = true
+		this.ea.publish(new AccountLoadFailed(kind, during))
+	}
+
+	private async readOrCreate(
 		preferredLanguage: string,
 	): Promise<User | undefined> {
-		if (this.current) return this.current
-
 		try {
 			this.logger.info('Loading user profile from backend')
 			const changes = this.changes
@@ -283,6 +381,7 @@ export class UserStore {
 		// Create requires preferred_language; pass the current effective locale
 		// so the new row carries the language the visitor was experiencing.
 		this.logger.info('Bootstrapping via idempotent Create (no user yet)')
+		const session = this.ended
 		this.changed(
 			await this.rpcClient.create(
 				email,
@@ -290,6 +389,7 @@ export class UserStore {
 				home,
 				this.guestDisplayName ?? undefined,
 			),
+			session,
 		)
 		if (this.current) {
 			this.guestHome = null
@@ -303,7 +403,8 @@ export class UserStore {
 	 * forced re-auth, account switch) and is idempotent.
 	 */
 	public clear(): void {
-		this.changed(undefined)
+		this.changes++
+		this.current = undefined
 		this.logger.info('User profile cleared')
 	}
 
@@ -311,15 +412,16 @@ export class UserStore {
 		countryCode: string
 		level1: string
 	}): Promise<User | undefined> {
+		const session = this.ended
 		const updated = await this.rpcClient.setHome(home)
 		// Same write-through pattern as updatePreferredLanguage: on a
 		// populated response use the DB-authoritative entity; on an
 		// empty response patch the cached field locally rather than
 		// wiping `current` and losing the rest of the profile.
 		if (updated) {
-			this.changed(updated)
+			this.changed(updated, session)
 		} else if (this.current) {
-			this.changed({ ...this.current, home })
+			this.changed({ ...this.current, home }, session)
 		}
 		this.ea.publish(new HomeChanged())
 		return this.current
@@ -328,14 +430,15 @@ export class UserStore {
 	public async updatePreferredLanguage(
 		preferredLanguage: string,
 	): Promise<User | undefined> {
+		const session = this.ended
 		const updated = await this.rpcClient.setPreferredLanguage(preferredLanguage)
 		// Use the DB-authoritative entity when the server returned the user. If
 		// it omitted the user field, patch the cached field locally with the
 		// value we successfully sent rather than wiping `current`.
 		if (updated) {
-			this.changed(updated)
+			this.changed(updated, session)
 		} else if (this.current) {
-			this.changed({ ...this.current, preferredLanguage })
+			this.changed({ ...this.current, preferredLanguage }, session)
 		}
 		return this.current
 	}
@@ -349,11 +452,12 @@ export class UserStore {
 		fullName?: string
 		phoneNumber?: string
 	}): Promise<User | undefined> {
+		const session = this.ended
 		const updated = await this.rpcClient.update(details)
 		if (updated) {
-			this.changed(updated)
+			this.changed(updated, session)
 		} else if (this.current) {
-			this.changed({ ...this.current, ...details })
+			this.changed({ ...this.current, ...details }, session)
 		}
 		return this.current
 	}
@@ -368,14 +472,22 @@ export class UserStore {
 		const changes = this.changes
 		const user = await this.rpcClient.get()
 		if (this.changes !== changes) return this.current
-		if (user) this.current = user
+		if (user) {
+			this.current = user
+			await this.reportLoaded(user)
+		}
 		return user
 	}
 
-	/** Replace `current` with what this device just changed. */
-	private changed(user: User | undefined): void {
+	/**
+	 * Replace `current` with what this device just changed. An answer that
+	 * arrives after the session it was asked in has ended is dropped.
+	 */
+	private changed(user: User | undefined, session: number): void {
+		if (session !== this.ended) return
 		this.changes++
 		this.current = user
+		if (user) void this.reportLoaded(user)
 	}
 
 	/**
@@ -384,8 +496,9 @@ export class UserStore {
 	 * verified, replaces `current`.
 	 */
 	public async confirmEmail(code: string): Promise<User> {
+		const session = this.ended
 		const user = await this.emailVerifications.confirm(code)
-		this.changed(user)
+		this.changed(user, session)
 		return user
 	}
 
@@ -411,11 +524,14 @@ export class UserStore {
 	 * `language` key, which persists across this reset, preserving the
 	 * cancelled-login behavior with no decoupling to reason about.
 	 */
-	public clearGuest(): void {
-		this.guestHome = null
+	/**
+	 * Forget how the guest had the screens set up, at a sign-in. The guest's
+	 * home area and display name stay until the User is loaded.
+	 */
+	public clearGuestViewState(): void {
 		clearOnboardingSeenFlags()
 		clearConcertsFilter()
-		this.logger.info('Local home preferences cleared')
+		this.logger.info('Guest view state cleared')
 	}
 
 	/**

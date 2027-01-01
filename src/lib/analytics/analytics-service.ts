@@ -42,6 +42,7 @@ import { ConsentChanged } from '../consent/consent-changed'
 import { IConsentService } from '../consent/consent-service'
 import { filterAnalyticsEvent } from './error-report-filter'
 import {
+	clearNotificationInteractionData,
 	NOTIFICATION_FLUSH_MESSAGE,
 	writeIdentitySnapshot,
 } from './notification-interaction'
@@ -271,6 +272,9 @@ export class AnalyticsService implements IAnalyticsService {
 	 */
 	private pendingAnalyticsEnabled: boolean | null = null
 
+	/** A `reset()` asked for before the SDK loaded. */
+	private pendingReset = false
+
 	// NOTE: there is intentionally no pending-buffer for the sessionReplay
 	// preference: `init()` reads it from ConsentService, which already holds
 	// the latest value.
@@ -300,9 +304,12 @@ export class AnalyticsService implements IAnalyticsService {
 		)
 		// A sign-out ends the identified session: later events must not be
 		// attributed to the user who signed out.
-		this.signedOutSubscription = this.ea.subscribe(SignedOut, () =>
-			this.reset(),
-		)
+		this.signedOutSubscription = this.ea.subscribe(SignedOut, (event) => {
+			// The analytics identity kept on the device is the next account's.
+			if (event.nextAccountStored) return
+			this.reset()
+			event.waitUntil(this.forgetNotificationInteractions())
+		})
 		// AuthService (in `shared/`) cannot reach this service, so it publishes
 		// each start of sign-up or sign-in just before the redirect.
 		this.authStartedSubscription = this.ea.subscribe(
@@ -474,7 +481,9 @@ export class AnalyticsService implements IAnalyticsService {
 		// anonymous telemetry to attribute, and re-enabling analytics later
 		// re-runs identify via its own path.
 		if (!this.consent.analytics) {
-			this.logger.debug('identify suppressed (analytics opted out)', { userId })
+			this.logger.debug('identify suppressed (analytics opted out)', {
+				userId,
+			})
 			return
 		}
 
@@ -502,6 +511,18 @@ export class AnalyticsService implements IAnalyticsService {
 		this.applyIdentify(userId, safeProps, internal)
 	}
 
+	/** Clear what the service worker keeps, then give it the anonymous id. */
+	private async forgetNotificationInteractions(): Promise<void> {
+		try {
+			await clearNotificationInteractionData()
+		} catch (err) {
+			this.logger.warn('Clearing the notification history failed', {
+				error: err,
+			})
+		}
+		this.syncIdentitySnapshot()
+	}
+
 	public reset(): void {
 		if (!this.isEnabled()) {
 			this.logger.debug('reset suppressed (nil-config mode)')
@@ -516,7 +537,9 @@ export class AnalyticsService implements IAnalyticsService {
 		this.pendingIdentify = null
 		this.lastDistinctId = null
 		if (this.posthog === null) {
-			this.logger.debug('reset queue-only (pre-init)')
+			// Kept for the SDK, which may hold the account from an earlier visit.
+			this.pendingReset = true
+			this.logger.debug('reset kept until the SDK loads')
 			return
 		}
 		this.posthog.reset()
@@ -711,6 +734,10 @@ export class AnalyticsService implements IAnalyticsService {
 			this.posthog = posthog
 			this.recordingDisabled = initConfig.disable_session_recording ?? null
 			// Before anything is captured, the opt-in below included.
+			if (this.pendingReset) {
+				this.pendingReset = false
+				posthog.reset()
+			}
 			this.forgetAnotherAccount(signedOut)
 			this.registerAppState()
 			const arrival = takeLandingVisit() ?? this.landing

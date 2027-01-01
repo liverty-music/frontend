@@ -1466,7 +1466,7 @@ describe('TicketsRoute', () => {
 			)
 
 			// Sign-out, as the app publishes it.
-			container.get(IEventAggregator).publish(new SignedOut())
+			container.get(IEventAggregator).publish(new SignedOut('signed_out'))
 			await vi.waitFor(() => expect(storage.stampedIds.size).toBe(0))
 			sut.detaching()
 

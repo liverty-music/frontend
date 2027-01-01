@@ -7,6 +7,7 @@ import {
 	SNACK_LONG_MS,
 	type SnackAction,
 } from '../../../shared/ui/snack-bar/snack'
+import { sanitizeUrl } from '../../../shared/utils/sanitize-url'
 import { IHistory } from '../../adapter/browser/history'
 import { hypeReachWords } from '../../adapter/view/hype-display'
 import type {
@@ -303,6 +304,14 @@ export class ConcertSheet {
 
 	public get calendarUrl(): string {
 		return eventCalendarUrl(this.event)
+	}
+
+	/**
+	 * The concert's official page, or empty when the source page of its Series is
+	 * no web page: the button is not shown then.
+	 */
+	public get officialSiteUrl(): string {
+		return sanitizeUrl(this.event?.sourceUrl)
 	}
 
 	/** The fan opened the concert's source link (the link itself navigates). */

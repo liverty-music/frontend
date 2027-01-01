@@ -1,29 +1,15 @@
 /**
  * Requests migration of the guest follow queue into the authenticated account.
  *
- * Published by `SignInCallbackRoute` on EVERY successful authenticated callback
- * (sign-up AND sign-in) once the user has been provisioned and the internal
- * `userId` is available. The single ordering edge in the auth-boundary
- * transition is "provision before migrate" (migration needs a `userId`), which
- * the publisher guarantees.
+ * Published once per session, when the User is first loaded
+ * (`followAccountLoad`), for a sign-up, a sign-in and a start alike: a fan who
+ * followed as a guest and then signed in keeps those follows, and a merge left
+ * unfinished is taken up again. `FollowStore.migrateGuestFollows` keeps a
+ * receipt per account and does nothing on an empty queue, so a repeated request
+ * does nothing.
  *
- * Fires on any authentication — not only sign-up — because a returning user who
- * browsed anonymously (accumulating guest follows) and then SIGNS IN, from
- * Welcome or Settings, keeps them on the device; without this event they would
- * stay unmerged until a cold-boot reconcile healed them. `FollowStore`'s
- * `migrateGuestFollows` is receipt-guarded, idempotent, and a no-op on an empty
- * queue, so publishing unconditionally on a successful callback is safe: an
- * empty-queue callback does nothing and already-migrated state is not
- * re-migrated (the per-account receipt makes the queue-level migration
- * exactly-once).
- *
- * NOT published from `UserStore.ensureLoaded()`: that method also runs at
- * start-up and on route loads, so owning the publish in the callback keeps
- * the trigger at the single auth-boundary site with the resolved `userId`.
- *
- * Subscribers run best-effort and are NOT awaited by the publisher — follow
- * migration is background work; a partial failure is healed by boot
- * reconciliation rather than blocking navigation.
+ * Subscribers run best-effort and are not awaited: a partial failure is tried
+ * again at the next start.
  */
 export class GuestMigrationRequested {
 	constructor(public readonly userId: string) {}

@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 import {
 	GUEST_MERGED_RECEIPT_PREFIX,
 	guestMergedReceiptKey,
-	SessionKeys,
 	StorageKeys,
 } from './storage-keys'
 
@@ -18,11 +17,5 @@ describe('storage names', () => {
 		expect(StorageKeys.fabHanded).toBe('fab.handed')
 		expect(guestMergedReceiptKey('user-1')).toBe('guestMerged:user-1')
 		expect(GUEST_MERGED_RECEIPT_PREFIX).toBe('guestMerged:')
-	})
-
-	it('names the sessionStorage keys', () => {
-		expect(SessionKeys).toEqual({
-			followReconcileAttempted: 'follow.reconcileAttempted',
-		})
 	})
 })

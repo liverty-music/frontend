@@ -8,7 +8,8 @@
  * Checkout and starts over when it no longer holds tickets.
  */
 
-const keyFor = (eventId: string) => `checkout:${eventId}`
+const KEY_PREFIX = 'checkout:'
+const keyFor = (eventId: string) => `${KEY_PREFIX}${eventId}`
 
 /** Remember the Checkout the fan is checking out with for the event. */
 export function saveCheckoutId(eventId: string, checkoutId: string): void {
@@ -33,6 +34,17 @@ export function loadCheckoutId(eventId: string): string | null {
 export function clearCheckoutId(eventId: string): void {
 	try {
 		localStorage.removeItem(keyFor(eventId))
+	} catch {
+		// Nothing to clean up when storage is unavailable.
+	}
+}
+
+/** Forget every unfinished checkout: they belong to the session that ended. */
+export function clearCheckoutIds(): void {
+	try {
+		for (const key of Object.keys(localStorage)) {
+			if (key.startsWith(KEY_PREFIX)) localStorage.removeItem(key)
+		}
 	} catch {
 		// Nothing to clean up when storage is unavailable.
 	}

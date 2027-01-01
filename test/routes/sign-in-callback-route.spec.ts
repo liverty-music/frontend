@@ -1,4 +1,4 @@
-import { I18N, I18nConfiguration } from '@aurelia/i18n'
+import { I18nConfiguration } from '@aurelia/i18n'
 import type { RouteNode } from '@aurelia/router'
 import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
@@ -17,13 +17,11 @@ import {
 } from '../../src/adapter/storage/auth-attempt-storage'
 import { ILocalStorage } from '../../src/adapter/storage/local-storage'
 import { IAppConfig } from '../../src/config/app-config'
-import { StorageKeys } from '../../src/constants/storage-keys'
 import { IAnalyticsService } from '../../src/lib/analytics/analytics-service'
 import en from '../../src/locales/en/translation.json'
 import ja from '../../src/locales/ja/translation.json'
 import { SignInCallbackRoute } from '../../src/routes/sign-in-callback/sign-in-callback-route'
 import { IAuthService } from '../../src/services/auth-service'
-import { GuestMigrationRequested } from '../../src/services/events/guest-migration-requested'
 import { IOnboardingService } from '../../src/services/onboarding-service'
 import { ITicketJourneyStore } from '../../src/services/ticket-journey-store'
 import { IUserStore } from '../../src/services/user-store'
@@ -31,7 +29,6 @@ import { createTestContainer } from '../helpers/create-container'
 import { createMockAnalytics } from '../helpers/mock-analytics'
 import { createMockAppConfig } from '../helpers/mock-app-config'
 import { createMockAuth } from '../helpers/mock-auth'
-import type { createMockI18n } from '../helpers/mock-i18n'
 
 /** Build the handleCallback result: the OIDC User. */
 function authUser(email: string | undefined): { profile: { email?: string } } {
@@ -45,7 +42,7 @@ function createMockOnboarding() {
 }
 
 // UserStore owns the User entity and the guest slice on this path: the account
-// load (`ensureLoaded`, `current`) and the guest reset (`clearGuest`).
+// load (`ensureLoaded`, `current`) and the guest reset (`clearGuestViewState`).
 // What the
 // store does with a guest home is in test/services/guest-data.spec.ts.
 function createMockUserStore() {
@@ -53,7 +50,7 @@ function createMockUserStore() {
 	return {
 		current: stub as unknown as
 			import('../../src/entities/user').User | undefined,
-		clearGuest: vi.fn(),
+		clearGuestViewState: vi.fn(),
 		ensureLoaded: vi.fn().mockResolvedValue(stub),
 	}
 }
@@ -69,7 +66,6 @@ describe('SignInCallbackRoute', () => {
 	let mockUserStore: ReturnType<typeof createMockUserStore>
 	let mockUserService: ReturnType<typeof createMockUserStore>
 	let mockOnboarding: ReturnType<typeof createMockOnboarding>
-	let mockI18n: ReturnType<typeof createMockI18n>
 	let mockEa: {
 		publish: ReturnType<typeof vi.fn>
 		subscribe: ReturnType<typeof vi.fn>
@@ -128,7 +124,6 @@ describe('SignInCallbackRoute', () => {
 		// createTestContainer pre-registers the mock I18N; resolve the
 		// same instance the route will use so test-side spies on setLocale
 		// observe what production code sees.
-		mockI18n = container.get(I18N) as ReturnType<typeof createMockI18n>
 	}
 
 	beforeEach(() => {
@@ -210,8 +205,7 @@ describe('SignInCallbackRoute', () => {
 			expect(mockUserService.ensureLoaded).toHaveBeenCalledWith(
 				expect.stringMatching(/^(en|ja)$/),
 			)
-			expect(mockOnboarding.finish).toHaveBeenCalled()
-			expect(mockUserStore.clearGuest).toHaveBeenCalled()
+			expect(mockUserStore.clearGuestViewState).toHaveBeenCalled()
 			expect(result).toBe('/timetable')
 		})
 
@@ -219,20 +213,15 @@ describe('SignInCallbackRoute', () => {
 		// @spec stories/merge-guest-data-on-signup "Follow call fails during merge"
 		// @spec stories/sign-up-or-sign-in "Registration Callback for an already registered identity"
 		// The merge is a published event, so onboarding completes whatever its outcome.
-		it('keeps the existing account and still requests the guest merge', async () => {
+		it('keeps the existing account and clears the guest view state', async () => {
 			mockAuth.handleCallback = vi
 				.fn()
 				.mockResolvedValue(authUser('existing@example.com'))
 
 			const result = await sut.canLoad({}, {} as RouteNode)
 
-			// Treated as a returning fan: the guest slice is cleared, and the
-			// follow migration continues.
-			expect(mockEa.publish).toHaveBeenCalledWith(
-				expect.any(GuestMigrationRequested),
-			)
-			expect(mockUserService.clearGuest).toHaveBeenCalled()
-			expect(mockOnboarding.finish).toHaveBeenCalled()
+			// Treated as a returning fan: the guest view state is cleared.
+			expect(mockUserService.clearGuestViewState).toHaveBeenCalled()
 			expect(result).toBe('/timetable')
 		})
 
@@ -243,11 +232,7 @@ describe('SignInCallbackRoute', () => {
 
 			const result = await sut.canLoad({}, {} as RouteNode)
 
-			expect(mockEa.publish).not.toHaveBeenCalledWith(
-				expect.any(GuestMigrationRequested),
-			)
-			expect(mockOnboarding.finish).toHaveBeenCalled()
-			expect(mockUserStore.clearGuest).toHaveBeenCalled()
+			expect(mockUserStore.clearGuestViewState).toHaveBeenCalled()
 			expect(result).toBe('/timetable')
 		})
 
@@ -267,15 +252,17 @@ describe('SignInCallbackRoute', () => {
 				journeyStore.setStatus.mockImplementation(async () => {
 					order.push('setStatus')
 				})
-				mockEa.publish.mockImplementation(() => order.push('merge'))
+				mockUserService.ensureLoaded = vi.fn(async () => {
+					order.push('load')
+					return mockUserService.current as never
+				})
 				mockAuth.handleCallback = vi.fn().mockResolvedValue(notifyUser('ev-9'))
 
 				const result = await sut.canLoad({}, {} as RouteNode)
 
 				expect(journeyStore.setStatus).toHaveBeenCalledWith('ev-9', 'tracking')
-				// After the account is resolved and the guest merge was requested.
-				expect(mockUserService.ensureLoaded).toHaveBeenCalled()
-				expect(order).toEqual(['merge', 'setStatus'])
+				// After the account is resolved, which starts the guest merge.
+				expect(order).toEqual(['load', 'setStatus'])
 				expect(result).toBe('/timetable?concert=ev-9')
 			})
 
@@ -320,7 +307,7 @@ describe('SignInCallbackRoute', () => {
 				}
 			}
 
-			it('returns to the concert page with onboarding complete and follows migrated', async () => {
+			it('returns to the concert page', async () => {
 				// @spec components/infrastructure/fan/web/route/concert "Guest signs up to buy"
 				// @spec stories/sign-up-or-sign-in "Sign-up from the concert page without a home"
 				// @spec stories/sign-up-or-sign-in "Sign-up from a concert page returns to it"
@@ -335,10 +322,6 @@ describe('SignInCallbackRoute', () => {
 				// concert page; the Timetable and My Artists ask for the home later.
 				expect(mockUserService.ensureLoaded).toHaveBeenCalledWith('ja')
 				expect(result).toBe('/concerts/ev-1')
-				expect(mockOnboarding.finish).toHaveBeenCalled()
-				expect(mockEa.publish).toHaveBeenCalledWith(
-					new GuestMigrationRequested('u1'),
-				)
 			})
 
 			it('ignores a return path that leaves the app', async () => {
@@ -363,27 +346,6 @@ describe('SignInCallbackRoute', () => {
 			})
 		})
 
-		it('a new no-home account is identified before its guest merge is requested', async () => {
-			mockAuth.handleCallback = vi
-				.fn()
-				.mockResolvedValue(authUser('new@example.com'))
-
-			const result = await sut.canLoad({}, {} as RouteNode)
-
-			expect(mockUserService.ensureLoaded).toHaveBeenCalled()
-			// Migration published with the provisioned user id → migration runs.
-			expect(mockEa.publish).toHaveBeenCalledWith(
-				new GuestMigrationRequested('u1'),
-			)
-			// Identified first, so the merge's report belongs to the account.
-			const analytics = container.get(IAnalyticsService)
-			expect(analytics.identify).toHaveBeenCalledWith('u1')
-			expect(
-				vi.mocked(analytics.identify).mock.invocationCallOrder[0],
-			).toBeLessThan(mockEa.publish.mock.invocationCallOrder[0])
-			expect(result).toBe('/timetable')
-		})
-
 		it('redirects to timetable on error if already authenticated', async () => {
 			mockAuth.handleCallback = vi
 				.fn()
@@ -394,6 +356,7 @@ describe('SignInCallbackRoute', () => {
 
 			expect(result).toBe('/timetable')
 			expect(sut.failed).toBe(false)
+			expect(mockOnboarding.finish).toHaveBeenCalled()
 		})
 
 		it('shows error when callback fails and not authenticated', async () => {
@@ -422,92 +385,29 @@ describe('SignInCallbackRoute', () => {
 			expect(sut.failed).toBe(true)
 		})
 
-		it('delegates onboarding completion to merge service (not call complete directly)', async () => {
+		// @spec stories/complete-onboarding "Completion latches on sign-in or sign-up"
+		it('ends onboarding although the User could not be loaded', async () => {
+			mockAuth.handleCallback = vi
+				.fn()
+				.mockResolvedValue(authUser('user@example.com'))
+			mockUserService.ensureLoaded = vi
+				.fn()
+				.mockRejectedValue(new Error('server error'))
+
+			await sut.canLoad({}, {} as RouteNode)
+
+			expect(mockOnboarding.finish).toHaveBeenCalled()
+		})
+
+		it('clears how the guest had the screens set up', async () => {
 			mockAuth.handleCallback = vi
 				.fn()
 				.mockResolvedValue(authUser('user@example.com'))
 
 			const result = await sut.canLoad({}, {} as RouteNode)
 
-			expect(mockOnboarding.finish).toHaveBeenCalled()
-			expect(mockUserStore.clearGuest).toHaveBeenCalled()
+			expect(mockUserStore.clearGuestViewState).toHaveBeenCalled()
 			expect(result).toBe('/timetable')
-		})
-
-		// Coverage for the mid-session sign-in setLocale block. This is the
-		// only code path that applies the backend `preferred_language` to
-		// i18n for a session that started anonymous and then signed in —
-		// UserHydrationTask (AppTask.activating) ran once at boot when the
-		// user was still unauthenticated and won't re-fire on this redirect.
-		// Without these tests, a regression that removes or mis-conditions
-		// this block leaves users browsing in their pre-auth detected locale
-		// until a hard reload, with no signal from the test suite.
-		describe('applies backend preferredLanguage to i18n after sign-in', () => {
-			it('calls setLocale when preferredLanguage differs from current locale', async () => {
-				mockAuth.handleCallback = vi
-					.fn()
-					.mockResolvedValue(authUser('returning@example.com'))
-				// Default mock i18n locale is 'ja'; ensureLoaded resolves a
-				// user whose stored language is 'en' — the guard
-				// ('en' !== 'ja') should fire setLocale('en').
-				mockUserService.ensureLoaded = vi.fn().mockImplementation(async () => {
-					mockUserService.current = {
-						id: 'u1',
-						preferredLanguage: 'en',
-					} as unknown as import('../../src/entities/user').User
-					return mockUserService.current
-				})
-
-				const result = await sut.canLoad({}, {} as RouteNode)
-
-				expect(mockI18n.setLocale).toHaveBeenCalledWith('en')
-				// Saved on this device, so a later sign-out opens in it.
-				expect(storage.getItem(StorageKeys.language)).toBe('en')
-				expect(result).toBe('/timetable')
-			})
-
-			it('does NOT call setLocale when preferredLanguage matches the current locale', async () => {
-				mockAuth.handleCallback = vi
-					.fn()
-					.mockResolvedValue(authUser('returning@example.com'))
-				// preferredLanguage matches the mock locale 'ja' — guard
-				// short-circuits and setLocale stays untouched.
-				mockUserService.ensureLoaded = vi.fn().mockImplementation(async () => {
-					mockUserService.current = {
-						id: 'u1',
-						preferredLanguage: 'ja',
-					} as unknown as import('../../src/entities/user').User
-					return mockUserService.current
-				})
-
-				const result = await sut.canLoad({}, {} as RouteNode)
-
-				expect(mockI18n.setLocale).not.toHaveBeenCalled()
-				expect(result).toBe('/timetable')
-			})
-
-			it('does NOT call setLocale when preferredLanguage is unsupported', async () => {
-				mockAuth.handleCallback = vi
-					.fn()
-					.mockResolvedValue(authUser('returning@example.com'))
-				// A future migration or loosened backend validation could
-				// leak an unsupported code into the DB. We skip the
-				// setLocale call (i18next would silently fall back to
-				// fallbackLng with no bundle, leaving the UI blank) and log
-				// a warning instead.
-				mockUserService.ensureLoaded = vi.fn().mockImplementation(async () => {
-					mockUserService.current = {
-						id: 'u1',
-						preferredLanguage: 'fr',
-					} as unknown as import('../../src/entities/user').User
-					return mockUserService.current
-				})
-
-				const result = await sut.canLoad({}, {} as RouteNode)
-
-				expect(mockI18n.setLocale).not.toHaveBeenCalled()
-				expect(result).toBe('/timetable')
-			})
 		})
 	})
 })

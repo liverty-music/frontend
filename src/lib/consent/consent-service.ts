@@ -1,6 +1,7 @@
 import { DI, IEventAggregator, ILogger, observable, resolve } from 'aurelia'
 
 import {
+	CONSENT_KEY,
 	loadConsentState,
 	saveConsentState,
 } from '../../adapter/storage/consent-storage'
@@ -109,9 +110,20 @@ export class ConsentService implements IConsentService {
 	// component-local mirror. Mutated via immutable reassignment in
 	// `applyMutation`, which is what the observable setter needs to fire.
 	@observable private state: ConsentState = DEFAULT_STATE
+	/** The last write failed: the stored record is older than `state`. */
+	private unsaved = false
 
 	public constructor() {
 		this.hydrate()
+		// Another tab changed an opt-out: it holds here too.
+		if (typeof window !== 'undefined') {
+			window.addEventListener('storage', (event: StorageEvent) => {
+				if (event.key !== CONSENT_KEY && event.key !== null) return
+				// Written by that tab, so newer than a choice not saved here.
+				this.unsaved = false
+				this.change(loadConsentState() ?? DEFAULT_STATE)
+			})
+		}
 	}
 
 	public get analytics(): boolean {
@@ -133,20 +145,44 @@ export class ConsentService implements IConsentService {
 	// -- Internals --------------------------------------------------------
 
 	/**
-	 * Applies a per-purpose opt-out mutation. A no-op (value unchanged) does
-	 * NOT persist or publish — re-toggling a purpose to a value it already
-	 * holds MUST NOT republish `ConsentChanged`, since `AnalyticsService`
-	 * reads it as a `set_config` / opt trigger and a spurious republish would
-	 * drive redundant SDK reconfiguration.
+	 * Applies a per-purpose opt-out mutation: read the stored state, change the
+	 * one purpose the fan touched and write it, in one synchronous step, so that
+	 * another tab's choice of the other purpose stays. A value a purpose already
+	 * holds is neither written nor published.
 	 */
 	private applyMutation(purpose: ConsentPurpose, value: boolean): void {
-		if (this.state[purpose] === value) return
-		this.state = { ...this.state, [purpose]: value }
-		if (!saveConsentState(this.state)) {
-			this.logger.warn('Failed to persist consent state to localStorage')
+		const stored = this.unsaved ? null : loadConsentState()
+		const current = stored
+			? { analytics: stored.analytics, sessionReplay: stored.sessionReplay }
+			: this.state
+		const next = { ...current, [purpose]: value }
+		if (current[purpose] !== value) {
+			this.unsaved = !saveConsentState(next)
+			if (this.unsaved) {
+				this.logger.warn('Failed to persist consent state to localStorage')
+			}
 		}
+		if (this.change(next)) {
+			this.logger.info('Opt-out state changed', { purpose, value })
+		}
+	}
+
+	/**
+	 * Take `next` as the state and publish it, unless it is the state already:
+	 * `AnalyticsService` reads `ConsentChanged` as a trigger to reconfigure the
+	 * SDK. True when it changed.
+	 */
+	private change(next: ConsentState): boolean {
+		const { analytics, sessionReplay } = next
+		if (
+			analytics === this.state.analytics &&
+			sessionReplay === this.state.sessionReplay
+		) {
+			return false
+		}
+		this.state = { analytics, sessionReplay }
 		this.ea.publish(new ConsentChanged(this.state))
-		this.logger.info('Opt-out state changed', { purpose, value })
+		return true
 	}
 
 	private hydrate(): void {

@@ -7,6 +7,11 @@ import {
 	mockFanRpc,
 } from '../support/fan-auth'
 import { box, openShell, seedSignedInFan, tapTab } from '../support/fan-shell'
+import {
+	browserSubscribed,
+	mockPushBrowser,
+	PUSH_ENDPOINT,
+} from '../support/push-mock'
 import { expect, type Locator, type Page, test } from '../support/test'
 
 // The first page load compiles the app on the dev server; allow for it.
@@ -596,4 +601,59 @@ test.describe('the Animation switch', () => {
 		// test/components/artist-bubbles.spec.ts.
 		await expect.poll(() => bubblesStill(page)).toBe(false)
 	})
+})
+
+test(`@spec ${SETTINGS} "Next start"`, async ({ page }) => {
+	await mockPushBrowser(page, { subscribed: true })
+	const calls = await openAsFan(page, {}, 'ja', {
+		'PushSubscriptionService/Get': {
+			subscription: { endpoint: { value: PUSH_ENDPOINT } },
+		},
+	})
+	const toggle = page
+		.locator('settings-switch-row', { hasText: 'プッシュ通知' })
+		.getByRole('switch')
+	await expect(toggle).toHaveAttribute('aria-checked', 'true')
+
+	await toggle.click()
+	await expect(toggle).toHaveAttribute('aria-checked', 'false')
+	await expect.poll(() => browserSubscribed(page)).toBe(false)
+
+	await page.reload()
+
+	await expect(page.locator('settings-route')).toBeVisible()
+	// The first screen waits for the load of the User, which resolves push state.
+	await expect(toggle).toHaveAttribute('aria-checked', 'false')
+	expect(await browserSubscribed(page)).toBe(false)
+	expect(callsOf(calls, 'PushSubscriptionService/Create')).toEqual([])
+})
+
+test(`@spec ${SETTINGS} "Older tab"`, async ({ context }) => {
+	const first = await context.newPage()
+	await openAsFan(first)
+	const second = await context.newPage()
+	await openAsFan(second)
+	// Analytics, then Session replay.
+	const consentSwitch = (tab: Page, index: number) =>
+		tab.locator('settings-consent-row').nth(index).getByRole('switch')
+
+	await first.bringToFront()
+	await consentSwitch(first, 0).click()
+	await expect(consentSwitch(first, 0)).toHaveAttribute('aria-checked', 'false')
+	await second.bringToFront()
+	await consentSwitch(second, 1).click()
+	await expect(consentSwitch(second, 1)).toHaveAttribute(
+		'aria-checked',
+		'false',
+	)
+
+	const stored = await second.evaluate(() =>
+		JSON.parse(localStorage.getItem('consent.state') ?? '{}'),
+	)
+	expect(stored).toMatchObject({ analytics: false, sessionReplay: false })
+	// Both tabs show both as off.
+	for (const tab of [first, second]) {
+		await expect(consentSwitch(tab, 0)).toHaveAttribute('aria-checked', 'false')
+		await expect(consentSwitch(tab, 1)).toHaveAttribute('aria-checked', 'false')
+	}
 })

@@ -839,6 +839,22 @@ describe('FollowStore', () => {
 			])
 		})
 
+		// Every tab loads the account after a sign-in, so two merges can start.
+		it('merges once when two tabs merge at the same time', async () => {
+			guestSeed = ['a1', 'a2'].map((id) => makeFollow(id))
+			sut = new FollowStore()
+
+			await Promise.all([
+				sut.migrateGuestFollows('user-1'),
+				sut.migrateGuestFollows('user-1'),
+			])
+
+			expect(mockRpcClient.follow).toHaveBeenCalledTimes(2)
+			expect(mockAnalytics.capture.mock.calls).toEqual([
+				[Events.GuestFollowsMerged, { merged_count: 2 }],
+			])
+		})
+
 		it('reports a merge with no guest follows as zero', async () => {
 			sut = new FollowStore()
 
@@ -1130,14 +1146,35 @@ describe('FollowStore', () => {
 	})
 
 	describe('SignedOut → self-clear + cache eviction', () => {
+		it('keeps the guest follows of a User that was never loaded', async () => {
+			mockAuth.isAuthenticated = false
+			guestSeed = [makeFollow('a1')]
+			sut = new FollowStore()
+
+			subscriptions.get(SignedOut)?.(new SignedOut('signed_out'))
+
+			expect(sut.guestFollows).toHaveLength(1)
+		})
+
+		it('clears them at an account switch even so', async () => {
+			mockAuth.isAuthenticated = false
+			guestSeed = [makeFollow('a1')]
+			sut = new FollowStore()
+
+			subscriptions.get(SignedOut)?.(new SignedOut('account_switch'))
+
+			expect(sut.guestFollows).toHaveLength(0)
+		})
+
 		it('clears the guest follow queue and evicts the projection', async () => {
+			lsMap.set('guest.accountLoaded', '1')
 			mockAuth.isAuthenticated = false
 			guestSeed = [makeFollow('a1')]
 			sut = new FollowStore()
 			await sut.listFollowed()
 
 			const handler = subscriptions.get(SignedOut)
-			handler?.(new SignedOut())
+			handler?.(new SignedOut('signed_out'))
 
 			expect(sut.guestFollows).toHaveLength(0)
 			expect(sut.followedArtists).toEqual([])
@@ -1150,7 +1187,7 @@ describe('FollowStore', () => {
 			])
 			await sut.listFollowed()
 
-			subscriptions.get(SignedOut)?.(new SignedOut())
+			subscriptions.get(SignedOut)?.(new SignedOut('signed_out'))
 
 			expect(sut.keptFollowedArtists()).toEqual([])
 		})
@@ -1161,7 +1198,7 @@ describe('FollowStore', () => {
 			lsMap.set(guestMergedReceiptKey('user-2'), '1')
 
 			const handler = subscriptions.get(SignedOut)
-			handler?.(new SignedOut())
+			handler?.(new SignedOut('signed_out'))
 
 			expect(mockStorage.removeByPrefix).toHaveBeenCalledOnce()
 			expect(sut.hasReceipt('user-1')).toBe(false)
@@ -1179,7 +1216,7 @@ describe('FollowStore', () => {
 			lsMap.set('referral', kept)
 
 			const handler = subscriptions.get(SignedOut)
-			handler?.(new SignedOut())
+			handler?.(new SignedOut('signed_out'))
 
 			expect(lsMap.get('referral')).toBe(kept)
 		})
@@ -1349,7 +1386,7 @@ describe('FollowStore', () => {
 			const list = hold(mockRpcClient.list)
 			const read = sut.listFollowed()
 
-			subscriptions.get(SignedOut)?.(new SignedOut())
+			subscriptions.get(SignedOut)?.(new SignedOut('signed_out'))
 			list.answer(answer(['vaundy']))
 			await read
 
@@ -1482,7 +1519,8 @@ describe('FollowStore', () => {
 		it('sends nothing more and writes no receipt once the fan signed out', async () => {
 			signInWith(...['a1', 'a2', 'a3', 'a4', 'a5'].map((id) => makeFollow(id)))
 			mockRpcClient.follow.mockImplementation(async (id: string) => {
-				if (id === 'a2') subscriptions.get(SignedOut)?.(new SignedOut())
+				if (id === 'a2')
+					subscriptions.get(SignedOut)?.(new SignedOut('signed_out'))
 				return undefined
 			})
 
@@ -1632,7 +1670,7 @@ describe('FollowStore', () => {
 				void sut.listFollowed()
 			}
 			mockRpcClient.list.mockImplementation(() => answerList(refuseSome))
-			subscriptions.get(SignedOut)?.(new SignedOut())
+			subscriptions.get(SignedOut)?.(new SignedOut('signed_out'))
 			signIn()
 
 			for (let i = 0; i < 60; i++) {
@@ -1648,7 +1686,7 @@ describe('FollowStore', () => {
 					void sut.setHype(id, pick(levels), options).catch(ignore)
 				} else if (move < 0.47) {
 					mockAuth.isAuthenticated = false
-					subscriptions.get(SignedOut)?.(new SignedOut())
+					subscriptions.get(SignedOut)?.(new SignedOut('signed_out'))
 					expect(sut.followedArtists).toEqual([])
 					signIn()
 				} else await network.step()

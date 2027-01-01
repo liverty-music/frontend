@@ -1,10 +1,8 @@
 import { I18N } from '@aurelia/i18n'
 import type { NavigationInstruction, Params, RouteNode } from '@aurelia/router'
-import { IEventAggregator, ILogger, resolve } from 'aurelia'
+import { ILogger, resolve } from 'aurelia'
 
 import { takeAuthAttempt } from '../../adapter/storage/auth-attempt-storage'
-import { ILocalStorage } from '../../adapter/storage/local-storage'
-import { StorageKeys } from '../../constants/storage-keys'
 import {
 	Events,
 	IAnalyticsService,
@@ -15,14 +13,10 @@ import {
 	resolveAuthReturnTo,
 	resolveAuthTrackEventId,
 } from '../../services/auth-service'
-import { GuestMigrationRequested } from '../../services/events/guest-migration-requested'
 import { IOnboardingService } from '../../services/onboarding-service'
 import { ITicketJourneyStore } from '../../services/ticket-journey-store'
 import { IUserStore } from '../../services/user-store'
-import {
-	isSupportedLanguage,
-	normalizeToSupportedLanguage,
-} from '../../util/change-locale'
+import { normalizeToSupportedLanguage } from '../../util/change-locale'
 import { authFailureKind } from './auth-failure-kind'
 
 /**
@@ -45,8 +39,6 @@ export class SignInCallbackRoute {
 	private readonly userStore = resolve(IUserStore)
 	private readonly onboarding = resolve(IOnboardingService)
 	private readonly i18n = resolve(I18N)
-	private readonly ea = resolve(IEventAggregator)
-	private readonly storage = resolve(ILocalStorage)
 	private readonly logger = resolve(ILogger).scopeTo('SignInCallbackRoute')
 	private readonly analytics = resolve(IAnalyticsService)
 	private readonly journeyStore = resolve(ITicketJourneyStore)
@@ -61,93 +53,17 @@ export class SignInCallbackRoute {
 			const user = await this.authService.handleCallback()
 			this.logger.info('handleCallback success!')
 
+			this.userStore.clearGuestViewState()
+			// Signing in ends onboarding, whether or not the User loads now.
+			this.onboarding.finish()
+
 			// Get the caller's User, or create it with the guest home and the
-			// language the visitor was using.
-			const provisioned = await this.userStore.ensureLoaded(
+			// language the visitor was using. What follows a sign-in hangs on
+			// that first load (`followAccountLoad`), so when it fails here the
+			// app opens with the notice and does it once a load succeeds.
+			await this.userStore.ensureLoaded(
 				normalizeToSupportedLanguage(this.i18n.getLocale()),
 			)
-
-			// Request guest-follow migration on EVERY successful authenticated
-			// callback (sign-up AND returning sign-in), not only on sign-up. A
-			// returning user who browsed anonymously (accumulating guest follows)
-			// and then signs in, from Welcome or Settings, keeps them on the
-			// device; without this trigger they would stay unmerged until a
-			// cold-boot reconcile healed them. FollowStore.migrateGuestFollows is
-			// receipt-guarded, idempotent, and a no-op on an empty queue, so firing
-			// unconditionally is safe (empty queue → nothing; already-migrated →
-			// not re-migrated).
-			//
-			// migrateGuestFollows keys its receipt on the User's id;
-			// ensureLoaded has hydrated `userStore.current` before we read it.
-			const userId = provisioned?.id ?? this.userStore.current?.id
-			if (userId) {
-				// The app stays loaded after the callback, so UserHydrationTask
-				// (which identifies at start) does not run again: identify here so
-				// the merge's report and later events belong to the account.
-				this.analytics.identify(userId)
-				this.ea.publish(new GuestMigrationRequested(userId))
-			} else {
-				this.logger.warn(
-					'Authenticated callback but no user id available; skipping follow migration trigger',
-				)
-			}
-
-			// Apply the DB-stored preferred language to i18n for the
-			// current session. UserHydrationTask normally owns this, but
-			// it's an AppTask.activating that fires once at app boot —
-			// the pre-auth tick already ran and returned early. Without
-			// this manual apply, a mid-session sign-in leaves the app
-			// rendering in the anonymous-period locale until a hard
-			// reload triggers the next activating cycle.
-			//
-			// Guard with isSupportedLanguage to mirror the hydration
-			// task's defense against unexpected DB values (manual edit,
-			// loosened backend validation, schema drift) — i18n.setLocale
-			// would silently fall back to fallbackLng with no bundle,
-			// leaving the UI blank.
-			const preferred = this.userStore.current?.preferredLanguage
-			// Normalize getLocale() before comparing — i18next's detector
-			// returns a BCP 47 region tag ('en-US') when navigator.language
-			// is region-tagged AND no prior setLocale call has cached a
-			// 2-letter code. Without normalize, 'en' !== 'en-US' is always
-			// true and setLocale fires on every sign-in for English-browser
-			// users.
-			//
-			// The applied language is saved on this device as well, so the
-			// first screen after a sign-out opens in it.
-			if (
-				preferred &&
-				isSupportedLanguage(preferred) &&
-				preferred !== normalizeToSupportedLanguage(this.i18n.getLocale())
-			) {
-				try {
-					await this.i18n.setLocale(preferred)
-					this.storage.setItem(StorageKeys.language, preferred)
-				} catch (err) {
-					this.logger.warn(
-						'Failed to apply DB-preferred language to i18n after sign-in',
-						{ error: err, lang: preferred },
-					)
-				}
-			} else if (preferred && !isSupportedLanguage(preferred)) {
-				this.logger.warn(
-					'Ignoring unsupported preferred_language from backend after sign-in',
-					{ lang: preferred },
-				)
-			}
-
-			// Complete the sign-up onboarding hand-off. The follow + hype
-			// migration is owned SOLELY by FollowStore (triggered by the
-			// GuestMigrationRequested event published above), so this hand-off is
-			// reduced to its non-follow orchestration:
-			//   - clear UserStore's guest slice: the home area, the shown hype
-			//     snacks and the kept Concerts view filter. The follow queue is
-			//     intentionally RETAINED so the in-flight GuestMigrationRequested
-			//     drain is not stranded.
-			//   - mark onboarding complete.
-			// Both are idempotent and safe on the returning-sign-in path.
-			this.userStore.clearGuest()
-			this.onboarding.finish()
 
 			const trackEventId = resolveAuthTrackEventId(user)
 
@@ -186,6 +102,8 @@ export class SignInCallbackRoute {
 				this.logger.warn(
 					'User is already authenticated. Redirecting despite callback error...',
 				)
+				// A repeated callback: the sign-in it belongs to has happened.
+				this.onboarding.finish()
 				return this.authService.takeReturnTo() ?? '/timetable'
 			}
 

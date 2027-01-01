@@ -4,4 +4,7 @@
  * `add-admin-console`, design D2/D3). Consumer modules keep importing from
  * this path unchanged.
  */
-export { SignedOut } from '../../../shared/services/events/signed-out'
+export {
+	type SessionEndReason,
+	SignedOut,
+} from '../../../shared/services/events/signed-out'

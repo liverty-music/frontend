@@ -115,24 +115,15 @@ function ticketWire(id: string, admitTime?: string) {
 	}
 }
 
-/** Mock the backend; the tickets turn 入場済み once `admit()` is called. */
-export async function mockBackend(page: Page, options: BackendOptions = {}) {
-	let admittedAt = ''
-	await seedSignedInFan(page, { language: 'ja' })
-	// The share sheet: keep the file the app hands over.
-	await page.addInitScript(() => {
-		const nav = navigator as Navigator & { __sharedFile?: File }
-		Object.defineProperty(navigator, 'canShare', {
-			configurable: true,
-			value: (data: ShareData) => (data.files?.length ?? 0) > 0,
-		})
-		Object.defineProperty(navigator, 'share', {
-			configurable: true,
-			value: async (data: ShareData) => {
-				nav.__sharedFile = data.files?.[0]
-			},
-		})
-	})
+/**
+ * The ticket screens' backend and cover alone, for a spec that seeds its own
+ * session.
+ */
+export async function mockTicketRpc(
+	page: Page,
+	options: BackendOptions = {},
+	admittedAt: () => string = () => '',
+): Promise<void> {
 	if (!REAL_COVER) {
 		// 4:3, not the cover area's 16:9: the cover must not stretch the area.
 		const png = solidPng(320, 240, COVER_RGB)
@@ -158,7 +149,7 @@ export async function mockBackend(page: Page, options: BackendOptions = {}) {
 		'ConcertService/Get': concertWire({ concert: concert(options) }),
 		'TicketService/List': () => ({
 			body: {
-				tickets: TICKETS.map((id) => ticketWire(id, admittedAt || undefined)),
+				tickets: TICKETS.map((id) => ticketWire(id, admittedAt() || undefined)),
 			},
 		}),
 		'OrderService/Get': {
@@ -193,6 +184,27 @@ export async function mockBackend(page: Page, options: BackendOptions = {}) {
 		'WalletPublicKeyService/Get': () => connectError('not_found', 404),
 		'WalletPublicKeyService/Register': { replacedOtherKey: false },
 	})
+}
+
+/** Mock the backend; the tickets turn 入場済み once `admit()` is called. */
+export async function mockBackend(page: Page, options: BackendOptions = {}) {
+	let admittedAt = ''
+	await seedSignedInFan(page, { language: 'ja' })
+	// The share sheet: keep the file the app hands over.
+	await page.addInitScript(() => {
+		const nav = navigator as Navigator & { __sharedFile?: File }
+		Object.defineProperty(navigator, 'canShare', {
+			configurable: true,
+			value: (data: ShareData) => (data.files?.length ?? 0) > 0,
+		})
+		Object.defineProperty(navigator, 'share', {
+			configurable: true,
+			value: async (data: ShareData) => {
+				nav.__sharedFile = data.files?.[0]
+			},
+		})
+	})
+	await mockTicketRpc(page, options, () => admittedAt)
 	return {
 		admit: () => {
 			admittedAt = new Date().toISOString()

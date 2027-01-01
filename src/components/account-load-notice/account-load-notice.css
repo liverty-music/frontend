@@ -1,0 +1,18 @@
+@layer block {
+	@scope (.account-load-notice) {
+		/* A Material 3 filled card: surface-container-highest, corner medium,
+		   16px padding (https://m3.material.io/components/cards/specs). */
+		:scope {
+			padding: var(--space-s);
+			border-radius: var(--md-sys-shape-corner-medium);
+			color: var(--md-sys-color-on-surface);
+			background: var(--md-sys-color-surface-container-highest);
+		}
+
+		.account-load-actions {
+			display: flex;
+			flex-wrap: wrap;
+			gap: var(--space-2xs);
+		}
+	}
+}

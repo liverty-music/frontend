@@ -8,7 +8,7 @@ import {
 
 import { type AppConfig, IAppConfig } from '../config/app-config'
 import { AuthStarted } from './events/auth-started'
-import { SignedOut } from './events/signed-out'
+import { type SessionEndReason, SignedOut } from './events/signed-out'
 
 /**
  * The token endpoint rejected the refresh token itself (RFC 6749 §5.2). Read
@@ -230,6 +230,9 @@ export const RETURN_TO_KEY = 'auth.returnTo'
  *  unrelated voluntary sign-in — sending the user to a page they didn't ask for. */
 export const RETURN_TO_TTL_MS = 10 * 60 * 1000
 
+/** How long the end of a session waits for the work of its subscribers. */
+const END_WAIT_MS = 3_000
+
 export class AuthService {
 	private userManager: UserManager
 	private readonly logger = resolve(ILogger).scopeTo('AuthService')
@@ -250,10 +253,18 @@ export class AuthService {
 	 *  and redirect exactly once (a double `signinRedirect()` would race PKCE
 	 *  state). Reset naturally by the full-page redirect that unloads the app. */
 	private reauthInFlight = false
+	/** The end of the session under way; every caller shares it. */
+	private ending: Promise<void> | null = null
+	/** True once a sign-in completed in this page load. */
+	public signedInThisLoad = false
+	/** Where oidc-client-ts keeps the session (`WebStorageStateStore`). */
+	private readonly sessionKey: string
 
 	constructor() {
 		this.logger.debug('Initializing AuthService')
-		this.userManager = new UserManager(createSettings(resolve(IAppConfig)))
+		const settings = createSettings(resolve(IAppConfig))
+		this.sessionKey = `oidc.user:${settings.authority}:${settings.client_id}`
+		this.userManager = new UserManager(settings)
 
 		// Create a promise that resolves when initial auth state is loaded
 		this.ready = new Promise((resolve) => {
@@ -310,6 +321,75 @@ export class AuthService {
 		if (!user || !isExpiringWithinSkew(user)) return
 		this.logger.info('Resume: token stale, refreshing before next RPC')
 		await this.ensureFreshToken()
+	}
+
+	/**
+	 * The account of the session stored now, which another tab may have changed,
+	 * read in one synchronous step; null without one.
+	 */
+	public storedSub(): string | null {
+		try {
+			return subjectOf(localStorage.getItem(this.sessionKey))
+		} catch {
+			return null
+		}
+	}
+
+	/**
+	 * End the session: publish {@link SignedOut}, wait (at most 3 seconds) for
+	 * what has to happen while it is still stored, and remove it. At an account
+	 * switch, and when another session has been stored meanwhile, the stored
+	 * session is someone else's and stays.
+	 */
+	private endSession(reason: SessionEndReason): Promise<void> {
+		this.ending ??= this.runEndSession(reason).finally(() => {
+			this.ending = null
+		})
+		return this.ending
+	}
+
+	private async runEndSession(reason: SessionEndReason): Promise<void> {
+		const ended = this.storedSub()
+		const message = new SignedOut(reason)
+		this.ea.publish(message)
+		let timer: ReturnType<typeof setTimeout> | undefined
+		await Promise.race([
+			message.settled(),
+			new Promise<void>((done) => {
+				timer = setTimeout(done, END_WAIT_MS)
+			}),
+		])
+		clearTimeout(timer)
+		if (reason === 'account_switch' || this.storedSub() !== ended) return
+		await this.userManager.removeUser().catch((err: unknown) => {
+			this.logger.warn('Removing the stored session failed', { error: err })
+		})
+	}
+
+	/**
+	 * Follow the sessions that other tabs end or start: an end there is an end
+	 * here too, and on any change of account the app is loaded again, as a guest
+	 * or as the account now stored. A renewal keeps the account and changes
+	 * nothing.
+	 */
+	public followOtherTabs(reload: () => void): void {
+		window.addEventListener('storage', (event: StorageEvent) => {
+			if (event.key !== this.sessionKey && event.key !== null) return
+			const before =
+				event.key === null
+					? (this.user?.profile.sub ?? null)
+					: subjectOf(event.oldValue)
+			const after = this.storedSub()
+			if (before === after) return
+			if (before === null) {
+				reload()
+				return
+			}
+			const message = new SignedOut('elsewhere', after !== null)
+			this.ea.publish(message)
+			this.updateState(null)
+			void message.settled().then(reload)
+		})
 	}
 
 	/**
@@ -411,14 +491,16 @@ export class AuthService {
 				// Before the lock is released, so that a waiting tab does not find the
 				// spent session, and a session stored later is not the one removed.
 				if (isInvalidGrant(err)) {
-					this.logger.warn(
-						'Refresh token rejected; removing the stored session',
-					)
-					await this.userManager.removeUser().catch(() => undefined)
-					this.updateState(null)
+					this.logger.warn('Refresh token rejected; ending the session')
 					const rejection = new SessionRejectedError({ cause: err })
 					// At boot a rejected session leaves a guest.
 					if (!this.restoring) this.rejection = rejection
+					// An end already under way removes the session itself, and may be
+					// waiting for the request that started this renewal.
+					if (!this.ending) {
+						await this.endSession('rejected')
+						this.updateState(null)
+					}
 					throw rejection
 				}
 				throw err
@@ -439,7 +521,8 @@ export class AuthService {
 	 * latch resets naturally when the redirect unloads the app.
 	 */
 	public async prepareForcedReauth(returnTo?: string): Promise<boolean> {
-		if (this.reauthInFlight) return false
+		// The session is ending already, and whoever ends it navigates.
+		if (this.reauthInFlight || this.ending) return false
 		this.reauthInFlight = true
 		this.rejection = null
 		this.logger.info('Forced re-auth: clearing session', { returnTo })
@@ -453,8 +536,7 @@ export class AuthService {
 				// Storage unavailable — return-to is best-effort, not fatal.
 			}
 		}
-		this.ea.publish(new SignedOut())
-		await this.userManager.removeUser()
+		await this.endSession('forced')
 		return true
 	}
 
@@ -568,27 +650,24 @@ export class AuthService {
 
 	public async signOut(): Promise<void> {
 		this.logger.info('Starting sign-out flow')
-		// Publish BEFORE the redirect so every store can self-clear (guest
-		// follows, user-specific caches) while the app is still alive. This is
-		// the single publish point for sign-out (called from settings-route);
-		// each store subscribes and clears
-		// idempotently, replacing the old guest-service clearAll() responsibility.
-		this.ea.publish(new SignedOut())
-		await this.userManager.signoutRedirect()
+		// Read before the session is removed: the provider ends it by this token.
+		const idToken = (await this.userManager.getUser())?.id_token
+		// Before the redirect, so every store clears while the app is still alive.
+		await this.endSession('signed_out')
+		await this.userManager.signoutRedirect({ id_token_hint: idToken })
 	}
 
 	/**
 	 * End the session on this device only, without the identity provider's
 	 * end-session redirect: used after the account was deleted, when the
 	 * identity no longer exists (OpenSpec change `delete-fan-accounts`, design
-	 * D6). Publishes {@link SignedOut} first, like {@link signOut}, so every
-	 * store clears the account's state.
+	 * D6). Ends the session like {@link signOut}, so every store clears the
+	 * account's state.
 	 */
 	public async signOutLocally(): Promise<void> {
 		this.logger.info('Ending the session on this device')
-		this.ea.publish(new SignedOut())
 		// removeUser fires `userUnloaded`, which clears `user`.
-		await this.userManager.removeUser()
+		await this.endSession('deleted')
 	}
 
 	public async handleCallback(): Promise<User> {
@@ -598,6 +677,9 @@ export class AuthService {
 			// session lapsed without a sign-out). Read before signinCallback
 			// replaces it.
 			const previousSub = (await this.userManager.getUser())?.profile.sub
+			// The restore of that session may still be renewing it; exchanging the
+			// code meanwhile could let the renewal overwrite the new session.
+			await this.ready
 			const user = await this.userManager.signinCallback()
 			if (!user) {
 				throw new Error('signinCallback returned no user')
@@ -608,8 +690,9 @@ export class AuthService {
 				// sign-out does before the new account's state loads, so nothing the
 				// previous account left can be shown or sent for the new one.
 				this.logger.info('Account switched; clearing previous account state')
-				this.ea.publish(new SignedOut())
+				await this.endSession('account_switch')
 			}
+			this.signedInThisLoad = true
 			this.logger.info('Auth callback processed successfully', {
 				user: user.profile.preferred_username,
 			})
@@ -623,5 +706,17 @@ export class AuthService {
 
 	public getUserManager(): UserManager {
 		return this.userManager
+	}
+}
+
+/** The `sub` of a stored session, or null for none or an unreadable one. */
+function subjectOf(stored: string | null): string | null {
+	if (!stored) return null
+	try {
+		const sub = (JSON.parse(stored) as { profile?: { sub?: unknown } }).profile
+			?.sub
+		return typeof sub === 'string' ? sub : null
+	} catch {
+		return null
 	}
 }

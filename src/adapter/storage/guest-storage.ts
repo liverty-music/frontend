@@ -5,16 +5,17 @@ import {
 	type GuestFollowedArtist,
 } from '../../entities/follow'
 
-const KEY_FOLLOWED = 'guest.followedArtists'
+/** Exported for the `storage` event: other tabs change the same list. */
+export const GUEST_FOLLOWS_KEY = 'guest.followedArtists'
 const KEY_HOME = 'guest.home'
 const KEY_DISPLAY_NAME = 'guest.displayName'
 
 export function saveFollows(follows: readonly GuestFollowedArtist[]): void {
-	localStorage.setItem(KEY_FOLLOWED, JSON.stringify(follows))
+	localStorage.setItem(GUEST_FOLLOWS_KEY, JSON.stringify(follows))
 }
 
 export function loadFollows(): GuestFollowedArtist[] {
-	const raw = localStorage.getItem(KEY_FOLLOWED)
+	const raw = localStorage.getItem(GUEST_FOLLOWS_KEY)
 	if (!raw) return []
 	try {
 		const parsed: unknown = JSON.parse(raw)

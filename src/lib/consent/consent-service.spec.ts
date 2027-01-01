@@ -191,4 +191,23 @@ describe('ConsentService', () => {
 			expect(mockEa.publish).not.toHaveBeenCalled()
 		})
 	})
+
+	describe('a write that fails', () => {
+		it('does not bring back a purpose the fan turned off', () => {
+			localStorage.setItem(
+				LS_KEY_STATE,
+				JSON.stringify({ version: 2, analytics: true, sessionReplay: true }),
+			)
+			const sut = new ConsentService()
+			vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+				throw new Error('quota exceeded')
+			})
+
+			sut.revoke('analytics')
+			sut.revoke('sessionReplay')
+
+			expect(sut.analytics).toBe(false)
+			expect(sut.sessionReplay).toBe(false)
+		})
+	})
 })
