@@ -17,7 +17,6 @@ const ASSETS_HOST = 'https://eu-assets.i.posthog.com'
 export const ANALYTICS_CONFIG = {
 	posthogApiHost: API_HOST,
 	posthogProjectKey: 'phc_e2e_test',
-	internalTrafficUserIds: [],
 }
 
 /** One event as PostHog's ingest endpoint received it. */

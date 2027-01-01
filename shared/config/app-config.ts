@@ -90,18 +90,6 @@ export interface AppConfig {
 	 */
 	readonly posthogProjectKey?: string
 	/**
-	 * Allowlist of internal platform `UserId`s whose analytics should be
-	 * tagged with `internal_traffic: true` so production funnels / retention
-	 * can filter out staff / E2E sessions WITHOUT discarding the data. This is
-	 * the STABLE internal-identity marker mandated by the product-analytics
-	 * spec — an explicit configured list of user ids, NOT a heuristic.
-	 *
-	 * Populated per-environment by ops via `config.json`. Defaults to an empty
-	 * array when absent: a missing field is a strict no-op (no user is ever
-	 * tagged), never a crash.
-	 */
-	readonly internalTrafficUserIds: readonly string[]
-	/**
 	 * Semver release tag for the deployed image (e.g. `"v1.26.0"`). Written by
 	 * the prod pin-bump workflow into the per-environment config.json ConfigMap.
 	 * Optional — a local build names none; the Settings UI then renders `—` and
@@ -116,9 +104,9 @@ export interface AppConfig {
 	 *
 	 * The `config.json` field is optional — a missing or malformed value falls
 	 * back to {@link DEFAULT_RPC_TIMEOUT_MS} during validation, so the resolved
-	 * config always carries a concrete positive number (mirrors the always-
-	 * defaulted `internalTrafficUserIds`). Kept runtime-configurable so the
-	 * value can be tuned per environment via the ConfigMap without a rebuild.
+	 * config always carries a concrete positive number. Kept runtime-configurable
+	 * so the value can be tuned per environment via the ConfigMap without a
+	 * rebuild.
 	 */
 	readonly rpcTimeoutMs: number
 }
@@ -395,14 +383,6 @@ function validateAppConfig(
 	const posthogApiHost = readOptionalString(o, 'posthogApiHost')
 	const posthogProjectKey = readOptionalString(o, 'posthogProjectKey')
 
-	// Optional internal-traffic allowlist. Absent from every existing
-	// ConfigMap until ops populates it per-environment; a missing field
-	// defaults to an empty array so no user is ever tagged (strict no-op).
-	const internalTrafficUserIds = readOptionalStringArray(
-		o,
-		'internalTrafficUserIds',
-	)
-
 	// Optional: present only in the admin console's ConfigMap. Absent from the
 	// consumer ConfigMap, so admin clients fall back to apiBaseUrl until the
 	// cutover sets it.
@@ -462,7 +442,6 @@ function validateAppConfig(
 		logLevel: logLevel as AppConfig['logLevel'],
 		...(posthogApiHost !== undefined ? { posthogApiHost } : {}),
 		...(posthogProjectKey !== undefined ? { posthogProjectKey } : {}),
-		internalTrafficUserIds,
 		...(releaseVersion !== undefined ? { releaseVersion } : {}),
 		rpcTimeoutMs,
 	}
@@ -474,7 +453,7 @@ function validateAppConfig(
  * `Infinity`, or non-numeric all fall back). Unlike the string readers, this
  * **never throws** — a malformed numeric knob (e.g. a config typo) must degrade
  * to its default rather than break bootstrap. Companion to
- * {@link readOptionalString} / {@link readOptionalStringArray} for the numeric
+ * {@link readOptionalString} for the numeric
  * config surface (currently `rpcTimeoutMs`).
  */
 function readOptionalPositiveNumber(
@@ -545,36 +524,6 @@ function requireStringArray(
 	key: string,
 ): readonly string[] {
 	const v = o[key]
-	if (!Array.isArray(v)) {
-		throw new StartupError(
-			`config.json field '${key}' must be an array`,
-			`config.json: field ${key}`,
-		)
-	}
-	for (const item of v) {
-		if (typeof item !== 'string') {
-			throw new StartupError(
-				`config.json field '${key}' contains a non-string element`,
-				`config.json: field ${key}`,
-			)
-		}
-	}
-	return v as string[]
-}
-
-/**
- * Returns the array when present, or an empty array when the key is absent
- * or null. Rejects a present-but-non-array value, and any non-string element,
- * loudly so a malformed ConfigMap surfaces during boot. A missing field is a
- * deliberate no-op default — never a crash — which is the required behaviour
- * for the optional `internalTrafficUserIds` allowlist.
- */
-function readOptionalStringArray(
-	o: Record<string, unknown>,
-	key: string,
-): readonly string[] {
-	const v = o[key]
-	if (v === undefined || v === null) return []
 	if (!Array.isArray(v)) {
 		throw new StartupError(
 			`config.json field '${key}' must be an array`,
