@@ -528,6 +528,8 @@
 <!-- Home Area Selector Bottom Sheet -->
 <home-area-sheet
   component.ref="homeSheet"
+  title-key="homeAreaSelector.title"
+  description-key="homeAreaSelector.description"
   current-code.bind="userStore.currentHome"
   on-home-selected.bind="(code) => onHomeSelected(code)"
 ></home-area-sheet>
