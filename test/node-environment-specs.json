@@ -25,7 +25,6 @@
 	"src/entities/ticket-journey.spec.ts",
 	"src/lib/analytics/long-frame-reporter.spec.ts",
 	"shared/analytics/strip-own-url-query.spec.ts",
-	"src/lib/offline/rpc-write-route.spec.ts",
 	"src/lib/plain-date/plain-date.spec.ts",
 	"src/lib/push/push-renewal.spec.ts",
 	"src/lib/to-e164.spec.ts",
