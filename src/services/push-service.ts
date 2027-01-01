@@ -57,8 +57,8 @@ export class PushServiceClient {
 	 * registration, check or removal; null before the first answer.
 	 */
 	public registered: boolean | null = null
-	/** The endpoint the backend last confirmed. */
-	private confirmedEndpoint: string | null = null
+	/** What the backend last said about each endpoint. */
+	private readonly answers = new Map<string, boolean>()
 
 	private async getRegistration(): Promise<ServiceWorkerRegistration> {
 		const timeout = new Promise<never>((_, reject) =>
@@ -138,7 +138,7 @@ export class PushServiceClient {
 			return endpoint
 		} catch (err) {
 			// Registering the confirmed endpoint again takes nothing back.
-			if (endpoint !== this.confirmedEndpoint) this.registered = false
+			if (!this.answers.get(endpoint)) this.deny(endpoint)
 			this.logger.error(
 				'Failed to register push subscription with backend',
 				err,
@@ -159,7 +159,7 @@ export class PushServiceClient {
 			return true
 		} catch (err) {
 			if (err instanceof ConnectError && err.code === Code.NotFound) {
-				this.deny()
+				this.deny(endpoint)
 				return false
 			}
 			throw err
@@ -179,18 +179,17 @@ export class PushServiceClient {
 
 	/** What the backend last said about this endpoint; null for nothing. */
 	public knownRegistration(endpoint: string): boolean | null {
-		if (endpoint === this.confirmedEndpoint) return true
-		return this.registered === false ? false : null
+		return this.answers.get(endpoint) ?? null
 	}
 
 	private confirm(endpoint: string): void {
+		this.answers.set(endpoint, true)
 		this.registered = true
-		this.confirmedEndpoint = endpoint
 	}
 
-	private deny(): void {
+	private deny(endpoint: string): void {
+		this.answers.set(endpoint, false)
 		this.registered = false
-		this.confirmedEndpoint = null
 	}
 
 	/**
@@ -277,7 +276,7 @@ export class PushServiceClient {
 
 		try {
 			await this.rpcClient.delete(endpoint)
-			this.deny()
+			this.deny(endpoint)
 			this.logger.info('Push subscription removed from backend successfully')
 		} catch (err) {
 			this.logger.error('Failed to remove push subscription from backend', err)

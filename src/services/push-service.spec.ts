@@ -237,5 +237,11 @@ describe('PushServiceClient.registered', () => {
 		mockRpc.get.mockRejectedValueOnce(new Error('offline'))
 		await expect(svc.existsOnBackend('e')).rejects.toThrow('offline')
 		expect(svc.registered).toBe(true)
+
+		// A denial speaks of its own endpoint only.
+		mockRpc.get.mockRejectedValueOnce(notFound())
+		await svc.existsOnBackend('e')
+		expect(svc.knownRegistration('e')).toBe(false)
+		expect(svc.knownRegistration('other')).toBeNull()
 	})
 })

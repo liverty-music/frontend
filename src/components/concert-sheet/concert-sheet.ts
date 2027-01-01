@@ -842,7 +842,11 @@ export class ConcertSheet {
 		// The words of the My Artists hype snack, with 「取り消す」 in place of
 		// the push offer.
 		const raised = current
-		const pushOn = (await this.notificationPrompt.pushState()) === 'on'
+		const state = await this.notificationPrompt.pushState()
+		// Unasked, an allowed browser counts as registered: no invitation to it.
+		const pushOn =
+			state === 'on' ||
+			(state === 'unknown' && this.notificationPrompt.isAllowed)
 		this.ea.publish(
 			new Snack(
 				this.i18n.tr(pushOn ? 'hypeReach.on' : 'hypeReach.off', {
