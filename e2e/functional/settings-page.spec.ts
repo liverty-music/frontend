@@ -7,6 +7,7 @@ import {
 	mockFanRpc,
 } from '../support/fan-auth'
 import { box, openShell, seedSignedInFan, tapTab } from '../support/fan-shell'
+import { enableAnalytics, recordPostHog } from '../support/posthog'
 import {
 	browserSubscribed,
 	mockPushBrowser,
@@ -630,9 +631,17 @@ test(`@spec ${SETTINGS} "Next start"`, async ({ page }) => {
 
 test(`@spec ${SETTINGS} "Older tab"`, async ({ context }) => {
 	const first = await context.newPage()
-	await openAsFan(first)
 	const second = await context.newPage()
-	await openAsFan(second)
+	const events = []
+	for (const tab of [first, second]) {
+		await enableAnalytics(tab)
+		events.push(await recordPostHog(tab))
+		await openAsFan(tab)
+	}
+	// Both tabs send events until Analytics is off.
+	for (const sent of events) {
+		await expect.poll(() => sent.length, { timeout: 15_000 }).toBeGreaterThan(0)
+	}
 	// Analytics, then Session replay.
 	const consentSwitch = (tab: Page, index: number) =>
 		tab.locator('settings-consent-row').nth(index).getByRole('switch')
@@ -656,4 +665,18 @@ test(`@spec ${SETTINGS} "Older tab"`, async ({ context }) => {
 		await expect(consentSwitch(tab, 0)).toHaveAttribute('aria-checked', 'false')
 		await expect(consentSwitch(tab, 1)).toHaveAttribute('aria-checked', 'false')
 	}
+
+	// An event from before the choice may still be on its way in a batch.
+	const off = Date.now()
+	for (const tab of [first, second]) {
+		await tab.bringToFront()
+		await tapTab(tab, 'my-artists')
+		await expect(tab).toHaveURL(/\/my-artists$/)
+	}
+	// Longer than the SDK holds a batch: nothing signals that none follows.
+	await second.waitForTimeout(4000)
+	const late = events
+		.flat()
+		.filter(({ timestamp }) => !(Date.parse(timestamp ?? '') <= off))
+	expect(late.map(({ event }) => event)).toEqual([])
 })
