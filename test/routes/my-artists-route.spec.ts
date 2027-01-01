@@ -1019,6 +1019,29 @@ describe('MyArtistsRoute', () => {
 	})
 
 	describe('detaching', () => {
+		// @spec components/infrastructure/fan/web/global/error-banner "Leaving the tab aborts the request"
+		it('cancels the read without an error when the fan leaves first', async () => {
+			const logged = vi.spyOn(
+				(sut as unknown as { logger: { error: () => void } }).logger,
+				'error',
+			)
+			let signal: AbortSignal | undefined
+			mockFollowService.listFollowed.mockImplementation((s: AbortSignal) => {
+				signal = s
+				return new Promise((_, reject) => {
+					s.addEventListener('abort', () => reject(s.reason))
+				})
+			})
+			const read = sut.loadArtists()
+
+			sut.detaching()
+			await read
+
+			expect(signal?.aborted).toBe(true)
+			expect(logged).not.toHaveBeenCalled()
+			expect(sut.loadState).not.toBe('error')
+		})
+
 		it('should clean up timers and abort controller', async () => {
 			await sut.loadArtists()
 			sut.detaching()

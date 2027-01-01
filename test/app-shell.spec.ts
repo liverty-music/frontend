@@ -446,6 +446,7 @@ describe('app-shell', () => {
 			},
 		)
 
+		// @spec components/infrastructure/fan/web/global/error-banner "A screen fails to open"
 		// @spec components/infrastructure/fan/web/global/page-header "A failed navigation leaves identity unchanged"
 		it('keeps the previous identity when the route fails in its own loading, after the shell hook ran', async () => {
 			await go('settings')
@@ -479,6 +480,11 @@ describe('app-shell', () => {
 			expect(host().querySelector(PAGE_HEADER)).not.toBeNull()
 			expect(host().querySelector(BOTTOM_NAV)).not.toBeNull()
 			expect(titles.has('nav.myArtists')).toBe(false)
+			// Capturing is what opens the banner (error-boundary-service.spec.ts).
+			expect(captureError).toHaveBeenCalledWith(
+				expect.anything(),
+				'router_navigation_error',
+			)
 		})
 
 		describe('a screen slower than the screen transition’s patience', () => {
@@ -537,10 +543,14 @@ describe('app-shell', () => {
 		})
 
 		// @spec components/infrastructure/fan/web/global/page-header "Redirects and the fallback route are reflected"
+		// @spec components/infrastructure/fan/web/global/error-banner "404 fallback route"
 		it('reflects the not-found fallback, not the requested path', async () => {
 			await go('settings')
 			await go('no/such/page')
 			expect(displayedRoute()).toBe('not-found-route')
+			const page = host().querySelector('au-viewport > *')
+			expect(page?.querySelector('h1')?.textContent).toBe('404')
+			expect(page?.querySelector('a')?.pathname).toBe('/timetable')
 			expect(host().querySelector(PAGE_HEADER)).toBeNull()
 			expect(host().querySelector(BOTTOM_NAV)).not.toBeNull()
 			expect(activeTabs()).toEqual([])

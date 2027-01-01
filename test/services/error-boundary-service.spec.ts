@@ -95,7 +95,7 @@ describe('ErrorBoundaryService', () => {
 	})
 
 	describe('captureError', () => {
-		it(`@spec ${BANNER_SPEC} "Capture error adds to history"`, () => {
+		it('adds each error to the history', () => {
 			sut.captureError(new Error('e1'))
 			sut.captureError(new Error('e2'))
 
@@ -103,7 +103,7 @@ describe('ErrorBoundaryService', () => {
 			expect(sut.currentError?.message).toBe('e2')
 		})
 
-		it(`@spec ${BANNER_SPEC} "History is capped"`, () => {
+		it('caps the history at 20 errors', () => {
 			for (let i = 0; i < 25; i++) {
 				sut.captureError(new Error(`error ${i}`))
 			}
@@ -113,7 +113,7 @@ describe('ErrorBoundaryService', () => {
 			expect(sut.errorHistory[0].message).toBe('error 5')
 		})
 
-		it(`@spec ${BANNER_SPEC} "Error is captured with context"`, () => {
+		it('captures an error with its context', () => {
 			window.history.replaceState(null, '', '/timetable?artists=a1')
 
 			sut.captureError(new Error('test'), 'ctx')
@@ -333,7 +333,7 @@ describe('ErrorBoundaryService', () => {
 	})
 
 	describe('dismiss', () => {
-		it(`@spec ${BANNER_SPEC} "Dismiss clears current error"`, () => {
+		it('clears the current error on dismiss', () => {
 			sut.captureError(new Error('test'))
 			expect(sut.currentError).not.toBeNull()
 
