@@ -219,6 +219,23 @@ describe('event page header', () => {
 		await fixture.tearDown()
 	})
 
+	it('says who hears of the cancellation of a published date', async () => {
+		const { fixture, host, cancel } = await mount(tour(PublishState.PUBLISHED))
+		const menu = host.querySelector('overflow-menu') as HTMLElement
+
+		controlNamed(menu, '中止する')?.click()
+		await tasksSettled()
+
+		const open = deepAll<HTMLDialogElement>(host, 'dialog').find((d) =>
+			d.hasAttribute('open'),
+		)
+		expect(deepText(open as HTMLElement)).toContain(
+			'チケットを買ったファンと抽選の結果を待っているファンに1回知らされます。フォロワーには知らされません。',
+		)
+		expect(cancel).not.toHaveBeenCalled()
+		await fixture.tearDown()
+	})
+
 	it(`@spec ${SPEC} "Publish confirmed"`, async () => {
 		const publish = vi.fn().mockResolvedValue(tour(PublishState.PUBLISHED))
 		const { fixture, host, header, actions } = await mount(
