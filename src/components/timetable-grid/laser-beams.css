@@ -102,29 +102,19 @@
 			);
 		}
 
-		/* Scroll-driven animations are limited availability (Chrome/Edge 115,
-		   Safari 26; absent in Firefox). The beam is decorative and off by default
-		   per the beam-effect-toggle capability, so this is progressive enhancement
-		   with no fallback — and deliberately no scroll-timeline-polyfill, which
-		   the platform guidance rules out as incomplete.
+		@media (prefers-reduced-motion: no-preference) {
+			.laser-beam {
+				/* The range, not the keyframes, is what makes the beam land on its
+				   card. `cover 0%` is the card's top edge at the bottom of the
+				   scroll area and `contain 100%` is that same edge at the top, so
+				   progress spans exactly the distance the beam spans. Plain `cover`
+				   runs one card-height further and misses by that much.
 
-		   The `animation-range` term in the test is required: it excludes browsers
-		   with only partial scroll-driven-animation support. */
-		@supports ((animation-timeline: view()) and (animation-range: entry)) {
-			@media (prefers-reduced-motion: no-preference) {
-				.laser-beam {
-					/* The range, not the keyframes, is what makes the beam land on its
-					   card. `cover 0%` is the card's top edge at the bottom of the
-					   scroll area and `contain 100%` is that same edge at the top, so
-					   progress spans exactly the distance the beam spans. Plain `cover`
-					   runs one card-height further and misses by that much.
-
-					   animation-timeline is bound inline per beam (the set is
-					   data-driven). It must come AFTER the shorthand, which would
-					   otherwise reset it. */
-					animation: beam-length auto linear;
-					animation-range: cover 0% contain 100%;
-				}
+				   animation-timeline is bound inline per beam (the set is
+				   data-driven). It must come AFTER the shorthand, which would
+				   otherwise reset it. */
+				animation: beam-length auto linear;
+				animation-range: cover 0% contain 100%;
 			}
 		}
 

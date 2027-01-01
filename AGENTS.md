@@ -52,11 +52,11 @@ browser version below the latest, and an `'onscrollend' in window` or `typeof In
 guard is dead weight.
 
 Engine differences are not version differences and stay, each with its reason where it is written:
-the `@supports (timeline-trigger ...)` and `(animation-timeline: ...)` fallbacks (and the
-`initial-snap` keyframe stand-in for `scroll-initial-target`), the `requestIdleCallback`
-`setTimeout` fallback (Safari has no `requestIdleCallback`), and `-webkit-` spellings that are
-still the recommended form. The build `target` and the TypeScript `lib` follow the supported
-browsers (ES2024).
+the `@supports (timeline-trigger ...)` fallback of the Timetable's deal-in (Safari has no
+`timeline-trigger`), the `initial-snap` keyframe stand-in for `scroll-initial-target`, the
+`requestIdleCallback` `setTimeout` fallback (Safari has no `requestIdleCallback`), and `-webkit-`
+spellings that are still the recommended form. The build `target` and the TypeScript `lib` follow
+the supported browsers (ES2024).
 
 ## Aurelia 2 Conventions
 
