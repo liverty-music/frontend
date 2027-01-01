@@ -186,62 +186,69 @@ export class PushServiceClient {
 		}
 
 		const ended = this.ended
-		const permission = await this.notificationManager.requestPermission(source)
-		if (permission !== 'granted') {
-			this.logger.info('Notification permission not granted', { permission })
-			return null
+		const checkSession = (): void => {
+			if (ended !== this.ended) throw new SessionEndedError()
 		}
-
-		const registration = await this.getRegistration()
-		let subscription = await registration.pushManager.getSubscription()
-		// The fan may have signed out while the browser asked them, too.
-		if (!subscription && ended === this.ended) {
-			this.logger.info('Creating new push subscription')
-			subscription = await registration.pushManager.subscribe({
-				userVisibleOnly: true,
-				applicationServerKey: this.vapidPublicKey,
-			})
-		}
-
-		// The session ended while this ran: nothing may reach this browser.
-		if (!subscription || ended !== this.ended) {
-			await subscription?.unsubscribe()
-			throw new SessionEndedError()
-		}
-
-		// The fan asked for notifications, so they are no longer turned off, even
-		// if the backend cannot be told now: the next start then registers them.
-		if (source !== null) savePushTurnedOff(false)
-
-		const json = subscription.toJSON()
-		const endpoint = json.endpoint ?? ''
-		const p256dh = json.keys?.p256dh ?? ''
-		const auth = json.keys?.auth ?? ''
-
-		this.logger.info('Sending push subscription to backend', { endpoint })
-
-		let refusal: { cause: unknown } | undefined
+		let subscription: PushSubscription | null = null
 		try {
-			await this.rpcClient.create({ endpoint, p256dh, auth })
+			const permission =
+				await this.notificationManager.requestPermission(source)
+			checkSession()
+			if (permission !== 'granted') {
+				this.logger.info('Notification permission not granted', { permission })
+				return null
+			}
+
+			const registration = await this.getRegistration()
+			subscription = await registration.pushManager.getSubscription()
+			checkSession()
+			if (!subscription) {
+				this.logger.info('Creating new push subscription')
+				subscription = await registration.pushManager.subscribe({
+					userVisibleOnly: true,
+					applicationServerKey: this.vapidPublicKey,
+				})
+				checkSession()
+			}
+
+			// The fan asked for notifications, so they are no longer turned off, even
+			// if the backend cannot be told now: the next start then registers them.
+			if (source !== null) savePushTurnedOff(false)
+
+			const json = subscription.toJSON()
+			const endpoint = json.endpoint ?? ''
+			this.logger.info('Sending push subscription to backend', { endpoint })
+			try {
+				await this.rpcClient.create({
+					endpoint,
+					p256dh: json.keys?.p256dh ?? '',
+					auth: json.keys?.auth ?? '',
+				})
+			} catch (err) {
+				if (ended !== this.ended) throw err
+				// Registering the confirmed endpoint again takes nothing back.
+				if (!this.answers.get(endpoint)) this.deny(endpoint)
+				this.logger.error(
+					'Failed to register push subscription with backend',
+					err,
+				)
+				throw err
+			}
+			checkSession()
+			this.confirm(endpoint)
+			this.logger.info('Push subscription registered successfully')
+			return endpoint
 		} catch (err) {
-			refusal = { cause: err }
+			if (ended === this.ended) throw err
+			// The session ended while this ran: nothing may reach this browser, and
+			// whatever failed after that is not the next person's to hear of.
+			await subscription?.unsubscribe().catch((failure: unknown) => {
+				this.logger.error('Failed to end the push subscription', failure)
+			})
+			throw err instanceof SessionEndedError
+				? err
+				: new SessionEndedError({ cause: err })
 		}
-		if (ended !== this.ended) {
-			await subscription.unsubscribe()
-			throw new SessionEndedError(refusal)
-		}
-		if (refusal) {
-			// Registering the confirmed endpoint again takes nothing back.
-			if (!this.answers.get(endpoint)) this.deny(endpoint)
-			this.logger.error(
-				'Failed to register push subscription with backend',
-				refusal.cause,
-			)
-			throw refusal.cause
-		}
-		this.confirm(endpoint)
-		this.logger.info('Push subscription registered successfully')
-		return endpoint
 	}
 
 	/**
