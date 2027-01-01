@@ -3,9 +3,10 @@ import { nextPaint, openTimetable, scrollBy } from '../support/timetable'
 
 /**
  * The deal-in of the timetable's concert cards on the timetable, in a browser
- * without scroll-triggered animations (WebKit, `webkit-shell`), where the same
- * motion is tied to the scroll. Chromium's scroll-triggered deal-in is checked
- * by the `DealInWhenRowsArrive` story of `timetable-grid`.
+ * without scroll-triggered animations (Safari), where the same motion is tied
+ * to the scroll. Playwright's WebKit has them before Safari does, so the tests
+ * serve the stylesheets with a gate no browser passes. The scroll-triggered
+ * deal-in is checked by the `DealInWhenRowsArrive` story of `timetable-grid`.
  */
 
 const HIGHWAY = 'components/infrastructure/fan/web/global/timetable-grid'
@@ -13,6 +14,22 @@ const HIGHWAY = 'components/infrastructure/fan/web/global/timetable-grid'
 // The first page load compiles the app on the dev server; allow for it.
 test.describe.configure({ timeout: 60_000 })
 test.use({ viewport: { width: 390, height: 800 } })
+
+const GATE = /(@supports\s+(?:not\s+)?\()timeline-trigger(?=:)/g
+
+/** Makes the page take its stylesheets' way without scroll triggers. */
+async function withoutScrollTriggers(page: Page): Promise<() => number> {
+	let gates = 0
+	await page.route(/\.css(\?|$)/, async (route) => {
+		const response = await route.fetch()
+		const body = (await response.text()).replace(GATE, (_, start) => {
+			gates++
+			return `${start}no-timeline-trigger`
+		})
+		await route.fulfill({ response, body })
+	})
+	return () => gates
+}
 
 /**
  * The deal-in animations of the first row wholly inside the timetable's
@@ -71,11 +88,9 @@ test.describe('deal-in, scroll-linked (no scroll triggers)', () => {
 			tag: '@webkit',
 		},
 		async ({ page }) => {
+			const gates = await withoutScrollTriggers(page)
 			await openTimetable(page)
-			test.skip(
-				await page.evaluate(() => CSS.supports('timeline-trigger: --t view()')),
-				'this browser has scroll-triggered animations',
-			)
+			expect(gates()).toBeGreaterThan(0)
 			await scrollBy(page, 600)
 			const row = await rowInView(page)
 			if (!row) throw new Error('no row in view')
@@ -123,14 +138,13 @@ test.describe('deal-in, scroll-linked (no scroll triggers)', () => {
 			tag: '@webkit',
 		},
 		async ({ page }) => {
+			const gates = await withoutScrollTriggers(page)
 			await openTimetable(page)
-			test.skip(
-				await page.evaluate(() => CSS.supports('timeline-trigger: --t view()')),
-				'this browser has scroll-triggered animations',
-			)
+			expect(gates()).toBeGreaterThan(0)
 
-			// Down until the next row below is entering: a fifth of its lane is
-			// above the bottom edge. The lane does not move; its card does.
+			// Down until the next row below is entering: a fifth of its first card's
+			// place is above the bottom edge. The place is measured in the lane,
+			// which does not move; its card does. A quest ticket can make the lane taller.
 			const entering = await page.evaluate(() => {
 				const scroll = document.querySelector(
 					'timetable-grid .concert-scroll',
@@ -139,12 +153,12 @@ test.describe('deal-in, scroll-linked (no scroll triggers)', () => {
 				for (const g of scroll.querySelectorAll<HTMLElement>(
 					'.date-group[data-date-key]',
 				)) {
-					const lane = g.querySelector('concert-card')?.parentElement
-					const box = lane?.getBoundingClientRect()
-					if (box && box.top >= bottom) {
+					const card = g.querySelector<HTMLElement>('concert-card')
+					const lane = card?.parentElement?.getBoundingClientRect()
+					if (card && lane && lane.top >= bottom) {
 						return {
 							key: g.dataset.dateKey ?? '',
-							by: box.top - bottom + box.height * 0.2,
+							by: lane.top + card.offsetTop + card.offsetHeight * 0.2 - bottom,
 						}
 					}
 				}
