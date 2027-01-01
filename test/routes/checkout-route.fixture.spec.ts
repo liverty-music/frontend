@@ -6,8 +6,8 @@ import { EventSchema } from '@buf/liverty-music_schema.bufbuild_es/liverty_music
 import { SeriesSchema } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/series_pb.js'
 import { create } from '@bufbuild/protobuf'
 import { Code, ConnectError } from '@connectrpc/connect'
-import { CustomElement, Registration } from 'aurelia'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { CustomElement, DI, Registration } from 'aurelia'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ICheckoutRpcClient } from '../../src/adapter/rpc/client/checkout-client'
 import { IConcertRpcClient } from '../../src/adapter/rpc/client/concert-client'
@@ -23,6 +23,7 @@ import { IAnalyticsService } from '../../src/lib/analytics/analytics-service'
 import en from '../../src/locales/en/translation.json'
 import ja from '../../src/locales/ja/translation.json'
 import { CheckoutRoute } from '../../src/routes/checkout/checkout-route'
+import { IAuthService } from '../../src/services/auth-service'
 import { IErrorBoundaryService } from '../../src/services/error-boundary-service'
 import { IHeldSeatTypeService } from '../../src/services/held-seat-type-service'
 import { IIdentityVerificationService } from '../../src/services/identity-verification-service'
@@ -34,7 +35,10 @@ import {
 	StripeService,
 } from '../../src/services/stripe-service'
 import { IUserStore } from '../../src/services/user-store'
+import { stubRpcServer, unavailable } from '../helpers/fake-rpc-server'
 import { createMockAnalytics } from '../helpers/mock-analytics'
+import { createMockAppConfig } from '../helpers/mock-app-config'
+import { createMockAuth } from '../helpers/mock-auth'
 import { createMockErrorBoundary } from '../helpers/mock-error-boundary'
 import { routeNodeWithQuery } from '../helpers/route-node'
 
@@ -556,6 +560,44 @@ describe('CheckoutRoute seat type (fixture)', () => {
 				b.textContent?.trim(),
 			),
 		).toContain(ja.checkout.startAgain)
+		await fixture.stop(true)
+	})
+})
+
+describe('CheckoutRoute confirmation the server cannot take (fixture)', () => {
+	afterEach(() => vi.unstubAllGlobals())
+
+	// @spec components/infrastructure/fan/web/global/app-shell "Checkout confirmation fails"
+	it('@spec components/infrastructure/fan/web/global/app-shell "Checkout confirmation fails"', async () => {
+		const server = stubRpcServer({ 'CheckoutService/Confirm': [unavailable] })
+		// Confirm alone goes through the real client and transport, so that the
+		// calls counted are the ones that leave the app.
+		const client = DI.createContainer()
+			.register(
+				Registration.instance(IAuthService, createMockAuth()),
+				Registration.instance(IAppConfig, createMockAppConfig()),
+			)
+			.get(ICheckoutRpcClient)
+		const { fixture, vm, checkoutClient } = await render('ja', undefined, {
+			sale: openSale,
+		})
+		checkoutClient.confirm.mockImplementation(
+			(id: string, signal?: AbortSignal) => client.confirm(id, signal),
+		)
+		checkoutClient.get.mockResolvedValue(held)
+		await vm.hold()
+		vm.card = { tokenId: 'ctoken_1', brand: 'visa', last4: '4242' }
+		vm.step = 'confirm'
+		await tasksSettled()
+
+		byTestId(fixture.appHost, 'checkout-place-order')?.click()
+
+		await vi.waitFor(() =>
+			expect(byTestId(fixture.appHost, 'checkout-message')?.textContent).toBe(
+				ja.checkout.error.retry,
+			),
+		)
+		expect(server.to('CheckoutService/Confirm')).toHaveLength(1)
 		await fixture.stop(true)
 	})
 })

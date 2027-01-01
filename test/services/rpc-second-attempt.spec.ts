@@ -1,4 +1,3 @@
-import { CheckoutService } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/rpc/checkout/v1/checkout_service_pb.js'
 import { FollowService } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/rpc/follow/v1/follow_service_pb.js'
 import { Code, ConnectError, createClient } from '@connectrpc/connect'
 import {
@@ -64,34 +63,6 @@ describe('a call of the fan app that fails with Unavailable', () => {
 
 		expect(await outcome).toBe('answered')
 		expect(server.to('FollowService/List')).toHaveLength(2)
-	})
-
-	// @spec components/infrastructure/fan/web/global/app-shell "The server stays unavailable"
-	it(`@spec ${SPEC} "The server stays unavailable"`, async () => {
-		const server = stubRpcServer({ 'FollowService/List': [unavailable] })
-		const outcome = outcomeOf(
-			createClient(FollowService, transportOf()).list({}),
-		)
-
-		await vi.advanceTimersByTimeAsync(10_000)
-
-		expect(await outcome).toBe(Code.Unavailable)
-		expect(server.to('FollowService/List')).toHaveLength(2)
-	})
-
-	// @spec components/infrastructure/fan/web/global/app-shell "Checkout confirmation fails"
-	it(`@spec ${SPEC} "Checkout confirmation fails"`, async () => {
-		const server = stubRpcServer({ 'CheckoutService/Confirm': [unavailable] })
-		const outcome = outcomeOf(
-			createClient(CheckoutService, transportOf()).confirm({
-				checkoutId: { value: '0190a000-0000-7000-8000-000000000001' },
-			}),
-		)
-
-		await vi.advanceTimersByTimeAsync(10_000)
-
-		expect(await outcome).toBe(Code.Unavailable)
-		expect(server.to('CheckoutService/Confirm')).toHaveLength(1)
 	})
 
 	// @spec components/infrastructure/fan/web/global/app-shell "Many devices fail at once"

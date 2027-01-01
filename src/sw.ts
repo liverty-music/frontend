@@ -5,10 +5,8 @@ declare const self: ServiceWorkerGlobalScope & {
 /** The URL of this release's offline page (`scripts/build.ts`). */
 declare const __OFFLINE_PAGE__: string
 
-import { BackgroundSyncPlugin } from 'workbox-background-sync'
 import { matchPrecache, precacheAndRoute } from 'workbox-precaching'
 import { NavigationRoute, registerRoute } from 'workbox-routing'
-import { NetworkOnly } from 'workbox-strategies'
 
 import {
 	flushInteractionStash,
@@ -20,15 +18,11 @@ import {
 	reportNotificationInteraction,
 	resolvePushMetadata,
 } from './lib/analytics/notification-interaction'
+import { deleteAbandonedSyncQueue } from './lib/offline/abandoned-sync-queue'
 import {
 	configStaleWhileRevalidate,
 	navigateOrShell,
 } from './lib/offline/offline-fallback'
-import {
-	ARTIST_WRITES,
-	FOLLOW_WRITES,
-	isRpcMethod,
-} from './lib/offline/rpc-write-route'
 import {
 	deleteAbandonedConfigCache,
 	handlePushSubscriptionChange,
@@ -87,47 +81,11 @@ registerRoute(
 )
 
 // ---------------------------------------------------------------------------
-// Background Sync for writes only: creating an artist and follow / unfollow /
-// hype. A write the fan made offline is worth replaying. Reads (artist List,
-// Search, ListSimilar, ListTop; follow List) are not routed here: a replayed
-// read has no one waiting for its answer, and routing them through the
-// Service Worker added a hop to every Discovery request.
-// NetworkOnly avoids cache.put() on POST responses (Cache API is GET-only).
+// No route for RPCs: the worker sends none. A call that changes something and
+// gets no answer is reported to the fan and not sent again later, because the
+// screen has gone back by then and the change may already have taken effect
+// (spec app-shell, "A call that changes something is not resent unasked").
 // ---------------------------------------------------------------------------
-registerRoute(
-	({ url }) =>
-		isRpcMethod(
-			url.pathname,
-			'liverty_music.rpc.artist.v1.ArtistService',
-			ARTIST_WRITES,
-		),
-	new NetworkOnly({
-		plugins: [
-			new BackgroundSyncPlugin('artist-ops-queue', {
-				maxRetentionTime: 7 * 24 * 60, // 7 days (minutes)
-			}),
-		],
-	}),
-	'POST',
-)
-
-registerRoute(
-	({ url }) =>
-		isRpcMethod(
-			url.pathname,
-			'liverty_music.rpc.follow.v1.FollowService',
-			FOLLOW_WRITES,
-		),
-	new NetworkOnly({
-		plugins: [
-			new BackgroundSyncPlugin('follow-ops-queue', {
-				maxRetentionTime: 7 * 24 * 60, // 7 days (minutes)
-			}),
-		],
-	}),
-	'POST',
-)
-
 // ---------------------------------------------------------------------------
 // Push notification handler.
 // ---------------------------------------------------------------------------
@@ -287,6 +245,10 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('activate', (event) => {
 	event.waitUntil(deleteAbandonedConfigCache())
+})
+
+self.addEventListener('activate', (event) => {
+	event.waitUntil(deleteAbandonedSyncQueue())
 })
 
 self.addEventListener('message', (event) => {
