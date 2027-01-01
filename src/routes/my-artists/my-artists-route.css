@@ -1,6 +1,8 @@
 @layer block {
 	@scope (my-artists-route) {
 		:scope {
+			--skeleton-padding: var(--space-s);
+
 			display: grid;
 			grid-template-areas: "content";
 			grid-template-rows: 1fr;
