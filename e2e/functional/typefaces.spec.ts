@@ -264,9 +264,11 @@ test(`@spec ${CAPABILITY} "First visit to Welcome"`, async ({ page }) => {
 		.poll(() => requested.filter((url) => url.includes('makapop-fixed')))
 		.toHaveLength(1)
 	// The opening fills the viewport and the visitor has not scrolled: the title
-	// is still below the screen's edge.
+	// lies under it, on a screen that cannot be reached yet.
 	await expect(page.locator('.welcome-opening-name')).toBeInViewport()
-	await expect(page.locator('.welcome-title')).not.toBeInViewport()
+	await expect(
+		page.locator('welcome-hero[inert] .welcome-title'),
+	).toBeAttached()
 	// It holds every character of the title: no other file is fetched for it.
 	await expect
 		.poll(async () =>
