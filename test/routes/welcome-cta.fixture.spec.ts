@@ -88,6 +88,22 @@ describe('welcome-cta', () => {
 		})
 	})
 
+	// @spec components/infrastructure/fan/web/route/welcome "No alternative auth methods displayed"
+	it('offers the two buttons, and no field or other way to sign in', async () => {
+		const fixture = await createFixture
+			.html('<welcome-cta></welcome-cta>')
+			.component(class {})
+			.deps(WelcomeCta, BusyOnClickCustomAttribute)
+			.build().started
+		await tasksSettled()
+		expect(
+			Array.from(
+				fixture.appHost.querySelectorAll('a, button, input, form'),
+				(el) => el.getAttribute('data-testid'),
+			),
+		).toEqual(['welcome-get-started', 'welcome-login', 'welcome-cant-sign-in'])
+	})
+
 	it('does not go busy when no parent waits', async () => {
 		const fixture = await createFixture
 			.html('<welcome-cta></welcome-cta>')

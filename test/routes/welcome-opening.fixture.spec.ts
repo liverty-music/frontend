@@ -446,6 +446,18 @@ describe('welcome opening', () => {
 		expect(host.getAttribute('data-change')).toBe('fade')
 	})
 
+	it(`@spec ${SPEC} "A named still picture"`, async () => {
+		animation.reducedMotion = true
+		const fake = fakePlayer()
+		const { tap, settle } = await render(fake, { film: 'warp' })
+		fake.events.drawn()
+		fake.events.complete()
+		await settle(10_000)
+		expect(fake.player.play.mock.calls).toEqual([['warp', true]])
+		expect(fake.player.wait).not.toHaveBeenCalled()
+		expect(tap()).toBeNull()
+	})
+
 	it('follows the reduced-motion setting while the opening is shown', async () => {
 		const { fake, tap, settle } = await waiting()
 		animation.reducedMotion = true

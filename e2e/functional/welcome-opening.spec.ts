@@ -318,7 +318,6 @@ for (const { film, by } of WAYS) {
 	)
 }
 
-// @spec components/infrastructure/fan/web/route/welcome "A swipe during the film"
 // @spec components/infrastructure/fan/web/route/welcome "The name is complete"
 test('the page holds still while the visitor’s film plays, and no longer', async ({
 	page,
@@ -478,8 +477,66 @@ test('only the opening is seen at first, and the ambient background moves below 
 	await expect.poll(motes).toBe(0)
 })
 
+test.describe('with a finger', () => {
+	test.use({ hasTouch: true, isMobile: true })
+	// Real touches need Chromium's DevTools protocol.
+	test.skip(({ browserName }) => browserName !== 'chromium')
+
+	/** Swipes over the middle of the screen; a negative distance goes up. */
+	async function swipe(page: Page, distance: number): Promise<void> {
+		const { width, height } = page.viewportSize()!
+		const from = { x: width / 2, y: height / 2 - distance / 2 }
+		const cdp = await page.context().newCDPSession(page)
+		const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', y?: number) =>
+			cdp.send('Input.dispatchTouchEvent', {
+				type,
+				touchPoints: y === undefined ? [] : [{ x: from.x, y }],
+			})
+		await touch('touchStart', from.y)
+		for (let step = 1; step <= 8; step++) {
+			await touch('touchMove', from.y + (distance * step) / 8)
+			// One frame per step, as a finger moves.
+			await page.evaluate(() => new Promise(requestAnimationFrame))
+		}
+		await touch('touchEnd')
+		await cdp.detach()
+	}
+
+	test(`@spec ${SPEC} "A swipe is no tap"`, async ({ page }) => {
+		await playInSoftware(page)
+		await mockBackend(page)
+		await page.goto('/welcome?film=beam')
+		await expectDrawn(page)
+
+		await swipe(page, -600)
+		await expectScreen(page, 'hero')
+		await swipe(page, 600)
+		await expectScreen(page, 'opening')
+		await expectState(page, 'waiting')
+	})
+
+	test(`@spec ${SPEC} "A swipe during the film"`, async ({ page }) => {
+		await playInSoftware(page)
+		const release = await holdFilmAfterOneSecond(page)
+		await mockBackend(page)
+		await page.goto('/welcome?film=beam')
+		await expectDrawn(page)
+		await tap(page).tap()
+		await expectState(page, 'playing')
+
+		const farthest = await farthestScroll(page)
+		await swipe(page, -600)
+		expect(await farthest()).toBe(0)
+		await expectState(page, 'playing')
+
+		await release()
+		await expectState(page, 'complete')
+		await swipe(page, -600)
+		await expectScreen(page, 'hero')
+	})
+})
+
 // @spec components/infrastructure/fan/web/route/welcome "Scrolling before the name is complete"
-// @spec components/infrastructure/fan/web/route/welcome "A swipe is no tap"
 test('the visitor can scroll on without a tap, and the waiting picture is still there', async ({
 	page,
 }) => {
@@ -495,6 +552,32 @@ test('the visitor can scroll on without a tap, and the waiting picture is still 
 	await wheel(page, -700)
 	await expectScreen(page, 'opening')
 	await expectState(page, 'waiting')
+})
+
+// @spec components/infrastructure/fan/web/route/welcome "Without preview data — CTAs fall back to Screen 1"
+test('without concerts for the demo, Screen 1 is the last screen and has both buttons', async ({
+	page,
+}) => {
+	await mockBackend(page)
+	await page.route('**/*ListByArtists', (route) =>
+		route.fulfill({ contentType: 'application/json', body: '{}' }),
+	)
+	await page.goto('/welcome')
+	await wayOn(page).click()
+	await expectScreen(page, 'hero')
+	const buttons = [
+		page.getByTestId('welcome-get-started'),
+		page.getByTestId('welcome-login'),
+	]
+	for (const button of buttons) {
+		await expect(button).toBeInViewport({ ratio: 1 })
+	}
+	await expect(page.getByTestId('welcome-see-preview')).toHaveCount(0)
+	await expect(page.locator('.welcome-demo')).toHaveCount(0)
+	expect(await page.locator('.welcome-hero').boundingBox()).toMatchObject({
+		y: 0,
+		height: 844,
+	})
 })
 
 test(`@spec ${SPEC} "A phone on its side"`, async ({ page }) => {
