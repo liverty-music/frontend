@@ -333,23 +333,21 @@ test(`@spec ${STORY} "No home area yet"`, async ({ page }) => {
 	await expect(view(page).locator('[data-live-card]')).toHaveCount(0)
 })
 
-for (const { scenario, language, title, line } of [
+for (const { name, language, title, line } of [
 	{
-		scenario: 'The words in Japanese',
+		name: '@spec components/infrastructure/fan/web/route/discovery "The words in Japanese"',
 		language: 'ja',
 		title: 'エリアを選ぶ',
 		line: '選んだエリアの近くのライブを表示するよ。HOMEエリアはそのまま！',
 	},
 	{
-		scenario: 'The words in English',
+		name: '@spec components/infrastructure/fan/web/route/discovery "The words in English"',
 		language: 'en',
 		title: 'Choose an area',
 		line: 'See concerts near the area you choose. Your Home Area stays the same.',
 	},
 ] as const) {
-	test(`@spec components/infrastructure/fan/web/route/discovery "${scenario}"`, async ({
-		page,
-	}) => {
+	test(name, async ({ page }) => {
 		await openApp(page, { language })
 		await page.goto('/discovery?view=concerts')
 		await expect(view(page)).toBeVisible({ timeout: 30_000 })
