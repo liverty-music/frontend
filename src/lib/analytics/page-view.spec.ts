@@ -103,6 +103,7 @@ vi.mock('aurelia', async (importOriginal) => {
 })
 
 import { RELEASE_ID_META } from '../../../shared/analytics/release-id'
+import { Events } from '../../services/analytics-events'
 import { SignedOut } from '../../services/events/signed-out'
 import { ConsentChanged } from '../consent/consent-changed'
 import type { AnalyticsService } from './analytics-service'
@@ -268,6 +269,22 @@ describe('page views and campaign values (real SDK)', () => {
 		const leaves = sent.filter((e) => e.event === '$pageleave')
 		expect(leaves).toHaveLength(1)
 		expect(leaves[0].properties.$pathname).toBe('/timetable')
+	})
+
+	it(`@spec ${SPEC} "A visit ends while kept events are being sent"`, async () => {
+		const sut = await open('/welcome')
+		sut.capture(Events.ArtistSearch, { query_length: 1, result_count: 1 })
+		// A page too busy for an idle slice.
+		vi.stubGlobal('requestIdleCallback', vi.fn())
+		await (sut as unknown as { init(): Promise<void> }).init()
+		expect(named(Events.ArtistSearch)).toEqual([])
+
+		window.dispatchEvent(new Event('pagehide'))
+
+		expect(named(Events.ArtistSearch)).toHaveLength(1)
+		// The SDK sends what it holds when the page leaves, so the event has
+		// to reach it before the page leave does.
+		expect(sent.at(-1)?.event).toBe('$pageleave')
 	})
 
 	it(`@spec ${SPEC} "No page views with analytics off"`, async () => {
