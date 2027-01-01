@@ -19,15 +19,16 @@
 		   comes from the shared `.skeleton` utility; here we only own layout. */
 		.state-skeleton {
 			--stack-gap: var(--space-s);
-			--_padding: var(--skeleton-padding, var(--space-s));
+			--_padding: var(--skeleton-padding, 0);
 
 			/* The rows start at the top, where the content that replaces them
 			   starts, not in the middle of the room the host fills. */
 			align-self: flex-start;
 			inline-size: 100%;
 
-			/* A screen whose page already has the gutter the cards stand in sets
-			   `--skeleton-padding: 0`, so the rows share their edges. */
+			/* The page or the sheet gives the gutter, so the rows share the edges
+			   of the cards that replace them. A screen that stands edge to edge
+			   sets `--skeleton-padding`. */
 			padding: var(--_padding);
 		}
 

@@ -11,7 +11,7 @@
 		/* The page is the 16:9 cover, the title and the details, about 640 px
 		   at a phone's width, so the four placeholder rows take that room. */
 		state-placeholder {
-			--skeleton-row-block-size: 8.75rem;
+			--skeleton-row-block-size: 9.25rem;
 		}
 
 		.event-status {

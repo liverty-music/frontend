@@ -25,6 +25,8 @@
 		}
 
 		state-placeholder {
+			--skeleton-padding: var(--space-s);
+
 			place-self: center;
 		}
 
