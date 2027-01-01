@@ -620,6 +620,75 @@ describe('ArtistBubbleStore', () => {
 		})
 	})
 
+	describe('a field load that fails', () => {
+		const error = new Error('unavailable')
+
+		// @spec components/infrastructure/fan/web/global/ui-primitives "A screen that fails to load"
+		it('leaves no ghost waiting and says that the load failed', async () => {
+			mockArtistStore.listTop.mockRejectedValueOnce(error)
+			sut.prepareEntry()
+
+			await expect(sut.reenter()).rejects.toThrow(error)
+
+			expect(sut.field).toHaveLength(0)
+			expect(sut.loadFailed).toBe(true)
+		})
+
+		it('shows the ghosts again for the next try, then its artists', async () => {
+			mockArtistStore.listTop.mockRejectedValueOnce(error)
+			sut.prepareEntry()
+			await sut.reenter().catch(() => undefined)
+
+			expect(sut.prepareEntry()).toBe(false)
+			expect(sut.field.every((a) => a.isGhost)).toBe(true)
+			expect(sut.field).toHaveLength(50)
+			expect(sut.loadFailed).toBe(false)
+
+			mockArtistStore.listTop.mockResolvedValue([artist('t1')])
+			await sut.reenter()
+
+			expect(sut.field.map((a) => a.id)).toEqual(['t1'])
+			expect(sut.loadFailed).toBe(false)
+		})
+
+		it('ends with a reset that brings artists', async () => {
+			mockArtistStore.listTop.mockRejectedValueOnce(error)
+			sut.prepareEntry()
+			await sut.reenter().catch(() => undefined)
+
+			mockArtistStore.listTop.mockResolvedValue([artist('t1')])
+			await sut.reset()
+
+			expect(sut.loadFailed).toBe(false)
+		})
+
+		it('keeps the similar artists that arrived when only their top-up fails', async () => {
+			followedArtists = [artist('f1')]
+			mockArtistStore.listSimilar.mockResolvedValue([artist('s1')])
+			mockArtistStore.listTop.mockRejectedValueOnce(error)
+			sut.prepareEntry()
+
+			await expect(sut.reenter()).rejects.toThrow(error)
+
+			expect(sut.field.map((a) => a.id)).toEqual(['s1'])
+			expect(sut.loadFailed).toBe(false)
+		})
+
+		it('tells the route about a start-up load that fails after the route joined it', async () => {
+			const top = deferred<Artist[]>()
+			mockArtistStore.listTop.mockReturnValueOnce(top.promise)
+			sut.prefetchInitial()
+			sut.prepareEntry()
+
+			const entry = sut.reenter()
+			top.reject(error)
+
+			await expect(entry).rejects.toThrow(error)
+			expect(sut.loadFailed).toBe(true)
+			expect(mockArtistStore.listTop).toHaveBeenCalledTimes(1)
+		})
+	})
+
 	describe('restore', () => {
 		// @spec components/infrastructure/fan/web/route/discovery "Signed-in follow fails"
 		it('puts a tapped bubble back although it was already seen on the field', async () => {

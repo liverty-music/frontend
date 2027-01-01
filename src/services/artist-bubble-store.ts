@@ -94,6 +94,12 @@ export class ArtistBubbleStore {
 		new Map()
 
 	/**
+	 * Whether the route's last load failed and left the field with no artist to
+	 * show. Any field put up since, ghosts of a new try included, ends it.
+	 */
+	@observable public loadFailed = false
+
+	/**
 	 * The path of the most recent `loadInitial`, set when it starts (before any
 	 * artist is shown) so the cold-load reveal timing can report it.
 	 */
@@ -173,14 +179,15 @@ export class ArtistBubbleStore {
 	 * paint before the canvas re-attaches; the background `reenter` then applies
 	 * the full non-destructive delta. Returns whether this is the field's first
 	 * display in this document (a cold visit), including a field the start-up
-	 * load (`prefetchInitial`) already built, which shows without ghosts.
+	 * load (`prefetchInitial`) already built, which shows without ghosts. After
+	 * a failed load the ghosts show again for the next try.
 	 */
 	public prepareEntry(): boolean {
 		const first = !this.fieldShown
 		this.fieldShown = true
 		const real = this.realField()
 		if (real.length === 0) {
-			if (first) this.paintGhosts()
+			if (first || this.loadFailed) this.paintGhosts()
 			else this.setField(real)
 			return first
 		}
@@ -202,7 +209,7 @@ export class ArtistBubbleStore {
 		}
 		this.enterRoute()
 		this.loadInitial(seedsFrom).catch((err: unknown) => {
-			// The route's own load retries and reports a failure.
+			// The route joins this load or starts its own, and reports the failure.
 			this.logger.warn('Start-up field load failed', { error: err })
 		})
 	}
@@ -220,13 +227,15 @@ export class ArtistBubbleStore {
 	 * Load the initial field: global top artists when nothing is followed, else
 	 * seed-similar from the followed artists topped up with top artists so the
 	 * field stays full regardless of follow count. The result lives in `field`
-	 * (this singleton is the cache). Guarded against concurrent loads.
+	 * (this singleton is the cache). Joins a field load already running, so its
+	 * failure reaches every caller that waits for the field.
 	 *
 	 * On a cold visit (the field holds ghosts) the seed-similar path reveals each
 	 * seed's artists as it answers, in place of ghosts; the final field is the
 	 * same as an all-at-once load.
 	 */
 	public async loadInitial(seedsFrom?: readonly Artist[]): Promise<void> {
+		if (this.fieldLoad) return this.fieldLoad
 		if (this.isLoading) return
 		this.activeLoads++
 		const run = this.runInitialLoad(seedsFrom)
@@ -308,8 +317,21 @@ export class ArtistBubbleStore {
 	 * artists followed while away, and top up to the display floor ONLY if the
 	 * field fell below it. When stale or empty, fall back to a full cold-style
 	 * reload. This replaces the old unconditional wholesale background reload.
+	 *
+	 * When the load fails, the artists that did arrive stay, the ghosts still
+	 * waiting for one leave, and the error is rethrown.
 	 */
 	public async reenter(): Promise<void> {
+		try {
+			await this.refreshOrReload()
+		} catch (err) {
+			this.setField(this.realField())
+			this.loadFailed = this.field.length === 0
+			throw err
+		}
+	}
+
+	private async refreshOrReload(): Promise<void> {
 		const real = this.realField()
 		const fresh =
 			real.length > 0 &&
@@ -495,6 +517,7 @@ export class ArtistBubbleStore {
 	): void {
 		this.pendingPlacements = placements
 		this.field = Object.freeze([...next])
+		if (next.length > 0) this.loadFailed = false
 	}
 
 	/** Real (non-ghost) artists currently on the field. */
@@ -568,6 +591,7 @@ export class ArtistBubbleStore {
 		this.fieldBuiltAt = 0
 		this.fieldShown = false
 		this.lastInitialLoad = null
+		this.loadFailed = false
 		this.commitField([], new Map())
 		this.logger.info('Bubble field cleared')
 	}

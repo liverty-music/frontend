@@ -57,6 +57,15 @@
 			mask-image: linear-gradient(to bottom, transparent, black var(--space-m));
 		}
 
+		/* In the middle of the bubble field; it scrolls where the field is
+		   shorter than the message and its button. */
+		page-error {
+			position: absolute;
+			inset: 0;
+			overflow-y: auto;
+			align-content: safe center;
+		}
+
 		/* State-driven visibility (after base selectors to avoid descending specificity) */
 		.discovery-layout[data-search-mode="true"] .bubble-area {
 			display: none;

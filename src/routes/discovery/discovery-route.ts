@@ -353,8 +353,9 @@ export class DiscoveryRoute {
 	 * loaded at boot by `FollowPrefetchTask`), so a fan who opens Discovery
 	 * directly gets seed-similar bubbles without their followed artists. Then
 	 * delegates to the field owner, which reuses the fresh in-session field with
-	 * a non-destructive delta (or reloads when stale). A failure surfaces a Snack
-	 * and is swallowed.
+	 * a non-destructive delta (or reloads when stale). A failure that leaves no
+	 * artist to show puts the page error in the field's place
+	 * (`bubbleStore.loadFailed`); with artists still shown, a Snack tells it.
 	 */
 	public async refreshField(): Promise<void> {
 		try {
@@ -372,8 +373,16 @@ export class DiscoveryRoute {
 			this.logger.error('Failed to refresh discovery field', err)
 			// No field will be drawn: nothing is left to protect.
 			this.endReveal()
+			if (this.abortController.signal.aborted) return
+			if (this.bubbleStore.loadFailed) return
 			this.ea.publish(new Snack(this.i18n.tr('discovery.loadFailed'), 'error'))
 		}
+	}
+
+	/** The page error's retry: the ghosts show again while the field loads. */
+	public retryField(): Promise<void> {
+		this.bubbleStore.prepareEntry()
+		return this.refreshField()
 	}
 
 	public attached(): void {

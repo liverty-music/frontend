@@ -309,15 +309,59 @@ describe('DiscoveryRoute', () => {
 			expect(mockEa.publish).not.toHaveBeenCalled()
 		})
 
-		it('should show snack on load failure', async () => {
+		// @spec components/infrastructure/fan/web/global/ui-primitives "A screen that fails to load"
+		it('puts the page error in the field without a snack, and retries from it', async () => {
+			const listTop = mockArtistClient.listTop as ReturnType<typeof vi.fn>
+			listTop.mockRejectedValueOnce(new Error('fail'))
+
+			sut.loading()
+			await vi.runAllTimersAsync()
+
+			expect(sut.bubbleStore.loadFailed).toBe(true)
+			expect(mockEa.publish).not.toHaveBeenCalled()
+
+			listTop.mockResolvedValue([makeArtist('a1', 'Artist One')])
+			const retry = sut.retryField()
+			expect(sut.bubbleStore.loadFailed).toBe(false)
+			expect(sut.bubbleStore.field.every((a) => a.isGhost)).toBe(true)
+			await retry
+
+			expect(sut.bubbleStore.field.map((a) => a.id)).toEqual(['a1'])
+		})
+
+		it('tells the failure with a snack while the field still shows artists', async () => {
+			simulateFollow(mockFollowClient, makeArtist('f1', 'Followed'))
+			;(
+				mockArtistClient.listSimilar as ReturnType<typeof vi.fn>
+			).mockResolvedValue([makeArtist('s1', 'Similar')])
 			;(mockArtistClient.listTop as ReturnType<typeof vi.fn>).mockRejectedValue(
 				new Error('fail'),
 			)
 
-			await sut.refreshField()
+			sut.loading()
+			await vi.runAllTimersAsync()
 
+			expect(sut.bubbleStore.field.map((a) => a.id)).toEqual(['s1'])
+			expect(sut.bubbleStore.loadFailed).toBe(false)
 			expect(mockEa.publish).toHaveBeenCalledWith(expect.any(Snack))
 			expect(mockEa.published[0].severity).toBe('error')
+		})
+
+		it('says nothing when the load fails after the fan left Discovery', async () => {
+			simulateFollow(mockFollowClient, makeArtist('f1', 'Followed'))
+			;(
+				mockArtistClient.listSimilar as ReturnType<typeof vi.fn>
+			).mockResolvedValue([makeArtist('s1', 'Similar')])
+			;(mockArtistClient.listTop as ReturnType<typeof vi.fn>).mockRejectedValue(
+				new Error('fail'),
+			)
+
+			const load = sut.refreshField()
+			await Promise.resolve()
+			sut.detaching()
+			await load
+
+			expect(mockEa.publish).not.toHaveBeenCalled()
 		})
 	})
 

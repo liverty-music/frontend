@@ -454,6 +454,10 @@ export class ArtistBubbles {
 		const shown = this.artists.slice(0, this.layout.displayCount)
 		if (shown.some((a) => !a.isGhost)) {
 			this.artistsChanged(this.artists)
+		} else if (shown.length === 0) {
+			// The load failed while the engine loaded: its ghosts leave. The first
+			// field of the visit is still to come.
+			this.physics.reconcile([])
 		} else {
 			// Ghosts that arrived while the engine loaded are the first field of the
 			// visit when none was drawn before.
