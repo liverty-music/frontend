@@ -72,7 +72,6 @@ vi.mock('aurelia', async (importOriginal) => {
 						posthogProjectKey: projectKey,
 						posthogApiHost: 'https://ph.example.test',
 						zitadelIssuer: 'https://auth.example.test',
-						internalTrafficUserIds: [],
 					}
 				case 'IConsentService':
 					return mockConsent
