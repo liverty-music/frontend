@@ -134,7 +134,8 @@
         </p>
 
         <a
-          href.bind="event.sourceUrl"
+          if.bind="officialSiteUrl"
+          href.bind="officialSiteUrl"
           target="_blank"
           rel="noopener noreferrer"
           class="[ button official-site ] [ state-layer ]"
