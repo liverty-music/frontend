@@ -60,6 +60,14 @@ export const Waiting = {
 		await expect(
 			canvasElement.querySelector('.notification-mock-text'),
 		).toHaveTextContent('新着ライブが1件発表されたよ!!')
+		// Its lines start at one edge, as a system notification's do, though the
+		// button around it centres its text.
+		const lines = canvasElement.querySelectorAll(
+			'.notification-mock-title, .notification-mock-text',
+		)
+		await expect(lines).toHaveLength(2)
+		for (const line of lines)
+			await expect(getComputedStyle(line).textAlign).toBe('start')
 	},
 } satisfies Story
 
