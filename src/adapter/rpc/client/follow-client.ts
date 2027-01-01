@@ -7,7 +7,7 @@ import type { FollowedArtist, Hype } from '../../../entities/follow'
 import { IAuthService } from '../../../services/auth-service'
 import { createTransport } from '../../../services/grpc-transport'
 import { artistFrom } from '../mapper/artist-mapper'
-import { hypeFrom, hypeTo } from '../mapper/follow-mapper'
+import { hypeFrom, hypeSetByFrom, hypeTo } from '../mapper/follow-mapper'
 
 export const IFollowRpcClient = DI.createInterface<IFollowRpcClient>(
 	'IFollowRpcClient',
@@ -54,6 +54,7 @@ export class FollowRpcClient {
 				{
 					artist: artistFrom(fa.artist),
 					hype: hypeFrom(fa.hype),
+					hypeSetBy: hypeSetByFrom(fa.hypeSetBy),
 				},
 			]
 		})

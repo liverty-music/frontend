@@ -1,6 +1,9 @@
-import { HypeType } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/follow_pb.js'
+import {
+	HypeSetBy as ProtoHypeSetBy,
+	HypeType,
+} from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/follow_pb.js'
 
-import type { Hype } from '../../../entities/follow'
+import type { Hype, HypeSetBy } from '../../../entities/follow'
 
 export function hypeFrom(proto: HypeType | undefined): Hype {
 	switch (proto) {
@@ -27,5 +30,17 @@ export function hypeTo(hype: Hype): HypeType {
 			return HypeType.NEARBY
 		case 'away':
 			return HypeType.AWAY
+	}
+}
+
+/** An unset value reads as the level a follow starts at. */
+export function hypeSetByFrom(proto: ProtoHypeSetBy): HypeSetBy {
+	switch (proto) {
+		case ProtoHypeSetBy.FAN:
+			return 'fan'
+		case ProtoHypeSetBy.INFERENCE:
+			return 'inference'
+		default:
+			return 'default'
 	}
 }

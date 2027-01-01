@@ -20,11 +20,7 @@ import {
 import { artistHue } from '../../adapter/view/artist-colors'
 import { HYPE_TIERS, hypeReachWords } from '../../adapter/view/hype-display'
 import type { PageHelp } from '../../components/page-help/page-help'
-import {
-	DEFAULT_HYPE,
-	type FollowedArtist,
-	type Hype,
-} from '../../entities/follow'
+import { type FollowedArtist, type Hype } from '../../entities/follow'
 import { type FollowPlanTier, tierSpec } from '../../entities/follow-plan'
 import {
 	Events,
@@ -253,8 +249,9 @@ export class MyArtistsRoute {
 	@watch((vm: MyArtistsRoute) => vm.followStore.follows)
 	protected showFollows(): void {
 		const rows = new Map<string, MyArtist>()
-		for (const [id, { artist, hype }] of this.followStore.follows) {
-			const next = { artist, hype, hue: artistHue(artist.name) }
+		for (const [id, follow] of this.followStore.follows) {
+			const { artist } = follow
+			const next = { ...follow, hue: artistHue(artist.name) }
 			const row = this.rows.get(id)
 			rows.set(id, row ? Object.assign(row, next) : next)
 		}
@@ -356,18 +353,6 @@ export class MyArtistsRoute {
 	}
 
 	/**
-	 * Whether the fan has chosen a hype level. A guest's follows say who set
-	 * each level. The server's list does not, so for a signed-in fan a level
-	 * other than the default counts as chosen (a fan who picked Nearby on
-	 * purpose and nothing else is told once more).
-	 */
-	private get fanHasSetHype(): boolean {
-		return this.isAuthenticated
-			? this.artists.some((a) => a.hype !== DEFAULT_HYPE)
-			: this.followStore.guestFollows.some((f) => f.hypeSetBy === 'fan')
-	}
-
-	/**
 	 * The artist the Tier view's guide moment lights: the first under NEARBY,
 	 * or under HOME when NEARBY is empty. Empty when neither row holds one.
 	 */
@@ -387,7 +372,7 @@ export class MyArtistsRoute {
 	 */
 	private requestTierMoment(): void {
 		if (this.view !== 'tier') return
-		if (this.fanHasSetHype || this.tierGuideId === '') return
+		if (this.followStore.fanHasSetHype || this.tierGuideId === '') return
 		this.guide.request('myArtists.tier')
 	}
 

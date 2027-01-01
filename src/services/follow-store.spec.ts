@@ -187,11 +187,52 @@ describe('FollowStore', () => {
 	/** Reads a follow list with these artists, as a screen that opens does. */
 	async function show(...artists: Artist[]): Promise<void> {
 		mockRpcClient.list.mockResolvedValueOnce(
-			artists.map((artist) => ({ artist, hype: DEFAULT_HYPE })),
+			artists.map((artist) => ({
+				artist,
+				hype: DEFAULT_HYPE,
+				hypeSetBy: 'default' as const,
+			})),
 		)
 		await sut.listFollowed()
 		mockRpcClient.list.mockClear()
 	}
+
+	describe('who set each hype level', () => {
+		it.each([
+			['default', false],
+			['inference', false],
+			['fan', true],
+		] as const)(
+			'a signed-in fan with a level set by %s has chosen one: %s',
+			async (hypeSetBy, chosen) => {
+				mockRpcClient.list.mockResolvedValueOnce([
+					{ artist: makeArtist('a', 'A'), hype: 'away', hypeSetBy },
+				])
+
+				await sut.listFollowed()
+
+				expect(sut.fanHasSetHype).toBe(chosen)
+			},
+		)
+
+		it('a level the fan sets is theirs at once, also the default level', async () => {
+			await show(makeArtist('a', 'A'))
+
+			await sut.setHype('a', DEFAULT_HYPE)
+
+			expect(sut.fanHasSetHype).toBe(true)
+		})
+
+		it('a guest has chosen a level only after setting one', async () => {
+			mockAuth.isAuthenticated = false
+			await sut.follow(makeArtist('a', 'A'))
+			expect(sut.fanHasSetHype).toBe(false)
+
+			await sut.setHype('a', 'away')
+
+			expect(sut.fanHasSetHype).toBe(true)
+		})
+	})
 
 	function fireMigrationRequested(userId: string): Promise<void> {
 		const handler = subscriptions.get(GuestMigrationRequested)
@@ -1576,6 +1617,7 @@ describe('FollowStore', () => {
 					return [...from].map(([id, hype]) => ({
 						artist: makeArtist(id, id),
 						hype,
+						hypeSetBy: 'default' as const,
 					}))
 				})
 			}

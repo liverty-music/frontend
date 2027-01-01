@@ -182,6 +182,14 @@ export class FollowStore {
 		return this.followedArtists.length
 	}
 
+	/** Whether the fan chose the hype level of at least one follow. */
+	public get fanHasSetHype(): boolean {
+		const follows = this.authService.isAuthenticated
+			? [...this.follows.values()]
+			: this.guestFollowsState
+		return follows.some((f) => f.hypeSetBy === 'fan')
+	}
+
 	/**
 	 * The persisted guest follow queue. Read by the migration drain and the boot
 	 * reconcile task. The array is mutated in place so this is a live reference,
@@ -825,12 +833,13 @@ export class FollowStore {
 
 /** A follow: at the server's default level, unless the artist is followed. */
 function followed(artist: Artist): Change<FollowedArtist> {
-	return (current) => current ?? { artist, hype: DEFAULT_HYPE }
+	return (current) =>
+		current ?? { artist, hype: DEFAULT_HYPE, hypeSetBy: 'default' }
 }
 
-/** A hype level: nothing to set when the artist is not followed. */
+/** A level the fan chose: nothing to set when the artist is not followed. */
 function atLevel(hype: Hype): Change<FollowedArtist> {
-	return (current) => current && { ...current, hype }
+	return (current) => current && { ...current, hype, hypeSetBy: 'fan' }
 }
 
 /**

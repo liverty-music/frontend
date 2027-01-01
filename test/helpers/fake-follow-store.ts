@@ -33,6 +33,12 @@ export class FakeFollowStore {
 		return this.source.guestFollows ?? []
 	}
 
+	public get fanHasSetHype(): boolean {
+		return [...this.follows.values(), ...this.guestFollows].some(
+			(f) => f.hypeSetBy === 'fan',
+		)
+	}
+
 	public get followedCount(): number {
 		return this.follows.size
 	}
@@ -62,7 +68,7 @@ export class FakeFollowStore {
 	): Promise<SaveOutcome> =>
 		this.save(
 			[...this.follows.values()].map((f) =>
-				f.artist.id === artistId ? { ...f, hype } : f,
+				f.artist.id === artistId ? { ...f, hype, hypeSetBy: 'fan' } : f,
 			),
 			() => this.source.setHype?.(artistId, hype),
 			options,
