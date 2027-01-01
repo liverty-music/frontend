@@ -267,6 +267,13 @@ test.describe('the action arc', () => {
 		async ({ page }) => {
 			await openShell(page, '/timetable')
 			await settle(page, 'action-menu')
+			// The travel outlasts the test, so it is still there to read when the
+			// first frame of the arc comes late: without a GPU, WebKit can take
+			// longer to paint it than the travel lasts.
+			await page.addStyleTag({
+				content:
+					'.fab-list-item { --md-sys-motion-spring-spatial-duration: 120s }',
+			})
 			// Read each item's travel the moment the arc opens.
 			const motion = await page.evaluate(
 				() =>
