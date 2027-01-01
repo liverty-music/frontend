@@ -274,6 +274,7 @@ test(`@spec ${STORY} "Another fan signs in afterwards"`, async ({
 	await lapse(page)
 	await page.reload()
 	await expect.poll(() => storedSub(page)).toBeNull()
+	await expect.poll(() => savedTicketRecords(page)).toBe(0)
 	await page.route('**/*TicketService/List', (route) => route.abort())
 
 	await page.goto('/welcome')
@@ -281,7 +282,10 @@ test(`@spec ${STORY} "Another fan signs in afterwards"`, async ({
 	await expect.poll(() => storedSub(page), { timeout: 30_000 }).toBe(FAN_SUB)
 	await page.goto('/tickets')
 
-	await expect(page.locator('tickets-route')).toBeVisible()
+	// The screen read what is saved, found nothing, and could not ask the server.
+	await expect(page.getByRole('button', { name: 'もう一度試す' })).toBeVisible({
+		timeout: 30_000,
+	})
 	await expect(ticketCard(page)).toBeHidden()
 	await expect(page.locator('tickets-route')).not.toContainText(ARTIST)
 })
