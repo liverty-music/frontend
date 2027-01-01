@@ -283,7 +283,9 @@ test(`@spec ${STORY} "Another fan signs in afterwards"`, async ({
 	await page.goto('/tickets')
 
 	// The screen read what is saved, found nothing, and could not ask the server.
-	await expect(page.getByRole('button', { name: 'もう一度試す' })).toBeVisible({
+	await expect(
+		page.getByRole('heading', { name: '読み込みに失敗しました' }),
+	).toBeVisible({
 		timeout: 30_000,
 	})
 	await expect(ticketCard(page)).toBeHidden()
