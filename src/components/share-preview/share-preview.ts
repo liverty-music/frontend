@@ -12,6 +12,7 @@ import type {
 	ShareImagesOutcome,
 	SharePreviewKind,
 } from '../../services/analytics-events'
+import { IQuestStore } from '../../services/quest-store'
 
 /** One image a preview can post. */
 export interface SharePreviewImage {
@@ -100,6 +101,7 @@ export class SharePreview {
 	/** The device's share sheet is open. */
 	private sharing = false
 
+	private readonly quests = resolve(IQuestStore)
 	private readonly device = resolve(IShareDevice)
 	private readonly analytics = resolve(IAnalyticsService)
 	private readonly ea = resolve(IEventAggregator)
@@ -200,6 +202,9 @@ export class SharePreview {
 		const chosen = this.images.filter((image) => image.selected)
 		if (!request || !this.canShare || this.sharing) return
 		this.sharing = true
+		this.quests.recordShare(
+			request.kind === 'tier' ? 'share-tier-list' : 'share-lineup',
+		)
 		try {
 			const outcome = await shareFile(this.device, {
 				files: chosen.map((image) => image.file),

@@ -21,6 +21,7 @@ import { IHapticService } from '../../services/haptic-service'
 import { ITicketJourneyStore } from '../../services/ticket-journey-store'
 import { IUserStore } from '../../services/user-store'
 import '../tickets/virtual-ticket/ticket-fonts'
+import { IQuestStore } from '../../services/quest-store'
 import { lineupWords } from '../timetable/share/lineup-words'
 import {
 	lineupYear,
@@ -93,6 +94,7 @@ export class TimetablePickRoute {
 	private readonly journeys = resolve(ITicketJourneyStore)
 	private readonly audio = resolve(IAudioEngine)
 	private readonly haptics = resolve(IHapticService)
+	private readonly quests = resolve(IQuestStore)
 	private readonly device = resolve(IShareDevice)
 	private readonly userStore = resolve(IUserStore)
 	private readonly analytics = resolve(IAnalyticsService)
@@ -328,6 +330,7 @@ export class TimetablePickRoute {
 		const file = this.posterFile
 		if (!file || this.sharing) return
 		this.sharing = true
+		this.quests.recordShare('share-lineup')
 		try {
 			const outcome = await shareFile(this.device, {
 				files: [file],

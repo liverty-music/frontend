@@ -17,6 +17,7 @@ import { BusyOnClickCustomAttribute } from '../../../custom-attributes/busy-on-c
 import { IAnalyticsService } from '../../../lib/analytics/analytics-service'
 import { IShareDevice } from '../../../lib/share/share-device'
 import ja from '../../../locales/ja/translation.json'
+import { QuestStore } from '../../../services/quest-store'
 import { IUserStore } from '../../../services/user-store'
 import type { MyArtist } from '../my-artists-route'
 import { TierShareButton, type TierSharedDetail } from './tier-share-button'
@@ -41,6 +42,15 @@ function button(canShareFiles = true, displayName: string | null = null) {
 	element.addEventListener('tier-shared', (e) => {
 		events.push((e as CustomEvent<TierSharedDetail>).detail)
 	})
+	const device = {
+		navigator: {
+			canShare: () => canShareFiles,
+			share: async (data?: ShareData) => {
+				shared.push(data as ShareData)
+			},
+		},
+		download: (file: File) => downloaded.push(file),
+	}
 	const container = DI.createContainer()
 	container.register(
 		Registration.instance(INode, element),
@@ -48,20 +58,12 @@ function button(canShareFiles = true, displayName: string | null = null) {
 		Registration.instance(ILogger, { scopeTo: () => ({ warn: vi.fn() }) }),
 		Registration.instance(IEventAggregator, { publish: vi.fn() }),
 		Registration.instance(IUserStore, { currentDisplayName: displayName }),
-		Registration.instance(IShareDevice, {
-			navigator: {
-				canShare: () => canShareFiles,
-				share: async (data?: ShareData) => {
-					shared.push(data as ShareData)
-				},
-			},
-			download: (file: File) => downloaded.push(file),
-		}),
+		Registration.instance(IShareDevice, device),
 	)
 	const sut = container.invoke(TierShareButton)
 	sut.artists = [artist('Vaundy', 'nearby'), artist('sumika', 'home')]
 	sut.excludedCount = 1
-	return { sut, shared, downloaded, events }
+	return { sut, shared, downloaded, events, device }
 }
 
 /** The sheet draws its content in place and says whether it is open. */
@@ -149,6 +151,19 @@ describe('the tier list share button', () => {
 		expect(shared).toHaveLength(0)
 		expect(downloaded.map((f) => f.name)).toEqual(['liverty-tier-list.png'])
 		expect(events[0].outcome).toBe('downloaded')
+	})
+
+	it(`@spec components/entity/quest "Share pressed and cancelled"`, async () => {
+		localStorage.clear()
+		const { sut, device } = button()
+		device.navigator.share = async () => {
+			throw new DOMException('closed', 'AbortError')
+		}
+		await sut.draw()
+
+		await sut.share()
+
+		expect(new QuestStore().shared.has('share-tier-list')).toBe(true)
 	})
 
 	it(`@spec ${SPEC} "The image cannot be made"`, async () => {

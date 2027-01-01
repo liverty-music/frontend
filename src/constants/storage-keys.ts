@@ -12,6 +12,11 @@ export const StorageKeys = {
 	// level, so a closed card comes back (see prompt-card-service.ts).
 	promptCardsClosed: 'promptCards.closed',
 	postSignupShown: 'postSignup.shown',
+	questShared: 'quest.shared',
+	questDeclined: 'quest.declined',
+	questOpened: 'quest.opened',
+	questShown: 'quest.shown',
+	questSeats: 'quest.seats',
 	// Set once Timetable has shown a concert on this device.
 	timetableFirstShown: 'timetable.firstShown',
 	// Celebration shown-once flag (guest light tier on first timetable arrival).
