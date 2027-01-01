@@ -402,4 +402,9 @@ describe('Discovery search', () => {
 			expect(screen.requests).toHaveLength(1)
 		})
 	})
+
+	// The server refuses a longer query (SearchRequest.query, max_len 100).
+	it('takes at most 100 characters in the search field', () => {
+		expect(screen.input().getAttribute('maxlength')).toBe('100')
+	})
 })

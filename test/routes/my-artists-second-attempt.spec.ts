@@ -28,6 +28,7 @@ import {
 	type Answer,
 	ok,
 	stubRpcServer,
+	tooMany,
 	unavailable,
 } from '../helpers/fake-rpc-server'
 import { createMockAnalytics } from '../helpers/mock-analytics'
@@ -327,4 +328,32 @@ describe('MyArtistsRoute, saving through the transport', () => {
 		expect(page.sut.excludedIds).toEqual([id(1)])
 		expect([...loadTierExcluded()]).toEqual([id(1)])
 	})
+
+	it.each([
+		[
+			'a Hype change',
+			'FollowService/SetHype',
+			(page: Awaited<ReturnType<typeof open>>) =>
+				page.sut.onHypeInput(page.sut.artists[0], 'away'),
+		],
+		[
+			'an unfollow',
+			'FollowService/Unfollow',
+			(page: Awaited<ReturnType<typeof open>>) => page.remove(2),
+		],
+	])(
+		'sends %s refused for too many calls once and says to try later',
+		async (_, method, act) => {
+			const page = await open({ [method]: [tooMany] })
+
+			act(page)
+			await vi.advanceTimersByTimeAsync(LONG_ENOUGH)
+			await settle()
+
+			expect(page.server.to(method)).toHaveLength(1)
+			expect(page.messages().at(-1)).toBe('common.tooMany')
+			expect(page.sut.artists).toHaveLength(3)
+			expect(page.sut.artists[0].hype).toBe('home')
+		},
+	)
 })

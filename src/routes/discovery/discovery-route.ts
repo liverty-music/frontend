@@ -60,6 +60,7 @@ import { IStartUpGate } from '../../services/start-up-gate'
 import { ITimetableReadinessService } from '../../services/timetable-readiness-service'
 import { IUserStore } from '../../services/user-store'
 import { IViewTransitionService } from '../../services/view-transition-service'
+import { isTooManyRequests } from '../../util/too-many-requests'
 import type { NamesakeSheet } from './namesake-sheet'
 import { detectRevealEntry, RevealTiming } from './reveal-timing'
 import { SearchController } from './search-controller'
@@ -720,9 +721,11 @@ export class DiscoveryRoute {
 			this.logger.warn('Failed to load similar artists', err)
 			this.ea.publish(
 				new Snack(
-					this.i18n.tr('discovery.similarArtistsError', {
-						name: artistName,
-					}),
+					isTooManyRequests(err)
+						? this.i18n.tr('common.tooMany')
+						: this.i18n.tr('discovery.similarArtistsError', {
+								name: artistName,
+							}),
 					'warning',
 				),
 			)

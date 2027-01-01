@@ -32,6 +32,7 @@ import {
 import { GUEST_FOLLOW_LIMIT } from '../entities/follow-plan'
 import { Events, IAnalyticsService } from '../lib/analytics/analytics-service'
 import { followScreen } from '../lib/analytics/follow-properties'
+import { isTooManyRequests } from '../util/too-many-requests'
 import { IAuthService } from './auth-service'
 import { IConcertStore } from './concert-store'
 import { IErrorBoundaryService } from './error-boundary-service'
@@ -514,7 +515,8 @@ export class FollowStore {
 					await send()
 				} catch (err) {
 					const superseded = follows.isReplaced(choice)
-					if (attemptsLeft > 0 && !superseded) {
+					// A refused call is not sent again at once.
+					if (attemptsLeft > 0 && !superseded && !isTooManyRequests(err)) {
 						this.logger.warn('Saving a follow choice failed, trying again', {
 							artistId,
 							error: err,
