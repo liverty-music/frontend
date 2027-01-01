@@ -1,0 +1,97 @@
+/* stylelint-disable no-unknown-custom-properties -- --a is the ticket's key ink and --n a hook line's width, both set inline by the template */
+@layer block {
+	@scope (quest-ticket) {
+		:scope {
+			display: block;
+			align-self: center;
+			inline-size: 100%;
+			max-inline-size: 150px;
+		}
+
+		.quest {
+			cursor: pointer;
+
+			position: relative;
+
+			display: block;
+
+			inline-size: 100%;
+			border: 0;
+			border-radius: 8px;
+
+			text-align: start;
+
+			perspective: 620px;
+			background: none;
+		}
+
+		.spin {
+			position: relative;
+			transform-style: preserve-3d;
+			rotate: var(--quest-tilt, -1.6deg);
+
+			display: block;
+
+			transition:
+				scale 0.18s,
+				translate 0.18s cubic-bezier(0.05, 0.7, 0.1, 1);
+		}
+
+		.quest:active .spin {
+			scale: 0.95;
+		}
+
+		.s-body {
+			--_notch: 6px;
+
+			container: quest-ticket / inline-size;
+			overflow: hidden;
+			border-radius: 7px 7px 0 0;
+		}
+
+		/* The room of the drawing is kept before it arrives. */
+		.art {
+			aspect-ratio: 3 / 2;
+		}
+
+		.s-hook {
+			display: grid;
+			gap: 3px;
+
+			padding-block: 7px 10px;
+			padding-inline: 8px;
+
+			font: 400 14px / 1.12 var(--_hook-face);
+
+			& > span {
+				font-size: min(calc((100cqi - 17px) / var(--n)), 23px);
+				white-space: nowrap;
+			}
+		}
+
+		.s-stub {
+			--_notch: 6px;
+
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+
+			block-size: 30px;
+			padding-inline: 11px;
+			border-radius: 0 0 7px 7px;
+		}
+
+		.s-no {
+			font:
+				400 12px / 1 Anton,
+				var(--md-ref-typeface-brand);
+			letter-spacing: 0.08em;
+		}
+
+		@media (hover: hover) {
+			.quest:hover .spin {
+				translate: 0 -4px;
+			}
+		}
+	}
+}

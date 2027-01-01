@@ -1,0 +1,96 @@
+/* stylelint-disable no-unknown-custom-properties -- --a is the ticket's key ink, set inline by the template (quest-print.ts) */
+@layer block {
+	/* The foil seal of the small ticket, and the shadow it casts. */
+	@scope (quest-ticket) {
+		.foil {
+			position: absolute;
+			inset-block-start: -7px;
+			inset-inline-end: -5px;
+			transform: translateZ(0.3px);
+			rotate: 12deg;
+
+			overflow: hidden;
+
+			inline-size: 25px;
+			block-size: 25px;
+			border-radius: 50%;
+
+			background: #d9d4ea;
+			clip-path: polygon(
+				50% 0,
+				59% 14%,
+				75% 7%,
+				77% 23%,
+				93% 25%,
+				86% 41%,
+				100% 50%,
+				86% 59%,
+				93% 75%,
+				77% 77%,
+				75% 93%,
+				59% 86%,
+				50% 100%,
+				41% 86%,
+				25% 93%,
+				23% 77%,
+				7% 75%,
+				14% 59%,
+				0 50%,
+				14% 41%,
+				7% 25%,
+				23% 23%,
+				25% 7%,
+				41% 14%
+			);
+
+			&::before {
+				content: "";
+				position: absolute;
+				inset: -60% -160%;
+				background: linear-gradient(
+					105deg,
+					#ffd1f0,
+					#b9f3ff 14%,
+					#fffbd0 26%,
+					#d7c6ff 38%,
+					#fff 44%,
+					#a9ffe0 52%,
+					#ffc9d9 64%,
+					#c9e2ff 78%,
+					#fff3b8 90%,
+					#ffd1f0
+				);
+			}
+
+			&::after {
+				content: "★";
+
+				position: absolute;
+				inset: 0;
+
+				display: grid;
+				place-items: center;
+
+				font-size: 0.72em;
+				line-height: 1;
+				color: #4a4470;
+			}
+		}
+
+		/* Behind the paper in the button's own perspective, so it needs no stacking order. */
+
+		/* Behind the paper in the button's own perspective, so it needs no stacking order. */
+		.shadow {
+			position: absolute;
+			inset-block: 10px -5px;
+			inset-inline: 5px;
+			transform: translateZ(-1px);
+
+			border-radius: 8px;
+
+			box-shadow:
+				0 8px 18px #000b,
+				0 0 26px color-mix(in oklch, var(--a) 35%, transparent);
+		}
+	}
+}

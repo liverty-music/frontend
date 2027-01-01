@@ -1,0 +1,69 @@
+@layer block {
+	/* The flutter of a ticket into its lane and what moves with it, as the
+	   approved prototype times it. */
+	@scope (quest-ticket) {
+		@keyframes quest-show {
+			from {
+				opacity: 0;
+			}
+		}
+
+		@keyframes quest-flutter {
+			0% {
+				transform: translate3d(60px, -190px, 180px) rotateX(48deg)
+					rotateY(-250deg) rotateZ(34deg);
+			}
+
+			36% {
+				transform: translate3d(-34px, -112px, 130px) rotateX(-26deg)
+					rotateY(-168deg) rotateZ(-22deg);
+			}
+
+			60% {
+				transform: translate3d(24px, -48px, 74px) rotateX(20deg) rotateY(-62deg)
+					rotateZ(15deg);
+			}
+
+			80% {
+				transform: translate3d(-9px, -8px, 20px) rotateX(-7deg) rotateY(11deg)
+					rotateZ(-6deg);
+			}
+
+			91% {
+				transform: translate3d(2px, 1px, 0) rotateX(3deg) rotateY(-4deg)
+					rotateZ(2deg);
+			}
+
+			100% {
+				transform: none;
+			}
+		}
+
+		@keyframes quest-shade {
+			0%,
+			55% {
+				opacity: 0;
+			}
+
+			100% {
+				opacity: 1;
+			}
+		}
+
+		@keyframes quest-sheen {
+			to {
+				transform: translateX(70%);
+			}
+		}
+
+		@keyframes quest-foil {
+			from {
+				transform: translateX(-34%);
+			}
+
+			to {
+				transform: translateX(34%);
+			}
+		}
+	}
+}

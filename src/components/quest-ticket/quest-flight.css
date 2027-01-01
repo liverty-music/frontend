@@ -1,0 +1,71 @@
+@layer block {
+	@scope (quest-ticket) {
+		.sheen {
+			pointer-events: none;
+
+			position: absolute;
+			inset: 0;
+			transform: translateZ(0.3px);
+
+			overflow: hidden;
+
+			border-radius: 7px;
+
+			&::before {
+				content: "";
+
+				position: absolute;
+				inset: -20% -70%;
+				transform: translateX(-70%);
+
+				background: linear-gradient(
+					105deg,
+					#0000 42%,
+					#fff9 49%,
+					#fff 50%,
+					#fff9 51%,
+					#0000 58%
+				);
+			}
+		}
+
+		.quest[data-state="wait"],
+		.quest[data-lifted] {
+			opacity: 0;
+		}
+
+		/* The opacity fades on the button: animating it on .spin would flatten its 3D
+		   and show the front mirrored. */
+		.quest[data-state="fly"] {
+			animation: quest-show 0.2s both;
+
+			& .spin {
+				animation: quest-flutter 1.35s cubic-bezier(0.3, 0.3, 0.35, 1) both;
+			}
+
+			& .shadow {
+				animation: quest-shade 1.35s ease-in both;
+			}
+
+			& .sheen::before {
+				animation: quest-sheen 0.8s 1.25s ease-out both;
+			}
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			.spin {
+				transition: none;
+			}
+		}
+
+		/* The foil shifts as the list scrolls, where the browser ties motion to scroll. */
+		@supports (animation-timeline: view()) {
+			@media (prefers-reduced-motion: no-preference) {
+				.foil::before {
+					animation: quest-foil linear both;
+					animation-timeline: view();
+				}
+			}
+		}
+	}
+}

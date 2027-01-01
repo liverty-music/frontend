@@ -1,6 +1,6 @@
 /**
  * The sounds of handling a paper ticket (timetable "Picking concerts by tearing
- * their tickets"), synthesised: thin paper gives way as many tiny fibre clicks,
+ * their tickets", quest-ticket "Paper sounds and vibration"), synthesised: thin paper gives way as many tiny fibre clicks,
  * each a short burst of filtered noise, at irregular times. No audio files.
  */
 
@@ -16,6 +16,8 @@ export type PaperSound =
 	| 'place'
 	/** The next ticket drawn onto the stack. */
 	| 'slide'
+	/** A rubber stamp brought down on a ticket: a thud under a ticket laid down. */
+	| 'stamp'
 
 /** One resonance: noise ringing at `frequency` for `duration` seconds. */
 type Grain = (
@@ -65,7 +67,10 @@ function grainsInto(left: Float32Array, right: Float32Array, rate: number) {
 	return grain
 }
 
-const SOUNDS: Record<PaperSound, [number, (grain: Grain) => void]> = {
+const SOUNDS: Record<
+	Exclude<PaperSound, 'stamp'>,
+	[number, (grain: Grain) => void]
+> = {
 	step: [
 		0.06,
 		(grain) => {
@@ -132,13 +137,28 @@ const SOUNDS: Record<PaperSound, [number, (grain: Grain) => void]> = {
 	],
 }
 
+/** The stamp's low thud: a tone dropping from 170 Hz to 48 Hz. */
+function playThud(ctx: BaseAudioContext, output: AudioNode): void {
+	const tone = ctx.createOscillator()
+	const level = ctx.createGain()
+	const now = ctx.currentTime
+	tone.frequency.setValueAtTime(170, now)
+	tone.frequency.exponentialRampToValueAtTime(48, now + 0.11)
+	level.gain.setValueAtTime(0.7, now)
+	level.gain.exponentialRampToValueAtTime(0.001, now + 0.17)
+	tone.connect(level).connect(output)
+	tone.start()
+	tone.stop(now + 0.2)
+}
+
 /** A new take of `sound`, played into `output`. */
 export function playPaperSound(
 	ctx: BaseAudioContext,
 	output: AudioNode,
 	sound: PaperSound,
 ): void {
-	const [duration, paint] = SOUNDS[sound]
+	if (sound === 'stamp') playThud(ctx, output)
+	const [duration, paint] = SOUNDS[sound === 'stamp' ? 'place' : sound]
 	const length = Math.ceil(ctx.sampleRate * duration)
 	const buffer = ctx.createBuffer(2, length, ctx.sampleRate)
 	const channels = [buffer.getChannelData(0), buffer.getChannelData(1)]
