@@ -194,12 +194,16 @@ export class FollowStore {
 			clearKeptFollows()
 		})
 
-		// Another tab changed the guest follows: show them here too.
+		// Another tab changed the guest follows: show them here too. In a signed-in
+		// tab they change when the other tab has merged them.
 		if (typeof window !== 'undefined') {
 			window.addEventListener('storage', (event: StorageEvent) => {
 				if (event.key !== GUEST_FOLLOWS_KEY && event.key !== null) return
 				this.readGuestFollows()
-				if (this.authService.isAuthenticated) return
+				if (this.authService.isAuthenticated) {
+					this.endMerge()
+					return
+				}
 				this.show()
 				this.concertStore.invalidateFollowerCache()
 			})
@@ -566,20 +570,18 @@ export class FollowStore {
 	 */
 	public async migrateGuestFollows(userId: string): Promise<void> {
 		const session = this.session
-		const before = this.guestFollowsState.length
 		// One tab at a time: every tab loads the account after a sign-in, and one
 		// that waited finds the queue drained.
 		await navigator.locks.request(MERGE_LOCK, async () => {
 			const sent = await this.mergeGuestFollows(session, userId)
-			if (session !== this.session) return
-			// Fewer follows without a call of this tab: another tab merged them
-			// while this one waited.
-			if (sent || this.guestFollowsState.length < before) {
-				// Lists read while the merge ran lack the artists saved after them.
-				this.concertStore.invalidateFollowerCache()
-				this.merges++
-			}
+			if (sent && session === this.session) this.endMerge()
 		})
+	}
+
+	/** Lists read while the merge ran lack the artists saved after them. */
+	private endMerge(): void {
+		this.concertStore.invalidateFollowerCache()
+		this.merges++
 	}
 
 	/** Resolves to whether a Follow was sent. */

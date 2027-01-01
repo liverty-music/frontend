@@ -62,6 +62,7 @@ const saveFollows = vi.fn((follows: readonly GuestFollowedArtist[]) => {
 	guestSeed = follows.map((f) => ({ ...f }))
 })
 vi.mock('../adapter/storage/guest-storage', () => ({
+	GUEST_FOLLOWS_KEY: 'guest.followedArtists',
 	loadFollows: vi.fn(() => guestSeed.map((f) => ({ ...f }))),
 	saveFollows: (follows: readonly GuestFollowedArtist[]) =>
 		saveFollows(follows),
@@ -874,18 +875,22 @@ describe('FollowStore', () => {
 			])
 		})
 
-		it('reads the concerts again in a tab that waited for the merge of another', async () => {
+		it('reads the concerts again when another tab has merged the follows', async () => {
 			guestSeed = ['a1', 'a2'].map((id) => makeFollow(id))
-			const merging = new FollowStore()
-			const waiting = new FollowStore()
+			sut = new FollowStore()
+			mockAuth.isAuthenticated = true
 
-			await Promise.all([
-				merging.migrateGuestFollows('user-1'),
-				waiting.migrateGuestFollows('user-1'),
-			])
+			// The other tab's one write at the end of its merge.
+			guestSeed = []
+			window.dispatchEvent(
+				new StorageEvent('storage', { key: 'guest.followedArtists' }),
+			)
+			// This tab's User is loaded only now, and nothing is left to merge.
+			await sut.migrateGuestFollows('user-1')
 
-			expect(mockRpcClient.follow).toHaveBeenCalledTimes(2)
-			expect([merging.merges, waiting.merges]).toEqual([1, 1])
+			expect(mockRpcClient.follow).not.toHaveBeenCalled()
+			expect(mockConcertStore.invalidateFollowerCache).toHaveBeenCalled()
+			expect(sut.merges).toBe(1)
 		})
 
 		it('reports a merge with no guest follows as zero', async () => {
