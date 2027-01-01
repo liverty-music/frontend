@@ -881,6 +881,29 @@ describe('ArtistBubbles', () => {
 			await attaching
 		})
 
+		it('takes the ghosts off when the field is emptied before the engine is up', async () => {
+			let engineUp: () => void = () => {}
+			vi.spyOn((sut as any).physics, 'init').mockReturnValue(
+				new Promise<void>((r) => {
+					engineUp = r
+				}),
+			)
+			vi.spyOn((sut as any).physics, 'addBubbles').mockImplementation(() => {})
+			const reconcile = vi
+				.spyOn((sut as any).physics, 'reconcile')
+				.mockReturnValue(0)
+			sut.artists = ghosts(3)
+
+			const attached = sut.attached()
+			await vi.waitFor(() => expect((sut as any).placeholders).toHaveLength(3))
+			// The load failed: no artist is coming into these ghosts.
+			sut.artists = []
+			engineUp()
+			await attached
+
+			expect(reconcile).toHaveBeenCalledWith([])
+		})
+
 		it('hands the placeholders to the engine where they are drawn, then reveals real artists into them', async () => {
 			let loadEngine: () => void = () => {}
 			const physics = (sut as any).physics

@@ -7,6 +7,7 @@
   <import from="../../components/discovery-concerts/discovery-concerts"></import>
   <import from="../../components/swap-tile/swap-tile"></import>
   <import from="../../components/discovery-water/discovery-water"></import>
+  <import from="../../components/page-error/page-error"></import>
   <import from="./discovery-search-bar"></import>
   <import from="./discovery-search-results"></import>
   <import from="./namesake-sheet"></import>
@@ -62,6 +63,14 @@
         field-measured.trigger="onFieldMeasured($event)"
       ></artist-bubbles>
 
+      <!-- No artist could be loaded. Over the canvas, which stays: a follow
+           from the search still flies into its orb. -->
+      <page-error
+        if.bind="bubbleStore.loadFailed"
+        message.bind="'discovery.loadFailed' | t"
+        retry-action.bind="() => retryField()"
+        data-testid="discovery-load-error"
+      ></page-error>
     </div>
 
     <!-- Search results (shown during search) -->
