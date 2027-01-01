@@ -6,7 +6,7 @@ import type {
 	JourneyStatus,
 } from '../../../entities/concert'
 import type { Hype } from '../../../entities/follow'
-import { lineupYear, liveLineup } from './live-lineup'
+import { lineupYear, liveLineup, pickCandidates } from './live-lineup'
 
 const SPEC = 'components/infrastructure/fan/web/route/timetable'
 /** 20 December 2026 in Japan. */
@@ -180,5 +180,27 @@ describe('the concerts of the live lineup', () => {
 			16, 17, 18, 19, 20, 1, 2, 3, 4, 5, 6, 7,
 		])
 		expect(lineup.more).toBe(8)
+	})
+})
+
+describe('the concerts offered on the picking screen', () => {
+	it(`@spec ${SPEC} "One concert of each artist first"`, () => {
+		const matched = (c: Concert): Concert => ({ ...c, matched: true })
+		const offered = pickCandidates(
+			timetable(
+				matched(concert('ado-1', [2027, 5, 1], ['ado', 'Ado'])),
+				matched(concert('ado-2', [2027, 5, 2], ['ado', 'Ado'])),
+				matched(concert('vaundy-3', [2027, 5, 3], ['vaundy', 'Vaundy'])),
+			),
+			new Map<string, JourneyStatus>(),
+			follows,
+			DECEMBER,
+		)
+
+		expect(offered.map((c) => c.concert.id)).toEqual([
+			'ado-1',
+			'vaundy-3',
+			'ado-2',
+		])
 	})
 })

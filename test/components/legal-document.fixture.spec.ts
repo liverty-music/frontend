@@ -313,6 +313,14 @@ const WITHDRAWAL_DISCLOSURES = {
 
 describe('Privacy Policy discloses what remains after withdrawal', () => {
 	for (const lng of ['ja', 'en'] as const) {
+		it(`@spec components/infrastructure/fan/web/global/legal-document "Account deletion disclosed" (${lng})`, async () => {
+			const text = await privacyText(lng)
+			const [how, blockers, removed] = WITHDRAWAL_DISCLOSURES[lng]
+			for (const part of [how, blockers, removed]) {
+				expect(text).toContain(part)
+			}
+		})
+
 		it(`states how to delete, the blockers, what is removed and kept, and analytics in ${lng}`, async () => {
 			// @spec components/infrastructure/fan/web/global/legal-document "Withdrawal disclosed"
 			const text = await privacyText(lng)
@@ -570,6 +578,82 @@ describe('the open-source licence list is generated from the shipped dependencie
 	})
 })
 
+// What the Terms of Service say per scenario of the resale and plan articles.
+const TERMS_BY_SCENARIO = {
+	ja: {
+		'Ways an application ends disclosed': [
+			'申し込みは、抽選を待っている間は取り消せます',
+			'カードの確保が請求できる前に期限切れとなる申し込みは終了し、あらためて申し込むことができます',
+			'入場開始（開演の3時間前）までに請求できなかった場合、その当選は取り消されます',
+		],
+		"Listed ticket's rules disclosed": [
+			'出品の受付は、公式リセールの締切（開演の4時間前）に締め切られます',
+			'締切までに割り当てられなかったチケットは、そのまま利用者のものとして入場に使えます',
+			'出品したチケットが割り当てられる保証はありません',
+			'出品は、抽選で割り当てられるまで取り消せます',
+		],
+		'Fee kept after a cancelled concert disclosed': [
+			'券面価格から10%のリセール手数料を差し引いた金額',
+			'公式リセールが完了した後に公演が中止になった場合でも、リセール手数料は返金されません',
+		],
+		'Follows over a lower limit disclosed': [
+			'あらかじめフォローを続けるアーティストを選ぶことができます',
+			'Hype の高い順に上限の数までのアーティストを残し、残りのフォローを外します',
+			'1日 (日本時間の0時から24時まで) に50組まで',
+		],
+	},
+	en: {
+		'Ways an application ends disclosed': [
+			'You can withdraw an application while it waits for a draw',
+			'whose hold on your card would expire before it could be charged ends, and you can apply again',
+			'before admission opens, 3 hours before the start time, the win is cancelled',
+		],
+		"Listed ticket's rules disclosed": [
+			'Listing closes at the resale deadline, 4 hours before the start time',
+			'stays yours and remains valid for entry',
+			'A sale of a listed ticket is not guaranteed',
+			'You can withdraw a listing until a draw allocates it',
+		],
+		'Fee kept after a cancelled concert disclosed': [
+			'the face value minus a resale fee of 10%',
+			'If the concert is cancelled after an official resale is completed, the resale fee is not refunded',
+		],
+		'Follows over a lower limit disclosed': [
+			'you may choose beforehand which artists to keep following',
+			'the artists with the highest Hype are kept up to the limit and the others are unfollowed',
+			'at most 50 artists a day',
+		],
+	},
+} as const
+
+describe('Terms of Service state each rule of official resale and the plans', () => {
+	const expectTerms = async (
+		lng: 'ja' | 'en',
+		scenario: keyof (typeof TERMS_BY_SCENARIO)['ja'],
+	) => {
+		const fixture = await createFixture
+			.html('<legal-document doc-key="terms"></legal-document>')
+			.deps(i18nFor(lng), LegalDocument)
+			.build().started
+		const text = fixture.appHost.textContent ?? ''
+		for (const phrase of TERMS_BY_SCENARIO[lng][scenario]) {
+			expect(text).toContain(phrase)
+		}
+		await fixture.stop(true)
+	}
+
+	for (const lng of ['ja', 'en'] as const) {
+		it(`@spec components/infrastructure/fan/web/global/legal-document "Ways an application ends disclosed" (${lng})`, () =>
+			expectTerms(lng, 'Ways an application ends disclosed'))
+		it(`@spec components/infrastructure/fan/web/global/legal-document "Listed ticket's rules disclosed" (${lng})`, () =>
+			expectTerms(lng, "Listed ticket's rules disclosed"))
+		it(`@spec components/infrastructure/fan/web/global/legal-document "Fee kept after a cancelled concert disclosed" (${lng})`, () =>
+			expectTerms(lng, 'Fee kept after a cancelled concert disclosed'))
+		it(`@spec components/infrastructure/fan/web/global/legal-document "Follows over a lower limit disclosed" (${lng})`, () =>
+			expectTerms(lng, 'Follows over a lower limit disclosed'))
+	}
+})
+
 // What the plan article of the Terms must state, phrase by phrase.
 const TERMS_PLAN = {
 	ja: [
@@ -680,6 +764,34 @@ describe('the 特商法 表記 discloses the seller and the plan terms', () => {
 				expect(row(key)).toContain(phrase)
 			}
 			expect(row('email')).toContain(SELLER_DISCLOSURE.email)
+			await fixture.stop(true)
+		})
+
+		it(`@spec components/infrastructure/fan/web/global/legal-document "Payment and cancellation disclosed" (${lng})`, async () => {
+			const fixture = await createFixture
+				.html('<commercial-transactions-route></commercial-transactions-route>')
+				.deps(i18nFor(lng), CommercialTransactionsRoute)
+				.build().started
+			const { payment, paymentTiming, delivery, cancel, refund } =
+				DISCLOSURE[lng].rows
+			for (const [key, phrase] of Object.entries({
+				payment,
+				paymentTiming,
+				delivery,
+				cancel,
+				refund,
+			})) {
+				expect(
+					fixture.appHost.querySelector(`[data-row="${key}"]`)?.textContent,
+				).toContain(phrase)
+			}
+			expect(
+				fixture.appHost.querySelector('[data-row="cancel"]')?.textContent,
+			).toContain(
+				lng === 'ja'
+					? '解約しても、お支払い済みの期間の終わりまでは今のプランのまま'
+					: 'you keep your plan until the end of the period you paid for',
+			)
 			await fixture.stop(true)
 		})
 

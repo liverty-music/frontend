@@ -212,7 +212,7 @@ describe('festival poster', () => {
 		)
 	})
 
-	// The poster without a Paid concert, as route/timetable "The live lineup images" states.
+	// @spec components/infrastructure/fan/web/route/timetable "No concert is Paid"
 	it('makes the line-up of the concerts still chased when none is paid', () => {
 		const concerts = [1, 2, 3].map((month) =>
 			concert(`C${month}`, month, { paid: false }),
