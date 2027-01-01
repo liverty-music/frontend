@@ -674,6 +674,56 @@ describe('ArtistBubbleStore', () => {
 			expect(sut.loadFailed).toBe(false)
 		})
 
+		it('keeps the similar artists that answered a start-up load before the route showed the field', async () => {
+			followedArtists = [artist('f1')]
+			const top = deferred<Artist[]>()
+			mockArtistStore.listSimilar.mockResolvedValue([artist('s1')])
+			mockArtistStore.listTop.mockReturnValueOnce(top.promise)
+			sut.prefetchInitial()
+			await flush()
+			sut.prepareEntry()
+
+			const entry = sut.reenter()
+			top.reject(error)
+
+			await expect(entry).rejects.toThrow(error)
+			expect(sut.field.map((a) => a.id)).toEqual(['s1'])
+			expect(sut.loadFailed).toBe(false)
+		})
+
+		it('keeps a stale field as it was when its reload fails', async () => {
+			await seed(sut, [artist('old1'), artist('old2')])
+			vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 60 * 60 * 1000)
+			followedArtists = [artist('f1')]
+			mockArtistStore.listSimilar.mockResolvedValue([artist('s1')])
+			mockArtistStore.listTop.mockRejectedValueOnce(error)
+
+			await expect(sut.reenter()).rejects.toThrow(error)
+			vi.restoreAllMocks()
+
+			expect(sut.field.map((a) => a.id)).toEqual(['old1', 'old2'])
+		})
+
+		it('loads on a retry after a similar load still running brings nothing', async () => {
+			mockArtistStore.listTop.mockRejectedValueOnce(error)
+			sut.prepareEntry()
+			await sut.reenter().catch(() => undefined)
+
+			// A follow from the search asks for similar artists, slowly.
+			const similar = deferred<Artist[]>()
+			mockArtistStore.listSimilar.mockReturnValueOnce(similar.promise)
+			const tap = sut.loadSimilar('x', { x: 1, y: 2 })
+			await flush()
+			mockArtistStore.listTop.mockResolvedValue([artist('t1')])
+			sut.prepareEntry()
+			const retry = sut.reenter()
+			similar.reject(error)
+			await tap.catch(() => undefined)
+			await retry
+
+			expect(sut.field.map((a) => a.id)).toEqual(['t1'])
+		})
+
 		it('tells the route about a start-up load that fails after the route joined it', async () => {
 			const top = deferred<Artist[]>()
 			mockArtistStore.listTop.mockReturnValueOnce(top.promise)

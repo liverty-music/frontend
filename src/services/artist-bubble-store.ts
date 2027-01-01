@@ -236,7 +236,14 @@ export class ArtistBubbleStore {
 	 */
 	public async loadInitial(seedsFrom?: readonly Artist[]): Promise<void> {
 		if (this.fieldLoad) return this.fieldLoad
-		if (this.isLoading) return
+		if (this.isLoading) {
+			// A tap's similar load is running. It may bring the first artists of an
+			// empty field; when it brings none, this load is still needed.
+			if (this.realField().length > 0) return
+			await this.similarQueue.catch(() => undefined)
+			if (this.realField().length > 0) return
+			return this.loadInitial(seedsFrom)
+		}
 		this.activeLoads++
 		const run = this.runInitialLoad(seedsFrom)
 		this.fieldLoad = run
@@ -287,8 +294,15 @@ export class ArtistBubbleStore {
 				similarCount: next.length,
 			})
 			this.seen.trackAll(next)
-			const top = await topUp
-			next = capTo([...next, ...this.freshFrom(top)], MAX_BUBBLES)
+			try {
+				const top = await topUp
+				next = capTo([...next, ...this.freshFrom(top)], MAX_BUBBLES)
+			} catch (err) {
+				// The similar artists did arrive. They are not on the field yet when
+				// they answered before the route showed it.
+				if (this.realField().length === 0) this.setField(next)
+				throw err
+			}
 		}
 
 		this.setField(next)
