@@ -214,6 +214,7 @@ test("/sitemap.xml is fan-api's XML", async ({ request }) => {
 test('fan-api receives no client address that a caller wrote', async ({
 	request,
 }) => {
+	// @spec components/infrastructure/backend/process/client-address "Caller writes the header on a request the fan app passes on"
 	// The load balancer writes the header on the requests it passes to an API;
 	// these reach fan-api through this server, which it does not rewrite.
 	received.length = 0
