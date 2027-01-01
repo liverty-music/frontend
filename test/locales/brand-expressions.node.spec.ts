@@ -5,10 +5,13 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 import { HYPE_TIERS } from '../../src/adapter/view/hype-display'
-import en from '../../src/locales/en/translation.json'
-import ja from '../../src/locales/ja/translation.json'
+import enCatalog from '../../src/locales/en/translation.json'
+import jaCatalog from '../../src/locales/ja/translation.json'
 
 type Tree = { [key: string]: string | Tree }
+
+const ja = jaCatalog as unknown as Tree
+const en = enCatalog as unknown as Tree
 
 function lookup(catalog: Tree, key: string): string | Tree | undefined {
 	return key
@@ -52,8 +55,8 @@ describe('Layer B brand expressions', () => {
 
 		// Navigation tabs and the lanes: the same text in both locales.
 		for (const [key, label] of TABS) {
-			expect(lookup(ja as Tree, key), `ja ${key}`).toBe(label)
-			expect(lookup(en as Tree, key), `en ${key}`).toBe(label)
+			expect(lookup(ja, key), `ja ${key}`).toBe(label)
+			expect(lookup(en, key), `en ${key}`).toBe(label)
 		}
 		for (const [key, label] of [
 			['timetable.lane.home', 'HOME'],
@@ -63,8 +66,8 @@ describe('Layer B brand expressions', () => {
 			['pageHelp.timetable.nearLabel', 'NEAR'],
 			['pageHelp.timetable.awayLabel', 'AWAY'],
 		] as const) {
-			expect(lookup(ja as Tree, key), `ja ${key}`).toBe(label)
-			expect(lookup(en as Tree, key), `en ${key}`).toBe(label)
+			expect(lookup(ja, key), `ja ${key}`).toBe(label)
+			expect(lookup(en, key), `en ${key}`).toBe(label)
 		}
 
 		// Hype tiers: rendered from code, one English form for every locale.
@@ -75,28 +78,24 @@ describe('Layer B brand expressions', () => {
 			'Away',
 		])
 		for (const catalog of [ja, en]) {
-			expect(lookup(catalog as Tree, 'entity.hype')).toBeUndefined()
+			expect(lookup(catalog, 'entity.hype')).toBeUndefined()
 		}
-		expect(lookup(ja as Tree, 'pageHelp.myArtists.description')).toContain(
-			'Hype',
-		)
-		expect(lookup(en as Tree, 'pageHelp.myArtists.description')).toContain(
-			'Hype',
-		)
+		expect(lookup(ja, 'pageHelp.myArtists.description')).toContain('Hype')
+		expect(lookup(en, 'pageHelp.myArtists.description')).toContain('Hype')
 
 		// The personal-timetable promise.
-		expect(lookup(ja as Tree, 'welcome.preview.label')).toContain(
+		expect(lookup(ja, 'welcome.preview.label')).toContain(
 			'あなただけのタイムテーブル',
 		)
 		expect(
-			(lookup(en as Tree, 'welcome.preview.label') as string).toLowerCase(),
+			(lookup(en, 'welcome.preview.label') as string).toLowerCase(),
 		).toContain('your personal timetable')
 	})
 
 	// @spec components/infrastructure/fan/web/global/i18n "Navigation tab labels are invariant across locales"
 	it('renders a tab label and its route header from one invariant nav.* key', () => {
 		for (const [key] of TABS) {
-			expect(lookup(ja as Tree, key)).toBe(lookup(en as Tree, key))
+			expect(lookup(ja, key)).toBe(lookup(en, key))
 		}
 
 		// A tab's label and its route's page header are the same `nav.*` key: the
@@ -121,9 +120,7 @@ describe('Layer B brand expressions', () => {
 
 	// @spec components/infrastructure/fan/web/global/i18n "Japanese gloss is prose, not label"
 	it('keeps the gloss of Hype inside prose, never as a label or a key', () => {
-		const glossed = leaves(ja as Tree).filter(([, text]) =>
-			text.includes('熱量'),
-		)
+		const glossed = leaves(ja).filter(([, text]) => text.includes('熱量'))
 		expect(glossed.length).toBeGreaterThan(0)
 		for (const [key, text] of glossed) {
 			// The gloss is the parenthetical after the word, in a longer phrase.
@@ -132,10 +129,8 @@ describe('Layer B brand expressions', () => {
 			expect(key.toLowerCase(), key).not.toMatch(/gloss|netsuryo|熱量/)
 		}
 		// No JA value is the gloss alone, and nothing in EN carries it.
-		expect(leaves(ja as Tree).filter(([, t]) => t.trim() === '熱量')).toEqual(
-			[],
-		)
-		expect(leaves(en as Tree).filter(([, t]) => t.includes('熱量'))).toEqual([])
+		expect(leaves(ja).filter(([, t]) => t.trim() === '熱量')).toEqual([])
+		expect(leaves(en).filter(([, t]) => t.includes('熱量'))).toEqual([])
 		// The surface labels stay the invariant English form.
 		for (const tier of Object.values(HYPE_TIERS)) {
 			expect(tier.label).not.toContain('熱量')

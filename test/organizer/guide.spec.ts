@@ -126,6 +126,10 @@ describe('members guide', () => {
 		expect(changes).toContain('1つの公演日をやめる')
 		expectQuoted(changes, [ja.event.cancel])
 		expect(ja.event.cancel).toContain('中止')
+		// The same fans as the confirmation names.
+		expect(changes).toContain(
+			'チケットを買ったファンと抽選の結果を待っているファンに1回知らされます。フォロワーには知らされません。',
+		)
 	})
 
 	// @spec ${SPEC} "Per-account limit across sales"
@@ -217,7 +221,8 @@ describe('members guide', () => {
 			ja.reception.issue,
 			ja.reception.revokeAndReissue,
 			ja.reception.guide,
-			ja.common.copy,
+			// The button names what it copies, such as 受付1をコピー.
+			ja.copyField.copy.replace('{{label}}を', ''),
 			ja.reception.share,
 			...Object.values(ja.reception.status),
 		])

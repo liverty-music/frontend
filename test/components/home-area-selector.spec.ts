@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	type Mock,
+	vi,
+} from 'vitest'
 
 import { createTestContainer } from '../helpers/create-container'
 
@@ -9,11 +17,11 @@ const { HomeAreaSelector } =
 // refactor: it injects no IUserStore / IAuthService and performs no persistence.
 // Its sole output is the onHomeSelected(code) callback; callers own the save.
 describe('HomeAreaSelector', () => {
-	let sut: HomeAreaSelector
-	let onHomeSelected: ReturnType<typeof vi.fn>
+	let sut: InstanceType<typeof HomeAreaSelector>
+	let onHomeSelected: Mock<(code: string) => void | Promise<void>>
 
 	beforeEach(() => {
-		onHomeSelected = vi.fn()
+		onHomeSelected = vi.fn<(code: string) => void | Promise<void>>()
 
 		const container = createTestContainer()
 		container.register(HomeAreaSelector)

@@ -16,9 +16,11 @@ lint: lint-installed-dependencies lint-ci-image lint-bun-version lint-brand-voca
 	bun run lint:css
 	# tsconfig.json covers the apps (src, admin, organizer, reception, shared);
 	# e2e/tsconfig.json covers the Playwright specs, which use BigInt literals
-	# (ES2020) and so need a later target than the apps' ES2017.
+	# (ES2020) and so need a later target than the apps' ES2017, and
+	# test/tsconfig.json covers the unit specs in test/.
 	bun check
 	bun check -p e2e
+	bun check -p test
 
 ## pre-commit: what the commit hook (~/.claude/hooks/pre-commit-check.js) runs:
 ## the lint of `make lint` and the unit specs named after the changed files

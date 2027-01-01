@@ -164,7 +164,12 @@ async function setup({
 	const vm = CustomElement.for<EmailVerificationSheet>(
 		host.querySelector('email-verification-sheet') as HTMLElement,
 	).viewModel
-	const publish = vi.spyOn(fixture.container.get(IEventAggregator), 'publish')
+	const publish = vi.spyOn(
+		fixture.container.get(IEventAggregator) as {
+			publish(...args: unknown[]): void
+		},
+		'publish',
+	)
 
 	const q = <T extends Element = HTMLElement>(testId: string) =>
 		host.querySelector<T>(`[data-testid="email-verification-${testId}"]`)
@@ -218,7 +223,7 @@ async function setup({
 	const text = (testId: string) => q(testId)?.textContent?.trim() ?? null
 	const view = () => q('sheet')?.getAttribute('data-view')
 	const published = () =>
-		publish.mock.calls.map((c) => (c[0] as { message?: string }).message)
+		publish.mock.calls.map(([event]) => (event as { message?: string }).message)
 	const heading = () => host.querySelector('h2')?.textContent
 	const i18n = fixture.container.get(I18N)
 
@@ -731,6 +736,24 @@ describe('email-verification-sheet: a new code', () => {
 		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
 
 		sheet.q<HTMLButtonElement>('resend')?.click()
+		await vi.advanceTimersByTimeAsync(100)
+
+		expect(sheet.view()).toBe('verified')
+		expect(sheet.text('verified')).toContain('メールアドレスを確認しました')
+		expect(sheet.text('verified')).toContain(OLD)
+		await vi.advanceTimersByTimeAsync(VERIFIED_SHOW_MS)
+		expect(sheet.vm.open).toBe(false)
+		// Read again, so the screen behind shows the address as verified.
+		expect(sheet.users.refresh).toHaveBeenCalledTimes(2)
+	})
+
+	// The User was verified on another device after the sheet read it.
+	it(`@spec ${SPEC} "Verified on another device before the first code"`, async () => {
+		const sheet = await setup()
+		sheet.rpc.create.mockRejectedValueOnce(refusal(Code.FailedPrecondition))
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+
+		void sheet.vm.show()
 		await vi.advanceTimersByTimeAsync(100)
 
 		expect(sheet.view()).toBe('verified')

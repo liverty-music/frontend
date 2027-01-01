@@ -172,7 +172,7 @@ describe('ScannerClient', () => {
 		expect(publicKey[0]).toBe(0x04)
 		const verifyKey = await crypto.subtle.importKey(
 			'raw',
-			publicKey,
+			publicKey as BufferSource,
 			EC,
 			false,
 			['verify'],
@@ -192,8 +192,8 @@ describe('ScannerClient', () => {
 				await crypto.subtle.verify(
 					SCANNER_SIGN_ALGORITHM,
 					verifyKey,
-					s.signature,
-					data,
+					s.signature as BufferSource,
+					data as BufferSource,
 				),
 			).toBe(true)
 		}

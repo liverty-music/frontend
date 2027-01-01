@@ -1534,7 +1534,7 @@ describe('DiscoveryRoute', () => {
 			 */
 			progress?: boolean
 		} = {}): Promise<{
-			vm: DiscoveryRoute
+			vm: InstanceType<typeof DiscoveryRoute>
 			stop: () => Promise<void>
 		}> {
 			const Mounted = CustomElement.define(
@@ -1587,7 +1587,7 @@ describe('DiscoveryRoute', () => {
 				.build().started
 			const vm = CustomElement.for(
 				fixture.appHost.querySelector('mounted-discovery-route') as HTMLElement,
-			).viewModel as DiscoveryRoute
+			).viewModel as InstanceType<typeof DiscoveryRoute>
 			vm.artistBubbles = sut.artistBubbles
 			// The shell's page header publishes its slot while it is on screen.
 			if (!progress) {
@@ -1600,7 +1600,7 @@ describe('DiscoveryRoute', () => {
 		}
 
 		async function followOn(
-			vm: DiscoveryRoute,
+			vm: InstanceType<typeof DiscoveryRoute>,
 			id: string,
 			concerts: number,
 		): Promise<void> {
@@ -1657,8 +1657,7 @@ describe('DiscoveryRoute', () => {
 			await followOn(vm, 'a3', 2)
 
 			expect(readyLink()?.getAttribute('href')).toBe('/timetable')
-			// No spotlight or coach mark on the bottom navigation.
-			expect(mockOnboarding.spotlightActive ?? false).toBe(false)
+			// No coach mark on the bottom navigation.
 			expect(document.querySelector('coach-mark')).toBeNull()
 			await stop()
 		})
@@ -1815,33 +1814,20 @@ describe('DiscoveryRoute', () => {
 	})
 
 	describe('onboarding snack notification', () => {
-		it('should not publish a popoverGuide Snack when onboarding (replaced by PageHelp)', () => {
-			mockOnboarding.isOnboarding = true
+		it.each([{ isOnboarding: true }, { isOnboarding: false }])(
+			'publishes no Snack on arrival (onboarding: $isOnboarding)',
+			({ isOnboarding }) => {
+				mockOnboarding.isOnboarding = isOnboarding
 
-			sut.attached()
+				sut.attached()
 
-			const snackCalls = (
-				mockEa.publish as ReturnType<typeof vi.fn>
-			).mock.calls.filter(
-				([arg]: [unknown]) =>
-					arg instanceof Snack &&
-					(arg as Snack).message === 'discovery.popoverGuide',
-			)
-			expect(snackCalls).toHaveLength(0)
-			sut.detaching()
-		})
-
-		it('should not publish a Snack when not onboarding', () => {
-			mockOnboarding.isOnboarding = false
-
-			sut.attached()
-
-			const snackCalls = (
-				mockEa.publish as ReturnType<typeof vi.fn>
-			).mock.calls.filter(([arg]: [unknown]) => arg instanceof Snack)
-			expect(snackCalls).toHaveLength(0)
-			sut.detaching()
-		})
+				const snackCalls = (
+					mockEa.publish as ReturnType<typeof vi.fn>
+				).mock.calls.filter(([arg]: [unknown]) => arg instanceof Snack)
+				expect(snackCalls).toHaveLength(0)
+				sut.detaching()
+			},
+		)
 	})
 
 	describe('loading() — single-cache re-entry paint', () => {

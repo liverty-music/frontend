@@ -1,0 +1,9 @@
+{
+	"extends": "../tsconfig.json",
+	"compilerOptions": {
+		"target": "ES2022"
+	},
+	"include": [".", "../src/**/*.d.ts", "../shared/**/*.d.ts"],
+	// Runs inside Bun, whose types the project does not install.
+	"exclude": ["bun"]
+}

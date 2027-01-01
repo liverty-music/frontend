@@ -298,12 +298,14 @@ describe('ApprovedConcertsRoute: the artist link', () => {
 			venue: 'Zepp Haneda',
 			day: 1,
 		})
-		hall.artists = [
-			create(ArtistSchema, {
-				id: { value: 'artist-hyde' },
-				name: { value: 'HYDE' },
-			}),
-		]
+		Object.assign(hall, {
+			artists: [
+				create(ArtistSchema, {
+					id: { value: 'artist-hyde' },
+					name: { value: 'HYDE' },
+				}),
+			],
+		})
 		const fixture = await build(
 			createMockClient({ list: vi.fn().mockResolvedValue([hall]) }),
 		)

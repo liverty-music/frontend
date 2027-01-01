@@ -50,6 +50,9 @@ function validModel(): ConcertFormModel {
 				startTime: '19:00',
 				openTime: '18:00',
 				perAccountLimit: '4',
+				discoveredEventId: '',
+				inCatalog: false,
+				suggestedTimes: null,
 			},
 		],
 	}
@@ -124,6 +127,9 @@ describe('a new concert and an added date (design D19)', () => {
 			openTime: '',
 			startTime: '18:00',
 			perAccountLimit: '4',
+			discoveredEventId: '',
+			inCatalog: false,
+			suggestedTimes: null,
 		})
 		expect(next.venue).toBeNull()
 		expect(next.localDate).toBe('2026-11-03')

@@ -1,4 +1,4 @@
-import { ZONE_NAMES_EN, ZONE_NAMES_JA } from 'virtual:zone-names'
+import { RENAMED_ZONES, ZONE_NAMES_EN, ZONE_NAMES_JA } from 'virtual:zone-names'
 
 /**
  * How a time zone is named on screen: the city name of the zone followed by
@@ -8,7 +8,8 @@ import { ZONE_NAMES_EN, ZONE_NAMES_JA } from 'virtual:zone-names'
  * IANA name alone: with the CLDR city name generated at build time
  * (`virtual:zone-names`), and a zone CLDR does not name from the city part of
  * its IANA name. In Japanese, a zone without a Japanese name takes the
- * English one.
+ * English one. A zone IANA renamed has one name under both of its IANA names,
+ * since a browser may report the older one (`Asia/Calcutta`).
  */
 
 export type DisplayLanguage = 'ja' | 'en'
@@ -19,8 +20,9 @@ function cityOf(zone: string): string {
 
 /** The zone's city name in the display language (`日本` / `Japan` for Japan time). */
 export function zoneName(zone: string, lang: DisplayLanguage): string {
-	const en = ZONE_NAMES_EN[zone] ?? cityOf(zone)
-	if (lang === 'ja') return ZONE_NAMES_JA[zone] ?? en
+	const current = RENAMED_ZONES[zone] ?? zone
+	const en = ZONE_NAMES_EN[current] ?? cityOf(current)
+	if (lang === 'ja') return ZONE_NAMES_JA[current] ?? en
 	return en
 }
 

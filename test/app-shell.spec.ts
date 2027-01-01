@@ -1162,13 +1162,15 @@ describe('app-shell', () => {
 				// The route prefetch asks for an idle moment with this timeout.
 				const prefetchAsks = () =>
 					idle.mock.calls.filter(([, options]) => options?.timeout === 5000)
-				const idle = vi.fn((callback: IdleRequestCallback) => {
-					setTimeout(
-						() => callback({ didTimeout: true, timeRemaining: () => 0 }),
-						0,
-					)
-					return 1
-				})
+				const idle = vi.fn(
+					(callback: IdleRequestCallback, _options?: IdleRequestOptions) => {
+						setTimeout(
+							() => callback({ didTimeout: true, timeRemaining: () => 0 }),
+							0,
+						)
+						return 1
+					},
+				)
 				vi.stubGlobal('requestIdleCallback', idle)
 				let release: (() => void) | undefined
 				fixture = await renderShell({ holdStartUp: (r) => (release = r) })

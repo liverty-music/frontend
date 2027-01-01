@@ -33,6 +33,7 @@ bun fmt --check
 bun run --silent lint:css
 bun check
 bun check -p e2e
+bun check -p test
 
 # Tests: the specs of `make test` (the `unit`, `unit-node` and `scripts`
 # projects). A change to the test setup or the dependencies can break any spec,

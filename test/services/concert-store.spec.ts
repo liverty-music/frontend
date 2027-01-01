@@ -65,7 +65,7 @@ describe('ConcertStore', () => {
 		// so the scoped logger inside ConcertStore calls the very same
 		// warn spy we grab from the container here.
 		mockLoggerWarn = (
-			container.get(ILogger) as { warn: ReturnType<typeof vi.fn> }
+			container.get(ILogger) as unknown as { warn: ReturnType<typeof vi.fn> }
 		).warn
 	})
 

@@ -519,6 +519,21 @@ describe('OrbRenderer', () => {
 		const within10 = (hue: number) => (p: Particle) =>
 			Math.abs(p.hue - hue) <= 10
 
+		/** What a frame draws: every circle's radius, the glow first, and the rim's color. */
+		function frameOf(orb: OrbRenderer): { radii: number[]; rim: string } {
+			const gradient = { addColorStop: () => {} }
+			const arc = vi.fn((..._circle: number[]) => {})
+			const ctx = new Proxy<Record<string, unknown>>(
+				{ arc, createRadialGradient: () => gradient },
+				{ get: (target, key) => target[key as string] ?? (() => {}) },
+			)
+			orb.render(ctx as unknown as CanvasRenderingContext2D)
+			return {
+				radii: arc.mock.calls.map(([, , radius]) => radius),
+				rim: String(ctx.strokeStyle),
+			}
+		}
+
 		/** The same "random" numbers on every run. */
 		function seedRandom(seed = 1): void {
 			let state = seed
@@ -598,6 +613,112 @@ describe('OrbRenderer', () => {
 			for (let ms = 16; ms < 1008; ms += 16) orb.update(16)
 			expect(orb.swirlIntensity).toBe(0)
 			expect(orb.baseIntensity).toBeCloseTo(base, 10)
+		})
+
+		it(`@spec ${BUBBLES} "Swirl triggers on color injection"`, () => {
+			for (const level of [0, 3]) {
+				const orb = createRenderer()
+				orb.applyLevel(level)
+				/** How many times its normal speed a particle turns in a short frame. */
+				const speedOf = (ms: number) => {
+					const [particle] = particlesOf(orb)
+					const angle = particle.angle
+					orb.update(ms)
+					return (particle.angle - angle) / (particle.speed * ms * 0.002)
+				}
+				const calm = speedOf(0.01)
+				const [calmGlow] = frameOf(orb).radii
+
+				orb.injectColor(100)
+
+				// 0.4 more intensity, of which the glow takes 0.4 of the radius.
+				expect(frameOf(orb).radii[0] - calmGlow).toBeCloseTo(
+					orb.orbRadius * Math.min(0.4, 1 - orb.baseIntensity) * 0.4,
+					1,
+				)
+				expect(speedOf(0.01) - calm).toBeCloseTo(2, 3)
+				for (let i = 0; i < 64; i++) orb.update(16)
+				expect(speedOf(0.01)).toBeCloseTo(calm, 3)
+			}
+		})
+
+		it(`@spec ${BUBBLES} "Multiple rapid follows"`, () => {
+			seedRandom()
+			const orb = createRenderer()
+			orb.applyLevel(1)
+			const speedOf = (ms: number) => {
+				const [particle] = particlesOf(orb)
+				const angle = particle.angle
+				orb.update(ms)
+				return (particle.angle - angle) / (particle.speed * ms * 0.002)
+			}
+			const calm = speedOf(0.01)
+			const count = particlesOf(orb).length
+
+			orb.injectColor(100)
+			orb.update(500)
+			expect(speedOf(0.01) - calm, 'half of the first is left').toBeCloseTo(
+				1,
+				3,
+			)
+			orb.injectColor(180)
+
+			expect(speedOf(0.01) - calm).toBeCloseTo(2, 3)
+			expect(particlesOf(orb).some(within10(100))).toBe(true)
+			expect(
+				particlesOf(orb).filter(within10(180)).length,
+			).toBeGreaterThanOrEqual(10)
+			expect(particlesOf(orb)).toHaveLength(count)
+		})
+
+		it(`@spec ${BUBBLES} "Bubble tap triggers orb pulse"`, () => {
+			const calm = createRenderer()
+			const pulsing = createRenderer()
+			for (const orb of [calm, pulsing]) {
+				orb.applyLevel(0)
+				orb.applyLevel(1)
+			}
+			// The same follow without the pulse, to tell it from the color's own glow.
+			calm.injectColor(100)
+			pulsing.celebrate(100)
+
+			expect(frameOf(pulsing).radii[0]).toBeGreaterThan(frameOf(calm).radii[0])
+
+			for (const orb of [calm, pulsing]) orb.update(300)
+			expect(frameOf(pulsing).radii[0]).toBe(frameOf(calm).radii[0])
+			expect(pulsing.baseIntensity).toBeCloseTo(1 - 1 / (1 + 1 * 0.5), 10)
+		})
+
+		// @spec components/infrastructure/fan/web/global/artist-bubbles "Reduced motion user follows an artist"
+		// @spec components/infrastructure/fan/web/global/artist-bubbles "Pulse during reduced motion preference"
+		it(`@spec ${BUBBLES} "Swirl during reduced motion preference"`, () => {
+			const orb = createReducedMotionRenderer()
+			orb.applyLevel(1)
+			const calm = frameOf(orb)
+
+			orb.celebrate(100)
+
+			expect(particlesOf(orb).some(within10(100))).toBe(true)
+			expect(orb.swirlIntensity).toBe(0)
+			const pulsing = frameOf(orb)
+			expect(pulsing.radii).toEqual(calm.radii)
+			expect(pulsing.rim, 'the pulse still brightens the orb').not.toBe(
+				calm.rim,
+			)
+			const [particle] = particlesOf(orb)
+			const angle = particle.angle
+			orb.update(16)
+			expect(particle.angle - angle).toBeCloseTo(
+				particle.speed * 16 * 0.002,
+				10,
+			)
+
+			orb.update(300)
+			expect(frameOf(orb), 'the pulse is over').toEqual(calm)
+
+			orb.applyLevel(2)
+			for (let i = 0; i < 200; i++) orb.update(16)
+			expect(orb.baseIntensity).toBeCloseTo(1 - 1 / (1 + 2 * 0.5), 5)
 		})
 
 		it(`@spec ${BUBBLES} "Color injection uses bubble's existing hue"`, () => {

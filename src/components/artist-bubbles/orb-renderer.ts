@@ -210,7 +210,8 @@ export class OrbRenderer {
 		for (const idx of indices) {
 			this.particles[idx].hue = hue + (Math.random() - 0.5) * 20
 		}
-		this.swirlIntensity = 1.0
+		// The swirl also grows the glow, so reduced motion takes the color alone.
+		this.swirlIntensity = this.reducedMotion ? 0 : 1.0
 
 		if (this.colorPalette.length >= MAX_PALETTE) {
 			this.colorPalette.shift()
@@ -351,9 +352,14 @@ export class OrbRenderer {
 				this.pulseIntensity * 0.4 +
 				this.swirlIntensity * 0.4,
 		)
+		// With reduced motion a follow's pulse brightens the orb, but nothing in it
+		// grows and shrinks.
+		const sizeIntensity = this.reducedMotion
+			? this.baseIntensity
+			: combinedIntensity
 
 		// Outer glow
-		const glowSize = renderRadius * (1.2 + combinedIntensity * 0.4)
+		const glowSize = renderRadius * (1.2 + sizeIntensity * 0.4)
 		const glowGrad = ctx.createRadialGradient(
 			this.orbX,
 			this.orbY,
@@ -409,7 +415,7 @@ export class OrbRenderer {
 			const px = this.orbX + Math.cos(p.angle) * pRadius
 			const py = this.orbY + Math.sin(p.angle) * pRadius
 			const pOpacity = p.opacity * (0.3 + combinedIntensity * 0.7)
-			const pSize = p.size * (0.5 + combinedIntensity * 0.5)
+			const pSize = p.size * (0.5 + sizeIntensity * 0.5)
 
 			if (trailLen > 0 && p.trail.length > 1) {
 				// Tapered vortex trail

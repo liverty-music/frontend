@@ -63,11 +63,12 @@ const BottomSheetStub = CustomElement.define(
  * `updatePersonalDetails` applies the change the way the real store does:
  * the User the server returns replaces `current`.
  */
-function makeUserStore(user: User) {
+function makeUserStore(user: Partial<User> & Pick<User, 'id'>) {
 	const store = {
 		current: {
 			email: 'fan@example.com',
 			emailVerified: true,
+			preferredLanguage: 'ja',
 			...user,
 		} as User,
 		refresh: vi.fn(async (): Promise<User> => store.current),
@@ -585,7 +586,7 @@ describe('SettingsRoute rows (fixture)', () => {
 })
 
 describe('Consent wording', () => {
-	const descriptions = (locale: typeof ja) => [
+	const descriptions = (locale: Pick<typeof ja, 'settings'>) => [
 		locale.settings.analytics.toggleDescription,
 		locale.settings.analytics.sessionReplayDescription,
 	]

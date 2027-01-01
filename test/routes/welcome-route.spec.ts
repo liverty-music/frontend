@@ -3,7 +3,15 @@ import { IRouter, type RouteNode } from '@aurelia/router'
 import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import { DI, IEventAggregator, INode, Registration } from 'aurelia'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	type Mock,
+	vi,
+} from 'vitest'
 
 import { savePasskeyReturn } from '../../src/adapter/storage/passkey-return-storage'
 import { StorageKeys } from '../../src/constants/storage-keys'
@@ -596,12 +604,12 @@ describe('WelcomeRoute', () => {
 
 	describe('scrollToPreview', () => {
 		let firstValueSection: HTMLElement
-		let scrollIntoViewSpy: ReturnType<typeof vi.fn>
+		let scrollIntoViewSpy: Mock<Element['scrollIntoView']>
 
 		beforeEach(() => {
 			firstValueSection = document.createElement('section')
 			firstValueSection.className = 'welcome-demo'
-			scrollIntoViewSpy = vi.fn()
+			scrollIntoViewSpy = vi.fn<Element['scrollIntoView']>()
 			firstValueSection.scrollIntoView = scrollIntoViewSpy
 			host.appendChild(firstValueSection)
 		})

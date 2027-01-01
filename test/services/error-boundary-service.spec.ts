@@ -290,7 +290,7 @@ describe('ErrorBoundaryService', () => {
 				mechanism: { handled: true },
 			})
 			const sent = filterAnalyticsEvent(
-				{ event: '$exception', properties },
+				{ event: '$exception', properties: { ...properties } },
 				window.location.origin,
 				'https://auth.example.test',
 			)

@@ -35,8 +35,8 @@
 			"enabled": false
 		},
 		{
-			"description": "`cldr-dates-full` is held at the CLDR release the backend's `scripts/areas` pins: the app names time zones from it, and the names must equal the ones the backend stores (OpenSpec `globalize-venues`, design Decision 14). The change that moves the backend's pin moves this one.",
-			"matchPackageNames": ["cldr-dates-full"],
+			"description": "The CLDR packages are held at the CLDR release the backend's `scripts/areas` pins: the app names time zones from them, and the names must equal the ones the backend stores (OpenSpec `globalize-venues`, design Decision 14). The change that moves the backend's pin moves these.",
+			"matchPackageNames": ["cldr-dates-full", "cldr-bcp47"],
 			"enabled": false
 		},
 		{

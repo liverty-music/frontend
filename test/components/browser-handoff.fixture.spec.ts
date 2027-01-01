@@ -34,12 +34,12 @@ beforeAll(() => {
 	proto.showPopover = function () {
 		this.setAttribute('data-popover-open', '')
 	}
-	Element.prototype.matches = function (selector: string) {
+	Element.prototype.matches = function (this: Element, selector: string) {
 		if (selector === ':popover-open') {
 			return this.hasAttribute('data-popover-open')
 		}
 		return original.matches.call(this, selector)
-	}
+	} as typeof original.matches
 })
 afterAll(() => {
 	proto.showPopover = original.showPopover

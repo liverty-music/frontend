@@ -2,7 +2,7 @@ Africa/Abidjan	Abidjan	アビジャン
 Africa/Accra	Accra	アクラ
 Africa/Addis_Ababa	Addis Ababa	アジスアベバ
 Africa/Algiers	Algiers	アルジェ
-Africa/Asmara	Asmara	
+Africa/Asmara	Asmara	アスマラ
 Africa/Bamako	Bamako	バマコ
 Africa/Bangui	Bangui	バンギ
 Africa/Banjul	Banjul	バンジュール
@@ -55,12 +55,12 @@ America/Anchorage	Anchorage	アンカレッジ
 America/Anguilla	Anguilla	アンギラ
 America/Antigua	Antigua	アンティグア
 America/Araguaina	Araguaina	アラグァイナ
-America/Argentina/Buenos_Aires	Buenos Aires	
-America/Argentina/Catamarca	Catamarca	
-America/Argentina/Cordoba	Cordoba	
-America/Argentina/Jujuy	Jujuy	
+America/Argentina/Buenos_Aires	Buenos Aires	ブエノスアイレス
+America/Argentina/Catamarca	Catamarca	カタマルカ
+America/Argentina/Cordoba	Cordoba	コルドバ
+America/Argentina/Jujuy	Jujuy	フフイ
 America/Argentina/La_Rioja	La Rioja	ラリオハ
-America/Argentina/Mendoza	Mendoza	
+America/Argentina/Mendoza	Mendoza	メンドーサ
 America/Argentina/Rio_Gallegos	Rio Gallegos	リオガジェゴス
 America/Argentina/Salta	Salta	サルタ
 America/Argentina/San_Juan	San Juan	サンファン
@@ -69,7 +69,7 @@ America/Argentina/Tucuman	Tucuman	トゥクマン
 America/Argentina/Ushuaia	Ushuaia	ウシュアイア
 America/Aruba	Aruba	アルバ
 America/Asuncion	Asuncion	アスンシオン
-America/Atikokan	Atikokan	
+America/Atikokan	Atikokan	アティコカン
 America/Bahia	Bahia	バイーア
 America/Bahia_Banderas	Bahia Banderas	バイアバンデラ
 America/Barbados	Barbados	バルバドス
@@ -115,7 +115,7 @@ America/Guyana	Guyana	ガイアナ
 America/Halifax	Halifax	ハリファクス
 America/Havana	Havana	ハバナ
 America/Hermosillo	Hermosillo	エルモシヨ
-America/Indiana/Indianapolis	Indianapolis	
+America/Indiana/Indianapolis	Indianapolis	インディアナポリス
 America/Indiana/Knox	Knox	インディアナ州ノックス
 America/Indiana/Marengo	Marengo	インディアナ州マレンゴ
 America/Indiana/Petersburg	Petersburg	インディアナ州ピーターズバーグ
@@ -127,7 +127,7 @@ America/Inuvik	Inuvik	イヌヴィク
 America/Iqaluit	Iqaluit	イカルイット
 America/Jamaica	Jamaica	ジャマイカ
 America/Juneau	Juneau	ジュノー
-America/Kentucky/Louisville	Louisville	
+America/Kentucky/Louisville	Louisville	ルイビル
 America/Kentucky/Monticello	Monticello	ケンタッキー州モンティチェロ
 America/Kralendijk	Kralendijk	クラレンダイク
 America/La_Paz	La Paz	ラパス
@@ -157,7 +157,7 @@ America/Noronha	Noronha	ノローニャ
 America/North_Dakota/Beulah	Beulah	ノースダコタ州ビューラー
 America/North_Dakota/Center	Center	ノースダコタ州センター
 America/North_Dakota/New_Salem	New Salem	ノースダコタ州ニューセーラム
-America/Nuuk	Nuuk	
+America/Nuuk	Nuuk	ヌーク
 America/Ojinaga	Ojinaga	オヒナガ
 America/Panama	Panama	パナマ
 America/Paramaribo	Paramaribo	パラマリボ
@@ -232,7 +232,7 @@ Asia/Dushanbe	Dushanbe	ドゥシャンベ
 Asia/Famagusta	Famagusta	ファマグスタ
 Asia/Gaza	Gaza	ガザ
 Asia/Hebron	Hebron	ヘブロン
-Asia/Ho_Chi_Minh	Ho Chi Minh	
+Asia/Ho_Chi_Minh	Ho Chi Minh City	ホーチミン
 Asia/Hong_Kong	Hong Kong	香港
 Asia/Hovd	Hovd	ホブド
 Asia/Irkutsk	Irkutsk	イルクーツク
@@ -242,9 +242,9 @@ Asia/Jerusalem	Jerusalem	エルサレム
 Asia/Kabul	Kabul	カブール
 Asia/Kamchatka	Kamchatka	カムチャッカ
 Asia/Karachi	Karachi	カラチ
-Asia/Kathmandu	Kathmandu	
+Asia/Kathmandu	Kathmandu	カトマンズ
 Asia/Khandyga	Khandyga	ハンドゥイガ
-Asia/Kolkata	Kolkata	
+Asia/Kolkata	Kolkata	コルカタ
 Asia/Krasnoyarsk	Krasnoyarsk	クラスノヤルスク
 Asia/Kuala_Lumpur	Kuala Lumpur	クアラルンプール
 Asia/Kuching	Kuching	クチン
@@ -285,14 +285,14 @@ Asia/Ust-Nera	Ust-Nera	ウスチネラ
 Asia/Vientiane	Vientiane	ビエンチャン
 Asia/Vladivostok	Vladivostok	ウラジオストク
 Asia/Yakutsk	Yakutsk	ヤクーツク
-Asia/Yangon	Yangon	
+Asia/Yangon	Yangon	ヤンゴン
 Asia/Yekaterinburg	Yekaterinburg	エカテリンブルグ
 Asia/Yerevan	Yerevan	エレバン
 Atlantic/Azores	Azores	アゾレス
 Atlantic/Bermuda	Bermuda	バミューダ
 Atlantic/Canary	Canaries	カナリア
 Atlantic/Cape_Verde	Cape Verde	カーボベルデ
-Atlantic/Faroe	Faroe	
+Atlantic/Faroe	Faroes	フェロー
 Atlantic/Madeira	Madeira	マデイラ
 Atlantic/Reykjavik	Reykjavik	レイキャビク
 Atlantic/South_Georgia	South Georgia	サウスジョージア
@@ -331,7 +331,7 @@ Europe/Istanbul	Istanbul	イスタンブール
 Europe/Jersey	Jersey	ジャージー
 Europe/Kaliningrad	Kaliningrad	カリーニングラード
 Europe/Kirov	Kirov	キーロフ
-Europe/Kyiv	Kyiv	
+Europe/Kyiv	Kyiv	キーウ
 Europe/Lisbon	Lisbon	リスボン
 Europe/Ljubljana	Ljubljana	リュブリャナ
 Europe/London	London	ロンドン
@@ -382,7 +382,7 @@ Pacific/Apia	Apia	アピア
 Pacific/Auckland	Auckland	オークランド
 Pacific/Bougainville	Bougainville	ブーゲンビル
 Pacific/Chatham	Chatham Islands	チャタム
-Pacific/Chuuk	Chuuk	
+Pacific/Chuuk	Chuuk	チューク
 Pacific/Easter	Easter Island	イースター島
 Pacific/Efate	Efate	エフェテ島
 Pacific/Fakaofo	Fakaofo	ファカオフォ
@@ -393,7 +393,7 @@ Pacific/Gambier	Gambier	ガンビエ諸島
 Pacific/Guadalcanal	Guadalcanal	ガダルカナル
 Pacific/Guam	Guam	グアム
 Pacific/Honolulu	Honolulu	ホノルル
-Pacific/Kanton	Kanton	
+Pacific/Kanton	Canton Island	カントン島
 Pacific/Kiritimati	Kiritimati	キリスィマスィ島
 Pacific/Kosrae	Kosrae	コスラエ
 Pacific/Kwajalein	Kwajalein Atoll	クェゼリン
@@ -407,7 +407,7 @@ Pacific/Noumea	Noumea	ヌメア
 Pacific/Pago_Pago	Pago Pago	パゴパゴ
 Pacific/Palau	Palau	パラオ
 Pacific/Pitcairn	Pitcairn Islands	ピトケアン諸島
-Pacific/Pohnpei	Pohnpei	
+Pacific/Pohnpei	Pohnpei	ポンペイ島
 Pacific/Port_Moresby	Port Moresby	ポートモレスビー
 Pacific/Rarotonga	Rarotonga	ラロトンガ
 Pacific/Saipan	Saipan	サイパン

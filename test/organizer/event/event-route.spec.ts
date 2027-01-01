@@ -252,7 +252,7 @@ describe('event page publish', () => {
 
 		expect(vm.page.state).toBe('notFound')
 		expect(vm.title).toBe('')
-		expect(vm.start).toBeUndefined()
+		expect(vm.when).toBeUndefined()
 		expect(vm.day).toBeUndefined()
 		expect(vm.venue).toBe('')
 		expect(vm.draft).toBe(false)

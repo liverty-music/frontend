@@ -561,7 +561,7 @@ describe('concert editor', () => {
 			expect(controlNamed(first, '変更')).toBeNull()
 			const date = fieldNamed(first, '日付')
 			expect(date?.readonly).toBe(true)
-			expect(date?.input.readOnly).toBe(true)
+			expect(date?.input).toHaveProperty('readOnly', true)
 			expect(controlNamed(m.host, 'この公演日を削除')).toBeNull()
 			await m.fixture.tearDown()
 		})
@@ -648,7 +648,7 @@ describe('concert editor', () => {
 
 			const first = row(m, 0)
 			expect(limit(first)?.input.value).toBe('6')
-			expect(limit(first)?.input.readOnly).toBe(true)
+			expect(limit(first)?.input).toHaveProperty('readOnly', true)
 			expect(
 				deepText(first.querySelector('[data-field="limit"]') as Element),
 			).toContain('公演日を公開すると変えられません。')
@@ -1025,7 +1025,7 @@ describe('concert editor', () => {
 			expect(deepText(first)).toContain(
 				'会場と日付は変更できません。入力した内容は、公開するまで表示されません。',
 			)
-			expect(fieldNamed(first, '日付')?.input.readOnly).toBe(true)
+			expect(fieldNamed(first, '日付')?.input).toHaveProperty('readOnly', true)
 			await reopened.fixture.tearDown()
 		})
 
