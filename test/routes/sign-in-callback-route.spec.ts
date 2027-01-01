@@ -384,6 +384,20 @@ describe('SignInCallbackRoute', () => {
 			expect(sut.failed).toBe(true)
 		})
 
+		// @spec stories/complete-onboarding "Completion latches on sign-in or sign-up"
+		it('ends onboarding although the User could not be loaded', async () => {
+			mockAuth.handleCallback = vi
+				.fn()
+				.mockResolvedValue(authUser('user@example.com'))
+			mockUserService.ensureLoaded = vi
+				.fn()
+				.mockRejectedValue(new Error('server error'))
+
+			await sut.canLoad({}, {} as RouteNode)
+
+			expect(mockOnboarding.finish).toHaveBeenCalled()
+		})
+
 		it('clears how the guest had the screens set up', async () => {
 			mockAuth.handleCallback = vi
 				.fn()

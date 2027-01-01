@@ -60,8 +60,8 @@ function makeEa() {
 			localeSubscriber?.({ oldLocale: 'ja', newLocale })
 		},
 		// Simulate AuthService publishing SignedOut.
-		emitSignedOut(): void {
-			signedOutSubscriber?.(new SignedOut('signed_out'))
+		emitSignedOut(ended = new SignedOut('signed_out')): void {
+			signedOutSubscriber?.(ended)
 		},
 	}
 }
@@ -635,6 +635,16 @@ describe('UserStore', () => {
 			expect(rpc.setHome).not.toHaveBeenCalled()
 			expect(localStorage.getItem(GUEST_HOME_KEY)).toBeNull()
 		})
+	})
+
+	// sessionStorage is this tab's own: no other tab can clear it.
+	it("forgets this tab's unfinished verification when another account took over", () => {
+		sessionStorage.setItem('emailVerification.resume', '{}')
+		const { emitSignedOut } = build({ auth: makeAuth(true) })
+
+		emitSignedOut(new SignedOut('elsewhere', true))
+
+		expect(sessionStorage.getItem('emailVerification.resume')).toBeNull()
 	})
 
 	describe('a write that answers', () => {

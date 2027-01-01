@@ -13,6 +13,7 @@ import {
 	resolveAuthReturnTo,
 	resolveAuthTrackEventId,
 } from '../../services/auth-service'
+import { IOnboardingService } from '../../services/onboarding-service'
 import { ITicketJourneyStore } from '../../services/ticket-journey-store'
 import { IUserStore } from '../../services/user-store'
 import { normalizeToSupportedLanguage } from '../../util/change-locale'
@@ -36,6 +37,7 @@ export class SignInCallbackRoute {
 
 	private readonly authService = resolve(IAuthService)
 	private readonly userStore = resolve(IUserStore)
+	private readonly onboarding = resolve(IOnboardingService)
 	private readonly i18n = resolve(I18N)
 	private readonly logger = resolve(ILogger).scopeTo('SignInCallbackRoute')
 	private readonly analytics = resolve(IAnalyticsService)
@@ -52,6 +54,8 @@ export class SignInCallbackRoute {
 			this.logger.info('handleCallback success!')
 
 			this.userStore.clearGuestViewState()
+			// Signing in ends onboarding, whether or not the User loads now.
+			this.onboarding.finish()
 
 			// Get the caller's User, or create it with the guest home and the
 			// language the visitor was using. What follows a sign-in hangs on

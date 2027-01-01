@@ -9,19 +9,16 @@ import {
 	normalizeToSupportedLanguage,
 	SUPPORTED_LANGUAGES,
 } from '../util/change-locale'
-import { IAuthService } from './auth-service'
 import { AccountLoadFailed } from './events/account-load-failed'
 import { GuestMigrationRequested } from './events/guest-migration-requested'
 import { UserLoaded } from './events/user-loaded'
-import { IOnboardingService } from './onboarding-service'
 import { IPushService } from './push-service'
 import { IUserStore } from './user-store'
 
 /**
  * What follows the first load of the User in a session: identify the fan for
- * analytics, merge the guest's follows, apply the account's language, end
- * onboarding (a load after a sign-in only) and bring the browser's push
- * subscription back. Also reports a
+ * analytics, merge the guest's follows, apply the account's language and bring
+ * the browser's push subscription back. Also reports a
  * load that failed. Registered before the session is restored, so the first
  * load cannot come earlier.
  */
@@ -32,10 +29,6 @@ export function followAccountLoad(container: IContainer): void {
 	ea.subscribe(UserLoaded, (event) => {
 		container.get(IAnalyticsService).identify(event.userId)
 		ea.publish(new GuestMigrationRequested(event.userId))
-		// Onboarding ends at a sign-in, not at every start with a session.
-		if (container.get(IAuthService).signedInThisLoad) {
-			container.get(IOnboardingService).finish()
-		}
 		// Not waited for: it needs the service worker, which the first screen
 		// must not wait for.
 		void container.get(IPushService).resolvePushState(true)

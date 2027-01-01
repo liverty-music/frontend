@@ -162,12 +162,13 @@ export class UserStore {
 			this.failureReported = false
 			this.loadFailure = null
 			this.clear()
+			// Kept for this tab alone, unlike the rest.
+			clearEmailVerificationResume()
 			if (event.nextAccountStored) return
 			this.guestHome = null
 			this.forgetGuestDisplayName()
 			clearConcertsFilter()
 			clearTicketPresets()
-			clearEmailVerificationResume()
 			clearCheckoutIds()
 		})
 		// The i18n subsystem publishes `{ oldLocale, newLocale }` on this EA
