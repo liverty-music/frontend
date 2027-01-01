@@ -37,8 +37,8 @@ export class QuestStore {
 
 	/** The fan pressed the share action of the Quest's image. */
 	public recordShare(kind: 'share-tier-list' | 'share-lineup'): void {
-		if (this.shared.has(kind)) return
-		this.shared = new Set([...this.shared, kind])
+		// Read again: another window of this device may have recorded a share.
+		this.shared = new Set([...loadSharedQuests(), ...this.shared, kind])
 		saveSharedQuests(this.shared)
 	}
 

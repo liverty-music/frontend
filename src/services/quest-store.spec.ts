@@ -16,6 +16,19 @@ describe('QuestStore', () => {
 		expect(new QuestStore().shared.has('share-lineup')).toBe(true)
 	})
 
+	it('keeps a share pressed in another window of this device', () => {
+		const first = new QuestStore()
+		const second = new QuestStore()
+
+		first.recordShare('share-tier-list')
+		second.recordShare('share-lineup')
+
+		expect([...new QuestStore().shared].sort()).toEqual([
+			'share-lineup',
+			'share-tier-list',
+		])
+	})
+
 	it(`@spec ${SPEC} "Another device"`, () => {
 		// Another device has its own storage, which holds no press.
 		expect(new QuestStore().shared.has('share-tier-list')).toBe(false)
