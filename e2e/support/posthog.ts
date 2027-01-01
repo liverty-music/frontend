@@ -84,11 +84,15 @@ const SESSION_RECORDING = { endpoint: '/s/', recorderVersion: 'v2' }
  * Answer every PostHog request locally and record the events sent to the
  * ingest endpoints, in arrival order, session recording snapshots included.
  * Remote config and flags answer empty, so no recording or feature flag
- * starts, unless `recording` turns the project's session recording on.
+ * starts, unless `recording` turns the project's session recording on or
+ * `flags` names the variants PostHog answers with.
  */
 export async function recordPostHog(
 	page: Page,
-	{ recording = false }: { recording?: boolean } = {},
+	{
+		recording = false,
+		flags = {},
+	}: { recording?: boolean; flags?: Record<string, string> } = {},
 ): Promise<SentEvent[]> {
 	const events: SentEvent[] = []
 	const answer = (route: Route) => {
@@ -101,7 +105,7 @@ export async function recordPostHog(
 		if (url.includes('/flags')) {
 			return route.fulfill({
 				json: {
-					featureFlags: {},
+					featureFlags: flags,
 					featureFlagPayloads: {},
 					sessionRecording: recording ? SESSION_RECORDING : false,
 				},

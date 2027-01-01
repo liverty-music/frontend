@@ -1,11 +1,12 @@
 import { I18N } from '@aurelia/i18n'
-import { IRouter } from '@aurelia/router'
+import { IRouter, type RouteNode } from '@aurelia/router'
 import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import { DI, IEventAggregator, INode, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { savePasskeyReturn } from '../../src/adapter/storage/passkey-return-storage'
+import { StorageKeys } from '../../src/constants/storage-keys'
 import {
 	Events,
 	IAnalyticsService,
@@ -517,6 +518,7 @@ describe('WelcomeRoute', () => {
 
 		// @spec components/infrastructure/fan/web/route/welcome "Ambient background rests behind the opening"
 		it('rests the ambient background while the opening fills the viewport', () => {
+			visit()
 			const { see } = watchScreens()
 			expect(sut.openingCovers).toBe(true)
 			see(0.5, 0.5)
@@ -527,30 +529,47 @@ describe('WelcomeRoute', () => {
 			expect(sut.openingCovers).toBe(true)
 		})
 
+		/** Opens Welcome at this address; the device is assigned to Beam. */
+		const visit = (address = '/welcome') => {
+			localStorage.setItem(StorageKeys.welcomeOpeningFilm, 'beam')
+			sut.loading({}, {
+				queryParams: new URL(address, location.origin).searchParams,
+			} as unknown as RouteNode)
+		}
+
 		// @spec components/infrastructure/fan/web/route/welcome "Reaching Screen 1"
-		it('reports Screen 1 once per visit, with the film selected then', () => {
+		it('reports Screen 1 once per visit, with the film of the visit', () => {
+			visit()
 			const { see } = watchScreens()
 			see(1, 0)
 			expect(sent()).toEqual([])
-			sut.onFilmSelect('beam')
 			see(0, 1)
 			see(1, 0)
 			see(0, 1)
-			expect(sent().slice(1)).toEqual([
-				[Events.WelcomeHeroViewed, { film: 'beam' }],
+			expect(sent()).toEqual([[Events.WelcomeHeroViewed, { film: 'beam' }]])
+		})
+
+		// @spec components/infrastructure/fan/web/route/welcome "An assigned film"
+		it('reports the assigned film as seen, with its variant of the Experiment', () => {
+			visit()
+			expect(sut.opening.film).toBe('beam')
+			sut.onFilmSeen()
+			expect(sent()).toEqual([
+				[
+					Events.WelcomeOpeningViewed,
+					{ film: 'beam', '$feature/welcome-opening-film': 'beam' },
+				],
 			])
 		})
 
-		it('names Horizon when the visitor chose no film', () => {
-			const { see } = watchScreens()
-			see(0.4, 0.6)
-			expect(sent()).toEqual([[Events.WelcomeHeroViewed, { film: 'horizon' }]])
-		})
-
-		// @spec components/infrastructure/fan/web/route/welcome "Selecting a film"
-		it('reports a selected film', () => {
-			sut.onFilmSelect('signal')
-			expect(sent()).toEqual([[Events.WelcomeFilmSelected, { film: 'signal' }]])
+		// @spec components/infrastructure/fan/web/route/welcome "A film named by the address"
+		it('reports a film the address names as heard, but not as seen', () => {
+			visit('/welcome?film=signal')
+			expect(sut.opening.film).toBe('signal')
+			sut.onFilmSeen()
+			expect(sent()).toEqual([])
+			sut.onFilmHeard()
+			expect(sent()).toEqual([[Events.WelcomeSoundPlayed, { film: 'signal' }]])
 		})
 
 		it('scrolls to Screen 1 and leaves the motion to the stylesheet', () => {

@@ -12,6 +12,12 @@ export interface OpeningEvents {
 	drawn(): void
 	/** LIVERTY MUSIC stands complete. */
 	complete(): void
+	/** The film's clock runs, from this moment of the film on, in seconds. */
+	runs(from: number): void
+	/** The film's clock stands still. */
+	stands(): void
+	/** A tap made the bleed burst, at this moment of the film, in seconds. */
+	burst(at: number): void
 	/** The browser took the drawing away and may give it back. */
 	lost(): void
 	/** The film cannot be drawn, for good. */
@@ -90,7 +96,6 @@ class OpeningPlayer implements OpeningPlayback {
 	private drawnAt = 0
 	private resizeTimer: ReturnType<typeof setTimeout> | undefined
 	private restoreTimer: ReturnType<typeof setTimeout> | undefined
-	private cancelIdle: (() => void) | null = null
 	private readonly resizeObserver = new ResizeObserver(() => this.onResize())
 
 	constructor(
@@ -140,7 +145,10 @@ class OpeningPlayer implements OpeningPlayback {
 	public tap(x: number, y: number): void {
 		if (!this.showing || this.showing.still || this.paused) return
 		const time = this.clock.time(performance.now())
-		this.lastTap = countTap(this.showing.film, this.lastTap, { time, x, y })
+		const tap = countTap(this.showing.film, this.lastTap, { time, x, y })
+		if (!tap || tap === this.lastTap) return
+		this.lastTap = tap
+		this.events.burst(time)
 	}
 
 	public dispose(): void {
@@ -149,7 +157,6 @@ class OpeningPlayer implements OpeningPlayback {
 		if (this.redrawFrame !== null) cancelAnimationFrame(this.redrawFrame)
 		clearTimeout(this.resizeTimer)
 		clearTimeout(this.restoreTimer)
-		this.cancelIdle?.()
 		this.resizeObserver.disconnect()
 		this.canvas.removeEventListener('webglcontextlost', this.onLost)
 		this.canvas.removeEventListener('webglcontextrestored', this.onRestored)
@@ -163,7 +170,7 @@ class OpeningPlayer implements OpeningPlayback {
 		if (!wanted) return
 		await this.guard(async () => {
 			await renderer.ready(wanted.film)
-			// Another film was chosen, or the context was lost, in the meantime.
+			// The film was started again, or the context was lost, in the meantime.
 			if (this.wanted !== wanted || this.renderer !== renderer) return
 			// Without a size yet, the resize observer comes back here.
 			if (this.lost || !this.measure()) return
@@ -212,6 +219,7 @@ class OpeningPlayer implements OpeningPlayback {
 		this.lastPicture = now
 		this.resolution.restart()
 		this.loopFrame = requestAnimationFrame(this.loop)
+		this.events.runs(this.clock.time(now))
 	}
 
 	private stopLoop(): void {
@@ -220,6 +228,7 @@ class OpeningPlayer implements OpeningPlayback {
 		this.loopFrame = null
 		// At the last picture, so that drawing it again gives the same one.
 		this.clock.hold(this.drawnAt)
+		this.events.stands()
 	}
 
 	private readonly loop = (now: number): void => {
@@ -273,21 +282,6 @@ class OpeningPlayer implements OpeningPlayback {
 		if (this.completed) return
 		this.completed = true
 		this.events.complete()
-		this.compileWhenIdle()
-	}
-
-	/** Prepares the other films one by one, while the browser has nothing to do. */
-	private compileWhenIdle(): void {
-		this.cancelIdle?.()
-		this.cancelIdle = whenIdle(() => {
-			this.cancelIdle = null
-			const [next] = this.renderer.uncompiled()
-			if (!next || this.lost) return
-			void this.guard(async () => {
-				await this.renderer.ready(next)
-				if (!this.disposed) this.compileWhenIdle()
-			})
-		})
 	}
 
 	/** Reads the picture's size; false while it has none. */
@@ -400,14 +394,4 @@ class OpeningPlayer implements OpeningPlayback {
 		this.dispose()
 		this.events.failed(cause)
 	}
-}
-
-/** `requestIdleCallback`, or a short wait in Safari, which has none. */
-function whenIdle(work: () => void): () => void {
-	if (typeof requestIdleCallback === 'function') {
-		const handle = requestIdleCallback(work)
-		return () => cancelIdleCallback(handle)
-	}
-	const handle = setTimeout(work, 200)
-	return () => clearTimeout(handle)
 }

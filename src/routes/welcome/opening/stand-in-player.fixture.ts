@@ -13,6 +13,7 @@ export const standInFilm = Registration.instance(IOpeningPlayerLoader, {
 		play: () => {
 			events.drawn()
 			events.complete()
+			events.runs(0)
 		},
 		pause: () => {},
 		resume: () => {},

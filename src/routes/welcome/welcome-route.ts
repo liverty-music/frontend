@@ -3,6 +3,8 @@ import {
 	IRouter,
 	type IRouteViewModel,
 	type NavigationInstruction,
+	type Params,
+	type RouteNode,
 } from '@aurelia/router'
 import { tasksSettled } from '@aurelia/runtime'
 import {
@@ -46,7 +48,10 @@ import {
 	currentLanguage,
 	SUPPORTED_LANGUAGES,
 } from '../../util/change-locale'
-import { OPENING_FILMS, type OpeningFilm } from './opening/opening-film'
+import {
+	type ChosenFilm,
+	IOpeningFilmChoice,
+} from './opening/opening-film-choice'
 
 /** Phase of the guided product demo below the hero. */
 type DemoPhase = 'notification' | 'timetable'
@@ -81,6 +86,7 @@ export class WelcomeRoute implements IRouteViewModel {
 	private readonly concertService = resolve(IConcertStore)
 	private readonly host = resolve(INode) as HTMLElement
 	private readonly analytics = resolve(IAnalyticsService)
+	private readonly filmChoice = resolve(IOpeningFilmChoice)
 
 	public readonly supportedLanguages = SUPPORTED_LANGUAGES
 
@@ -125,8 +131,8 @@ export class WelcomeRoute implements IRouteViewModel {
 	public openingEl?: HTMLElement
 	public heroEl?: HTMLElement
 
-	/** The opening film selected now, which the events name. */
-	private openingFilm: OpeningFilm = OPENING_FILMS[0]
+	/** The opening film of this visit, which the events name. */
+	public opening!: ChosenFilm
 	private viewObserver: IntersectionObserver | null = null
 	private heroViewed = false
 
@@ -146,6 +152,10 @@ export class WelcomeRoute implements IRouteViewModel {
 	 */
 	public get currentLocale(): string {
 		return this.userStore.currentLanguage
+	}
+
+	public loading(_params: Params, next: RouteNode): void {
+		this.opening = this.filmChoice.choose(next.queryParams.get('film'))
 	}
 
 	public attached(): void {
@@ -191,14 +201,28 @@ export class WelcomeRoute implements IRouteViewModel {
 		if (this.heroViewed) return
 		this.heroViewed = true
 		this.analytics.capture(Events.WelcomeHeroViewed, {
-			film: this.openingFilm,
+			film: this.opening.film,
 		})
 	}
 
-	/** The visitor chose another opening film. */
-	public onFilmSelect(film: OpeningFilm): void {
-		this.openingFilm = film
-		this.analytics.capture(Events.WelcomeFilmSelected, { film })
+	/**
+	 * The opening film's first picture was drawn. Only an assigned film counts
+	 * for the comparison: one the address names says nothing about a visitor.
+	 */
+	public onFilmSeen(): void {
+		if (!this.opening.assigned) return
+		const { film } = this.opening
+		this.analytics.capture(Events.WelcomeOpeningViewed, {
+			film,
+			'$feature/welcome-opening-film': film,
+		})
+	}
+
+	/** The opening film played with its sound for the first time on this visit. */
+	public onFilmHeard(): void {
+		this.analytics.capture(Events.WelcomeSoundPlayed, {
+			film: this.opening.film,
+		})
 	}
 
 	/**

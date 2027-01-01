@@ -14,7 +14,9 @@
 <!-- The opening: the service name alone, before Screen 1. -->
 <welcome-opening
   ref="openingEl"
-  film-select.trigger="onFilmSelect($event.detail)"
+  film.bind="opening.film"
+  film-seen.trigger="onFilmSeen()"
+  film-heard.trigger="onFilmHeard()"
   see-hero.trigger="scrollToHero()"
 ></welcome-opening>
 

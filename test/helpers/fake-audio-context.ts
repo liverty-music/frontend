@@ -30,6 +30,8 @@ export class FakeAudioContext {
 	public state: AudioContextState = 'suspended'
 	public readonly sampleRate = 48_000
 	public readonly currentTime = 0
+	/** The delay until a sound is heard, in seconds. */
+	public outputLatency = 0
 	public readonly destination = {}
 	public readonly gains: ReturnType<typeof node>[] = []
 	public readonly resume = vi.fn(async () => {
@@ -43,7 +45,12 @@ export class FakeAudioContext {
 	}))
 	public readonly createOscillator = vi.fn(node)
 	public readonly createBiquadFilter = vi.fn(node)
-	public readonly createBufferSource = vi.fn(node)
+	public readonly sources: ReturnType<typeof node>[] = []
+	public readonly createBufferSource = vi.fn(() => {
+		const source = node()
+		this.sources.push(source)
+		return source
+	})
 
 	constructor() {
 		FakeAudioContext.created.push(this)
