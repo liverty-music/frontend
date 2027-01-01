@@ -15,8 +15,13 @@ export const INotificationPromptService =
 
 export interface INotificationPromptService extends NotificationPromptService {}
 
-/** How the browser prompt opened by `accept()` ended. */
-export type NotificationPromptOutcome = NotificationPermission | 'failed'
+/**
+ * How the browser prompt opened by `accept()` ended. `ended` means that the
+ * fan's session ended meanwhile: nothing was registered, and there is nothing
+ * to tell the guest who uses the app now.
+ */
+export type NotificationPromptOutcome =
+	NotificationPermission | 'failed' | 'ended'
 
 /**
  * What push means for this browser now:
@@ -128,7 +133,8 @@ export class NotificationPromptService {
 	 * when allowed. MUST be called from the press handler so the browser
 	 * prompt follows the user's gesture; when notifications are already
 	 * allowed, no prompt opens and this browser is registered. Reports the
-	 * outcome with a snack; a prompt closed without an answer shows nothing.
+	 * outcome with a snack; a prompt closed without an answer shows nothing,
+	 * and neither does a session that ended meanwhile.
 	 * A caller that states a block or a failure itself passes `inline`.
 	 * `source` names the offer in the report of the fan's answer, which
 	 * `NotificationManager` sends.
@@ -142,7 +148,7 @@ export class NotificationPromptService {
 		} catch (err) {
 			if (err instanceof SessionEndedError) {
 				this.logger.info('The session ended while push was registered')
-				return 'failed'
+				return 'ended'
 			}
 			this.logger.error('Failed to register push notifications', err)
 			if (!opts.inline) {

@@ -277,7 +277,7 @@ describe('NotificationPromptService', () => {
 
 			await expect(
 				create().accept({ source: 'notification_prompt' }),
-			).resolves.toBe('failed')
+			).resolves.toBe('ended')
 
 			expect(snacks).toHaveLength(0)
 		})

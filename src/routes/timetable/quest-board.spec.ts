@@ -241,6 +241,16 @@ describe('QuestBoard', () => {
 		expect(dialog.finish).not.toHaveBeenCalled()
 	})
 
+	it('says nothing when the session ended while the browser asked', async () => {
+		push.accept.mockResolvedValue('ended')
+		const { sut, dialog } = board()
+
+		await sut.act('push')
+
+		expect(dialog.notice).toBeNull()
+		expect(dialog.finish).not.toHaveBeenCalled()
+	})
+
 	it('places the push ticket in order from the start once the browser is known unregistered', async () => {
 		push.isAllowed = true
 		push.isKnownUnregistered = true

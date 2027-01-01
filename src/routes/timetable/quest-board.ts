@@ -265,8 +265,10 @@ export class QuestBoard {
 			if (outcome === 'granted') {
 				this.pushRegistered = true
 				await this.place()
-			} else if (this.dialog && outcome !== 'default') {
-				this.dialog.notice = outcome === 'denied' ? 'blocked' : 'failed'
+			} else if (this.dialog && outcome === 'denied') {
+				this.dialog.notice = 'blocked'
+			} else if (this.dialog && outcome === 'failed') {
+				this.dialog.notice = 'failed'
 			}
 			return
 		}
