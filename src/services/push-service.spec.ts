@@ -210,6 +210,14 @@ describe('PushServiceClient.registered', () => {
 		await expect(svc.create('settings')).rejects.toThrow('offline')
 		expect(svc.registered).toBe(true)
 
+		// A new subscription the backend never got is not registered.
+		pushManager.getSubscription.mockResolvedValue(browserSub('f'))
+		mockRpc.create.mockRejectedValueOnce(new Error('offline'))
+		await expect(svc.create('settings')).rejects.toThrow('offline')
+		expect(svc.registered).toBe(false)
+		pushManager.getSubscription.mockResolvedValue(browserSub('e'))
+		await svc.create('settings')
+
 		await svc.delete()
 		expect(svc.registered).toBe(false)
 

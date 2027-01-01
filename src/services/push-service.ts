@@ -57,6 +57,8 @@ export class PushServiceClient {
 	 * registration, check or removal; null before the first answer.
 	 */
 	public registered: boolean | null = null
+	/** The endpoint the backend last confirmed. */
+	private confirmedEndpoint: string | null = null
 
 	private async getRegistration(): Promise<ServiceWorkerRegistration> {
 		const timeout = new Promise<never>((_, reject) =>
@@ -131,11 +133,12 @@ export class PushServiceClient {
 
 		try {
 			await this.rpcClient.create({ endpoint, p256dh, auth })
-			this.registered = true
+			this.confirm(endpoint)
 			this.logger.info('Push subscription registered successfully')
 			return endpoint
 		} catch (err) {
-			this.registered ??= false
+			// Registering the confirmed endpoint again takes nothing back.
+			if (endpoint !== this.confirmedEndpoint) this.registered = false
 			this.logger.error(
 				'Failed to register push subscription with backend',
 				err,
@@ -152,11 +155,11 @@ export class PushServiceClient {
 	public async existsOnBackend(endpoint: string): Promise<boolean> {
 		try {
 			await this.rpcClient.get(endpoint)
-			this.registered = true
+			this.confirm(endpoint)
 			return true
 		} catch (err) {
 			if (err instanceof ConnectError && err.code === Code.NotFound) {
-				this.registered = false
+				this.deny()
 				return false
 			}
 			throw err
@@ -171,7 +174,17 @@ export class PushServiceClient {
 	 */
 	public async createFrom(sub: BrowserPushSubscription): Promise<void> {
 		await this.rpcClient.create(sub)
+		this.confirm(sub.endpoint)
+	}
+
+	private confirm(endpoint: string): void {
 		this.registered = true
+		this.confirmedEndpoint = endpoint
+	}
+
+	private deny(): void {
+		this.registered = false
+		this.confirmedEndpoint = null
 	}
 
 	/**
@@ -258,7 +271,7 @@ export class PushServiceClient {
 
 		try {
 			await this.rpcClient.delete(endpoint)
-			this.registered = false
+			this.deny()
 			this.logger.info('Push subscription removed from backend successfully')
 		} catch (err) {
 			this.logger.error('Failed to remove push subscription from backend', err)
