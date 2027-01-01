@@ -22,10 +22,11 @@
 	},
 	"welcome": {
 		"opening": {
-			"films": "オープニング映像",
 			"pause": "一時停止",
 			"play": "再生",
-			"seeHero": "下へスクロール"
+			"seeHero": "下へスクロール",
+			"soundOff": "サウンドはオフ",
+			"soundOn": "サウンドはオン"
 		},
 		"hero": {
 			"title": "大好きなあのバンドのライブ、絶対に見逃さない。",

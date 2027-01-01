@@ -125,12 +125,27 @@ export type OnboardingStartedProps = Record<string, never>
 export type ReportedOpeningFilm =
 	'horizon' | 'scratch' | 'beam' | 'signal' | 'cross' | 'warp'
 
-/** The visitor selected another opening film on Welcome. */
-export type WelcomeFilmSelectedProps = { film: ReportedOpeningFilm }
+/** The two opening films Welcome compares; a device is assigned one of them. */
+export type ComparedOpeningFilm = 'beam' | 'signal'
+
+/**
+ * The first picture of the opening film a device is assigned to was drawn: the
+ * exposure event of the Experiment `welcome-opening-film`. PostHog reads the
+ * variant from `$feature/<flag key>`, and a value given here wins over the one
+ * its SDK adds
+ * (https://posthog.com/docs/experiments/running-experiments-without-feature-flags).
+ */
+export type WelcomeOpeningViewedProps = {
+	film: ComparedOpeningFilm
+	'$feature/welcome-opening-film': ComparedOpeningFilm
+}
+
+/** An opening film played with its sound for the first time on a visit. */
+export type WelcomeSoundPlayedProps = { film: ReportedOpeningFilm }
 
 /**
  * Screen 1 of Welcome came into view for the first time on a visit to the
- * page, with the opening film selected then.
+ * page, with the opening film of that visit.
  */
 export type WelcomeHeroViewedProps = { film: ReportedOpeningFilm }
 
@@ -588,7 +603,8 @@ export const Events = {
 	TicketLotteryEntrySubmitted: 'ticket.lottery.entry.submitted',
 	TicketPurchaseInitiated: 'ticket.purchase.initiated',
 	CheckoutStepViewed: 'checkout.step.viewed',
-	WelcomeFilmSelected: 'welcome.film.selected',
+	WelcomeOpeningViewed: 'welcome.opening.viewed',
+	WelcomeSoundPlayed: 'welcome.sound.played',
 	WelcomeHeroViewed: 'welcome.hero.viewed',
 	OnboardingStarted: 'onboarding.started',
 	AuthStarted: 'auth.started',
@@ -650,7 +666,8 @@ export type EventPropsMap = {
 	'ticket.lottery.entry.submitted': TicketLotteryEntrySubmittedProps
 	'ticket.purchase.initiated': TicketPurchaseInitiatedProps
 	'checkout.step.viewed': CheckoutStepViewedProps
-	'welcome.film.selected': WelcomeFilmSelectedProps
+	'welcome.opening.viewed': WelcomeOpeningViewedProps
+	'welcome.sound.played': WelcomeSoundPlayedProps
 	'welcome.hero.viewed': WelcomeHeroViewedProps
 	'onboarding.started': OnboardingStartedProps
 	'auth.started': AuthStartedProps

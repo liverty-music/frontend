@@ -38,6 +38,10 @@ export const StorageKeys = {
 	// 'concerts' (the Concerts view). Absent, or the retired 'nearby', means
 	// the bubbles.
 	discoveryView: 'discovery.view',
+	// The opening film of Welcome this device is assigned to: 'beam' or
+	// 'signal'. Absent until the first visit to Welcome. Survives sign-in and
+	// sign-out, so a person sees one film.
+	welcomeOpeningFilm: 'welcome.opening-film',
 	// The My Artists view used last on this device: 'list' or 'tier'. Absent
 	// means the list.
 	myArtistsView: 'my-artists.view',

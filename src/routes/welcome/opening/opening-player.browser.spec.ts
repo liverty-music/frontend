@@ -37,6 +37,9 @@ async function start(film: OpeningFilm, still = false) {
 		complete: vi.fn(),
 		lost: vi.fn(),
 		failed: vi.fn(),
+		runs: vi.fn(),
+		stands: vi.fn(),
+		burst: vi.fn(),
 	}
 	player = await startOpeningPlayer(canvas, events)
 	player.play(film, still)
@@ -104,28 +107,8 @@ function slowCompile(): () => void {
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 describe('the opening player', () => {
-	// @spec components/infrastructure/fan/web/route/welcome "Another film"
-	it('plays another film from its start', async () => {
-		const { player } = await start('horizon')
-		const pictures = recordPictures()
-		await vi.waitFor(() => expect(pictures.at(-1)?.time).toBeGreaterThan(1), {
-			timeout: 20_000,
-		})
-		const before = pictures.length
-		player.play('scratch', false)
-		await vi.waitFor(() => expect(pictures.at(-1)?.film).toBe('scratch'), {
-			timeout: 20_000,
-		})
-		await drawnAfter(pictures)
-		const scratch = pictures.slice(before).filter((p) => p.film === 'scratch')
-		expect(scratch[0].time).toBe(0)
-		// It runs on from there, and Horizon does not come back.
-		expect(scratch.at(-1)!.time).toBeGreaterThan(0)
-		expect(pictures.at(-1)!.film).toBe('scratch')
-	})
-
-	// @spec components/infrastructure/fan/web/route/welcome "The same film again"
-	it('plays the same film again from its start', async () => {
+	// @spec components/infrastructure/fan/web/route/welcome "Turning the sound on"
+	it('plays the film again from its start', async () => {
 		const { player } = await start('horizon')
 		const pictures = recordPictures()
 		await vi.waitFor(() => expect(pictures.at(-1)?.time).toBeGreaterThan(1), {
@@ -142,20 +125,19 @@ describe('the opening player', () => {
 		expect(pictures.at(-1)!.time).toBeLessThan(1)
 	})
 
-	// @spec components/infrastructure/fan/web/route/welcome "A tab ends the pause"
-	it('plays a film from its start although the last one was paused', async () => {
+	// @spec components/infrastructure/fan/web/route/welcome "The sound ends the pause"
+	it('plays the film from its start although it was paused', async () => {
 		const { player } = await start('horizon')
 		const pictures = recordPictures()
 		await drawnAfter(pictures, 3)
 		player.pause()
 		await wait(300)
 		const before = pictures.length
-		player.play('cross', false)
+		player.play('horizon', false)
 		await drawnAfter(pictures, 3)
-		const cross = pictures.slice(before)
-		expect(cross.every((p) => p.film === 'cross')).toBe(true)
-		expect(cross[0].time).toBe(0)
-		expect(cross.at(-1)!.time).toBeGreaterThan(0)
+		const again = pictures.slice(before)
+		expect(again[0].time).toBe(0)
+		expect(again.at(-1)!.time).toBeGreaterThan(0)
 	})
 
 	it(`@spec ${SPEC} "Pause and continue"`, async () => {
@@ -270,6 +252,9 @@ describe('the opening player', () => {
 	// @spec components/infrastructure/fan/web/route/welcome "A tap on the name"
 	it('bursts once for two taps, from the first tapped point', async () => {
 		const { player, events } = await start('horizon')
+		// A tap before the name is complete counts for nothing.
+		player.tap(40, 30)
+		expect(events.burst).not.toHaveBeenCalled()
 		await vi.waitFor(() => expect(events.complete).toHaveBeenCalled(), 30_000)
 		const pictures = recordPictures()
 		player.tap(40, 30)
@@ -279,6 +264,7 @@ describe('the opening player', () => {
 		player.tap(120, 60)
 		await drawnAfter(pictures)
 		expect(pictures.at(-1)!.tap).toBe(first)
+		expect(events.burst.mock.calls).toEqual([[first.time]])
 
 		// How soon another one counts is in opening-films.spec.ts and, for what a
 		// quicker one would flash, in opening-flash.browser.spec.ts.
@@ -390,6 +376,9 @@ describe('the opening player', () => {
 		complete: () => {},
 		lost: () => {},
 		failed: () => {},
+		runs: () => {},
+		stands: () => {},
+		burst: () => {},
 	}
 
 	it('fails when the browser offers no WebGL2', async () => {

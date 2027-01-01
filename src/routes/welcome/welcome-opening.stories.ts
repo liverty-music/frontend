@@ -7,9 +7,9 @@ import { Registration } from 'aurelia'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import { withSafeArea } from '../../../.storybook/gestures'
-import { nextPaint } from '../../../.storybook/motion'
 import { expectTargets } from '../../../.storybook/target-size'
 import { atSize } from '../../../.storybook/viewport'
+import type { OpeningFilm } from './opening/opening-film'
 import { IOpeningPlayerLoader } from './opening/opening-player-loader'
 import { allowSoftwareWebgl } from './opening/software-webgl.fixture'
 import { standInFilm } from './opening/stand-in-player.fixture'
@@ -24,12 +24,6 @@ const meta = {
 	component: WelcomeOpening,
 	beforeEach: allowSoftwareWebgl,
 	globals: { viewport: { value: 'mobile1', isRotated: false } },
-	parameters: {
-		fitsScreen: {
-			disable:
-				'the row of tabs is as wide as the screen and scrolls sideways on a narrow one; Width320 checks that the page does not',
-		},
-	},
 } satisfies Meta<typeof WelcomeOpening>
 
 export default meta
@@ -41,9 +35,12 @@ const noFilm = Registration.instance(IOpeningPlayerLoader, {
 	},
 })
 
-const story = (items: ReturnType<typeof Registration.instance>[] = []) =>
+const story = (
+	items: ReturnType<typeof Registration.instance>[] = [],
+	film: OpeningFilm = 'beam',
+) =>
 	defineAureliaStory({
-		template: '<welcome-opening></welcome-opening>',
+		template: `<welcome-opening film="${film}"></welcome-opening>`,
 		register: [WelcomeOpening],
 		items,
 	})
@@ -66,23 +63,59 @@ const complete = (canvasElement: HTMLElement) =>
 		{ timeout: 40_000 },
 	)
 
-/** Horizon plays: the tabs, the pause control and, once the name is complete, the way on. */
+const soundIn = (canvasElement: HTMLElement) =>
+	within(canvasElement).getByTestId('welcome-opening-sound')
+
+/** Beam plays: the sound and pause controls and, once the name is complete, the way on. */
 export const Playing = {
 	render: () => story(),
 	play: async ({ canvasElement }) => {
 		const opening = openingOf(canvasElement)
 		await drawn(opening)
 		await complete(canvasElement)
-		// The picture fills the screen above the tabs, and every control in view
-		// takes a 48 px tap.
+		// The picture fills the screen, and every control takes a 48 px tap.
 		const picture = opening.querySelector('canvas')!.getBoundingClientRect()
-		const tabs = opening
-			.querySelector('welcome-film-tabs')!
-			.getBoundingClientRect()
-		await expect(picture.width).toBe(innerWidth)
-		await expect(Math.abs(picture.bottom - tabs.top)).toBeLessThanOrEqual(1)
-		await expect(tabs.height).toBeGreaterThanOrEqual(48)
-		expectTargets(opening, 'button, label:first-of-type')
+		await expect([picture.width, picture.height]).toEqual([
+			innerWidth,
+			innerHeight,
+		])
+		expectTargets(opening, 'button')
+	},
+} satisfies Story
+
+/** The opening starts silent, and its sound control says so. */
+export const SoundOff = {
+	render: () => story([standInFilm]),
+	play: async ({ canvasElement }) => {
+		await drawn(openingOf(canvasElement))
+		await expect(soundIn(canvasElement)).toHaveAccessibleName(
+			/^(Sound is off|サウンドはオフ)$/,
+		)
+	},
+} satisfies Story
+
+/** The visitor turned the sound on, and it is ready. */
+export const SoundOn = {
+	render: () => story([standInFilm], 'signal'),
+	play: async ({ canvasElement }) => {
+		await drawn(openingOf(canvasElement))
+		await userEvent.click(soundIn(canvasElement))
+		await waitFor(() =>
+			expect(soundIn(canvasElement)).toHaveAccessibleName(
+				/^(Sound is on|サウンドはオン)$/,
+			),
+		)
+	},
+} satisfies Story
+
+/** Horizon has no sound, so only the pause control stands beside the way on. */
+export const FilmWithoutASound = {
+	render: () => story([standInFilm], 'horizon'),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement)
+		await drawn(openingOf(canvasElement))
+		await expect(canvas.getByTestId('welcome-opening-pause')).toBeVisible()
+		await expect(canvas.queryByTestId('welcome-opening-sound')).toBeNull()
 	},
 } satisfies Story
 
@@ -116,9 +149,7 @@ export const ReducedMotion = {
 		}
 		await complete(canvasElement)
 		await expect(canvas.queryByTestId('welcome-opening-pause')).toBeNull()
-		await userEvent.click(canvas.getByRole('radio', { name: 'Beam' }))
-		await expect(canvas.getByRole('radio', { name: 'Beam' })).toBeChecked()
-		await complete(canvasElement)
+		await expect(canvas.queryByTestId('welcome-opening-sound')).toBeNull()
 	},
 } satisfies Story
 
@@ -130,8 +161,8 @@ export const TextOnly = {
 		await complete(canvasElement)
 		const opening = openingOf(canvasElement)
 		await expect(opening).not.toHaveAttribute('data-drawn')
-		await expect(canvas.queryByRole('radio')).toBeNull()
 		await expect(canvas.queryByTestId('welcome-opening-pause')).toBeNull()
+		await expect(canvas.queryByTestId('welcome-opening-sound')).toBeNull()
 		// The text fills the width of the screen, or the height on a flat one.
 		const name = canvas.getByText('Liverty Music').getBoundingClientRect()
 		await expect(
@@ -148,56 +179,17 @@ export const TextOnlyOnAWideScreen = {
 	play: TextOnly.play,
 } satisfies Story
 
-const expectInView = (el: HTMLElement) => {
-	const { left, right } = el.getBoundingClientRect()
-	expect(left).toBeGreaterThanOrEqual(0)
-	expect(right).toBeLessThanOrEqual(innerWidth)
-}
-
-/** On a screen 320 px wide the row of tabs scrolls and shows the selected one. */
+/** On a screen 320 px wide the three controls keep their size and their distance. */
 export const Width320 = {
 	render: () => story([standInFilm]),
 	play: async ({ canvasElement }) => {
-		// @spec components/infrastructure/fan/web/route/welcome "A narrow phone"
-		const canvas = within(canvasElement)
-		await expect(innerWidth).toBe(320)
 		const opening = openingOf(canvasElement)
-		const centreOf = (name: string): number => {
-			const { left, right } = canvas.getByText(name).getBoundingClientRect()
-			return (left + right) / 2
-		}
-		await expect(centreOf('Warp')).toBeGreaterThan(320)
-		// The row has told its first size, so what follows answers the choice alone.
-		await nextPaint()
-		// A click without focus: the browser brings a focused tab into view by
-		// itself, a tapped one it does not.
-		canvas.getByText('Warp').click()
-		await waitFor(() => expectInView(canvas.getByText('Warp')))
-		canvas.getByText('Beam').click()
-		await waitFor(() => expect(centreOf('Beam')).toBeCloseTo(160, 0))
-		canvas.getByText('Warp').click()
-		await waitFor(() => expectInView(canvas.getByText('Warp')))
-		await expect(document.documentElement.scrollWidth).toBe(320)
-		await expect(opening.scrollWidth).toBe(320)
 		await drawn(opening)
-	},
-} satisfies Story
-
-/** A tab selected on a phone held sideways is still in view once it is turned. */
-export const TurnedPhone = {
-	render: () => story([standInFilm]),
-	play: async ({ canvasElement }) => {
-		const canvas = within(canvasElement)
-		const warp = canvas.getByText('Warp')
-		await atSize(915, 412, async () => {
-			// Every tab fits, so nothing scrolls when Warp is selected.
-			warp.click()
-			await waitFor(() =>
-				expect(canvas.getByRole('radio', { name: 'Warp' })).toBeChecked(),
-			)
-			expectInView(warp)
-		})
-		await waitFor(() => expectInView(warp))
+		await complete(canvasElement)
+		await expect(innerWidth).toBe(320)
+		await expect(opening.querySelectorAll('button')).toHaveLength(3)
+		expectTargets(opening, 'button')
+		await expect(document.documentElement.scrollWidth).toBe(320)
 	},
 } satisfies Story
 
@@ -214,28 +206,13 @@ export const SafeAreas = {
 				await waitFor(() =>
 					expect(box(pause).right).toBeLessThanOrEqual(844 - 44),
 				)
-				const row = canvasElement.querySelector('.welcome-film-row')!
-				await expect(box(row).left).toBeGreaterThanOrEqual(59)
-				await expect(box(row).right).toBeLessThanOrEqual(844 - 44)
-				await expect(box(row).bottom).toBeLessThanOrEqual(390 - 21)
+				const sound = soundIn(canvasElement)
+				await expect(box(sound).left).toBeGreaterThanOrEqual(59)
+				await expect(box(sound).bottom).toBeLessThanOrEqual(390 - 21)
 				// The picture itself reaches both edges.
 				const picture = box(canvasElement.querySelector('canvas')!)
 				await expect([picture.left, picture.right]).toEqual([0, 844])
 			})
 		})
-	},
-} satisfies Story
-
-/** The tabs from the keyboard: one Tab stop, the arrow keys select. */
-export const FromTheKeyboard = {
-	render: () => story([standInFilm]),
-	play: async ({ canvasElement }) => {
-		const canvas = within(canvasElement)
-		const horizon = canvas.getByRole('radio', { name: 'Horizon' })
-		horizon.focus()
-		await userEvent.keyboard('{ArrowRight}')
-		const scratch = canvas.getByRole('radio', { name: 'Scratch' })
-		await expect(document.activeElement).toBe(scratch)
-		await waitFor(() => expect(scratch).toBeChecked())
 	},
 } satisfies Story

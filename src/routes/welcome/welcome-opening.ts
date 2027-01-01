@@ -1,31 +1,40 @@
-import { ILogger, INode, resolve, watch } from 'aurelia'
+import { bindable, ILogger, INode, resolve, watch } from 'aurelia'
 
 import { IAnimationPreference } from '../../services/animation-preference'
-import { OPENING_FILMS, type OpeningFilm } from './opening/opening-film'
+import { IAudioEngine } from '../../services/audio-engine'
+import type { OpeningFilm } from './opening/opening-film'
 import { clamp01 } from './opening/opening-motion'
 import type { OpeningPlayback } from './opening/opening-player'
 import { IOpeningPlayerLoader } from './opening/opening-player-loader'
+import { OpeningSound } from './opening/opening-sound'
+import { IOpeningSoundLoader } from './opening/opening-sound-loader'
 
 /** The share of the opening from which it is on the screen, less than a pixel. */
 const IN_VIEW = 0.001
 
 /**
- * Welcome's opening: the service name on a screen of its own, played as one of
- * six opening films, with tabs that switch the film, a pause control and a
- * control that leads on to Screen 1. The name is text until the film's first
- * picture is drawn, and stays text where the film cannot be drawn.
+ * Welcome's opening: the service name on a screen of its own, played as an
+ * opening film, with a sound control, a pause control and a control that leads
+ * on to Screen 1. The name is text until the film's first picture is drawn, and
+ * stays text where the film cannot be drawn.
  *
- * It tells a choice of another film with `film-select` (the film as detail)
- * and the way on with `see-hero`; the caller scrolls.
+ * It tells, once each, that the film's first picture was drawn (`film-seen`,
+ * not for a still picture) and that the film played with its sound
+ * (`film-heard`), and the way on with `see-hero`; the caller scrolls.
  */
 export class WelcomeOpening {
 	private readonly host = resolve(INode) as HTMLElement
 	private readonly logger = resolve(ILogger).scopeTo('WelcomeOpening')
 	private readonly animation = resolve(IAnimationPreference)
 	private readonly loader = resolve(IOpeningPlayerLoader)
+	private readonly audio = resolve(IAudioEngine)
+	private readonly soundLoader = resolve(IOpeningSoundLoader)
 
-	/** The selected film. */
-	public film: OpeningFilm = OPENING_FILMS[0]
+	/** The film to play, which stays the same while the opening is shown. */
+	@bindable public film!: OpeningFilm
+
+	/** Off on every visit: a browser starts no sound before a tap. */
+	public readonly sound = new OpeningSound(this.audio, this.soundLoader)
 
 	/** The film's picture is on the screen, and the text steps back. */
 	public drawn = false
@@ -39,6 +48,9 @@ export class WelcomeOpening {
 	public canvas!: HTMLCanvasElement
 
 	private player: OpeningPlayback | null = null
+	private soundLoading = false
+	private seen = false
+	private heard = false
 	private attachedNow = false
 	private viewObserver: IntersectionObserver | null = null
 	private scroller: HTMLElement | null = null
@@ -46,6 +58,11 @@ export class WelcomeOpening {
 	/** A film plays or is paused, so there is something to pause. */
 	public get pausable(): boolean {
 		return this.drawn && !this.failed && !this.animation.reducedMotion
+	}
+
+	/** The film plays and has a sound that Sound Effects allows. */
+	public get hearable(): boolean {
+		return this.pausable && this.soundLoader.has(this.film) && !this.audio.muted
 	}
 
 	/** The way on is shown once the name is complete, as a film or as text. */
@@ -63,15 +80,29 @@ export class WelcomeOpening {
 		this.release()
 	}
 
-	/** Plays the film of a tab; the selected one plays again from the start. */
-	public choose(film: OpeningFilm): void {
-		const another = film !== this.film
-		this.film = film
-		this.playFromStart()
-		if (!another) return
-		this.host.dispatchEvent(
-			new CustomEvent('film-select', { bubbles: true, detail: film }),
-		)
+	/**
+	 * Turns the sound off, or on: then the film plays from its start with it, as
+	 * soon as it is loaded. Until then the film goes on in silence.
+	 */
+	public async toggleSound(): Promise<void> {
+		if (this.sound.on) {
+			this.sound.turnOff()
+			return
+		}
+		if (this.soundLoading) return
+		this.soundLoading = true
+		try {
+			await this.sound.turnOn(this.film)
+		} catch (cause) {
+			this.logger.warn('The sound of the opening film cannot be loaded', {
+				error: cause,
+			})
+			return
+		} finally {
+			this.soundLoading = false
+		}
+		if (this.player) this.playFromStart()
+		else this.sound.turnOff()
 	}
 
 	public togglePause(): void {
@@ -109,6 +140,7 @@ export class WelcomeOpening {
 			const player = await this.loader.start(this.canvas, {
 				drawn: () => {
 					this.drawn = true
+					this.tellSeen()
 				},
 				complete: () => {
 					this.complete = true
@@ -117,6 +149,12 @@ export class WelcomeOpening {
 					this.drawn = false
 				},
 				failed: (cause) => this.fail(cause),
+				runs: (from) => {
+					this.sound.runs(from)
+					if (this.sound.on) this.tellHeard()
+				},
+				stands: () => this.sound.stands(),
+				burst: (at) => this.sound.burst(at),
 			})
 			if (!this.attachedNow) {
 				player.dispose()
@@ -136,6 +174,18 @@ export class WelcomeOpening {
 		if (!this.player) return
 		this.complete = false
 		this.player.play(this.film, this.animation.reducedMotion)
+	}
+
+	private tellSeen(): void {
+		if (this.seen || this.animation.reducedMotion) return
+		this.seen = true
+		this.host.dispatchEvent(new CustomEvent('film-seen', { bubbles: true }))
+	}
+
+	private tellHeard(): void {
+		if (this.heard) return
+		this.heard = true
+		this.host.dispatchEvent(new CustomEvent('film-heard', { bubbles: true }))
 	}
 
 	/** Tells the film whether it is on the screen and how far it is scrolled away. */
@@ -178,6 +228,7 @@ export class WelcomeOpening {
 	private release(): void {
 		this.player?.dispose()
 		this.player = null
+		this.sound.turnOff()
 		this.viewObserver?.disconnect()
 		this.viewObserver = null
 		this.scroller?.removeEventListener('scroll', this.onScroll)

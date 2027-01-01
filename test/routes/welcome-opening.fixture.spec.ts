@@ -13,9 +13,10 @@ import type {
 	OpeningPlayback,
 } from '../../src/routes/welcome/opening/opening-player'
 import { IOpeningPlayerLoader } from '../../src/routes/welcome/opening/opening-player-loader'
-import { WelcomeFilmTabs } from '../../src/routes/welcome/welcome-film-tabs'
+import { IOpeningSoundLoader } from '../../src/routes/welcome/opening/opening-sound-loader'
 import { WelcomeOpening } from '../../src/routes/welcome/welcome-opening'
 import { IAnimationPreference } from '../../src/services/animation-preference'
+import { IAudioEngine } from '../../src/services/audio-engine'
 import { createMockLogger } from '../helpers/mock-logger'
 
 const SPEC = 'components/infrastructure/fan/web/route/welcome'
@@ -53,11 +54,29 @@ class NoIntersectionObserver {
 
 describe('welcome opening', () => {
 	const animation = { reducedMotion: false }
+	const stopClip = vi.fn()
+	const audio = {
+		muted: false,
+		unlock: vi.fn(),
+		playClip: vi.fn(),
+	}
+	const sounds = {
+		has: (film: OpeningFilm) => film === 'beam' || film === 'signal',
+		load: vi.fn(),
+	}
 	const warn = vi.fn()
 	let stop: (() => Promise<unknown>) | null = null
 
 	beforeEach(() => {
 		animation.reducedMotion = false
+		stopClip.mockReset()
+		audio.muted = false
+		audio.unlock.mockReset()
+		sounds.load.mockReset().mockImplementation(async (film: OpeningFilm) => ({
+			film: `the sound of ${film}`,
+			tap: `the tap of ${film}`,
+		}))
+		audio.playClip.mockReset().mockReturnValue(stopClip)
 		warn.mockReset()
 		vi.stubGlobal('IntersectionObserver', NoIntersectionObserver)
 	})
@@ -70,9 +89,10 @@ describe('welcome opening', () => {
 
 	async function render(
 		loader: Pick<ReturnType<typeof fakePlayer>, 'start'>,
-		lng = 'en',
+		{ film = 'beam', lng = 'en' }: { film?: OpeningFilm; lng?: string } = {},
 	) {
-		const selected: OpeningFilm[] = []
+		const seen = vi.fn()
+		const heard = vi.fn()
 		const seeHero = vi.fn()
 		// Aurelia's development build, which Vitest runs, reads the root's level.
 		const silent = createMockLogger()
@@ -84,9 +104,9 @@ describe('welcome opening', () => {
 		}
 		const fixture = await createFixture
 			.html(
-				'<welcome-opening film-select.trigger="selected.push($event.detail)" see-hero.trigger="seeHero()"></welcome-opening>',
+				'<welcome-opening film.bind="film" film-seen.trigger="seen()" film-heard.trigger="heard()" see-hero.trigger="seeHero()"></welcome-opening>',
 			)
-			.component({ selected, seeHero })
+			.component({ film, seen, heard, seeHero })
 			.deps(
 				I18nConfiguration.customize((options) => {
 					options.initOptions = {
@@ -96,10 +116,11 @@ describe('welcome opening', () => {
 					}
 				}),
 				WelcomeOpening,
-				WelcomeFilmTabs,
 				SvgIcon,
 				Registration.instance(IOpeningPlayerLoader, loader),
 				Registration.instance(IAnimationPreference, animation),
+				Registration.instance(IAudioEngine, audio),
+				Registration.instance(IOpeningSoundLoader, sounds),
 				Registration.instance(ILogger, logger),
 			)
 			.build().started
@@ -116,82 +137,201 @@ describe('welcome opening', () => {
 		return {
 			host,
 			settle,
-			selected,
+			seen,
+			heard,
 			seeHero,
-			radios: () => [...host.querySelectorAll('input')],
-			tab: (name: string) =>
-				[...host.querySelectorAll('label')].find(
-					(l) => l.textContent?.trim() === name,
-				)!,
+			sound: () => button('welcome-opening-sound'),
 			pause: () => button('welcome-opening-pause'),
 			on: () => button('welcome-opening-on'),
 		}
 	}
 
-	it(`@spec ${SPEC} "Horizon plays first"`, async () => {
+	it('plays the film it is given, and offers no other', async () => {
 		const fake = fakePlayer()
-		const { host, radios } = await render(fake)
-		expect(
-			[...host.querySelectorAll('label')].map((l) => l.textContent?.trim()),
-		).toEqual(['Horizon', 'Scratch', 'Beam', 'Signal', 'Cross', 'Warp'])
-		expect(radios().map((r) => r.checked)).toEqual([
-			true,
-			false,
-			false,
-			false,
-			false,
-			false,
-		])
-		expect(fake.player.play.mock.calls).toEqual([['horizon', false]])
+		const { host } = await render(fake, { film: 'warp' })
+		expect(fake.player.play.mock.calls).toEqual([['warp', false]])
+		expect(host.querySelector('input, label, [role="tab"]')).toBeNull()
 	})
 
-	it(`@spec ${SPEC} "Horizon plays first" after another film on an earlier visit`, async () => {
-		const first = await render(fakePlayer())
-		first.tab('Warp').click()
-		await first.settle()
-		await stop?.()
-		const fake = fakePlayer()
-		const second = await render(fake)
-		expect(second.radios()[0].checked).toBe(true)
-		expect(fake.player.play.mock.calls).toEqual([['horizon', false]])
+	describe('the sound', () => {
+		/** Beam or Signal plays, and the control is there. */
+		async function playing(film: OpeningFilm = 'signal') {
+			const fake = fakePlayer()
+			const opening = await render(fake, { film })
+			fake.events.drawn()
+			fake.events.runs(0)
+			await opening.settle()
+			return { fake, ...opening }
+		}
+		const name = (button: HTMLButtonElement | null) =>
+			button?.getAttribute('aria-label')
+
+		it(`@spec ${SPEC} "Welcome opens silently"`, async () => {
+			const first = await playing()
+			expect(name(first.sound())).toBe('Sound is off')
+			expect(sounds.load).not.toHaveBeenCalled()
+			first.sound()!.click()
+			await first.settle()
+			expect(name(first.sound())).toBe('Sound is on')
+			await stop?.()
+			audio.playClip.mockClear()
+
+			const second = await playing()
+			expect(name(second.sound())).toBe('Sound is off')
+			expect(audio.playClip).not.toHaveBeenCalled()
+		})
+
+		it(`@spec ${SPEC} "Turning the sound on"`, async () => {
+			const { fake, sound, settle } = await playing()
+			sound()!.click()
+			// In the tap itself: a browser unlocks no sound later.
+			expect(audio.unlock).toHaveBeenCalledTimes(1)
+			await settle()
+			expect(fake.player.play.mock.calls).toEqual([
+				['signal', false],
+				['signal', false],
+			])
+			fake.events.stands()
+			fake.events.runs(0)
+			expect(audio.playClip.mock.calls).toEqual([['the sound of signal', 0]])
+		})
+
+		it(`@spec ${SPEC} "Turning the sound off"`, async () => {
+			const { fake, sound, settle } = await playing()
+			sound()!.click()
+			await settle()
+			fake.events.runs(0)
+			fake.player.play.mockClear()
+			sound()!.click()
+			await settle()
+			expect(stopClip).toHaveBeenCalledTimes(1)
+			expect(name(sound())).toBe('Sound is off')
+			// The film hears nothing of it.
+			expect(fake.player.play).not.toHaveBeenCalled()
+			expect(fake.player.pause).not.toHaveBeenCalled()
+		})
+
+		it(`@spec ${SPEC} "A film without a sound"`, async () => {
+			const { pause, sound } = await playing('horizon')
+			expect(pause()).not.toBeNull()
+			expect(sound()).toBeNull()
+		})
+
+		it(`@spec ${SPEC} "Sound Effects off"`, async () => {
+			audio.muted = true
+			const { pause, sound } = await playing('beam')
+			expect(pause()).not.toBeNull()
+			expect(sound()).toBeNull()
+		})
+
+		it(`@spec ${SPEC} "The sound cannot be loaded"`, async () => {
+			const { fake, heard, sound, settle } = await playing()
+			const cause = new TypeError('Failed to fetch')
+			sounds.load.mockRejectedValue(cause)
+			sound()!.click()
+			await settle()
+			expect(name(sound())).toBe('Sound is off')
+			expect(fake.player.play).toHaveBeenCalledTimes(1)
+			expect(heard).not.toHaveBeenCalled()
+			expect(warn).toHaveBeenCalledWith(expect.any(String), { error: cause })
+		})
+
+		it(`@spec ${SPEC} "The sound ends the pause"`, async () => {
+			const { fake, pause, sound, settle } = await playing('beam')
+			pause()!.click()
+			await settle()
+			expect(name(pause())).toBe('Play')
+			sound()!.click()
+			await settle()
+			expect(fake.player.play).toHaveBeenLastCalledWith('beam', false)
+			expect(name(pause())).toBe('Pause')
+			expect(name(sound())).toBe('Sound is on')
+		})
+
+		it(`@spec ${SPEC} "The sound is not ready yet"`, async () => {
+			const { fake, sound, settle } = await playing()
+			let ready!: (clips: object) => void
+			sounds.load.mockReturnValue(
+				new Promise((resolve) => {
+					ready = resolve
+				}),
+			)
+			sound()!.click()
+			await settle()
+			fake.events.runs(1)
+			expect(name(sound())).toBe('Sound is off')
+			expect(audio.playClip).not.toHaveBeenCalled()
+			expect(fake.player.play).toHaveBeenCalledTimes(1)
+
+			ready({ film: 'clip', tap: 'clip' })
+			await settle()
+			expect(name(sound())).toBe('Sound is on')
+			expect(fake.player.play).toHaveBeenCalledTimes(2)
+			fake.events.runs(0)
+			expect(audio.playClip.mock.calls).toEqual([['clip', 0]])
+		})
+
+		it('asks for the sound once while it loads', async () => {
+			const { sound, settle } = await playing()
+			sound()!.click()
+			sound()!.click()
+			await settle()
+			expect(sounds.load).toHaveBeenCalledTimes(1)
+			expect(name(sound())).toBe('Sound is on')
+		})
+
+		it('stops with the screen, also when the screen goes while it loads', async () => {
+			const { fake, sound, settle } = await playing()
+			let answer!: (clips: object) => void
+			sounds.load.mockReturnValue(
+				new Promise((resolve) => {
+					answer = resolve
+				}),
+			)
+			sound()!.click()
+			await stop?.()
+			stop = null
+			answer({ film: 'clip', tap: 'clip' })
+			await settle()
+			fake.events.runs(0)
+			expect(audio.playClip).not.toHaveBeenCalled()
+		})
+
+		// The route sends its sound-played event on `film-heard` alone.
+		it(`@spec ${SPEC} "Hearing the film"`, async () => {
+			const { fake, heard, sound, settle } = await playing()
+			expect(heard).not.toHaveBeenCalled()
+			for (const _ of ['on', 'off', 'on again']) {
+				sound()!.click()
+				await settle()
+				fake.events.runs(0)
+			}
+			expect(heard).toHaveBeenCalledTimes(1)
+		})
 	})
 
-	it(`@spec ${SPEC} "Another film"`, async () => {
+	// The route sends its opening-viewed event on `film-seen` alone.
+	it('tells once that the first picture was drawn', async () => {
 		const fake = fakePlayer()
-		const { tab, radios, selected, settle } = await render(fake)
-		const address = location.href
-		tab('Scratch').click()
-		await settle()
-		expect(fake.player.play).toHaveBeenLastCalledWith('scratch', false)
-		expect(fake.player.play).toHaveBeenCalledTimes(2)
-		expect(
-			radios()
-				.map((r) => r.checked)
-				.indexOf(true),
-		).toBe(1)
-		expect(selected).toEqual(['scratch'])
-		expect(location.href).toBe(address)
+		const { seen } = await render(fake)
+		expect(seen).not.toHaveBeenCalled()
+		fake.events.drawn()
+		fake.events.lost()
+		fake.events.drawn()
+		expect(seen).toHaveBeenCalledTimes(1)
 	})
 
-	// The route sends its film-selected event on `film-select` alone.
-	// @spec components/infrastructure/fan/web/route/welcome "The same film again"
-	// @spec components/infrastructure/fan/web/route/welcome "Playing the same film again"
-	it('plays the selected film again without telling of a choice', async () => {
+	it(`@spec ${SPEC} "A still picture is not counted"`, async () => {
+		animation.reducedMotion = true
 		const fake = fakePlayer()
-		const { tab, selected, settle } = await render(fake)
-		tab('Horizon').click()
-		await settle()
-		expect(fake.player.play.mock.calls).toEqual([
-			['horizon', false],
-			['horizon', false],
-		])
-		// Nobody hears of another film.
-		expect(selected).toEqual([])
+		const { seen } = await render(fake)
+		fake.events.drawn()
+		expect(seen).not.toHaveBeenCalled()
 	})
 
-	it('offers the way on once the name is complete, and takes it back while a film starts over', async () => {
+	it('offers the way on once the name is complete, and takes it back while the film starts over', async () => {
 		const fake = fakePlayer()
-		const { tab, on, seeHero, settle } = await render(fake)
+		const { sound, on, seeHero, settle } = await render(fake)
 		fake.events.drawn()
 		await settle()
 		expect(on()).toBeNull()
@@ -200,12 +340,12 @@ describe('welcome opening', () => {
 		expect(on()?.getAttribute('aria-label')).toBe('Scroll down')
 		on()!.click()
 		expect(seeHero).toHaveBeenCalledTimes(1)
-		tab('Beam').click()
+		sound()!.click()
 		await settle()
 		expect(on()).toBeNull()
 	})
 
-	it('pauses and goes on, and the control says which', async () => {
+	it(`@spec ${SPEC} "Pause and continue"`, async () => {
 		const fake = fakePlayer()
 		const { pause, settle } = await render(fake)
 		// Nothing plays yet.
@@ -223,41 +363,24 @@ describe('welcome opening', () => {
 		expect(pause()?.getAttribute('aria-label')).toBe('Pause')
 	})
 
-	it(`@spec ${SPEC} "A tab ends the pause"`, async () => {
-		const fake = fakePlayer()
-		const { pause, tab, settle } = await render(fake)
-		fake.events.drawn()
-		await settle()
-		pause()!.click()
-		await settle()
-		tab('Cross').click()
-		await settle()
-		expect(fake.player.play).toHaveBeenLastCalledWith('cross', false)
-		expect(pause()?.getAttribute('aria-label')).toBe('Pause')
-	})
-
 	// @spec components/infrastructure/fan/web/route/welcome "Still picture"
-	// @spec components/infrastructure/fan/web/route/welcome "Switching still pictures"
-	it('asks for still pictures under reduced motion, without a pause control', async () => {
+	it('asks for a still picture under reduced motion, without a pause or sound control', async () => {
 		animation.reducedMotion = true
 		const fake = fakePlayer()
-		const { pause, on, tab, settle } = await render(fake)
+		const { pause, sound, on, settle } = await render(fake)
 		fake.events.drawn()
 		fake.events.complete()
 		await settle()
-		expect(fake.player.play.mock.calls).toEqual([['horizon', true]])
+		expect(fake.player.play.mock.calls).toEqual([['beam', true]])
 		expect(pause()).toBeNull()
+		expect(sound()).toBeNull()
 		expect(on()).not.toBeNull()
-		tab('Beam').click()
-		await settle()
-		expect(fake.player.play).toHaveBeenLastCalledWith('beam', true)
 	})
 
 	it('follows the reduced-motion setting while the opening is shown', async () => {
 		const fake = fakePlayer()
-		const { pause, tab, settle } = await render(fake)
+		const { pause, settle } = await render(fake)
 		fake.events.drawn()
-		tab('Beam').click()
 		await settle()
 		expect(pause()).not.toBeNull()
 
@@ -274,7 +397,7 @@ describe('welcome opening', () => {
 
 	it('shows the text alone when the film cannot start, and says why', async () => {
 		const cause = new Error('WebGL2 is unavailable')
-		const { host, pause, on, settle } = await render({
+		const { host, pause, sound, on, settle } = await render({
 			start: vi.fn(async () => {
 				throw cause
 			}),
@@ -282,15 +405,15 @@ describe('welcome opening', () => {
 		await settle()
 		expect(host.hasAttribute('data-drawn')).toBe(false)
 		expect(host.querySelector('p')?.textContent).toBe('Liverty Music')
-		expect(host.querySelector('welcome-film-tabs')).toBeNull()
 		expect(pause()).toBeNull()
+		expect(sound()).toBeNull()
 		expect(on()).not.toBeNull()
 		expect(warn).toHaveBeenCalledWith(expect.any(String), { error: cause })
 	})
 
 	it(`@spec ${SPEC} "The film stops while it plays"`, async () => {
 		const fake = fakePlayer()
-		const { host, pause, settle } = await render(fake)
+		const { host, pause, sound, settle } = await render(fake)
 		fake.events.drawn()
 		await settle()
 		expect(host.getAttribute('data-drawn')).toBe('true')
@@ -302,8 +425,8 @@ describe('welcome opening', () => {
 		fake.events.failed(new Error('not restored'))
 		await settle()
 		expect(host.hasAttribute('data-drawn')).toBe(false)
-		expect(host.querySelector('welcome-film-tabs')).toBeNull()
 		expect(pause()).toBeNull()
+		expect(sound()).toBeNull()
 		expect(fake.player.dispose).toHaveBeenCalled()
 		expect(warn).toHaveBeenCalledTimes(1)
 	})
@@ -319,39 +442,34 @@ describe('welcome opening', () => {
 		)
 		expect(host.textContent?.match(/liverty music/gi)).toHaveLength(1)
 		// The name comes first, then the controls, each with a name of its own.
-		const read = [...host.querySelectorAll('p, button, input')].map(
-			(el) =>
-				el.getAttribute('aria-label') ??
-				el.closest('p, label')?.textContent?.trim(),
+		const read = [...host.querySelectorAll('p, button')].map(
+			(el) => el.getAttribute('aria-label') ?? el.textContent?.trim(),
 		)
 		expect(read).toEqual([
 			'Liverty Music',
+			'Sound is off',
 			'Scroll down',
 			'Pause',
-			'Horizon',
-			'Scratch',
-			'Beam',
-			'Signal',
-			'Cross',
-			'Warp',
 		])
 	})
 
-	it('names its controls in Japanese and keeps the names of the films', async () => {
+	it('names its controls in Japanese', async () => {
 		const fake = fakePlayer()
-		const { host, pause, on, settle } = await render(fake, 'ja')
+		const { pause, sound, on, settle } = await render(fake, { lng: 'ja' })
 		fake.events.drawn()
 		fake.events.complete()
 		await settle()
 		expect(pause()?.getAttribute('aria-label')).toBe('一時停止')
 		expect(on()?.getAttribute('aria-label')).toBe('下へスクロール')
-		expect(host.querySelector('legend')?.textContent).toBe('オープニング映像')
-		expect(host.querySelector('label')?.textContent?.trim()).toBe('Horizon')
+		expect(sound()?.getAttribute('aria-label')).toBe('サウンドはオフ')
+		sound()!.click()
+		await settle()
+		expect(sound()?.getAttribute('aria-label')).toBe('サウンドはオン')
 	})
 
 	it('hands a tap on the picture to the film, but none on a control', async () => {
 		const fake = fakePlayer()
-		const { host, tab, on, settle } = await render(fake)
+		const { host, pause, on, settle } = await render(fake)
 		fake.events.drawn()
 		fake.events.complete()
 		await settle()
@@ -360,7 +478,7 @@ describe('welcome opening', () => {
 		)
 		expect(fake.player.tap.mock.calls).toEqual([[40, 30]])
 		on()!.click()
-		tab('Beam').click()
+		pause()!.click()
 		expect(fake.player.tap).toHaveBeenCalledTimes(1)
 	})
 

@@ -1,5 +1,5 @@
 import type { BrandLight } from './opening-colors'
-import { OPENING_FILMS, type OpeningFilm } from './opening-film'
+import type { OpeningFilm } from './opening-film'
 import {
 	filmFill,
 	type FrameOptions,
@@ -128,11 +128,6 @@ export class OpeningRenderer {
 				await new Promise((resolve) => setTimeout(resolve, 16))
 			}
 		}
-	}
-
-	/** The films whose shader nobody has asked for yet. */
-	public uncompiled(): OpeningFilm[] {
-		return OPENING_FILMS.filter((film) => !this.programs.has(`scene-${film}`))
 	}
 
 	/**

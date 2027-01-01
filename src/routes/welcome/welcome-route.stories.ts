@@ -1,10 +1,10 @@
-import { IRouter } from '@aurelia/router'
+import { IRouter, type RouteNode } from '@aurelia/router'
 import {
 	defineAureliaStory,
 	type Meta,
 	type StoryObj,
 } from '@aurelia/storybook'
-import { CustomElement, Registration } from 'aurelia'
+import { CustomElement, LifecycleHooks, Registration } from 'aurelia'
 import { expect, userEvent, waitFor } from 'storybook/test'
 
 import { scrollEnded } from '../../../.storybook/scroll-ended'
@@ -16,6 +16,7 @@ import { TimetableGrid } from '../../components/timetable-grid/timetable-grid'
 import { BusyOnClickCustomAttribute } from '../../custom-attributes/busy-on-click'
 import { GuideTargetCustomAttribute } from '../../custom-attributes/guide-target'
 import { IAnalyticsService } from '../../lib/analytics/analytics-service'
+import { IAudioEngine } from '../../services/audio-engine'
 import { IAuthService } from '../../services/auth-service'
 import { IConcertStore } from '../../services/concert-store'
 import { IErrorBoundaryService } from '../../services/error-boundary-service'
@@ -42,6 +43,18 @@ const items = [
 	Registration.instance(IConcertStore, {}),
 	Registration.instance(IAnalyticsService, { capture: () => {} }),
 	standInFilm,
+	Registration.instance(IAudioEngine, { muted: false }),
+	// Stands in for the router, which hands the route its address.
+	LifecycleHooks.define(
+		{},
+		class {
+			binding(vm: unknown): void {
+				if (vm instanceof WelcomeRoute) {
+					vm.loading({}, { queryParams: new URLSearchParams() } as RouteNode)
+				}
+			}
+		},
+	),
 ]
 
 // The detail sheet opens from a card tap, which no story here makes; the

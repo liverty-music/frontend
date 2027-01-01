@@ -22,10 +22,11 @@
 	},
 	"welcome": {
 		"opening": {
-			"films": "Opening film",
 			"pause": "Pause",
 			"play": "Play",
-			"seeHero": "Scroll down"
+			"seeHero": "Scroll down",
+			"soundOff": "Sound is off",
+			"soundOn": "Sound is on"
 		},
 		"hero": {
 			"title": "Never miss a live show from the bands you love.",

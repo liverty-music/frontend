@@ -1,5 +1,5 @@
-/* Welcome's opening: the film (or the name as text) above a row of tabs, one
-   screen tall. The tabs keep their place while the film loads. */
+/* Welcome's opening: the film (or the name as text), one screen tall, with its
+   controls over the lower edge. */
 @layer block {
 	@scope (welcome-opening) {
 		/* A snap point of Welcome's scroll. The clip makes the opening a window
@@ -12,7 +12,7 @@
 			position: relative;
 
 			display: grid;
-			grid-template: "stage" minmax(0, 1fr) "films" auto / minmax(0, 1fr);
+			grid-template: "stage" minmax(0, 1fr) / minmax(0, 1fr);
 
 			block-size: 100svh;
 
@@ -29,9 +29,7 @@
 			inset: 0 auto auto 0;
 
 			inline-size: 100%;
-			block-size: calc(
-				100svh - var(--md-sys-target-size) - env(safe-area-inset-bottom)
-			);
+			block-size: 100svh;
 
 			visibility: hidden;
 		}
@@ -65,11 +63,12 @@
 			opacity: 0;
 		}
 
-		/* The way on in the middle, the pause at the end, under the letters. */
+		/* Over the lower edge of the picture, above a phone's home indicator. */
 		.welcome-opening-controls {
 			--icon-button-color: var(--md-sys-color-on-surface);
 			--_left: max(var(--space-2xs), env(safe-area-inset-left));
 			--_right: max(var(--space-2xs), env(safe-area-inset-right));
+			--_bottom: max(var(--space-2xs), env(safe-area-inset-bottom));
 
 			pointer-events: none;
 
@@ -77,19 +76,20 @@
 
 			display: grid;
 			grid-area: stage;
-			grid-template: ". on pause" var(--md-sys-target-size) / 1fr auto 1fr;
+			grid-template: "sound on pause" var(--md-sys-target-size) / 1fr auto 1fr;
 			align-items: center;
 			align-self: end;
 
-			padding: var(--space-2xs) var(--_right) var(--space-2xs) var(--_left);
+			padding: var(--space-2xs) var(--_right) var(--_bottom) var(--_left);
 		}
 
 		.welcome-opening-controls > * {
 			pointer-events: auto;
 		}
 
-		.welcome-opening-films {
-			grid-area: films;
+		.welcome-opening-sound {
+			grid-area: sound;
+			justify-self: start;
 		}
 
 		.welcome-opening-on {

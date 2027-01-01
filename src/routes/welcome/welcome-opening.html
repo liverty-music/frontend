@@ -1,5 +1,4 @@
 <import from="./welcome-opening.css"></import>
-<import from="./welcome-film-tabs"></import>
 
 <template
   data-drawn.bind="drawn || null"
@@ -14,6 +13,14 @@
 <p class="[ welcome-opening-name ] [ md-typescale-display-large ]">Liverty Music</p>
 
 <div class="[ welcome-opening-controls ]">
+  <button
+    if.bind="hearable"
+    type="button"
+    class="[ icon-button welcome-opening-sound ] [ state-layer ]"
+    aria-label.bind="(sound.on ? 'welcome.opening.soundOn' : 'welcome.opening.soundOff') & t"
+    data-testid="welcome-opening-sound"
+    click.trigger="toggleSound()"
+  ><svg-icon name.bind="sound.on ? 'volume' : 'volume-off'"></svg-icon></button>
   <button
     if.bind="leadsOn"
     type="button"
@@ -31,11 +38,4 @@
     click.trigger="togglePause()"
   ><svg-icon name.bind="paused ? 'play' : 'pause'"></svg-icon></button>
 </div>
-
-<welcome-film-tabs
-  if.bind="!failed"
-  class="[ welcome-opening-films ]"
-  selected.bind="film"
-  film-tap.trigger="choose($event.detail)"
-></welcome-film-tabs>
 </template>

@@ -15,7 +15,6 @@ const TIER_NOTE = 'あなただけの遠征 Tier 表を作ろう！'
 /** Everything Welcome shows, in reading order, without whitespace. */
 async function textAt(page: Page, address: string): Promise<string> {
 	await page.goto(address)
-	// The tabs stay only where the film can be drawn; see below.
 	await expect(page.locator('welcome-opening')).toHaveAttribute(
 		'data-drawn',
 		'true',
@@ -41,10 +40,8 @@ test('@spec components/infrastructure/fan/web/route/welcome "Only existing capab
 		route.fulfill({ contentType: 'application/json', body: '{}' }),
 	)
 	const hero = [
-		// The opening: the name, and the tabs of its films with their name for a
-		// screen reader. The way on is an icon.
+		// The opening: the name alone. Its controls are icons.
 		'LIVERTY MUSIC',
-		'オープニング映像HorizonScratchBeamSignalCrossWarp',
 		'大好きなあのバンドのライブ、絶対に見逃さない。',
 		'公式サイト、SNS、チケットサイトのパトロールはもう終わり。',
 		'Liverty Music が追う。あなたは行くだけ。',
