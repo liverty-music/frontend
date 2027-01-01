@@ -73,6 +73,10 @@
 	# of reading something that is not a sitemap.
 	handle /sitemap.xml {
 		reverse_proxy {$FAN_API_UPSTREAM:fan-api-svc.backend.svc.cluster.local:80} {
+			# The load balancer writes the caller's address on the requests it
+			# passes to an API, and fan-api trusts the header; on these it is
+			# whatever the caller wrote.
+			header_up -X-Client-Address
 			transport http {
 				dial_timeout 2s
 				response_header_timeout 10s
@@ -92,6 +96,7 @@
 	handle_path /__link-preview/* {
 		rewrite * /link-preview{path}
 		reverse_proxy {$FAN_API_UPSTREAM:fan-api-svc.backend.svc.cluster.local:80} {
+			header_up -X-Client-Address
 			transport http {
 				dial_timeout 500ms
 				response_header_timeout 1s

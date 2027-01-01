@@ -1,13 +1,14 @@
 /**
- * What the fan web's Caddy tells search engines. The Vite servers never read
- * the Caddyfile, so these run the production build behind the Caddy image the
- * Dockerfile ships, with a stand-in for fan-api.
+ * What the fan web's Caddy tells search engines, and what its two requests to
+ * fan-api pass on. The Vite servers never read the Caddyfile, so these run the
+ * production build behind the Caddy image the Dockerfile ships, with a stand-in
+ * for fan-api.
  *
  * Needs Docker and a build in `dist/`:
  *   bun run build && bun run test:caddy
  */
 import { execFileSync } from 'node:child_process'
-import { createServer, type Server } from 'node:http'
+import { createServer, type IncomingHttpHeaders, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { resolve } from 'node:path'
 
@@ -40,6 +41,8 @@ const INDEXABLE: readonly RouteName[] = [
 ]
 
 let upstream: Server
+/** What fan-api received, in order. */
+const received: { url: string; headers: IncomingHttpHeaders }[] = []
 let container = ''
 let base = ''
 
@@ -48,6 +51,7 @@ test.beforeAll(async () => {
 	// 70 seconds on a CI runner; how fast the registry answers is not under test.
 	test.setTimeout(5 * 60 * 1000)
 	upstream = createServer((req, res) => {
+		received.push({ url: req.url ?? '', headers: req.headers })
 		if (req.url === '/sitemap.xml') {
 			res.writeHead(200, {
 				'Content-Type': 'application/xml; charset=utf-8',
@@ -205,4 +209,28 @@ test("/sitemap.xml is fan-api's XML", async ({ request }) => {
 	expect(response.status()).toBe(200)
 	expect(response.headers()['content-type']).toContain('application/xml')
 	expect(await response.text()).toBe(SITEMAP)
+})
+
+test('fan-api receives no client address that a caller wrote', async ({
+	request,
+}) => {
+	// The load balancer writes the header on the requests it passes to an API;
+	// these reach fan-api through this server, which it does not rewrite.
+	received.length = 0
+	const headers = { 'X-Client-Address': '192.0.2.77' }
+
+	await request.get(`${base}/sitemap.xml`, { headers })
+	await request.get(`${base}/concerts/${EVENT_ID}`, { headers })
+	await request.get(`${base}/__link-preview/concerts/${EVENT_ID}`, { headers })
+
+	expect(received.map(({ url }) => url)).toEqual([
+		'/sitemap.xml',
+		`/link-preview/concerts/${EVENT_ID}`,
+		`/link-preview/concerts/${EVENT_ID}`,
+	])
+	expect(received.map((r) => r.headers['x-client-address'])).toEqual([
+		undefined,
+		undefined,
+		undefined,
+	])
 })
