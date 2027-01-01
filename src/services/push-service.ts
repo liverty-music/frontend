@@ -42,6 +42,20 @@ export type BrowserPushSubscription = {
  */
 export type PushRecoveryState = 'enabled' | 'off' | 'needs-permission' | 'error'
 
+/**
+ * The fan's session ended while push was being registered for it. Nothing was
+ * registered, and there is nothing to tell whoever uses the app now.
+ */
+export class SessionEndedError extends Error {
+	public override readonly name = 'SessionEndedError'
+	public constructor(options?: ErrorOptions) {
+		super(
+			'The session ended before the push subscription was registered',
+			options,
+		)
+	}
+}
+
 export class PushServiceClient {
 	private static readonly SW_READY_TIMEOUT_MS = 10_000
 
@@ -155,7 +169,9 @@ export class PushServiceClient {
 	 * backend via the `Create` RPC.
 	 *
 	 * Returns the endpoint on success, or `null` when the user denied the
-	 * permission prompt or VAPID is missing. `source` names where the request
+	 * permission prompt or VAPID is missing. Throws a `SessionEndedError` when the
+	 * session ended meanwhile, and the error of a registration that failed.
+	 * `source` names where the request
 	 * started, for the permission answer's report; `null` for a re-subscribe
 	 * the app starts itself.
 	 */
@@ -169,52 +185,69 @@ export class PushServiceClient {
 			return null
 		}
 
-		const permission = await this.notificationManager.requestPermission(source)
-		if (permission !== 'granted') {
-			this.logger.info('Notification permission not granted', { permission })
-			return null
-		}
-
 		const ended = this.ended
-		const registration = await this.getRegistration()
-		let subscription = await registration.pushManager.getSubscription()
-		if (!subscription) {
-			this.logger.info('Creating new push subscription')
-			subscription = await registration.pushManager.subscribe({
-				userVisibleOnly: true,
-				applicationServerKey: this.vapidPublicKey,
-			})
+		const checkSession = (): void => {
+			if (ended !== this.ended) throw new SessionEndedError()
 		}
-
-		// The fan asked for notifications, so they are no longer turned off, even
-		// if the backend cannot be told now: the next start then registers them.
-		if (source !== null && ended === this.ended) savePushTurnedOff(false)
-
-		const json = subscription.toJSON()
-		const endpoint = json.endpoint ?? ''
-		const p256dh = json.keys?.p256dh ?? ''
-		const auth = json.keys?.auth ?? ''
-
-		this.logger.info('Sending push subscription to backend', { endpoint })
-
+		let subscription: PushSubscription | null = null
 		try {
-			await this.rpcClient.create({ endpoint, p256dh, auth })
-			// The session ended while this ran: nothing may reach this browser.
-			if (ended !== this.ended) {
-				await subscription.unsubscribe()
+			const permission =
+				await this.notificationManager.requestPermission(source)
+			checkSession()
+			if (permission !== 'granted') {
+				this.logger.info('Notification permission not granted', { permission })
 				return null
 			}
+
+			const registration = await this.getRegistration()
+			subscription = await registration.pushManager.getSubscription()
+			checkSession()
+			if (!subscription) {
+				this.logger.info('Creating new push subscription')
+				subscription = await registration.pushManager.subscribe({
+					userVisibleOnly: true,
+					applicationServerKey: this.vapidPublicKey,
+				})
+				checkSession()
+			}
+
+			// The fan asked for notifications, so they are no longer turned off, even
+			// if the backend cannot be told now: the next start then registers them.
+			if (source !== null) savePushTurnedOff(false)
+
+			const json = subscription.toJSON()
+			const endpoint = json.endpoint ?? ''
+			this.logger.info('Sending push subscription to backend', { endpoint })
+			try {
+				await this.rpcClient.create({
+					endpoint,
+					p256dh: json.keys?.p256dh ?? '',
+					auth: json.keys?.auth ?? '',
+				})
+			} catch (err) {
+				if (ended !== this.ended) throw err
+				// Registering the confirmed endpoint again takes nothing back.
+				if (!this.answers.get(endpoint)) this.deny(endpoint)
+				this.logger.error(
+					'Failed to register push subscription with backend',
+					err,
+				)
+				throw err
+			}
+			checkSession()
 			this.confirm(endpoint)
 			this.logger.info('Push subscription registered successfully')
 			return endpoint
 		} catch (err) {
-			// Registering the confirmed endpoint again takes nothing back.
-			if (!this.answers.get(endpoint)) this.deny(endpoint)
-			this.logger.error(
-				'Failed to register push subscription with backend',
-				err,
-			)
-			throw err
+			if (ended === this.ended) throw err
+			// The session ended while this ran: nothing may reach this browser, and
+			// whatever failed after that is not the next person's to hear of.
+			await subscription?.unsubscribe().catch((failure: unknown) => {
+				this.logger.error('Failed to end the push subscription', failure)
+			})
+			throw err instanceof SessionEndedError
+				? err
+				: new SessionEndedError({ cause: err })
 		}
 	}
 
@@ -294,8 +327,12 @@ export class PushServiceClient {
 			return 'needs-permission'
 		}
 
+		const ended = this.ended
 		try {
 			const browserSub = await this.getBrowserSubscription()
+			// The session ended during the wait for the service worker: a browser
+			// subscribed or registered now would be the ended session's.
+			if (ended !== this.ended) return 'off'
 
 			if (browserSub) {
 				// Browser has a subscription. Ensure the backend has the row too.
@@ -328,6 +365,10 @@ export class PushServiceClient {
 				this.resubscribing = false
 			}
 		} catch (err) {
+			if (ended !== this.ended) {
+				this.logger.warn('The session ended while push was resolved', err)
+				return 'off'
+			}
 			this.logger.error('Failed to resolve push state', err)
 			return 'error'
 		}

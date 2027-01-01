@@ -7,6 +7,7 @@ import {
 	FAN_SUB,
 	mockIdentityProvider,
 } from '../support/fan-auth'
+import { browserSubscribed, mockPushBrowser } from '../support/push-mock'
 import { type BrowserContext, expect, type Page, test } from '../support/test'
 import { mockTicketRpc } from '../support/virtual-ticket-backend'
 import { savedTicketRecords, seedSavedTickets } from '../support/wallet'
@@ -152,6 +153,7 @@ async function seedRejectedSessionWithTickets(page: Page): Promise<void> {
 test(`@spec ${STORY} "Session rejected while the app starts"`, async ({
 	page,
 }) => {
+	await mockPushBrowser(page, { subscribed: true })
 	await seedRejectedSessionWithTickets(page)
 
 	await page.goto('/tickets')
@@ -160,6 +162,8 @@ test(`@spec ${STORY} "Session rejected while the app starts"`, async ({
 		.poll(() => page.evaluate((key) => localStorage.getItem(key), SESSION_KEY))
 		.toBeNull()
 	await expect.poll(() => savedTicketRecords(page)).toBe(0)
+	// Nor does the browser go on receiving the account's notifications.
+	await expect.poll(() => browserSubscribed(page)).toBe(false)
 })
 
 /** Fan A, who is not the account the identity provider signs in next (B). */

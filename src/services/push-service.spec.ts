@@ -323,6 +323,115 @@ describe('PushServiceClient at the end of a session', () => {
 		expect(sub.unsubscribe).toHaveBeenCalledOnce()
 	})
 
+	it('subscribes nothing when the session ends while the service worker starts', async () => {
+		let started!: () => void
+		const ready = new Promise((done) => {
+			started = () => done({ pushManager })
+		})
+		vi.stubGlobal('navigator', {
+			serviceWorker: { ready, getRegistration: async () => undefined },
+		})
+		const svc = new PushServiceClient()
+
+		const state = svc.resolvePushState(true)
+		await endSession('signed_out')
+		started()
+
+		await expect(state).resolves.toBe('off')
+		expect(pushManager.subscribe).not.toHaveBeenCalled()
+		expect(mockRpc.create).not.toHaveBeenCalled()
+	})
+
+	it.each([
+		['accepts', undefined],
+		['refuses', unreachable()],
+	])(
+		'ends a subscription made while the session ended, and fails, when the server %s it',
+		async (_, refusal) => {
+			const made = browserSub('https://push/new')
+			const svc = new PushServiceClient()
+			pushManager.subscribe.mockResolvedValueOnce(made)
+			mockRpc.create.mockImplementationOnce(async () => {
+				pushManager.getSubscription.mockResolvedValue(null)
+				await endSession('signed_out')
+				if (refusal) throw refusal
+				return {}
+			})
+
+			// Not null, which says that the fan allowed nothing.
+			await expect(svc.create('settings')).rejects.toSatisfy(
+				(err: Error) =>
+					err.name === 'SessionEndedError' && err.cause === refusal,
+			)
+
+			expect(made.unsubscribe).toHaveBeenCalledOnce()
+		},
+	)
+
+	it('subscribes nothing when the fan signs out while the browser asks them', async () => {
+		const svc = new PushServiceClient()
+		mockNotificationManager.requestPermission.mockImplementationOnce(
+			async () => {
+				await endSession('signed_out')
+				return 'granted'
+			},
+		)
+
+		await expect(svc.create('settings')).rejects.toMatchObject({
+			name: 'SessionEndedError',
+		})
+
+		expect(pushManager.subscribe).not.toHaveBeenCalled()
+		expect(mockRpc.create).not.toHaveBeenCalled()
+	})
+
+	it('reports the end of the session, not a block answered after it', async () => {
+		const svc = new PushServiceClient()
+		mockNotificationManager.requestPermission.mockImplementationOnce(
+			async () => {
+				await endSession('signed_out')
+				return 'denied'
+			},
+		)
+
+		await expect(svc.create('settings')).rejects.toMatchObject({
+			name: 'SessionEndedError',
+		})
+	})
+
+	it('reports the end of the session when the browser cannot end the subscription', async () => {
+		const made = browserSub('https://push/new')
+		made.unsubscribe.mockRejectedValueOnce(new Error('no push service'))
+		const svc = new PushServiceClient()
+		pushManager.subscribe.mockResolvedValueOnce(made)
+		mockRpc.create.mockImplementationOnce(async () => {
+			pushManager.getSubscription.mockResolvedValue(null)
+			await endSession('signed_out')
+			return {}
+		})
+
+		await expect(svc.create('settings')).rejects.toMatchObject({
+			name: 'SessionEndedError',
+		})
+
+		expect(made.unsubscribe).toHaveBeenCalledOnce()
+	})
+
+	it('reports the end of the session when subscribing fails after it', async () => {
+		const svc = new PushServiceClient()
+		const failure = new DOMException('no push service', 'AbortError')
+		pushManager.subscribe.mockImplementationOnce(async () => {
+			await endSession('signed_out')
+			throw failure
+		})
+
+		await expect(svc.create('settings')).rejects.toMatchObject({
+			name: 'SessionEndedError',
+			cause: failure,
+		})
+		expect(mockRpc.create).not.toHaveBeenCalled()
+	})
+
 	it('leaves the subscription to the tab that ended the session', async () => {
 		const sub = subscribedBrowser()
 		new PushServiceClient()

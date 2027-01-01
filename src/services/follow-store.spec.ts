@@ -62,6 +62,7 @@ const saveFollows = vi.fn((follows: readonly GuestFollowedArtist[]) => {
 	guestSeed = follows.map((f) => ({ ...f }))
 })
 vi.mock('../adapter/storage/guest-storage', () => ({
+	GUEST_FOLLOWS_KEY: 'guest.followedArtists',
 	loadFollows: vi.fn(() => guestSeed.map((f) => ({ ...f }))),
 	saveFollows: (follows: readonly GuestFollowedArtist[]) =>
 		saveFollows(follows),
@@ -839,6 +840,25 @@ describe('FollowStore', () => {
 			])
 		})
 
+		it('drops the concert lists read while it ran, and says that it ended', async () => {
+			guestSeed = ['a1', 'a2'].map((id) => makeFollow(id))
+			sut = new FollowStore()
+
+			await sut.migrateGuestFollows('user-1')
+
+			expect(mockConcertStore.invalidateFollowerCache).toHaveBeenCalledOnce()
+			expect(sut.merges).toBe(1)
+		})
+
+		it('keeps the concert lists when there was nothing to merge', async () => {
+			sut = new FollowStore()
+
+			await sut.migrateGuestFollows('user-1')
+
+			expect(mockConcertStore.invalidateFollowerCache).not.toHaveBeenCalled()
+			expect(sut.merges).toBe(0)
+		})
+
 		// Every tab loads the account after a sign-in, so two merges can start.
 		it('merges once when two tabs merge at the same time', async () => {
 			guestSeed = ['a1', 'a2'].map((id) => makeFollow(id))
@@ -853,6 +873,24 @@ describe('FollowStore', () => {
 			expect(mockAnalytics.capture.mock.calls).toEqual([
 				[Events.GuestFollowsMerged, { merged_count: 2 }],
 			])
+		})
+
+		it('reads the concerts again when another tab has merged the follows', async () => {
+			guestSeed = ['a1', 'a2'].map((id) => makeFollow(id))
+			sut = new FollowStore()
+			mockAuth.isAuthenticated = true
+
+			// The other tab's one write at the end of its merge.
+			guestSeed = []
+			window.dispatchEvent(
+				new StorageEvent('storage', { key: 'guest.followedArtists' }),
+			)
+			// This tab's User is loaded only now, and nothing is left to merge.
+			await sut.migrateGuestFollows('user-1')
+
+			expect(mockRpcClient.follow).not.toHaveBeenCalled()
+			expect(mockConcertStore.invalidateFollowerCache).toHaveBeenCalled()
+			expect(sut.merges).toBe(1)
 		})
 
 		it('reports a merge with no guest follows as zero', async () => {

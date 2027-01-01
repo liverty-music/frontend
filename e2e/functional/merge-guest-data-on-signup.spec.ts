@@ -1,4 +1,5 @@
 import { installAuthMocks, OIDC_AUTHORITY } from '../support/auth-mocks'
+import { concertWire } from '../support/concert-wire'
 import { fakeId } from '../support/fake-id'
 import {
 	callsOf,
@@ -8,9 +9,11 @@ import {
 	mockFanRpc,
 	mockIdentityProvider,
 	type RpcCall,
+	type RpcReply,
 	seedSignedIn,
 } from '../support/fan-auth'
 import { enableAnalytics, named, recordPostHog } from '../support/posthog'
+import { QUEST_ARTISTS, questGroups } from '../support/quest'
 import { expect, type Page, test } from '../support/test'
 import { pressWelcomeLogin } from '../support/welcome-login'
 
@@ -506,4 +509,101 @@ test(`@spec ${STORY} "Merged in the meantime"`, async ({ context }) => {
 	// A fixed wait: nothing signals that no late write follows.
 	await older.waitForTimeout(2000)
 	expect(await guestQueue(older)).toEqual([])
+})
+
+/** A guest who follows the five artists of `questGroups`. */
+function seedGuestOfQuestArtists(page: Page): Promise<void> {
+	return seedOnce(
+		page,
+		QUEST_ARTISTS.map((artist) => ({ artist })),
+		{ onboardingComplete: 'true', 'guest.home': 'JP-27', language: 'ja' },
+	)
+}
+
+/** A server that lists the follows it was sent, and concerts once it has all. */
+function serverOfFollows(calls: () => RpcCall[]) {
+	const followed = () => {
+		const ids = followedIds(calls())
+		return QUEST_ARTISTS.filter((artist) => ids.includes(artist.id))
+	}
+	return {
+		follows: (): RpcReply => ({
+			body: {
+				artists: followed().map(({ id, name }) => ({
+					artist: { id: { value: id }, name: { value: name } },
+					hype: 'HYPE_TYPE_NEARBY',
+				})),
+			},
+		}),
+		concerts: (): RpcReply => ({
+			body:
+				followed().length === QUEST_ARTISTS.length
+					? concertWire({ groups: questGroups(3) })
+					: {},
+		}),
+	}
+}
+
+/** Follow answers late enough for the Timetable to read its list before. */
+const slowFollow = async (): Promise<RpcReply> => {
+	await new Promise((done) => setTimeout(done, 300))
+	return { body: {} }
+}
+
+test('the Timetable shows the concerts of the merged follows after a sign-up', async ({
+	page,
+}) => {
+	await seedGuestOfQuestArtists(page)
+	const server = serverOfFollows(() => calls)
+	const calls: RpcCall[] = await mockFanRpc(page, {
+		'UserService/Get': USER,
+		'FollowService/Follow': slowFollow,
+		'FollowService/List': server.follows,
+		'ConcertService/ListFollowed': server.concerts,
+	})
+
+	await signUpFromMyArtists(page)
+
+	await expect(page.locator('timetable-grid concert-card').first()).toBeVisible(
+		{ timeout: 20_000 },
+	)
+})
+
+test('@spec components/infrastructure/fan/web/global/account-load-notice "Trying again works"', async ({
+	page,
+}) => {
+	await seedGuestOfQuestArtists(page)
+	let serverDown = true
+	const server = serverOfFollows(() => calls)
+	const unlessDown = (answer: () => RpcReply) => (): RpcReply =>
+		serverDown ? connectError('unavailable', 503) : answer()
+	const calls: RpcCall[] = await mockFanRpc(page, {
+		'UserService/Get': unlessDown(() => ({ body: USER })),
+		'FollowService/Follow': slowFollow,
+		'FollowService/List': unlessDown(server.follows),
+		'ConcertService/ListFollowed': unlessDown(server.concerts),
+	})
+	await mockIdentityProvider(page)
+	await page.goto('/my-artists')
+	await page
+		.locator('.prompt-card[data-kind="sign_up"] .prompt-card-action')
+		.click({ timeout: 20_000 })
+	await expect(page).toHaveURL(/\/timetable/, { timeout: 30_000 })
+	await expect(page.getByTestId('account-load-retry')).toBeVisible({
+		timeout: 30_000,
+	})
+
+	// The Timetable has given up as well: no read of its own is still under way.
+	await expect(page.locator('timetable-route page-error')).toBeVisible({
+		timeout: 30_000,
+	})
+
+	serverDown = false
+	await page.getByTestId('account-load-retry').click()
+
+	await expect(notice(page)).toBeHidden()
+	await expect(page.locator('timetable-grid concert-card').first()).toBeVisible(
+		{ timeout: 20_000 },
+	)
+	await expect(page).toHaveURL(/\/timetable/)
 })

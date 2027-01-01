@@ -53,7 +53,7 @@ import {
 } from '../../services/fresh-sign-in-service'
 import { IIdentityVerificationService } from '../../services/identity-verification-service'
 import { IOnboardingService } from '../../services/onboarding-service'
-import { IPushService } from '../../services/push-service'
+import { IPushService, SessionEndedError } from '../../services/push-service'
 import { IPwaInstallService } from '../../services/pwa-install-service'
 import { IUserStore } from '../../services/user-store'
 import {
@@ -773,8 +773,12 @@ export class SettingsRoute {
 		} catch (err) {
 			// subscribe()/Create failed. Never leave a false success: reflect OFF
 			// and surface the failure rather than swallowing it.
-			this.logger.error('Failed to toggle push notifications', err)
 			this.notificationsEnabled = false
+			if (err instanceof SessionEndedError) {
+				this.logger.info('The session ended while notifications were turned on')
+				return
+			}
+			this.logger.error('Failed to toggle push notifications', err)
 			this.ea.publish(
 				new Snack(this.i18n.tr('settings.notificationError'), 'error'),
 			)

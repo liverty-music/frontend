@@ -8,7 +8,10 @@ import {
 	INotificationPromptService,
 	type NotificationPromptService,
 } from '../../src/services/notification-prompt-service'
-import { IPushService } from '../../src/services/push-service'
+import {
+	IPushService,
+	SessionEndedError,
+} from '../../src/services/push-service'
 import { IPwaInstallService } from '../../src/services/pwa-install-service'
 import { createTestContainer } from '../helpers/create-container'
 
@@ -267,6 +270,16 @@ describe('NotificationPromptService', () => {
 
 			expect(snacks.at(-1)?.message).toBe('notificationPrompt.failed')
 			expect(snacks.at(-1)?.severity).toBe('error')
+		})
+
+		it('says nothing when the session ended meanwhile', async () => {
+			push.create.mockRejectedValueOnce(new SessionEndedError())
+
+			await expect(
+				create().accept({ source: 'notification_prompt' }),
+			).resolves.toBe('ended')
+
+			expect(snacks).toHaveLength(0)
 		})
 	})
 })

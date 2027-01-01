@@ -1,3 +1,4 @@
+import { IRouter } from '@aurelia/router'
 import {
 	defineAureliaStory,
 	type Meta,
@@ -37,6 +38,7 @@ function notice(kind: AccountLoadErrorKind) {
 				loadFailure: { kind, during: 'sign_in' },
 				ensureLoaded: async () => undefined,
 			}),
+			Registration.instance(IRouter, { load: async () => true }),
 		],
 	})
 }
