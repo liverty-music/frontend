@@ -34,6 +34,7 @@ describe('NotificationPromptService', () => {
 		create: ReturnType<typeof vi.fn>
 		getBrowserSubscription: ReturnType<typeof vi.fn>
 		existsOnBackend: ReturnType<typeof vi.fn>
+		knownRegistration: ReturnType<typeof vi.fn>
 	}
 	let snacks: Snack[]
 	/** The answer the browser prompt gives when `create()` asks for permission. */
@@ -82,6 +83,7 @@ describe('NotificationPromptService', () => {
 				registered ? { endpoint: 'endpoint', p256dh: 'p', auth: 'a' } : null,
 			),
 			existsOnBackend: vi.fn(async () => true),
+			knownRegistration: vi.fn(() => null),
 		}
 	})
 
@@ -131,6 +133,18 @@ describe('NotificationPromptService', () => {
 			push.existsOnBackend.mockRejectedValue(new Error('offline'))
 
 			expect(await create().pushState()).toBe('unknown')
+		})
+
+		it('answers what the backend last said while it cannot be asked', async () => {
+			notifications.permission = 'granted'
+			registered = true
+			push.existsOnBackend.mockRejectedValue(new Error('offline'))
+			push.knownRegistration.mockReturnValue(true)
+			const sut = create()
+
+			expect(await sut.pushState()).toBe('on')
+			push.knownRegistration.mockReturnValue(false)
+			expect(await sut.pushState()).toBe('offerable')
 		})
 
 		// @spec components/infrastructure/fan/web/global/notification-prompt "Permission blocked"

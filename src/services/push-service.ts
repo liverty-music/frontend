@@ -177,6 +177,12 @@ export class PushServiceClient {
 		this.confirm(sub.endpoint)
 	}
 
+	/** What the backend last said about this endpoint; null for nothing. */
+	public knownRegistration(endpoint: string): boolean | null {
+		if (endpoint === this.confirmedEndpoint) return true
+		return this.registered === false ? false : null
+	}
+
 	private confirm(endpoint: string): void {
 		this.registered = true
 		this.confirmedEndpoint = endpoint

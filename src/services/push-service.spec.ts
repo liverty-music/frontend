@@ -218,8 +218,12 @@ describe('PushServiceClient.registered', () => {
 		pushManager.getSubscription.mockResolvedValue(browserSub('e'))
 		await svc.create('settings')
 
+		expect(svc.knownRegistration('e')).toBe(true)
+		expect(svc.knownRegistration('other')).toBeNull()
+
 		await svc.delete()
 		expect(svc.registered).toBe(false)
+		expect(svc.knownRegistration('e')).toBe(false)
 
 		await svc.createFrom({ endpoint: 'e', p256dh: 'p', auth: 'a' })
 		expect(svc.registered).toBe(true)

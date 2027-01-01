@@ -32,7 +32,7 @@ export type NotificationPromptOutcome = NotificationPermission | 'failed'
  * - `settings`: notifications are blocked, or the browser cannot receive push
  *   otherwise; the place of the offer links to Settings instead.
  * - `unknown`: the backend could not be asked whether it has this browser's
- *   subscription; nothing is offered and what is already known stands.
+ *   subscription and has never said; nothing is offered.
  */
 export type PushState = 'on' | 'offerable' | 'install' | 'settings' | 'unknown'
 
@@ -112,7 +112,9 @@ export class NotificationPromptService {
 			return registered ? 'on' : 'offerable'
 		} catch (err) {
 			this.logger.warn('Could not confirm the push registration', err)
-			return 'unknown'
+			const known = this.pushService.knownRegistration(endpoint)
+			if (known === null) return 'unknown'
+			return known ? 'on' : 'offerable'
 		}
 	}
 

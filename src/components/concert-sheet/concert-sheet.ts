@@ -665,7 +665,8 @@ export class ConcertSheet {
 		// A guest is registered for nothing, and the backend answers none.
 		if (!this.isAuthenticated) return
 		const state = await this.notificationPrompt.pushState()
-		this.pushState = state === 'unknown' ? null : state
+		// Without an answer, what the sheet read before stands.
+		if (state !== 'unknown') this.pushState = state
 	}
 
 	/**
