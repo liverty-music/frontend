@@ -329,7 +329,31 @@ export class AnalyticsService implements IAnalyticsService {
 		} else {
 			takeLandingVisit()
 		}
+		// Before the SDK adds its own `pagehide` listener, which sends what it
+		// holds: listeners run in the order they were added.
+		window.addEventListener('pagehide', this.sendQueueOnLeave)
+		document.addEventListener('visibilitychange', this.sendQueueOnHide)
 		this.scheduleInit()
+	}
+
+	/**
+	 * Hands the SDK what is left of the queue when the page is left: no idle
+	 * slice comes any more, and on a slow device a playing opening film leaves
+	 * hardly any before. The SDK's own `pagehide` listener sends it. Before the
+	 * SDK is ready the queue stays, and a visit that ends then sends nothing.
+	 */
+	private readonly sendQueueOnLeave = (): void => {
+		if (this.flushing) this.drainQueue()
+	}
+
+	/**
+	 * A phone can end a hidden page without a `pagehide`, so the events skip
+	 * the SDK's batch, which waits for seconds or for that `pagehide`.
+	 */
+	private readonly sendQueueOnHide = (): void => {
+		if (document.visibilityState === 'hidden' && this.flushing) {
+			this.drainQueue({ send_instantly: true })
+		}
 	}
 
 	public capture<E extends EventName>(name: E, props: EventProps<E>): void {
@@ -781,15 +805,15 @@ export class AnalyticsService implements IAnalyticsService {
 	 * Replays what is left of the queue at once, ending an idle replay; its
 	 * pending slice then finds the queue empty.
 	 */
-	private drainQueue(): void {
+	private drainQueue(options?: CaptureOptions): void {
 		for (const entry of this.queue.splice(0, this.queue.length)) {
-			this.replay(entry)
+			this.replay(entry, options)
 		}
 		this.flushing = false
 	}
 
 	/** Forwards one queued entry to the SDK. */
-	private replay(entry: QueuedEntry): void {
+	private replay(entry: QueuedEntry, options?: CaptureOptions): void {
 		if ('exception' in entry) {
 			// Turned off while the report waited: the SDK would drop it.
 			if (!this.analyticsEnabled()) {
@@ -800,7 +824,7 @@ export class AnalyticsService implements IAnalyticsService {
 		} else if ('step' in entry) {
 			this.posthog?.addExceptionStep(entry.step, entry.props)
 		} else {
-			this.dispatch(entry.name, entry.props)
+			this.dispatch(entry.name, entry.props, options)
 		}
 	}
 
@@ -1180,6 +1204,8 @@ export class AnalyticsService implements IAnalyticsService {
 		this.signedOutSubscription.dispose()
 		this.authStartedSubscription.dispose()
 		this.navigationSubscription.dispose()
+		window.removeEventListener('pagehide', this.sendQueueOnLeave)
+		document.removeEventListener('visibilitychange', this.sendQueueOnHide)
 	}
 
 	/**

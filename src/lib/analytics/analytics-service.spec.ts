@@ -668,6 +668,40 @@ describe('AnalyticsService', () => {
 			}
 		})
 
+		it('sends the kept events at once when the page is hidden', async () => {
+			// @spec components/infrastructure/fan/web/global/analytics "A visit ends while kept events are being sent"
+			const sut = new AnalyticsService()
+			await sut._waitForInitForTests()
+			// A busy page: no idle slice runs.
+			vi.stubGlobal('requestIdleCallback', vi.fn())
+			const visibility = vi.spyOn(document, 'visibilityState', 'get')
+			try {
+				posthogStub.capture.mockClear()
+				;(sut as unknown as { queue: unknown[] }).queue.push({
+					name: Events.ArtistSearch,
+					props: { query_length: 1, result_count: 1 },
+				})
+				;(sut as unknown as { flushQueue(): void }).flushQueue()
+
+				visibility.mockReturnValue('visible')
+				document.dispatchEvent(new Event('visibilitychange'))
+				expect(posthogStub.capture).not.toHaveBeenCalled()
+
+				visibility.mockReturnValue('hidden')
+				document.dispatchEvent(new Event('visibilitychange'))
+				window.dispatchEvent(new Event('pagehide'))
+				// Once, and without batching: the SDK's batch would wait for a
+				// timer that a phone may never let run.
+				expect(
+					posthogStub.capture.mock.calls.map(([n, , o]) => [n, o]),
+				).toEqual([[Events.ArtistSearch, { send_instantly: true }]])
+			} finally {
+				visibility.mockRestore()
+				vi.unstubAllGlobals()
+				sut.dispose()
+			}
+		})
+
 		it('warns and drops excess events when the pre-init queue overflows 100 entries', async () => {
 			// @spec components/infrastructure/fan/web/global/analytics "More than 100 events before the SDK is ready"
 			const warn = vi.fn()
