@@ -52,8 +52,6 @@
 		.result-item {
 			--list-row-leading-size: 2.5rem;
 
-			cursor: pointer;
-
 			&[data-followed="true"] {
 				cursor: default;
 				opacity: 0.5;
