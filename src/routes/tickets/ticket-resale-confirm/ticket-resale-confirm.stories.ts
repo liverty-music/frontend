@@ -72,6 +72,15 @@ export const Terms = {
 			await expect(item.textContent?.trim().length).toBeGreaterThan(0)
 		}
 		await expect(canvasElement).toHaveTextContent('4,500')
+		// @spec components/infrastructure/fan/web/route/tickets "Terms shown before confirming"
+		for (const term of [
+			'ほかのファンが購入すると、購入時のカードに返金額が返金されます',
+			'購入される保証はありません。売れなかったチケットはそのまま入場に使えます',
+			'売れるか出品の受付が終わるまでは、出品を取り消せます',
+			'購入されたチケットは入場に使えなくなります',
+		]) {
+			await expect(list).toHaveTextContent(term)
+		}
 
 		const [confirm, cancel] = canvas.getAllByRole('button')
 		await userEvent.click(confirm)
