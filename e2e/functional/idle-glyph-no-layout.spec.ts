@@ -10,6 +10,15 @@ const IDLE_MS = 3000
 test(`@spec ${ACTION_MENU} "Idle glyph sways"`, async ({ page }) => {
 	await seedSignedInFan(page)
 	await openShell(page, '/timetable')
+	// This fan has no concert, so quest tickets stand under the empty state. An
+	// idle page is measured: their entrance is over first.
+	const tickets = page.getByTestId('quest-ticket')
+	await expect(tickets.first()).toHaveAttribute('data-state', 'rest', {
+		timeout: 15_000,
+	})
+	await expect(
+		tickets.and(page.locator(':not([data-state="rest"])')),
+	).toHaveCount(0)
 	const cdp = await page.context().newCDPSession(page)
 	await cdp.send('Performance.enable')
 	const layouts = async () =>

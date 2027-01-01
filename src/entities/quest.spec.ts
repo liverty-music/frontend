@@ -46,6 +46,8 @@ describe('Quest', () => {
 		expect(QUEST_KINDS[0]).toBe('follow')
 	})
 
+	// @spec components/entity/quest "Four followed artists"
+	// @spec components/entity/quest "Five followed artists"
 	it.each([
 		['Four followed artists', 4, false],
 		['Five followed artists', 5, true],
@@ -98,6 +100,9 @@ describe('Quest', () => {
 
 	// What makes `fanHasSetHype` true is the follow store's: see
 	// services/follow-store.spec.ts "who set each hype level".
+	// @spec components/entity/quest "Every level still the starting one"
+	// @spec components/entity/quest "Raised by the app"
+	// @spec components/entity/quest "Chosen by the fan"
 	it.each([
 		['Every level still the starting one', false],
 		['Raised by the app', false],

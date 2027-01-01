@@ -50,6 +50,8 @@ export class QuestTicketDialog {
 	private from: HTMLElement | null = null
 	/** The ticket is on its way up or down. */
 	private moving = false
+	/** `showModal` has run and `close` has not. */
+	private modal = false
 	private skipPause: (() => void) | null = null
 
 	private get still(): boolean {
@@ -113,6 +115,7 @@ export class QuestTicketDialog {
 		const { dialog, big, dim } = this
 		if (!dialog || !big || !dim) return
 		dialog.showModal()
+		this.modal = true
 		this.go?.focus({ preventScroll: true })
 		this.audio.playPaper('slide')
 		this.haptic.pulse(7)
@@ -151,14 +154,16 @@ export class QuestTicketDialog {
 			{ duration: 820 },
 			this.still,
 		)
+		// Closed on the way up.
+		if (this.kind !== kind) return
 		this.lit = true
 		this.moving = false
 	}
 
 	/** Back to its lane, nothing decided. */
 	public async settle(): Promise<void> {
-		const { big, dim } = this
-		if (this.moving || this.finishing || !big || !dim) return
+		const { kind, big, dim } = this
+		if (this.moving || this.finishing || !kind || !big || !dim) return
 		this.moving = true
 		this.audio.playPaper('slide')
 		void move(
@@ -182,7 +187,7 @@ export class QuestTicketDialog {
 			{ duration: 380, easing: 'cubic-bezier(.4,0,.2,1)' },
 			this.still,
 		)
-		this.finishClose()
+		if (this.kind === kind) this.finishClose()
 	}
 
 	/** あとで: tossed off the screen. */
@@ -190,6 +195,8 @@ export class QuestTicketDialog {
 		const { kind, big, dim } = this
 		if (this.moving || this.finishing || !kind || !big || !dim) return
 		this.moving = true
+		// Said at once: the dialog may be closed before the toss ends.
+		this.dispatch('quest-declined', kind)
 		this.audio.playPaper('toss')
 		this.haptic.pulse(15)
 		void move(
@@ -208,12 +215,12 @@ export class QuestTicketDialog {
 			{ duration: 320, easing: 'ease-in' },
 			this.still,
 		)
-		this.dispatch('quest-declined', kind)
-		this.finishClose()
+		if (this.kind === kind) this.finishClose()
 	}
 
 	public act(): void {
-		if (this.finishing || !this.kind) return
+		// Ignored while the ticket moves, as a press on あとで or outside it is.
+		if (this.moving || this.finishing || !this.kind) return
 		this.dispatch('quest-action', this.kind)
 	}
 
@@ -225,10 +232,13 @@ export class QuestTicketDialog {
 		const still = this.still
 		const wait = (ms: number): Promise<void> =>
 			new Promise((done) => setTimeout(done, still ? 0 : ms))
+		// Closed before the end (the screen left, or Escape twice): stop here.
+		const gone = (): boolean => this.kind !== kind
 		this.finishing = true
 		this.notice = null
 		this.untilt()
 		await wait(320)
+		if (gone()) return
 		// The stamp comes down.
 		await move(
 			seal,
@@ -243,6 +253,7 @@ export class QuestTicketDialog {
 			{ duration: 230, easing: 'cubic-bezier(.6,0,.9,.4)' },
 			still,
 		)
+		if (gone()) return
 		this.audio.playPaper('stamp')
 		this.haptic.pulse(35)
 		if (!still) {
@@ -273,7 +284,9 @@ export class QuestTicketDialog {
 			)
 		}
 		await wait(520)
-		// The perforation gives way, click by click.
+		if (gone()) return
+		// The perforation gives way, click by click. Under reduced motion each
+		// move jumps to its end: the body is gone and the stub is in the middle.
 		if (!still) {
 			body.animate(
 				[
@@ -286,23 +299,25 @@ export class QuestTicketDialog {
 				this.audio.playPaper('step')
 				this.haptic.pulse(7)
 				await wait(54)
+				if (gone()) return
 			}
-			this.torn = true
-			this.audio.playPaper('rip')
-			this.haptic.pulse([35, 15, 55])
-			throwBits(dialog, stub, questPaper(kind))
-			void move(
-				body,
-				[
-					{ transform: 'translate(10px,-4px) rotate(9deg)' },
-					{ transform: 'translate(165%,-70px) rotate(34deg)' },
-				],
-				{ duration: 430, easing: 'cubic-bezier(.4,0,.9,.6)' },
-				still,
-			)
 		}
+		this.torn = true
+		this.audio.playPaper('rip')
+		this.haptic.pulse([35, 15, 55])
+		if (!still) throwBits(dialog, stub, questPaper(kind))
+		void move(
+			body,
+			[
+				{ transform: 'translate(10px,-4px) rotate(9deg)' },
+				{ transform: 'translate(165%,-70px) rotate(34deg)' },
+			],
+			{ duration: 430, easing: 'cubic-bezier(.4,0,.9,.6)' },
+			still,
+		)
 		this.message = `quest.${kind}.done`
 		await tasksSettled()
+		if (gone()) return
 		void move(
 			messageLine,
 			[
@@ -312,23 +327,21 @@ export class QuestTicketDialog {
 			{ duration: 520, delay: 260, easing: 'cubic-bezier(.05,.7,.1,1)' },
 			still,
 		)
-		// Without the tearing motion the stub stays where it is.
 		const up = -(big.offsetHeight / 2 - 128)
-		if (!still) {
-			await move(
-				stub,
-				[
-					{ transform: 'none' },
-					{
-						transform: `translateY(${up - 14}px) rotate(-4deg) scale(1.05)`,
-						offset: 0.7,
-					},
-					{ transform: `translateY(${up}px) rotate(-2.5deg) scale(1.03)` },
-				],
-				{ duration: 620, easing: 'cubic-bezier(.2,.7,.2,1)' },
-				still,
-			)
-		}
+		await move(
+			stub,
+			[
+				{ transform: 'none' },
+				{
+					transform: `translateY(${up - 14}px) rotate(-4deg) scale(1.05)`,
+					offset: 0.7,
+				},
+				{ transform: `translateY(${up}px) rotate(-2.5deg) scale(1.03)` },
+			],
+			{ duration: 620, easing: 'cubic-bezier(.2,.7,.2,1)' },
+			still,
+		)
+		if (gone()) return
 		// The fan can press to skip the pause; it stays under reduced motion too,
 		// so the message can be read.
 		await new Promise<void>((done) => {
@@ -339,6 +352,7 @@ export class QuestTicketDialog {
 			}
 		})
 		this.skipPause = null
+		if (gone()) return
 		this.audio.playPaper('toss')
 		void move(
 			messageLine,
@@ -352,22 +366,20 @@ export class QuestTicketDialog {
 			{ duration: 420, delay: 120 },
 			still,
 		)
-		if (!still) {
-			await move(
-				stub,
-				[
-					{ transform: `translateY(${up}px) rotate(-2.5deg) scale(1.03)` },
-					{
-						transform: `translateY(${up - 26}px) rotate(-5deg) scale(1.03)`,
-						offset: 0.3,
-					},
-					{ transform: 'translateY(420px) rotate(19deg) scale(.9)' },
-				],
-				{ duration: 480, easing: 'ease-in' },
-				still,
-			)
-		}
-		this.finishClose()
+		await move(
+			stub,
+			[
+				{ transform: `translateY(${up}px) rotate(-2.5deg) scale(1.03)` },
+				{
+					transform: `translateY(${up - 26}px) rotate(-5deg) scale(1.03)`,
+					offset: 0.3,
+				},
+				{ transform: 'translateY(420px) rotate(19deg) scale(.9)' },
+			],
+			{ duration: 480, easing: 'ease-in' },
+			still,
+		)
+		if (!gone()) this.finishClose()
 	}
 
 	/** A press anywhere while the message holds goes on at once. */
@@ -380,6 +392,14 @@ export class QuestTicketDialog {
 		event.preventDefault()
 		if (this.finishing) this.skipPause?.()
 		else void this.settle()
+	}
+
+	/**
+	 * Chromium closes a dialog on a second Escape whatever `cancel` does: take
+	 * the ticket back to its lane then.
+	 */
+	public onClose(): void {
+		if (this.modal && !this.dialog?.open) this.finishClose()
 	}
 
 	/** The foil and the paper answer the finger. */
@@ -405,6 +425,7 @@ export class QuestTicketDialog {
 		this.skipPause?.()
 		for (const animation of this.host.getAnimations({ subtree: true }))
 			animation.cancel()
+		this.modal = false
 		this.dialog?.close()
 		this.kind = null
 		this.from = null

@@ -174,7 +174,10 @@ export class QuestBoard {
 	/** Something a Quest is read from changed. */
 	public async place(): Promise<void> {
 		const { dates, hideAway } = this.screen
-		if (!this.known || dates === null) {
+		// A guest's facts are all on the device: nothing to wait for, so the
+		// tickets are placed with the rows.
+		const known = this.known || !this.auth.isAuthenticated
+		if (!known || dates === null) {
 			this.rows = {}
 			return
 		}
@@ -280,18 +283,23 @@ export class QuestBoard {
 
 	/** The opened ticket has left the screen. */
 	public async closed(kind: QuestKind): Promise<void> {
-		this.lifted = null
+		// The close itself may already have started another Quest's stamp (the
+		// prompts tell of it first): that one's state is left alone.
+		if (this.lifted === kind) this.lifted = null
 		const torn = this.tearing === kind
-		this.tearing = null
-		if (torn) this.seatNext(kind)
+		if (torn) {
+			this.tearing = null
+			this.seatNext(kind)
+		}
 		await this.place()
 		if (torn) this.announceEnd()
-		this.focusTicket(kind)
+		if (!this.tearing) this.focusTicket(kind)
 	}
 
 	/** Stamps the first Quest that is done and whose ticket the fan opened. */
 	private async completeIfDone(): Promise<void> {
 		const dialog = this.dialog
+		// A stamp waits for what only the server and the browser can say.
 		if (!dialog || !this.known || this.tearing || this.screen.dates === null)
 			return
 		const [kind] = this.doneKinds(this.facts())
@@ -357,38 +365,49 @@ export class QuestBoard {
 		const taken = new Set(
 			this.store.declinedSeats.filter((s) => !s.dateKey).map((s) => s.lane),
 		)
-		const free = LANES.filter(
-			(lane) => !taken.has(lane) && !(hideAway && lane === 'away'),
+		const free = new Set(
+			LANES.filter(
+				(lane) => !taken.has(lane) && !(hideAway && lane === 'away'),
+			),
 		)
-		return new Map(
-			kinds
-				.slice(0, Math.min(MAX_TICKETS, free.length))
-				.map((kind, i) => [kind, { dateKey: '', lane: free[i] }]),
-		)
+		const shown = kinds.slice(0, MAX_TICKETS)
+		const seats = new Map<QuestKind, Seat>()
+		// Held lanes first, so a ticket never moves to make room for another.
+		for (const kind of shown) {
+			const seat = this.store.seats.get(kind)
+			if (seat && !seat.dateKey && free.delete(seat.lane)) seats.set(kind, seat)
+		}
+		for (const kind of shown) {
+			const [lane] = free
+			if (seats.has(kind) || !lane) continue
+			free.delete(lane)
+			seats.set(kind, { dateKey: '', lane })
+		}
+		return seats
 	}
 
 	/** The next Quest takes the place the torn ticket left. */
 	private seatNext(torn: QuestKind): void {
 		const { dates, hideAway } = this.screen
 		const freed = this.store.seats.get(torn)
-		if (!dates?.length || !freed) return
-		const shown = new Set(
-			Object.values(this.rows).flatMap((lanes) =>
-				Object.values(lanes).flatMap((slots) => slots.map((s) => s.kind)),
-			),
-		)
+		if (!dates || !freed) return
+		const shown = new Set(this.slots().map((slot) => slot.kind))
 		const next = pendingQuests(this.facts()).find(
 			(k) => !shown.has(k) && !this.store.declined.has(k),
 		)
 		if (!next) return
-		const seat = replacementSeat(
-			dates.map((group) => lanesOf(group, hideAway)),
-			freed,
-			[...shown]
-				.filter((k) => k !== torn)
-				.flatMap((k) => this.store.seats.get(k) ?? []),
-			this.store.declinedSeats,
-		)
+		// An empty Timetable has one row: the freed lane is the only place.
+		const seat =
+			dates.length === 0
+				? freed
+				: replacementSeat(
+						dates.map((group) => lanesOf(group, hideAway)),
+						freed,
+						[...shown]
+							.filter((k) => k !== torn)
+							.flatMap((k) => this.store.seats.get(k) ?? []),
+						this.store.declinedSeats,
+					)
 		if (!seat) return
 		this.arrivals.set(next, 'next')
 		this.store.keepSeats(new Map([[next, seat]]))
@@ -406,11 +425,16 @@ export class QuestBoard {
 
 	private lift(kind: QuestKind): void {
 		this.lifted = kind
-		for (const lanes of Object.values(this.rows)) {
-			for (const slots of Object.values(lanes)) {
-				for (const slot of slots) slot.lifted = slot.kind === kind
-			}
-		}
+		for (const slot of this.slots()) slot.lifted = slot.kind === kind
+	}
+
+	/** Every ticket of `rows`. */
+	private slots(): TicketSlot[] {
+		// A date or a lane the screen has read and that holds none is there as
+		// `undefined`: observing it adds the property.
+		return Object.values(this.rows).flatMap((lanes) =>
+			Object.values(lanes ?? {}).flatMap((slots) => slots ?? []),
+		)
 	}
 
 	private ticketOf(kind: QuestKind): HTMLElement | null {
@@ -425,9 +449,11 @@ export class QuestBoard {
 
 	/** Focus goes back to the ticket, or to the next one, or to the list. */
 	private focusTicket(kind: QuestKind): void {
+		// A ticket that has not shown yet is inert and takes no focus.
+		const shown = '[data-testid="quest-ticket"]:not([inert])'
 		const target =
-			this.ticketOf(kind) ??
-			document.querySelector<HTMLElement>('[data-testid="quest-ticket"]') ??
+			document.querySelector<HTMLElement>(`${shown}[data-quest="${kind}"]`) ??
+			document.querySelector<HTMLElement>(shown) ??
 			document.querySelector<HTMLElement>('[data-testid="concert-scroll"]')
 		target?.focus({ preventScroll: true })
 	}

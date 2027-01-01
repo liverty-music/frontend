@@ -12,6 +12,7 @@
 	style.bind="inks"
 	data-state.bind="state"
 	data-lifted.bind="lifted || undefined"
+	inert.bind="state === 'wait'"
 	data-testid="quest-ticket"
 	data-quest.bind="kind"
 	aria-label.bind="hookKey | t:{ year: year } | ticketName"

@@ -87,9 +87,8 @@ export function throwBits(
 			],
 			{ duration: between(1300, 2300), fill: 'both' },
 		)
-		flight.finished.then(
-			() => bit.remove(),
-			() => {},
-		)
+		// A dialog closed early cancels the flight, which rejects.
+		const remove = (): void => bit.remove()
+		flight.finished.then(remove, remove)
 	}
 }

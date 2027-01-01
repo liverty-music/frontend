@@ -677,6 +677,9 @@ export class TimetableRoute {
 		// empty states on this, never on `dateGroups.length` alone. An aborted load
 		// returned early above and deliberately leaves this false.
 		this.hasSettled = true
+		// In the same task as the rows: the `@watch` runs after they have painted,
+		// and a ticket placed then moves them.
+		if (this.isAttached) this.showTickets()
 		if (succeeded) this.reportFirstShown()
 	}
 
@@ -943,6 +946,7 @@ export class TimetableRoute {
 			this.freshGroupsLanded = true
 			this.pendingCachedGroups = null
 			this.hasSettled = true
+			if (this.isAttached) this.showTickets()
 			this.reportFirstShown()
 			// Fast path: this background fetch is the authoritative list. Resolve any
 			// pending `/timetable?concert=:id` deep-link now that fresh data has settled.

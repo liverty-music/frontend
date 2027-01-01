@@ -64,6 +64,12 @@ describe('QuestBoard', () => {
 	}
 
 	function board() {
+		const listeners: (() => void)[] = []
+		const prompts = {
+			notify: () => {
+				for (const listener of listeners) listener()
+			},
+		}
 		const container = createTestContainer(
 			Registration.instance(IAuthService, auth),
 			Registration.instance(IFollowStore, follows),
@@ -77,7 +83,10 @@ describe('QuestBoard', () => {
 			Registration.instance(IPromptCoordinator, {
 				isHomeAreaPromptOpen: false,
 				isCelebrationOpen: false,
-				onChange: () => () => {},
+				onChange: (listener: () => void) => {
+					listeners.push(listener)
+					return () => {}
+				},
 			}),
 			Registration.instance(IAnalyticsService, analytics),
 			Registration.instance(IRouter, router),
@@ -86,7 +95,7 @@ describe('QuestBoard', () => {
 		const sut = container.invoke(QuestBoard)
 		const fake = dialog()
 		sut.dialog = fake as unknown as QuestTicketDialog
-		return { sut, dialog: fake }
+		return { sut, dialog: fake, prompts }
 	}
 
 	const shown = (sut: QuestBoard): QuestKind[] =>
@@ -262,5 +271,81 @@ describe('QuestBoard', () => {
 			['quest.ticket.opened', { quest: 'install' }],
 			['quest.ticket.declined', { quest: 'install' }],
 		])
+	})
+
+	it('gives a Quest stamped as another ticket closes its own next ticket', async () => {
+		const { sut, dialog, prompts } = board()
+		sut.start()
+		await sut.refresh(lineup)
+		await sut.show({ dates: emptyDates(30), hideAway: false })
+		await sut.open({ kind: 'hype', from: document.body })
+		dialog.isOpen = false
+		await sut.open({ kind: 'follow', from: document.body })
+		// hype is done while follow's ticket is open: it waits its turn.
+		follows.fanHasSetHype = true
+		await sut.place()
+		expect(dialog.finish).not.toHaveBeenCalled()
+
+		// As the dialog does on closing: the prompts tell of the close first,
+		// which starts hype's stamp, and only then is follow's close reported.
+		dialog.isOpen = false
+		prompts.notify()
+		await sut.closed('follow')
+		expect(dialog.finish).toHaveBeenCalledTimes(1)
+		dialog.isOpen = false
+		await sut.closed('hype')
+
+		const next = Object.values(sut.rows)
+			.flatMap((lanes) => Object.values(lanes).flat())
+			.find((slot) => slot.arrival === 'next')
+		expect(next).toBeDefined()
+	})
+
+	it('keeps the other tickets in place on an empty Timetable, and puts the next one in the freed lane', async () => {
+		const { sut, dialog } = board()
+		await sut.refresh(lineup)
+		await sut.show({ dates: [], hideAway: false })
+		const laneOf = (kind: QuestKind): string | undefined =>
+			Object.entries(sut.rows[''] ?? {}).find(
+				([, slots]) => slots[0].kind === kind,
+			)?.[0]
+		const before = {
+			follow: laneOf('follow'),
+			push: laneOf('push'),
+			journey: laneOf('journey'),
+		}
+		await sut.open({ kind: 'follow', from: document.body })
+
+		follows.followedCount = 5
+		await sut.place()
+		dialog.isOpen = false
+		await sut.closed('follow')
+
+		expect(laneOf('push')).toBe(before.push)
+		expect(laneOf('journey')).toBe(before.journey)
+		expect(laneOf('hype')).toBe(before.follow)
+		expect(sut.rows[''][before.follow as 'home']?.[0].arrival).toBe('next')
+	})
+
+	// The template reads every date and lane, and observing an empty one leaves
+	// it on `rows` as `undefined`.
+	it('opens a ticket after the screen has read dates and lanes without one', async () => {
+		const { sut, dialog } = board()
+		await sut.refresh(lineup)
+		await sut.show({ dates: emptyDates(30), hideAway: false })
+		Object.assign(sut.rows, { '2027-03-01': undefined })
+		for (const lanes of Object.values(sut.rows).filter(Boolean)) {
+			for (const lane of ['home', 'near', 'away'] as const) {
+				lanes[lane] = lanes[lane] ?? undefined
+			}
+		}
+
+		await sut.open({ kind: 'follow', from: document.body })
+		follows.followedCount = 5
+		dialog.kind = 'follow'
+		await sut.place()
+		await sut.closed('follow')
+
+		expect(dialog.open).toHaveBeenCalled()
 	})
 })

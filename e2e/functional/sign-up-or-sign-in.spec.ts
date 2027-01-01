@@ -15,6 +15,7 @@ import {
 	recordPostHog,
 	type SentEvent,
 } from '../support/posthog'
+import { openTicket, questDialog, ticket } from '../support/quest'
 import { expect, type Page, test } from '../support/test'
 
 // The first page load compiles the app on the dev server; allow for it.
@@ -374,6 +375,34 @@ test.describe('sign-up and sign-in start only where the person chooses', () => {
 		).not.toBeVisible()
 		// The address was confirmed in the hosted login: no sheet asks for it.
 		await expect(page.locator('dialog[open]')).toHaveCount(0)
+	})
+
+	test(`@spec ${STORY} "Sign-up from the sign-up quest ticket"`, async ({
+		page,
+	}) => {
+		await seedFollowingGuest(page)
+		const calls = await mockAccount(page, () => ({ body: { user } }))
+		await page.goto('/timetable')
+
+		await openTicket(page, 'sign-up')
+		await page.getByTestId('quest-go').click()
+
+		await expect
+			.poll(() => callsOf(calls, 'UserService/Create').length, {
+				timeout: 30_000,
+			})
+			.toBe(1)
+		await page.waitForURL((url) => url.pathname === '/timetable', {
+			timeout: 30_000,
+		})
+		// @spec components/infrastructure/fan/web/global/quest-ticket "Back from sign-up"
+		await expect(questDialog(page)).toHaveAttribute('data-torn', 'true', {
+			timeout: 20_000,
+		})
+		await expect(page.locator('dialog[open]')).toHaveCount(0, {
+			timeout: 10_000,
+		})
+		await expect(ticket(page, 'sign-up')).toHaveCount(0)
 	})
 
 	test(`@spec ${STORY} "Sign-up from a concert page returns to it"`, async ({

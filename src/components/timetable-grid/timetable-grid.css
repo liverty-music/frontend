@@ -32,6 +32,11 @@
 			display: contents;
 		}
 
+		/* The empty state spans the lanes like a date row. */
+		.empty-row {
+			grid-column: lane-home / lane-away;
+		}
+
 		/* ── Row 2: Concert scroll (scrollable subgrid list) ── */
 		.concert-scroll {
 			/* The highway keeps the fan's place itself when dates are added above

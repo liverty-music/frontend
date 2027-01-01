@@ -18,6 +18,7 @@
 	data-torn.bind="torn || undefined"
 	data-lit.bind="lit || undefined"
 	cancel.trigger="onCancel($event)"
+	close.trigger="onClose()"
 	click.trigger="onPress()"
 >
 	<template if.bind="kind">
@@ -89,7 +90,8 @@
 							<circle cx="60" cy="60" r="35" stroke-width="1.6" />
 						</g>
 						<text class="ring" fill="currentColor">
-							<textPath href="#quest-seal-ring">
+							<!-- `data-external` keeps the router from rewriting the reference. -->
+							<textPath href="#quest-seal-ring" data-external>
 								LIVERTY MUSIC · ${number} · ${year} ·
 							</textPath>
 						</text>
@@ -109,7 +111,7 @@
 			<span class="back" aria-hidden="true">LIVERTY<br />MUSIC</span>
 		</div>
 		<p class="[ message ]" ref="messageLine" role="status">
-			${message ? (message | t) : ''}
+			<template if.bind="message">${message | t}</template>
 		</p>
 	</template>
 </dialog>

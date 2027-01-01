@@ -51,6 +51,8 @@ export class QuestTicket {
 	private timer: ReturnType<typeof setTimeout> | undefined
 	private seen = false
 	private ready = false
+	/** Gone from the screen: what arrives late must not start its entrance. */
+	private detached = false
 	private stops: (() => void)[] = []
 
 	public get hookKey(): string {
@@ -66,6 +68,7 @@ export class QuestTicket {
 	}
 
 	public attached(): void {
+		this.detached = false
 		this.observer = new IntersectionObserver(
 			(entries) => {
 				this.seen = entries.some((e) => e.intersectionRatio >= SEEN)
@@ -83,6 +86,7 @@ export class QuestTicket {
 	}
 
 	public detaching(): void {
+		this.detached = true
 		this.observer?.disconnect()
 		this.observer = null
 		for (const stop of this.stops) stop()
@@ -124,7 +128,8 @@ export class QuestTicket {
 	}
 
 	private schedule(): void {
-		if (this.state !== 'wait' || this.timer !== undefined) return
+		if (this.detached || this.state !== 'wait' || this.timer !== undefined)
+			return
 		if (!this.ready || !this.seen || this.isCovered) return
 		this.timer = setTimeout(
 			() => {
