@@ -48,6 +48,7 @@ const i18n = {
 	}),
 }
 const onboarding = { finish: vi.fn() }
+const auth = { signedInThisLoad: true }
 const push = { resolvePushState: vi.fn(async () => 'enabled') }
 const saved = new Map<string, string>()
 
@@ -60,6 +61,7 @@ function start(): EventAggregator {
 		IUserStore: userStore,
 		I18N: i18n,
 		IOnboardingService: onboarding,
+		IAuthService: auth,
 		IPushService: push,
 		ILocalStorage: {
 			setItem: (k: string, v: string) => saved.set(k, v),
@@ -85,6 +87,7 @@ describe('followAccountLoad', () => {
 		saved.clear()
 		i18nState.locale = 'en'
 		saved.set(StorageKeys.language, 'en')
+		auth.signedInThisLoad = true
 	})
 
 	it('identifies the fan, asks for the merge, ends onboarding and brings push back', async () => {
@@ -101,6 +104,16 @@ describe('followAccountLoad', () => {
 		expect(merges.map((e) => e.userId)).toEqual(['user-1'])
 		expect(onboarding.finish).toHaveBeenCalledOnce()
 		expect(push.resolvePushState).toHaveBeenCalledExactlyOnceWith(true)
+	})
+
+	it('leaves onboarding as it is at a start with a kept session', () => {
+		auth.signedInThisLoad = false
+		const ea = start()
+
+		ea.publish(new UserLoaded('user-1'))
+
+		expect(onboarding.finish).not.toHaveBeenCalled()
+		expect(analytics.identify).toHaveBeenCalledExactlyOnceWith('user-1')
 	})
 
 	// @spec components/infrastructure/fan/web/global/i18n "i18n locale aligns with backend value on every authenticated render"

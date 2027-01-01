@@ -22,9 +22,9 @@ const mockLogger = {
 }
 const mockAuth = { isAuthenticated: true }
 // Captures the SignedOut handler the service subscribes in its constructor.
-let signedOutHandler: (() => void) | undefined
+let signedOutHandler: ((e: SignedOut) => void) | undefined
 const mockEa = {
-	subscribe: vi.fn((_event: unknown, handler: () => void) => {
+	subscribe: vi.fn((_event: unknown, handler: (e: SignedOut) => void) => {
 		signedOutHandler = handler
 		return { dispose: vi.fn() }
 	}),
@@ -89,6 +89,7 @@ afterEach(() => {
 })
 
 import { isVerified } from '../entities/identity-verification'
+import { SignedOut } from './events/signed-out'
 import { IdentityVerificationService } from './identity-verification-service'
 
 describe('IdentityVerificationService', () => {
@@ -156,7 +157,7 @@ describe('IdentityVerificationService', () => {
 			mockRpcClient.get.mockResolvedValueOnce(activeIdentityVerification)
 			await sut.get()
 
-			signedOutHandler?.()
+			signedOutHandler?.(new SignedOut('signed_out'))
 
 			expect(sut.current).toBeUndefined()
 			expect(sut.loaded).toBe(false)
@@ -166,7 +167,7 @@ describe('IdentityVerificationService', () => {
 			sut.settle('notCompleted')
 			sut.settle(null)
 
-			signedOutHandler?.()
+			signedOutHandler?.(new SignedOut('signed_out'))
 
 			expect(sut.failure).toBeNull()
 			expect(sut.takeVerifiedNotice()).toBe(false)

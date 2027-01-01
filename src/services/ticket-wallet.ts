@@ -80,7 +80,7 @@ export class TicketWallet {
 	constructor() {
 		this.ea.subscribe(SignedOut, (event) => {
 			this.ended++
-			event.waitUntil(this.clear())
+			if (!event.nextAccountStored) event.waitUntil(this.clear())
 		})
 	}
 

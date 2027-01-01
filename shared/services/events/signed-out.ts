@@ -29,7 +29,16 @@ export type SessionEndReason =
 export class SignedOut {
 	private readonly work: Promise<unknown>[] = []
 
-	constructor(public readonly reason: SessionEndReason) {}
+	constructor(
+		public readonly reason: SessionEndReason,
+		/**
+		 * Another account is already stored, as when another tab signed in over
+		 * this one. What the device keeps may be that account's by now, and the
+		 * tab that signed in has cleared the ended one's, so a subscriber
+		 * forgets only what it holds in this tab.
+		 */
+		public readonly nextAccountStored = false,
+	) {}
 
 	/** Hold the end of the session open until `work` settles. */
 	public waitUntil(work: Promise<unknown>): void {

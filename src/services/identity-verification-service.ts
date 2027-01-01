@@ -119,9 +119,9 @@ export class IdentityVerificationService {
 		// Sign-out and account switch: forget the previous account's
 		// IdentityVerification (design D15 of unify-ticket-sales), and the
 		// session of a verification it had not finished.
-		resolve(IEventAggregator).subscribe(SignedOut, () => {
+		resolve(IEventAggregator).subscribe(SignedOut, (event) => {
 			this.clear()
-			clearVerifySessionId()
+			if (!event.nextAccountStored) clearVerifySessionId()
 		})
 	}
 

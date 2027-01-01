@@ -385,7 +385,7 @@ export class AuthService {
 				reload()
 				return
 			}
-			const message = new SignedOut('elsewhere')
+			const message = new SignedOut('elsewhere', after !== null)
 			this.ea.publish(message)
 			this.updateState(null)
 			void message.settled().then(reload)

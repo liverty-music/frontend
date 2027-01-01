@@ -182,6 +182,7 @@ export class FollowStore {
 			// Another tab ended the session and decided what stays of the guest's.
 			if (event.reason !== 'elsewhere') this.endGuestFollows(event.reason)
 			this.startNewSession()
+			if (event.nextAccountStored) return
 			this.clearReceipts()
 			clearKeptFollows()
 		})

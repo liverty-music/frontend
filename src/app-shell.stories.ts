@@ -378,7 +378,7 @@ export const TabPage = {
 			const grid = getComputedStyle(root)
 			await expect(grid.display).toBe('grid')
 			await expect(grid.gridTemplateAreas).toBe(
-				'"header" "viewport" "dock" "nav"',
+				'"header" "notice" "viewport" "dock" "nav"',
 			)
 			await expect(box(root).height).toBe(innerHeight)
 			const viewport = one(canvasElement, 'au-viewport')

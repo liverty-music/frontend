@@ -110,6 +110,8 @@ export class ConsentService implements IConsentService {
 	// component-local mirror. Mutated via immutable reassignment in
 	// `applyMutation`, which is what the observable setter needs to fire.
 	@observable private state: ConsentState = DEFAULT_STATE
+	/** The last write failed: the stored record is older than `state`. */
+	private unsaved = false
 
 	public constructor() {
 		this.hydrate()
@@ -117,6 +119,8 @@ export class ConsentService implements IConsentService {
 		if (typeof window !== 'undefined') {
 			window.addEventListener('storage', (event: StorageEvent) => {
 				if (event.key !== CONSENT_KEY && event.key !== null) return
+				// Written by that tab, so newer than a choice not saved here.
+				this.unsaved = false
 				this.change(loadConsentState() ?? DEFAULT_STATE)
 			})
 		}
@@ -147,13 +151,16 @@ export class ConsentService implements IConsentService {
 	 * holds is neither written nor published.
 	 */
 	private applyMutation(purpose: ConsentPurpose, value: boolean): void {
-		const stored = loadConsentState()
+		const stored = this.unsaved ? null : loadConsentState()
 		const current = stored
 			? { analytics: stored.analytics, sessionReplay: stored.sessionReplay }
 			: this.state
 		const next = { ...current, [purpose]: value }
-		if (current[purpose] !== value && !saveConsentState(next)) {
-			this.logger.warn('Failed to persist consent state to localStorage')
+		if (current[purpose] !== value) {
+			this.unsaved = !saveConsentState(next)
+			if (this.unsaved) {
+				this.logger.warn('Failed to persist consent state to localStorage')
+			}
 		}
 		if (this.change(next)) {
 			this.logger.info('Opt-out state changed', { purpose, value })

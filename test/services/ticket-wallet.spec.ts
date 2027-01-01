@@ -327,6 +327,19 @@ describe('TicketWallet', () => {
 		expect((await wallet.checkDevice(false)).readiness).toBe('needs-connection')
 	})
 
+	// This tab may hear of the switch after the next fan registered a key here.
+	it('keeps the device when another tab stored another account', async () => {
+		const storage = new IndexedDbWalletStorage(new IDBFactory())
+		const { wallet, ea } = build(storage)
+		await wallet.checkDevice(true)
+
+		const ended = new SignedOut('elsewhere', true)
+		ea.publish(ended)
+		await ended.settled()
+
+		expect(await storage.getDeviceKey()).toBeDefined()
+	})
+
 	it('works for the session when IndexedDB is unavailable', async () => {
 		const { wallet } = build(new IndexedDbWalletStorage(undefined))
 		expect((await wallet.checkDevice(true)).readiness).toBe('ready')

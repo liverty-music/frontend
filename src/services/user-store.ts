@@ -155,13 +155,14 @@ export class UserStore {
 		// on this device does not inherit the area and period; so do the
 		// designs chosen for the account's tickets. A guest home a failed sign-in
 		// left behind is dropped as well.
-		this.ea.subscribe(SignedOut, () => {
+		this.ea.subscribe(SignedOut, (event) => {
 			this.ended++
 			this.loadInFlight = null
 			this.loaded = null
 			this.failureReported = false
 			this.loadFailure = null
 			this.clear()
+			if (event.nextAccountStored) return
 			this.guestHome = null
 			this.forgetGuestDisplayName()
 			clearConcertsFilter()

@@ -305,6 +305,8 @@ export class AnalyticsService implements IAnalyticsService {
 		// A sign-out ends the identified session: later events must not be
 		// attributed to the user who signed out.
 		this.signedOutSubscription = this.ea.subscribe(SignedOut, (event) => {
+			// The analytics identity kept on the device is the next account's.
+			if (event.nextAccountStored) return
 			this.reset()
 			event.waitUntil(this.forgetNotificationInteractions())
 		})

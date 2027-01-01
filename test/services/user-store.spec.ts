@@ -43,11 +43,12 @@ type LocaleSubscriber = (payload: {
 
 function makeEa() {
 	let localeSubscriber: LocaleSubscriber | undefined
-	let signedOutSubscriber: (() => void) | undefined
+	let signedOutSubscriber: ((e: SignedOut) => void) | undefined
 	const ea = {
 		subscribe: vi.fn((channel: unknown, cb: LocaleSubscriber) => {
 			if (channel === Signals.I18N_EA_CHANNEL) localeSubscriber = cb
-			if (channel === SignedOut) signedOutSubscriber = cb as () => void
+			if (channel === SignedOut)
+				signedOutSubscriber = cb as unknown as (e: SignedOut) => void
 			return { dispose: vi.fn() }
 		}),
 		publish: vi.fn(),
@@ -60,7 +61,7 @@ function makeEa() {
 		},
 		// Simulate AuthService publishing SignedOut.
 		emitSignedOut(): void {
-			signedOutSubscriber?.()
+			signedOutSubscriber?.(new SignedOut('signed_out'))
 		},
 	}
 }
