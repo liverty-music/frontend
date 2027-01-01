@@ -2,8 +2,8 @@ import { INode, Registration } from 'aurelia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ConcertCard } from '../../../src/components/timetable-grid/concert-card'
-import type { Concert } from '../../../src/entities/concert'
 import { createTestContainer } from '../../helpers/create-container'
+import { makeConcert } from '../../helpers/mock-date-groups'
 
 describe('ConcertCard', () => {
 	let component: ConcertCard
@@ -67,7 +67,7 @@ describe('ConcertCard', () => {
 	})
 
 	describe('onClick', () => {
-		const liveEvent: Concert = {
+		const liveEvent = makeConcert({
 			artistName: 'Artist',
 			id: 'event-1',
 			artistId: 'artist-1',
@@ -78,7 +78,7 @@ describe('ConcertCard', () => {
 			startTime: '19:00',
 			title: 'Concert',
 			sourceUrl: 'https://example.com',
-		}
+		})
 
 		it('should dispatch event-selected custom event with bubbling', () => {
 			component.event = liveEvent

@@ -20,9 +20,10 @@ describe('validateCoverImage', () => {
 
 	it('rejects an unsupported type', () => {
 		const result = validateCoverImage({ type: 'image/gif', size: 1 })
-		expect(result.ok).toBe(false)
-		if (!result.ok)
-			expect(result.messageKey).toBe('concertEditor.cover.badType')
+		expect(result).toEqual({
+			ok: false,
+			messageKey: 'concertEditor.cover.badType',
+		})
 	})
 
 	it('rejects a file over the size limit', () => {
@@ -30,9 +31,10 @@ describe('validateCoverImage', () => {
 			type: 'image/png',
 			size: MAX_IMAGE_BYTES + 1,
 		})
-		expect(result.ok).toBe(false)
-		if (!result.ok)
-			expect(result.messageKey).toBe('concertEditor.cover.tooLarge')
+		expect(result).toEqual({
+			ok: false,
+			messageKey: 'concertEditor.cover.tooLarge',
+		})
 	})
 
 	it('accepts a file exactly at the size limit', () => {

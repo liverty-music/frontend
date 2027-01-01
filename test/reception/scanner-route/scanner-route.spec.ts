@@ -7,7 +7,7 @@ import {
 	type OpenResponse,
 	OpenResponseSchema,
 } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/rpc/scanner/v1/scanner_service_pb.js'
-import { create } from '@bufbuild/protobuf'
+import { create, type MessageInitShape } from '@bufbuild/protobuf'
 import { timestampFromDate } from '@bufbuild/protobuf/wkt'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { DI, Registration } from 'aurelia'
@@ -50,7 +50,9 @@ function openResponse(insideWindow: boolean, number = 1): OpenResponse {
 	})
 }
 
-function admitResponse(init: Partial<AdmitResponse>): AdmitResponse {
+function admitResponse(
+	init: MessageInitShape<typeof AdmitResponseSchema>,
+): AdmitResponse {
 	return create(AdmitResponseSchema, init)
 }
 

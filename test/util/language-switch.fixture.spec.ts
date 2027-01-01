@@ -15,6 +15,7 @@ import { IAuthService } from '../../src/services/auth-service'
 import { IUserStore, UserStore } from '../../src/services/user-store'
 import { changeLocale } from '../../src/util/change-locale'
 import { DateValueConverter } from '../../src/value-converters/date'
+import { createMockAuth } from '../helpers/mock-auth'
 
 /**
  * Switching the language mid-session through the shared changeLocale utility,
@@ -81,7 +82,7 @@ describe('changing the language mid-session (fixture)', () => {
 		await changeLocale(
 			{
 				i18n,
-				auth: { isAuthenticated: false },
+				auth: createMockAuth({ isAuthenticated: false }),
 				userStore,
 				storage: fixture.container.get(ILocalStorage),
 			},
@@ -110,7 +111,7 @@ describe('changing the language mid-session (fixture)', () => {
 		await changeLocale(
 			{
 				i18n,
-				auth: { isAuthenticated: true },
+				auth: createMockAuth({ isAuthenticated: true }),
 				userStore,
 				storage: fixture.container.get(ILocalStorage),
 			},

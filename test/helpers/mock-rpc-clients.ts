@@ -30,10 +30,6 @@ export function createMockArtistServiceClient(): Partial<IArtistStore> {
 		revalidateLastTop: vi.fn().mockResolvedValue(undefined),
 		listNamesakes: vi.fn().mockResolvedValue([]),
 		chooseNamesake: vi.fn(),
-		getClient: vi.fn().mockReturnValue({
-			getTopArtists: vi.fn().mockResolvedValue({ artists: [] }),
-			getSimilarArtists: vi.fn().mockResolvedValue({ artists: [] }),
-		}),
 	}
 }
 
@@ -67,8 +63,6 @@ export function createMockFollowStore(): Partial<IFollowStore> {
 export function createMockAuthService(): Partial<IAuthService> {
 	return {
 		isAuthenticated: false,
-		login: vi.fn().mockResolvedValue(undefined),
-		logout: vi.fn().mockResolvedValue(undefined),
 	}
 }
 

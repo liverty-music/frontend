@@ -91,7 +91,7 @@ function fakeEnv(o: { canShare?: boolean } = {}) {
 		),
 		navigator: {
 			canShare: vi.fn(() => o.canShare ?? true),
-			share: vi.fn(async () => {}),
+			share: vi.fn(async (_data?: ShareData) => {}),
 		},
 		download: vi.fn(),
 	} satisfies ShareImageEnv
@@ -99,7 +99,7 @@ function fakeEnv(o: { canShare?: boolean } = {}) {
 }
 
 function sharedFile(env: ReturnType<typeof fakeEnv>['env']): File {
-	const data = env.navigator.share.mock.calls[0]?.[0] as ShareData | undefined
+	const data = env.navigator.share.mock.calls[0]?.[0]
 	const file = data?.files?.[0]
 	if (!file) throw new Error('nothing shared')
 	return file

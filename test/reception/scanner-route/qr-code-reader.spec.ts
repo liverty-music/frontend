@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, type Mock, vi } from 'vitest'
 
 import type { QrDecoder } from '../../../reception/scanner-route/decoder/qr-decoder'
 import {
@@ -24,11 +24,11 @@ function fakeVideo(): HTMLVideoElement {
 /** A decoder double that returns the queued results, one per frame. */
 function fakeDecoder(
 	results: string[][],
-): QrDecoder & { close: ReturnType<typeof vi.fn> } {
+): QrDecoder & { close: Mock<() => void> } {
 	return {
 		kind: 'zxing-wasm',
 		decode: vi.fn(async () => results.shift() ?? []),
-		close: vi.fn(),
+		close: vi.fn<() => void>(),
 	}
 }
 

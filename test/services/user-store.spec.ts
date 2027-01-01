@@ -31,8 +31,9 @@ const userEmail = 'u@test.com'
 const stubUser: User = {
 	id: internalID,
 	email: userEmail,
-	name: 'U',
-} as User
+	emailVerified: true,
+	preferredLanguage: 'ja',
+}
 
 type LocaleSubscriber = (payload: {
 	oldLocale: string
@@ -699,7 +700,7 @@ describe('UserStore', () => {
 			rpc.get.mockResolvedValue(stubUser)
 			const { store } = build({ auth: makeAuthWithProfile(), rpc })
 			await store.ensureLoaded('ja')
-			expect(store.current?.preferredLanguage).toBeUndefined()
+			expect(store.current?.preferredLanguage).toBe('ja')
 
 			const result = await store.updatePreferredLanguage('en')
 

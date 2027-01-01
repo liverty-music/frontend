@@ -28,6 +28,7 @@ export function makeConcert(
 export function makeDateGroup(overrides?: Partial<DateGroup>): DateGroup {
 	return {
 		dateKey: '2026-04-01',
+		isFirstOfMonth: false,
 		home: [makeConcert({ id: 'h1', matched: true })],
 		nearby: [makeConcert({ id: 'n1', artistName: 'Nearby Artist' })],
 		away: [makeConcert({ id: 'a1', artistName: 'Away Artist' })],

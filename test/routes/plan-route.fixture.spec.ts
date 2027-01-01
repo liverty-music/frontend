@@ -36,6 +36,7 @@ function follows(count: number): FollowedArtist[] {
 	return Array.from({ length: count }, (_, i) => ({
 		artist: { id: `a${i}`, name: `Artist ${i}`, mbid: '' },
 		hype: hypeAt(i),
+		hypeSetBy: 'fan' as const,
 	})).reverse()
 }
 

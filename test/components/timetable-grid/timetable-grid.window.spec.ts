@@ -65,7 +65,6 @@ function dates(count: number): DateGroup[] {
 		const key = d.toISOString().slice(0, 10)
 		return makeDateGroup({
 			dateKey: key,
-			label: key,
 			home: [makeConcert({ id: `h${i}`, matched: i % 3 === 0 })],
 			nearby: [makeConcert({ id: `n${i}` })],
 			away: [makeConcert({ id: `a${i}` })],

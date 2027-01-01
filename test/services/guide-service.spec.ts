@@ -52,7 +52,7 @@ describe(CAPABILITY, () => {
 			sut.request('myArtists.tier')
 			// A late end of the previous moment's line, which the fade left running.
 			sut.lineShown = true
-			sut.dismiss('myArtists.tier', 'outside')
+			sut.dismiss('myArtists.tier', 'other_tap')
 			sut.lineShown = true
 
 			sut.request('myArtists.tier')

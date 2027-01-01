@@ -32,6 +32,7 @@ import { createTestContainer } from '../helpers/create-container'
 const YORUSHIKA = {
 	artist: { id: 'yorushika', name: 'ヨルシカ', mbid: '' },
 	hype: 'home',
+	hypeSetBy: 'default',
 } satisfies FollowedArtist
 
 /** Far ahead: the Timetable leaves out concerts before today. */
