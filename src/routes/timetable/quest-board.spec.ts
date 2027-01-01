@@ -554,10 +554,45 @@ describe('QuestBoard', () => {
 
 		await sut.open({ kind: 'follow', from: document.body })
 
-		expect(sessionStorage.getItem('quest.opened')).toBeNull()
+		expect(sessionStorage.getItem('quest.opened')).toBe('[]')
 		expect(analytics.capture).not.toHaveBeenCalledWith(
 			'quest.ticket.opened',
 			expect.anything(),
 		)
+	})
+
+	it('keeps the ticket in its lane when its Quest is done while it rises', async () => {
+		const { sut, dialog } = board()
+		await sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+		dialog.open.mockImplementationOnce(() => new Promise(() => {}))
+		void sut.open({ kind: 'follow', from: document.body })
+
+		follows.followedCount = 5
+		await sut.place()
+
+		expect(shown(sut)).toContain('follow')
+	})
+
+	it('stamps a Quest done while a ticket that closed on its way up rose', async () => {
+		const first = board()
+		await first.sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+		await first.sut.open({ kind: 'follow', from: document.body })
+		const { sut, dialog } = board()
+		await sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+		let closedOnTheWay = (): void => {}
+		dialog.open.mockImplementationOnce(
+			() =>
+				new Promise<void>((done) => {
+					closedOnTheWay = done
+				}),
+		)
+		const pressed = sut.open({ kind: 'hype', from: document.body })
+		follows.followedCount = 5
+		await sut.place()
+
+		closedOnTheWay()
+		await pressed
+
+		expect(dialog.finish).toHaveBeenCalledTimes(1)
 	})
 })

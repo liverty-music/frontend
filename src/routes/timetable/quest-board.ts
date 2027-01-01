@@ -125,6 +125,8 @@ export class QuestBoard {
 	private lifted: QuestKind | null = null
 	/** A ticket is on its way up: no second one starts meanwhile. */
 	private opening = false
+	/** The screen has gone: nothing opens any more. */
+	private stopped = false
 	private readonly arrivals = new Map<QuestKind, TicketArrival>()
 	private stops: (() => void)[] = []
 
@@ -145,10 +147,12 @@ export class QuestBoard {
 		const retry = (): void => {
 			void this.completeIfDone()
 		}
+		this.stopped = false
 		this.stops = [this.sheets.onChange(retry), this.prompts.onChange(retry)]
 	}
 
 	public stop(): void {
+		this.stopped = true
 		for (const stop of this.stops) stop()
 		this.stops = []
 	}
@@ -228,18 +232,23 @@ export class QuestBoard {
 	public async open({ kind, from }: QuestPress): Promise<void> {
 		const dialog = this.dialog
 		if (!dialog || dialog.isOpen || this.opening) return
-		const up = await this.present(kind, async () => {
+		// Recorded at the press, so the ticket keeps its lane even when its Quest
+		// is done while it rises.
+		const openedBefore = this.store.opened.has(kind)
+		this.store.open(kind)
+		const outcome = await this.present(kind, async () => {
 			const blocked =
 				kind === 'push' && (await this.push.pushState()) === 'settings'
 			this.lift(kind)
 			await dialog.open(kind, from, blocked ? 'blocked' : null)
 		})
-		if (!up) return
-		// Recorded only for a ticket that came up: one that did not open is not
-		// stamped later.
-		this.store.open(kind)
+		if (outcome === 'failed') {
+			// A ticket the fan never saw is not stamped later.
+			if (!openedBefore) this.store.forgetOpened(kind)
+			return
+		}
 		this.report(Events.QuestTicketOpened, kind)
-		// A stamp that came due while it rose.
+		// A stamp that came due while it rose, or while it was closed on the way.
 		await this.completeIfDone()
 	}
 
@@ -321,6 +330,7 @@ export class QuestBoard {
 		// A stamp waits for what only the server and the browser can say.
 		if (
 			!dialog ||
+			this.stopped ||
 			!this.journeys.known ||
 			this.tearing ||
 			this.opening ||
@@ -337,12 +347,14 @@ export class QuestBoard {
 		}
 		this.tearing = kind
 		if (!dialog.isOpen) {
-			const up = await this.present(kind, async () => {
+			const outcome = await this.present(kind, async () => {
 				this.lift(kind)
 				await dialog.open(kind, this.paperOf(kind), null, false)
 			})
-			if (!up) {
+			if (outcome !== 'up') {
 				this.tearing = null
+				// Closed on the way up: the stamp is still due.
+				if (outcome === 'closed') void this.completeIfDone()
 				return
 			}
 		}
@@ -352,21 +364,21 @@ export class QuestBoard {
 		await dialog.finish()
 	}
 
-	/** Runs an opening; false when the Quest's ticket did not come up. */
+	/** Runs an opening and tells how it ended. */
 	private async present(
 		kind: QuestKind,
 		open: () => Promise<void>,
-	): Promise<boolean> {
+	): Promise<'up' | 'closed' | 'failed'> {
 		this.opening = true
 		try {
 			await open()
-			return this.dialog?.kind === kind
+			return this.dialog?.kind === kind ? 'up' : 'closed'
 		} catch (err) {
 			// The ticket's art is loaded on demand and can fail to arrive.
 			this.logger.warn('Could not open the quest ticket', err)
 			this.lifted = null
 			for (const slot of this.slots()) slot.lifted = false
-			return false
+			return 'failed'
 		} finally {
 			this.opening = false
 		}
