@@ -9,7 +9,7 @@ const easeInOut = (x: number): number =>
 
 /**
  * Scrolls `scroller` until the top of `target` is at its top, within `duration`
- * milliseconds; 0 jumps. A finger or a wheel takes over. For a change that
+ * milliseconds; 0 jumps. A finger, a wheel or a scrolling key takes over. For a change that
  * follows the scroll and would be over too soon in the browser's own smooth
  * scroll, whose pace a page cannot set.
  */
@@ -32,12 +32,18 @@ export function glideTo(
 		cancelAnimationFrame(frame)
 		scroller.style.scrollSnapType = ''
 		for (const type of TAKES_OVER) scroller.removeEventListener(type, stop)
+		document.removeEventListener('keydown', stopForKey)
+	}
+	const stopForKey = (event: KeyboardEvent): void => {
+		if (SCROLLING_KEYS.has(event.key)) stop()
 	}
 	// Snapping would pull every step back to a screen.
 	scroller.style.scrollSnapType = 'none'
 	for (const type of TAKES_OVER) {
 		scroller.addEventListener(type, stop, { passive: true })
 	}
+	// On the document: the focus may leave the scroller while it moves.
+	document.addEventListener('keydown', stopForKey)
 	const began = performance.now()
 	const step = (now: number): void => {
 		const x = Math.min(1, Math.max(0, now - began) / duration)
@@ -50,3 +56,14 @@ export function glideTo(
 }
 
 const TAKES_OVER = ['wheel', 'touchstart'] as const
+
+/** Not every key: a held Enter repeats after it has started the glide. */
+const SCROLLING_KEYS = new Set([
+	'ArrowUp',
+	'ArrowDown',
+	'PageUp',
+	'PageDown',
+	'Home',
+	'End',
+	' ',
+])

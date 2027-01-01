@@ -59,6 +59,33 @@ describe('a glide', () => {
 		expect(scroller.style.scrollSnapType).toBe('')
 	})
 
+	it.each(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '])(
+		'gives way to the key "%s", wherever the focus is',
+		(key) => {
+			glideTo(scroller, target, 1000)
+			at(500)
+			document.body.dispatchEvent(
+				new KeyboardEvent('keydown', { key, bubbles: true }),
+			)
+			expect(frames).toEqual([])
+			expect(scroller.scrollTop).toBe(400)
+			expect(scroller.style.scrollSnapType).toBe('')
+		},
+	)
+
+	it('goes on while the key that started it is held', () => {
+		glideTo(scroller, target, 1000)
+		at(500)
+		document.body.dispatchEvent(
+			new KeyboardEvent('keydown', {
+				key: 'Enter',
+				repeat: true,
+				bubbles: true,
+			}),
+		)
+		expect(at(1000)).toBe(800)
+	})
+
 	it('jumps when it has no time', () => {
 		glideTo(scroller, target, 0)
 		expect(scroller.scrollTop).toBe(800)
