@@ -2,7 +2,7 @@
 
 <section if.bind="shown" class="[ account-load-notice ] [ flow ]" role="alert" data-testid="account-load-notice">
   <h2 class="md-typescale-title-medium" t="accountLoad.${unusable ? 'unusableTitle' : 'title'}"></h2>
-  <p class="md-typescale-body-medium" t="accountLoad.kept"></p>
+  <p class="md-typescale-body-medium" t="accountLoad.${unusable ? 'followsKept' : 'kept'}"></p>
   <p if.bind="unusable" class="md-typescale-body-medium" t="accountLoad.unusableBody"></p>
   <div class="[ account-load-actions ]">
     <button if.bind="!unusable" type="button" class="[ button ] [ state-layer ]" busy-on-click.bind="() => retry()" t="accountLoad.retry" data-testid="account-load-retry"></button>

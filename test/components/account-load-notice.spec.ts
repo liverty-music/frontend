@@ -148,9 +148,14 @@ describe('AccountLoadNotice', () => {
 
 			await app.load()
 
-			expect(app.find('account-load-notice')?.textContent).toContain(
-				'このアカウントは利用できません',
+			const text = app.find('account-load-notice')?.textContent
+			expect(text).toContain('このアカウントは利用できません')
+			// A sign-out removes the home area and the display name, so the notice
+			// promises only what stays.
+			expect(text).toContain(
+				'フォローしたアーティストは、サインアウトしてもこの端末に残ります。',
 			)
+			expect(text).not.toContain('この端末に保存した内容は失われていません。')
 			expect(app.find('account-load-retry')).toBeNull()
 			expect(app.find('account-load-support')?.getAttribute('href')).toMatch(
 				/^mailto:/,
