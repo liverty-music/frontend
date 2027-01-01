@@ -5,6 +5,7 @@ import {
 } from '@aurelia/storybook'
 import { expect, within } from 'storybook/test'
 
+import { typefaceOf } from '../../../.storybook/typeface'
 import { ConcertPerformers, type Performer } from './concert-performers'
 
 const meta = {
@@ -60,6 +61,9 @@ export const NotFollowed = {
 		for (const b of buttons) {
 			await expect(b).toHaveAttribute('aria-pressed', 'false')
 		}
+		// @spec components/infrastructure/fan/web/global/design-tokens "Texts in the brand typeface"
+		for (const name of canvasElement.querySelectorAll('.event-performer-name'))
+			await expect(typefaceOf(name)).toBe('851 Makapop')
 	},
 } satisfies Story
 

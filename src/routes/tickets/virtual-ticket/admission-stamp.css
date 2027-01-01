@@ -37,7 +37,7 @@
 		}
 
 		.admission-stamp-around {
-			font: 800 10.5px var(--md-ref-typeface-brand);
+			font: 800 10.5px var(--typeface-logo);
 			letter-spacing: 2.6px;
 		}
 

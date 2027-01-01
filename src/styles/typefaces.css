@@ -1,0 +1,23 @@
+/*
+ * The typefaces of the fan app other than the plain one. Every type style is
+ * set in the plain typeface (m3-sys.css), so a template adds one of these
+ * classes next to the type style; main.css imports this file after the type
+ * styles for that reason.
+ */
+@layer utility {
+	/* The brand typeface, 851 Makapop: the words that carry the excitement of a
+	   live, which are the title of an Event or a Series, an Artist's name and
+	   the lines that address the fan (Welcome, a prompt card, a celebration).
+	   Only on title-large (22px) or a larger style: its strokes close up below
+	   that. Functional headings, such as a screen's or a dialog's title, stay in
+	   the plain typeface at any size (design-tokens spec, "Fan app typefaces"). */
+	.typeface-brand {
+		font-family: var(--md-ref-typeface-brand);
+	}
+
+	/* The typeface of the Liverty Music logo, Righteous: the logo itself and the
+	   lane names of the Timetable. */
+	.typeface-logo {
+		font-family: var(--typeface-logo);
+	}
+}

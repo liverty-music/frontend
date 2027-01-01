@@ -40,7 +40,14 @@ rules = { "playwright/missing-playwright-await" = "error", "playwright/valid-des
 # - Markdown: the formatter moves some nested lists out of their list item.
 # - .claude/: settings.local.json is a personal file; a global gitignore may
 #   hide it from Git, but `bun fmt` does not read that one.
-ignorePatterns = ["**/*.html", "**/*.md", ".claude/"]
+# - files.ts of the brand typeface: generated, so that a second run gives the
+#   same file.
+ignorePatterns = [
+	"**/*.html",
+	"**/*.md",
+	".claude/",
+	"src/styles/brand-typeface/files.ts",
+]
 useTabs = true
 singleQuote = true
 semi = false

@@ -6,6 +6,7 @@ import {
 import { expect, userEvent, within } from 'storybook/test'
 
 import { expectTargets } from '../../../.storybook/target-size'
+import { typefaceOf } from '../../../.storybook/typeface'
 import { BusyOnClickCustomAttribute } from '../../custom-attributes/busy-on-click'
 import { WelcomeHero } from './welcome-hero'
 
@@ -53,6 +54,10 @@ export const WithPreview = {
 			canvasElement.querySelector('[data-testid="welcome-see-preview"]'),
 		).not.toBeNull()
 		await expect(canvas.queryByTestId('welcome-login')).toBeNull()
+		// @spec components/infrastructure/fan/web/global/design-tokens "Texts in the brand typeface"
+		const title = canvasElement.querySelector('.welcome-title')
+		await expect(typefaceOf(title)).toBe('851 Makapop')
+		await expect(getComputedStyle(title as Element).fontSize).toBe('32px')
 
 		// @spec components/infrastructure/fan/web/route/welcome "Scroll affordance button is rendered when preview is available"
 		const cue = canvasElement.querySelector<HTMLElement>(

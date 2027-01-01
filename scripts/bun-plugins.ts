@@ -25,6 +25,7 @@ import { zoneNames } from './vite-plugin-zone-names'
  *     objects the Vite build uses;
  *   - `plain-date-engine` resolves to the native-Date engine (`resolve.alias`);
  *   - `?raw` and `?inline` imports return the file text;
+ *   - a font's `?url` import returns its public URL;
  *   - `virtual:pwa-register` is VitePWA's own client (`registerType: 'prompt'`,
  *     the worker at `/sw.js`) in the build, and an inert stand-in in the unit
  *     specs, which have no service worker.
@@ -178,6 +179,21 @@ export function viteEquivalents(options: {
 					loader: 'js',
 				}
 			})
+			// A font a script names (the brand typeface). The build's `copy` loader
+			// serves the stylesheets and would leave this import for the browser,
+			// which cannot import a font; the `file` loader gives its URL.
+			build.onResolve({ filter: /\.woff2\?url$/ }, (args) => ({
+				path: resolve(args.importer, '..', args.path.replace(/\?url$/, '')),
+				namespace: 'font-url',
+			}))
+			build.onLoad({ filter: /.*/, namespace: 'font-url' }, (args) =>
+				options.mode === 'build'
+					? { contents: readFileSync(args.path), loader: 'file' }
+					: {
+							contents: `export default ${JSON.stringify(args.path)}`,
+							loader: 'js',
+						},
+			)
 			if (options.mode === 'test') {
 				build.onLoad({ filter: /\.css$/ }, () => ({
 					contents: 'export default ""',

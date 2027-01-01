@@ -46,8 +46,8 @@
 						<span class="foil" aria-hidden="true"></span>
 						<h2 id="quest-dialog-hook">
 							<span
-								repeat.for="line of hookKey | t:{ year: year } | hookLines"
-								style="--n: ${line.weight}"
+								repeat.for="line of hookKey | t:{ year: year } | hookLines:fontsReady"
+								style="--line: ${line.width}"
 								>${line.text}</span
 							>
 						</h2>

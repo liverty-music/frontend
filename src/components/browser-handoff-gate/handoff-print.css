@@ -11,7 +11,7 @@
 			align-items: center;
 			justify-content: center;
 
-			font-family: var(--md-ref-typeface-brand);
+			font-family: var(--typeface-logo);
 			font-size: 1.05rem;
 			letter-spacing: 0.06em;
 			white-space: nowrap;
@@ -29,7 +29,7 @@
 
 			padding-block: var(--space-s);
 
-			font-family: var(--md-ref-typeface-brand);
+			font-family: var(--typeface-logo);
 			font-size: min(1.8rem, 9.8cqi);
 			font-weight: 400;
 			line-height: 1.2;

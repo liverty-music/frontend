@@ -60,7 +60,8 @@ export class QuestTicket {
 	private observer: IntersectionObserver | null = null
 	private timer: ReturnType<typeof setTimeout> | undefined
 	private seen = false
-	private ready = false
+	/** The typefaces are here, or cannot be had. */
+	public fontsReady = false
 	/** Gone from the screen: what arrives late must not start its entrance. */
 	private detached = false
 	private soundTimer: ReturnType<typeof setTimeout> | undefined
@@ -126,7 +127,7 @@ export class QuestTicket {
 			questFonts(hook),
 		])
 		this.art = questArt(this.kind, this.year)
-		this.ready = true
+		this.fontsReady = true
 		this.schedule()
 	}
 
@@ -142,7 +143,7 @@ export class QuestTicket {
 	private schedule(): void {
 		if (this.detached || this.state !== 'wait' || this.timer !== undefined)
 			return
-		if (!this.ready || !this.seen || this.isCovered) return
+		if (!this.fontsReady || !this.seen || this.isCovered) return
 		this.timer = setTimeout(
 			() => {
 				this.timer = undefined

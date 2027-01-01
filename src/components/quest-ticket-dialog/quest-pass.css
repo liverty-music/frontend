@@ -1,4 +1,4 @@
-/* stylelint-disable no-unknown-custom-properties -- --a and --ink are the ticket's inks and --n a hook line's width, set inline by the template; --fx is set by the dialog as the finger moves */
+/* stylelint-disable no-unknown-custom-properties -- --a and --ink are the ticket's inks and --line a hook line's width, set inline by the template; --fx is set by the dialog as the finger moves */
 @layer block {
 	/* The opened ticket: its body, with the drawing, the hook and the offer. */
 	@scope (quest-ticket-dialog) {
@@ -41,16 +41,21 @@
 			& h2 {
 				display: grid;
 				gap: 4px;
-				font: 400 25px / 1.12 var(--_hook-face);
+				font: 400 25px / 1.12 var(--md-ref-typeface-brand);
+				text-autospace: no-autospace;
+				text-rendering: geometricprecision;
+
+				/* Without the body text's tracking, which hook-lines.ts does not see. */
+				letter-spacing: 0;
 
 				& > span {
-					font-size: min(calc(100cqi / var(--n)), 40px);
+					font-size: min(calc((100cqi - 1px) / var(--line)), 40px);
 					white-space: nowrap;
 				}
 			}
 
 			& h2:has(span:nth-child(3)) > span {
-				font-size: min(calc(100cqi / var(--n)), 30px);
+				font-size: min(calc((100cqi - 1px) / var(--line)), 30px);
 			}
 
 			& p {

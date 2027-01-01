@@ -14,6 +14,7 @@
 @import "../../shared/styles/focus-ring.css";
 @import "./utilities.css";
 @import "../../shared/styles/m3-typescale.css";
+@import "./typefaces.css";
 @import "./button.css";
 @import "./text-field.css";
 @import "./field-error.css";

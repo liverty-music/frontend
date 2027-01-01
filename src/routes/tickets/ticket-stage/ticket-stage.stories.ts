@@ -5,6 +5,7 @@ import {
 } from '@aurelia/storybook'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
+import { typefaceOf } from '../../../../.storybook/typeface'
 import { TicketStage } from './ticket-stage'
 
 // A flat 16:9 image, inline so the story needs no network.
@@ -67,5 +68,9 @@ export const BrokenCover = {
 			expect(within(canvasElement).queryByTestId('tickets-cover')).toBeNull(),
 		)
 		await expect(stage(canvasElement)).not.toHaveClass('skeleton')
+		// @spec components/infrastructure/fan/web/global/design-tokens "Texts in the brand typeface"
+		await expect(
+			typefaceOf(within(canvasElement).getByTestId('tickets-event-artist')),
+		).toBe('851 Makapop')
 	},
 } satisfies Story

@@ -13,10 +13,7 @@
 			-webkit-box-orient: vertical;
 			-webkit-line-clamp: 2;
 
-			font: var(
-				--_display-font,
-				900 2.125rem / 0.98 var(--md-ref-typeface-brand)
-			);
+			font: var(--_display-font, 900 2.125rem / 0.98 var(--typeface-logo));
 			font-size: 1.125rem;
 			line-height: 1.2;
 			text-transform: var(--_display-case, uppercase);
@@ -67,12 +64,12 @@
 		}
 
 		.tear-ticket-seal-ring {
-			font: 400 0.6875rem var(--md-ref-typeface-brand);
+			font: 400 0.6875rem var(--typeface-logo);
 			letter-spacing: 2px;
 		}
 
 		.tear-ticket-seal-word {
-			font: 400 1rem var(--md-ref-typeface-brand);
+			font: 400 1rem var(--typeface-logo);
 		}
 	}
 }

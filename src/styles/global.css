@@ -1,6 +1,6 @@
 @layer global {
-	/* No faked bold: Righteous has one weight, so an emphasized headline stays
-	   400 in Latin letters and is heavier only where Noto Sans JP draws it.
+	/* No faked bold: the brand and logo typefaces (typefaces.css) have one
+	   weight, so an emphasized style is heavier only where Noto Sans JP draws it.
 
 	   Japanese text set for reading: proportional widths for kana, kanji and
 	   punctuation (`palt`), a small space between Japanese and Latin letters

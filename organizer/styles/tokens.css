@@ -216,9 +216,6 @@
 		--md-sys-shape-corner-extra-large-increased: 32px;
 		--md-sys-shape-corner-extra-extra-large: 48px;
 		--md-sys-shape-corner-full: 9999px;
-
-		/* A calm work tool: no brand face, every style uses the plain one. */
-		--md-ref-typeface-brand: var(--md-ref-typeface-plain);
 		--md-ref-typeface-mono: ui-monospace, "SFMono-Regular", monospace;
 	}
 

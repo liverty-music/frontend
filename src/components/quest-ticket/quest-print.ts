@@ -97,21 +97,21 @@ export function questNumber(kind: QuestKind): string {
 	return `No.0${417 + QUEST_KINDS.indexOf(kind) * 37}`
 }
 
-/** The faces the tickets are set in, fetched only when a ticket is to show. */
-const FONTS =
-	'https://fonts.googleapis.com/css2?family=Anton&family=Dela+Gothic+One&display=swap'
+/** The typeface of the number and the drawing, fetched only for a ticket. */
+const ANTON = 'https://fonts.googleapis.com/css2?family=Anton&display=swap'
 
 let sheet: Promise<void> | null = null
 
 /**
- * Resolves once the ticket faces that `text` needs are ready, or cannot be had:
- * a ticket then shows in the fallback face rather than never.
+ * Resolves once the ticket's typefaces are here, with the characters of `text`
+ * in the brand typeface, or cannot be had: a ticket then shows in the next
+ * typeface of its stack rather than never.
  */
 export async function questFonts(text: string): Promise<void> {
 	sheet ??= new Promise((resolve) => {
 		const link = document.createElement('link')
 		link.rel = 'stylesheet'
-		link.href = FONTS
+		link.href = ANTON
 		link.addEventListener('load', () => resolve())
 		link.addEventListener('error', () => {
 			link.remove()
@@ -120,13 +120,10 @@ export async function questFonts(text: string): Promise<void> {
 		})
 		document.head.append(link)
 	})
-	await sheet
-	try {
-		await Promise.all([
-			document.fonts.load('400 20px "Dela Gothic One"', text),
-			document.fonts.load('400 12px Anton'),
-		])
-	} catch {
-		// The fallback face.
-	}
+	await Promise.allSettled([
+		sheet.then(() => document.fonts.load('400 12px Anton')),
+		import('../../styles/brand-typeface/brand-typeface').then(() =>
+			document.fonts.load('400 20px "851 Makapop"', text),
+		),
+	])
 }

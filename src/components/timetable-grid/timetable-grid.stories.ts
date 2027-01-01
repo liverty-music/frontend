@@ -12,6 +12,7 @@ import { noGuide } from '../../../.storybook/guide'
 import { nextPaint } from '../../../.storybook/motion'
 import { scrollEnded, watchScrollRest } from '../../../.storybook/scroll-ended'
 import { transitionsEnded } from '../../../.storybook/transitions-ended'
+import { typefaceOf } from '../../../.storybook/typeface'
 import { artistHue } from '../../adapter/view/artist-colors'
 import { BeamVarsCustomAttribute } from '../../custom-attributes/beam-vars'
 import type { Concert, DateGroup, LaneType } from '../../entities/concert'
@@ -380,7 +381,7 @@ export const PopulatedTimetable = {
 			'.stage-header > span',
 		)) {
 			const style = getComputedStyle(span)
-			await expect(style.fontFamily.startsWith('Righteous')).toBe(true)
+			await expect(typefaceOf(span)).toBe('Righteous')
 			await expect([
 				style.fontSize,
 				style.fontWeight,

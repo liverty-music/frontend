@@ -67,10 +67,7 @@
 			-webkit-box-orient: vertical;
 			-webkit-line-clamp: 2;
 
-			font: var(
-				--_value-font,
-				800 1.125rem / 1.05 var(--md-ref-typeface-brand)
-			);
+			font: var(--_value-font, 800 1.125rem / 1.05 var(--typeface-logo));
 			overflow-wrap: anywhere;
 		}
 

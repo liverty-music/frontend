@@ -1,3 +1,4 @@
+import { I18N } from '@aurelia/i18n'
 import { tasksSettled } from '@aurelia/runtime'
 import { INode, resolve } from 'aurelia'
 
@@ -8,6 +9,7 @@ import { IAudioEngine } from '../../services/audio-engine'
 import { IHapticService } from '../../services/haptic-service'
 import { IPromptCoordinator } from '../../services/prompt-coordinator'
 import {
+	questFonts,
 	type QuestInks,
 	questInks,
 	questNumber,
@@ -34,6 +36,8 @@ export class QuestTicketDialog {
 	/** The stamp and tear are playing: nothing on the ticket takes a press. */
 	public finishing = false
 	public lit = false
+	/** The typefaces are here, or cannot be had. */
+	public fontsReady = false
 	public readonly year = lineupYear()
 
 	public dialog?: HTMLDialogElement
@@ -47,6 +51,7 @@ export class QuestTicketDialog {
 	public go?: HTMLButtonElement
 
 	private readonly host = resolve(INode) as HTMLElement
+	private readonly i18n = resolve(I18N)
 	private readonly animation = resolve(IAnimationPreference)
 	private readonly audio = resolve(IAudioEngine)
 	private readonly haptic = resolve(IHapticService)
@@ -118,6 +123,9 @@ export class QuestTicketDialog {
 		this.from = from
 		this.moving = true
 		this.prompts.isQuestTicketOpen = true
+		// Not waited for: a ticket opened from its lane already has them, and one
+		// opened without is readable in the next typeface until they are here.
+		void this.prepareFonts(kind)
 		await tasksSettled()
 		const { dialog, big, dim } = this
 		if (!dialog || !big || !dim) return
@@ -425,6 +433,14 @@ export class QuestTicketDialog {
 		if (!big) return
 		big.style.transform = ''
 		big.style.removeProperty('--fx')
+	}
+
+	private async prepareFonts(kind: QuestKind): Promise<void> {
+		await questFonts(
+			this.i18n.tr(this.hookKey, { year: this.year }) +
+				this.i18n.tr(`quest.${kind}.done`),
+		)
+		this.fontsReady = true
 	}
 
 	private close(): void {

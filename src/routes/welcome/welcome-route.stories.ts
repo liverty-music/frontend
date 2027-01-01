@@ -8,6 +8,7 @@ import { CustomElement, LifecycleHooks, Registration } from 'aurelia'
 import { expect, userEvent, waitFor } from 'storybook/test'
 
 import { scrollEnded } from '../../../.storybook/scroll-ended'
+import { typefaceOf } from '../../../.storybook/typeface'
 import { IHistory } from '../../adapter/browser/history'
 import { ILocalStorage } from '../../adapter/storage/local-storage'
 import { ConcertSheet } from '../../components/concert-sheet/concert-sheet'
@@ -219,6 +220,10 @@ export const CardOpensTheDetailView = {
 				if (!el) throw new Error('no card yet')
 				return el
 			})
+			// @spec components/infrastructure/fan/web/global/design-tokens "Texts in the brand typeface"
+			await expect(
+				typefaceOf(route.querySelector('.welcome-section-tagline')),
+			).toBe('851 Makapop')
 			card.scrollIntoView()
 			await userEvent.click(card)
 			const sheet = await waitFor(() => {
@@ -229,6 +234,19 @@ export const CardOpensTheDetailView = {
 				return el
 			})
 
+			// @spec components/infrastructure/fan/web/global/design-tokens "Event title and artist on the concert sheet"
+			const size = (el: Element | null) => [
+				typefaceOf(el),
+				el && getComputedStyle(el).fontSize,
+			]
+			await expect(size(sheet.querySelector('.sheet-event-title'))).toEqual([
+				'851 Makapop',
+				'24px',
+			])
+			await expect(size(sheet.querySelector('.sheet-artist-name'))).toEqual([
+				'851 Makapop',
+				'22px',
+			])
 			// @spec components/infrastructure/fan/web/route/welcome "Card opens the real detail view"
 			await expect(sheet.querySelector('a.official-site')).not.toBeNull()
 			await expect(

@@ -18,6 +18,7 @@ import { nextPaint } from '../../../.storybook/motion'
 import { atEveryPhoneWidthAndLanguage } from '../../../.storybook/phone-widths'
 import { scrollEnded } from '../../../.storybook/scroll-ended'
 import { expectTargets } from '../../../.storybook/target-size'
+import { typefaceOf } from '../../../.storybook/typeface'
 import { StorageKeys } from '../../constants/storage-keys'
 import { BusyOnClickCustomAttribute } from '../../custom-attributes/busy-on-click'
 import { IAnalyticsService } from '../../lib/analytics/analytics-service'
@@ -195,6 +196,11 @@ export const SignUp = {
 		await expect(close.querySelector('svg-icon')).not.toBeNull()
 		await expect(close.textContent?.trim()).toBe('')
 		expectTargets(card, '.prompt-card-close')
+		// @spec components/infrastructure/fan/web/global/design-tokens "Smallest brand text on a screen"
+		// @spec components/infrastructure/fan/web/global/design-tokens "Texts in the brand typeface"
+		const title = card.querySelector('.prompt-card-title')
+		await expect(typefaceOf(title)).toBe('851 Makapop')
+		await expect(getComputedStyle(title as Element).fontSize).toBe('22px')
 		// @spec components/infrastructure/fan/web/global/prompt-card "Card text contrast"
 		await expectReadableOnCard(card)
 		// @spec components/infrastructure/fan/web/global/ui-primitives "Filled button on a prompt card"
@@ -390,14 +396,24 @@ export const FitsEveryPhoneWidthAndLanguage = {
 			if (!title || !description || !action || !close)
 				throw new Error('no card')
 			// @spec components/infrastructure/fan/web/global/prompt-card "Card stays compact"
-			// The action stands beside the description, so from 360 px the card
-			// is its padding, the label, the title and two lines of text.
+			// @spec components/infrastructure/fan/web/global/prompt-card "Title on two lines"
+			// The action stands beside the description, so the card is its
+			// padding, the label, the title and two or three lines of text.
 			const card = host.querySelector<HTMLElement>(
 				'.prompt-card',
 			) as HTMLElement
-			await expect(card.offsetHeight).toBeLessThanOrEqual(
-				window.innerWidth >= 360 ? 124 : 176,
-			)
+			const lines =
+				title.offsetHeight /
+				Number.parseFloat(getComputedStyle(title).lineHeight)
+			const width = window.innerWidth
+			if (language === 'ja' && width >= 360)
+				await expect(Math.round(lines), `title lines at ${width}`).toBe(
+					width >= 412 ? 1 : 2,
+				)
+			await expect(
+				card.offsetHeight,
+				`card at ${width}, ${language}`,
+			).toBeLessThanOrEqual(width >= 412 ? 128 : width >= 360 ? 160 : 200)
 			await expect(action.getBoundingClientRect().top).toBeLessThan(
 				description.getBoundingClientRect().bottom,
 			)

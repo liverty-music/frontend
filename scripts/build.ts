@@ -393,7 +393,8 @@ async function buildServiceWorker(offline: string): Promise<void> {
 		// The fonts too: a virtual ticket keeps its design's typefaces without a
 		// connection. Every supported browser reads WOFF2, so the `.woff` copies
 		// the stylesheets also name stay out. The WebP files are the patterns of
-		// Discovery's rippling light, which the screen would lack offline.
+		// Discovery's rippling light, which the screen would lack offline. The
+		// brand typeface stays out: 2.5 MB, and its texts are readable without it.
 		globPatterns: ['assets/**/*.{js,css,html,woff2,webp}'],
 		globIgnores: [
 			'assets/admin/**',
@@ -402,6 +403,7 @@ async function buildServiceWorker(offline: string): Promise<void> {
 			'assets/organizer/**',
 			'assets/organizer-*.js',
 			'assets/organizer-*.css',
+			'assets/makapop-*.woff2',
 		],
 	})
 	for (const warning of warnings) console.warn(`[build] ${warning}`)
