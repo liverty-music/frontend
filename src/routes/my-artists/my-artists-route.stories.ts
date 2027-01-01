@@ -209,18 +209,6 @@ const meta = {
 		localStorage.removeItem(StorageKeys.myArtistsView)
 		localStorage.removeItem(StorageKeys.tierExcluded)
 	},
-	parameters: {
-		// The help sheet and the home sheet stay closed; the sheets have their
-		// own stories.
-		a11y: {
-			config: {
-				// The list body is a scroll container whose rows hold the radio
-				// inputs, so it is reachable by keyboard; axe cannot see that
-				// through the visually hidden inputs.
-				rules: [{ id: 'scrollable-region-focusable', enabled: false }],
-			},
-		},
-	},
 } satisfies Meta<typeof MyArtistsRoute>
 
 export default meta
@@ -444,7 +432,6 @@ export const Widths = {
 				// Three routes side by side give three `main` landmarks; one
 				// screen has one.
 				rules: [
-					{ id: 'scrollable-region-focusable', enabled: false },
 					{ id: 'landmark-no-duplicate-main', enabled: false },
 					{ id: 'landmark-unique', enabled: false },
 				],

@@ -990,6 +990,7 @@
 			"intro": "本サービスは、以下のオープンソースソフトウェアを利用しています。各ソフトウェアの著作権はそれぞれの権利者に帰属します。この一覧は配布物の依存関係から自動生成されています。",
 			"sourceLabel": "ソースを表示",
 			"viewLicenseText": "ライセンス全文を表示",
+			"licenseTextOf": "{{name}} のライセンス全文",
 			"imageCredits": {
 				"title": "画像提供",
 				"body": "アーティスト画像は、fanart.tv のコミュニティが投稿したものです。Creative Commons Attribution 3.0 (CC BY 3.0) ライセンスのもとで提供されています。",

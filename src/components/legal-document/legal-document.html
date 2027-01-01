@@ -1,8 +1,8 @@
 <import from="./legal-document.css"></import>
 
-<main class="[ legal-document ] [ flow ]">
+<article class="[ legal-document ] [ flow ]">
   <header class="[ legal-header ] [ flow ]">
-    <h1 class="[ legal-title ] [ md-typescale-headline-small ]" t.bind="titleKey"></h1>
+    <h1 id="legal-title" class="[ legal-title ] [ md-typescale-headline-small ]" t.bind="titleKey"></h1>
     <p class="[ legal-updated ] [ md-typescale-body-small ]">
       <span t="legal.lastUpdatedLabel"></span>
       <span t.bind="lastUpdatedKey"></span>
@@ -21,4 +21,4 @@
       repeat.for="paragraph of section.body"
     >${paragraph}</p>
   </section>
-</main>
+</article>

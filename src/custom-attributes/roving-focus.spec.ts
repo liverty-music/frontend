@@ -74,6 +74,13 @@ describe('roving-focus', () => {
 		expect(stops(items)).toEqual(['-1', '0'])
 	})
 
+	it('takes the stop off an item that is unavailable from the start', async () => {
+		const items = await start(
+			'<nav roving-focus="a"><a href="#1" aria-disabled="true">1</a><a href="#2">2</a></nav>',
+		)
+		expect(stops(items)).toEqual(['-1', '0'])
+	})
+
 	it('leaves other keys alone and skips unavailable items', async () => {
 		const items = await start(
 			'<nav roving-focus="a"><a href="#1">1</a><a href="#2" aria-disabled="true">2</a><a href="#3">3</a></nav>',

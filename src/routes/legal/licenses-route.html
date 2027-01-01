@@ -29,7 +29,14 @@
 
         <details class="[ licenses-text ] [ flow ] [ md-typescale-body-medium ]" if.bind="pkg.licenseText">
           <summary t="legal.licenses.viewLicenseText"></summary>
-          <pre class="licenses-text-body">${pkg.licenseText}</pre>
+          <!-- A scroller with nothing to focus inside: it is a Tab stop
+               itself, so the arrow keys can scroll it. -->
+          <pre
+            class="[ licenses-text-body ] [ focus-ring-inside ]"
+            tabindex="0"
+            role="group"
+            aria-label.bind="'legal.licenses.licenseTextOf' | t: { name: pkg.name }"
+          >${pkg.licenseText}</pre>
         </details>
       </li>
     </ul>

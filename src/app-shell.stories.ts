@@ -195,18 +195,6 @@ const meta = {
 	component: AppShell,
 	parameters: {
 		layout: 'fullscreen',
-		a11y: {
-			config: {
-				rules: [
-					// The route area is a scroll container reached by keyboard
-					// through the controls inside it.
-					{ id: 'scrollable-region-focusable', enabled: false },
-					// Known defect (action-menu.stories.ts): the open panel is a
-					// `dialog` given `role="group"`.
-					{ id: 'aria-allowed-role', enabled: false },
-				],
-			},
-		},
 	},
 } satisfies Meta<typeof AppShell>
 
@@ -753,16 +741,6 @@ export const LastSearchResultAboveTheBar = {
 			page: '<search-page></search-page>',
 			pageRegister: [SearchPage],
 		}),
-	parameters: {
-		a11y: {
-			config: {
-				rules: [
-					{ id: 'aria-allowed-role', enabled: false },
-					{ id: 'aria-required-children', enabled: false },
-				],
-			},
-		},
-	},
 	play: async ({ canvasElement }) => {
 		await atSize(375, 667, async () => {
 			await withSafeArea({ bottom: 34 }, async () => {

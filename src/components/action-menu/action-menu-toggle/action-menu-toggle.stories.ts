@@ -33,7 +33,7 @@ const render =
 		defineAureliaStory({
 			template: `
 				<action-menu-toggle open.bind="open"></action-menu-toggle>
-				<dialog id="action-menu-panel" popover="auto" aria-label="Actions"></dialog>
+				<div id="action-menu-panel" popover="auto" role="group" aria-label="Actions"></div>
 			`,
 			props: { open },
 			register: [ActionMenuToggle, ActionMenuGlyph],

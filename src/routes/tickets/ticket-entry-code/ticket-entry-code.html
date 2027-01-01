@@ -16,7 +16,7 @@
 		src.bind="image"
 		alt.bind="'tickets.code.alt' | t: { count: numbers.length }"
 	>
-	<p class="[ tickets-lead ] [ md-typescale-body-medium ]" else t="tickets.code.making"></p>
+	<p class="[ tickets-code-making ] [ md-typescale-body-medium ]" else t="tickets.code.making"></p>
 </figure>
 <p class="[ tickets-lead ] [ md-typescale-body-medium ]" if.bind="numbers.length === 0" t="tickets.code.allEntered"></p>
 

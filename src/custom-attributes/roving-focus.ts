@@ -81,10 +81,10 @@ export class RovingFocusCustomAttribute {
 
 	private apply(): void {
 		const items = this.items()
-		// An item that has become unavailable (disabled, or followed) is no
-		// longer a stop, whatever it was.
+		// An unavailable item (disabled, or followed) is no stop, not even one
+		// that is a stop by itself, such as a button or a link.
 		for (const item of this.all()) {
-			if (!items.includes(item) && item.getAttribute('tabindex') === '0') {
+			if (!items.includes(item) && item.tabIndex >= 0) {
 				item.setAttribute('tabindex', '-1')
 			}
 		}

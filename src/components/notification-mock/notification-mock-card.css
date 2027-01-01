@@ -6,7 +6,7 @@
 			--_notif-surface: oklch(96% 0.004 250deg);
 			--_notif-title: oklch(24% 0.02 265deg);
 			--_notif-body: oklch(42% 0.02 265deg);
-			--_notif-meta: oklch(55% 0.02 265deg);
+			--_notif-meta: oklch(50% 0.02 265deg);
 		}
 
 		.notification-mock-card {

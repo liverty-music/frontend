@@ -69,15 +69,6 @@ const register = [WelcomeRoute, BusyOnClickCustomAttribute, ConcertSheetStub]
 const meta = {
 	title: 'Routes/Welcome',
 	component: WelcomeRoute,
-	parameters: {
-		a11y: {
-			config: {
-				// The route is the scroll container of the whole screen; its
-				// content is reached by keyboard through the controls inside it.
-				rules: [{ id: 'scrollable-region-focusable', enabled: false }],
-			},
-		},
-	},
 } satisfies Meta<typeof WelcomeRoute>
 
 export default meta
