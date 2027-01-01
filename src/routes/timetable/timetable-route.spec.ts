@@ -991,6 +991,34 @@ describe('TimetableRoute', () => {
 		})
 	})
 
+	describe('quest tickets after the date changes on an open screen', () => {
+		afterEach(() => {
+			vi.useRealTimers()
+		})
+
+		it('offers them again once the date filter is cleared', async () => {
+			vi.useFakeTimers({ toFake: ['Date'] })
+			vi.setSystemTime(new Date('2027-01-10T12:00:00+09:00'))
+			mockAuth.isAuthenticated = true
+			sut = new TimetableRoute()
+			sut.attached()
+			await sut.loadData()
+
+			// Past midnight, the screen still open: the fan looks back, then
+			// clears the filter, which chooses the new today.
+			vi.setSystemTime(new Date('2027-01-11T12:00:00+09:00'))
+			sut.fromDate = { year: 2027, month: 1, day: 1 }
+			sut.onDateFilterChanged(
+				new CustomEvent('date-changed', { detail: todayCalendarDate() }),
+			)
+			await flushMicrotasks()
+
+			expect(mockQuests.show).toHaveBeenLastCalledWith(
+				expect.objectContaining({ dates: [] }),
+			)
+		})
+	})
+
 	describe('loading() — query param parsing', () => {
 		function makeRouteNode(
 			artistsParam: string | null,

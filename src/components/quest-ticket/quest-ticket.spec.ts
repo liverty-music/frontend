@@ -1,11 +1,16 @@
+import { I18nConfiguration } from '@aurelia/i18n'
+import { tasksSettled } from '@aurelia/runtime'
+import { createFixture } from '@aurelia/testing'
 import { INode, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createTestContainer } from '../../../test/helpers/create-container'
+import ja from '../../locales/ja/translation.json'
 import { IAnimationPreference } from '../../services/animation-preference'
 import { IAudioEngine } from '../../services/audio-engine'
 import { IBottomSheetTracker } from '../../services/bottom-sheet-tracker'
 import { IPromptCoordinator } from '../../services/prompt-coordinator'
+import { HookLinesValueConverter, TicketNameValueConverter } from './hook-lines'
 import { QuestTicket } from './quest-ticket'
 
 describe('QuestTicket', () => {
@@ -82,5 +87,46 @@ describe('QuestTicket', () => {
 		expect(shown).not.toHaveBeenCalled()
 		expect(audio.playPaper).not.toHaveBeenCalled()
 		expect(sut.state).toBe('wait')
+	})
+
+	// @spec components/infrastructure/fan/web/global/quest-ticket "December"
+	it('asks about next year in December', async () => {
+		vi.useFakeTimers({ toFake: ['Date'] })
+		vi.setSystemTime(new Date('2026-12-31T12:00:00+09:00'))
+
+		const fixture = await createFixture
+			.html('<quest-ticket kind="share-lineup"></quest-ticket>')
+			.deps(
+				I18nConfiguration.customize((options) => {
+					options.initOptions = {
+						lng: 'ja',
+						resources: { ja: { translation: ja } },
+					}
+				}),
+				QuestTicket,
+				HookLinesValueConverter,
+				TicketNameValueConverter,
+				Registration.instance(IAnimationPreference, {
+					enabled: true,
+					reducedMotion: false,
+				}),
+				Registration.instance(IAudioEngine, audio),
+				Registration.instance(IBottomSheetTracker, {
+					openCount: 0,
+					onChange: () => () => {},
+				}),
+				Registration.instance(IPromptCoordinator, {
+					isHomeAreaPromptOpen: false,
+					isCelebrationOpen: false,
+					onChange: () => () => {},
+				}),
+			)
+			.build().started
+		await tasksSettled()
+
+		const lines = [...fixture.appHost.querySelectorAll('.s-hook > span')].map(
+			(line) => line.textContent?.trim(),
+		)
+		expect(lines).toEqual(['2027年の', '参戦予定は？'])
 	})
 })

@@ -1,15 +1,19 @@
+import { concertWire } from '../support/concert-wire'
 import { mockFanRpc } from '../support/fan-auth'
 import { tapTab } from '../support/fan-shell'
+import { enableAnalytics, recordPostHog } from '../support/posthog'
 import {
 	openTicket,
 	QUEST_ARTISTS,
 	questDialog,
+	questGroups,
 	reveal,
+	seedQuestFan,
 	seedQuestGuest,
 	ticket,
 	walkTickets,
 } from '../support/quest'
-import { expect, test } from '../support/test'
+import { expect, type Page, test } from '../support/test'
 
 /**
  * The quest ticket in the real app (OpenSpec `global/quest-ticket`): what only
@@ -194,3 +198,325 @@ test('no frame shows a ticket and the dash in one lane', async ({ page }) => {
 	)
 	expect(both).toBe(0)
 })
+
+test(`@spec ${SPEC} "Home area asked first"`, async ({ page }) => {
+	await seedQuestGuest(page)
+	await page.addInitScript(() => {
+		if (sessionStorage.getItem('__home_cleared')) return
+		sessionStorage.setItem('__home_cleared', '1')
+		localStorage.removeItem('guest.home')
+	})
+	await page.goto('/timetable')
+	const prompt = page.locator('.home-area-prompt-dialog')
+	await expect(prompt).toBeVisible({ timeout: 30_000 })
+	// Longer than a ticket takes to enter once it is seen.
+	// eslint-disable-next-line playwright/no-wait-for-timeout -- an absence check
+	await page.waitForTimeout(1_500)
+	await expect(
+		ticket(page).and(page.locator(':not([data-state="wait"])')),
+	).toHaveCount(0)
+
+	await prompt.getByRole('button', { name: '東京', exact: true }).click()
+
+	await expect(prompt).toBeHidden()
+	await reveal(page, 'sign-up')
+})
+
+const PROMPT_CARD = 'components/infrastructure/fan/web/global/prompt-card'
+
+test(`@spec ${SPEC} "Guest during onboarding" @spec ${PROMPT_CARD} "Guest during onboarding on the Timetable"`, async ({
+	page,
+}) => {
+	// @spec components/infrastructure/fan/web/global/quest-ticket "Guest during onboarding"
+	// @spec components/infrastructure/fan/web/global/prompt-card "Guest during onboarding on the Timetable"
+	await seedQuestGuest(page, { dates: 0 })
+	// A guest who follows no artist: arriving with follows and a home area
+	// completes onboarding.
+	await page.addInitScript(() => {
+		if (sessionStorage.getItem('__onboarding_cleared')) return
+		sessionStorage.setItem('__onboarding_cleared', '1')
+		localStorage.removeItem('onboardingComplete')
+		localStorage.setItem('guest.followedArtists', '[]')
+	})
+	await page.goto('/timetable')
+	await expect(page.locator('timetable-grid state-placeholder')).toBeVisible({
+		timeout: 30_000,
+	})
+	// eslint-disable-next-line playwright/no-wait-for-timeout -- an absence check
+	await page.waitForTimeout(1_500)
+
+	await expect(ticket(page)).toHaveCount(0)
+	await expect(page.locator('.prompt-card')).toHaveCount(0)
+	// The same screen offers tickets once onboarding is completed.
+	await page.evaluate(() => localStorage.setItem('onboardingComplete', 'true'))
+	await page.reload()
+	await expect(ticket(page).first()).toBeAttached({ timeout: 30_000 })
+})
+
+test(`@spec ${SPEC} "push ticket"`, async ({ page }) => {
+	await seedQuestFan(page)
+	await page.goto('/timetable')
+
+	const small = await reveal(page, 'push')
+
+	await expect(small).toHaveAccessibleName(
+		'チケット: 新着ライブは プッシュ通知で',
+	)
+	await expect(small.locator('.s-hook > span')).toHaveText([
+		'新着ライブは',
+		'プッシュ通知で',
+	])
+})
+
+test(`@spec ${SPEC} "Scrolling to a ticket"`, async ({ page }) => {
+	await seedQuestGuest(page)
+	// At the first frame of a ticket's flight, how far the cards of its date
+	// have been dealt (1 = done; 0 = not started).
+	await page.addInitScript(() => {
+		const w = window as unknown as { __dealt: Record<string, number[]> }
+		w.__dealt = {}
+		const tick = (): void => {
+			for (const ticket of document.querySelectorAll<HTMLElement>(
+				'[data-testid="quest-ticket"][data-state="fly"]',
+			)) {
+				const kind = ticket.dataset.quest ?? ''
+				if (w.__dealt[kind]) continue
+				const cards = ticket
+					.closest('[data-date-key]')
+					?.querySelectorAll('concert-card')
+				w.__dealt[kind] = [...(cards ?? [])].map((card) => {
+					const deal = card
+						.getAnimations()
+						.find((a) => (a as CSSAnimation).animationName === 'deal-in')
+					if (!deal) return 0
+					if (deal.playState === 'finished') return 1
+					return deal.effect?.getComputedTiming().progress ?? 0
+				})
+			}
+			requestAnimationFrame(tick)
+		}
+		requestAnimationFrame(tick)
+	})
+	await page.goto('/timetable')
+
+	// A ticket far down the list: its date has not been seen yet.
+	await reveal(page, 'sign-up')
+
+	const dealt = await page.evaluate(
+		() =>
+			(window as unknown as { __dealt: Record<string, number[]> }).__dealt[
+				'sign-up'
+			],
+	)
+	expect(dealt.length).toBeGreaterThan(0)
+	// Past the deal's overshoot (its 60% keyframe): the card is in its lane.
+	expect(Math.min(...dealt)).toBeGreaterThan(0.6)
+})
+
+test(`@spec ${SPEC} "Pressing a ticket"`, async ({ page }) => {
+	await seedQuestFan(page)
+	await page.goto('/timetable')
+
+	const dialog = await openTicket(page, 'journey')
+
+	await expect(
+		dialog.getByRole('heading', { name: /狙うのは\s*どのライブ？/ }),
+	).toBeVisible()
+	await expect(
+		dialog.getByRole('button', { name: 'ライブを選ぶ' }),
+	).toBeVisible()
+	await expect(dialog.getByRole('button', { name: 'あとで' })).toBeVisible()
+})
+
+test(`@spec ${SPEC} "Closing without deciding"`, async ({ page }) => {
+	await seedQuestGuest(page)
+	await page.goto('/timetable')
+	const closed = page.locator('dialog.quest-dialog[open]')
+	const small = ticket(page, 'sign-up')
+
+	await openTicket(page, 'sign-up')
+	// Outside the ticket: the top corner of the dimmed Timetable.
+	await page.mouse.click(8, 8)
+	await expect(closed).toHaveCount(0)
+	await expect(small).toHaveAttribute('data-state', 'rest')
+	await expect(small).not.toHaveAttribute('data-lifted')
+
+	await openTicket(page, 'sign-up')
+	await page.keyboard.press('Escape')
+	await expect(closed).toHaveCount(0)
+	await expect(small).not.toHaveAttribute('data-lifted')
+	await openTicket(page, 'sign-up')
+})
+
+test(`@spec ${SPEC} "share-lineup with two concerts in the lineup"`, async ({
+	page,
+}) => {
+	const groups = questGroups(30) as { home: { id: { value: string } }[] }[]
+	// The other Quests are set aside, so the share-lineup ticket is on the list.
+	await page.addInitScript(() => {
+		sessionStorage.setItem(
+			'quest.declined',
+			JSON.stringify(['push', 'journey', 'hype', 'share-tier-list']),
+		)
+	})
+	await seedQuestFan(
+		page,
+		{},
+		{
+			'TicketJourneyService/List': {
+				journeys: groups.slice(0, 2).map((group) => ({
+					eventId: group.home[0].id,
+					status: 'TICKET_JOURNEY_STATUS_PAID',
+				})),
+			},
+			'ConcertService/ListFollowed': concertWire({ groups }),
+		},
+	)
+	await page.goto('/timetable')
+
+	await openTicket(page, 'share-lineup')
+	await page.getByRole('button', { name: 'ポスターを作る' }).click()
+
+	await expect(page).toHaveURL(/\/timetable\/pick$/)
+	await expect(page.locator('timetable-pick-route')).toBeVisible()
+})
+
+test.describe('on an iPhone', () => {
+	test.use({
+		userAgent:
+			'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+	})
+
+	test(`@spec ${SPEC} "install on iPhone"`, async ({ page }) => {
+		// iOS Safari has no install prompt of its own; this Chromium does.
+		await page.addInitScript(() => {
+			delete (window as unknown as { BeforeInstallPromptEvent?: unknown })
+				.BeforeInstallPromptEvent
+		})
+		await seedQuestFan(page, { installOffer: true })
+		await page.goto('/timetable')
+
+		await openTicket(page, 'install')
+		await page.getByRole('button', { name: 'Install', exact: true }).click()
+
+		await expect(page.getByTestId('stage-setup-guide')).toBeVisible()
+	})
+})
+
+/** Counts the sources the page starts: the paper sounds' noise and thud. */
+async function recordSounds(page: Page): Promise<() => Promise<string[]>> {
+	await page.addInitScript(() => {
+		const w = window as unknown as { __sounds: string[] }
+		w.__sounds = []
+		const buffer = AudioBufferSourceNode.prototype.start
+		AudioBufferSourceNode.prototype.start = function (...args) {
+			if (this.context.state === 'running') {
+				w.__sounds.push(`noise ${this.buffer?.duration.toFixed(2)}`)
+			}
+			return buffer.apply(this, args)
+		}
+		const tone = OscillatorNode.prototype.start
+		OscillatorNode.prototype.start = function (...args) {
+			if (this.context.state === 'running') w.__sounds.push('thud')
+			return tone.apply(this, args)
+		}
+	})
+	return () =>
+		page.evaluate(() =>
+			(window as unknown as { __sounds: string[] }).__sounds.splice(0),
+		)
+}
+
+/** Does the hype Quest from its ticket and comes back to the Timetable. */
+async function completeHype(
+	page: Page,
+	beforeReturn: () => Promise<unknown> = async () => {},
+): Promise<void> {
+	await openTicket(page, 'hype')
+	await page.getByTestId('quest-go').click()
+	await page.waitForURL(/view=tier/)
+	await page
+		.locator('tier-view')
+		.getByRole('button', { name: QUEST_ARTISTS[1].name })
+		.click()
+	await page.getByTestId('tier-move-away').click()
+	await beforeReturn()
+	await tapTab(page, 'timetable')
+	await expect(questDialog(page)).toHaveAttribute('data-torn', 'true', {
+		timeout: 15_000,
+	})
+}
+
+test(`@spec ${SPEC} "Stamp and tear"`, async ({ page }) => {
+	const sounds = await recordSounds(page)
+	await seedQuestGuest(page)
+	await page.goto('/timetable')
+
+	await completeHype(page, sounds)
+
+	const heard = await sounds()
+	// The stamp: its thud and the paper under it.
+	expect(heard).toContain('thud')
+	expect(heard).toContain('noise 0.12')
+	// The perforation gives way click by click, then the tear.
+	expect(heard.filter((s) => s === 'noise 0.06')).toHaveLength(8)
+	expect(heard.filter((s) => s === 'noise 0.50')).toHaveLength(1)
+})
+
+test(`@spec ${SPEC} "Muted"`, async ({ page }) => {
+	const sounds = await recordSounds(page)
+	await page.addInitScript(() => localStorage.setItem('sound.muted', '1'))
+	await seedQuestGuest(page)
+	await page.goto('/timetable')
+
+	// The motion runs to the torn ticket.
+	await completeHype(page)
+	await expect(page.locator('dialog.quest-dialog[open]')).toHaveCount(0, {
+		timeout: 15_000,
+	})
+
+	expect(await sounds()).toEqual([])
+})
+
+// With analytics on the same presses send the events, so the check below it is
+// not one that passes because nothing could be sent.
+for (const analytics of [true, false]) {
+	const title = analytics
+		? 'ticket events reach PostHog'
+		: `@spec ${SPEC} "Analytics off"`
+	test(title, async ({ page }) => {
+		// @spec components/infrastructure/fan/web/global/quest-ticket "Analytics off"
+		await seedQuestGuest(page)
+		await page.addInitScript((analytics) => {
+			localStorage.setItem(
+				'consent.state',
+				JSON.stringify({ version: 2, analytics, sessionReplay: false }),
+			)
+		}, analytics)
+		const events = await recordPostHog(page)
+		await enableAnalytics(page)
+		await page.goto('/timetable')
+
+		await openTicket(page, 'sign-up')
+		await page.getByTestId('quest-later').click()
+		await expect(page.locator('dialog.quest-dialog[open]')).toHaveCount(0)
+
+		const sent = (): string[] =>
+			events.map((e) => e.event).filter((name) => name.startsWith('quest.'))
+		if (analytics) {
+			await expect
+				.poll(sent, { timeout: 20_000 })
+				.toEqual(
+					expect.arrayContaining([
+						'quest.ticket.shown',
+						'quest.ticket.opened',
+						'quest.ticket.declined',
+					]),
+				)
+		} else {
+			// eslint-disable-next-line playwright/no-wait-for-timeout -- an absence check; the SDK batches for a few seconds
+			await page.waitForTimeout(6_000)
+			expect(sent()).toEqual([])
+		}
+	})
+}

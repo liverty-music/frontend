@@ -403,6 +403,11 @@ test.describe('sign-up and sign-in start only where the person chooses', () => {
 			timeout: 10_000,
 		})
 		await expect(ticket(page, 'sign-up')).toHaveCount(0)
+		// @spec components/infrastructure/fan/web/global/notification-prompt "Offer after sign-up"
+		const offer = await openTicket(page, 'push')
+		await expect(
+			offer.getByRole('button', { name: /通知をオン|Turn on/ }),
+		).toBeVisible()
 	})
 
 	test(`@spec ${STORY} "Sign-up from a concert page returns to it"`, async ({

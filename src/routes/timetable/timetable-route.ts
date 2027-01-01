@@ -978,7 +978,8 @@ export class TimetableRoute {
 			(this.isAuthenticated || this.onboarding.isCompleted) &&
 			this.filteredArtistIds.length === 0 &&
 			this.filteredStatuses.length === 0 &&
-			sameCalendarDate(this.fromDate, this.defaultFrom)
+			// The default view, as ListFollowed is asked for it.
+			this.sentFrom === undefined
 		)
 	}
 

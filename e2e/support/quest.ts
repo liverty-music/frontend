@@ -2,7 +2,8 @@ import { expect, type Locator, type Page } from '@playwright/test'
 
 import { concertWire } from './concert-wire'
 import { fakeId } from './fake-id'
-import { mockFanRpc } from './fan-auth'
+import { mockFanRpc, type RpcCall } from './fan-auth'
+import { seedSignedInFan } from './fan-shell'
 import { localDate } from './timetable'
 
 /**
@@ -71,6 +72,41 @@ export async function seedQuestGuest(
 		'ConcertService/ListByArtists': concertWire({
 			groups: questGroups(dates),
 		}),
+	})
+}
+
+/**
+ * A signed-in fan who follows five artists, with a concert every other day:
+ * push, journey and hype are the three tickets. Installing is offered only
+ * with `installOffer`.
+ */
+export async function seedQuestFan(
+	page: Page,
+	{ installOffer = false }: { installOffer?: boolean } = {},
+	answers: Parameters<typeof mockFanRpc>[1] = {},
+): Promise<RpcCall[]> {
+	await page.context().addInitScript(() => {
+		localStorage.setItem('onboarding.helpSeen:timetable', '1')
+		localStorage.setItem('ui.notificationPromptDismissed', 'true')
+	})
+	await seedSignedInFan(page, { installOffer })
+	return mockFanRpc(page, {
+		'UserService/Get': {
+			user: {
+				id: { value: '00000000-0000-4000-8000-d00000000002' },
+				email: { value: 'fan@example.com' },
+				emailVerified: true,
+				home: { countryCode: 'JP', level1: 'JP-13' },
+			},
+		},
+		'FollowService/List': {
+			artists: QUEST_ARTISTS.map((a) => ({
+				artist: { id: { value: a.id }, name: { value: a.name } },
+				hype: 'HYPE_TYPE_NEARBY',
+			})),
+		},
+		'ConcertService/ListFollowed': concertWire({ groups: questGroups(30) }),
+		...answers,
 	})
 }
 

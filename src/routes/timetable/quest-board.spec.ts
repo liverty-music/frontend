@@ -241,6 +241,43 @@ describe('QuestBoard', () => {
 		expect(shown(again.sut)).not.toContain('follow')
 	})
 
+	// @spec components/infrastructure/fan/web/global/quest-ticket "Back without doing it"
+	it('stamps nothing when the fan comes back without doing it', async () => {
+		const first = board()
+		await first.sut.refresh()
+		await first.sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+		await first.sut.open({ kind: 'follow', from: document.body })
+		const rows = JSON.stringify(first.sut.rows)
+
+		const back = board()
+		await back.sut.refresh()
+		await back.sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+
+		expect(back.dialog.finish).not.toHaveBeenCalled()
+		expect(shown(back.sut)).toContain('follow')
+		expect(JSON.stringify(back.sut.rows)).toBe(
+			rows.replace('"lifted":true', '"lifted":false'),
+		)
+	})
+
+	// @spec components/infrastructure/fan/web/global/quest-ticket "Declined, then done elsewhere"
+	it('does not stamp or bring back a declined Quest done elsewhere', async () => {
+		const first = board()
+		await first.sut.refresh()
+		await first.sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+		await first.sut.open({ kind: 'hype', from: document.body })
+		first.sut.decline('hype')
+		await first.sut.closed('hype')
+
+		follows.fanHasSetHype = true
+		const back = board()
+		await back.sut.refresh()
+		await back.sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+
+		expect(back.dialog.finish).not.toHaveBeenCalled()
+		expect(shown(back.sut)).not.toContain('hype')
+	})
+
 	// @spec components/infrastructure/fan/web/global/quest-ticket "Installed from Settings"
 	it('drops a Quest done without its ticket, with no stamp', async () => {
 		follows.followedCount = 5

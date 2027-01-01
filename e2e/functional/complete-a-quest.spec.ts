@@ -1,13 +1,12 @@
-import { concertWire } from '../support/concert-wire'
-import { callsOf, mockFanRpc } from '../support/fan-auth'
-import { seedSignedInFan, tapTab } from '../support/fan-shell'
+import { callsOf } from '../support/fan-auth'
+import { tapTab } from '../support/fan-shell'
 import { flowShot } from '../support/flow-shot'
 import {
 	openTicket,
 	QUEST_ARTISTS,
 	questDialog,
-	questGroups,
 	reveal,
+	seedQuestFan,
 	seedQuestGuest,
 	ticket,
 	walkTickets,
@@ -115,7 +114,17 @@ test(
 				get: () => Promise.resolve({ pushManager }),
 			})
 		})
-		const calls = await seedSignedInFanWithConcerts(page)
+		const calls = await seedQuestFan(
+			page,
+			{},
+			{
+				'PushSubscriptionService/Create': {
+					subscription: {
+						endpoint: { value: 'https://push.example.com/quest' },
+					},
+				},
+			},
+		)
 		await page.goto('/timetable')
 
 		await openTicket(page, 'push')
@@ -160,38 +169,8 @@ test(
 		await page.close()
 		await seedQuestGuest(again)
 		await again.goto('/timetable')
+		// @spec components/infrastructure/fan/web/global/quest-ticket "Next session"
 		await reveal(again, 'hype')
 		await flowShot(again, 'Timetable: offered again in the next session')
 	},
 )
-
-/** A signed-in fan who follows five artists, with a month of concerts. */
-async function seedSignedInFanWithConcerts(page: Page) {
-	await page.context().addInitScript(() => {
-		localStorage.setItem('onboarding.helpSeen:timetable', '1')
-		localStorage.setItem('ui.notificationPromptDismissed', 'true')
-	})
-	await seedSignedInFan(page)
-	return mockFanRpc(page, {
-		'UserService/Get': {
-			user: {
-				id: { value: '00000000-0000-4000-8000-d00000000002' },
-				email: { value: 'fan@example.com' },
-				emailVerified: true,
-				home: { countryCode: 'JP', level1: 'JP-13' },
-			},
-		},
-		'FollowService/List': {
-			artists: QUEST_ARTISTS.map((a) => ({
-				artist: { id: { value: a.id }, name: { value: a.name } },
-				hype: 'HYPE_TYPE_NEARBY',
-			})),
-		},
-		'ConcertService/ListFollowed': concertWire({ groups: questGroups(30) }),
-		'PushSubscriptionService/Create': {
-			subscription: {
-				endpoint: { value: 'https://push.example.com/quest' },
-			},
-		},
-	})
-}
