@@ -34,6 +34,7 @@ import {
 	IAnalyticsService,
 } from '../../lib/analytics/analytics-service'
 import { animationsFinished } from '../../lib/dom/animations-finished'
+import { type Glide, glideTo } from '../../lib/dom/glide'
 import { isFromTodayInJapan } from '../../lib/time-format/time-format'
 import { IAnimationPreference } from '../../services/animation-preference'
 import { IAuthService } from '../../services/auth-service'
@@ -65,13 +66,22 @@ const DEMO_AUTO_ADVANCE_MS = 5000
  */
 const COACH_DELAY_MS = 5000
 
+/** The three screens of Welcome: the opening, Screen 1 and Screen 2. */
+type WelcomeScreen = 'opening' | 'hero' | 'demo'
+
 /**
- * The shares of a screen at which the view observer reports: Screen 1 counts as
- * seen from 0.55, like the demo, and the opening as covering the viewport from
- * 0.99 (a whole box can measure a hair less than 1).
+ * The shares of the viewport at which the view observer reports. A screen is
+ * the one the visitor sees from 0.55 of the viewport on, and no longer from 0.45
+ * down. The opening covers the viewport from 0.99 (a whole box can measure a hair less than 1) and is out of
+ * sight below 0.001, less than a pixel.
  */
-const HERO_SEEN = 0.55
-const OPENING_COVERS = 0.99
+const SEEN = 0.55
+const LEFT = 0.45
+const COVERS = 0.99
+const IN_VIEW = 0.001
+
+/** How long the page glides from one screen to the next, in milliseconds. */
+const GLIDE_MS = 1300
 
 export class WelcomeRoute implements IRouteViewModel {
 	private readonly authService = resolve(IAuthService)
@@ -91,7 +101,7 @@ export class WelcomeRoute implements IRouteViewModel {
 	public readonly supportedLanguages = SUPPORTED_LANGUAGES
 
 	/** Preview concert data for the timetable demo on the welcome page. */
-	@observable public dateGroups: DateGroup[] = []
+	public dateGroups: DateGroup[] = []
 	/** The `ListByArtists` groups the preview is built from; null before a load. */
 	private previewSource: ProximityGroup[] | null = null
 
@@ -108,36 +118,37 @@ export class WelcomeRoute implements IRouteViewModel {
 	/** Counts exits of the notification, so a late end is known as stale. */
 	private exitGeneration = 0
 
-	/**
-	 * Set true when the demo first scrolls into view. Gates the notification's
-	 * entrance animation so it plays *as the visitor arrives* — not on mount while
-	 * the demo is still below the fold (where it would finish unseen).
-	 */
-	public demoEntered = false
-
 	/** True while the notification plays its exit animation, before the swap. */
 	public demoExiting = false
 
 	/** Bound via `component.ref` — the real detail sheet opened by card taps. */
 	public detailSheet?: ConcertSheet
 
-	/** Set by `ref` in the template — the demo section observed for scroll entry. */
-	public demoEl?: HTMLElement
-
+	/** The screen the visitor sees; the others are inert. */
+	public screen: WelcomeScreen = 'opening'
 	/** The opening fills the viewport, so the ambient background rests behind it. */
 	public openingCovers = true
+	/** Screen 1 has not yet taken the whole place of the opening. */
+	public openingInView = true
 
-	/** Set by `ref` in the template. */
-	public openingEl?: HTMLElement
-	public heroEl?: HTMLElement
+	/** The film the visitor started plays, and the page holds still for it. */
+	@observable public held = false
+
+	/** Set by `ref` in the template: the screens' places in the scroll. */
+	public openingSpot!: HTMLElement
+	public heroSpot!: HTMLElement
+	/** Set by `ref` in the template: the screens. */
+	public openingEl!: HTMLElement
+	public heroEl!: HTMLElement
+	public demoEl?: HTMLElement
 
 	/** The opening film of this visit, which the events name. */
 	public opening!: ChosenFilm
 	private viewObserver: IntersectionObserver | null = null
 	private heroViewed = false
+	private glide: Glide | null = null
 
 	private abortController: AbortController | null = null
-	private demoObserver: IntersectionObserver | null = null
 	private demoStarted = false
 	private autoAdvanceTimer: ReturnType<typeof setTimeout> | null = null
 	private coachTimer: ReturnType<typeof setTimeout> | null = null
@@ -170,30 +181,61 @@ export class WelcomeRoute implements IRouteViewModel {
 		this.clearCoachTimer()
 		this.coachActive = false
 		this.exitGeneration++
-		this.demoObserver?.disconnect()
-		this.demoObserver = null
 		this.viewObserver?.disconnect()
 		this.viewObserver = null
+		this.glide?.stop()
+		this.held = false
 	}
 
-	/** Follows which screen the visitor sees: the opening or Screen 1. */
+	/**
+	 * Follows which screen the visitor sees, by the places the screens have in the
+	 * scroll: the screens themselves lie in one place.
+	 */
 	private observeScreens(): void {
-		const { openingEl, heroEl } = this
-		// `welcome-hero` has no box of its own (display: contents).
-		const hero = heroEl?.querySelector('.welcome-hero')
-		if (!openingEl || !hero) throw new Error('Welcome has no screens to follow')
+		const share = { opening: 1, hero: 0 }
 		this.viewObserver = new IntersectionObserver(
 			(entries) => {
-				for (const entry of entries) {
-					if (entry.target === openingEl) {
-						this.openingCovers = entry.intersectionRatio >= OPENING_COVERS
-					} else if (entry.intersectionRatio >= HERO_SEEN) this.onHeroSeen()
+				for (const { target, intersectionRatio } of entries) {
+					share[target === this.heroSpot ? 'hero' : 'opening'] =
+						intersectionRatio
 				}
+				this.openingCovers = share.opening >= COVERS
+				this.openingInView = share.opening >= IN_VIEW
+				if (share.opening >= SEEN) this.showScreen('opening')
+				else if (share.hero >= SEEN) this.showScreen('hero')
+				// What is left of the viewport is the demo's.
+				else if (share.opening + share.hero <= LEFT) this.showScreen('demo')
 			},
-			{ threshold: [HERO_SEEN, OPENING_COVERS] },
+			{ threshold: [IN_VIEW, LEFT, SEEN, COVERS] },
 		)
-		this.viewObserver.observe(openingEl)
-		this.viewObserver.observe(hero)
+		this.viewObserver.observe(this.openingSpot)
+		this.viewObserver.observe(this.heroSpot)
+	}
+
+	/** The page shows this screen. */
+	private showScreen(screen: WelcomeScreen): void {
+		if (screen !== this.screen) this.moveTo(screen)
+		if (screen === 'hero') this.onHeroSeen()
+		else if (screen === 'demo') this.startDemo()
+	}
+
+	/**
+	 * The screen left behind becomes inert and loses the focus. Where the focus
+	 * was in it, it goes on with the visitor, so that the next Tab reaches the
+	 * controls of the screen they see.
+	 */
+	private moveTo(screen: WelcomeScreen): void {
+		const screens = {
+			opening: this.openingEl,
+			hero: this.heroEl,
+			demo: this.demoEl,
+		}
+		const follows = screens[this.screen]?.contains(document.activeElement)
+		this.screen = screen
+		if (!follows) return
+		void tasksSettled().then(() =>
+			screens[screen]?.focus({ preventScroll: true }),
+		)
 	}
 
 	/** The first time on this visit that Screen 1 comes into view. */
@@ -226,53 +268,31 @@ export class WelcomeRoute implements IRouteViewModel {
 	}
 
 	/**
-	 * Fires when `dateGroups` changes (via `@observable`). Once preview data is
-	 * available the demo section is stamped by `if.bind`; a microtask lets that
-	 * settle before we observe it for scroll entry.
+	 * Holds the page on the opening. A scroll the browser had already begun can
+	 * still land after the tap; the film would rest out of sight, and the page
+	 * would never be released.
 	 */
-	protected dateGroupsChanged(): void {
-		if (this.dateGroups.length === 0) return
-		// The `if.bind` section and its `ref="demoEl"` exist once Aurelia's queue
-		// has run; a bare microtask can come before that.
-		void tasksSettled().then(() => this.setupDemoTrigger())
+	protected heldChanged(): void {
+		this.host.removeEventListener('scroll', this.returnToOpening)
+		if (!this.held) return
+		this.glide?.stop()
+		this.returnToOpening()
+		this.host.addEventListener('scroll', this.returnToOpening)
+	}
+
+	private readonly returnToOpening = (): void => {
+		if (this.host.scrollTop !== 0) this.host.scrollTop = 0
 	}
 
 	/**
-	 * Arm a one-shot IntersectionObserver so the guided demo starts the first time
-	 * it scrolls into view. Under reduced motion the demo is presented in its final
-	 * interactive state immediately (see `startDemo`).
-	 */
-	private setupDemoTrigger(): void {
-		if (this.demoStarted) return
-		const el = this.demoEl
-		if (!el) return
-		this.demoObserver?.disconnect()
-		this.demoObserver = new IntersectionObserver(
-			(entries) => {
-				for (const entry of entries) {
-					if (entry.isIntersecting) {
-						this.startDemo()
-						this.demoObserver?.disconnect()
-						this.demoObserver = null
-						break
-					}
-				}
-			},
-			{ threshold: 0.55 },
-		)
-		this.demoObserver.observe(el)
-	}
-
-	/**
-	 * Begin the guided demo. With motion: hold on the notification (S0) and start
-	 * the auto-advance timer. Under reduced motion: skip straight to the
-	 * interactive timetable so nothing moves and the end state is immediately usable.
+	 * Begin the guided demo, the first time it comes into view. With motion: hold
+	 * on the notification (S0) and start the auto-advance timer. Under reduced
+	 * motion: skip straight to the interactive timetable, so that nothing moves
+	 * and the end state is usable at once.
 	 */
 	private startDemo(): void {
 		if (this.demoStarted) return
 		this.demoStarted = true
-		// Trigger the notification's entrance now that the demo is on screen.
-		this.demoEntered = true
 
 		if (this.animation.reducedMotion) {
 			this.demoPhase = 'timetable'
@@ -534,24 +554,25 @@ export class WelcomeRoute implements IRouteViewModel {
 		return true
 	}
 
-	/**
-	 * Scrolls the guided demo into view. Whether the scroll is smooth or instant is
-	 * decided entirely by the scroll container's CSS `scroll-behavior` (`smooth`,
-	 * overridden to `auto` under `prefers-reduced-motion`) — no `behavior` is passed
-	 * here so motion policy has a single source of truth in CSS. No-op when the demo
-	 * is not rendered (i.e. `dateGroups` is empty).
-	 */
+	/** Glides to the demo; there is none without preview data. */
 	scrollToPreview(): void {
-		this.host
-			.querySelector<HTMLElement>('.welcome-demo')
-			?.scrollIntoView({ block: 'start' })
+		this.glideTo(this.demoEl)
 	}
 
-	/** Scrolls from the opening to Screen 1; the motion is the CSS's, as above. */
+	/** Glides from the opening to Screen 1. */
 	scrollToHero(): void {
-		this.heroEl
-			?.querySelector('.welcome-hero')
-			?.scrollIntoView({ block: 'start' })
+		this.glideTo(this.heroSpot)
+	}
+
+	/**
+	 * The browser's own smooth scroll takes half a second, too short to see one
+	 * screen change into the other. Under reduced motion the page jumps.
+	 */
+	private glideTo(target: HTMLElement | undefined): void {
+		if (!target) return
+		this.glide?.stop()
+		const duration = this.animation.reducedMotion ? 0 : GLIDE_MS
+		this.glide = glideTo(this.host, target, duration)
 	}
 
 	async handleGetStarted(): Promise<void> {

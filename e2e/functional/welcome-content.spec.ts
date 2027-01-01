@@ -12,7 +12,10 @@ test.use({ viewport: { width: 390, height: 844 }, locale: 'ja-JP' })
 
 const TIER_NOTE = 'あなただけの遠征 Tier 表を作ろう！'
 
-/** Everything Welcome shows, in reading order, without whitespace. */
+/**
+ * Everything Welcome's opening and Screen 1 show, without whitespace. In the page
+ * the opening follows the screen it lies over; only the one in view is read.
+ */
 async function textAt(page: Page, address: string): Promise<string> {
 	await page.goto(address)
 	await expect(page.locator('welcome-opening')).toHaveAttribute(
@@ -40,8 +43,6 @@ test('@spec components/infrastructure/fan/web/route/welcome "Only existing capab
 		route.fulfill({ contentType: 'application/json', body: '{}' }),
 	)
 	const hero = [
-		// The opening: the name alone. Its controls are icons.
-		'LIVERTY MUSIC',
 		'大好きなあのバンドのライブ、絶対に見逃さない。',
 		'公式サイト、SNS、チケットサイトのパトロールはもう終わり。',
 		'Liverty Music が追う。あなたは行くだけ。',
@@ -53,13 +54,17 @@ test('@spec components/infrastructure/fan/web/route/welcome "Only existing capab
 		'ログイン',
 		'ログインできない場合',
 	]
+	// The opening: the name alone. Its control is an icon.
+	const opening = 'LIVERTY MUSIC'
 
 	// Nothing else: no statistics, social proof or marquee of names.
-	expect(await textAt(page, '/welcome')).toBe(joined(...hero, ...actions))
+	expect(await textAt(page, '/welcome')).toBe(
+		joined(...hero, ...actions, opening),
+	)
 	expect(
 		await textAt(page, '/welcome?utm_source=share&utm_campaign=timetable'),
-	).toBe(joined(...hero, ...actions))
+	).toBe(joined(...hero, ...actions, opening))
 	expect(
 		await textAt(page, '/welcome?utm_source=share&utm_campaign=tier'),
-	).toBe(joined(...hero, TIER_NOTE, ...actions))
+	).toBe(joined(...hero, TIER_NOTE, ...actions, opening))
 })

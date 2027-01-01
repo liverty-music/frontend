@@ -1,5 +1,5 @@
 import type { BrandLight } from './opening-colors'
-import type { OpeningFilm } from './opening-film'
+import type { OpeningFilm, WaitingFilm } from './opening-film'
 import {
 	filmFill,
 	type FrameOptions,
@@ -10,6 +10,7 @@ import {
 import { GlyphPainter, type GlyphSheet } from './opening-glyphs'
 import { pictureRatio } from './opening-resolution'
 import { layOutStage, type Stage } from './opening-stage'
+import type { WaitingPicture } from './opening-waiting'
 import bleed from './shaders/bleed.glsl?raw'
 import common from './shaders/common.glsl?raw'
 import glyphVertex from './shaders/glyph-vertex.glsl?raw'
@@ -24,6 +25,9 @@ import sceneMain from './shaders/scene-main.glsl?raw'
 import sceneScratch from './shaders/scene-scratch.glsl?raw'
 import sceneSignal from './shaders/scene-signal.glsl?raw'
 import sceneWarp from './shaders/scene-warp.glsl?raw'
+import waitingBeam from './shaders/waiting-beam.glsl?raw'
+import waitingSignal from './shaders/waiting-signal.glsl?raw'
+import waiting from './shaders/waiting.glsl?raw'
 
 const scene = (...parts: string[]): string =>
 	[common, bleed, ...parts, sceneMain].join('\n')
@@ -35,6 +39,12 @@ const SCENES: Readonly<Record<OpeningFilm, string>> = {
 	signal: scene(sceneSignal),
 	cross: scene(sceneCross),
 	warp: scene(sceneWarp),
+}
+
+/** The pictures that wait for the visitor's tap. */
+const WAITING: Readonly<Record<WaitingFilm, string>> = {
+	beam: scene(record, waiting, waitingBeam),
+	signal: scene(waiting, waitingSignal),
 }
 
 const FIELD_KINDS = { line: 0, circle: 1, rays: 2 } as const
@@ -117,9 +127,20 @@ export class OpeningRenderer {
 	/** Resolves once the film can be drawn without a wait. */
 	public async ready(film: OpeningFilm): Promise<void> {
 		this.compile(film)
+		await this.compiled([`scene-${film}`, 'glyph', 'post'])
+	}
+
+	/** Resolves once the waiting picture can be drawn; its film compiles on. */
+	public async waitingReady(film: WaitingFilm): Promise<void> {
+		this.program(`waiting-${film}`, quadVertex, WAITING[film])
+		this.compile(film)
+		await this.compiled([`waiting-${film}`, 'post'])
+	}
+
+	private async compiled(names: readonly string[]): Promise<void> {
 		const { gl, parallelCompile } = this
 		if (!parallelCompile) return
-		for (const name of [`scene-${film}`, 'glyph', 'post']) {
+		for (const name of names) {
 			const { program } = this.programs.get(name)!
 			while (
 				!gl.isContextLost() &&
@@ -132,7 +153,8 @@ export class OpeningRenderer {
 
 	/**
 	 * Lays the film's letters out for a picture of this size, in CSS pixels, and
-	 * makes the buffers for it, at `scale` of the full resolution.
+	 * makes the buffers for it, at `scale` of the full resolution. Returns where
+	 * the letters stand.
 	 */
 	public resize(
 		film: OpeningFilm,
@@ -140,10 +162,11 @@ export class OpeningRenderer {
 		height: number,
 		scale: number,
 		devicePixelRatio = window.devicePixelRatio,
-	): void {
+	): Stage {
 		const { gl, canvas } = this
-		this.stage = layOutStage(width, height, filmFill(film), this.painter)
-		this.uploadGlyphs(this.stage.stretch)
+		const stage = layOutStage(width, height, filmFill(film), this.painter)
+		this.stage = stage
+		this.uploadGlyphs(stage.stretch)
 		this.ratio = pictureRatio(width, height, devicePixelRatio, scale)
 		canvas.width = Math.round(width * this.ratio)
 		canvas.height = Math.round(height * this.ratio)
@@ -154,6 +177,7 @@ export class OpeningRenderer {
 		}
 		this.words = this.buffer(false)
 		this.picture = this.buffer(true)
+		return stage
 	}
 
 	/** Draws the film's picture at `time` seconds. */
@@ -162,25 +186,56 @@ export class OpeningRenderer {
 		time: number,
 		{ pointer = [0, 0], ...options }: DrawOptions = {},
 	): void {
-		const { gl, stage, words, picture } = this
-		if (!stage || !words || !picture) {
+		const { stage, words } = this
+		if (!stage || !words) {
 			throw new Error('The opening has no size yet')
 		}
 		const frame = openingFrame(film, time, stage, options)
-		const values = this.sharedValues(frame, stage, options, pointer)
+		const values = this.filmValues(frame, stage, options, pointer)
 
 		this.drawWords(frame, stage, words, values)
 
 		this.bind(UNIT_0, words.texture)
+		this.compose(
+			this.program(`scene-${film}`, quadVertex, SCENES[film]),
+			values,
+		)
+	}
+
+	/**
+	 * Draws the picture that waits for the tap; with `over`, as light added to
+	 * the picture that is on the screen.
+	 */
+	public drawWaiting(
+		film: WaitingFilm,
+		waitingPicture: WaitingPicture,
+		over: boolean,
+	): void {
+		const { gl, stage } = this
+		if (!stage) throw new Error('The opening has no size yet')
+		const program = this.program(`waiting-${film}`, quadVertex, WAITING[film])
+		if (over) {
+			gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR)
+		}
+		this.compose(program, this.waitingValues(waitingPicture, stage), over)
+	}
+
+	/** Draws a scene into the picture buffer, and from there on the screen. */
+	private compose(program: Program, values: Values, over = false): void {
+		const { gl, picture } = this
+		if (!picture) throw new Error('The opening has no size yet')
+		this.bind(UNIT_1, null)
 		this.target(picture)
-		this.use(this.program(`scene-${film}`, quadVertex, SCENES[film]), values)
+		this.use(program, values)
 		gl.drawArrays(gl.TRIANGLES, 0, 3)
 
 		this.bind(UNIT_1, picture.texture)
 		gl.generateMipmap(gl.TEXTURE_2D)
 		this.target(null)
 		this.use(this.program('post', quadVertex, `${common}\n${post}`), values)
+		if (over) gl.enable(gl.BLEND)
 		gl.drawArrays(gl.TRIANGLES, 0, 3)
+		gl.disable(gl.BLEND)
 	}
 
 	public get contextLost(): boolean {
@@ -197,16 +252,56 @@ export class OpeningRenderer {
 		this.gl.getExtension('WEBGL_lose_context')?.loseContext()
 	}
 
-	private sharedValues(
+	/** What every scene and the post pass take. */
+	private sharedValues(stage: Stage): Values {
+		return {
+			uSize: [stage.width, stage.height],
+			uPixelRatio: this.ratio,
+			uCap: stage.livertyHeight,
+			uFar: farthest(stage),
+			uNameBox: [stage.left, stage.top, stage.right, stage.bottom],
+			uMagenta: this.light.magenta,
+			uLime: this.light.lime,
+			uBlue: this.light.blue,
+			uPicture: UNIT_1,
+		}
+	}
+
+	private waitingValues(
+		{ time, tap, finger, press, beat, spin, bleed }: WaitingPicture,
+		stage: Stage,
+	): Values {
+		return {
+			...this.sharedValues(stage),
+			uTime: time,
+			uHitTime: 0,
+			uBleed: bleed,
+			uBleedField: [
+				stage.width / 2,
+				(stage.top + stage.bottom) / 2,
+				FIELD_KINDS.line,
+				0,
+			],
+			uStill: 1,
+			uBloom: 0.42,
+			uTap: tap?.since ?? -1,
+			uTapAt: tap ? [tap.x, tap.y] : [0, 0],
+			uFinger: finger,
+			uPress: press,
+			uBeat: beat,
+			uSpin: spin,
+		}
+	}
+
+	private filmValues(
 		frame: OpeningFrame,
 		stage: Stage,
-		{ still = false, scrolled = 0 }: FrameOptions,
+		{ still = false }: FrameOptions,
 		pointer: readonly [number, number],
 	): Values {
 		const field = frame.bleedField
 		return {
-			uSize: [stage.width, stage.height],
-			uPixelRatio: this.ratio,
+			...this.sharedValues(stage),
 			uTime: frame.time,
 			uHitTime: frame.hitTime,
 			uBleed: frame.bleed,
@@ -214,22 +309,14 @@ export class OpeningRenderer {
 			uHit: frame.hit,
 			uFuse: frame.fuse,
 			uLamp: frame.lamp,
-			uScrolled: scrolled,
 			uStill: still ? 1 : 0,
-			uCap: stage.livertyHeight,
 			uMidY: stage.top + stage.livertyHeight,
 			uCrowdY: stage.crowdTop,
-			uFar: farthest(stage),
 			uBloom: frame.bloom,
-			uNameBox: [stage.left, stage.top, stage.right, stage.bottom],
 			uFilm: frame.values,
 			uLight: frame.light,
 			uPointer: pointer,
-			uMagenta: this.light.magenta,
-			uLime: this.light.lime,
-			uBlue: this.light.blue,
 			uWords: UNIT_0,
-			uPicture: UNIT_1,
 			uShape: UNIT_0,
 			uShapeTo: UNIT_1,
 		}

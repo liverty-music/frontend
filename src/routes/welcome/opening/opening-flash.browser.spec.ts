@@ -8,10 +8,16 @@ import {
 	measureFlashing,
 } from './flash-meter.fixture'
 import { readBrandLight } from './opening-colors'
-import { OPENING_FILMS, type OpeningFilm } from './opening-film'
+import {
+	FILM_AFTER_TAP,
+	OPENING_FILMS,
+	type OpeningFilm,
+	waitsForTap,
+} from './opening-film'
 import { countTap, filmEnd, REST_PERIOD, type Tap } from './opening-films'
 import { loadFace } from './opening-glyphs'
 import { OpeningRenderer } from './opening-renderer'
+import { WAITING_GONE, waitingMotion } from './opening-waiting'
 import { allowSoftwareWebgl } from './software-webgl.fixture'
 
 // The pictures depend only on the film's time, so the result is the same on
@@ -24,6 +30,7 @@ const SCREENS = [
 	['a phone-shaped screen', 180, 390],
 ] as const
 const SCALE = 0.5
+const WAITING_FILMS = OPENING_FILMS.filter(waitsForTap)
 
 let renderer: OpeningRenderer | null = null
 
@@ -70,6 +77,56 @@ describe.each(OPENING_FILMS)('the opening film %s', (film) => {
 			},
 			complete,
 			rest + 2 * REST_PERIOD,
+		)
+		expect(tapped.share, report(tapped)).toBeLessThanOrEqual(FLASH_LIMIT)
+	})
+})
+
+// @spec components/infrastructure/fan/web/route/welcome "Every film stays within the limit"
+describe.each(WAITING_FILMS)('the waiting picture of %s', (film) => {
+	it.each(SCREENS)('does not flash on %s', async (_, width, height) => {
+		const draw = filmOn(film, width, height)
+		await renderer!.waitingReady(film)
+		const waiting = (time: number, since: number | null, over: boolean) =>
+			renderer!.drawWaiting(
+				film,
+				{
+					time,
+					tap: since === null ? null : { since, x: width / 2, y: height / 2 },
+					finger: [width / 2, height / 2, 1],
+					press: since === null ? 0 : 1,
+					...waitingMotion(film, since === null ? time : time - since, since),
+				},
+				over,
+			)
+		const canvas = draw(0)
+
+		// Longer than the slowest of its movements.
+		const alone = measureFlashing(
+			(time) => {
+				waiting(time, null, false)
+				return canvas
+			},
+			0,
+			12,
+		)
+		expect(alone.share, report(alone)).toBeLessThanOrEqual(FLASH_LIMIT)
+
+		// A tap after 3 seconds, and the film that begins under what is left.
+		const tappedAt = 3
+		const filmFrom = tappedAt + FILM_AFTER_TAP[film]
+		const tapped = measureFlashing(
+			(time) => {
+				const since = time < tappedAt ? null : time - tappedAt
+				if (time < filmFrom) waiting(time, since, false)
+				else {
+					draw(time - filmFrom)
+					if (since! < WAITING_GONE) waiting(time, since, true)
+				}
+				return canvas
+			},
+			tappedAt - 1,
+			filmFrom + 2,
 		)
 		expect(tapped.share, report(tapped)).toBeLessThanOrEqual(FLASH_LIMIT)
 	})

@@ -1,5 +1,4 @@
-/* The last pass: bloom, the smear of the bleed, the fade while the visitor
- * scrolls away, and the tone. */
+/* The last pass: bloom, the smear of the bleed, and the tone. */
 out vec4 o;
 vec3 bl(vec2 u, float l) {
 	vec2 s = vec2(exp2(l)) / (uSize * uPixelRatio) * .5;
@@ -35,11 +34,6 @@ void main() {
 	c += b * uBloom;
 	vec2 q = u - .5;
 	c *= 1. - dot(q, q) * .75;
-	if (uScrolled > 0.) {
-		vec3 bb = bl(u, 3.) * .4 + bl(u, 4.) * .35 + bl(u, 5.) * .25;
-		c = mix(c, bb, smoothstep(0., .6, uScrolled));
-		c *= mix(1., .055, smoothstep(.1, .9, uScrolled));
-	}
 	float lu = dot(c, vec3(.25, .6, .15));
 	c = max(mix(vec3(lu), c, 1.18), 0.);
 	c = max(c - .0022, 0.);

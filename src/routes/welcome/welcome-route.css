@@ -1,14 +1,23 @@
 @layer block {
 	@scope (welcome-route) {
 		:scope {
-			scroll-behavior: smooth;
+			/* Without a bar at the side the picture keeps its size while the page
+			   is held. */
+			scrollbar-width: none;
 			scroll-snap-type: y mandatory;
+
+			position: relative;
+
 			background: linear-gradient(
 				to bottom,
 				var(--md-sys-color-surface),
 				color-mix(in oklch, var(--color-brand-primary) 10%, transparent),
 				var(--md-sys-color-surface)
 			);
+
+			/* The opening and Screen 1 change into each other by the timeline of
+			   Screen 1's place (welcome-change.css). */
+			timeline-scope: --welcome-hero;
 		}
 
 		/* Ambient canvas: fixed, full-viewport, screen-blend glow, no pointer input. */
@@ -24,9 +33,43 @@
 			mix-blend-mode: screen;
 		}
 
+		/* The film the visitor started plays: the page holds still. */
+		:scope[data-held="true"] {
+			overflow-y: hidden;
+		}
+
+		/* The opening and Screen 1 lie here, one over the other, and stay in
+		   place while the visitor scrolls: nothing of them moves but what
+		   welcome-change.css moves. The demo scrolls in over them. */
+		.welcome-screens {
+			position: sticky;
+			inset-block-start: 0;
+			overflow: clip;
+			block-size: 100svh;
+		}
+
+		/* The places of the two screens in the scroll: what the page snaps to and
+		   what tells which one is seen. */
+		.welcome-opening-spot,
+		.welcome-hero-spot {
+			pointer-events: none;
+			scroll-snap-align: start;
+			scroll-snap-stop: always;
+			block-size: 100svh;
+		}
+
+		.welcome-opening-spot {
+			position: absolute;
+			inset: 0 0 auto;
+		}
+
+		.welcome-hero-spot {
+			view-timeline: --welcome-hero block;
+		}
+
 		/* ── Guided demo section ──
-		   Positioned so content paints above the fixed ambient canvas by DOM
-		   order. */
+		   Positioned so content paints above the fixed ambient canvas and above
+		   Screen 1 by DOM order. */
 		.welcome-demo {
 			scroll-snap-align: start;
 			scroll-snap-stop: always;
@@ -49,13 +92,6 @@
 			block-size: max(100svh, 32rem);
 			padding-block: var(--space-xl);
 			padding-inline: var(--space-m);
-		}
-
-		/* Reduced motion: the scroll to the demo jumps instead of gliding. */
-		@media (prefers-reduced-motion: reduce) {
-			:scope {
-				scroll-behavior: auto;
-			}
 		}
 	}
 }

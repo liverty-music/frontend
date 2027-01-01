@@ -1,5 +1,7 @@
 import { expect, type Page } from '@playwright/test'
 
+import { leaveOpening } from './welcome-screens'
+
 /**
  * Press Welcome's "Log In" the way a fan does, from a freshly opened `/`.
  *
@@ -9,6 +11,7 @@ import { expect, type Page } from '@playwright/test'
  * notification is tapped (or has gone by itself).
  */
 export async function pressWelcomeLogin(page: Page): Promise<void> {
+	await leaveOpening(page)
 	const login = page.getByTestId('welcome-login').first()
 	const seePreview = page.getByTestId('welcome-see-preview')
 	await expect(login.or(seePreview).first()).toBeVisible({ timeout: 60_000 })

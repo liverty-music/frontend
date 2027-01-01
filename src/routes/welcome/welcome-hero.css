@@ -1,32 +1,24 @@
 @layer block {
 	@scope (welcome-hero) {
-		/* The screen is a snap point of Welcome's scroll. */
+		/* As tall as the screen. Content that is taller scrolls inside it, so its
+		   buttons can be reached before the page moves on to the demo. */
 		:scope {
-			display: contents;
+			scrollbar-width: none;
+			position: absolute;
+			inset: 0;
+			overflow-y: auto;
 		}
 
-		/* Positioned so it paints above the fixed ambient canvas by DOM order. */
 		.welcome-hero {
-			scroll-snap-align: start;
-			scroll-snap-stop: always;
-
-			position: relative;
-
 			display: flex;
 			flex-direction: column;
 			align-items: center;
 			justify-content: center;
 
-			/* At least a screen, and as tall as its content on a short one: a
-			   fixed height lets the buttons run past a snap area the page snaps
-			   back from, so they cannot be reached. */
-			min-block-size: 100svh;
+			min-block-size: 100%;
 			padding-inline: var(--space-l);
 
 			text-align: center;
-
-			animation: fade-in var(--md-sys-motion-duration-extra-long1)
-				var(--md-sys-motion-easing-standard-decelerate) both;
 		}
 
 		.welcome-hero-fallback {

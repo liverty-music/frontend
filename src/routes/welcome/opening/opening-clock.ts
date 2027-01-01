@@ -1,6 +1,6 @@
 /**
  * The time of an opening film: wall time, minus the time the film was held
- * (paused, in the background or out of view). Every device therefore takes the
+ * (in the background or out of view). Every device therefore takes the
  * same time for a film, however few pictures it draws. Times go in as
  * milliseconds of one clock (`performance.now()`) and come out as seconds.
  */

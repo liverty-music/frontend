@@ -108,8 +108,6 @@ export function countTap(
 export interface FrameOptions {
 	/** The finished name as a still picture, for reduced motion. */
 	readonly still?: boolean
-	/** How far the visitor has scrolled to Screen 1, 0 to 1. */
-	readonly scrolled?: number
 	readonly tap?: Tap | null
 }
 
@@ -1085,13 +1083,7 @@ const tapBleedAt = (tap: Tap | null | undefined, t: number): number => {
 		: 0
 }
 
-const cameraAt = (
-	film: Film,
-	t: number,
-	s: Stage,
-	still: boolean,
-	scrolled: number,
-): Camera => {
+const cameraAt = (film: Film, t: number, s: Stage, still: boolean): Camera => {
 	const done = still ? 0 : clamp01((t - film.end - 0.6) / 0.8)
 	if (done === 0) {
 		return (
@@ -1103,16 +1095,10 @@ const cameraAt = (
 			}
 		)
 	}
-	// The finished name breathes, and comes nearer while the visitor scrolls on.
+	// The finished name breathes.
 	const zoom = 1 + done * 0.012 * Math.sin((t - film.end) * 0.8)
 	const tilt = film.camera?.(t, s).tilt ?? 0
-	if (scrolled === 0) return { zoom, tilt, x: s.width / 2, y: s.centreY }
-	return {
-		zoom: zoom * (1 + done * scrolled * scrolled * 5),
-		tilt,
-		x: s.liverty[2].x,
-		y: s.liverty[2].y - s.livertyHeight * 0.12,
-	}
+	return { zoom, tilt, x: s.width / 2, y: s.centreY }
 }
 
 /** The picture of a film at `time` seconds. */
@@ -1120,12 +1106,12 @@ export function openingFrame(
 	name: OpeningFilm,
 	time: number,
 	stage: Stage,
-	{ still = false, scrolled = 0, tap = null }: FrameOptions = {},
+	{ still = false, tap = null }: FrameOptions = {},
 ): OpeningFrame {
 	const film = FILMS[name]
 	const t = still ? STILL_TIME : time
 	const { width, height, centreY } = stage
-	const camera = cameraAt(film, t, stage, still, scrolled)
+	const camera = cameraAt(film, t, stage, still)
 
 	// Close up, the point the camera looks at moves to the middle of the screen.
 	const near = clamp01((camera.zoom - 1) / 0.9)

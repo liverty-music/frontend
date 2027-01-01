@@ -1,0 +1,90 @@
+/* stylelint-disable no-unknown-custom-properties -- --words is the middle of the words in the picture in px, set inline by the template */
+
+/* What lies over the picture of Welcome's opening: the button the waiting
+   picture is, the words that say what a tap does, and the way on. */
+@layer block {
+	@scope (.welcome-opening-controls) {
+		/* A tap beside the controls lands on the picture. */
+		:scope {
+			pointer-events: none;
+
+			position: relative;
+
+			display: grid;
+			grid-area: stage;
+			grid-template: "stage" minmax(0, 1fr) / minmax(0, 1fr);
+		}
+
+		:scope > button {
+			pointer-events: auto;
+		}
+
+		.welcome-opening-tap {
+			user-select: none;
+			grid-area: stage;
+		}
+
+		/* Thin and dimmed, as part of the picture: below Beam's record, inside
+		   Signal's ring. */
+		.welcome-opening-words {
+			--_size: clamp(13px, 2.1vmin, 17px);
+
+			position: absolute;
+			inset: calc(var(--words) * 1px) 0 auto;
+			translate: 0 -50%;
+
+			/* stylelint-disable-next-line property-disallowed-list -- the words belong to the picture and grow with it */
+			font-size: var(--_size);
+			text-align: center;
+			text-indent: 0.22em;
+			/* stylelint-disable-next-line property-disallowed-list -- set wide, as light on the picture and not as a label */
+			letter-spacing: 0.22em;
+
+			opacity: 0;
+
+			transition: opacity 1.1s;
+		}
+
+		.welcome-opening-words[data-shown="true"] {
+			opacity: 1;
+		}
+
+		.welcome-opening-words > span {
+			opacity: 0.78;
+			animation: words-breathe 2.6s ease-in-out 1.1s infinite alternate;
+		}
+
+		@keyframes words-breathe {
+			to {
+				opacity: 0.46;
+			}
+		}
+
+		/* Over the lower edge, above a phone's home indicator. */
+		.welcome-opening-on {
+			--icon-button-color: var(--md-sys-color-on-surface);
+			--_bottom: max(var(--space-2xs), env(safe-area-inset-bottom));
+
+			inset-block-end: var(--_bottom);
+			grid-area: stage;
+			place-self: end center;
+			animation: fade-from-clear var(--md-sys-motion-duration-extra-long4) both;
+		}
+
+		.welcome-opening-on > svg-icon {
+			animation: way-on-bob 1.6s ease-in-out infinite alternate;
+		}
+
+		@keyframes way-on-bob {
+			to {
+				translate: 0 5px;
+			}
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			.welcome-opening-on > svg-icon {
+				animation: none;
+			}
+		}
+	}
+}

@@ -1,0 +1,101 @@
+/* stylelint-disable no-unknown-custom-properties -- --letter-x and --letter-y are the middle of the I of MUSIC in px, set inline by the template of welcome-opening */
+
+/* Beam changes into Screen 1: the visitor passes through the light in the
+   letters of the finished name, or into the grooves of the record that still
+   waits. The timeline is in welcome-change.css. */
+@layer block {
+	@scope (
+		.welcome-screens:has(
+			> welcome-opening:is([data-change="letters"], [data-change="record"])
+		)
+	) {
+		:scope > welcome-opening {
+			background: none;
+		}
+
+		.welcome-opening-picture {
+			transform-origin: calc(var(--letter-x) * 1px) calc(var(--letter-y) * 1px);
+			animation-name: dive, give-way;
+			animation-range:
+				cover 0% cover 40%,
+				cover 34% cover 42%;
+		}
+
+		welcome-hero {
+			animation-name: arrive;
+			animation-range: cover 24% cover 50%;
+		}
+
+		/* White letters on black, multiplied over light, are windows. Blending
+		   needs something opaque below the light as it goes. */
+		[data-change="letters"] .welcome-opening-picture {
+			mix-blend-mode: multiply;
+		}
+
+		:scope:has(> [data-change="letters"])::before {
+			content: "";
+
+			position: absolute;
+			inset: 0;
+
+			background: var(--md-sys-color-surface);
+
+			animation: give-way linear both;
+			animation-timeline: --welcome-hero;
+			animation-range: cover 42% cover 50%;
+		}
+
+		[data-change="letters"] .welcome-opening-backdrop {
+			visibility: visible;
+			background:
+				radial-gradient(
+					70vmax 60vmax at 30% 35%,
+					oklch(from var(--color-brand-primary) 74% 0.25 h),
+					transparent 72%
+				),
+				radial-gradient(
+					75vmax 62vmax at 74% 70%,
+					oklch(from var(--color-brand-accent) 86% 0.21 h),
+					transparent 72%
+				),
+				oklch(from var(--color-brand-primary) 92% 0.05 30deg);
+			animation-name: give-way;
+			animation-range: cover 26% cover 49%;
+		}
+
+		/* The letters are white at first, as the film leaves them. */
+		[data-change="letters"] .welcome-opening-backdrop::after {
+			content: "";
+
+			position: absolute;
+			inset: 0;
+
+			background: var(--color-white);
+
+			animation: give-way linear both;
+			animation-timeline: --welcome-hero;
+			animation-range: cover 10% cover 30%;
+		}
+
+		@keyframes dive {
+			from {
+				transform: none;
+				animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.55);
+			}
+
+			to {
+				transform: translate(
+						calc(50vi - var(--letter-x) * 1px),
+						calc(50svh - var(--letter-y) * 1px)
+					)
+					scale(26);
+			}
+		}
+
+		@keyframes arrive {
+			from {
+				transform: scale(0.72);
+			}
+		}
+	}
+}

@@ -8,6 +8,7 @@ import {
 	mockIdentityProvider,
 } from '../support/fan-auth'
 import { expect, test } from '../support/test'
+import { leaveOpening } from '../support/welcome-screens'
 
 /**
  * When the per-level hype snack flags are cleared: when the guest's local
@@ -90,6 +91,7 @@ test('@spec components/infrastructure/fan/web/global/page-help "Help-seen flags 
 	// [Get Started] on Welcome keeps the flags.
 	const getStarted = await freshGuest(browser)
 	await getStarted.goto('/')
+	await leaveOpening(getStarted)
 	await getStarted
 		.getByTestId('welcome-get-started')
 		.first()
@@ -102,6 +104,7 @@ test('@spec components/infrastructure/fan/web/global/page-help "Help-seen flags 
 	// it, then the callback clears the snack flags.
 	const signIn = await freshGuest(browser)
 	await signIn.goto('/')
+	await leaveOpening(signIn)
 	await signIn.getByTestId('welcome-login').first().click({ timeout: 30_000 })
 	await expect(signIn).toHaveURL(/\/timetable/, { timeout: 30_000 })
 	await expectReset(signIn, true)

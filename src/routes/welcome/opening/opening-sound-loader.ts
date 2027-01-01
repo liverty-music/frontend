@@ -4,8 +4,8 @@ import type { OpeningFilm } from './opening-film'
 import type { OpeningClips } from './sounds/studio'
 
 /**
- * Makes the sound of an opening film. The code of a sound loads only then: most
- * visitors never turn the sound on.
+ * Makes the sound of an opening film. The code of a sound loads only then, so
+ * that the first picture never waits for it.
  */
 export interface IOpeningSoundLoader {
 	/** Whether the film has a sound. */

@@ -4,6 +4,7 @@ import { tapTab } from '../support/fan-shell'
 import { flowShot } from '../support/flow-shot'
 import { enableAnalytics, named, recordPostHog } from '../support/posthog'
 import { expect, type Page, test } from '../support/test'
+import { leaveOpening } from '../support/welcome-screens'
 
 /**
  * A guest spreads the app with their tier list: from Welcome to the share
@@ -175,6 +176,7 @@ test(
 		await mockBackend(page)
 
 		await page.goto('/welcome')
+		await leaveOpening(page)
 		await page.getByTestId('welcome-get-started').click()
 		await expect(page).toHaveURL(/\/discovery/, { timeout: 30_000 })
 		await followByTapping(page, 5)
@@ -261,6 +263,7 @@ test(
 			'あなただけの遠征 Tier 表を作ろう！',
 			{ timeout: 30_000 },
 		)
+		await leaveOpening(page)
 		await flowShot(page, 'Welcome: a friend from a shared tier list')
 		await page.getByTestId('welcome-get-started').click()
 		await expect(page).toHaveURL(/\/discovery/, { timeout: 30_000 })
@@ -303,6 +306,7 @@ test(
 		await page.goto(
 			'/welcome?utm_source=share&utm_medium=fan&utm_campaign=tier',
 		)
+		await leaveOpening(page)
 		await page.getByTestId('welcome-get-started').click()
 		await expect(page).toHaveURL(/\/discovery/, { timeout: 30_000 })
 		await followByTapping(page, 5)

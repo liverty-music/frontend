@@ -10,9 +10,8 @@ uniform float uPixelRatio;
 /* the film's time, and the moment the words meet */
 uniform float uTime, uHitTime;
 /* 0 to 1: the strength of the bleed, whether the words have met, whether
- * LIBERTY takes the colour of LIVE, the light at the start, and how far the
- * visitor has scrolled away */
-uniform float uBleed, uHit, uFuse, uLamp, uScrolled;
+ * LIBERTY takes the colour of LIVE, and the light at the start */
+uniform float uBleed, uHit, uFuse, uLamp;
 /* 1 for the still picture of reduced motion */
 uniform float uStill;
 /* the height of a capital of LIVERTY, the line between LIVERTY and MUSIC, the

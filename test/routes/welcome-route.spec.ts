@@ -3,15 +3,7 @@ import { IRouter, type RouteNode } from '@aurelia/router'
 import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import { DI, IEventAggregator, INode, Registration } from 'aurelia'
-import {
-	afterEach,
-	beforeEach,
-	describe,
-	expect,
-	it,
-	type Mock,
-	vi,
-} from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { savePasskeyReturn } from '../../src/adapter/storage/passkey-return-storage'
 import { StorageKeys } from '../../src/constants/storage-keys'
@@ -479,7 +471,7 @@ describe('WelcomeRoute', () => {
 		})
 	})
 
-	/** A view observer the test drives, over the route's opening and Screen 1. */
+	/** A view observer the test drives, over the places of the screens. */
 	function watchScreens() {
 		let report!: (entries: Partial<IntersectionObserverEntry>[]) => void
 		const disconnect = vi.fn()
@@ -493,22 +485,25 @@ describe('WelcomeRoute', () => {
 				disconnect = disconnect
 			},
 		)
-		const opening = document.createElement('welcome-opening')
-		const hero = document.createElement('welcome-hero')
-		const screen = document.createElement('div')
-		screen.className = 'welcome-hero'
-		hero.append(screen)
-		sut.openingEl = opening
-		sut.heroEl = hero
+		const element = (name: string) => {
+			const el = document.createElement(name)
+			el.tabIndex = -1
+			host.append(el)
+			return el
+		}
+		sut.openingSpot = element('div')
+		sut.heroSpot = element('div')
+		sut.openingEl = element('welcome-opening')
+		sut.heroEl = element('welcome-hero')
+		sut.demoEl = element('section')
 		sut.attached()
 		return {
 			disconnect,
-			screen,
 			/** The shares of the opening and of Screen 1 in the viewport. */
 			see: (openingShare: number, heroShare: number) =>
 				report([
-					{ target: opening, intersectionRatio: openingShare },
-					{ target: screen, intersectionRatio: heroShare },
+					{ target: sut.openingSpot, intersectionRatio: openingShare },
+					{ target: sut.heroSpot, intersectionRatio: heroShare },
 				]),
 		}
 	}
@@ -580,11 +575,122 @@ describe('WelcomeRoute', () => {
 			expect(sent()).toEqual([[Events.WelcomeSoundPlayed, { film: 'signal' }]])
 		})
 
-		it('scrolls to Screen 1 and leaves the motion to the stylesheet', () => {
-			const { screen } = watchScreens()
-			screen.scrollIntoView = vi.fn()
+		// @spec components/infrastructure/fan/web/route/welcome "Out of sight"
+		it('lets the opening rest once Screen 1 has taken its whole place', () => {
+			visit()
+			const { see } = watchScreens()
+			see(0.01, 0.99)
+			expect(sut.openingInView).toBe(true)
+			see(0, 1)
+			expect(sut.openingInView).toBe(false)
+			see(0.01, 0.99)
+			expect(sut.openingInView).toBe(true)
+		})
+
+		it('shows one screen at a time, and keeps it halfway to the next', () => {
+			visit()
+			const { see } = watchScreens()
+			const shown = (opening: number, hero: number) => {
+				see(opening, hero)
+				return sut.screen
+			}
+			expect(shown(1, 0)).toBe('opening')
+			expect(shown(0.5, 0.5)).toBe('opening')
+			expect(shown(0.45, 0.55)).toBe('hero')
+			expect(shown(0.5, 0.5)).toBe('hero')
+			expect(shown(0, 0.5)).toBe('hero')
+			expect(shown(0, 0.45)).toBe('demo')
+			expect(shown(0, 1)).toBe('hero')
+			expect(shown(0.55, 0.45)).toBe('opening')
+		})
+
+		it('takes the focus along to the next screen, but only from the one left', async () => {
+			visit()
+			const { see } = watchScreens()
+			document.body.append(host)
+			see(1, 0)
+			sut.openingEl.focus()
+			see(0, 1)
+			await tasksSettled()
+			expect(document.activeElement).toBe(sut.heroEl)
+
+			sut.heroEl.blur()
+			see(0, 0)
+			await tasksSettled()
+			expect(document.activeElement).toBe(document.body)
+			host.remove()
+		})
+	})
+
+	describe('the way from screen to screen', () => {
+		let frames: ((now: number) => void)[]
+
+		beforeEach(() => {
+			frames = []
+			vi.stubGlobal('requestAnimationFrame', (step: (now: number) => void) =>
+				frames.push(step),
+			)
+		})
+
+		afterEach(() => {
+			sut.detaching()
+			vi.unstubAllGlobals()
+		})
+
+		/** Places the target one screen further down the page. */
+		const below = (target: HTMLElement) => {
+			target.getBoundingClientRect = () =>
+				({ top: 800 - host.scrollTop }) as DOMRect
+		}
+
+		// @spec components/infrastructure/fan/web/route/welcome "The scroll control leads to Screen 1"
+		it('glides to Screen 1, and to the demo', () => {
+			watchScreens()
+			for (const [target, go] of [
+				[sut.heroSpot, () => sut.scrollToHero()],
+				[sut.demoEl!, () => sut.scrollToPreview()],
+			] as const) {
+				host.scrollTop = 0
+				below(target)
+				go()
+				expect(host.scrollTop).toBe(0)
+				frames.at(-1)!(performance.now() + 5000)
+				expect(host.scrollTop).toBe(800)
+			}
+		})
+
+		// @spec components/infrastructure/fan/web/route/welcome "Reduced motion jumps"
+		it('jumps under reduced motion', () => {
+			mockAnimation.reducedMotion = true
+			watchScreens()
+			below(sut.heroSpot)
 			sut.scrollToHero()
-			expect(screen.scrollIntoView).toHaveBeenCalledWith({ block: 'start' })
+			expect(host.scrollTop).toBe(800)
+			expect(frames).toEqual([])
+		})
+
+		it('goes nowhere when there is no preview', () => {
+			watchScreens()
+			sut.demoEl = undefined
+			sut.scrollToPreview()
+			expect(frames).toEqual([])
+			expect(host.scrollTop).toBe(0)
+		})
+
+		// @spec components/infrastructure/fan/web/route/welcome "A tap while the page still scrolls"
+		it('comes to rest on the opening while the page is held, and moves again after', () => {
+			watchScreens()
+			host.scrollTop = 40
+			sut.held = true
+			expect(host.scrollTop).toBe(0)
+			host.scrollTop = 120
+			host.dispatchEvent(new Event('scroll'))
+			expect(host.scrollTop).toBe(0)
+
+			sut.held = false
+			host.scrollTop = 120
+			host.dispatchEvent(new Event('scroll'))
+			expect(host.scrollTop).toBe(120)
 		})
 	})
 
@@ -602,39 +708,6 @@ describe('WelcomeRoute', () => {
 		})
 	})
 
-	describe('scrollToPreview', () => {
-		let firstValueSection: HTMLElement
-		let scrollIntoViewSpy: Mock<Element['scrollIntoView']>
-
-		beforeEach(() => {
-			firstValueSection = document.createElement('section')
-			firstValueSection.className = 'welcome-demo'
-			scrollIntoViewSpy = vi.fn<Element['scrollIntoView']>()
-			firstValueSection.scrollIntoView = scrollIntoViewSpy
-			host.appendChild(firstValueSection)
-		})
-
-		// No `behavior` is passed: smooth-vs-instant motion is governed by the
-		// scroll container's CSS `scroll-behavior` (with a `prefers-reduced-motion`
-		// override), so motion policy has a single source of truth in CSS.
-		it('scrolls the first value section into view without a behavior override', () => {
-			sut.scrollToPreview()
-
-			expect(scrollIntoViewSpy).toHaveBeenCalledOnce()
-			expect(scrollIntoViewSpy).toHaveBeenCalledWith({ block: 'start' })
-		})
-
-		it('is a no-op when the value sections are not rendered', () => {
-			// Remove the section to simulate the empty-preview state
-			// (dateGroups.length === 0 — the demo is excluded by if.bind).
-			host.removeChild(firstValueSection)
-
-			sut.scrollToPreview()
-
-			expect(scrollIntoViewSpy).not.toHaveBeenCalled()
-		})
-	})
-
 	describe('guided demo', () => {
 		const reducedMotion = (reduced: boolean) => {
 			mockAnimation.reducedMotion = reduced
@@ -642,6 +715,7 @@ describe('WelcomeRoute', () => {
 
 		beforeEach(() => {
 			vi.useFakeTimers()
+			sut.opening = { film: 'beam', assigned: true }
 		})
 
 		afterEach(() => {
@@ -684,53 +758,35 @@ describe('WelcomeRoute', () => {
 			expect(sut.coachActive).toBe(false)
 		})
 
-		it('starts the demo when it scrolls into view, advancing by itself with motion', async () => {
-			reducedMotion(false)
-			let notify: (entries: { isIntersecting: boolean }[]) => void = () => {}
-			const observe = vi.fn()
-			const disconnect = vi.fn()
-			vi.stubGlobal(
-				'IntersectionObserver',
-				class {
-					constructor(cb: typeof notify) {
-						notify = cb
-					}
-					observe = observe
-					disconnect = disconnect
-				},
-			)
-			sut.demoEl = document.createElement('div')
-			sut.dateGroups = [{ home: [], nearby: [], away: [] } as never]
-			await vi.advanceTimersByTimeAsync(0)
-			expect(observe).toHaveBeenCalledWith(sut.demoEl)
-
-			notify([{ isIntersecting: false }])
-			expect(sut.demoEntered).toBe(false)
-			notify([{ isIntersecting: true }])
-			expect(sut.demoEntered).toBe(true)
-			expect(disconnect).toHaveBeenCalled()
-			vi.advanceTimersByTime(5000)
+		// @spec components/infrastructure/fan/web/route/welcome "Demo begins on scroll entry"
+		it('starts the demo when it comes into view, advancing by itself with motion', () => {
+			const { see } = watchScreens()
+			see(0, 1)
+			vi.advanceTimersByTime(10_000)
+			expect(sut.demoExiting).toBe(false)
+			see(0, 0)
+			vi.advanceTimersByTime(4999)
+			expect(sut.demoExiting).toBe(false)
+			vi.advanceTimersByTime(1)
 			expect(sut.demoExiting).toBe(true)
 			vi.unstubAllGlobals()
 		})
 
-		it('shows the timetable at once when the demo scrolls into view under reduced motion', async () => {
+		it('starts the demo once, however often it comes into view', () => {
+			const { see } = watchScreens()
+			see(0, 0)
+			vi.advanceTimersByTime(3000)
+			see(0, 1)
+			see(0, 0)
+			vi.advanceTimersByTime(2000)
+			expect(sut.demoExiting).toBe(true)
+			vi.unstubAllGlobals()
+		})
+
+		it('shows the timetable at once when the demo comes into view under reduced motion', () => {
 			reducedMotion(true)
-			let notify: (entries: { isIntersecting: boolean }[]) => void = () => {}
-			vi.stubGlobal(
-				'IntersectionObserver',
-				class {
-					constructor(cb: typeof notify) {
-						notify = cb
-					}
-					observe = vi.fn()
-					disconnect = vi.fn()
-				},
-			)
-			sut.demoEl = document.createElement('div')
-			sut.dateGroups = [{ home: [], nearby: [], away: [] } as never]
-			await vi.advanceTimersByTimeAsync(0)
-			notify([{ isIntersecting: true }])
+			const { see } = watchScreens()
+			see(0, 0)
 			expect(sut.demoPhase).toBe('timetable')
 			vi.unstubAllGlobals()
 		})

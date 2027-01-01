@@ -38,6 +38,11 @@ test('@spec components/infrastructure/fan/web/global/i18n "Date formatting follo
 	await expect(month).toHaveText(JA_MONTH)
 	await expect(preview.getByText('東京都').first()).toBeVisible()
 
+	// The picker is on Screen 1, above the demo.
+	// The wheel turns beside the timetable, which scrolls by itself.
+	await page.mouse.move(4, 300)
+	await page.mouse.wheel(0, -700)
+	await expect(page.locator('welcome-hero:not([inert])')).toBeAttached()
 	// The picker's label covers its text, so the tap lands on the label.
 	await page.locator('welcome-language-picker label').last().click()
 

@@ -1,0 +1,93 @@
+/* stylelint-disable no-unknown-custom-properties -- --middle is the middle of the picture in px, set inline by the template of welcome-opening */
+
+/* The line of light Signal shrinks to on the way to Screen 1, and the dark
+   around it, which opens from the line (welcome-change-signal.css). */
+@layer block {
+	@scope (.welcome-screens:has(> welcome-opening[data-change="line"])) {
+		/* The dark around the line: two halves that open from it. */
+		:scope .welcome-opening-backdrop {
+			visibility: visible;
+		}
+
+		.welcome-opening-backdrop::before,
+		.welcome-opening-backdrop::after {
+			content: "";
+
+			position: absolute;
+			inset: 0 0 auto;
+			transform-origin: top;
+
+			block-size: calc(var(--middle) * 1px);
+
+			background: var(--_dark);
+
+			animation: open linear both;
+			animation-timeline: --welcome-hero;
+			animation-range: cover 31% cover 49%;
+		}
+
+		.welcome-opening-backdrop::after {
+			inset: calc(var(--middle) * 1px) 0 0;
+			transform-origin: bottom;
+			block-size: auto;
+		}
+
+		:scope .welcome-opening-line {
+			inset: calc(var(--middle) * 1px - 30px) 0 auto;
+
+			block-size: 60px;
+
+			visibility: visible;
+			background:
+				radial-gradient(
+					52vi 1.6px at 50% 50%,
+					var(--color-white) 60%,
+					transparent
+				),
+				radial-gradient(
+					50vi 22px at 44% 50%,
+					oklch(from var(--color-brand-primary) l c h / 75%),
+					transparent
+				),
+				radial-gradient(
+					50vi 22px at 56% 50%,
+					oklch(from var(--color-brand-accent) l c h / 60%),
+					transparent
+				);
+
+			animation-name: spark;
+			animation-range: cover 14% cover 46%;
+		}
+
+		@keyframes spark {
+			0% {
+				opacity: 0;
+			}
+
+			18% {
+				transform: scaleX(1);
+				opacity: 1;
+			}
+
+			42% {
+				transform: scaleX(0.16);
+			}
+
+			58% {
+				transform: scaleX(1.1);
+				opacity: 1;
+			}
+
+			100% {
+				transform: scaleX(1.1) scaleY(2.4);
+				opacity: 0;
+			}
+		}
+
+		@keyframes open {
+			to {
+				transform: scaleY(0);
+			}
+		}
+	}
+}

@@ -1,5 +1,7 @@
 import { expect, type Page } from '@playwright/test'
 
+import { leaveOpening } from '../support/welcome-screens'
+
 /**
  * Opt the browser out of analytics before the app boots, so a run against
  * production sends no usage events. Intercepting the requests instead would
@@ -26,6 +28,7 @@ export async function optOutOfAnalytics(page: Page): Promise<void> {
  */
 export async function openDiscoveryFromWelcome(page: Page): Promise<void> {
 	await page.goto('/?lang=ja')
+	await leaveOpening(page)
 	const heroCta = page
 		.locator('.welcome-hero-fallback')
 		.getByTestId('welcome-get-started')

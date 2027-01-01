@@ -1,12 +1,19 @@
 import { allowSoftwareWebgl } from '../../src/routes/welcome/opening/software-webgl.fixture'
 import { enableAnalytics, recordPostHog } from '../support/posthog'
-import { expect as baseExpect, type Page, test } from '../support/test'
+import {
+	expect as baseExpect,
+	type Locator,
+	type Page,
+	test,
+} from '../support/test'
 import { welcomePreviewBody } from '../support/welcome-preview'
 
 /**
- * Welcome's opening in the app, under the policy it is served with: the service
- * name is drawn as a film, and the way leads on to the headline and the demo.
- * What each film draws is checked in src/routes/welcome/opening/.
+ * Welcome's opening in the app, under the policy it is served with: a picture
+ * waits for the visitor's tap, the tap plays the film with its sound, and the way
+ * leads on to the headline and the demo. What each film draws is checked in
+ * src/routes/welcome/opening/, how the screens change into each other in
+ * welcome-route.stories.ts.
  */
 
 const SPEC = 'components/infrastructure/fan/web/route/welcome'
@@ -20,46 +27,171 @@ test.use({
 	locale: 'ja-JP',
 	viewport: { width: 390, height: 844 },
 	serviceWorkers: 'block',
-	launchOptions: {
-		args: [
-			'--use-gl=swiftshader',
-			'--enable-unsafe-swiftshader',
-			'--ignore-gpu-blocklist',
-		],
-	},
+	// Chromium's own flags; WebKit does not start with them.
+	launchOptions: [
+		async ({ browserName }, use) => {
+			await use(
+				browserName === 'chromium'
+					? {
+							args: [
+								'--use-gl=swiftshader',
+								'--enable-unsafe-swiftshader',
+								'--ignore-gpu-blocklist',
+							],
+						}
+					: {},
+			)
+		},
+		{ scope: 'worker' },
+	],
 })
 
 const opening = (page: Page) => page.locator('welcome-opening')
 const headline = (page: Page) => page.getByRole('heading', { level: 1 })
-/** The language choice, by its label: the radio itself is visually hidden. */
-const language = (page: Page) => page.getByText('日本語', { exact: true })
 const wayOn = (page: Page) => page.getByTestId('welcome-opening-on')
-const sound = (page: Page) => page.getByTestId('welcome-opening-sound')
+const tap = (page: Page) => page.getByTestId('welcome-opening-tap')
+
+const SCREENS = ['welcome-opening', 'welcome-hero', '.welcome-demo']
+
+/**
+ * The screen the visitor sees. The screens lie one over the other, so their
+ * places say nothing; the page lets the visitor reach only the one in view.
+ */
+const expectScreen = (page: Page, screen: 'opening' | 'hero' | 'demo') =>
+	expect
+		.poll(() =>
+			page.evaluate(
+				(screens) =>
+					screens.map((s) => {
+						const el = document.querySelector<HTMLElement>(s)
+						return el !== null && !el.inert
+					}),
+				SCREENS,
+			),
+		)
+		.toEqual(['opening', 'hero', 'demo'].map((name) => name === screen))
+
+/** How far the page has gone down, one second after the returned call. */
+async function farthestScroll(page: Page): Promise<() => Promise<number>> {
+	await page.locator('welcome-route').evaluate((el) => {
+		const seen = window as unknown as { farthest: number }
+		seen.farthest = el.scrollTop
+		el.addEventListener('scroll', () => {
+			seen.farthest = Math.max(seen.farthest, el.scrollTop)
+		})
+	})
+	return () =>
+		page.evaluate(async () => {
+			await new Promise((resolve) => setTimeout(resolve, 1000))
+			return (window as unknown as { farthest: number }).farthest
+		})
+}
+
+/** The waiting picture, or the first picture of a film, is on the screen. */
+const expectDrawn = (page: Page) =>
+	// The text also stands without a film, so it must not pass for one.
+	expect(opening(page)).toHaveAttribute('data-drawn', 'true', {
+		timeout: 60_000,
+	})
+
+const expectState = (page: Page, state: string) =>
+	expect(opening(page)).toHaveAttribute('data-state', state, {
+		timeout: 90_000,
+	})
+
+/** Turns the wheel over the middle of the screen. */
+async function wheel(page: Page, down: number): Promise<void> {
+	const { width, height } = page.viewportSize()!
+	await page.mouse.move(width / 2, height / 2)
+	await page.mouse.wheel(0, down)
+}
 
 /** The film needs a graphics processor, which no test machine has. */
 const playInSoftware = (page: Page) =>
 	page.addInitScript(allowSoftwareWebgl as () => void)
 
 /**
- * Holds the film 1 second after its first picture, while it goes on being
- * drawn. The film runs on the time that passes, and in software the page
+ * Holds the film 1 second after it begins, until the returned function is
+ * called. The film runs on the time that passes, and in software the page
  * answers a step of a test only seconds later, when the name is long complete.
  */
-const holdFilmAfterOneSecond = (page: Page) =>
-	page.addInitScript(() => {
+async function holdFilmAfterOneSecond(
+	page: Page,
+): Promise<() => Promise<void>> {
+	await page.addInitScript(() => {
 		const now = performance.now.bind(performance)
 		let heldAt = Number.POSITIVE_INFINITY
 		performance.now = () => Math.min(now(), heldAt)
-		const firstPicture = new MutationObserver(() => {
-			if (!document.querySelector('welcome-opening[data-drawn]')) return
+		const filmBegins = new MutationObserver(() => {
+			if (!document.querySelector('welcome-opening[data-state="playing"]')) {
+				return
+			}
 			heldAt = now() + 1000
-			firstPicture.disconnect()
+			filmBegins.disconnect()
 		})
-		firstPicture.observe(document, {
+		filmBegins.observe(document, {
 			subtree: true,
-			attributeFilter: ['data-drawn'],
+			attributeFilter: ['data-state'],
+		})
+		Object.assign(window, {
+			releaseFilm: () => {
+				heldAt = Number.POSITIVE_INFINITY
+			},
 		})
 	})
+	return () =>
+		page.evaluate(() =>
+			(window as unknown as { releaseFilm(): void }).releaseFilm(),
+		)
+}
+
+interface Sounds {
+	/** How many sounds the page has started to play. */
+	started(): Promise<number>
+	/** Waits until the app has made the film's two sounds, which is slow here. */
+	made(): Promise<void>
+}
+
+async function watchSounds(page: Page): Promise<Sounds> {
+	await page.addInitScript(() => {
+		const seen = window as unknown as {
+			sounds: number
+			renderings: number | null
+		}
+		seen.sounds = 0
+		// Null until the app begins to make its first sound.
+		seen.renderings = null
+		const offline = OfflineAudioContext.prototype
+		const startRendering = offline.startRendering
+		offline.startRendering = async function () {
+			seen.renderings = (seen.renderings ?? 0) + 1
+			try {
+				return await startRendering.apply(this)
+			} finally {
+				// Another step of the same sound may follow at once.
+				setTimeout(() => seen.renderings!--, 300)
+			}
+		}
+		const { prototype } = AudioBufferSourceNode
+		const start = prototype.start
+		prototype.start = function (...args) {
+			// The app makes its sounds in an OfflineAudioContext, which nobody hears.
+			if (this.context instanceof AudioContext) seen.sounds++
+			start.apply(this, args)
+		}
+	})
+	const read = (name: 'sounds' | 'renderings') =>
+		page.evaluate(
+			(key) => (window as unknown as Record<string, number | null>)[key],
+			name,
+		)
+	return {
+		started: () => read('sounds'),
+		made: async () => {
+			await expect.poll(() => read('renderings'), { timeout: 60_000 }).toBe(0)
+		},
+	}
+}
 
 async function mockBackend(page: Page): Promise<void> {
 	await page.addInitScript(() => localStorage.setItem('language', 'ja'))
@@ -106,64 +238,103 @@ async function countPictures(page: Page): Promise<() => Promise<number>> {
 		})
 }
 
-for (const name of ['beam', 'signal']) {
+const WAYS = [
+	{ film: 'beam', by: 'taps' },
+	{ film: 'signal', by: 'keys' },
+] as const
+
+for (const { film, by } of WAYS) {
 	// @spec components/infrastructure/fan/web/route/welcome "First sight of Welcome"
+	// @spec components/infrastructure/fan/web/route/welcome "Film and sound start together"
+	// @spec components/infrastructure/fan/web/route/welcome "Keyboard"
 	// @spec components/infrastructure/fan/web/route/welcome "The scroll control leads to Screen 1"
 	// @spec components/infrastructure/fan/web/route/welcome "A film named by the address"
-	test(`${name} is drawn and heard under the page’s Content-Security-Policy, and the way leads to the demo`, async ({
-		page,
-	}) => {
-		await playInSoftware(page)
-		await mockBackend(page)
-		await enableAnalytics(page)
-		const events = await recordPostHog(page)
-		const errors: string[] = []
-		page.on('pageerror', (error) => errors.push(error.message))
-		const sent = (event: string) =>
-			events.filter((e) => e.event === event).map((e) => e.properties.film)
+	test(
+		`${film} waits, plays with its sound under the page’s Content-Security-Policy and leads to the demo by ${by}`,
+		{ tag: '@webkit' },
+		async ({ page }) => {
+			await playInSoftware(page)
+			await mockBackend(page)
+			await enableAnalytics(page)
+			const events = await recordPostHog(page)
+			const sounds = await watchSounds(page)
+			const errors: string[] = []
+			page.on('pageerror', (error) => errors.push(error.message))
+			const sent = (event: string) =>
+				events.filter((e) => e.event === event).map((e) => e.properties.film)
+			/** Presses a control: with the mouse, or with the next Tab and Enter. */
+			const press = async (control: Locator) => {
+				if (by === 'taps') return control.click({ timeout: 90_000 })
+				await control.waitFor({ timeout: 90_000 })
+				await page.keyboard.press('Tab')
+				await expect(control).toBeFocused()
+				await page.keyboard.press('Enter')
+			}
 
-		const response = await page.goto(`/welcome?film=${name}`)
-		// Without the policy this test would pass for any renderer.
-		expect(response?.headers()['content-security-policy']).toContain(
-			"script-src 'self' 'wasm-unsafe-eval'",
-		)
+			const response = await page.goto(`/welcome?film=${film}`)
+			// Without the policy this test would pass for any renderer.
+			expect(response?.headers()['content-security-policy']).toContain(
+				"script-src 'self' 'wasm-unsafe-eval'",
+			)
 
-		// The opening fills the viewport; nothing of the screens below is seen.
-		await expect(opening(page)).toBeInViewport({ ratio: 1 })
-		await expect(headline(page)).toBeAttached()
-		await expect(headline(page)).not.toBeInViewport()
-		await expect(language(page)).not.toBeInViewport()
-		await expect(page.getByTestId('welcome-see-preview')).not.toBeInViewport()
+			// The opening fills the viewport and waits; nothing below can be reached.
+			await expect(opening(page)).toBeInViewport({ ratio: 1 })
+			await expectDrawn(page)
+			await expectState(page, 'waiting')
+			await expect(headline(page)).toBeAttached()
+			await expectScreen(page, 'opening')
+			await sounds.made()
+			expect(await sounds.started()).toBe(0)
 
-		// The text also stands without a film, so it must not pass for one.
-		await expect(opening(page)).toHaveAttribute('data-drawn', 'true', {
-			timeout: 60_000,
-		})
+			await press(tap(page))
+			await expectState(page, 'complete')
+			expect(await sounds.started()).toBe(1)
 
-		await expect(sound(page)).toHaveAccessibleName('サウンドはオフ')
-		await sound(page).click()
-		// It says so only once the browser has made the sound.
-		await expect(sound(page)).toHaveAccessibleName('サウンドはオン')
+			await press(wayOn(page))
+			await expectScreen(page, 'hero')
+			await expect(headline(page)).toBeInViewport({ ratio: 1 })
 
-		// The film starts over with its sound and is drawn to its end.
-		await wayOn(page).click({ timeout: 90_000 })
-		await expect(headline(page)).toBeInViewport({ ratio: 1 })
+			// With Screen 1 in its place, nothing is drawn for the opening any more.
+			const pictures = await countPictures(page)
+			await expect.poll(async () => pictures()).toBe(0)
 
-		// With Screen 1 in its place, nothing is drawn for the opening any more.
-		const pictures = await countPictures(page)
-		await expect.poll(async () => pictures()).toBe(0)
+			await page.getByTestId('welcome-see-preview').click()
+			await expectScreen(page, 'demo')
+			await expect(page.getByTestId('welcome-demo')).toBeInViewport({
+				ratio: 0.9,
+			})
 
-		await page.getByTestId('welcome-see-preview').click()
-		await expect(page.getByTestId('welcome-demo')).toBeInViewport({
-			ratio: 0.9,
-		})
-
-		await expect.poll(() => sent('welcome.hero.viewed')).toEqual([name])
-		expect(sent('welcome.sound.played')).toEqual([name])
-		expect(sent('welcome.opening.viewed')).toEqual([])
-		expect(errors).toEqual([])
-	})
+			await expect.poll(() => sent('welcome.hero.viewed')).toEqual([film])
+			expect(sent('welcome.sound.played')).toEqual([film])
+			expect(sent('welcome.opening.viewed')).toEqual([])
+			expect(errors).toEqual([])
+		},
+	)
 }
+
+// @spec components/infrastructure/fan/web/route/welcome "A swipe during the film"
+// @spec components/infrastructure/fan/web/route/welcome "The name is complete"
+test('the page holds still while the visitor’s film plays, and no longer', async ({
+	page,
+}) => {
+	await playInSoftware(page)
+	const release = await holdFilmAfterOneSecond(page)
+	await mockBackend(page)
+	await page.goto('/welcome?film=beam')
+	await expectDrawn(page)
+	await tap(page).click()
+	await expectState(page, 'playing')
+
+	const farthest = await farthestScroll(page)
+	await wheel(page, 700)
+	expect(await farthest()).toBe(0)
+	await expectState(page, 'playing')
+
+	await release()
+	await expectState(page, 'complete')
+	await wheel(page, 700)
+	await expectScreen(page, 'hero')
+})
 
 // @spec components/infrastructure/fan/web/route/welcome "An assigned film"
 test('the exposure event names the film the device is assigned to, whatever PostHog answers', async ({
@@ -189,9 +360,11 @@ test('the exposure event names the film the device is assigned to, whatever Post
 	await expect
 		.poll(() => variants('welcome.opening.viewed'), { timeout: 90_000 })
 		.toEqual(['beam'])
+	// It counts from the waiting picture on: nobody has tapped.
+	await expectState(page, 'waiting')
 	// On an event that does not name it, the SDK adds PostHog's own answer: the
 	// two really compete.
-	await headline(page).scrollIntoViewIfNeeded()
+	await wheel(page, 700)
 	await expect.poll(() => variants('welcome.hero.viewed')).toEqual(['signal'])
 	const [exposure] = events.filter((e) => e.event === 'welcome.opening.viewed')
 	expect(exposure.properties.film).toBe('beam')
@@ -208,17 +381,18 @@ test(`@spec ${SPEC} "Analytics off"`, async ({ page }) => {
 	)
 	await enableAnalytics(page)
 	const events = await recordPostHog(page)
+	const sounds = await watchSounds(page)
 	await page.goto('/welcome')
-	await expect(opening(page)).toHaveAttribute('data-drawn', 'true', {
-		timeout: 60_000,
-	})
+	await expectDrawn(page)
+	await sounds.made()
 	expect(
 		await page.evaluate(() => localStorage.getItem('welcome.opening-film')),
 	).toMatch(/^(beam|signal)$/)
-	await sound(page).click()
-	await expect(sound(page)).toHaveAccessibleName('サウンドはオン')
-	await headline(page).scrollIntoViewIfNeeded()
-	await expect(headline(page)).toBeInViewport({ ratio: 1 })
+	await tap(page).click()
+	await expectState(page, 'complete')
+	expect(await sounds.started()).toBe(1)
+	await wheel(page, 700)
+	await expectScreen(page, 'hero')
 	// Leaving the page makes the SDK send whatever it still holds.
 	await page.goto('about:blank')
 	expect(events.filter((e) => e.event.startsWith('welcome.'))).toEqual([])
@@ -267,51 +441,83 @@ test('only the opening is seen at first, and the ambient background moves below 
 		width: 390,
 		height: 844,
 	})
-	const below = [
+	await expectScreen(page, 'opening')
+	const onScreen1 = [
 		headline(page),
-		language(page),
+		page.getByText('日本語', { exact: true }),
 		page.getByTestId('welcome-get-started'),
 		page.getByTestId('welcome-login'),
 	]
-	for (const part of below) {
-		await expect(part).toBeAttached()
-		await expect(part).not.toBeInViewport()
+	for (const part of onScreen1) await expect(part).toBeAttached()
+	// The Tab key goes round without a stop on Screen 1.
+	for (let i = 0; i < 6; i++) {
+		await page.keyboard.press('Tab')
+		expect(
+			await page.evaluate(
+				() => document.activeElement?.closest('welcome-hero') ?? null,
+			),
+		).toBeNull()
 	}
 	// The background is set up once it has drawn its first picture, and rests then.
 	await expect.poll(drawn).toBeGreaterThan(0)
 	expect(await motes()).toBe(0)
 
 	await wayOn(page).click()
-	for (const part of below) await expect(part).toBeInViewport({ ratio: 1 })
+	await expectScreen(page, 'hero')
+	for (const part of onScreen1) await expect(part).toBeInViewport({ ratio: 1 })
 	await expect.poll(motes).toBeGreaterThan(0)
 
-	await page.mouse.move(195, 400)
-	await page.mouse.wheel(0, -844)
-	await expect(headline(page)).not.toBeInViewport()
+	await wheel(page, -844)
+	await expectScreen(page, 'opening')
 	await expect.poll(motes).toBe(0)
 })
 
-test(`@spec ${SPEC} "Scrolling before the name is complete"`, async ({
+// @spec components/infrastructure/fan/web/route/welcome "Scrolling before the name is complete"
+// @spec components/infrastructure/fan/web/route/welcome "A swipe is no tap"
+test('the visitor can scroll on without a tap, and the waiting picture is still there', async ({
 	page,
 }) => {
 	await playInSoftware(page)
-	await holdFilmAfterOneSecond(page)
 	await mockBackend(page)
-	await page.goto('/welcome')
-	await expect(opening(page)).toBeInViewport({ ratio: 1 })
-	// The wheel turns over the film's picture, not over the text before it.
-	await expect(opening(page)).toHaveAttribute('data-drawn', 'true', {
-		timeout: 60_000,
-	})
+	await page.goto('/welcome?film=beam')
+	await expectDrawn(page)
 
-	await page.mouse.move(195, 400)
-	await page.mouse.wheel(0, 700)
-
-	// The page glides the rest of the way while the film is still drawn.
+	await wheel(page, 700)
+	await expectScreen(page, 'hero')
 	await expect(headline(page)).toBeInViewport({ ratio: 1 })
-	await expect(opening(page)).not.toBeInViewport()
-	// The way on, once shown, stays: the name was not complete at any moment.
-	await expect(wayOn(page)).toHaveCount(0)
+
+	await wheel(page, -700)
+	await expectScreen(page, 'opening')
+	await expectState(page, 'waiting')
+})
+
+test(`@spec ${SPEC} "A phone on its side"`, async ({ page }) => {
+	await page.setViewportSize({ width: 740, height: 320 })
+	await mockBackend(page)
+	await page.route('**/*ListByArtists', (route) =>
+		route.fulfill({ contentType: 'application/json', body: '{}' }),
+	)
+	await page.goto('/welcome')
+	await wayOn(page).click()
+	await expectScreen(page, 'hero')
+	for (const part of [
+		headline(page),
+		page.getByTestId('welcome-get-started'),
+		page.getByTestId('welcome-login'),
+	]) {
+		await expect
+			.poll(async () => {
+				const seen = await part.evaluate((el) => {
+					const { top, bottom } = el.getBoundingClientRect()
+					return top >= 0 && bottom <= innerHeight
+				})
+				if (!seen) await wheel(page, 40)
+				return seen
+			})
+			.toBe(true)
+	}
+	// It was Screen 1 that scrolled, and not the page.
+	await expectScreen(page, 'hero')
 })
 
 test(`@spec ${SPEC} "Reduced motion jumps"`, async ({ page }) => {
@@ -319,17 +525,14 @@ test(`@spec ${SPEC} "Reduced motion jumps"`, async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: 'reduce' })
 	await mockBackend(page)
 	await page.goto('/welcome')
-	await expect(opening(page)).toHaveAttribute('data-drawn', 'true', {
-		timeout: 60_000,
-	})
-	// The finished name stands at once, and there is nothing to pause.
+	await expectDrawn(page)
+	// The finished name stands at once, and no tap is asked for.
 	await expect(wayOn(page)).toBeVisible()
-	await expect(page.getByTestId('welcome-opening-pause')).toHaveCount(0)
-	await expect(sound(page)).toHaveCount(0)
+	await expect(tap(page)).toHaveCount(0)
 
 	const scrolls = await countScrolls(page)
 	await wayOn(page).click()
-	await expect(headline(page)).toBeInViewport({ ratio: 1 })
+	await expectScreen(page, 'hero')
 	expect(await scrolls()).toBe(1)
 })
 
@@ -352,9 +555,9 @@ test(`@spec ${SPEC} "The browser cannot draw the film"`, async ({ page }) => {
 		opening(page).getByText('Liverty Music', { exact: true }),
 	).toBeInViewport({ ratio: 1 })
 	await expect(opening(page)).not.toHaveAttribute('data-drawn')
-	await expect(page.getByTestId('welcome-opening-pause')).toHaveCount(0)
-	await expect(sound(page)).toHaveCount(0)
+	await expect(tap(page)).toHaveCount(0)
 
 	await wayOn(page).click()
+	await expectScreen(page, 'hero')
 	await expect(headline(page)).toBeInViewport({ ratio: 1 })
 })
