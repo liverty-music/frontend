@@ -519,17 +519,19 @@ describe('OrbRenderer', () => {
 		const within10 = (hue: number) => (p: Particle) =>
 			Math.abs(p.hue - hue) <= 10
 
-		/** The outer radius of the glow, the first gradient the orb draws. */
-		function glowRadiusOf(orb: OrbRenderer): number {
-			const createRadialGradient = vi.fn((..._circles: number[]) => ({
-				addColorStop: () => {},
-			}))
+		/** What a frame draws: every circle's radius, the glow first, and the rim's color. */
+		function frameOf(orb: OrbRenderer): { radii: number[]; rim: string } {
+			const gradient = { addColorStop: () => {} }
+			const arc = vi.fn((..._circle: number[]) => {})
 			const ctx = new Proxy<Record<string, unknown>>(
-				{ createRadialGradient },
+				{ arc, createRadialGradient: () => gradient },
 				{ get: (target, key) => target[key as string] ?? (() => {}) },
 			)
 			orb.render(ctx as unknown as CanvasRenderingContext2D)
-			return createRadialGradient.mock.calls[0][5]
+			return {
+				radii: arc.mock.calls.map(([, , radius]) => radius),
+				rim: String(ctx.strokeStyle),
+			}
 		}
 
 		/** The same "random" numbers on every run. */
@@ -614,8 +616,6 @@ describe('OrbRenderer', () => {
 		})
 
 		it(`@spec ${BUBBLES} "Swirl triggers on color injection"`, () => {
-			// With no follow yet, 1x to 3x and back; with three, from and to the
-			// faster speed of that stage.
 			for (const level of [0, 3]) {
 				const orb = createRenderer()
 				orb.applyLevel(level)
@@ -627,12 +627,12 @@ describe('OrbRenderer', () => {
 					return (particle.angle - angle) / (particle.speed * ms * 0.002)
 				}
 				const calm = speedOf(0.01)
-				const calmGlow = glowRadiusOf(orb)
+				const [calmGlow] = frameOf(orb).radii
 
 				orb.injectColor(100)
 
 				// 0.4 more intensity, of which the glow takes 0.4 of the radius.
-				expect(glowRadiusOf(orb) - calmGlow).toBeCloseTo(
+				expect(frameOf(orb).radii[0] - calmGlow).toBeCloseTo(
 					orb.orbRadius * Math.min(0.4, 1 - orb.baseIntensity) * 0.4,
 					1,
 				)
@@ -646,13 +646,17 @@ describe('OrbRenderer', () => {
 		it(`@spec ${BUBBLES} "Swirl during reduced motion preference"`, () => {
 			const orb = createReducedMotionRenderer()
 			orb.applyLevel(1)
-			const calm = glowRadiusOf(orb)
+			const calm = frameOf(orb)
 
-			orb.injectColor(100)
+			orb.celebrate(100)
 
 			expect(particlesOf(orb).some(within10(100))).toBe(true)
 			expect(orb.swirlIntensity).toBe(0)
-			expect(glowRadiusOf(orb)).toBe(calm)
+			const pulsing = frameOf(orb)
+			expect(pulsing.radii).toEqual(calm.radii)
+			expect(pulsing.rim, 'the pulse still brightens the orb').not.toBe(
+				calm.rim,
+			)
 			const [particle] = particlesOf(orb)
 			const angle = particle.angle
 			orb.update(16)
