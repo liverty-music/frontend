@@ -742,6 +742,24 @@ describe('email-verification-sheet: a new code', () => {
 		expect(sheet.users.refresh).toHaveBeenCalledTimes(2)
 	})
 
+	// The User was verified on another device after the sheet read it.
+	it('shows the address as verified when the first code finds it verified', async () => {
+		const sheet = await setup()
+		sheet.rpc.create.mockRejectedValueOnce(refusal(Code.FailedPrecondition))
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+
+		void sheet.vm.show()
+		await vi.advanceTimersByTimeAsync(100)
+
+		expect(sheet.view()).toBe('verified')
+		expect(sheet.text('verified')).toContain('メールアドレスを確認しました')
+		expect(sheet.text('verified')).toContain(OLD)
+		await vi.advanceTimersByTimeAsync(VERIFIED_SHOW_MS)
+		expect(sheet.vm.open).toBe(false)
+		// Read again, so the screen behind shows the address as verified.
+		expect(sheet.users.refresh).toHaveBeenCalledTimes(2)
+	})
+
 	it("names the User's email when another device changed the address", async () => {
 		const sheet = await setup({ pending: verification(OLD, 61) })
 		await sheet.open()

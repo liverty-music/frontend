@@ -247,7 +247,9 @@ export class EmailVerificationSheet {
 			if (!(err instanceof ConnectError)) throw err
 			this.logger.warn('Failed to send a code', { code: err.code })
 			if (this.opening !== opening) return
-			if (err.code === Code.ResourceExhausted) {
+			if (err.code === Code.FailedPrecondition) {
+				await this.showVerifiedElsewhere(opening, 'loading')
+			} else if (err.code === Code.ResourceExhausted) {
 				// A code sent earlier can still be typed.
 				this.view = 'code'
 				this.sendProblem = 'tooMany'
@@ -345,13 +347,8 @@ export class EmailVerificationSheet {
 			if (!(err instanceof ConnectError)) throw err
 			this.logger.warn('Failed to send a new code', { code: err.code })
 			if (this.opening !== opening || this.view !== 'code') return
-			// The address is the User's email and already verified: it was done
-			// on another device.
 			if (err.code === Code.FailedPrecondition) {
-				const email = await this.readVerifiedEmail()
-				if (this.opening === opening && this.view === 'code') {
-					this.showVerified(email)
-				}
+				await this.showVerifiedElsewhere(opening, 'code')
 				return
 			}
 			this.sendProblem =
@@ -359,6 +356,19 @@ export class EmailVerificationSheet {
 		} finally {
 			if (this.opening === opening) this.sending = false
 		}
+	}
+
+	/**
+	 * A code was refused because the address is the User's email and already
+	 * verified: it was done on another device. `view` is the view that asked; a
+	 * fan who left it meanwhile is not taken back.
+	 */
+	private async showVerifiedElsewhere(
+		opening: number,
+		view: 'loading' | 'code',
+	): Promise<void> {
+		const email = await this.readVerifiedEmail()
+		if (this.opening === opening && this.view === view) this.showVerified(email)
 	}
 
 	/** Say in the sheet that the address is verified, then close it. */
