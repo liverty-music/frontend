@@ -42,12 +42,21 @@ test(`@spec ${ACTION_MENU} "Idle glyph sways"`, async ({ page }) => {
 		return (await layouts()) - before
 	}
 
+	// The Timetable, the fonts and the rest of the app still arrive after the
+	// tabs show, and each lays the page out. The sway is measured once the page
+	// has come to rest: a whole window without a layout pass, the glyph still.
+	await expect
+		.poll(() => idleLayouts('off'), {
+			message: `layout passes in ${IDLE_MS} ms with the glyph still`,
+			intervals: [0],
+			timeout: 40_000,
+		})
+		.toBe(0)
 	const swaying = await idleLayouts('on')
-	const still = await idleLayouts('off')
 	// The sway moves the bars by `transform` alone, so it costs no layout pass
 	// (an SVG shape's transform lays the page out on every frame it moves).
 	expect(
 		swaying,
-		`layout passes in ${IDLE_MS} ms: ${swaying} swaying, ${still} still`,
-	).toBeLessThanOrEqual(still + 2)
+		`layout passes in ${IDLE_MS} ms with the glyph swaying`,
+	).toBeLessThanOrEqual(2)
 })
