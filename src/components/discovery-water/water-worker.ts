@@ -19,7 +19,7 @@ export interface WaterState {
 
 /** What the worker tells the page. */
 export interface WaterReport {
-	/** The whole picture has been drawn, the cell patterns included. */
+	/** The page shows the whole picture, the cell patterns included. */
 	drawn?: true
 	/** Whether the worker draws frame after frame now. */
 	running?: boolean
@@ -109,6 +109,17 @@ function fillPattern(
 	g.fillRect(0, 0, width, height)
 }
 
+/**
+ * Report the whole picture once the page shows it. A frame reaches the page's
+ * canvas after the task that draws it, and a message can arrive before it: the
+ * second frame from now starts only after this one was handed over.
+ */
+function reportOnceShown(): void {
+	requestAnimationFrame(() =>
+		requestAnimationFrame(() => report({ drawn: true })),
+	)
+}
+
 function draw(t: number): void {
 	g.globalCompositeOperation = 'source-over'
 	g.globalAlpha = 1
@@ -124,7 +135,7 @@ function draw(t: number): void {
 		g.globalCompositeOperation = 'source-over'
 		if (!reported) {
 			reported = true
-			report({ drawn: true })
+			reportOnceShown()
 		}
 	}
 	for (const [x, size, light, sway, glint] of SHAFTS) {
