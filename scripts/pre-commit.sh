@@ -37,10 +37,11 @@ bun check -p test
 
 # Tests: the specs of `make test` (the `unit`, `unit-node` and `scripts`
 # projects). A change to the test setup or the dependencies can break any spec,
-# so it runs the whole suite.
+# so it runs the whole suite, under GATE_LOCK (see the Makefile): that keeps
+# every CPU busy for over a minute.
 unit=(scripts/bun-test.sh --pass-with-no-tests)
 if grep -qE '^(bunfig\.toml|vitest\.config\.ts|test/setup[^/]*\.ts|test/bun/.+|scripts/bun-test\.sh|package\.json|bun\.lock|tsconfig[^/]*\.json)$' <<<"$changed"; then
-	exec "${unit[@]}"
+	exec ${GATE_LOCK:-} "${unit[@]}"
 fi
 
 # Otherwise the specs whose path contains the name of a changed source file:
