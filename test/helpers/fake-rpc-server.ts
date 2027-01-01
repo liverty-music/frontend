@@ -14,7 +14,7 @@ export interface SentCall {
 }
 
 /** A promise holds the answer back until the spec gives it. */
-export type Answer = () => Response | Promise<Response>
+export type Answer = (signal?: AbortSignal) => Response | Promise<Response>
 
 const json = (body: unknown, status: number): Response =>
 	new Response(JSON.stringify(body), {
@@ -29,6 +29,12 @@ export const ok =
 
 /** What the API answers when no database connection becomes free. */
 export const unavailable: Answer = () => json({ code: 'unavailable' }, 503)
+
+/** Answers nothing: the request ends when the app gives it up. */
+export const noAnswer: Answer = (signal) =>
+	new Promise((_, reject) => {
+		signal?.addEventListener('abort', () => reject(signal.reason))
+	})
 
 /**
  * Replaces `fetch`. Each method answers with its queued answers in order, then
@@ -47,7 +53,7 @@ export function stubRpcServer(answers: Record<string, Answer[]> = {}) {
 		})
 		const queue = answers[method] ?? []
 		const answer = queue.length > 1 ? queue.shift() : queue[0]
-		return (answer ?? ok())()
+		return (answer ?? ok())(init.signal ?? undefined)
 	})
 	return {
 		calls,

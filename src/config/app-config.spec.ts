@@ -155,6 +155,7 @@ describe('app-config', () => {
 			expect(result.rpcTimeoutMs).toBe(15_000)
 		})
 
+		// @spec components/infrastructure/fan/web/global/app-shell "No valid timeout configured"
 		it('defaults rpcTimeoutMs to 10s when the field is absent', async () => {
 			const partial = { ...validConfig } as Record<string, unknown>
 			delete partial.rpcTimeoutMs
@@ -163,6 +164,7 @@ describe('app-config', () => {
 			expect(result.rpcTimeoutMs).toBe(10_000)
 		})
 
+		// @spec components/infrastructure/fan/web/global/app-shell "No valid timeout configured"
 		it.each([
 			['zero', 0],
 			['negative', -1],
