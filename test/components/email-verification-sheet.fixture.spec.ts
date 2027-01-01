@@ -513,6 +513,27 @@ describe('email-verification-sheet: the code', () => {
 		expect(document.activeElement).toBe(sheet.q('code'))
 	})
 
+	it('moves no focus when a retry answers after the sheet was opened again', async () => {
+		const sheet = await setup({ pending: verification() })
+		sheet.rpc.get.mockRejectedValueOnce(refusal(Code.Unavailable))
+		await sheet.open()
+		let answer: () => void = () => {}
+		sheet.rpc.get.mockImplementationOnce(
+			() =>
+				new Promise((resolve) => {
+					answer = () => resolve(verification())
+				}),
+		)
+		await sheet.tap('reload')
+		sheet.vm.close()
+		await sheet.open()
+
+		answer()
+		await sheet.settle()
+
+		expect(document.activeElement).not.toBe(sheet.q('code'))
+	})
+
 	it('moves no focus to a field when the sheet opens', async () => {
 		const sheet = await setup({ pending: verification() })
 

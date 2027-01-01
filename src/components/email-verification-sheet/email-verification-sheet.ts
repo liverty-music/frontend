@@ -222,8 +222,10 @@ export class EmailVerificationSheet {
 
 	/** The retry after a failed read. */
 	public async reload(): Promise<void> {
+		const opening = this.opening
 		await this.load()
-		await this.focusStepField()
+		// Closed and opened again meanwhile: this opening was not tapped.
+		if (this.opening === opening) await this.focusStepField()
 	}
 
 	/**
