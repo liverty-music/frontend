@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest'
 
 // The `name`, `name_en` and `name_ja` of every row the backend seeds into
 // `time_zones`, copied from
-// `k8s/atlas/base/reference-data/20261124120100_seed_areas.sql` (an empty third
-// column is NULL). Copy it again when the backend moves to another CLDR release.
+// `k8s/atlas/base/reference-data/20261124120100_seed_areas.sql` and the later
+// seeds that change a row (an empty third column is NULL). Copy it again when the
+// backend moves to another CLDR release.
 import seed from './backend-seed-time-zones.tsv?raw'
 import { zoneLabel, zoneName } from './zone-name'
 
@@ -34,6 +35,17 @@ describe('zoneName', () => {
 	it(`@spec components/entity/area "Japan's zone"`, () => {
 		expect(zoneName('Asia/Tokyo', 'ja')).toBe('日本')
 		expect(zoneName('Asia/Tokyo', 'en')).toBe('Japan')
+	})
+
+	it.each([
+		['Asia/Kolkata', 'Asia/Calcutta', 'コルカタ', 'Kolkata'],
+		['Europe/Kyiv', 'Europe/Kiev', 'キーウ', 'Kyiv'],
+		['Asia/Ho_Chi_Minh', 'Asia/Saigon', 'ホーチミン', 'Ho Chi Minh City'],
+	])('names %s and its older name %s the same', (current, older, ja, en) => {
+		for (const zone of [current, older]) {
+			expect(zoneName(zone, 'ja')).toBe(ja)
+			expect(zoneName(zone, 'en')).toBe(en)
+		}
 	})
 
 	it('names a zone CLDR does not list from its IANA name', () => {
