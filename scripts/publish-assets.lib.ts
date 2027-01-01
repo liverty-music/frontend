@@ -165,15 +165,24 @@ async function fault(
 	return undefined
 }
 
-/** Runs `task` over `items`, eight at a time. */
-async function inBatches<T, R>(
+/**
+ * The requests in flight at once. The time goes to the distance between the
+ * runner and the bucket, not to the files: eight at a time, each group waiting
+ * for its slowest, took about 45 s of a release for 293 files.
+ */
+const CONCURRENCY = 32
+
+/** Runs `task` over `items`, `CONCURRENCY` at a time, and keeps their order. */
+async function concurrently<T, R>(
 	items: readonly T[],
 	task: (item: T) => Promise<R>,
 ): Promise<R[]> {
-	const results: R[] = []
-	for (let i = 0; i < items.length; i += 8) {
-		results.push(...(await Promise.all(items.slice(i, i + 8).map(task))))
+	const results: R[] = new Array(items.length)
+	const queue = items.entries()
+	async function work(): Promise<void> {
+		for (const [i, item] of queue) results[i] = await task(item)
 	}
+	await Promise.all(Array.from({ length: CONCURRENCY }, work))
 	return results
 }
 
@@ -187,8 +196,8 @@ export async function publishAssets(
 	store: Store,
 ): Promise<{ created: number; present: number }> {
 	const files = await builtFiles(dir)
-	const created = await inBatches(files, (file) => upload(store, file))
-	const faults = await inBatches(files, async (file) => {
+	const created = await concurrently(files, (file) => upload(store, file))
+	const faults = await concurrently(files, async (file) => {
 		const problem = await fault(store, file)
 		return problem && `${store.origin}/${file.name} ${problem}`
 	})

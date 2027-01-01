@@ -4,12 +4,12 @@
 <bottom-sheet
   open.bind="isOpen"
   sheet-closed.trigger="onSheetClosed()"
-  heading.bind="(selector.selectedRegion ? 'homeAreaSelector.regions.' + selector.selectedRegion.key : 'homeAreaSelector.title') | t"
+  heading.bind="(selector.selectedRegion ? 'homeAreaSelector.regions.' + selector.selectedRegion.key : titleKey) | t"
 >
   <!-- What the choice does; a prefecture step says its own. -->
   <p
     if.bind="!selector.selectedRegion"
-    t="homeAreaSelector.description"
+    t.bind="descriptionKey"
     class="[ home-area-sheet-desc ] [ md-typescale-body-medium ]"
   ></p>
   <home-area-selector

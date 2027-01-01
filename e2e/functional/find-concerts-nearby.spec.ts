@@ -106,6 +106,8 @@ interface Seed {
 	guestFollows?: (keyof typeof ARTISTS)[]
 	/** A signed-in fan who already follows the Tokyo artist. */
 	followsTokyo?: boolean
+	/** The app's language; Japanese unless given. */
+	language?: 'ja' | 'en'
 }
 
 async function openApp(page: Page, seed: Seed = {}): Promise<RpcCall[]> {
@@ -114,11 +116,11 @@ async function openApp(page: Page, seed: Seed = {}): Promise<RpcCall[]> {
 	const signedIn = seed.signedIn ?? true
 	const home = seed.home === undefined ? 'JP-40' : seed.home
 	await page.addInitScript(
-		({ home, signedIn, sub, email, guestFollows }) => {
+		({ home, signedIn, sub, email, guestFollows, language }) => {
 			localStorage.setItem('onboardingComplete', 'true')
 			localStorage.setItem('onboarding.celebrationShown', '1')
 			localStorage.setItem('pwa.installed', 'true')
-			localStorage.setItem('language', 'ja')
+			localStorage.setItem('language', language)
 			if (home && !signedIn) localStorage.setItem('guest.home', home)
 			if (guestFollows.length > 0) {
 				localStorage.setItem(
@@ -147,6 +149,7 @@ async function openApp(page: Page, seed: Seed = {}): Promise<RpcCall[]> {
 			signedIn,
 			sub: FAN_SUB,
 			email: FAN_EMAIL,
+			language: seed.language ?? 'ja',
 			guestFollows: (seed.guestFollows ?? []).map((k) => ({
 				...ARTISTS[k],
 				mbid: '',
@@ -329,6 +332,47 @@ test(`@spec ${STORY} "No home area yet"`, async ({ page }) => {
 	expect(callsOf(calls, 'ConcertService/ListByLocation')).toEqual([])
 	await expect(view(page).locator('[data-live-card]')).toHaveCount(0)
 })
+
+for (const { name, language, title, line } of [
+	{
+		name: '@spec components/infrastructure/fan/web/route/discovery "The words in Japanese"',
+		language: 'ja',
+		title: 'エリアを選ぶ',
+		line: '選んだエリアの近くのライブを表示するよ。HOMEエリアはそのまま！',
+	},
+	{
+		name: '@spec components/infrastructure/fan/web/route/discovery "The words in English"',
+		language: 'en',
+		title: 'Choose an area',
+		line: 'See concerts near the area you choose. Your Home Area stays the same.',
+	},
+] as const) {
+	test(name, async ({ page }) => {
+		await openApp(page, { language })
+		await page.goto('/discovery?view=concerts')
+		await expect(view(page)).toBeVisible({ timeout: 30_000 })
+		const rows = await openConcertsFilters(page)
+		await rows.area.click()
+
+		const sheet = view(page).locator('home-area-sheet')
+		await expect(sheet.getByRole('heading', { name: title })).toBeVisible()
+		const description = sheet.getByText(line, { exact: true })
+		await expect(description).toBeVisible()
+
+		// The line keeps a distance from the label of the cities below it. Both
+		// are measured at once, because the sheet may still be moving.
+		const gap = await description.evaluate((line) => {
+			const text = document.createRange()
+			text.selectNodeContents(line)
+			const label = line.parentElement?.querySelector('.selector-label')
+			if (!label) throw new Error('no label under the line')
+			return (
+				label.getBoundingClientRect().top - text.getBoundingClientRect().bottom
+			)
+		})
+		expect(gap).toBeGreaterThanOrEqual(16)
+	})
+}
 
 test(
 	`@spec ${STORY} "Signed-in fan follows from a nearby concert"`,

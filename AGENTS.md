@@ -21,10 +21,10 @@ Every change and spec of this repository lives in `liverty-music/specification`,
 - **Before implementing**, read the change and the affected specs (`openspec instructions apply --change <change>`, `openspec show <spec-id> --type spec`) and implement against them.
 - **Run a change's `openspec` commands in your code worktree of the change** (or in `specification/.claude/worktrees/<change>`, which it is bound to), and commit `tasks.md` and `design.md` in that `specification` worktree. This repository's main checkout is bound to the `specification` main checkout, which does not hold the progress of a change in flight; write nothing there. `--store openspec-store`, which the generated skills tell you to add, uses the bound checkout too, so it makes no difference here. The `Using OpenSpec root` banner names the checkout a command used.
 - **The store checkout must be bound.** `openspec/config.yaml` asks for a dedicated store checkout, and `openspec store bind <specification-checkout>` records which one a checkout or worktree uses. `add-worktree.sh` of the `change-workflow` skill binds a new worktree. Run `openspec doctor` on a fresh machine and at the start of every cloud thread; when nothing is bound, bind it as the README says ("Local setup", "Cloud") instead of cloning the store into this repository, as the CLI's hint suggests.
-- **Every PR cites its change**: the `OpenSpec-Change` (or `OpenSpec-Spec`) field and the store commit in the template's OpenSpec Traceability section.
+- **Every PR fills the template's OpenSpec Traceability section**: its change (`OpenSpec-Change`) and the store commit. Only new or different behavior needs a change. A fix that makes the code do what its living spec says, and work that keeps behavior (CI, tooling, documents, refactoring), cites `none` there; a fix names the spec in `OpenSpec-Spec` and carries a test that fails without it. When the living spec itself is silent or wrong, correct it in a `specification` PR of its own, without a change.
 - **Never run `openspec archive` here.** The change's parent session, the one that planned it, closes it out (README "Lifecycle of a change", step 5).
 - **`.agents/skills/openspec*` is generated** by the OpenSpec CLI, at the version `specification` pins; do not edit it (README "Upgrading OpenSpec").
-- **Checks before a commit**: in a local session the commit hook runs `make pre-commit` (lint, and the unit specs named after the changed files) and the push hook runs `make pre-push` (`make check`); do not run them yourself just before. Cloud threads run no hooks: run `make check` before committing. CI is the gate.
+- **Checks before a commit**: in a local session the commit hook runs `make pre-commit` (lint, and the unit specs named after the changed files) and the push hook runs `make pre-push` (`make check` without the unit tests, which CI runs); do not run them yourself just before. Cloud threads run no hooks: run `make check` before committing. CI is the gate.
 
 ## Toolchain: Bun installs and checks, Node runs the other tools
 
@@ -176,7 +176,7 @@ Setup (prod test user, `bun run auth:capture:password:prod`, expired storageStat
 
 - Run only the specs the change touches; CI runs the full suites.
 - Run several specs against a build with two workers: `NODE_ENV=development bun scripts/build.ts && E2E_SERVER=preview bun run playwright test --workers=2 <specs>`. On the dev server, four workers and on-demand compiling starve the app under other sessions' load and fail tests with "App failed to start".
-- Rebuild before a preview run: the pre-push gate (`make check`) leaves a production build in `dist/`.
+- Rebuild before a preview run: the push gate (`make pre-push`) leaves a production build in `dist/`.
 - WebKit projects fail on WSL for missing system libraries; CI runs them.
 - A run always starts its own server and fails when the port is taken, by another checkout or by your own `bun run start`: use `E2E_PORT=<free port>`.
 - Set `trace: 'retain-on-first-failure'` per spec file (`test.use`), not suite-wide: it records every first run and slowed one deep-scroll test from 5 s to over 60 s.

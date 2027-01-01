@@ -1001,7 +1001,8 @@
 			"period": "Period"
 		},
 		"area": {
-			"choose": "Choose an area"
+			"choose": "Choose an area",
+			"description": "See concerts near the area you choose. Your Home Area stays the same."
 		},
 		"datePreset": {
 			"groupLabel": "Choose dates",

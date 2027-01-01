@@ -179,6 +179,26 @@ describe('publishAssets', () => {
 		)
 	})
 
+	// More files than the requests in flight at once: none may be skipped, and a
+	// fault must name the file it belongs to.
+	it('publishes a build of a hundred files and names the one at fault', async () => {
+		const build = Object.fromEntries(
+			Array.from({ length: 100 }, (_, i) => [`chunk-${i}.js`, `${i}`]),
+		)
+		unavailable.add('assets/chunk-77.js')
+
+		await expect(publishAssets(directory(build), store)).rejects.toThrow(
+			/cannot serve:\n\S+assets\/chunk-77\.js answered 404$/,
+		)
+		expect(objects.size).toBe(100)
+
+		unavailable.clear()
+		expect(await publishAssets(directory(build), store)).toEqual({
+			created: 0,
+			present: 100,
+		})
+	})
+
 	it('fails on a file of a type the build does not write', async () => {
 		await expect(
 			publishAssets(directory({ 'a.bin': 'x' }), store),

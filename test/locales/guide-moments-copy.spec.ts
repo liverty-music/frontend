@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import en from '../../src/locales/en/translation.json'
 import ja from '../../src/locales/ja/translation.json'
+import settingsHtml from '../../src/routes/settings/settings-route.html?raw'
 
 /** Every string value of a catalog, with its dotted key. */
 function strings(node: unknown, prefix = ''): [string, string][] {
@@ -82,6 +83,12 @@ describe('guide moments copy', () => {
 describe('home area naming', () => {
 	it('asks where the person lives in the friend voice', () => {
 		// @spec components/infrastructure/fan/web/global/home-area-selector "The words over the choices"
+		expect(settingsHtml).toMatch(
+			/<home-area-sheet\s[^>]*\stitle-key="homeAreaSelector\.title"/,
+		)
+		expect(settingsHtml).toMatch(
+			/<home-area-sheet\s[^>]*\sdescription-key="homeAreaSelector\.description"/,
+		)
 		expect(ja.homeAreaSelector.title).toBe('HOMEエリアを選択')
 		expect(ja.homeAreaSelector.description).toBe(
 			'住んでるエリアを教えてね！近くのライブを HOME に並べるよ',
