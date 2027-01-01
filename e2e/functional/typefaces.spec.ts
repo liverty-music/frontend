@@ -2,11 +2,14 @@ import type { Locator, Page } from '@playwright/test'
 
 import { concertWire } from '../support/concert-wire'
 import { fakeId } from '../support/fake-id'
-import { mockFanRpc } from '../support/fan-auth'
+import { mockFanRpc, mockIdentityProvider } from '../support/fan-auth'
+import { seedSignedInFan } from '../support/fan-shell'
 import { openTicket, reveal, seedQuestGuest } from '../support/quest'
 import { type PlatformFont, renderedFonts } from '../support/rendered-fonts'
+import { stubStripe } from '../support/stripe'
 import { expect, test } from '../support/test'
 import { clickCard, dateKey, localDate } from '../support/timetable'
+import { wireDateTimeAt } from '../support/zoned-wire'
 
 // The first page load compiles the app on the dev server; allow for it.
 test.describe.configure({ timeout: 60_000 })
@@ -99,6 +102,89 @@ async function openConcertSheet(
 	return title
 }
 
+const EVENT = fakeId('typefaces-event')
+const ORDER = fakeId('typefaces-order')
+const SALE = fakeId('typefaces-sale')
+const STOCK = fakeId('typefaces-stock')
+const SEAT_TYPE = fakeId('typefaces-seat-type')
+const DAY_MS = 24 * 60 * 60 * 1000
+
+/** A signed-in fan with an order for the concert, whose sale is open. */
+async function seedBuyer(page: Page): Promise<void> {
+	await stubStripe(page)
+	await seedSignedInFan(
+		page,
+		{ language: 'ja' },
+		{
+			'ConcertService/Get': concertWire({
+				concert: {
+					id: { value: EVENT },
+					performers: [
+						{
+							id: { value: HITSUJIBUNGAKU.artist.id },
+							name: { value: HITSUJIBUNGAKU.artist.name },
+						},
+					],
+					series: {
+						id: { value: fakeId('typefaces-event-series') },
+						title: { value: HITSUJIBUNGAKU.title },
+						publishState: 'PUBLISH_STATE_PUBLISHED',
+					},
+					localDate: localDate(30),
+					venue: { name: { value: 'Zepp' }, adminArea: { value: 'JP-13' } },
+				},
+			}),
+			'OrderService/Get': {
+				order: {
+					id: { value: ORDER },
+					status: 'ORDER_STATUS_PAID',
+					amount: '8000',
+					currency: 'JPY',
+				},
+			},
+			'TicketService/List': {
+				tickets: [
+					{
+						id: { value: fakeId('typefaces-ticket') },
+						orderId: { value: ORDER },
+						eventId: { value: EVENT },
+						status: 'TICKET_STATUS_ISSUED',
+					},
+				],
+			},
+			'TicketSaleService/ListByEvent': {
+				ticketSales: [
+					{
+						id: { value: SALE },
+						name: { value: '一般発売' },
+						method: 'TICKET_SALE_METHOD_FIRST_COME',
+						saleStartTime: wireDateTimeAt(Date.now() - DAY_MS),
+						saleEndTime: wireDateTimeAt(Date.now() + 9 * DAY_MS),
+						eventIds: [{ value: EVENT }],
+					},
+				],
+				ticketStocks: [
+					{
+						id: { value: STOCK },
+						eventId: { value: EVENT },
+						seatTypeId: { value: SEAT_TYPE },
+						state: 'TICKET_STOCK_STATE_AVAILABLE',
+					},
+				],
+				seatTypes: [
+					{
+						id: { value: SEAT_TYPE },
+						name: { value: 'S席' },
+						price: { value: '8000' },
+					},
+				],
+				perAccountLimit: 4,
+			},
+		},
+	)
+	await mockIdentityProvider(page)
+}
+
 /** How many characters each typeface drew. */
 function drawnBy(fonts: PlatformFont[]): Record<string, number> {
 	return Object.fromEntries(fonts.map((f) => [f.familyName, f.glyphCount]))
@@ -165,6 +251,49 @@ test(`@spec ${CAPABILITY} "Event title and artist on the concert sheet"`, async 
 	await expectDrawnBy(page, SHEET_ARTIST, { [BRAND]: '羊文学'.length })
 	await expect(page.locator(SHEET_TITLE)).toHaveCSS('font-size', '24px')
 	await expect(page.locator(SHEET_ARTIST)).toHaveCSS('font-size', '22px')
+})
+
+// The heading of the confirm dialog is in confirm-dialog.stories.ts.
+test(`@spec ${CAPABILITY} "Confirm dialog and event title of the same size": the concert page`, async ({
+	page,
+}) => {
+	await seedBuyer(page)
+	await page.goto(`/concerts/${EVENT}`)
+
+	const title = page.getByTestId('event-title')
+	await expect(title).toHaveText(HITSUJIBUNGAKU.title, { timeout: 30_000 })
+	await expect(title).toHaveCSS('font-size', '24px')
+	await expectDrawnBy(page, '[data-testid="event-title"]', {
+		[BRAND]: HITSUJIBUNGAKU.title.length,
+	})
+})
+
+test(`@spec ${CAPABILITY} "Texts in the brand typeface": the event title of an order`, async ({
+	page,
+}) => {
+	await seedBuyer(page)
+	await page.goto(`/orders/${ORDER}`)
+
+	const title = page.getByTestId('order-event').getByRole('heading')
+	await expect(title).toHaveText(HITSUJIBUNGAKU.title, { timeout: 30_000 })
+	await expect(title).toHaveCSS('font-size', '22px')
+	await expectDrawnBy(page, '[data-testid="order-event"] h2', {
+		[BRAND]: HITSUJIBUNGAKU.title.length,
+	})
+})
+
+test(`@spec ${CAPABILITY} "Event title in small text"`, async ({ page }) => {
+	await seedBuyer(page)
+	await page.goto(`/concerts/${EVENT}/checkout?stock=${STOCK}`)
+
+	const title = page.locator('.checkout-event-title')
+	await expect(title).toHaveText(HITSUJIBUNGAKU.title, { timeout: 30_000 })
+	await expect(title).toHaveCSS('font-size', '16px')
+	// Its own typeface, not the stand-in for one that is still on its way.
+	await expect(title).toHaveCSS('font-family', /^"Local Noto Sans JP"/)
+	await expectDrawnBy(page, '.checkout-event-title', {
+		'Noto Sans JP': HITSUJIBUNGAKU.title.length,
+	})
 })
 
 test(`@spec ${CAPABILITY} "Latin artist name"`, async ({ page }) => {
@@ -255,6 +384,8 @@ test(`@spec ${CAPABILITY} "Slow connection"`, async ({ page }) => {
 test(`@spec ${CAPABILITY} "First visit to Welcome"`, async ({ page }) => {
 	const requested: string[] = []
 	page.on('request', (request) => {
+		// The dev server also serves each file's address, as a script.
+		if (request.resourceType() !== 'font') return
 		const url = request.url()
 		if (url.includes('makapop-')) requested.push(url)
 	})
@@ -281,6 +412,7 @@ test(`@spec ${CAPABILITY} "First visit to Welcome"`, async ({ page }) => {
 test(`@spec ${CAPABILITY} "Offline"`, async ({ page }) => {
 	// The font files cannot be fetched and none is cached.
 	await page.route('https://fonts.gstatic.com/**', (route) => route.abort())
+	await page.route('**/*.woff2', (route) => route.abort())
 	await page.goto('/welcome')
 	await page.evaluate((body) => {
 		const p = document.createElement('p')

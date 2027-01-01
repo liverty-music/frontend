@@ -10,7 +10,10 @@ import { atEveryPhoneWidthAndLanguage } from '../../../.storybook/phone-widths'
 import { typefaceOf } from '../../../.storybook/typeface'
 import { QUEST_KINDS } from '../../entities/quest'
 import { IAnimationPreference } from '../../services/animation-preference'
-import { linesPastTheEdge } from '../quest-ticket/hook-room.fixture'
+import {
+	expectNoAutospace,
+	linesPastTheEdge,
+} from '../quest-ticket/hook-room.fixture'
 import { QuestTicketDialog } from './quest-ticket-dialog'
 
 const meta = {
@@ -85,6 +88,8 @@ export const FitEveryPhoneWidthAndLanguage = {
 		for (const kind of QUEST_KINDS) {
 			await sut.open(kind, null)
 			await waitFor(() => expect(sut.fontsReady).toBe(true))
+			// @spec components/infrastructure/fan/web/global/design-tokens "Hook of a quest ticket with Latin letters or digits"
+			expectNoAutospace(host, '#quest-dialog-hook > span')
 			await atEveryPhoneWidthAndLanguage(host, () => expectHookFits(host))
 			await sut.settle()
 		}

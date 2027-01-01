@@ -8,7 +8,7 @@ import { expect, waitFor, within } from 'storybook/test'
 import { atEveryPhoneWidthAndLanguage } from '../../../.storybook/phone-widths'
 import { typefaceOf } from '../../../.storybook/typeface'
 import { QUEST_KINDS, type QuestKind } from '../../entities/quest'
-import { linesPastTheEdge } from './hook-room.fixture'
+import { expectNoAutospace, linesPastTheEdge } from './hook-room.fixture'
 import { QuestTicket } from './quest-ticket'
 
 const meta = {
@@ -100,6 +100,8 @@ export const FitEveryPhoneWidthAndLanguage = {
 		const tickets = await ticketsAtRest(canvasElement)
 		const host = tickets[0].closest<HTMLElement>('quest-ticket')
 		if (!host) throw new Error('no host')
+		// @spec components/infrastructure/fan/web/global/design-tokens "Hook of a quest ticket with Latin letters or digits"
+		for (const ticket of tickets) expectNoAutospace(ticket, '.s-hook > span')
 		await atEveryPhoneWidthAndLanguage(host, async () => {
 			for (const ticket of tickets) await expectLinesInside(ticket)
 		})

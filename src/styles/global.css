@@ -4,7 +4,7 @@
 
 	   Japanese text set for reading: proportional widths for kana, kanji and
 	   punctuation (`palt`), a small space between Japanese and Latin letters
-	   or digits (`text-autospace`, Firefox and Safari), strict line-break rules
+	   or digits (`text-autospace`), strict line-break rules
 	   (no line starts with a small kana or a prolonged sound mark), and breaks
 	   between phrases rather than inside a word (`word-break: auto-phrase`,
 	   Chromium; it reads the `lang` i18n sets on <html>). All inherited, so

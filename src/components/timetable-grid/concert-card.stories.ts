@@ -131,9 +131,20 @@ export const Unmatched = {
 		{
 			const name = canvasElement.querySelector<HTMLElement>('.artist-name')
 			if (!name) throw new Error('no artist name')
-			const size = Number.parseFloat(getComputedStyle(name).fontSize)
-			await expect(size).toBeGreaterThanOrEqual(12)
-			await expect(size).toBeLessThanOrEqual(32)
+			const host = name.closest<HTMLElement>('concert-card')?.parentElement
+			if (!host) throw new Error('no container for the card')
+			// A lane as narrow as a phone's, one between the limits, and a wide one.
+			host.style.containerType = 'inline-size'
+			for (const [lane, size] of [
+				[112, '14px'],
+				[300, '24px'],
+				[800, '32px'],
+			] as const) {
+				host.style.inlineSize = `${lane}px`
+				await expect(getComputedStyle(name).fontSize).toBe(size)
+			}
+			host.style.containerType = ''
+			host.style.inlineSize = ''
 			await expect(getComputedStyle(name).overflowWrap).toBe('break-word')
 		}
 		// @spec components/infrastructure/fan/web/global/timetable-grid "Artist name centered on the card"
