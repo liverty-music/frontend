@@ -45,6 +45,15 @@
 			}
 		}
 
+		/* The app's Animation setting stops what the device's setting stops. */
+		:where(:root[data-animation="off"]) :scope .spin {
+			transition: none;
+		}
+
+		:where(:root[data-animation="off"]) :scope .foil::before {
+			animation: none;
+		}
+
 		.quest[data-state="wait"],
 		.quest[data-lifted] {
 			opacity: 0;

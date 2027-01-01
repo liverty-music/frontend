@@ -1,3 +1,4 @@
+import { StorageKeys } from '../../src/constants/storage-keys'
 import { concertWire } from '../support/concert-wire'
 import { mockFanRpc } from '../support/fan-auth'
 import { tapTab } from '../support/fan-shell'
@@ -13,7 +14,7 @@ import {
 	ticket,
 	walkTickets,
 } from '../support/quest'
-import { expect, type Page, test } from '../support/test'
+import { expect, type Locator, type Page, test } from '../support/test'
 
 /**
  * The quest ticket in the real app (OpenSpec `global/quest-ticket`): what only
@@ -785,4 +786,26 @@ test("a sign-out elsewhere than the Timetable forgets the fan's tickets", async 
 	expect(
 		await page.evaluate(() => sessionStorage.getItem('quest.declined')),
 	).toBe('[]')
+})
+
+test(`@spec ${SPEC} "Reduced motion" holds with the app's Animation setting off`, async ({
+	page,
+}) => {
+	// @spec components/infrastructure/fan/web/global/quest-ticket "Reduced motion"
+	await page.addInitScript(
+		(key) => localStorage.setItem(key, 'off'),
+		StorageKeys.animation,
+	)
+	await seedQuestGuest(page)
+	await page.goto('/timetable')
+	const ticket = await reveal(page, 'sign-up')
+	const animationOf = (locator: Locator, pseudo: string) =>
+		locator.evaluate((el, p) => getComputedStyle(el, p).animationName, pseudo)
+
+	expect(await animationOf(ticket.locator('.foil').first(), '::before')).toBe(
+		'none',
+	)
+	const dialog = await openTicket(page, 'sign-up')
+	await expect(dialog).toHaveAttribute('data-lit', 'true')
+	expect(await animationOf(dialog.locator('.sheen'), '::before')).toBe('none')
 })

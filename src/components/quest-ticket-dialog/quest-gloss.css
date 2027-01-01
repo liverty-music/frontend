@@ -57,6 +57,13 @@
 			}
 		}
 
+		:where(:root[data-animation="off"])
+			:scope
+			.quest-dialog:where([data-lit])
+			.sheen::before {
+			animation: none;
+		}
+
 		@media (prefers-reduced-motion: reduce) {
 			.quest-dialog[data-lit] .sheen::before {
 				animation: none;
