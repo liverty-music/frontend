@@ -44,6 +44,7 @@
 
 		:scope[data-lane="near"] {
 			--_lane-step: 1;
+			--quest-tilt: 1.4deg;
 
 			border-block-start: 2px solid
 				oklch(from var(--color-stage-near) l c h / 40%);

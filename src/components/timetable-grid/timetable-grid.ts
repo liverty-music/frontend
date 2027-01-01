@@ -2,6 +2,7 @@ import { bindable, INode, observable, resolve } from 'aurelia'
 
 import type { DateGroup, TimetableAnchor } from '../../entities/concert'
 import { quietPeriod } from '../../lib/dom/quiet-period'
+import type { TicketRows } from '../../routes/timetable/quest-board'
 import { IPromptCoordinator } from '../../services/prompt-coordinator'
 import { beamTimelineName } from './beam-name'
 
@@ -46,6 +47,8 @@ export class TimetableGrid {
 	 */
 	@bindable public initialAnchor: TimetableAnchor | null = null
 	@bindable public showBeams: boolean = true
+	/** The quest tickets to stand in the empty lanes, by date and lane. */
+	@bindable public tickets: TicketRows = {}
 	/**
 	 * When true, every card renders its venue/location label including HOME-lane
 	 * cards. Set by the Concerts view; default false preserves the My

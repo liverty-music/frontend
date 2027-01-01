@@ -117,6 +117,19 @@ export class QuestBoard {
 	private readonly arrivals = new Map<QuestKind, TicketArrival>()
 	private stops: (() => void)[] = []
 
+	/** What the Quests are read from that can change while the screen is up. */
+	public get factsKey(): string {
+		return [
+			this.auth.isAuthenticated,
+			this.follows.followedCount,
+			this.follows.fanHasSetHype,
+			this.journeys.journeyMap.size,
+			this.pwa.isInstalled,
+			this.pwa.isOfferedInstalling,
+			this.store.shared.size,
+		].join('|')
+	}
+
 	public start(): void {
 		const retry = (): void => {
 			void this.completeIfDone()

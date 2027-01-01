@@ -11,6 +11,7 @@
 <import from="./lane-grid-reduced.css"></import>
 <import from="./concert-lane.css"></import>
 <import from="./month-jump"></import>
+<import from="../quest-ticket/quest-ticket"></import>
 
 <!-- Laser beams — before header so header paints on top -->
 <div
@@ -50,7 +51,7 @@
 
   <!-- `role="list"` here and on each date's lanes: Safari drops the semantics
        of a list whose markers are removed (shared/styles/reset.css). -->
-  <ol class="[ concert-scroll ]" role="list" data-testid="concert-scroll" scrollend.trigger="onScrollEnd()">
+  <ol class="[ concert-scroll ]" role="list" tabindex="-1" data-testid="concert-scroll" scrollend.trigger="onScrollEnd()">
     <!-- Loading placeholder. Built from the timetable's own structure — real
          date groups, real lanes, card-shaped blocks — rather than a generic bar
          stack, so the swap to concerts moves nothing. The stage header above is
@@ -82,6 +83,36 @@
          projected. -->
     <li class="[ empty-row ]"><au-slot name="empty"></au-slot></li>
 
+    <!-- An empty Timetable stands its quest tickets in one row of the lanes. -->
+    <li class="[ date-group ]" if.bind="tickets['']">
+      <ol class="[ lane-grid ]" role="list">
+        <li class="[ lane ]" data-lane="home">
+          <quest-ticket
+            repeat.for="slot of tickets[''].home; key.bind: slot.kind"
+            kind.bind="slot.kind"
+            arrival.bind="slot.arrival"
+            lifted.bind="slot.lifted"
+          ></quest-ticket>
+        </li>
+        <li class="[ lane ]" data-lane="near">
+          <quest-ticket
+            repeat.for="slot of tickets[''].near; key.bind: slot.kind"
+            kind.bind="slot.kind"
+            arrival.bind="slot.arrival"
+            lifted.bind="slot.lifted"
+          ></quest-ticket>
+        </li>
+        <li if.bind="!hideAway" class="[ lane ]" data-lane="away">
+          <quest-ticket
+            repeat.for="slot of tickets[''].away; key.bind: slot.kind"
+            kind.bind="slot.kind"
+            arrival.bind="slot.arrival"
+            lifted.bind="slot.lifted"
+          ></quest-ticket>
+        </li>
+      </ol>
+    </li>
+
     <!-- The date group is the unit of the date window, so it is addressable by
          class rather than by its position in the markup. Only the groups in the
          window are built. -->
@@ -98,7 +129,13 @@
       </header>
 
       <ol class="[ lane-grid ]" role="list">
-        <li class="[ lane ] [ md-typescale-body-medium ]" data-lane="home" data-empty.bind="group.home.length === 0">
+        <li class="[ lane ] [ md-typescale-body-medium ]" data-lane="home" data-empty.bind="group.home.length === 0 && !tickets[group.dateKey].home">
+          <quest-ticket
+            repeat.for="slot of tickets[group.dateKey].home; key.bind: slot.kind"
+            kind.bind="slot.kind"
+            arrival.bind="slot.arrival"
+            lifted.bind="slot.lifted"
+          ></quest-ticket>
           <concert-card
             repeat.for="ev of group.home; key.bind: ev.id"
             event.bind="ev"
@@ -106,7 +143,13 @@
             show-venue-always.bind="showVenueAlways"
           ></concert-card>
         </li>
-        <li class="[ lane ] [ md-typescale-body-medium ]" data-lane="near" data-empty.bind="group.nearby.length === 0">
+        <li class="[ lane ] [ md-typescale-body-medium ]" data-lane="near" data-empty.bind="group.nearby.length === 0 && !tickets[group.dateKey].near">
+          <quest-ticket
+            repeat.for="slot of tickets[group.dateKey].near; key.bind: slot.kind"
+            kind.bind="slot.kind"
+            arrival.bind="slot.arrival"
+            lifted.bind="slot.lifted"
+          ></quest-ticket>
           <concert-card
             repeat.for="ev of group.nearby; key.bind: ev.id"
             event.bind="ev"
@@ -114,7 +157,13 @@
             show-venue-always.bind="showVenueAlways"
           ></concert-card>
         </li>
-        <li if.bind="!hideAway" class="[ lane ] [ md-typescale-body-medium ]" data-lane="away" data-empty.bind="group.away.length === 0">
+        <li if.bind="!hideAway" class="[ lane ] [ md-typescale-body-medium ]" data-lane="away" data-empty.bind="group.away.length === 0 && !tickets[group.dateKey].away">
+          <quest-ticket
+            repeat.for="slot of tickets[group.dateKey].away; key.bind: slot.kind"
+            kind.bind="slot.kind"
+            arrival.bind="slot.arrival"
+            lifted.bind="slot.lifted"
+          ></quest-ticket>
           <concert-card
             repeat.for="ev of group.away; key.bind: ev.id"
             event.bind="ev"

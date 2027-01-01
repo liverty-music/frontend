@@ -84,6 +84,17 @@ const mockUserStore = {
 	}),
 }
 const mockAnalytics = { capture: vi.fn() }
+/** The quest tickets have their own spec (quest-board.spec.ts). */
+const mockQuests = {
+	rows: {},
+	factsKey: '',
+	show: vi.fn(async () => {}),
+	refresh: vi.fn(async () => {}),
+	place: vi.fn(async () => {}),
+	start: vi.fn(),
+	stop: vi.fn(),
+	shareLineup: async () => {},
+}
 /** The browser side of sharing the timetable image. */
 const mockI18n = { tr: vi.fn((key: string) => key), getLocale: () => 'ja' }
 const mockGuide = { request: vi.fn(), acted: vi.fn(), dismiss: vi.fn() }
@@ -128,10 +139,13 @@ vi.mock('aurelia', async (importOriginal) => {
 				IAnalyticsService: mockAnalytics,
 				IGuideService: mockGuide,
 			}
+			// `newInstanceOf(QuestBoard)` resolves the route's only resolver.
+			if (token === 'quest-board') return mockQuests
 			const tokenAny = token as { friendlyName?: string }
 			return map[tokenAny.friendlyName ?? ''] ?? {}
 		}),
 		observable: actual.observable,
+		newInstanceOf: () => 'quest-board',
 		// Flushes Aurelia's queued DOM writes. The route calls it before restoring
 		// scroll, so a test can use it to model "the rows exist now".
 		runTasks: vi.fn(),

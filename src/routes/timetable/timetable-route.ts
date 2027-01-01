@@ -3,6 +3,7 @@ import { IRouter, type Params, type RouteNode } from '@aurelia/router'
 import {
 	IEventAggregator,
 	ILogger,
+	newInstanceOf,
 	observable,
 	queueTask,
 	resolve,
@@ -56,6 +57,7 @@ import { IResumeRevalidator } from '../../services/resume-revalidator'
 import { ITicketJourneyStore } from '../../services/ticket-journey-store'
 import { IUserStore } from '../../services/user-store'
 import { CONCERT_QUERY_PARAM } from '../../util/concert-sheet-link'
+import { QuestBoard } from './quest-board'
 import type { LineupImage } from './share/lineup-image'
 import { lineupWords } from './share/lineup-words'
 import {
@@ -169,6 +171,8 @@ export class TimetableRoute {
 	private readonly resumeRevalidator = resolve(IResumeRevalidator)
 	private readonly analytics = resolve(IAnalyticsService)
 	private abortController: AbortController | null = null
+	/** The quest tickets of this visit. */
+	public readonly quests = resolve(newInstanceOf(QuestBoard))
 
 	public get isOnboarding(): boolean {
 		return this.onboarding.isOnboarding
@@ -958,6 +962,60 @@ export class TimetableRoute {
 	 * highway builds its first window from the cache and around the remembered
 	 * date.
 	 */
+	/**
+	 * Whether quest tickets may show: to a signed-in fan or a guest who
+	 * completed onboarding, on a loaded Timetable with no filter applied.
+	 */
+	private get offersTickets(): boolean {
+		return (
+			this.hasSettled &&
+			!this.loadError &&
+			!this.needsRegion &&
+			(this.isAuthenticated || this.onboarding.isCompleted) &&
+			this.filteredArtistIds.length === 0 &&
+			this.filteredStatuses.length === 0 &&
+			sameCalendarDate(this.fromDate, this.defaultFrom)
+		)
+	}
+
+	private showTickets(): void {
+		void this.quests.show({
+			dates: this.offersTickets ? this.filteredDateGroups : null,
+			hideAway: false,
+		})
+	}
+
+	@watch((vm: TimetableRoute) => vm.filteredDateGroups)
+	protected onShownDatesChanged(): void {
+		if (this.isAttached) this.showTickets()
+	}
+
+	@watch(
+		(vm: TimetableRoute) =>
+			`${vm.hasSettled}|${!vm.loadError}|${vm.isAuthenticated}|${vm.isOnboarding}`,
+	)
+	protected onTicketDueChanged(): void {
+		if (!this.isAttached) return
+		this.showTickets()
+		if (this.hasSettled) this.refreshTickets()
+	}
+
+	/** Something a Quest is read from changed while the screen is up. */
+	@watch((vm: TimetableRoute) => vm.quests.factsKey)
+	protected onQuestFactsChanged(): void {
+		if (this.isAttached) void this.quests.place()
+	}
+
+	private refreshTickets(): void {
+		void this.quests.refresh(async () => {
+			const { lineup, offered } = await this.readLiveLineup()
+			return {
+				lineupCount: lineup.concerts.length + lineup.more,
+				candidateCount: offered,
+			}
+		})
+	}
+
 	public binding(): void {
 		this.timetableAnchor = this.concertService.timetableAnchor(
 			this.timetableKey(),
@@ -975,6 +1033,11 @@ export class TimetableRoute {
 
 		// Contribute this route's contextual FAB launcher actions.
 		this.registerMenuActions()
+
+		this.quests.shareLineup = () => this.openShare()
+		this.quests.start()
+		this.showTickets()
+		if (this.hasSettled) this.refreshTickets()
 
 		// The celebration + completion-latch decisions are NO LONGER run here.
 		// loading() now fires the fetch non-blocking, so attached() can run while
@@ -1181,6 +1244,7 @@ export class TimetableRoute {
 		this.fabDisposer = null
 		this.abortController?.abort()
 		this.abortController = null
+		this.quests.stop()
 		this.stopWaiting()
 	}
 }

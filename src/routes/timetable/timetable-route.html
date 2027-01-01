@@ -1,5 +1,6 @@
 <import from="./timetable-route.css"></import>
 <import from="../../components/page-error/page-error"></import>
+<import from="../../components/quest-ticket-dialog/quest-ticket-dialog"></import>
 <template role="main">
 
 <!-- The page title is owned by the shell-hosted <page-header>, driven from
@@ -38,6 +39,9 @@
   date-groups.bind="filteredDateGroups"
   initial-anchor.bind="timetableAnchor"
   show-beams.bind="showBeams"
+  tickets.bind="quests.rows"
+  quest-press.trigger="quests.open($event.detail)"
+  quest-shown.trigger="quests.onShown($event.detail)"
   event-selected.trigger="onEventSelected($event)"
 >
   <!-- Guest empty-state CTA: unauthenticated visitor with zero follows. Soft gate
@@ -90,6 +94,14 @@
   on-open.bind="() => onCelebrationOpened()"
   on-dismiss.bind="() => onCelebrationTapped()"
 ></celebration-overlay>
+
+<!-- The opened quest ticket (top-layer dialog). -->
+<quest-ticket-dialog
+  component.ref="quests.dialog"
+  quest-action.trigger="quests.act($event.detail)"
+  quest-declined.trigger="quests.decline($event.detail)"
+  quest-closed.trigger="quests.closed($event.detail)"
+></quest-ticket-dialog>
 
 <!-- The live lineup images, opened by the share action -->
 <au-compose
