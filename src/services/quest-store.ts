@@ -1,19 +1,21 @@
 import { DI, IEventAggregator, observable, resolve } from 'aurelia'
 
 import {
+	loadDeclinedPlaces,
 	loadDeclinedQuests,
 	loadOpenedQuests,
-	loadQuestSeats,
+	loadQuestPlaces,
 	loadSharedQuests,
 	loadShownQuests,
+	saveDeclinedPlaces,
 	saveDeclinedQuests,
 	saveOpenedQuests,
-	saveQuestSeats,
+	saveQuestPlaces,
 	saveSharedQuests,
 	saveShownQuests,
 } from '../adapter/storage/quest-storage'
 import type { QuestKind } from '../entities/quest'
-import type { Seat } from '../entities/quest-seats'
+import type { Place } from '../entities/quest-places'
 import { SignedOut } from './events/signed-out'
 
 export const IQuestStore = DI.createInterface<IQuestStore>('IQuestStore', (x) =>
@@ -25,7 +27,7 @@ export interface IQuestStore extends QuestStore {}
 /**
  * What the fan has done with the quest tickets: the shares pressed on this
  * device, and for this session the declined and opened Quests, the ones already
- * shown and the seat of each ticket. Sets are replaced, never mutated, so
+ * shown and the places of the tickets. Sets are replaced, never mutated, so
  * observers fire.
  */
 export class QuestStore {
@@ -34,7 +36,10 @@ export class QuestStore {
 	/** The Quests whose ticket the fan opened and did not decline, to be stamped. */
 	public opened: ReadonlySet<QuestKind> = loadOpenedQuests()
 	private shown: ReadonlySet<QuestKind> = loadShownQuests()
-	public seats: ReadonlyMap<QuestKind, Seat> = loadQuestSeats()
+	/** Where the tickets stand, whichever Quests take the places. */
+	public places: readonly Place[] = loadQuestPlaces()
+	/** The places of the declined tickets: their lanes stay empty. */
+	public declinedPlaces: readonly Place[] = loadDeclinedPlaces()
 
 	constructor() {
 		// The session's record is the fan's; the shares are the device's.
@@ -62,21 +67,18 @@ export class QuestStore {
 	}
 
 	/** Not shown again this session, and its lane stays empty. */
-	public decline(kind: QuestKind): void {
+	public decline(kind: QuestKind, place?: Place): void {
 		this.forgetOpened(kind)
 		this.declined = new Set([...this.declined, kind])
 		saveDeclinedQuests(this.declined)
+		if (!place) return
+		this.declinedPlaces = [...this.declinedPlaces, place]
+		saveDeclinedPlaces(this.declinedPlaces)
 	}
 
-	/** The seats of the declined tickets. */
-	public get declinedSeats(): Seat[] {
-		return [...this.declined].flatMap((kind) => this.seats.get(kind) ?? [])
-	}
-
-	/** Keeps these seats; a Quest not among them holds on to the one it had. */
-	public keepSeats(seats: ReadonlyMap<QuestKind, Seat>): void {
-		this.seats = new Map([...this.seats, ...seats])
-		saveQuestSeats(this.seats)
+	public keepPlaces(places: readonly Place[]): void {
+		this.places = places
+		saveQuestPlaces(places)
 	}
 
 	/** True the first time the Quest's ticket is shown in this session. */
@@ -91,10 +93,12 @@ export class QuestStore {
 		this.declined = new Set()
 		this.opened = new Set()
 		this.shown = new Set()
-		this.seats = new Map()
+		this.places = []
+		this.declinedPlaces = []
 		saveDeclinedQuests(this.declined)
 		saveOpenedQuests(this.opened)
 		saveShownQuests(this.shown)
-		saveQuestSeats(this.seats)
+		saveQuestPlaces(this.places)
+		saveDeclinedPlaces(this.declinedPlaces)
 	}
 }

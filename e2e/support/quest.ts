@@ -20,10 +20,13 @@ export const QUEST_ARTISTS = [
 	'Aimer',
 ].map((name, i) => ({ id: fakeId(`quest-artist-${i}`), name, mbid: '' }))
 
-export function questGroups(count: number): unknown[] {
+export function questGroups(
+	count: number,
+	{ fullFirstDate = false }: { fullFirstDate?: boolean } = {},
+): unknown[] {
 	return Array.from({ length: count }, (_, i) => {
 		const day = 1 + i * 2
-		return {
+		const group = {
 			date: localDate(day),
 			home: [
 				{
@@ -42,16 +45,30 @@ export function questGroups(count: number): unknown[] {
 					venue: { name: { value: 'Zepp' }, adminArea: { value: 'JP-13' } },
 				},
 			],
-			nearby: [],
-			away: [],
+			nearby: [] as unknown[],
+			away: [] as unknown[],
 		}
+		if (i === 0 && fullFirstDate) {
+			// Every lane holds a concert, NEAR the fewest.
+			const copy = (id: string) => ({
+				...group.home[0],
+				id: { value: fakeId(id) },
+			})
+			group.home.push(copy('quest-h-second'))
+			group.nearby = [copy('quest-n')]
+			group.away = [copy('quest-a'), copy('quest-a-second')]
+		}
+		return group
 	})
 }
 
 /** A guest who completed onboarding, seeded once per browser context. */
 export async function seedQuestGuest(
 	page: Page,
-	{ dates = 30 }: { dates?: number } = {},
+	{
+		dates = 30,
+		fullFirstDate = false,
+	}: { dates?: number; fullFirstDate?: boolean } = {},
 ): Promise<void> {
 	await page.context().addInitScript((artists) => {
 		if (localStorage.getItem('__quest_seeded')) return
@@ -70,7 +87,7 @@ export async function seedQuestGuest(
 	}, QUEST_ARTISTS)
 	await mockFanRpc(page, {
 		'ConcertService/ListByArtists': concertWire({
-			groups: questGroups(dates),
+			groups: questGroups(dates, { fullFirstDate }),
 		}),
 	})
 }

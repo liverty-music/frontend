@@ -74,6 +74,13 @@ export class NotificationPromptService {
 		)
 	}
 
+	/** This browser can receive push and the fan has blocked notifications. */
+	public get isBlocked(): boolean {
+		return (
+			this.canReceivePush && this.notificationManager.permission === 'denied'
+		)
+	}
+
 	/** What push means for this browser now; see {@link PushState}. */
 	public async pushState(): Promise<PushState> {
 		if (!this.canReceivePush) {
