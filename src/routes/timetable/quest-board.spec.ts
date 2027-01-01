@@ -1,3 +1,4 @@
+import { I18N } from '@aurelia/i18n'
 import { IRouter } from '@aurelia/router'
 import { IEventAggregator, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -96,6 +97,8 @@ describe('QuestBoard', () => {
 			Registration.instance(IRouter, router),
 			Registration.instance(IEventAggregator, events),
 		)
+		// Not the helper's default, so the sign-up shows it reads the app's.
+		container.get(I18N).getLocale = () => 'en'
 		const sut = container.invoke(QuestBoard)
 		const fake = dialog()
 		sut.dialog = fake as unknown as QuestTicketDialog
@@ -534,14 +537,27 @@ describe('QuestBoard', () => {
 		expect(dialog.open).toHaveBeenCalledTimes(1)
 	})
 
-	// @spec components/infrastructure/fan/web/global/quest-ticket "Guest signs up from the ticket"
 	it("signs up in the app's language", async () => {
 		const { sut } = board()
 
 		await sut.act('sign-up')
 
 		expect(auth.signUp).toHaveBeenCalledWith(
-			expect.objectContaining({ uiLocales: expect.any(String) }),
+			expect.objectContaining({ uiLocales: 'en' }),
+		)
+	})
+
+	it('does not count a ticket that failed to open as opened', async () => {
+		const { sut, dialog } = board()
+		await sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+		dialog.open.mockRejectedValueOnce(new Error('chunk not found'))
+
+		await sut.open({ kind: 'follow', from: document.body })
+
+		expect(sessionStorage.getItem('quest.opened')).toBeNull()
+		expect(analytics.capture).not.toHaveBeenCalledWith(
+			'quest.ticket.opened',
+			expect.anything(),
 		)
 	})
 })

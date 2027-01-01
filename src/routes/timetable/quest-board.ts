@@ -228,16 +228,19 @@ export class QuestBoard {
 	public async open({ kind, from }: QuestPress): Promise<void> {
 		const dialog = this.dialog
 		if (!dialog || dialog.isOpen || this.opening) return
-		this.store.open(kind)
-		this.report(Events.QuestTicketOpened, kind)
 		const up = await this.present(kind, async () => {
 			const blocked =
 				kind === 'push' && (await this.push.pushState()) === 'settings'
 			this.lift(kind)
 			await dialog.open(kind, from, blocked ? 'blocked' : null)
 		})
+		if (!up) return
+		// Recorded only for a ticket that came up: one that did not open is not
+		// stamped later.
+		this.store.open(kind)
+		this.report(Events.QuestTicketOpened, kind)
 		// A stamp that came due while it rose.
-		if (up) await this.completeIfDone()
+		await this.completeIfDone()
 	}
 
 	/** The opened ticket's button. */
