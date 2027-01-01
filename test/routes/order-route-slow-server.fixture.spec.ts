@@ -20,6 +20,7 @@ import {
 import { IConcertRpcClient } from '../../src/adapter/rpc/client/concert-client'
 import { ITicketRpcClient } from '../../src/adapter/rpc/client/ticket-client'
 import { IAppConfig } from '../../src/config/app-config'
+import { setRpcTelemetrySink } from '../../src/lib/analytics/rpc-telemetry'
 import en from '../../src/locales/en/translation.json'
 import { OrderRoute } from '../../src/routes/order/order-route'
 import { IAuthService } from '../../src/services/auth-service'
@@ -51,6 +52,7 @@ describe('OrderRoute on a server that gives no good answer (fixture)', () => {
 	})
 
 	afterEach(() => {
+		setRpcTelemetrySink(null)
 		vi.useRealTimers()
 		vi.unstubAllGlobals()
 	})
@@ -106,12 +108,19 @@ describe('OrderRoute on a server that gives no good answer (fixture)', () => {
 
 	// @spec components/infrastructure/fan/web/global/app-shell "Backend does not answer"
 	it(`@spec ${SPEC} "Backend does not answer"`, async () => {
+		const ended = vi.fn()
+		setRpcTelemetrySink(ended)
 		const page = await open(noAnswer)
 
 		await page.after(TIME_LIMIT - 1)
 		expect(page.vm.step).toBe('loading')
 
 		await page.after(1)
+		expect(ended).toHaveBeenCalledExactlyOnceWith(
+			'liverty_music.rpc.order.v1.OrderService/Get',
+			expect.any(Number),
+			'deadline_exceeded',
+		)
 		expect(page.text()).toContain(en.order.error.load)
 		expect(page.reads()).toHaveLength(1)
 		await page.fixture.stop(true)
