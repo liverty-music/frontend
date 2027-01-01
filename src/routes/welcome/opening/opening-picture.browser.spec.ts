@@ -104,7 +104,6 @@ describe('pieces of the letters', () => {
 	)
 })
 
-// @spec components/infrastructure/fan/web/route/welcome "The bleed follows the movement"
 // @spec components/infrastructure/fan/web/route/welcome "A tap starts Signal"
 describe('the ring and the ripple of a tap', () => {
 	/** The brightest pixel of Signal's waiting picture, `since` the tap. */
@@ -136,6 +135,7 @@ describe('the ring and the ripple of a tap', () => {
 	})
 })
 
+// @spec components/infrastructure/fan/web/route/welcome "The bleed follows the movement"
 describe('the tears of the bleed', () => {
 	/**
 	 * How the bleed changes the picture from row to row, over how it changes it
