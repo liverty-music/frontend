@@ -22,15 +22,22 @@ lint: lint-installed-dependencies lint-ci-image lint-bun-version lint-brand-voca
 	bun check -p e2e
 	bun check -p test
 
+# GATE_LOCK: in a commit or push gate, the local hooks pass a command here that
+# runs its arguments while no other gate runs a heavy command (dotfiles
+# .claude/hooks/gate-lock.sh). It goes before a command that keeps several CPUs
+# busy for more than a few seconds: here only the whole unit suite, in
+# scripts/pre-commit.sh. Elsewhere it is empty.
+
 ## pre-commit: what the commit hook (~/.claude/hooks/pre-commit-check.js) runs:
 ## the lint of `make lint` and the unit specs named after the changed files
 ## (scripts/pre-commit.sh). CI runs `make lint` and `make test` on everything.
 pre-commit:
 	scripts/pre-commit.sh
 
-## pre-push: what the push hook runs before `git push`: the whole of `make check`
-## (lint, unit tests, the bundle checks). E2E stays in CI.
-pre-push: check
+## pre-push: what the push hook runs before `git push`: `make check` without the
+## unit tests. The commit hook ran the specs named after the changed files, and CI
+## runs all of them on the pull request.
+pre-push: lint lint-templates verify-bundle-isolation verify-reception-bundle
 
 ## lint-installed-dependencies: node_modules holds the versions package.json pins (a worktree
 ## keeps its old install after main moves a pin; stories then render at the wrong scale)
