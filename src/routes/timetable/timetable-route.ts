@@ -974,6 +974,8 @@ export class TimetableRoute {
 			this.freshGroupsLanded = true
 			this.pendingCachedGroups = null
 			this.hasSettled = true
+			// Still false when the load before this one failed.
+			this.timetableLoaded = true
 			this.reportFirstShown()
 			// Fast path: this background fetch is the authoritative list. Resolve any
 			// pending `/timetable?concert=:id` deep-link now that fresh data has settled.

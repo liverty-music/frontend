@@ -1392,6 +1392,28 @@ describe('TimetableRoute', () => {
 			expect(sut.celebrationConfetti).toBe(false)
 		})
 
+		// @spec components/infrastructure/fan/web/global/celebration-overlay "Celebration gated on timetable readiness"
+		it('celebrates when the return to the foreground reads what the first load could not', async () => {
+			mockAuth.isAuthenticated = false
+			mockOnboarding.isOnboarding = true
+			mockFollowStore.followedCount = 5
+			primeTimetable(12)
+			mockConcertService.listFollowed.mockRejectedValue(new Error('offline'))
+			sut = new TimetableRoute()
+			sut.needsRegion = false
+			await sut.loadData()
+			sut.attached()
+			expect(sut.loadError).not.toBeNull()
+			expect(sut.showCelebration).toBe(false)
+
+			mockConcertService.revalidateFollower.mockResolvedValueOnce([{}] as never)
+			sut.revalidate()
+			await flushMicrotasks()
+
+			expect(sut.loadError).toBeNull()
+			expect(sut.showCelebration).toBe(true)
+		})
+
 		// @spec components/infrastructure/fan/web/global/post-signup-dialog "Region selection still precedes both"
 		it('resolves the home area before the post-signup celebration and dialog', async () => {
 			mockAuth.isAuthenticated = true
