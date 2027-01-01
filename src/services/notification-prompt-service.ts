@@ -4,7 +4,7 @@ import { DI, IEventAggregator, ILogger, resolve } from 'aurelia'
 import { Snack } from '../../shared/ui/snack-bar/snack'
 import type { PermissionRequestSource } from './analytics-events'
 import { INotificationManager } from './notification-manager'
-import { IPushService } from './push-service'
+import { IPushService, SessionEndedError } from './push-service'
 import { IPwaInstallService } from './pwa-install-service'
 
 export const INotificationPromptService =
@@ -140,6 +140,10 @@ export class NotificationPromptService {
 		try {
 			await this.pushService.create(opts.source)
 		} catch (err) {
+			if (err instanceof SessionEndedError) {
+				this.logger.info('The session ended while push was registered')
+				return 'failed'
+			}
 			this.logger.error('Failed to register push notifications', err)
 			if (!opts.inline) {
 				this.ea.publish(

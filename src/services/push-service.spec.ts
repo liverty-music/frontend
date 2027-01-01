@@ -343,11 +343,11 @@ describe('PushServiceClient at the end of a session', () => {
 	})
 
 	it.each([
-		['accepts', undefined, 'SessionEndedError'],
-		['refuses', unreachable(), 'ConnectError'],
+		['accepts', undefined],
+		['refuses', unreachable()],
 	])(
 		'ends a subscription made while the session ended, and fails, when the server %s it',
-		async (_, refusal, name) => {
+		async (_, refusal) => {
 			const made = browserSub('https://push/new')
 			const svc = new PushServiceClient()
 			pushManager.subscribe.mockResolvedValueOnce(made)
@@ -359,11 +359,31 @@ describe('PushServiceClient at the end of a session', () => {
 			})
 
 			// Not null, which says that the fan allowed nothing.
-			await expect(svc.create('settings')).rejects.toMatchObject({ name })
+			await expect(svc.create('settings')).rejects.toSatisfy(
+				(err: Error) =>
+					err.name === 'SessionEndedError' && err.cause === refusal,
+			)
 
 			expect(made.unsubscribe).toHaveBeenCalledOnce()
 		},
 	)
+
+	it('subscribes nothing when the fan signs out while the browser asks them', async () => {
+		const svc = new PushServiceClient()
+		mockNotificationManager.requestPermission.mockImplementationOnce(
+			async () => {
+				await endSession('signed_out')
+				return 'granted'
+			},
+		)
+
+		await expect(svc.create('settings')).rejects.toMatchObject({
+			name: 'SessionEndedError',
+		})
+
+		expect(pushManager.subscribe).not.toHaveBeenCalled()
+		expect(mockRpc.create).not.toHaveBeenCalled()
+	})
 
 	it('leaves the subscription to the tab that ended the session', async () => {
 		const sub = subscribedBrowser()

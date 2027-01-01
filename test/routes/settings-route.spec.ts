@@ -14,6 +14,7 @@ const mockIAuthService = DI.createInterface('IAuthService')
 const mockIUserStore = DI.createInterface('IUserStore')
 const mockINotificationManager = DI.createInterface('INotificationManager')
 const mockIPushService = DI.createInterface('IPushService')
+class MockSessionEndedError extends Error {}
 const mockIIdentityVerificationService = DI.createInterface(
 	'IIdentityVerificationService',
 )
@@ -30,6 +31,7 @@ vi.mock('../../src/services/notification-manager', () => ({
 }))
 vi.mock('../../src/services/push-service', () => ({
 	IPushService: mockIPushService,
+	SessionEndedError: MockSessionEndedError,
 }))
 vi.mock('../../src/services/follow-plan-store', () => ({
 	IFollowPlanStore: mockIFollowPlanStore,
@@ -485,6 +487,16 @@ describe('SettingsRoute', () => {
 
 			expect(sut.notificationsEnabled).toBe(false)
 			expect(mockEa.publish).toHaveBeenCalledTimes(1)
+		})
+
+		it('reflects OFF and says nothing when the session ended meanwhile', async () => {
+			mockPush.create.mockRejectedValue(new MockSessionEndedError())
+			sut.notificationsEnabled = false
+
+			await sut.toggleNotifications()
+
+			expect(sut.notificationsEnabled).toBe(false)
+			expect(mockEa.publish).not.toHaveBeenCalled()
 		})
 
 		// @spec components/infrastructure/fan/web/route/settings "Toggle state is not cached in localStorage"
