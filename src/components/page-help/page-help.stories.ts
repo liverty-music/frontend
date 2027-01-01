@@ -7,6 +7,7 @@ import { CustomElement, Registration } from 'aurelia'
 import { expect, waitFor } from 'storybook/test'
 
 import { resolveColor } from '../../../.storybook/contrast'
+import { typefaceOf } from '../../../.storybook/typeface'
 import ja from '../../locales/ja/translation.json'
 import { IAuthService } from '../../services/auth-service'
 import { IGuideService } from '../../services/guide-service'
@@ -70,9 +71,7 @@ export const MyArtists = {
 		)
 		const title = doc.querySelector<HTMLElement>('.help-section-title')
 		if (!title) throw new Error('no section title')
-		await expect(
-			getComputedStyle(title).fontFamily.startsWith('Righteous'),
-		).toBe(true)
+		await expect(typefaceOf(title)).toBe('Noto Sans JP')
 		await expect(getComputedStyle(title).fontSize).toBe('24px')
 		const note = doc.querySelector<HTMLElement>('.page-help-note')
 		if (!note) throw new Error('no note')

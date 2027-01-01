@@ -45,7 +45,7 @@
 
 			max-inline-size: 100%;
 
-			font: 700 0.75rem / 1.4 var(--md-ref-typeface-brand);
+			font: 700 0.75rem / 1.4 var(--typeface-logo);
 			text-overflow: ellipsis;
 			white-space: nowrap;
 		}

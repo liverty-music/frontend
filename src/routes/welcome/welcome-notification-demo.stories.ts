@@ -5,6 +5,7 @@ import {
 } from '@aurelia/storybook'
 import { expect, within } from 'storybook/test'
 
+import { typefaceOf } from '../../../.storybook/typeface'
 import { NotificationMockCard } from '../../components/notification-mock/notification-mock-card'
 import { WelcomeNotificationDemo } from './welcome-notification-demo'
 
@@ -68,6 +69,10 @@ export const Waiting = {
 		await expect(lines).toHaveLength(2)
 		for (const line of lines)
 			await expect(getComputedStyle(line).textAlign).toBe('start')
+		// @spec components/infrastructure/fan/web/global/design-tokens "Texts in the brand typeface"
+		await expect(
+			typefaceOf(canvasElement.querySelector('.welcome-demo-lead')),
+		).toBe('851 Makapop')
 	},
 } satisfies Story
 

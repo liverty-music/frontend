@@ -25,8 +25,8 @@
 				<span class="art" innerhtml.bind="art"></span>
 				<span class="s-hook">
 					<span
-						repeat.for="line of hookKey | t:{ year: year } | hookLines"
-						style="--n: ${line.weight}"
+						repeat.for="line of hookKey | t:{ year: year } | hookLines:fontsReady"
+						style="--line: ${line.width}"
 						>${line.text}</span
 					>
 				</span>

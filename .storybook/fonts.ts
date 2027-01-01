@@ -2,11 +2,13 @@ import '@fontsource-variable/noto-sans-jp/wght.css'
 import '@fontsource/noto-color-emoji/emoji-400.css'
 import '@fontsource/righteous/latin-400.css'
 import './fonts.css'
+import '../src/styles/brand-typeface/brand-typeface'
 
 const PINNED = new Set([
 	'Noto Sans JP Variable',
 	'Noto Color Emoji',
 	'Righteous',
+	'851 Makapop',
 ])
 
 let loaded: Promise<unknown> | undefined

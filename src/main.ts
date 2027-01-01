@@ -318,6 +318,10 @@ async function bootstrap(): Promise<void> {
 	au.app(AppShell)
 	await au.start()
 	callbackLoading?.remove()
+	// After the first screen, which shows its names in Noto Sans JP until then.
+	void import('./styles/brand-typeface/brand-typeface').catch((err) =>
+		console.warn('The brand typeface is not available:', err),
+	)
 
 	// Store EA + I18N so the PWA onNeedRefresh callback can publish the update snack.
 	_pwaEa = au.container.get(IEventAggregator)

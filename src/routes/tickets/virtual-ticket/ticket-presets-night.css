@@ -13,13 +13,12 @@
 			--_rule: #c8a45a4d;
 			--_accent: #e9c877;
 			--_display-font:
-				italic 700 2.25rem / 1.05 "Playfair Display",
-				var(--md-ref-typeface-brand);
+				italic 700 2.25rem / 1.05 "Playfair Display", var(--typeface-logo);
 			--_display-case: none;
 			--_display-spacing: 0;
 			--_title-spacing: 0.24em;
 			--_value-font:
-				600 1.1875rem / 1.05 "Playfair Display", var(--md-ref-typeface-brand);
+				600 1.1875rem / 1.05 "Playfair Display", var(--typeface-logo);
 			--stamp-color: #e9c877;
 			--stamp-blend: screen;
 		}
@@ -35,8 +34,7 @@
 			--_ink-muted: #6fa8c9;
 			--_rule: #39e6ff3d;
 			--_accent: #5cf0ff;
-			--_display-font:
-				800 1.875rem / 1.08 "Orbitron", var(--md-ref-typeface-brand);
+			--_display-font: 800 1.875rem / 1.08 "Orbitron", var(--typeface-logo);
 			--_display-spacing: 0.03em;
 			--_title-font: 700 0.6875rem / 1.3 "Space Mono", monospace;
 			--_value-font: 700 1.0625rem / 1.1 "Space Mono", monospace;

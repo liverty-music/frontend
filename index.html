@@ -71,10 +71,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <!-- The concert sheet's hero image is a no-CORS <img>, so no crossorigin here. -->
   <link rel="preconnect" href="https://cdn.liverty-music.app">
-  <!-- Noto Sans JP sets every style; Righteous only display and headline,
-       falling back to Noto Sans JP for the characters it lacks. Google Fonts
-       splits Noto Sans JP by Unicode range, so a page fetches only the
-       subsets its text uses. -->
+  <!-- Noto Sans JP sets every type style; Righteous only the logo and the
+       print around it (src/styles/typefaces.css). Google Fonts splits Noto
+       Sans JP by Unicode range, so a page fetches only the subsets its text
+       uses. The brand typeface comes from this origin, after the first render
+       (src/styles/brand-typeface/). -->
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@100..900&family=Righteous&display=swap" rel="stylesheet">
   <script src="/config-prefetch.js"></script>
   <script type="module" src="/src/main.ts"></script>

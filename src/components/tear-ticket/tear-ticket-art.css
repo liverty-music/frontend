@@ -44,7 +44,7 @@
 
 			display: flex;
 			justify-content: space-between;
-			font: 700 0.625rem / 1 var(--md-ref-typeface-brand);
+			font: 700 0.625rem / 1 var(--typeface-logo);
 			letter-spacing: 0.28em;
 		}
 
@@ -60,7 +60,7 @@
 			-webkit-box-orient: vertical;
 			-webkit-line-clamp: 2;
 
-			font: var(--_title-font, 700 0.75rem / 1.35 var(--md-ref-typeface-brand));
+			font: var(--_title-font, 700 0.75rem / 1.35 var(--typeface-logo));
 			color: var(--_accent);
 			text-transform: var(--_title-case, uppercase);
 			letter-spacing: 0.08em;
@@ -72,10 +72,7 @@
 			-webkit-box-orient: vertical;
 			-webkit-line-clamp: 3;
 
-			font: var(
-				--_display-font,
-				900 2.125rem / 0.98 var(--md-ref-typeface-brand)
-			);
+			font: var(--_display-font, 900 2.125rem / 0.98 var(--typeface-logo));
 			text-transform: var(--_display-case, uppercase);
 			text-wrap: balance;
 			word-break: auto-phrase;

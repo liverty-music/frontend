@@ -41,7 +41,7 @@
 		/* About 7px on screen; no outline to fill the counters in. */
 		.swap-ticket-text {
 			/* stylelint-disable-next-line property-disallowed-list -- lettering inside the ticket drawing, sized by the SVG, not a line of text */
-			font-family: var(--md-ref-typeface-brand);
+			font-family: var(--typeface-logo);
 			fill: oklch(25% 0.06 45deg);
 		}
 

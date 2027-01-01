@@ -5,6 +5,7 @@ import {
 } from '@aurelia/storybook'
 import { expect, within } from 'storybook/test'
 
+import { typefaceOf } from '../../../.storybook/typeface'
 import { CelebrationMessage } from './celebration-message'
 
 const meta = {
@@ -62,5 +63,12 @@ export const AllLines = {
 			canvas.getByText('タイムテーブルが完成しました'),
 		).toBeInTheDocument()
 		await expect(canvas.getByText('タップして閉じる')).toBeInTheDocument()
+		// @spec components/infrastructure/fan/web/global/design-tokens "Texts in the brand typeface"
+		const typefaces = [...canvasElement.querySelectorAll('p')].map(typefaceOf)
+		await expect(typefaces).toEqual([
+			'851 Makapop',
+			'Noto Sans JP',
+			'Noto Sans JP',
+		])
 	},
 } satisfies Story

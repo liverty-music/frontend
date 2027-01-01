@@ -39,7 +39,7 @@
 	<p class="[ ticket-stage-stamp ] [ md-typescale-title-large-emphasized ]" if.bind="nearness.kind === 'attended'" data-testid="tickets-stamp" t="tickets.stage.stamp"></p>
 
 	<div class="ticket-stage-names">
-		<p class="[ ticket-stage-artist ] [ md-typescale-display-medium ]" if.bind="artist" data-testid="tickets-event-artist">
+		<p class="[ ticket-stage-artist ] [ md-typescale-display-medium typeface-brand ]" if.bind="artist" data-testid="tickets-event-artist">
 			${artist}
 			<!-- The shine: a lime copy of the name seen through a moving window. -->
 			<span class="ticket-stage-shine" aria-hidden="true"><span data-text.bind="artist"></span></span>

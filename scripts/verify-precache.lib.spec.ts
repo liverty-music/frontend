@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+	brandTypefaceUrls,
 	missingFonts,
 	offlinePages,
 	otherAppUrls,
@@ -50,6 +51,23 @@ describe('missingFonts', () => {
 				['assets/anton-a.woff2', 'assets/index-c.css'],
 			),
 		).toEqual(['fredoka-b.woff2'])
+	})
+
+	it('leaves out the brand typeface, which is not to be precached', () => {
+		expect(missingFonts(['makapop-fixed-a1.woff2'], [])).toEqual([])
+	})
+})
+
+describe('brandTypefaceUrls', () => {
+	// @spec components/infrastructure/fan/web/global/design-tokens "Offline files"
+	it('names the files of the brand typeface among the offline files', () => {
+		expect(
+			brandTypefaceUrls([
+				'assets/anton-a.woff2',
+				'assets/makapop-fixed-a1.woff2',
+				'assets/makapop-119-b2.woff2',
+			]),
+		).toEqual(['assets/makapop-fixed-a1.woff2', 'assets/makapop-119-b2.woff2'])
 	})
 })
 

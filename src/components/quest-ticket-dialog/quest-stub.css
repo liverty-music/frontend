@@ -22,7 +22,7 @@
 				display: block;
 				font:
 					400 25px / 1.1 Anton,
-					var(--md-ref-typeface-brand);
+					var(--typeface-logo);
 				letter-spacing: 0.04em;
 			}
 
@@ -63,12 +63,12 @@
 			mix-blend-mode: multiply;
 
 			& .ring {
-				font: 400 11px var(--md-ref-typeface-brand);
+				font: 400 11px var(--typeface-logo);
 				letter-spacing: 2px;
 			}
 
 			& .nice {
-				font: 400 20px var(--md-ref-typeface-brand);
+				font: 400 20px var(--typeface-logo);
 			}
 		}
 	}

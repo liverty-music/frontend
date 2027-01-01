@@ -15,10 +15,9 @@
 			--_ink-muted: #9b979f;
 			--_rule: #f5f1e826;
 			--_accent: #ff4fa3;
-			--_display-font:
-				400 3.125rem / 0.92 "Anton", var(--md-ref-typeface-brand);
+			--_display-font: 400 3.125rem / 0.92 "Anton", var(--typeface-logo);
 			--_display-spacing: 0.01em;
-			--_value-font: 400 1.375rem / 1 "Anton", var(--md-ref-typeface-brand);
+			--_value-font: 400 1.375rem / 1 "Anton", var(--typeface-logo);
 			--stamp-color: #ff5fae;
 			--stamp-blend: screen;
 		}
@@ -33,11 +32,9 @@
 			--_ink-muted: #8d6fc0;
 			--_rule: #2b165024;
 			--_accent: #fff36b;
-			--_display-font:
-				700 2.5rem / 0.98 "Fredoka", var(--md-ref-typeface-brand);
+			--_display-font: 700 2.5rem / 0.98 "Fredoka", var(--typeface-logo);
 			--_display-case: none;
-			--_value-font:
-				700 1.1875rem / 1.05 "Fredoka", var(--md-ref-typeface-brand);
+			--_value-font: 700 1.1875rem / 1.05 "Fredoka", var(--typeface-logo);
 			--stamp-color: #e0218a;
 		}
 
@@ -51,15 +48,14 @@
 			--_ink-muted: #8a6a48;
 			--_rule: #2a160830;
 			--_accent: #ffb168;
-			--_display-font:
-				400 2.5rem / 1 "Abril Fatface", var(--md-ref-typeface-brand);
+			--_display-font: 400 2.5rem / 1 "Abril Fatface", var(--typeface-logo);
 			--_display-case: none;
 			--_title-font:
 				italic 500 1rem / 1.2 "Playfair Display", var(--md-ref-typeface-plain);
 			--_title-case: none;
 			--_title-spacing: 0.01em;
 			--_value-font:
-				800 1.1875rem / 1.05 "Playfair Display", var(--md-ref-typeface-brand);
+				800 1.1875rem / 1.05 "Playfair Display", var(--typeface-logo);
 			--stamp-color: #a3281c;
 		}
 	}

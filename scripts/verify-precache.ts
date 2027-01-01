@@ -1,13 +1,14 @@
 /**
  * Fails when the fan service worker (`dist/sw.js`) precaches a file of the
  * admin or organizer app, which would make every fan download it (OpenSpec
- * `add-admin-console`, design "Risks"), leaves out a font of the fan app, holds a
- * file outside `assets/`, has no offline page, or holds no manifest at all.
+ * `add-admin-console`, design "Risks"), leaves out a font of the fan app
+ * other than the brand typeface, holds a file of that one, holds a file outside `assets/`, has no offline page, or holds no manifest at all.
  */
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 import {
+	brandTypefaceUrls,
 	missingFonts,
 	offlinePages,
 	otherAppUrls,
@@ -24,6 +25,13 @@ if (urls.length === 0) {
 const leaked = otherAppUrls(urls)
 if (leaked.length > 0) {
 	console.error(`[verify-precache] precached: ${leaked.join(', ')}`)
+	process.exit(1)
+}
+const brand = brandTypefaceUrls(urls)
+if (brand.length > 0) {
+	console.error(
+		`[verify-precache] brand typeface precached: ${brand.join(', ')}`,
+	)
 	process.exit(1)
 }
 const loose = outsideAssets(urls)

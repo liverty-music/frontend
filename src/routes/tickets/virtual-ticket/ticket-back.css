@@ -29,7 +29,7 @@
 		}
 
 		.ticket-back-performers {
-			font: var(--_display-font, 900 1rem / 1.1 var(--md-ref-typeface-brand));
+			font: var(--_display-font, 900 1rem / 1.1 var(--typeface-logo));
 			font-size: 1.125rem;
 			line-height: 1.1;
 			text-transform: var(--_display-case, uppercase);
@@ -88,7 +88,7 @@
 			flex-grow: 1;
 			align-content: end;
 
-			font: 700 0.625rem / 1 var(--md-ref-typeface-brand);
+			font: 700 0.625rem / 1 var(--typeface-logo);
 			color: var(--_ink-muted);
 			text-align: center;
 			letter-spacing: 0.3em;

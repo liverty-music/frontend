@@ -32,7 +32,7 @@ it runs, such as `reduced-motion`.
   `[data-selected-morph]`, state layers) actually render. Do not remove that import; without it stories
   test token-less fallback rendering and both a11y and visual baselines become meaningless.
 - **Stories draw in pinned fonts** (`.storybook/fonts.ts`: Noto Sans JP, Righteous and Noto Color
-  Emoji from the `@fontsource` packages), not the ones installed on the machine, so a layout assertion or a screenshot
+  Emoji from the `@fontsource` packages, the brand typeface from `src/styles/brand-typeface/`), not the ones installed on the machine, so a layout assertion or a screenshot
   gives the same result on a laptop and in CI.
 - **Global M3 primitives/tokens** (things in the `@layer` chain, not a single component) get their own
   `Foundations/*` story (see `src/styles/m3-primitives.stories.ts`) so new roles/utilities are contrast-

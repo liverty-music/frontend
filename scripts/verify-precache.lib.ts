@@ -12,16 +12,31 @@ export function otherAppUrls(urls: readonly string[]): string[] {
 	)
 }
 
+/** A file of the brand typeface (src/styles/brand-typeface/). */
+const BRAND_TYPEFACE = /(^|\/)makapop-[^/]*\.woff2$/
+
 /**
- * The fan app's fonts (`files` of `dist/assets/`) that are not precached: a
- * virtual ticket would lose its design's typefaces without a connection.
+ * The precached files of the brand typeface, 2.5 MB in all: a name is readable
+ * without them (fan `design-tokens` "The brand typeface never holds text
+ * back"), so installing the app does not download them.
+ */
+export function brandTypefaceUrls(urls: readonly string[]): string[] {
+	return urls.filter((url) => BRAND_TYPEFACE.test(url))
+}
+
+/**
+ * The fan app's other fonts (`files` of `dist/assets/`) that are not precached:
+ * a virtual ticket would lose its design's typefaces without a connection.
  */
 export function missingFonts(
 	files: readonly string[],
 	urls: readonly string[],
 ): string[] {
 	return files.filter(
-		(file) => file.endsWith('.woff2') && !urls.includes(`assets/${file}`),
+		(file) =>
+			file.endsWith('.woff2') &&
+			!BRAND_TYPEFACE.test(file) &&
+			!urls.includes(`assets/${file}`),
 	)
 }
 

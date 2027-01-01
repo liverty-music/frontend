@@ -12,8 +12,8 @@ element: it retries a mismatch until the story times out. Baselines are **commit
 `__screenshots__/**/*-chromium-linux.png` beside their stories and reviewed in the PR diff (no CI
 artifact).
 
-Stories are set in pinned copies of Noto Sans JP, Righteous and Noto Color Emoji
-(`.storybook/fonts.ts`), never in the
+Stories are set in pinned copies of Noto Sans JP, Righteous and Noto Color Emoji, and in the
+app's own files of the brand typeface (`.storybook/fonts.ts`), never in the
 fonts the machine has installed, so a local run (`bun run test-storybook`) compares with the same
 baselines as CI. A version bump of either font package changes the baselines.
 

@@ -20,7 +20,8 @@ Bun installs the packages, runs the scripts and checks the code; Node runs the o
 - **Stylesheets of the build.** Two rules of Bun 1.5.0 shape them; `scripts/build.lib.ts` cites the source of each.
   - Bun embeds a file under 128 KiB that a stylesheet's `url()` names as base64. The build gives fonts the `copy` loader (`FONT_LOADERS`), so they stay files that a browser fetches when text needs them. A stylesheet that names another type of file needs its loader there too.
   - Bun loads no CSS at run time, so the stylesheet an entry HTML links holds the CSS of every screen of that app. The stylesheets Bun also writes for the lazily loaded chunks are never loaded, and the build deletes them (`unusedStylesheets`).
-  - `verify:bundle-size` keeps the fan app's stylesheet within 50 kB with brotli, and `verify:precache` checks that the service worker precaches the fonts, which a virtual ticket needs without a connection.
+  - The brand typeface is 124 font files. As `@font-face` rules they would all be in that stylesheet, so a script registers them instead: `src/styles/brand-typeface/brand-typeface.ts`, which `main.ts` imports after the first screen. It gets each file's URL with `import url from './name.woff2?url'`, which the plugin in `scripts/bun-plugins.ts` handles; without `?url` the `copy` loader leaves an import of the font itself in the built script, which a browser refuses.
+  - `verify:bundle-size` keeps the fan app's stylesheet within 50 kB with brotli, and `verify:precache` checks that the service worker precaches the fonts, which a virtual ticket needs without a connection, and none of the brand typeface, whose 2.5 MB no install should download.
 
 ## Decisions
 

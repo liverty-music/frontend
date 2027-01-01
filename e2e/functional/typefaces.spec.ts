@@ -1,7 +1,12 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
-import { renderedFonts } from '../support/rendered-fonts'
+import { concertWire } from '../support/concert-wire'
+import { fakeId } from '../support/fake-id'
+import { mockFanRpc } from '../support/fan-auth'
+import { openTicket, reveal, seedQuestGuest } from '../support/quest'
+import { type PlatformFont, renderedFonts } from '../support/rendered-fonts'
 import { expect, test } from '../support/test'
+import { clickCard, dateKey, localDate } from '../support/timetable'
 
 // The first page load compiles the app on the dev server; allow for it.
 test.describe.configure({ timeout: 60_000 })
@@ -17,6 +22,98 @@ const CAPABILITY = 'components/infrastructure/fan/web/global/design-tokens'
 
 const BODY = '公演の詳細と会場へのアクセスを確認できます'
 const HEADLINE = 'Liverty 公演の詳細 2026'
+
+/** 851マカポップ, as its font files name themselves. */
+const BRAND = '851MkPOP'
+const BRAND_FILES = /\/makapop-[^/]*\.woff2/
+
+const SHEET_TITLE = 'concert-sheet .sheet-event-title'
+const SHEET_ARTIST = 'concert-sheet .sheet-artist-name'
+
+const concert = (artist: string, title: string) => ({
+	artist: { id: fakeId(`typefaces-${artist}`), name: artist, mbid: '' },
+	title,
+})
+const HITSUJIBUNGAKU = concert('羊文学', 'Hall Tour 2027')
+const VAUNDY = concert('Vaundy', 'Arena Tour 2027')
+const ONE_OK_ROCK = concert('ONE OK ROCK', 'TOUR 2027 – 春 –')
+const CONCERTS = [HITSUJIBUNGAKU, VAUNDY, ONE_OK_ROCK]
+
+/** The Timetable of a guest who follows the three, a concert of each at home. */
+async function openTimetable(page: Page): Promise<void> {
+	await page.addInitScript(
+		(artists) => {
+			localStorage.setItem('onboardingComplete', 'true')
+			localStorage.setItem('onboarding.celebrationShown', '1')
+			localStorage.setItem('onboarding.helpSeen:timetable', '1')
+			localStorage.setItem('guest.home', 'JP-13')
+			localStorage.setItem(
+				'guest.followedArtists',
+				JSON.stringify(artists.map((artist) => ({ artist, hype: 'home' }))),
+			)
+		},
+		CONCERTS.map((c) => c.artist),
+	)
+	await mockFanRpc(page, {
+		'ConcertService/ListByArtists': concertWire({
+			groups: CONCERTS.map(({ artist, title }, i) => ({
+				date: localDate(1 + i),
+				home: [
+					{
+						id: { value: fakeId(`typefaces-concert-${i}`) },
+						performers: [
+							{ id: { value: artist.id }, name: { value: artist.name } },
+						],
+						series: {
+							id: { value: fakeId(`typefaces-series-${i}`) },
+							title: { value: title },
+						},
+						localDate: localDate(1 + i),
+						venue: { name: { value: 'Zepp' }, adminArea: { value: 'JP-13' } },
+						sourceUrl: { value: 'https://example.com' },
+					},
+				],
+				nearby: [],
+				away: [],
+			})),
+		}),
+	})
+	await page.goto('/timetable')
+	await page.locator('[data-live-card]').first().waitFor({ timeout: 30_000 })
+}
+
+/** The card of a concert, by its date: each has its own. */
+const cardOf = (c: (typeof CONCERTS)[number]): string =>
+	`.date-group[data-date-key="${dateKey(1 + CONCERTS.indexOf(c))}"] [data-live-card]`
+
+async function openConcertSheet(
+	page: Page,
+	c: (typeof CONCERTS)[number],
+): Promise<Locator> {
+	await openTimetable(page)
+	await clickCard(
+		page.locator('[data-live-card]').filter({ hasText: c.artist.name }),
+	)
+	const title = page.locator(SHEET_TITLE)
+	await expect(title).toHaveText(c.title)
+	return title
+}
+
+/** How many characters each typeface drew. */
+function drawnBy(fonts: PlatformFont[]): Record<string, number> {
+	return Object.fromEntries(fonts.map((f) => [f.familyName, f.glyphCount]))
+}
+
+/** Waits until the element's text is drawn so: a font file may be on its way. */
+async function expectDrawnBy(
+	page: Page,
+	selector: string,
+	expected: Record<string, number>,
+): Promise<void> {
+	await expect
+		.poll(async () => drawnBy(await renderedFonts(page, selector)))
+		.toEqual(expected)
+}
 
 /** Opens /welcome and adds a body paragraph and a headline-small heading. */
 async function openWithSamples(page: Page) {
@@ -34,12 +131,9 @@ async function openWithSamples(page: Page) {
 		},
 		{ body: BODY, headline: HEADLINE },
 	)
-	// Web fonts load when text needs them; wait for the ones these samples use.
+	// Web fonts load when text needs them; wait for the one these samples use.
 	await page.evaluate(async (text) => {
-		await Promise.all([
-			document.fonts.load('400 16px "Noto Sans JP"', text),
-			document.fonts.load('400 24px "Righteous"', 'Liverty 2026'),
-		])
+		await document.fonts.load('400 16px "Noto Sans JP"', text)
 		await document.fonts.ready
 	}, BODY + HEADLINE)
 }
@@ -58,13 +152,128 @@ test(`@spec ${CAPABILITY} "Japanese in a headline"`, async ({ page }) => {
 	await openWithSamples(page)
 
 	const fonts = await renderedFonts(page, '#sample-headline')
-	const byFamily = Object.fromEntries(
-		fonts.map((f) => [f.familyName, f.glyphCount]),
+	// The Latin letters and digits too: a headline is not in the logo typeface.
+	expect(drawnBy(fonts)).toEqual({ 'Noto Sans JP': HEADLINE.length })
+})
+
+test(`@spec ${CAPABILITY} "Event title and artist on the concert sheet"`, async ({
+	page,
+}) => {
+	await openConcertSheet(page, HITSUJIBUNGAKU)
+
+	await expectDrawnBy(page, SHEET_TITLE, { [BRAND]: 'Hall Tour 2027'.length })
+	await expectDrawnBy(page, SHEET_ARTIST, { [BRAND]: '羊文学'.length })
+	await expect(page.locator(SHEET_TITLE)).toHaveCSS('font-size', '24px')
+	await expect(page.locator(SHEET_ARTIST)).toHaveCSS('font-size', '22px')
+})
+
+test(`@spec ${CAPABILITY} "Latin artist name"`, async ({ page }) => {
+	await openConcertSheet(page, ONE_OK_ROCK)
+
+	await expectDrawnBy(page, SHEET_ARTIST, { [BRAND]: 'ONE OK ROCK'.length })
+})
+
+test(`@spec ${CAPABILITY} "A character the typeface does not draw"`, async ({
+	page,
+}) => {
+	await openConcertSheet(page, ONE_OK_ROCK)
+
+	// The dashes, whose glyphs are empty in the original font.
+	await expectDrawnBy(page, SHEET_TITLE, {
+		[BRAND]: 'TOUR 2027  春 '.length,
+		'Noto Sans JP': '––'.length,
+	})
+})
+
+test(`@spec ${CAPABILITY} "Artist names on Timetable cards"`, async ({
+	page,
+}) => {
+	await openTimetable(page)
+
+	await expectDrawnBy(page, `${cardOf(VAUNDY)} .artist-name`, {
+		Righteous: 'Vaundy'.length,
+	})
+	await expectDrawnBy(page, `${cardOf(HITSUJIBUNGAKU)} .artist-name`, {
+		'Noto Sans JP': '羊文学'.length,
+	})
+})
+
+test(`@spec ${CAPABILITY} "Lane names"`, async ({ page }) => {
+	await openTimetable(page)
+
+	for (const lane of ['HOME', 'NEAR', 'AWAY']) {
+		await expectDrawnBy(
+			page,
+			`.stage-header > [data-stage="${lane.toLowerCase()}"]`,
+			{ Righteous: lane.length },
+		)
+	}
+})
+
+test(`@spec ${CAPABILITY} "Quest ticket"`, async ({ page }) => {
+	await page.setViewportSize({ width: 412, height: 915 })
+	await seedQuestGuest(page)
+	await page.goto('/timetable')
+	const small = await reveal(page, 'sign-up')
+	const families = async (selector: string) =>
+		Object.keys(drawnBy(await renderedFonts(page, selector)))
+
+	await expect(small.locator('.s-hook')).toBeVisible()
+	expect(
+		await families('[data-quest="sign-up"][data-state="rest"] .s-hook'),
+	).toEqual([BRAND])
+
+	const dialog = await openTicket(page, 'sign-up')
+	await expect(dialog).toBeVisible()
+	expect(await families('#quest-dialog-hook')).toEqual([BRAND])
+	for (const plain of ['.b-text p', '.b-text .go', '.b-text .later'])
+		expect(await families(`.quest-dialog ${plain}`)).toEqual(['Noto Sans JP'])
+})
+
+test(`@spec ${CAPABILITY} "Slow connection"`, async ({ page }) => {
+	// Every file of the brand typeface waits until the title has been read.
+	const arrive = Promise.withResolvers<void>()
+	await page.route(BRAND_FILES, async (route) => {
+		await arrive.promise
+		await route.continue()
+	})
+	await openConcertSheet(page, HITSUJIBUNGAKU)
+
+	const title = page.locator(SHEET_TITLE)
+	await expect(title).toHaveText('Hall Tour 2027')
+	// Drawn at once, in the next typeface of the stack.
+	const waiting = await renderedFonts(page, SHEET_TITLE)
+	expect(Object.keys(drawnBy(waiting))).not.toContain(BRAND)
+	expect(waiting.reduce((sum, font) => sum + font.glyphCount, 0)).toBe(
+		'Hall Tour 2027'.length,
 	)
-	// Latin letters and digits (and the spaces between them) in Righteous;
-	// the kana and kanji, which Righteous lacks, in Noto Sans JP.
-	expect(Object.keys(byFamily).sort()).toEqual(['Noto Sans JP', 'Righteous'])
-	expect(byFamily['Noto Sans JP']).toBe([...'公演の詳細'].length)
+
+	arrive.resolve()
+	await expectDrawnBy(page, SHEET_TITLE, { [BRAND]: 'Hall Tour 2027'.length })
+})
+
+test(`@spec ${CAPABILITY} "First visit to Welcome"`, async ({ page }) => {
+	const requested: string[] = []
+	page.on('request', (request) => {
+		const url = request.url()
+		if (url.includes('makapop-')) requested.push(url)
+	})
+	await page.goto('/welcome')
+
+	await expect
+		.poll(() => requested.filter((url) => url.includes('makapop-fixed')))
+		.toHaveLength(1)
+	// The opening fills the viewport and the visitor has not scrolled: the title
+	// is still below the screen's edge.
+	await expect(page.locator('.welcome-opening-name')).toBeInViewport()
+	await expect(page.locator('.welcome-title')).not.toBeInViewport()
+	// It holds every character of the title: no other file is fetched for it.
+	await expect
+		.poll(async () =>
+			Object.keys(drawnBy(await renderedFonts(page, '.welcome-title'))),
+		)
+		.toEqual([BRAND])
+	expect(requested).toHaveLength(1)
 })
 
 test(`@spec ${CAPABILITY} "Offline"`, async ({ page }) => {

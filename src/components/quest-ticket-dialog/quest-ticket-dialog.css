@@ -62,10 +62,7 @@
 			inset-inline: 24px;
 			transform: translateZ(2px);
 
-			font:
-				400 25px / 1.45 "Dela Gothic One",
-				"Noto Sans JP",
-				sans-serif;
+			font: 400 25px / 1.45 var(--md-ref-typeface-brand);
 			color: var(--color-white);
 			text-align: center;
 			text-shadow:

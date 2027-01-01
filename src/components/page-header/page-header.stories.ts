@@ -7,6 +7,7 @@ import { expect, within } from 'storybook/test'
 
 import { resolveColor } from '../../../.storybook/contrast'
 import { expectScreenshot } from '../../../.storybook/screenshot'
+import { typefaceOf } from '../../../.storybook/typeface'
 import { PageHeader } from './page-header'
 
 const meta = {
@@ -46,7 +47,7 @@ export const Default = {
 			'32px',
 			'400',
 		])
-		await expect(head.fontFamily.startsWith('Righteous')).toBe(true)
+		await expect(typefaceOf(h1)).toBe('Noto Sans JP')
 		const box = getComputedStyle(header)
 		await expect([
 			box.paddingBlockStart,

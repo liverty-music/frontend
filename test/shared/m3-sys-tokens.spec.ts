@@ -5,8 +5,9 @@ import m3Sys from '../../shared/styles/m3-sys.css?raw'
 /**
  * The state, motion, type, elevation, focus ring and touch target tokens and
  * the plain typeface are defined once, in shared/styles/m3-sys.css, and both
- * the fan app and the organizer console load that file. Colors, shapes and the
- * brand typeface are not shared: each app keeps its own values.
+ * the fan app and the organizer console load that file. Colors and shapes are
+ * not shared: each app keeps its own values. The brand and logo typefaces
+ * belong to the fan app.
  */
 
 const appCss = import.meta.glob<string>(
@@ -76,13 +77,22 @@ describe('shared M3 system tokens', () => {
 	})
 
 	it('@spec components/infrastructure/fan/web/global/design-tokens "Colors stay per app"', () => {
-		// The shared file carries no color, shape or brand typeface that one app
-		// could change for the other: only the shared families.
+		// The shared file carries no color or shape that one app could change for
+		// the other, and no typeface but the plain one: only the shared families.
 		const shared = declarations(m3Sys)
 		expect(shared.length).toBeGreaterThan(0)
 		expect(shared.filter((d) => !SHARED_PREFIX.test(d.name))).toEqual([])
 
-		// Each app names its own shadow color, corner shapes and brand typeface.
+		// Every type style is set in the plain typeface.
+		const typefaces = shared.filter((d) =>
+			/^--md-sys-typescale-.*-font$/.test(d.name),
+		)
+		expect(typefaces).toHaveLength(15)
+		expect(new Set(typefaces.map((d) => d.value))).toEqual(
+			new Set(['var(--md-ref-typeface-plain)']),
+		)
+
+		// Each app names its own shadow color and corner shapes.
 		for (const file of [
 			'/src/styles/tokens.css',
 			'/organizer/styles/tokens.css',
@@ -91,11 +101,21 @@ describe('shared M3 system tokens', () => {
 			for (const name of [
 				'--md-sys-color-shadow',
 				'--md-sys-shape-corner-extra-large',
-				'--md-ref-typeface-brand',
 			]) {
 				expect(names, `${file} ${name}`).toContain(name)
 			}
 		}
+
+		// The brand and logo typefaces are the fan app's alone.
+		const typefacesOf = (file: string) =>
+			declarations(appCss[file])
+				.map((d) => d.name)
+				.filter((name) => /typeface-(brand|logo)$/.test(name))
+		expect(typefacesOf('/src/styles/tokens.css')).toEqual([
+			'--md-ref-typeface-brand',
+			'--typeface-logo',
+		])
+		expect(typefacesOf('/organizer/styles/tokens.css')).toEqual([])
 
 		// Each app gives the shared role name its own value: the fan app's dark
 		// navy surface, the console's light/dark pair. Neither reaches the other.

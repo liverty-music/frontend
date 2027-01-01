@@ -5,6 +5,8 @@ import {
 } from '@aurelia/storybook'
 import { expect } from 'storybook/test'
 
+import { typefaceOf } from '../../.storybook/typeface'
+
 /**
  * The app-wide Japanese text settings (global.css): proportional widths,
  * spacing between Japanese and Latin text, strict and phrase-based line
@@ -210,5 +212,46 @@ export const JapaneseLineHeight = {
 				await expect(japanese.font).toBe(latin[style].font)
 			}
 		})
+	},
+} satisfies Story
+
+/**
+ * What a text is decides its typeface, not its size: an event title and a
+ * dialog's heading of the same style differ, and an event title repeated in
+ * small text is in the plain typeface like the rest.
+ */
+export const BrandTypeface = {
+	render: () =>
+		defineAureliaStory({
+			template: `
+				<div class="[ stack ]" lang="ja">
+					<h2 class="[ md-typescale-headline-small typeface-brand ]" data-text="event-title">羊文学 Hall Tour 2027</h2>
+					<h2 class="[ md-typescale-headline-small ]" data-text="heading">サインアウトしますか？</h2>
+					<p class="[ md-typescale-title-medium ]" data-text="small-event-title">羊文学 Hall Tour 2027</p>
+					<p class="[ md-typescale-headline-small typeface-logo ]" data-text="lane">HOME</p>
+				</div>
+			`,
+		}),
+	play: async ({ canvasElement }) => {
+		const text = (name: string) => {
+			const el = canvasElement.querySelector(`[data-text="${name}"]`)
+			if (!el) throw new Error(`no ${name}`)
+			return { typeface: typefaceOf(el), size: getComputedStyle(el).fontSize }
+		}
+		// @spec components/infrastructure/fan/web/global/design-tokens "Confirm dialog and event title of the same size"
+		await expect(text('event-title')).toEqual({
+			typeface: '851 Makapop',
+			size: '24px',
+		})
+		await expect(text('heading')).toEqual({
+			typeface: 'Noto Sans JP',
+			size: '24px',
+		})
+		// @spec components/infrastructure/fan/web/global/design-tokens "Event title in small text"
+		await expect(text('small-event-title')).toEqual({
+			typeface: 'Noto Sans JP',
+			size: '16px',
+		})
+		await expect(text('lane').typeface).toBe('Righteous')
 	},
 } satisfies Story

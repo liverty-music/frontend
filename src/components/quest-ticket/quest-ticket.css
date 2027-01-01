@@ -1,4 +1,4 @@
-/* stylelint-disable no-unknown-custom-properties -- --a is the ticket's key ink and --n a hook line's width, both set inline by the template */
+/* stylelint-disable no-unknown-custom-properties -- --a is the ticket's key ink and --line a hook line's width, both set inline by the template */
 @layer block {
 	@scope (quest-ticket) {
 		:scope {
@@ -62,10 +62,13 @@
 			padding-block: 7px 10px;
 			padding-inline: 8px;
 
-			font: 400 14px / 1.12 var(--_hook-face);
+			font: 400 14px / 1.12 var(--md-ref-typeface-brand);
+			text-autospace: no-autospace;
+			text-rendering: geometricprecision;
+			letter-spacing: 0;
 
 			& > span {
-				font-size: min(calc((100cqi - 17px) / var(--n)), 23px);
+				font-size: min(calc((100cqi - 17px) / var(--line)), 23px);
 				white-space: nowrap;
 			}
 		}
@@ -85,7 +88,7 @@
 		.s-no {
 			font:
 				400 12px / 1 Anton,
-				var(--md-ref-typeface-brand);
+				var(--typeface-logo);
 			letter-spacing: 0.08em;
 		}
 

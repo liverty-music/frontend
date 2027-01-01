@@ -314,9 +314,12 @@
 		--md-sys-shape-corner-extra-extra-large: 48px;
 		--md-sys-shape-corner-full: 9999px;
 
-		/* Display and headline styles: Righteous, with the plain face behind it
-		   for the characters it lacks. */
-		--md-ref-typeface-brand: "Righteous", var(--md-ref-typeface-plain);
+		/* The brand typeface, for the texts that carry `.typeface-brand`, and the
+		   logo typeface, for the logo and the print around it (typefaces.css).
+		   The plain typeface stands behind both: it draws the text until a font
+		   file is here, and the characters the font lacks. */
+		--md-ref-typeface-brand: "851 Makapop", var(--md-ref-typeface-plain);
+		--typeface-logo: "Righteous", var(--md-ref-typeface-plain);
 	}
 
 	/* More contrast, when the operating system asks for it (Material 3's high
