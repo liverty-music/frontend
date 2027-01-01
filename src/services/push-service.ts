@@ -186,9 +186,15 @@ export class PushServiceClient {
 			})
 		}
 
+		// The session ended while this ran: nothing may reach this browser.
+		if (ended !== this.ended) {
+			await subscription.unsubscribe()
+			return null
+		}
+
 		// The fan asked for notifications, so they are no longer turned off, even
 		// if the backend cannot be told now: the next start then registers them.
-		if (source !== null && ended === this.ended) savePushTurnedOff(false)
+		if (source !== null) savePushTurnedOff(false)
 
 		const json = subscription.toJSON()
 		const endpoint = json.endpoint ?? ''
@@ -199,7 +205,6 @@ export class PushServiceClient {
 
 		try {
 			await this.rpcClient.create({ endpoint, p256dh, auth })
-			// The session ended while this ran: nothing may reach this browser.
 			if (ended !== this.ended) {
 				await subscription.unsubscribe()
 				return null
@@ -208,6 +213,10 @@ export class PushServiceClient {
 			this.logger.info('Push subscription registered successfully')
 			return endpoint
 		} catch (err) {
+			if (ended !== this.ended) {
+				await subscription.unsubscribe()
+				return null
+			}
 			// Registering the confirmed endpoint again takes nothing back.
 			if (!this.answers.get(endpoint)) this.deny(endpoint)
 			this.logger.error(
@@ -294,8 +303,12 @@ export class PushServiceClient {
 			return 'needs-permission'
 		}
 
+		const ended = this.ended
 		try {
 			const browserSub = await this.getBrowserSubscription()
+			// The session ended during the wait for the service worker: a browser
+			// subscribed or registered now would be the ended session's.
+			if (ended !== this.ended) return 'off'
 
 			if (browserSub) {
 				// Browser has a subscription. Ensure the backend has the row too.

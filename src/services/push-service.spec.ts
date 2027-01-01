@@ -323,6 +323,40 @@ describe('PushServiceClient at the end of a session', () => {
 		expect(sub.unsubscribe).toHaveBeenCalledOnce()
 	})
 
+	it('subscribes nothing when the session ends while the service worker starts', async () => {
+		let started!: () => void
+		const ready = new Promise((done) => {
+			started = () => done({ pushManager })
+		})
+		vi.stubGlobal('navigator', {
+			serviceWorker: { ready, getRegistration: async () => undefined },
+		})
+		const svc = new PushServiceClient()
+
+		const state = svc.resolvePushState(true)
+		await endSession('signed_out')
+		started()
+
+		await expect(state).resolves.toBe('off')
+		expect(pushManager.subscribe).not.toHaveBeenCalled()
+		expect(mockRpc.create).not.toHaveBeenCalled()
+	})
+
+	it('ends a subscription made while the session ended, also when the server refuses it', async () => {
+		const made = browserSub('https://push/new')
+		const svc = new PushServiceClient()
+		pushManager.subscribe.mockResolvedValueOnce(made)
+		mockRpc.create.mockImplementationOnce(async () => {
+			pushManager.getSubscription.mockResolvedValue(null)
+			await endSession('signed_out')
+			throw unreachable()
+		})
+
+		await expect(svc.create('settings')).resolves.toBeNull()
+
+		expect(made.unsubscribe).toHaveBeenCalledOnce()
+	})
+
 	it('leaves the subscription to the tab that ended the session', async () => {
 		const sub = subscribedBrowser()
 		new PushServiceClient()
