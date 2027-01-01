@@ -7,6 +7,7 @@ import { CustomElement } from 'aurelia'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import { transitionsEnded } from '../../../.storybook/transitions-ended'
+import { typefaceOf } from '../../../.storybook/typeface'
 import { ConfirmDialog } from './confirm-dialog'
 
 const meta = {
@@ -72,6 +73,11 @@ export const Default = {
 		})
 		// It fades in from transparent (the open transition).
 		await waitFor(() => expect(dialog).toBeVisible())
+		// @spec components/infrastructure/fan/web/global/design-tokens "Confirm dialog and event title of the same size"
+		// The event title is in typefaces.spec.ts (the concert page).
+		const heading = within(dialog).getByRole('heading')
+		await expect(typefaceOf(heading)).toBe('Noto Sans JP')
+		await expect(getComputedStyle(heading).fontSize).toBe('24px')
 		const cancel = within(dialog).getByRole('button', { name: 'キャンセル' })
 		await expect(cancel).toHaveFocus()
 

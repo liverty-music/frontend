@@ -238,7 +238,6 @@ export const BrandTypeface = {
 			if (!el) throw new Error(`no ${name}`)
 			return { typeface: typefaceOf(el), size: getComputedStyle(el).fontSize }
 		}
-		// @spec components/infrastructure/fan/web/global/design-tokens "Confirm dialog and event title of the same size"
 		await expect(text('event-title')).toEqual({
 			typeface: '851 Makapop',
 			size: '24px',
@@ -247,7 +246,6 @@ export const BrandTypeface = {
 			typeface: 'Noto Sans JP',
 			size: '24px',
 		})
-		// @spec components/infrastructure/fan/web/global/design-tokens "Event title in small text"
 		await expect(text('small-event-title')).toEqual({
 			typeface: 'Noto Sans JP',
 			size: '16px',
