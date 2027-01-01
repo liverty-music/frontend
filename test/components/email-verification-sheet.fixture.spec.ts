@@ -723,7 +723,7 @@ describe('email-verification-sheet: a new code', () => {
 
 		await sheet.tap('resend')
 
-		expect(sheet.text('send-error')).toContain('10分')
+		expect(sheet.text('send-error')).toContain('しばらくしてから')
 		expect(sheet.q<HTMLInputElement>('code')?.disabled).toBe(false)
 		await sheet.enter('123456')
 		expect(sheet.users.confirmEmail).toHaveBeenCalledWith('123456')
