@@ -41,6 +41,8 @@ describe('QuestBoard', () => {
 	const push = {
 		canReceivePush: true,
 		isAllowed: false,
+		isBlocked: false,
+		isKnownUnregistered: false,
 		pushState: vi.fn(),
 		accept: vi.fn(),
 	}
@@ -109,6 +111,14 @@ describe('QuestBoard', () => {
 		Object.values(sut.rows).flatMap((lanes) =>
 			Object.values(lanes).flatMap((slots) => slots.map((s) => s.kind)),
 		)
+
+	/** The shown Quests from the top of the Timetable to the bottom. */
+	const topToBottom = (sut: QuestBoard): QuestKind[] =>
+		Object.entries(sut.rows)
+			.sort(([a], [b]) => a.localeCompare(b))
+			.flatMap(([, lanes]) =>
+				Object.values(lanes).flatMap((slots) => slots.map((s) => s.kind)),
+			)
 
 	beforeEach(() => {
 		sessionStorage.clear()
@@ -209,6 +219,17 @@ describe('QuestBoard', () => {
 		expect(dialog.settle).not.toHaveBeenCalled()
 	})
 
+	it('opens the push ticket without waiting for the backend', async () => {
+		push.pushState.mockReturnValue(new Promise(() => {}))
+		const { sut, dialog } = board()
+		await sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+
+		void sut.open({ kind: 'push', from: document.body })
+		await new Promise((done) => setTimeout(done))
+
+		expect(dialog.open).toHaveBeenCalledWith('push', document.body, null)
+	})
+
 	// @spec components/infrastructure/fan/web/global/quest-ticket "Allowed but not registered"
 	it('says that registering failed and stamps nothing', async () => {
 		push.accept.mockResolvedValue('failed')
@@ -218,6 +239,63 @@ describe('QuestBoard', () => {
 
 		expect(dialog.notice).toBe('failed')
 		expect(dialog.finish).not.toHaveBeenCalled()
+	})
+
+	it('places the push ticket in order from the start once the browser is known unregistered', async () => {
+		push.isAllowed = true
+		push.isKnownUnregistered = true
+		const { sut } = board()
+
+		await sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+
+		expect(topToBottom(sut)).toEqual(['follow', 'push', 'journey'])
+		push.isAllowed = false
+		push.isKnownUnregistered = false
+	})
+
+	it('places no push ticket when the backend could not be asked', async () => {
+		push.isAllowed = true
+		push.pushState.mockResolvedValue('unknown')
+		const { sut } = board()
+		await sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+
+		await sut.refresh()
+
+		expect(shown(sut)).not.toContain('push')
+		push.isAllowed = false
+	})
+
+	it('keeps a registration made while an older push read was in flight', async () => {
+		let answer: (state: string) => void = () => {}
+		push.pushState.mockReturnValue(
+			new Promise((done) => {
+				answer = done
+			}),
+		)
+		push.accept.mockResolvedValue('granted')
+		const { sut } = board()
+		await sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+		const reading = sut.refresh()
+
+		await sut.act('push')
+		answer('offerable')
+		await reading
+
+		expect(shown(sut)).not.toContain('push')
+	})
+
+	// @spec components/infrastructure/fan/web/global/quest-ticket "A Quest of higher priority opens later"
+	it('stands the tickets in priority order when the Timetable opens again', async () => {
+		const first = board()
+		await first.sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+		expect(topToBottom(first.sut)).toEqual(['follow', 'push', 'journey'])
+
+		pwa.isOfferedInstalling = true
+		const back = board()
+		await back.sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+
+		expect(topToBottom(back.sut)).toEqual(['follow', 'install', 'push'])
+		pwa.isOfferedInstalling = false
 	})
 
 	// @spec components/infrastructure/fan/web/global/quest-ticket "Followed the fifth artist"

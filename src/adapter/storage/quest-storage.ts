@@ -1,6 +1,6 @@
 import { StorageKeys } from '../../constants/storage-keys'
 import { QUEST_KINDS, type QuestKind } from '../../entities/quest'
-import { LANES, type Seat } from '../../entities/quest-seats'
+import { LANES, type Place } from '../../entities/quest-places'
 
 /*
  * What the quest tickets keep in the browser. Shares stay on the device: a
@@ -68,23 +68,29 @@ export function saveShownQuests(kinds: ReadonlySet<QuestKind>): void {
 	write(session, StorageKeys.questShown, [...kinds])
 }
 
-export function loadQuestSeats(): Map<QuestKind, Seat> {
-	const value = read(session, StorageKeys.questSeats)
-	const seats = new Map<QuestKind, Seat>()
-	if (typeof value !== 'object' || value === null) return seats
-	for (const kind of QUEST_KINDS) {
-		const seat = (value as Record<string, Partial<Seat> | undefined>)[kind]
-		if (
-			typeof seat?.dateKey === 'string' &&
-			seat.lane !== undefined &&
-			LANES.includes(seat.lane)
-		) {
-			seats.set(kind, { dateKey: seat.dateKey, lane: seat.lane })
-		}
-	}
-	return seats
+function placesOf(value: unknown): Place[] {
+	if (!Array.isArray(value)) return []
+	return value.flatMap((place: Partial<Place> | null) =>
+		typeof place?.dateKey === 'string' &&
+		place.lane !== undefined &&
+		LANES.includes(place.lane)
+			? [{ dateKey: place.dateKey, lane: place.lane }]
+			: [],
+	)
 }
 
-export function saveQuestSeats(seats: ReadonlyMap<QuestKind, Seat>): void {
-	write(session, StorageKeys.questSeats, Object.fromEntries(seats))
+export function loadQuestPlaces(): Place[] {
+	return placesOf(read(session, StorageKeys.questPlaces))
+}
+
+export function saveQuestPlaces(places: readonly Place[]): void {
+	write(session, StorageKeys.questPlaces, places)
+}
+
+export function loadDeclinedPlaces(): Place[] {
+	return placesOf(read(session, StorageKeys.questDeclinedPlaces))
+}
+
+export function saveDeclinedPlaces(places: readonly Place[]): void {
+	write(session, StorageKeys.questDeclinedPlaces, places)
 }

@@ -1447,6 +1447,40 @@ describe('MyArtistsRoute', () => {
 			)
 		})
 
+		it('says nothing of a level answered after a newer pick', async () => {
+			let answerFirst: (state: string) => void = () => {}
+			notificationPrompt.pushState
+				.mockReturnValueOnce(
+					new Promise((done) => {
+						answerFirst = done
+					}),
+				)
+				.mockResolvedValue('on')
+
+			route.onHypeInput(artist('ヨルシカ'), 'home')
+			await vi.waitFor(() =>
+				expect(notificationPrompt.pushState).toHaveBeenCalledTimes(1),
+			)
+			route.onHypeInput(artist('ヨルシカ'), 'away')
+			await vi.waitFor(() => expect(snacks).toHaveLength(1))
+			answerFirst('on')
+			await new Promise((done) => setTimeout(done))
+
+			expect(texts()).toEqual([
+				'ヨルシカの全ての新着ライブをプッシュ通知します🔔',
+			])
+		})
+
+		it('says nothing of a level while the registration is unknown', async () => {
+			notificationPrompt.pushState.mockResolvedValue('unknown')
+
+			route.onHypeInput(artist('ヨルシカ'), 'away')
+			await settle()
+			await new Promise((done) => setTimeout(done))
+
+			expect(texts()).toEqual([])
+		})
+
 		it('names HOMEエリア without a home', async () => {
 			notificationPrompt.pushState.mockResolvedValue('on')
 			mockUserStore.currentHome = null

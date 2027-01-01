@@ -1,3 +1,4 @@
+import { StorageKeys } from '../../src/constants/storage-keys'
 import { concertWire } from '../support/concert-wire'
 import { mockFanRpc } from '../support/fan-auth'
 import { tapTab } from '../support/fan-shell'
@@ -13,7 +14,7 @@ import {
 	ticket,
 	walkTickets,
 } from '../support/quest'
-import { expect, type Page, test } from '../support/test'
+import { expect, type Locator, type Page, test } from '../support/test'
 
 /**
  * The quest ticket in the real app (OpenSpec `global/quest-ticket`): what only
@@ -33,14 +34,12 @@ test(`@spec ${SPEC} "Spread down the list"`, async ({ page }) => {
 	const walked = await walkTickets(page)
 
 	expect(walked.kinds).toHaveLength(3)
-	// The seats the session keeps name each ticket's date.
+	// The places the session keeps name each ticket's date.
 	const at = await page.evaluate(() => {
-		const seats = JSON.parse(
-			sessionStorage.getItem('quest.seats') ?? '{}',
-		) as Record<string, { dateKey: string }>
-		const keys = Object.values(seats)
-			.map((s) => s.dateKey)
-			.sort()
+		const places = JSON.parse(
+			sessionStorage.getItem('quest.places') ?? '[]',
+		) as { dateKey: string }[]
+		const keys = places.map((p) => p.dateKey)
 		return keys.map((key) =>
 			Math.round((Date.parse(key) - Date.parse(keys[0])) / 86_400_000),
 		)
@@ -48,6 +47,32 @@ test(`@spec ${SPEC} "Spread down the list"`, async ({ page }) => {
 	// The fixture has a date every second day: 4 dates are 8 days.
 	expect(at).toEqual([0, 8, 16])
 })
+
+for (const fullFirstDate of [false, true]) {
+	test.describe('on a small phone', () => {
+		test.use({ viewport: { width: 360, height: 640 } })
+
+		test(`@spec ${SPEC} "The Timetable opens"${fullFirstDate ? ' with a concert in every lane of the first date' : ''}`, async ({
+			page,
+		}) => {
+			await seedQuestGuest(page, { fullFirstDate })
+			await page.goto('/timetable')
+			const first = ticket(page).first()
+			await expect(first).toHaveAttribute('data-state', 'rest', {
+				timeout: 30_000,
+			})
+
+			// Nothing was scrolled: the whole ticket is inside the list.
+			await expect(first).toBeInViewport({ ratio: 1 })
+			await expect(first).toHaveAttribute('data-quest', 'sign-up')
+			if (fullFirstDate) {
+				const lane = first.locator('xpath=ancestor::li[@data-lane]')
+				await expect(lane).toHaveAttribute('data-lane', 'near')
+				await expect(lane.locator('concert-card')).toHaveCount(1)
+			}
+		})
+	})
+}
 
 test('a ticket that has not shown yet takes neither a press nor focus', async ({
 	page,
@@ -785,4 +810,26 @@ test("a sign-out elsewhere than the Timetable forgets the fan's tickets", async 
 	expect(
 		await page.evaluate(() => sessionStorage.getItem('quest.declined')),
 	).toBe('[]')
+})
+
+test(`@spec ${SPEC} "Reduced motion" holds with the app's Animation setting off`, async ({
+	page,
+}) => {
+	// @spec components/infrastructure/fan/web/global/quest-ticket "Reduced motion"
+	await page.addInitScript(
+		(key) => localStorage.setItem(key, 'off'),
+		StorageKeys.animation,
+	)
+	await seedQuestGuest(page)
+	await page.goto('/timetable')
+	const ticket = await reveal(page, 'sign-up')
+	const animationOf = (locator: Locator, pseudo: string) =>
+		locator.evaluate((el, p) => getComputedStyle(el, p).animationName, pseudo)
+
+	expect(await animationOf(ticket.locator('.foil').first(), '::before')).toBe(
+		'none',
+	)
+	const dialog = await openTicket(page, 'sign-up')
+	await expect(dialog).toHaveAttribute('data-lit', 'true')
+	expect(await animationOf(dialog.locator('.sheen'), '::before')).toBe('none')
 })

@@ -662,7 +662,11 @@ export class ConcertSheet {
 	}
 
 	private async refreshPushState(): Promise<void> {
-		this.pushState = await this.notificationPrompt.pushState()
+		// A guest is registered for nothing, and the backend answers none.
+		if (!this.isAuthenticated) return
+		const state = await this.notificationPrompt.pushState()
+		// Without an answer, what the sheet read before stands.
+		if (state !== 'unknown') this.pushState = state
 	}
 
 	/**
@@ -838,7 +842,11 @@ export class ConcertSheet {
 		// The words of the My Artists hype snack, with 「取り消す」 in place of
 		// the push offer.
 		const raised = current
-		const pushOn = (await this.notificationPrompt.pushState()) === 'on'
+		const state = await this.notificationPrompt.pushState()
+		// Unasked, an allowed browser counts as registered: no invitation to it.
+		const pushOn =
+			state === 'on' ||
+			(state === 'unknown' && this.notificationPrompt.isAllowed)
 		this.ea.publish(
 			new Snack(
 				this.i18n.tr(pushOn ? 'hypeReach.on' : 'hypeReach.off', {

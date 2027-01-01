@@ -40,18 +40,15 @@ describe('QuestStore', () => {
 		).toBe(false)
 	})
 
-	it('keeps a declined Quest and its seat for the session', () => {
+	it('keeps a declined Quest and its place for the session', () => {
 		const store = createTestContainer().invoke(QuestStore)
-		store.keepSeats(
-			new Map([['hype', { dateKey: '2027-01-09', lane: 'home' }]]),
-		)
 		store.open('hype')
-		store.decline('hype')
+		store.decline('hype', { dateKey: '2027-01-09', lane: 'home' })
 
 		const back = createTestContainer().invoke(QuestStore)
 		expect(back.declined.has('hype')).toBe(true)
 		expect(back.opened.has('hype')).toBe(false)
-		expect(back.declinedSeats).toEqual([
+		expect(back.declinedPlaces).toEqual([
 			{ dateKey: '2027-01-09', lane: 'home' },
 		])
 
@@ -70,22 +67,22 @@ describe('QuestStore', () => {
 	})
 
 	it('reads a broken value as nothing', () => {
-		sessionStorage.setItem('quest.seats', '{"hype":{"lane":"sideways"}}')
+		sessionStorage.setItem('quest.places', '[{"lane":"sideways"},null]')
 		sessionStorage.setItem('quest.declined', 'not json')
 
 		const store = createTestContainer().invoke(QuestStore)
 
-		expect(store.seats.size).toBe(0)
+		expect(store.places).toEqual([])
 		expect(store.declined.size).toBe(0)
 	})
 
 	it("forgets the fan's tickets on sign-out, keeping the device's shares", () => {
 		const container = createTestContainer()
 		const sut = container.invoke(QuestStore)
-		sut.decline('follow')
+		sut.decline('follow', { dateKey: '2027-02-01', lane: 'near' })
 		sut.open('hype')
 		sut.markShown('hype')
-		sut.keepSeats(new Map([['hype', { dateKey: '2027-02-01', lane: 'home' }]]))
+		sut.keepPlaces([{ dateKey: '2027-02-01', lane: 'home' }])
 		sut.recordShare('share-lineup')
 
 		container.get(IEventAggregator).publish(new SignedOut())
@@ -93,7 +90,8 @@ describe('QuestStore', () => {
 		for (const store of [sut, container.invoke(QuestStore)]) {
 			expect(store.declined.size).toBe(0)
 			expect(store.opened.size).toBe(0)
-			expect(store.seats.size).toBe(0)
+			expect(store.places).toEqual([])
+			expect(store.declinedPlaces).toEqual([])
 			expect(store.shared.has('share-lineup')).toBe(true)
 		}
 		expect(sut.markShown('hype')).toBe(true)

@@ -152,6 +152,7 @@ async function render({
 			Registration.instance(IAnalyticsService, { capture: vi.fn() }),
 			Registration.instance(INotificationPromptService, {
 				pushState: vi.fn(async () => pushState),
+				isAllowed: true,
 				accept: vi.fn(),
 			}),
 			Registration.instance(IUserStore, { currentHome: 'JP-13' }),
@@ -384,6 +385,20 @@ describe('a hype level raised by a journey change is shown with undo', () => {
 		])
 		// 「取り消す」 takes the place of the push offer.
 		expect(snacks[0].action?.label).toBe('取り消す')
+		pushState = 'on'
+		await fixture.stop(true)
+	})
+
+	it('does not invite an allowed browser whose registration cannot be checked', async () => {
+		pushState = 'unknown'
+		const followStore = fakeFollowStore('nearby', () => 'away')
+		const { fixture, snacks } = await render({ followStore })
+
+		await fixture.component.sheet.setJourneyStatus('applied')
+
+		expect(snacks.map((snack) => snack.message)).toEqual([
+			'ヨルシカの全ての新着ライブをプッシュ通知します🔔',
+		])
 		pushState = 'on'
 		await fixture.stop(true)
 	})

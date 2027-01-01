@@ -20,7 +20,9 @@ export type NotificationPromptOutcome = NotificationPermission | 'failed'
 
 /**
  * What push means for this browser now:
- * - `on`: notifications are allowed and this browser is registered for push.
+ * - `on`: notifications are allowed and the backend has this browser's push
+ *   subscription. The browser's subscription alone is not enough: it stays
+ *   after a failed registration, and no notification can reach it.
  * - `offerable`: the browser can receive push, and notifications are
  *   undecided, or allowed while this browser is not registered (the offer
  *   then registers it without a browser prompt).
@@ -29,8 +31,10 @@ export type NotificationPromptOutcome = NotificationPermission | 'failed'
  *   place of the offer says 「ホーム画面に追加」 and opens the 開演準備 guide.
  * - `settings`: notifications are blocked, or the browser cannot receive push
  *   otherwise; the place of the offer links to Settings instead.
+ * - `unknown`: the backend could not be asked whether it has this browser's
+ *   subscription and has never said; nothing is offered.
  */
-export type PushState = 'on' | 'offerable' | 'install' | 'settings'
+export type PushState = 'on' | 'offerable' | 'install' | 'settings' | 'unknown'
 
 /**
  * The app's own offer to turn on push notifications, shown before the
@@ -71,6 +75,18 @@ export class NotificationPromptService {
 		)
 	}
 
+	/** This browser can receive push and the fan has blocked notifications. */
+	public get isBlocked(): boolean {
+		return (
+			this.canReceivePush && this.notificationManager.permission === 'denied'
+		)
+	}
+
+	/** The backend last said it does not have this browser's subscription. */
+	public get isKnownUnregistered(): boolean {
+		return this.pushService.registered === false
+	}
+
 	/** What push means for this browser now; see {@link PushState}. */
 	public async pushState(): Promise<PushState> {
 		if (!this.canReceivePush) {
@@ -81,13 +97,24 @@ export class NotificationPromptService {
 		const permission = this.notificationManager.permission
 		if (permission === 'denied') return 'settings'
 		if (permission === 'default') return 'offerable'
+		let endpoint: string
 		try {
 			const subscription = await this.pushService.getBrowserSubscription()
-			return subscription ? 'on' : 'offerable'
+			if (!subscription) return 'offerable'
+			endpoint = subscription.endpoint
 		} catch (err) {
 			// No service worker within its timeout: nothing is registered here.
 			this.logger.warn('Could not read the push subscription', err)
 			return 'offerable'
+		}
+		try {
+			const registered = await this.pushService.existsOnBackend(endpoint)
+			return registered ? 'on' : 'offerable'
+		} catch (err) {
+			this.logger.warn('Could not confirm the push registration', err)
+			const known = this.pushService.knownRegistration(endpoint)
+			if (known === null) return 'unknown'
+			return known ? 'on' : 'offerable'
 		}
 	}
 

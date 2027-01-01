@@ -52,6 +52,14 @@ export class PushServiceClient {
 	// subscribe branch.
 	private resubscribing = false
 
+	/**
+	 * Whether the backend has this browser's subscription, as it last said to any
+	 * registration, check or removal; null before the first answer.
+	 */
+	public registered: boolean | null = null
+	/** What the backend last said about each endpoint. */
+	private readonly answers = new Map<string, boolean>()
+
 	private async getRegistration(): Promise<ServiceWorkerRegistration> {
 		const timeout = new Promise<never>((_, reject) =>
 			setTimeout(
@@ -125,9 +133,12 @@ export class PushServiceClient {
 
 		try {
 			await this.rpcClient.create({ endpoint, p256dh, auth })
+			this.confirm(endpoint)
 			this.logger.info('Push subscription registered successfully')
 			return endpoint
 		} catch (err) {
+			// Registering the confirmed endpoint again takes nothing back.
+			if (!this.answers.get(endpoint)) this.deny(endpoint)
 			this.logger.error(
 				'Failed to register push subscription with backend',
 				err,
@@ -144,9 +155,11 @@ export class PushServiceClient {
 	public async existsOnBackend(endpoint: string): Promise<boolean> {
 		try {
 			await this.rpcClient.get(endpoint)
+			this.confirm(endpoint)
 			return true
 		} catch (err) {
 			if (err instanceof ConnectError && err.code === Code.NotFound) {
+				this.deny(endpoint)
 				return false
 			}
 			throw err
@@ -161,6 +174,22 @@ export class PushServiceClient {
 	 */
 	public async createFrom(sub: BrowserPushSubscription): Promise<void> {
 		await this.rpcClient.create(sub)
+		this.confirm(sub.endpoint)
+	}
+
+	/** What the backend last said about this endpoint; null for nothing. */
+	public knownRegistration(endpoint: string): boolean | null {
+		return this.answers.get(endpoint) ?? null
+	}
+
+	private confirm(endpoint: string): void {
+		this.answers.set(endpoint, true)
+		this.registered = true
+	}
+
+	private deny(endpoint: string): void {
+		this.answers.set(endpoint, false)
+		this.registered = false
 	}
 
 	/**
@@ -247,6 +276,7 @@ export class PushServiceClient {
 
 		try {
 			await this.rpcClient.delete(endpoint)
+			this.deny(endpoint)
 			this.logger.info('Push subscription removed from backend successfully')
 		} catch (err) {
 			this.logger.error('Failed to remove push subscription from backend', err)

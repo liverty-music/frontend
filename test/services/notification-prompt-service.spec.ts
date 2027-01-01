@@ -33,6 +33,8 @@ describe('NotificationPromptService', () => {
 	let push: {
 		create: ReturnType<typeof vi.fn>
 		getBrowserSubscription: ReturnType<typeof vi.fn>
+		existsOnBackend: ReturnType<typeof vi.fn>
+		knownRegistration: ReturnType<typeof vi.fn>
 	}
 	let snacks: Snack[]
 	/** The answer the browser prompt gives when `create()` asks for permission. */
@@ -80,6 +82,8 @@ describe('NotificationPromptService', () => {
 			getBrowserSubscription: vi.fn(async () =>
 				registered ? { endpoint: 'endpoint', p256dh: 'p', auth: 'a' } : null,
 			),
+			existsOnBackend: vi.fn(async () => true),
+			knownRegistration: vi.fn(() => null),
 		}
 	})
 
@@ -110,6 +114,37 @@ describe('NotificationPromptService', () => {
 
 			expect(push.create).toHaveBeenCalledWith('notification_prompt')
 			await expect(sut.pushState()).resolves.toBe('on')
+		})
+
+		// @spec components/infrastructure/fan/web/global/quest-ticket "Allowed but not registered"
+		it('is not on for a subscription the backend does not have', async () => {
+			// What a failed registration leaves: the browser keeps its subscription.
+			notifications.permission = 'granted'
+			registered = true
+			push.existsOnBackend.mockResolvedValue(false)
+
+			expect(await create().pushState()).toBe('offerable')
+			expect(push.existsOnBackend).toHaveBeenCalledWith('endpoint')
+		})
+
+		it('is not on while the backend cannot be asked', async () => {
+			notifications.permission = 'granted'
+			registered = true
+			push.existsOnBackend.mockRejectedValue(new Error('offline'))
+
+			expect(await create().pushState()).toBe('unknown')
+		})
+
+		it('answers what the backend last said while it cannot be asked', async () => {
+			notifications.permission = 'granted'
+			registered = true
+			push.existsOnBackend.mockRejectedValue(new Error('offline'))
+			push.knownRegistration.mockReturnValue(true)
+			const sut = create()
+
+			expect(await sut.pushState()).toBe('on')
+			push.knownRegistration.mockReturnValue(false)
+			expect(await sut.pushState()).toBe('offerable')
 		})
 
 		// @spec components/infrastructure/fan/web/global/notification-prompt "Permission blocked"

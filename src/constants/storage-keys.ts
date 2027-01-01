@@ -15,7 +15,8 @@ export const StorageKeys = {
 	questDeclined: 'quest.declined',
 	questOpened: 'quest.opened',
 	questShown: 'quest.shown',
-	questSeats: 'quest.seats',
+	questPlaces: 'quest.places',
+	questDeclinedPlaces: 'quest.declinedPlaces',
 	// Set once Timetable has shown a concert on this device.
 	timetableFirstShown: 'timetable.firstShown',
 	// Celebration shown-once flag (guest light tier on first timetable arrival).

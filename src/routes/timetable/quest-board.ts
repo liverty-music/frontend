@@ -22,10 +22,10 @@ import {
 	type Lane,
 	LANES,
 	MAX_TICKETS,
-	replacementSeat,
-	type Seat,
-	seatQuests,
-} from '../../entities/quest-seats'
+	type Place,
+	placeTickets,
+	replacementPlace,
+} from '../../entities/quest-places'
 import { IAnalyticsService } from '../../lib/analytics/analytics-service'
 import { pathOf } from '../../route-specs'
 import { type AnalyticsQuest, Events } from '../../services/analytics-events'
@@ -70,16 +70,13 @@ export interface LineupCounts {
 }
 
 function lanesOf(group: DateGroup, hideAway: boolean): DateLanes {
-	const held: Record<Lane, unknown[]> = {
-		home: group.home,
-		near: group.nearby,
-		away: group.away,
-	}
 	return {
 		dateKey: group.dateKey,
-		empty: LANES.filter(
-			(lane) => held[lane].length === 0 && !(hideAway && lane === 'away'),
-		),
+		concerts: {
+			home: group.home.length,
+			near: group.nearby.length,
+			...(hideAway ? {} : { away: group.away.length }),
+		},
 	}
 }
 
@@ -119,7 +116,9 @@ export class QuestBoard {
 		lineup: { lineupCount: 0, candidateCount: 0 },
 	}
 	/** Whether this browser is registered for push; null until it is read. */
-	private pushRegistered: boolean | null = null
+	private pushRegistered: boolean | null = this.push.isKnownUnregistered
+		? false
+		: null
 	/** The Quest whose stamp is playing. */
 	private tearing: QuestKind | null = null
 	private lifted: QuestKind | null = null
@@ -128,6 +127,8 @@ export class QuestBoard {
 	/** The screen has gone: nothing opens any more. */
 	private stopped = false
 	private readonly arrivals = new Map<QuestKind, TicketArrival>()
+	/** Where each ticket stands in this visit: none changes places in it. */
+	private standing = new Map<QuestKind, Place>()
 	private stops: (() => void)[] = []
 
 	/** What the Quests are read from that can change while the screen is up. */
@@ -158,14 +159,18 @@ export class QuestBoard {
 	}
 
 	/**
-	 * Reads what only the service worker can say. Nothing waits for it: the
+	 * Reads what only the service worker and the backend can say. Nothing waits for it: the
 	 * tickets are placed with the rows, and an allowed browser counts as
 	 * registered until this says otherwise.
 	 */
 	public async refresh(): Promise<void> {
 		if (!this.auth.isAuthenticated) return
 		try {
-			this.pushRegistered = (await this.push.pushState()) === 'on'
+			const state = await this.push.pushState()
+			if (state === 'unknown') return
+			const on = state === 'on'
+			// A registration made from the ticket while this read was in flight wins.
+			if (this.pushRegistered !== true) this.pushRegistered = on
 		} catch (err) {
 			this.logger.warn('Could not read the push state', err)
 			return
@@ -196,19 +201,16 @@ export class QuestBoard {
 				...pendingQuests(facts).filter((k) => !this.store.declined.has(k)),
 			]),
 		]
-		const seats =
+		this.standing =
 			dates.length === 0
-				? this.seatInOneRow(kinds, hideAway)
-				: seatQuests({
-						dates: dates.map((group) => lanesOf(group, hideAway)),
+				? this.standInOneRow(kinds, hideAway)
+				: this.standInDates(
 						kinds,
-						held: this.store.seats,
-						blocked: this.store.declinedSeats,
-					})
-		this.store.keepSeats(seats)
+						dates.map((group) => lanesOf(group, hideAway)),
+					)
 
 		const rows: TicketRows = {}
-		for (const [kind, { dateKey, lane }] of seats) {
+		for (const [kind, { dateKey, lane }] of this.standing) {
 			rows[dateKey] ??= {}
 			rows[dateKey][lane] = [
 				{
@@ -237,8 +239,8 @@ export class QuestBoard {
 		const openedBefore = this.store.opened.has(kind)
 		this.store.open(kind)
 		const outcome = await this.present(kind, async () => {
-			const blocked =
-				kind === 'push' && (await this.push.pushState()) === 'settings'
+			// Read from the browser alone: the ticket rises at once.
+			const blocked = kind === 'push' && this.push.isBlocked
 			this.lift(kind)
 			await dialog.open(kind, from, blocked ? 'blocked' : null)
 		})
@@ -298,7 +300,8 @@ export class QuestBoard {
 
 	/** あとで. */
 	public decline(kind: QuestKind): void {
-		this.store.decline(kind)
+		this.store.decline(kind, this.standing.get(kind))
+		this.standing.delete(kind)
 		this.report(Events.QuestTicketDeclined, kind)
 	}
 
@@ -425,66 +428,92 @@ export class QuestBoard {
 		)
 	}
 
-	/** An empty Timetable: one row of the three lanes. */
-	private seatInOneRow(
+	/** An empty Timetable: one row of the three lanes, left to right. */
+	private standInOneRow(
 		kinds: readonly QuestKind[],
 		hideAway: boolean,
-	): Map<QuestKind, Seat> {
-		const taken = new Set(
-			this.store.declinedSeats.filter((s) => !s.dateKey).map((s) => s.lane),
+	): Map<QuestKind, Place> {
+		const blocked = new Set(
+			this.store.declinedPlaces.filter((p) => !p.dateKey).map((p) => p.lane),
 		)
-		const free = new Set(
-			LANES.filter(
-				(lane) => !taken.has(lane) && !(hideAway && lane === 'away'),
-			),
-		)
-		const shown = kinds.slice(0, MAX_TICKETS)
-		const seats = new Map<QuestKind, Seat>()
-		// Held lanes first, so a ticket never moves to make room for another.
+		const places = LANES.filter(
+			(lane) => !blocked.has(lane) && !(hideAway && lane === 'away'),
+		).map((lane): Place => ({ dateKey: '', lane }))
+		return this.fill(kinds, places)
+	}
+
+	private standInDates(
+		kinds: readonly QuestKind[],
+		dates: readonly DateLanes[],
+	): Map<QuestKind, Place> {
+		const places = placeTickets({
+			dates,
+			held: [...this.standing.values(), ...this.store.places],
+			blocked: this.store.declinedPlaces,
+		})
+		this.store.keepPlaces(places)
+		return this.fill(kinds, places)
+	}
+
+	/**
+	 * Gives the places, top to bottom, to the Quests shown, highest priority
+	 * first. A ticket already standing keeps its place.
+	 */
+	private fill(
+		kinds: readonly QuestKind[],
+		places: readonly Place[],
+	): Map<QuestKind, Place> {
+		const shown = kinds
+			.slice(0, MAX_TICKETS)
+			.sort((a, b) => QUEST_KINDS.indexOf(a) - QUEST_KINDS.indexOf(b))
+		const free = new Map(places.map((p) => [`${p.dateKey} ${p.lane}`, p]))
+		const standing = new Map<QuestKind, Place>()
 		for (const kind of shown) {
-			const seat = this.store.seats.get(kind)
-			if (seat && !seat.dateKey && free.delete(seat.lane)) seats.set(kind, seat)
+			const held = this.standing.get(kind)
+			if (held && free.delete(`${held.dateKey} ${held.lane}`)) {
+				standing.set(kind, held)
+			}
 		}
 		for (const kind of shown) {
-			const [lane] = free
-			if (seats.has(kind) || !lane) continue
-			free.delete(lane)
-			seats.set(kind, { dateKey: '', lane })
+			if (standing.has(kind)) continue
+			const [next] = free
+			if (!next) break
+			free.delete(next[0])
+			standing.set(kind, next[1])
 		}
-		return seats
+		return standing
 	}
 
 	/** The next Quest takes the place the torn ticket left. */
 	private seatNext(torn: QuestKind): QuestKind | undefined {
 		const { dates, hideAway } = this.screen
-		const freed = this.store.seats.get(torn)
+		const freed = this.standing.get(torn)
 		if (!dates || !freed) return
 		const shown = new Set(this.slots().map((slot) => slot.kind))
 		const next = pendingQuests(this.facts()).find(
 			(k) => !shown.has(k) && !this.store.declined.has(k),
 		)
 		if (!next) return
+		this.standing.delete(torn)
 		// An empty Timetable has one row: the freed lane is the only place.
-		const seat =
+		const place =
 			dates.length === 0
 				? freed
-				: replacementSeat(
+				: replacementPlace(
 						dates.map((group) => lanesOf(group, hideAway)),
 						freed,
-						[...shown]
-							.filter((k) => k !== torn)
-							.flatMap((k) => this.store.seats.get(k) ?? []),
-						this.store.declinedSeats,
+						[...this.standing.values()],
+						this.store.declinedPlaces,
 					)
-		if (!seat) return
+		if (!place) return
 		this.arrivals.set(next, 'next')
-		this.store.keepSeats(new Map([[next, seat]]))
+		this.standing.set(next, place)
 		return next
 	}
 
 	/** Brings the replacement ticket's lane into view, so the fan sees it arrive. */
 	private async showNext(next: QuestKind): Promise<void> {
-		const dateKey = this.store.seats.get(next)?.dateKey
+		const dateKey = this.standing.get(next)?.dateKey
 		if (dateKey) {
 			this.includeDate(dateKey)
 			await tasksSettled()

@@ -56,6 +56,9 @@ export class MyArtistsRoute {
 	public artists: MyArtist[] = []
 	/** A row for each followed artist by id; an artist keeps the same object. */
 	private rows = new Map<string, MyArtist>()
+	/** The number of each artist's latest hype change, and of the one said. */
+	private readonly hypePicks = new Map<string, number>()
+	private readonly hypeAnswers = new Map<string, number>()
 	/** `error`: the follow list could not be read, so what the fan follows is unknown. */
 	public loadState: 'loading' | 'ready' | 'error' = 'loading'
 
@@ -684,7 +687,14 @@ export class MyArtistsRoute {
 	 * replaces the earlier one.
 	 */
 	private async showHypeSnack(artist: MyArtist, hype: Hype): Promise<void> {
+		const artistId = artist.artist.id
+		const pick = (this.hypePicks.get(artistId) ?? 0) + 1
+		this.hypePicks.set(artistId, pick)
 		const state = await this.notificationPrompt.pushState()
+		// The backend answers in any order: a newer change has already spoken.
+		if (pick < (this.hypeAnswers.get(artistId) ?? 0)) return
+		this.hypeAnswers.set(artistId, pick)
+		if (state === 'unknown') return
 		if (state === 'on') {
 			if (loadHypeSnackSeen(hype)) return
 			saveHypeSnackSeen(hype)
