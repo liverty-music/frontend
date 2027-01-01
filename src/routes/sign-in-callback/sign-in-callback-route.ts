@@ -102,6 +102,8 @@ export class SignInCallbackRoute {
 				this.logger.warn(
 					'User is already authenticated. Redirecting despite callback error...',
 				)
+				// A repeated callback: the sign-in it belongs to has happened.
+				this.onboarding.finish()
 				return this.authService.takeReturnTo() ?? '/timetable'
 			}
 

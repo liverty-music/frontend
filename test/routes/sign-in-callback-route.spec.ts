@@ -356,6 +356,7 @@ describe('SignInCallbackRoute', () => {
 
 			expect(result).toBe('/timetable')
 			expect(sut.failed).toBe(false)
+			expect(mockOnboarding.finish).toHaveBeenCalled()
 		})
 
 		it('shows error when callback fails and not authenticated', async () => {
