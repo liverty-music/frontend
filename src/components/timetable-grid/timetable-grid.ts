@@ -241,6 +241,19 @@ export class TimetableGrid {
 		this.scrollGroupToTop(el, groups[at], 'auto')
 	}
 
+	/** Builds the window out to `dateKey`, so that date can be scrolled to. */
+	public includeDate(dateKey: string): void {
+		const at = this.dateGroups.findIndex((g) => g.dateKey === dateKey)
+		if (at === -1 || (at >= this.windowStart && at < this.windowEnd)) return
+		this.keepingPlace(() => {
+			this.windowStart = Math.min(this.windowStart, at)
+			this.windowEnd = Math.max(this.windowEnd, at + 1 + WINDOW_CONTEXT)
+			this.sliceWindow()
+		})
+		this.buildBeams()
+		this.reobserveEdges()
+	}
+
 	/** A scroll of the timetable ended (`scrollend` on the scroll container). */
 	public onScrollEnd(): void {
 		this.moved = true

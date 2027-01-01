@@ -29,7 +29,8 @@ export function overSmall(
 	from: Element,
 	big: HTMLElement,
 ): { shift: string; scale: string; tilt: string } {
-	const small = from.getBoundingClientRect()
+	// The button's box: the paper's own is wider by its tilt, applied below.
+	const small = (from.closest('button') ?? from).getBoundingClientRect()
 	const width = big.offsetWidth
 	const height = big.offsetHeight
 	const x = window.innerWidth / 2

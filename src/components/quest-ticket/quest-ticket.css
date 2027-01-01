@@ -18,6 +18,11 @@
 
 			text-align: start;
 
+			/* The lifted ticket is swapped for the opened one at once: the shared
+			   button fade would show both. */
+			transition: none;
+			view-timeline: --quest-foil;
+
 			perspective: 620px;
 		}
 

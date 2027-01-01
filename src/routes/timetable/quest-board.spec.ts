@@ -7,6 +7,7 @@ import type { QuestTicketDialog } from '../../components/quest-ticket-dialog/que
 import type { DateGroup } from '../../entities/concert'
 import type { QuestKind } from '../../entities/quest'
 import { IAnalyticsService } from '../../lib/analytics/analytics-service'
+import { IAnimationPreference } from '../../services/animation-preference'
 import { IAuthService } from '../../services/auth-service'
 import { IBottomSheetTracker } from '../../services/bottom-sheet-tracker'
 import { IFollowStore } from '../../services/follow-store'
@@ -46,6 +47,7 @@ describe('QuestBoard', () => {
 	const router = { load: vi.fn() }
 	const events = { publish: vi.fn() }
 	const lineup = { lineupCount: 0, candidateCount: 2 }
+	const animation = { enabled: true, reducedMotion: false }
 
 	function dialog() {
 		const fake = {
@@ -73,6 +75,7 @@ describe('QuestBoard', () => {
 		}
 		const container = createTestContainer(
 			Registration.instance(IAuthService, auth),
+			Registration.instance(IAnimationPreference, animation),
 			Registration.instance(IFollowStore, follows),
 			Registration.instance(ITicketJourneyStore, journeys),
 			Registration.instance(IPwaInstallService, pwa),
@@ -306,6 +309,33 @@ describe('QuestBoard', () => {
 		expect(next?.kind).toBe('hype')
 	})
 
+	// @spec components/infrastructure/fan/web/global/quest-ticket "Next in line"
+	it("builds the replacement's date, and none when no Quest is left to seat", async () => {
+		const { sut, dialog } = board()
+		sut.includeDate = vi.fn()
+		await sut.refresh()
+		await sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+		await sut.open({ kind: 'follow', from: document.body })
+		follows.followedCount = 5
+		await sut.place()
+		dialog.isOpen = false
+		await sut.closed('follow')
+		const date = Object.keys(sut.rows).find((key) =>
+			Object.values(sut.rows[key]).some((s) => s[0].kind === 'hype'),
+		)
+		expect(sut.includeDate).toHaveBeenCalledWith(date)
+
+		sut.decline('share-tier-list')
+		sut.decline('share-lineup')
+		await sut.open({ kind: 'hype', from: document.body })
+		follows.fanHasSetHype = true
+		await sut.place()
+		dialog.isOpen = false
+		await sut.closed('hype')
+
+		expect(sut.includeDate).toHaveBeenCalledTimes(1)
+	})
+
 	// @spec components/infrastructure/fan/web/global/quest-ticket "Declined ticket"
 	it('reports shown, opened and declined, each naming the Quest', async () => {
 		const { sut } = board()
@@ -413,5 +443,65 @@ describe('QuestBoard', () => {
 		expect(back.dialog.finish).not.toHaveBeenCalled()
 		expect(shown(back.sut)).toContain('push')
 		push.isAllowed = false
+	})
+
+	it('announces the end once when two Quests are stamped in a row', async () => {
+		const first = board()
+		await first.sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+		await first.sut.open({ kind: 'follow', from: document.body })
+		first.dialog.isOpen = false
+		await first.sut.open({ kind: 'hype', from: document.body })
+
+		follows.followedCount = 5
+		follows.fanHasSetHype = true
+		const back = board()
+		let closing: Promise<void> = Promise.resolve()
+		back.dialog.finish = vi.fn(async () => {
+			const kind = back.dialog.kind as QuestKind
+			// A stamp takes time, as the real one does.
+			await new Promise((done) => setTimeout(done, 5))
+			back.dialog.isOpen = false
+			closing = back.sut.closed(kind)
+			await closing
+		})
+		for (const kind of [
+			'share-lineup',
+			'push',
+			'journey',
+			'share-tier-list',
+		] as const)
+			back.sut.decline(kind)
+		await back.sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+		await vi.waitFor(() => expect(back.dialog.finish).toHaveBeenCalledTimes(2))
+		await closing
+		await new Promise((done) => setTimeout(done, 20))
+
+		expect(events.publish).toHaveBeenCalledTimes(1)
+	})
+
+	// @spec components/infrastructure/fan/web/global/quest-ticket "Reduced motion"
+	it('jumps to the next ticket when the animation setting is off', async () => {
+		const scrolled = vi.fn()
+		const lane = document.createElement('li')
+		lane.className = 'lane'
+		lane.innerHTML =
+			'<button data-testid="quest-ticket" data-quest="hype"></button>'
+		lane.scrollIntoView = scrolled
+		document.body.append(lane)
+		animation.enabled = false
+		const { sut } = board()
+		await sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+		await sut.open({ kind: 'follow', from: document.body })
+
+		follows.followedCount = 5
+		await sut.place()
+		await sut.closed('follow')
+
+		expect(scrolled).toHaveBeenCalledWith({
+			block: 'nearest',
+			behavior: 'auto',
+		})
+		animation.enabled = true
+		lane.remove()
 	})
 })

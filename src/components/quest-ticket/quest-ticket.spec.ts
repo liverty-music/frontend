@@ -89,6 +89,38 @@ describe('QuestTicket', () => {
 		expect(sut.state).toBe('wait')
 	})
 
+	/** A replacement ticket whose flutter has just begun. */
+	async function enterNext(): Promise<QuestTicket> {
+		const { sut } = create()
+		sut.arrival = 'next'
+		sut.attached()
+		await vi.waitFor(() => expect(sut.art).not.toBe(''))
+		vi.useFakeTimers()
+		see()
+		vi.advanceTimersByTime(80)
+		expect(sut.state).toBe('fly')
+		return sut
+	}
+
+	it('is heard 820 ms into the flutter of a replacement ticket', async () => {
+		await enterNext()
+
+		vi.advanceTimersByTime(819)
+		expect(audio.playPaper).not.toHaveBeenCalled()
+		vi.advanceTimersByTime(1)
+
+		expect(audio.playPaper.mock.calls).toEqual([['slide']])
+	})
+
+	it('is not heard once the replacement ticket has left', async () => {
+		const sut = await enterNext()
+
+		sut.detaching()
+		vi.advanceTimersByTime(2000)
+
+		expect(audio.playPaper).not.toHaveBeenCalled()
+	})
+
 	// @spec components/infrastructure/fan/web/global/quest-ticket "December"
 	it('asks about next year in December', async () => {
 		vi.useFakeTimers({ toFake: ['Date'] })

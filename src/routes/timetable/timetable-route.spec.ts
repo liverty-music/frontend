@@ -1426,6 +1426,28 @@ describe('TimetableRoute', () => {
 			expect(sut.showCelebration).toBe(true)
 		})
 
+		// @spec components/infrastructure/fan/web/global/celebration-overlay "Celebration gated on timetable readiness"
+		it('celebrates when the return to the foreground reads what the first load could not', async () => {
+			mockAuth.isAuthenticated = false
+			mockOnboarding.isOnboarding = true
+			mockFollowStore.followedCount = 5
+			primeTimetable(12)
+			mockConcertService.listFollowed.mockRejectedValue(new Error('offline'))
+			sut = new TimetableRoute()
+			sut.needsRegion = false
+			await sut.loadData()
+			sut.attached()
+			expect(sut.loadError).not.toBeNull()
+			expect(sut.showCelebration).toBe(false)
+
+			mockConcertService.revalidateFollower.mockResolvedValueOnce([{}] as never)
+			sut.revalidate()
+			await flushMicrotasks()
+
+			expect(sut.loadError).toBeNull()
+			expect(sut.showCelebration).toBe(true)
+		})
+
 		// @spec components/infrastructure/fan/web/global/celebration-overlay "After sign-up"
 		it('shows no celebration to a newly signed-up fan', async () => {
 			// A new account created without a home area until the fan picks one.
@@ -1849,27 +1871,101 @@ describe('TimetableRoute', () => {
 		})
 
 		// @spec components/infrastructure/fan/web/route/timetable "A reload fails"
-		it('keeps the loaded timetable, with no error state, when a reload for the same fan fails', async () => {
+		it('keeps the concerts on screen, with no error state, when reading them again fails', async () => {
 			mockAuth.isAuthenticated = true
 			const loaded = makeTimetable(1)
-			mockConcertService.peekDateGroups.mockReturnValue(null)
-			mockConcertService.listFollowed.mockResolvedValue([{}] as never)
-			mockConcertService.toDateGroups.mockReturnValue(loaded)
+			primeTimetable(1)
 			sut.needsRegion = false
 			await sut.loadData()
-			scopedLogger.error.mockClear()
+			mockConcertService.toDateGroups.mockClear()
 
-			// The reload takes the cold path (the inputs changed) and fails.
+			// The same date, home area and follows: read behind what is shown.
 			mockConcertService.listFollowed.mockRejectedValue(new Error('timeout'))
 			await sut.loadData()
+			await flushMicrotasks()
 
+			expect(scopedLogger.warn).toHaveBeenCalledWith(
+				'Timetable background refresh failed',
+				{ error: expect.any(Error) },
+			)
 			expect(sut.dateGroups).toEqual(loaded)
 			expect(sut.loadError).toBeNull()
 			expect(evaluate(errorGate())).toBeFalsy()
-			expect(scopedLogger.error).toHaveBeenCalledWith(
-				'Failed to load timetable',
-				{ error: expect.any(Error) },
-			)
+		})
+
+		describe('a picked date whose concerts cannot be read', () => {
+			const PAST = { year: 2020, month: 1, day: 1 }
+			const today = makeTimetable(2)
+
+			function pick(date: typeof PAST): Promise<void> {
+				sut.onDateFilterChanged(
+					new CustomEvent('date-changed', { detail: date }),
+				)
+				return flushMicrotasks()
+			}
+
+			beforeEach(async () => {
+				mockAuth.isAuthenticated = true
+				primeTimetable(2)
+				sut.needsRegion = false
+				await sut.loadData()
+				expect(sut.dateGroups).toEqual(today)
+
+				mockConcertService.listFollowed.mockRejectedValue(new Error('offline'))
+				await pick(PAST)
+				expect(evaluate(errorGate())).toBeTruthy()
+			})
+
+			// @spec components/infrastructure/fan/web/route/timetable "The concerts of the picked date cannot be read"
+			it('shows the error and no concert of the previous date', () => {
+				expect(sut.filteredDateGroups).toEqual([])
+				expect(skeletonShown()).toBe(false)
+				expect(evaluate(emptyGate())).toBe(false)
+				expect(sut.fromDate).toEqual(PAST)
+				syncFilterUrl(sut)
+				expect(mockHistory.replaceState).toHaveBeenLastCalledWith(
+					null,
+					'',
+					expect.stringContaining('from=2020-01-01'),
+				)
+			})
+
+			// @spec components/infrastructure/fan/web/route/timetable "The retry succeeds"
+			it('replaces the error with the concerts when the retry succeeds', async () => {
+				primeTimetable(3)
+				await sut.loadData()
+
+				expect(mockConcertService.listFollowed).toHaveBeenLastCalledWith(
+					PAST,
+					expect.anything(),
+				)
+				expect(evaluate(errorGate())).toBeFalsy()
+				expect(sut.filteredDateGroups).toEqual(makeTimetable(3))
+			})
+
+			// @spec components/infrastructure/fan/web/route/timetable "The fan goes back to the previous date"
+			it('shows the concerts of the previous date again, offline too', async () => {
+				sut.attached()
+				await pick(todayCalendarDate())
+
+				expect(evaluate(errorGate())).toBeFalsy()
+				expect(sut.filteredDateGroups).toEqual(today)
+			})
+
+			// @spec components/infrastructure/fan/web/route/timetable "Back to the foreground after a failed load"
+			it('replaces the error with the concerts read on the return to the foreground', async () => {
+				mockConcertService.revalidateFollower.mockResolvedValueOnce([
+					{},
+				] as never)
+				mockConcertService.toDateGroups.mockReturnValue(
+					makeTimetable(3) as never,
+				)
+				sut.revalidate()
+				await flushMicrotasks()
+
+				expect(sut.filteredDateGroups).toEqual(makeTimetable(3))
+				expect(evaluate(errorGate())).toBeFalsy()
+			})
 		})
 	})
 

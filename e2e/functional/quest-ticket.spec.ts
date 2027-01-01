@@ -520,3 +520,242 @@ for (const analytics of [true, false]) {
 		}
 	})
 }
+
+test(`@spec ${SPEC} "Pressing a ticket" the small ticket is swapped without a fade`, async ({
+	page,
+}) => {
+	// @spec components/infrastructure/fan/web/global/quest-ticket "Pressing a ticket"
+	await seedQuestGuest(page)
+	await page.goto('/timetable')
+	const small = await reveal(page, 'sign-up')
+	// The button's opacity as drawn at the very change of `data-lifted`.
+	await small.evaluate((button) => {
+		const w = window as unknown as { __swaps: string[] }
+		w.__swaps = []
+		new MutationObserver(() => {
+			const lifted = button.hasAttribute('data-lifted')
+			w.__swaps.push(
+				`${lifted ? 'lifted' : 'back'} ${getComputedStyle(button).opacity}`,
+			)
+		}).observe(button, { attributeFilter: ['data-lifted'] })
+	})
+
+	await openTicket(page, 'sign-up')
+	await page.keyboard.press('Escape')
+	await expect(page.locator('dialog.quest-dialog[open]')).toHaveCount(0)
+
+	expect(
+		await page.evaluate(
+			() => (window as unknown as { __swaps: string[] }).__swaps,
+		),
+	).toEqual(['lifted 0', 'back 1'])
+})
+
+test(`@spec ${SPEC} "Closing without deciding" the ticket rises from and lands on the small one`, async ({
+	page,
+}) => {
+	// @spec components/infrastructure/fan/web/global/quest-ticket "Closing without deciding"
+	// The first and last frame of each move of the opened ticket.
+	await page.addInitScript(() => {
+		const w = window as unknown as { __moves: string[][] }
+		w.__moves = []
+		const animate = Element.prototype.animate
+		Element.prototype.animate = function (frames, options) {
+			if (this.classList.contains('big') && Array.isArray(frames)) {
+				w.__moves.push([
+					String(frames[0].transform),
+					String(frames[frames.length - 1].transform),
+				])
+			}
+			return animate.call(this, frames, options)
+		}
+	})
+	await seedQuestGuest(page)
+	await page.goto('/timetable')
+	const small = await reveal(page, 'sign-up')
+	const button = await small.evaluate((el) => {
+		const box = el.getBoundingClientRect()
+		return {
+			x: box.x + box.width / 2 - window.innerWidth / 2,
+			y: box.y + box.height / 2 - window.innerHeight / 2,
+			width: box.width,
+			height: box.height,
+		}
+	})
+
+	const dialog = await openTicket(page, 'sign-up')
+	const big = await dialog.locator('.big').evaluate((el: HTMLElement) => ({
+		width: el.offsetWidth,
+		height: el.offsetHeight,
+	}))
+	await page.keyboard.press('Escape')
+	await expect(page.locator('dialog.quest-dialog[open]')).toHaveCount(0)
+
+	const moves = await page.evaluate(
+		() => (window as unknown as { __moves: string[][] }).__moves,
+	)
+	expect(moves).toHaveLength(2)
+	for (const transform of [moves[0][0], moves[1][1]]) {
+		const [x, y] = (/translate3d\(([^)]*)\)/.exec(transform)?.[1] ?? '')
+			.split(',')
+			.map(Number.parseFloat)
+		const [sx, sy] = (/scale\(([^)]*)\)/.exec(transform)?.[1] ?? '')
+			.split(',')
+			.map(Number.parseFloat)
+		expect(x).toBeCloseTo(button.x, 0)
+		expect(y).toBeCloseTo(button.y, 0)
+		expect(sx * big.width).toBeCloseTo(button.width, 0)
+		expect(sy * big.height).toBeCloseTo(button.height, 0)
+	}
+})
+
+test('a ticket opened only to be stamped is not lit', async ({ page }) => {
+	await seedQuestGuest(page)
+	await page.addInitScript(() => {
+		const w = window as unknown as { __lit: number }
+		w.__lit = 0
+		new MutationObserver((records) => {
+			for (const record of records) {
+				const target = record.target as Element
+				if (target.hasAttribute('data-lit')) w.__lit++
+			}
+		}).observe(document, { subtree: true, attributeFilter: ['data-lit'] })
+	})
+	await page.goto('/timetable')
+
+	await completeHype(page, () =>
+		page.evaluate(() => {
+			;(window as unknown as { __lit: number }).__lit = 0
+		}),
+	)
+	await expect(page.locator('dialog.quest-dialog[open]')).toHaveCount(0, {
+		timeout: 15_000,
+	})
+
+	expect(
+		await page.evaluate(() => (window as unknown as { __lit: number }).__lit),
+	).toBe(0)
+})
+
+for (const { motion, behavior } of [
+	{ motion: 'no-preference', behavior: 'smooth' },
+	{ motion: 'reduce', behavior: 'auto' },
+] as const) {
+	test(`@spec ${SPEC} "Next in line" its lane is scrolled into view (${behavior})`, async ({
+		page,
+	}) => {
+		// @spec components/infrastructure/fan/web/global/quest-ticket "Next in line"
+		await page.emulateMedia({ reducedMotion: motion })
+		await page.addInitScript(() => {
+			const w = window as unknown as { __scrolled: string[] }
+			w.__scrolled = []
+			const scroll = Element.prototype.scrollIntoView
+			Element.prototype.scrollIntoView = function (options) {
+				if (this.classList.contains('lane') && typeof options === 'object') {
+					const quest = (this as Element).querySelector<HTMLElement>(
+						'[data-quest]',
+					)
+					w.__scrolled.push(`${quest?.dataset.quest} ${options.behavior}`)
+				}
+				return scroll.call(this, options)
+			}
+		})
+		await seedQuestGuest(page)
+		// Following four keeps the follow ticket out, so a fourth Quest
+		// (share-tier-list) waits for the hype ticket's place.
+		await page.addInitScript(() => {
+			if (sessionStorage.getItem('__four_followed')) return
+			sessionStorage.setItem('__four_followed', '1')
+			const follows = JSON.parse(
+				localStorage.getItem('guest.followedArtists') ?? '[]',
+			)
+			localStorage.setItem(
+				'guest.followedArtists',
+				JSON.stringify(follows.slice(0, 4)),
+			)
+		})
+		await page.goto('/timetable')
+
+		await completeHype(page)
+		await expect(page.locator('dialog.quest-dialog[open]')).toHaveCount(0, {
+			timeout: 15_000,
+		})
+
+		const scrolled = (): Promise<string[]> =>
+			page.evaluate(
+				() => (window as unknown as { __scrolled: string[] }).__scrolled,
+			)
+		await expect.poll(scrolled).toEqual([`share-tier-list ${behavior}`])
+		await expect(ticket(page, 'share-tier-list')).toBeInViewport()
+	})
+}
+
+test(`@spec ${SPEC} "Scrolling to a ticket" the foil seal shifts as the list scrolls`, async ({
+	page,
+}) => {
+	// @spec components/infrastructure/fan/web/global/quest-ticket "Scrolling to a ticket"
+	await seedQuestGuest(page)
+	await page.goto('/timetable')
+	const small = await reveal(page, 'sign-up')
+
+	// The foil animation's progress with the ticket `by` px from the middle.
+	const progressAfter = async (by: number): Promise<number | null> => {
+		await page
+			.getByTestId('concert-scroll')
+			.evaluate(
+				(list, by) => list.scrollBy({ top: by, behavior: 'instant' }),
+				by,
+			)
+		return small.evaluate(async (button) => {
+			// A scroll timeline is sampled with the next frame.
+			await new Promise((done) =>
+				requestAnimationFrame(() => requestAnimationFrame(() => done(null))),
+			)
+			const foil = button
+				.getAnimations({ subtree: true })
+				.find((a) => (a as CSSAnimation).animationName === 'quest-foil')
+			return foil?.effect?.getComputedTiming().progress ?? null
+		})
+	}
+
+	const middle = await progressAfter(0)
+	const higher = await progressAfter(200)
+
+	expect(middle).not.toBeNull()
+	expect(higher).toBeGreaterThan((middle as number) + 0.05)
+})
+
+test(`@spec ${SPEC} "Reduced motion" the message starts at the top of its line`, async ({
+	page,
+}) => {
+	// @spec components/infrastructure/fan/web/global/quest-ticket "Reduced motion"
+	await page.emulateMedia({ reducedMotion: 'reduce' })
+	await seedQuestGuest(page)
+	await page.goto('/timetable')
+	// Nothing is said before a Quest is done.
+	const dialog = await openTicket(page, 'sign-up')
+	await expect(dialog.getByRole('status')).toHaveText('')
+	await page.keyboard.press('Escape')
+	await expect(page.locator('dialog.quest-dialog[open]')).toHaveCount(0)
+	await completeHype(page)
+	const message = questDialog(page).getByRole('status')
+	await expect(message).toHaveText(/会いに行こう/)
+
+	// How many lines down from the top of the <p> its first character is drawn.
+	const linesDown = await message.evaluate((p) => {
+		const walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT)
+		for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+			const at = node.textContent?.search(/\S/) ?? -1
+			if (at < 0) continue
+			const range = document.createRange()
+			range.setStart(node, at)
+			range.setEnd(node, at + 1)
+			const top = range.getBoundingClientRect().top
+			const lineHeight = Number.parseFloat(getComputedStyle(p).lineHeight)
+			return (top - p.getBoundingClientRect().top) / lineHeight
+		}
+		return Number.NaN
+	})
+
+	expect(linesDown).toBeLessThan(0.5)
+})

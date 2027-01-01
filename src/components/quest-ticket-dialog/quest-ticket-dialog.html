@@ -110,8 +110,7 @@
 			</div>
 			<span class="back" aria-hidden="true">LIVERTY<br />MUSIC</span>
 		</div>
-		<p class="[ message ]" ref="messageLine" role="status">
-			<template if.bind="message">${message | t}</template>
-		</p>
+		<!-- One line: `pre-line` would draw the markup's own breaks. -->
+		<p class="[ message ]" ref="messageLine" role="status">${message | t}</p>
 	</template>
 </dialog>

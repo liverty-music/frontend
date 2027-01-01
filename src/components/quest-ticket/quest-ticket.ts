@@ -17,6 +17,8 @@ import {
 const ENTER_MS = 650
 /** A replacement ticket follows the torn one almost at once. */
 const NEXT_MS = 80
+/** When into its flutter a replacement ticket is heard. */
+const NEXT_SOUND_MS = 820
 /** The flutter, and the band of light that crosses the ticket after it. */
 const FLIGHT_MS = 2150
 /** How much of the ticket has to be in view for it to enter. */
@@ -58,6 +60,7 @@ export class QuestTicket {
 	private ready = false
 	/** Gone from the screen: what arrives late must not start its entrance. */
 	private detached = false
+	private soundTimer: ReturnType<typeof setTimeout> | undefined
 	private stops: (() => void)[] = []
 
 	public get hookKey(): string {
@@ -97,6 +100,7 @@ export class QuestTicket {
 		for (const stop of this.stops) stop()
 		this.stops = []
 		clearTimeout(this.timer)
+		clearTimeout(this.soundTimer)
 		this.timer = undefined
 	}
 
@@ -154,10 +158,14 @@ export class QuestTicket {
 				detail: this.kind,
 			}),
 		)
+		const still = !this.animation.enabled || this.animation.reducedMotion
 		if (this.arrival === 'next') {
-			this.audio.playPaper('slide')
+			this.soundTimer = setTimeout(
+				() => this.audio.playPaper('slide'),
+				still ? 0 : NEXT_SOUND_MS,
+			)
 		}
-		if (!this.animation.enabled || this.animation.reducedMotion) {
+		if (still) {
 			this.state = 'rest'
 			return
 		}

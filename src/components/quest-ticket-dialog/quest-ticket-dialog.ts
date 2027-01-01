@@ -102,6 +102,8 @@ export class QuestTicketDialog {
 		kind: QuestKind,
 		from: HTMLElement | null,
 		notice: TicketNotice | null = null,
+		/** False when it opens only to be stamped: no light crosses it then. */
+		light = true,
 	): Promise<void> {
 		if (this.isOpen) return
 		const { questArt } = await import('../quest-ticket/quest-art')
@@ -161,7 +163,7 @@ export class QuestTicketDialog {
 		)
 		// Closed on the way up.
 		if (this.kind !== kind) return
-		this.lit = true
+		this.lit = light
 		this.moving = false
 	}
 

@@ -29,6 +29,7 @@ import {
 import { IAnalyticsService } from '../../lib/analytics/analytics-service'
 import { pathOf } from '../../route-specs'
 import { type AnalyticsQuest, Events } from '../../services/analytics-events'
+import { IAnimationPreference } from '../../services/animation-preference'
 import { IAuthService } from '../../services/auth-service'
 import { IBottomSheetTracker } from '../../services/bottom-sheet-tracker'
 import { IFollowStore } from '../../services/follow-store'
@@ -93,8 +94,11 @@ export class QuestBoard {
 	public dialog?: QuestTicketDialog
 	/** Starts sharing the upcoming concerts, as the screen does it. */
 	public shareLineup: () => Promise<void> = async () => {}
+	/** Has the screen build a date that is outside its date window. */
+	public includeDate: (dateKey: string) => void = () => {}
 
 	private readonly logger = resolve(ILogger).scopeTo('QuestBoard')
+	private readonly animation = resolve(IAnimationPreference)
 	private readonly store = resolve(IQuestStore)
 	private readonly auth = resolve(IAuthService)
 	private readonly follows = resolve(IFollowStore)
@@ -209,7 +213,8 @@ export class QuestBoard {
 		}
 		this.rows = rows
 		await tasksSettled()
-		await this.completeIfDone()
+		// Not awaited: a stamp ends in `closed()`, which places again.
+		void this.completeIfDone()
 	}
 
 	public onShown(kind: QuestKind): void {
@@ -282,13 +287,19 @@ export class QuestBoard {
 		// prompts tell of it first): that one's state is left alone.
 		if (this.lifted === kind) this.lifted = null
 		const torn = this.tearing === kind
+		let next: QuestKind | undefined
 		if (torn) {
 			this.tearing = null
-			this.seatNext(kind)
+			next = this.seatNext(kind)
 		}
 		await this.place()
-		if (torn) this.announceEnd()
-		if (!this.tearing) this.focusTicket(kind)
+		// A second Quest's stamp has started: its own close says the rest.
+		if (this.tearing) return
+		if (torn) {
+			this.announceEnd()
+			if (next) await this.showNext(next)
+		}
+		this.focusTicket(kind)
 	}
 
 	/** Stamps the first Quest that is done and whose ticket the fan opened. */
@@ -315,7 +326,7 @@ export class QuestBoard {
 		this.report(Events.QuestCompleted, kind)
 		if (!dialog.isOpen) {
 			this.lift(kind)
-			await dialog.open(kind, this.paperOf(kind))
+			await dialog.open(kind, this.paperOf(kind), null, false)
 		}
 		await dialog.finish()
 	}
@@ -391,7 +402,7 @@ export class QuestBoard {
 	}
 
 	/** The next Quest takes the place the torn ticket left. */
-	private seatNext(torn: QuestKind): void {
+	private seatNext(torn: QuestKind): QuestKind | undefined {
 		const { dates, hideAway } = this.screen
 		const freed = this.store.seats.get(torn)
 		if (!dates || !freed) return
@@ -415,6 +426,24 @@ export class QuestBoard {
 		if (!seat) return
 		this.arrivals.set(next, 'next')
 		this.store.keepSeats(new Map([[next, seat]]))
+		return next
+	}
+
+	/** Brings the replacement ticket's lane into view, so the fan sees it arrive. */
+	private async showNext(next: QuestKind): Promise<void> {
+		const dateKey = this.store.seats.get(next)?.dateKey
+		if (dateKey) {
+			this.includeDate(dateKey)
+			await tasksSettled()
+		}
+		const lane = this.ticketOf(next)?.closest('.lane')
+		lane?.scrollIntoView({
+			block: 'nearest',
+			behavior:
+				!this.animation.enabled || this.animation.reducedMotion
+					? 'auto'
+					: 'smooth',
+		})
 	}
 
 	private announceEnd(): void {

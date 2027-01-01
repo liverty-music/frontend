@@ -79,7 +79,7 @@
 			@media (prefers-reduced-motion: no-preference) {
 				.foil::before {
 					animation: quest-foil linear both;
-					animation-timeline: view();
+					animation-timeline: --quest-foil;
 				}
 			}
 		}

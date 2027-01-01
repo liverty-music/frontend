@@ -443,8 +443,9 @@ export class TimetableRoute {
 	 * what the server returns, so re-fetch. The store cache is keyed by `from`, so a
 	 * previously loaded window returns instantly; a new window fetches once. The
 	 * rendered timetable is keyed by `from` too (see timetableKey), so the previous
-	 * window is never repainted. The @watch above then syncs the new date to the
-	 * URL (or removes the param when back to today).
+	 * window is never repainted. When the new window cannot be read, the error
+	 * takes the place of the previous one. The @watch above then syncs the new
+	 * date to the URL (or removes the param when back to today).
 	 */
 	public onDateFilterChanged(event: CustomEvent<CalendarDate>): void {
 		const from = event.detail
@@ -653,9 +654,10 @@ export class TimetableRoute {
 			// An aborted read fails as a canceled ConnectError or an AbortError.
 			if (signal.aborted) return
 			this.logger.error('Failed to load timetable', { error: err })
-			if (this.dateGroups.length === 0) {
-				this.loadError = err
-			}
+			// What is on screen was built for another date, home area or follows:
+			// under the new date it would read as that date's concerts.
+			this.dateGroups = []
+			this.loadError = err
 		} finally {
 			if (!signal.aborted) this.isLoading = false
 		}
@@ -930,7 +932,8 @@ export class TimetableRoute {
 	/**
 	 * Re-derive the timetable in the background and swap it in place. With
 	 * `force`, the concert list is refetched regardless of the cache's staleness;
-	 * without it, the cached list is read (stale-while-revalidate).
+	 * without it, the cached list is read (stale-while-revalidate). A failure
+	 * leaves the screen as it is: these are the concerts it shows already.
 	 */
 	private async refreshInBackground(
 		opts: { force?: boolean } = {},
@@ -941,11 +944,14 @@ export class TimetableRoute {
 			const fresh = await this.loadTimetableEvents(signal, opts.force)
 			if (signal?.aborted) return
 			this.dateGroups = fresh
+			this.loadError = null
 			// Claim the render state so a cache reflection that has not run yet can
 			// never overwrite this fresher result with the stale cache.
 			this.freshGroupsLanded = true
 			this.pendingCachedGroups = null
 			this.hasSettled = true
+			// Still false when the load before this one failed.
+			this.timetableLoaded = true
 			if (this.isAttached) this.showTickets()
 			this.reportFirstShown()
 			// Fast path: this background fetch is the authoritative list. Resolve any
@@ -1045,6 +1051,7 @@ export class TimetableRoute {
 		this.registerMenuActions()
 
 		this.quests.shareLineup = () => this.openShare()
+		this.quests.includeDate = (dateKey) => this.highway?.includeDate(dateKey)
 		this.quests.start()
 		this.showTickets()
 		if (this.hasSettled) void this.quests.refresh()
