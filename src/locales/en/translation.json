@@ -37,7 +37,6 @@
 		"cta": {
 			"getStarted": "Pick your artists",
 			"login": "Log In",
-			"loginHint": "Already have an account? Log in",
 			"cantSignIn": "Can't sign in?"
 		},
 		"shareNote": {
@@ -61,12 +60,6 @@
 			"coachMark": "Tap a card for tickets and venue",
 			"sheetHint": "Venue directions and calendar — all right here!"
 		}
-	},
-	"signup": {
-		"title": "One step away from never missing a show",
-		"description": "Create an account to:<br>🔔 Get notified the moment new lives are announced<br>📱 Open your timetable from any device<br>🎟 Save tickets you'll add along the way",
-		"button": "Create Account with Passkey (30s)",
-		"error": "Could not finish creating your account — your connection may be unstable. Wait a moment and try again."
 	},
 	"homeAreaPrompt": {
 		"timetable": "Pick your HOME. Shows held there line up here!"
@@ -202,15 +195,11 @@
 			"near": "NEAR",
 			"away": "AWAY"
 		},
-		"coachMark": {
-			"viewArtists": "Check out your artist list too!"
-		},
 		"celebration": {
 			"complete": "Your timetable is ready!",
 			"found": "Found {{concerts}} shows by {{artists}} artists",
 			"tapToView": "Tap to take a look"
 		},
-		"loading": "Loading events…",
 		"empty": {
 			"title": "New shows land here the moment we find them",
 			"subtitle": "Follow more artists and your timetable fills up",
@@ -280,7 +269,6 @@
 		"done": "Done",
 		"unfollowed": "{{name}} unfollowed",
 		"undo": "Undo",
-		"unfollow": "Unfollow",
 		"unfollowArtist": "Unfollow {{name}}",
 		"failedUnfollow": "Failed to unfollow {{name}}",
 		"failedHype": "Failed to update Hype",
@@ -311,15 +299,11 @@
 			"next": "Next",
 			"tierAction": "Make your tier list"
 		},
-		"popoverGuide": "Tap the artists you care about — your picks become a timetable in the next step",
-		"generateTimetable": "👉 Generate Timetable",
-		"viewSchedule": "View Live Schedule ({{count}} artists)",
 		"loadFailed": "Couldn't load artists. Try again",
 		"followFailed": "Couldn't save your follow of {{name}} — your connection may be unstable. Wait a moment and try again.",
 		"hasUpcomingEvents": "Found upcoming live events for {{name}}!",
 		"similarArtistsUnavailable": "No more similar artists available for {{name}}",
 		"similarArtistsError": "Couldn't find similar artists for {{name}}",
-		"srStatus": "Artist discovery: {{available}} artists available, {{followed}} followed.",
 		"searchPlaceholder": "Search artists...",
 		"clearSearch": "Clear search",
 		"searching": "Searching...",
@@ -363,10 +347,6 @@
 		"investigation": "Details for investigation",
 		"errorMessage": "Error: {{value}}",
 		"traceId": "Trace ID: {{value}}"
-	},
-	"auth": {
-		"loginRequired": "Login required",
-		"lockedGeneric": "Unlocks once you've found some artists"
 	},
 	"settings": {
 		"sections": {
@@ -698,7 +678,6 @@
 	},
 	"pageHelp": {
 		"sheetAriaLabel": "Page help",
-		"triggerAriaLabel": "Show help",
 		"discovery": {
 			"findingSectionTitle": "Finding Artists",
 			"description": "Tap a bubble to follow an artist you like!",
@@ -1050,8 +1029,6 @@
 		"filter": "Filter concerts",
 		"share": "Share timetable",
 		"help": "Help",
-		"leftHanded": "Left-handed mode",
-		"leftHandedDesc": "Open the action menu toward your left hand",
 		"settings": "Settings",
 		"concertsFilter": "Change area and dates",
 		"addToHomeScreen": "Add to home screen"
@@ -1551,8 +1528,7 @@
 		"confirm": {
 			"title": "Delete your account?",
 			"body": "To confirm it is you, you will sign in again with your passkey. Your account is deleted as soon as you have signed in.",
-			"delete": "Sign in and delete",
-			"cancel": "Cancel"
+			"delete": "Sign in and delete"
 		},
 		"deleting": "Deleting your account…",
 		"notDeleted": "Your account was not deleted. To delete it, sign in again with the account you are using in the app.",
@@ -1589,7 +1565,6 @@
 		"shareFailed": "Couldn't share"
 	},
 	"tierShare": {
-		"name": "Your tour tier list",
 		"hashtag": "#GigTierList",
 		"title1": "For my faves,",
 		"title2": "how far would I go?",
