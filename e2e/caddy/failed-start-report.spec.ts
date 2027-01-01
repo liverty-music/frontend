@@ -143,11 +143,16 @@ test.describe('a failed start of the fan app', () => {
 		const events = await open(page, web.base)
 		await refuseEntry(page)
 
-		await page.goto(`${web.base}/timetable?artists=a1,a2&from=welcome`)
+		// Hyphens, so that no file name's hash in the report can match by chance.
+		await page.goto(
+			`${web.base}/timetable?artists=first-artist,second-artist&from=welcome`,
+		)
 
 		const { properties } = await theReport(events)
 		expect(properties.$current_url).toBe(`${web.base}/timetable`)
-		expect(JSON.stringify(properties)).not.toMatch(/a1|a2/)
+		expect(JSON.stringify(properties)).not.toMatch(
+			/first-artist|second-artist|from=/,
+		)
 	})
 
 	// @spec components/infrastructure/fan/web/global/app-shell "The entry script throws while it runs"
