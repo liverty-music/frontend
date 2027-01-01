@@ -433,6 +433,8 @@ export class QuestTicketDialog {
 		for (const animation of this.host.getAnimations({ subtree: true }))
 			animation.cancel()
 		this.modal = false
+		// So a ticket opened next is not taken for lit before it has risen.
+		this.lit = false
 		this.dialog?.close()
 		this.kind = null
 		this.from = null

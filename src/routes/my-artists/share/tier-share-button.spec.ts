@@ -11,6 +11,7 @@ import {
 } from 'aurelia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { createTestContainer } from '../../../../test/helpers/create-container'
 import { createMockAnalytics } from '../../../../test/helpers/mock-analytics'
 import { createMockI18n } from '../../../../test/helpers/mock-i18n'
 import { BusyOnClickCustomAttribute } from '../../../custom-attributes/busy-on-click'
@@ -56,7 +57,10 @@ function button(canShareFiles = true, displayName: string | null = null) {
 		Registration.instance(INode, element),
 		Registration.instance(I18N, createMockI18n()),
 		Registration.instance(ILogger, { scopeTo: () => ({ warn: vi.fn() }) }),
-		Registration.instance(IEventAggregator, { publish: vi.fn() }),
+		Registration.instance(IEventAggregator, {
+			publish: vi.fn(),
+			subscribe: vi.fn(),
+		}),
 		Registration.instance(IUserStore, { currentDisplayName: displayName }),
 		Registration.instance(IShareDevice, device),
 	)
@@ -163,7 +167,9 @@ describe('the tier list share button', () => {
 
 		await sut.share()
 
-		expect(new QuestStore().shared.has('share-tier-list')).toBe(true)
+		expect(
+			createTestContainer().invoke(QuestStore).shared.has('share-tier-list'),
+		).toBe(true)
 	})
 
 	it(`@spec ${SPEC} "The image cannot be made"`, async () => {

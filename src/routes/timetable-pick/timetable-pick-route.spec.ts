@@ -45,7 +45,7 @@ function setup(
 		[IShareDevice, {}],
 		[IUserStore, { currentDisplayName: null }],
 		[IAnalyticsService, {}],
-		[IEventAggregator, { publish: () => {} }],
+		[IEventAggregator, { publish: () => {}, subscribe: () => {} }],
 	]
 	for (const [key, value] of fakes) {
 		container.register(Registration.instance(key as never, value))

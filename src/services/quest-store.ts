@@ -1,4 +1,4 @@
-import { DI, observable } from 'aurelia'
+import { DI, IEventAggregator, observable, resolve } from 'aurelia'
 
 import {
 	loadDeclinedQuests,
@@ -14,6 +14,7 @@ import {
 } from '../adapter/storage/quest-storage'
 import type { QuestKind } from '../entities/quest'
 import type { Seat } from '../entities/quest-seats'
+import { SignedOut } from './events/signed-out'
 
 export const IQuestStore = DI.createInterface<IQuestStore>('IQuestStore', (x) =>
 	x.singleton(QuestStore),
@@ -34,6 +35,11 @@ export class QuestStore {
 	public opened: ReadonlySet<QuestKind> = loadOpenedQuests()
 	private shown: ReadonlySet<QuestKind> = loadShownQuests()
 	public seats: ReadonlyMap<QuestKind, Seat> = loadQuestSeats()
+
+	constructor() {
+		// The session's record is the fan's; the shares are the device's.
+		resolve(IEventAggregator).subscribe(SignedOut, () => this.clearSession())
+	}
 
 	/** The fan pressed the share action of the Quest's image. */
 	public recordShare(kind: 'share-tier-list' | 'share-lineup'): void {
@@ -79,5 +85,16 @@ export class QuestStore {
 		this.shown = new Set([...this.shown, kind])
 		saveShownQuests(this.shown)
 		return true
+	}
+
+	private clearSession(): void {
+		this.declined = new Set()
+		this.opened = new Set()
+		this.shown = new Set()
+		this.seats = new Map()
+		saveDeclinedQuests(this.declined)
+		saveOpenedQuests(this.opened)
+		saveShownQuests(this.shown)
+		saveQuestSeats(this.seats)
 	}
 }

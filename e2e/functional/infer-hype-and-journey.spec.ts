@@ -6,6 +6,9 @@ import { nextPaint } from '../support/timetable'
 
 // The first page load compiles the app on the dev server; allow for it.
 test.describe.configure({ timeout: 90_000 })
+// Nothing here is about motion, and a card still dealing in as it scrolls into
+// view makes a click miss it.
+test.use({ contextOptions: { reducedMotion: 'reduce' } })
 
 /**
  * What the app infers from a signed-in fan's own actions on the Timetable's
@@ -215,21 +218,6 @@ const snack = (page: Page, text: string) =>
 /** Open the detail sheet of the concert with this venue name. */
 async function openSheet(page: Page, venue: string) {
 	await page.locator('[data-live-card]').first().waitFor({ timeout: 30_000 })
-	// The cards deal in with a transform; a click while one is still moving
-	// can miss it, so let every deal-in that is running finish first. A date
-	// below the view keeps its cards' deal-in waiting for the scroll.
-	await page.evaluate(() =>
-		Promise.all(
-			document
-				.getAnimations()
-				.filter(
-					(a) =>
-						(a as CSSAnimation).animationName === 'deal-in' &&
-						a.playState === 'running',
-				)
-				.map((a) => a.finished),
-		),
-	)
 	await page
 		.locator('[data-live-card]')
 		.filter({ hasText: ARTIST.name })

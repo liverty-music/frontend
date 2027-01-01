@@ -147,20 +147,22 @@ test(`@spec ${SPEC} "Reduced motion"`, async ({ page }) => {
 		timeout: 15_000,
 	})
 	await expect(dialog.locator('.bit')).toHaveCount(0)
-	// The message stands where the ticket was, not printed over its hook.
-	const covered = await dialog.evaluate((el) => {
-		const message = el.querySelector('.message') as HTMLElement
-		const body = el.querySelector('.b-body') as HTMLElement
-		const a = message.getBoundingClientRect()
-		const b = body.getBoundingClientRect()
-		return (
-			a.left < b.right &&
-			b.left < a.right &&
-			a.top < b.bottom &&
-			b.top < a.bottom
-		)
-	})
-	expect(covered).toBe(false)
+	// The message stands where the ticket was, not printed over its hook. The
+	// moves take 1 ms here, so the first frame of the message can precede them.
+	const covered = () =>
+		dialog.evaluate((el) => {
+			const message = el.querySelector('.message') as HTMLElement
+			const body = el.querySelector('.b-body') as HTMLElement
+			const a = message.getBoundingClientRect()
+			const b = body.getBoundingClientRect()
+			return (
+				a.left < b.right &&
+				b.left < a.right &&
+				a.top < b.bottom &&
+				b.top < a.bottom
+			)
+		})
+	await expect.poll(covered).toBe(false)
 })
 
 // The router rewrites a bare `href`, which unhooks the seal's ring of text.
@@ -338,6 +340,8 @@ test(`@spec ${SPEC} "Closing without deciding"`, async ({ page }) => {
 	// Outside the ticket: the top corner of the dimmed Timetable.
 	await page.mouse.click(8, 8)
 	await expect(closed).toHaveCount(0)
+	// A closed ticket is not lit, so the next one is waited for from the start.
+	await expect(questDialog(page)).not.toHaveAttribute('data-lit')
 	await expect(small).toHaveAttribute('data-state', 'rest')
 	await expect(small).not.toHaveAttribute('data-lifted')
 

@@ -45,7 +45,7 @@ describe('QuestBoard', () => {
 	}
 	const analytics = { capture: vi.fn() }
 	const router = { load: vi.fn() }
-	const events = { publish: vi.fn() }
+	const events = { publish: vi.fn(), subscribe: vi.fn() }
 	const lineup = { lineupCount: 0, candidateCount: 2 }
 	const animation = { enabled: true, reducedMotion: false }
 
@@ -229,6 +229,7 @@ describe('QuestBoard', () => {
 		const back = board()
 		await back.sut.refresh()
 		await back.sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+		await new Promise((done) => setTimeout(done))
 
 		expect(back.dialog.finish).toHaveBeenCalledTimes(1)
 		expect(analytics.capture).toHaveBeenCalledWith('quest.completed', {
@@ -503,5 +504,44 @@ describe('QuestBoard', () => {
 		})
 		animation.enabled = true
 		lane.remove()
+	})
+
+	it('keeps a done Quest to be stamped when its ticket fails to open', async () => {
+		const first = board()
+		await first.sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+		await first.sut.open({ kind: 'follow', from: document.body })
+		follows.followedCount = 5
+		const back = board()
+		back.dialog.open.mockRejectedValueOnce(new Error('chunk not found'))
+
+		await back.sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+		await new Promise((done) => setTimeout(done))
+		expect(back.dialog.finish).not.toHaveBeenCalled()
+
+		await back.sut.place()
+		await new Promise((done) => setTimeout(done))
+		expect(back.dialog.finish).toHaveBeenCalledTimes(1)
+	})
+
+	it('opens one ticket when a second is pressed while the first rises', async () => {
+		const { sut, dialog } = board()
+		await sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+		dialog.open.mockImplementationOnce(() => new Promise(() => {}))
+
+		void sut.open({ kind: 'follow', from: document.body })
+		await sut.open({ kind: 'hype', from: document.body })
+
+		expect(dialog.open).toHaveBeenCalledTimes(1)
+	})
+
+	// @spec components/infrastructure/fan/web/global/quest-ticket "Guest signs up from the ticket"
+	it("signs up in the app's language", async () => {
+		const { sut } = board()
+
+		await sut.act('sign-up')
+
+		expect(auth.signUp).toHaveBeenCalledWith(
+			expect.objectContaining({ uiLocales: expect.any(String) }),
+		)
 	})
 })

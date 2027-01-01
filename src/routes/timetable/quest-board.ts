@@ -38,6 +38,7 @@ import { IPromptCoordinator } from '../../services/prompt-coordinator'
 import { IPwaInstallService } from '../../services/pwa-install-service'
 import { IQuestStore } from '../../services/quest-store'
 import { ITicketJourneyStore } from '../../services/ticket-journey-store'
+import { currentLanguage } from '../../util/change-locale'
 
 export interface TicketSlot {
 	kind: QuestKind
@@ -122,6 +123,8 @@ export class QuestBoard {
 	/** The Quest whose stamp is playing. */
 	private tearing: QuestKind | null = null
 	private lifted: QuestKind | null = null
+	/** A ticket is on its way up: no second one starts meanwhile. */
+	private opening = false
 	private readonly arrivals = new Map<QuestKind, TicketArrival>()
 	private stops: (() => void)[] = []
 
@@ -223,13 +226,18 @@ export class QuestBoard {
 
 	/** A press on a small ticket. */
 	public async open({ kind, from }: QuestPress): Promise<void> {
-		if (!this.dialog || this.dialog.isOpen) return
+		const dialog = this.dialog
+		if (!dialog || dialog.isOpen || this.opening) return
 		this.store.open(kind)
 		this.report(Events.QuestTicketOpened, kind)
-		const blocked =
-			kind === 'push' && (await this.push.pushState()) === 'settings'
-		this.lift(kind)
-		await this.dialog.open(kind, from, blocked ? 'blocked' : null)
+		const up = await this.present(kind, async () => {
+			const blocked =
+				kind === 'push' && (await this.push.pushState()) === 'settings'
+			this.lift(kind)
+			await dialog.open(kind, from, blocked ? 'blocked' : null)
+		})
+		// A stamp that came due while it rose.
+		if (up) await this.completeIfDone()
 	}
 
 	/** The opened ticket's button. */
@@ -257,6 +265,7 @@ export class QuestBoard {
 				await this.auth.signUp({
 					returnTo: pathOf('timetable'),
 					source: 'quest_ticket',
+					uiLocales: currentLanguage(this.i18n),
 				})
 				break
 			case 'install':
@@ -286,7 +295,8 @@ export class QuestBoard {
 		// The close itself may already have started another Quest's stamp (the
 		// prompts tell of it first): that one's state is left alone.
 		if (this.lifted === kind) this.lifted = null
-		const torn = this.tearing === kind
+		// A ticket closed on its way up was never stamped.
+		const torn = this.tearing === kind && !this.opening
 		let next: QuestKind | undefined
 		if (torn) {
 			this.tearing = null
@@ -310,6 +320,7 @@ export class QuestBoard {
 			!dialog ||
 			!this.journeys.known ||
 			this.tearing ||
+			this.opening ||
 			this.screen.dates === null
 		)
 			return
@@ -322,13 +333,40 @@ export class QuestBoard {
 			return
 		}
 		this.tearing = kind
+		if (!dialog.isOpen) {
+			const up = await this.present(kind, async () => {
+				this.lift(kind)
+				await dialog.open(kind, this.paperOf(kind), null, false)
+			})
+			if (!up) {
+				this.tearing = null
+				return
+			}
+		}
+		// Forgotten only now, so a ticket that did not open is stamped later.
 		this.store.forgetOpened(kind)
 		this.report(Events.QuestCompleted, kind)
-		if (!dialog.isOpen) {
-			this.lift(kind)
-			await dialog.open(kind, this.paperOf(kind), null, false)
-		}
 		await dialog.finish()
+	}
+
+	/** Runs an opening; false when the Quest's ticket did not come up. */
+	private async present(
+		kind: QuestKind,
+		open: () => Promise<void>,
+	): Promise<boolean> {
+		this.opening = true
+		try {
+			await open()
+			return this.dialog?.kind === kind
+		} catch (err) {
+			// The ticket's art is loaded on demand and can fail to arrive.
+			this.logger.warn('Could not open the quest ticket', err)
+			this.lifted = null
+			for (const slot of this.slots()) slot.lifted = false
+			return false
+		} finally {
+			this.opening = false
+		}
 	}
 
 	private get isCovered(): boolean {
