@@ -241,7 +241,6 @@ describe('QuestBoard', () => {
 		expect(dialog.finish).not.toHaveBeenCalled()
 	})
 
-	// @spec components/infrastructure/fan/web/global/quest-ticket "A Quest of higher priority opens later"
 	it('places the push ticket in order from the start once the browser is known unregistered', async () => {
 		push.isAllowed = true
 		push.isKnownUnregistered = true
@@ -252,6 +251,18 @@ describe('QuestBoard', () => {
 		expect(topToBottom(sut)).toEqual(['follow', 'push', 'journey'])
 		push.isAllowed = false
 		push.isKnownUnregistered = false
+	})
+
+	it('places no push ticket when the backend could not be asked', async () => {
+		push.isAllowed = true
+		push.pushState.mockResolvedValue('unknown')
+		const { sut } = board()
+		await sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+
+		await sut.refresh()
+
+		expect(shown(sut)).not.toContain('push')
+		push.isAllowed = false
 	})
 
 	it('keeps a registration made while an older push read was in flight', async () => {

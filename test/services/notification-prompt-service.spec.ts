@@ -114,7 +114,6 @@ describe('NotificationPromptService', () => {
 			await expect(sut.pushState()).resolves.toBe('on')
 		})
 
-		// @spec components/infrastructure/fan/web/global/notification-prompt "Permission blocked"
 		// @spec components/infrastructure/fan/web/global/quest-ticket "Allowed but not registered"
 		it('is not on for a subscription the backend does not have', async () => {
 			// What a failed registration leaves: the browser keeps its subscription.
@@ -131,9 +130,10 @@ describe('NotificationPromptService', () => {
 			registered = true
 			push.existsOnBackend.mockRejectedValue(new Error('offline'))
 
-			expect(await create().pushState()).toBe('offerable')
+			expect(await create().pushState()).toBe('unknown')
 		})
 
+		// @spec components/infrastructure/fan/web/global/notification-prompt "Permission blocked"
 		it('links to Settings once the browser blocked notifications', async () => {
 			notifications.permission = 'denied'
 

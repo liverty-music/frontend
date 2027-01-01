@@ -166,7 +166,9 @@ export class QuestBoard {
 	public async refresh(): Promise<void> {
 		if (!this.auth.isAuthenticated) return
 		try {
-			const on = (await this.push.pushState()) === 'on'
+			const state = await this.push.pushState()
+			if (state === 'unknown') return
+			const on = state === 'on'
 			// A registration made from the ticket while this read was in flight wins.
 			if (this.pushRegistered !== true) this.pushRegistered = on
 		} catch (err) {

@@ -25,15 +25,16 @@ export type NotificationPromptOutcome = NotificationPermission | 'failed'
  *   after a failed registration, and no notification can reach it.
  * - `offerable`: the browser can receive push, and notifications are
  *   undecided, or allowed while this browser is not registered (the offer
- *   then registers it without a browser prompt). A registration that cannot
- *   be confirmed counts as not registered.
+ *   then registers it without a browser prompt).
  * - `install`: the browser cannot receive push until the app is on the home
  *   screen (iOS and iPadOS in Safari) and the fan is offered installing; the
  *   place of the offer says 「ホーム画面に追加」 and opens the 開演準備 guide.
  * - `settings`: notifications are blocked, or the browser cannot receive push
  *   otherwise; the place of the offer links to Settings instead.
+ * - `unknown`: the backend could not be asked whether it has this browser's
+ *   subscription; nothing is offered and what is already known stands.
  */
-export type PushState = 'on' | 'offerable' | 'install' | 'settings'
+export type PushState = 'on' | 'offerable' | 'install' | 'settings' | 'unknown'
 
 /**
  * The app's own offer to turn on push notifications, shown before the
@@ -96,17 +97,22 @@ export class NotificationPromptService {
 		const permission = this.notificationManager.permission
 		if (permission === 'denied') return 'settings'
 		if (permission === 'default') return 'offerable'
+		let endpoint: string
 		try {
 			const subscription = await this.pushService.getBrowserSubscription()
 			if (!subscription) return 'offerable'
-			const registered = await this.pushService.existsOnBackend(
-				subscription.endpoint,
-			)
+			endpoint = subscription.endpoint
+		} catch (err) {
+			// No service worker within its timeout: nothing is registered here.
+			this.logger.warn('Could not read the push subscription', err)
+			return 'offerable'
+		}
+		try {
+			const registered = await this.pushService.existsOnBackend(endpoint)
 			return registered ? 'on' : 'offerable'
 		} catch (err) {
-			// No service worker within its timeout, or the backend did not answer.
 			this.logger.warn('Could not confirm the push registration', err)
-			return 'offerable'
+			return 'unknown'
 		}
 	}
 

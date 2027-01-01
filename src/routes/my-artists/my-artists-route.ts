@@ -694,6 +694,7 @@ export class MyArtistsRoute {
 		// The backend answers in any order: a newer change has already spoken.
 		if (pick < (this.hypeAnswers.get(artistId) ?? 0)) return
 		this.hypeAnswers.set(artistId, pick)
+		if (state === 'unknown') return
 		if (state === 'on') {
 			if (loadHypeSnackSeen(hype)) return
 			saveHypeSnackSeen(hype)

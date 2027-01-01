@@ -1471,6 +1471,16 @@ describe('MyArtistsRoute', () => {
 			])
 		})
 
+		it('says nothing of a level while the registration is unknown', async () => {
+			notificationPrompt.pushState.mockResolvedValue('unknown')
+
+			route.onHypeInput(artist('ヨルシカ'), 'away')
+			await settle()
+			await new Promise((done) => setTimeout(done))
+
+			expect(texts()).toEqual([])
+		})
+
 		it('names HOMEエリア without a home', async () => {
 			notificationPrompt.pushState.mockResolvedValue('on')
 			mockUserStore.currentHome = null
