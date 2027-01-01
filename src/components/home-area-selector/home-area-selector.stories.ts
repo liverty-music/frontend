@@ -32,7 +32,7 @@ const chosen = fn(async (_code: string) => {})
 /** The selector in its bottom sheet, closed until a story opens it. */
 const render: Story['render'] = () =>
 	defineAureliaStory({
-		template: `<home-area-sheet current-code.bind="'JP-13'" on-home-selected.bind="chosen"></home-area-sheet>`,
+		template: `<home-area-sheet title-key="homeAreaSelector.title" description-key="homeAreaSelector.description" current-code.bind="'JP-13'" on-home-selected.bind="chosen"></home-area-sheet>`,
 		props: { chosen },
 		register: [HomeAreaSheet, HomeAreaSelector, BusyOnClickCustomAttribute],
 	})

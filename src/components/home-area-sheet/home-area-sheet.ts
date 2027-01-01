@@ -9,6 +9,12 @@ import type { HomeAreaSelector } from '../home-area-selector/home-area-selector'
  */
 export class HomeAreaSheet {
 	@bindable public onHomeSelected?: (code: string) => void | Promise<void>
+	/**
+	 * The translation keys of the sheet's title and of the line under it. What a
+	 * choice does is the caller's, so the words for it are too.
+	 */
+	@bindable public titleKey = ''
+	@bindable public descriptionKey = ''
 	/** The currently active ISO 3166-2 code, or null. */
 	@bindable public currentCode: string | null = null
 

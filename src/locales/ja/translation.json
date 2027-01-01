@@ -987,7 +987,8 @@
 			"period": "期間"
 		},
 		"area": {
-			"choose": "エリアを選ぶ"
+			"choose": "エリアを選ぶ",
+			"description": "選んだエリアの近くのライブを表示するよ。HOMEエリアはそのまま！"
 		},
 		"datePreset": {
 			"groupLabel": "期間を選ぶ",
