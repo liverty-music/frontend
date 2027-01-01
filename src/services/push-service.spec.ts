@@ -342,20 +342,28 @@ describe('PushServiceClient at the end of a session', () => {
 		expect(mockRpc.create).not.toHaveBeenCalled()
 	})
 
-	it('ends a subscription made while the session ended, also when the server refuses it', async () => {
-		const made = browserSub('https://push/new')
-		const svc = new PushServiceClient()
-		pushManager.subscribe.mockResolvedValueOnce(made)
-		mockRpc.create.mockImplementationOnce(async () => {
-			pushManager.getSubscription.mockResolvedValue(null)
-			await endSession('signed_out')
-			throw unreachable()
-		})
+	it.each([
+		['accepts', undefined, 'SessionEndedError'],
+		['refuses', unreachable(), 'ConnectError'],
+	])(
+		'ends a subscription made while the session ended, and fails, when the server %s it',
+		async (_, refusal, name) => {
+			const made = browserSub('https://push/new')
+			const svc = new PushServiceClient()
+			pushManager.subscribe.mockResolvedValueOnce(made)
+			mockRpc.create.mockImplementationOnce(async () => {
+				pushManager.getSubscription.mockResolvedValue(null)
+				await endSession('signed_out')
+				if (refusal) throw refusal
+				return {}
+			})
 
-		await expect(svc.create('settings')).resolves.toBeNull()
+			// Not null, which says that the fan allowed nothing.
+			await expect(svc.create('settings')).rejects.toMatchObject({ name })
 
-		expect(made.unsubscribe).toHaveBeenCalledOnce()
-	})
+			expect(made.unsubscribe).toHaveBeenCalledOnce()
+		},
+	)
 
 	it('leaves the subscription to the tab that ended the session', async () => {
 		const sub = subscribedBrowser()

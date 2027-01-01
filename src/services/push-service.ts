@@ -42,6 +42,13 @@ export type BrowserPushSubscription = {
  */
 export type PushRecoveryState = 'enabled' | 'off' | 'needs-permission' | 'error'
 
+class SessionEndedError extends Error {
+	public override readonly name = 'SessionEndedError'
+	public constructor() {
+		super('The session ended before the push subscription was registered')
+	}
+}
+
 export class PushServiceClient {
 	private static readonly SW_READY_TIMEOUT_MS = 10_000
 
@@ -155,7 +162,8 @@ export class PushServiceClient {
 	 * backend via the `Create` RPC.
 	 *
 	 * Returns the endpoint on success, or `null` when the user denied the
-	 * permission prompt or VAPID is missing. `source` names where the request
+	 * permission prompt or VAPID is missing. Throws when the registration failed
+	 * or the session ended meanwhile. `source` names where the request
 	 * started, for the permission answer's report; `null` for a re-subscribe
 	 * the app starts itself.
 	 */
@@ -189,7 +197,7 @@ export class PushServiceClient {
 		// The session ended while this ran: nothing may reach this browser.
 		if (ended !== this.ended) {
 			await subscription.unsubscribe()
-			return null
+			throw new SessionEndedError()
 		}
 
 		// The fan asked for notifications, so they are no longer turned off, even
@@ -205,20 +213,14 @@ export class PushServiceClient {
 
 		try {
 			await this.rpcClient.create({ endpoint, p256dh, auth })
-			if (ended !== this.ended) {
-				await subscription.unsubscribe()
-				return null
-			}
+			if (ended !== this.ended) throw new SessionEndedError()
 			this.confirm(endpoint)
 			this.logger.info('Push subscription registered successfully')
 			return endpoint
 		} catch (err) {
-			if (ended !== this.ended) {
-				await subscription.unsubscribe()
-				return null
-			}
+			if (ended !== this.ended) await subscription.unsubscribe()
 			// Registering the confirmed endpoint again takes nothing back.
-			if (!this.answers.get(endpoint)) this.deny(endpoint)
+			else if (!this.answers.get(endpoint)) this.deny(endpoint)
 			this.logger.error(
 				'Failed to register push subscription with backend',
 				err,
@@ -341,6 +343,10 @@ export class PushServiceClient {
 				this.resubscribing = false
 			}
 		} catch (err) {
+			if (ended !== this.ended) {
+				this.logger.warn('The session ended while push was resolved', err)
+				return 'off'
+			}
 			this.logger.error('Failed to resolve push state', err)
 			return 'error'
 		}
