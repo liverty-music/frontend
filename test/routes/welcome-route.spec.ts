@@ -393,6 +393,7 @@ describe('WelcomeRoute', () => {
 	})
 
 	describe('handleLogin', () => {
+		// @spec components/infrastructure/fan/web/route/welcome "Log In initiates OAuth sign-in"
 		it('delegates to authService.signIn', async () => {
 			await sut.handleLogin()
 			expect(mockAuth.signIn).toHaveBeenCalledOnce()
@@ -724,6 +725,7 @@ describe('WelcomeRoute', () => {
 			vi.useRealTimers()
 		})
 
+		// @spec components/infrastructure/fan/web/route/welcome "Notification advances to the timetable"
 		it('moves from the notification to the timetable after the exit, then shows the coach-mark', async () => {
 			reducedMotion(false)
 			sut.onNotificationTap()
@@ -742,6 +744,29 @@ describe('WelcomeRoute', () => {
 			expect(sut.coachActive).toBe(false)
 		})
 
+		// @spec components/infrastructure/fan/web/route/welcome "Notification transitions into the timetable"
+		it('shows the timetable only once the notification has left', async () => {
+			let left!: () => void
+			const finished = new Promise<void>((resolve) => {
+				left = resolve
+			})
+			const notification = document.createElement('div')
+			notification.className = 'welcome-demo-notification'
+			notification.getAnimations = () => [{ finished } as unknown as Animation]
+			host.append(notification)
+
+			sut.onNotificationTap()
+			await vi.advanceTimersByTimeAsync(1000)
+			expect(sut.demoExiting).toBe(true)
+			expect(sut.demoPhase).toBe('notification')
+
+			left()
+			await vi.advanceTimersByTimeAsync(0)
+			expect(sut.demoExiting).toBe(false)
+			expect(sut.demoPhase).toBe('timetable')
+		})
+
+		// @spec components/infrastructure/fan/web/route/welcome "Notification transitions into the timetable"
 		it('goes straight to the timetable under reduced motion', () => {
 			reducedMotion(true)
 			sut.onNotificationTap()
@@ -760,7 +785,8 @@ describe('WelcomeRoute', () => {
 		})
 
 		// @spec components/infrastructure/fan/web/route/welcome "Demo begins on scroll entry"
-		it('starts the demo when it comes into view, advancing by itself with motion', () => {
+		// @spec components/infrastructure/fan/web/route/welcome "Notification advances to the timetable"
+		it('starts the demo when it comes into view, advancing by itself with motion', async () => {
 			const { see } = watchScreens()
 			see(0, 1)
 			vi.advanceTimersByTime(10_000)
@@ -770,6 +796,8 @@ describe('WelcomeRoute', () => {
 			expect(sut.demoExiting).toBe(false)
 			vi.advanceTimersByTime(1)
 			expect(sut.demoExiting).toBe(true)
+			await vi.advanceTimersByTimeAsync(0)
+			expect(sut.demoPhase).toBe('timetable')
 			vi.unstubAllGlobals()
 		})
 

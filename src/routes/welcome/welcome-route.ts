@@ -547,10 +547,9 @@ export class WelcomeRoute implements IRouteViewModel {
 		takePasskeyReturn()
 
 		// Welcome is intentionally reachable during onboarding so users can
-		// re-read the value proposition. Merely viewing it must not reset
-		// onboarding — onboardingStep only changes when [Get Started] is tapped
-		// (see handleGetStarted). Login is reachable from Settings, so Welcome
-		// is no longer the only way back to an auth entry.
+		// re-read the value proposition; viewing it changes nothing about
+		// onboarding. Login is reachable from Settings, so Welcome is no longer
+		// the only way back to an auth entry.
 		return true
 	}
 

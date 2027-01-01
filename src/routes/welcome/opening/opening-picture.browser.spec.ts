@@ -3,11 +3,12 @@ import '../../../styles/main.css'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { readBrandLight } from './opening-colors'
-import { OPENING_FILMS, type OpeningFilm } from './opening-film'
+import { FILM_AFTER_TAP, OPENING_FILMS, type OpeningFilm } from './opening-film'
 import type * as OpeningFilms from './opening-films'
 import { type OpeningFrame, openingFrame } from './opening-films'
 import { loadFace } from './opening-glyphs'
 import { OpeningRenderer } from './opening-renderer'
+import { waitingMotion } from './opening-waiting'
 import { allowSoftwareWebgl } from './software-webgl.fixture'
 
 // What a film does to the letters, read from the pictures it draws. A picture is
@@ -34,7 +35,21 @@ afterAll(() => {
 	vi.restoreAllMocks()
 })
 
-/** The brightness, 0 to 1, of every pixel of a film's picture. */
+/** The brightness, 0 to 1, of every pixel on the canvas. */
+function readBrightness(): Float32Array {
+	const copy = document.createElement('canvas')
+	copy.width = WIDTH
+	copy.height = HEIGHT
+	const ctx = copy.getContext('2d')!
+	ctx.drawImage(canvas, 0, 0, WIDTH, HEIGHT)
+	const { data } = ctx.getImageData(0, 0, WIDTH, HEIGHT)
+	return Float32Array.from(
+		{ length: WIDTH * HEIGHT },
+		(_, i) => (data[i * 4] + data[i * 4 + 1] + data[i * 4 + 2]) / 765,
+	)
+}
+
+/** The brightness of a film's picture. */
 function brightness(
 	film: OpeningFilm,
 	time: number,
@@ -46,16 +61,7 @@ function brightness(
 	}))
 	renderer.resize(film, WIDTH, HEIGHT, 1, 1)
 	renderer.draw(film, time)
-	const copy = document.createElement('canvas')
-	copy.width = WIDTH
-	copy.height = HEIGHT
-	const ctx = copy.getContext('2d')!
-	ctx.drawImage(canvas, 0, 0, WIDTH, HEIGHT)
-	const { data } = ctx.getImageData(0, 0, WIDTH, HEIGHT)
-	return Float32Array.from(
-		{ length: WIDTH * HEIGHT },
-		(_, i) => (data[i * 4] + data[i * 4 + 1] + data[i * 4 + 2]) / 765,
-	)
+	return readBrightness()
 }
 
 /** A strong bleed of each film while its letters are large. */
@@ -99,6 +105,37 @@ describe('pieces of the letters', () => {
 })
 
 // @spec components/infrastructure/fan/web/route/welcome "The bleed follows the movement"
+// @spec components/infrastructure/fan/web/route/welcome "A tap starts Signal"
+describe('the ring and the ripple of a tap', () => {
+	/** The brightest pixel of Signal's waiting picture, `since` the tap. */
+	const brightest = async (since: number): Promise<number> => {
+		renderer.resize('signal', WIDTH, HEIGHT, 1, 1)
+		await renderer.waitingReady('signal')
+		const time = 3
+		renderer.drawWaiting(
+			'signal',
+			{
+				time: time + since,
+				tap: { since, x: WIDTH / 2, y: HEIGHT / 2 },
+				finger: [WIDTH / 2, HEIGHT / 2, 1],
+				press: 1,
+				...waitingMotion('signal', time, since),
+			},
+			false,
+		)
+		return readBrightness().reduce((a, b) => Math.max(a, b))
+	}
+
+	it('are gone before LIVE has its full light', async () => {
+		expect(await brightest(0.1)).toBeGreaterThan(0.5)
+		// A film's light comes up within its first 0.12 s (post.glsl). What is left
+		// of the waiting picture then is the grain.
+		for (const film of [0.08, 0.12, 0.16]) {
+			expect(await brightest(FILM_AFTER_TAP.signal + film)).toBeLessThan(0.05)
+		}
+	})
+})
+
 describe('the tears of the bleed', () => {
 	/**
 	 * How the bleed changes the picture from row to row, over how it changes it

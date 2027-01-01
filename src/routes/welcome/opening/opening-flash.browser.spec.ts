@@ -82,7 +82,7 @@ describe.each(OPENING_FILMS)('the opening film %s', (film) => {
 	})
 })
 
-// @spec components/infrastructure/fan/web/route/welcome "Every film stays within the limit"
+// @spec components/infrastructure/fan/web/route/welcome "Every waiting picture stays within the limit"
 describe.each(WAITING_FILMS)('the waiting picture of %s', (film) => {
 	it.each(SCREENS)('does not flash on %s', async (_, width, height) => {
 		const draw = filmOn(film, width, height)

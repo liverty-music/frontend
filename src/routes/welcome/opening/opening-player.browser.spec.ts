@@ -158,8 +158,10 @@ describe('the opening player', () => {
 		},
 	)
 
+	// @spec components/infrastructure/fan/web/route/welcome "A tap starts Beam"
+	// @spec components/infrastructure/fan/web/route/welcome "A tap starts Signal"
 	it.each(WAITING_FILMS)(
-		`@spec ${SPEC} "A tap starts the film" and the waiting picture of %s goes over it`,
+		'starts the film after a tap, and the waiting picture of %s goes over it',
 		async (film) => {
 			const { player, events } = await startWaiting(film)
 			const pictures = recordPictures()
@@ -206,6 +208,7 @@ describe('the opening player', () => {
 		expect(events.runs.mock.lastCall![0]).toBeCloseTo(last.time, 1)
 	})
 
+	// @spec components/infrastructure/fan/web/route/welcome "The waiting picture rests out of sight"
 	it('rests out of sight while it waits, too', async () => {
 		const { player } = await startWaiting('beam')
 		const pictures = recordPictures()

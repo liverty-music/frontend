@@ -10,9 +10,8 @@
   <welcome-language-picker languages.bind="languages" current.bind="currentLocale"></welcome-language-picker>
 
   <!-- With preview data: single scroll-affordance that reveals the guided demo.
-       The button only triggers the scroll; smooth vs instant motion is governed by
-       the scroll container's CSS `scroll-behavior` (and its reduced-motion
-       override), so no motion logic lives in JS. A native `<a href="#…">` was
+       The button only asks for it: the route glides there, or jumps under reduced
+       motion (`glideTo` in welcome-route.ts). A native `<a href="#…">` was
        rejected because the Aurelia router intercepts URL/hash changes and tears
        the route down. -->
   <button
