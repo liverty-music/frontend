@@ -16,7 +16,7 @@
     <template if.bind="view === 'loadFailed'">
       <p role="alert" class="[ field-error ] [ md-typescale-body-medium ]"><svg-icon name="warning" size="sm" aria-hidden="true"></svg-icon><span t="emailVerification.loadFailed"></span></p>
       <div class="[ sheet-actions ]">
-        <button type="button" class="[ button ] [ state-layer ]" busy-on-click.bind="() => load()" t="common.retry" data-testid="email-verification-reload"></button>
+        <button type="button" class="[ button ] [ state-layer ]" busy-on-click.bind="() => reload()" t="common.retry" data-testid="email-verification-reload"></button>
       </div>
     </template>
 
@@ -133,6 +133,7 @@
       <label class="[ email-verification-field ] [ stack ]">
         <span class="[ md-typescale-label-large ]" t="emailVerification.addressLabel"></span>
         <input
+          ref="addressInput"
           type="email"
           inputmode="email"
           autocomplete="email"

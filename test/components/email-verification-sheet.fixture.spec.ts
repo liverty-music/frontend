@@ -470,6 +470,78 @@ describe('email-verification-sheet: the code', () => {
 		expect(document.activeElement).toBe(sheet.q('code'))
 	})
 
+	it('moves the focus to the address field for another address', async () => {
+		const sheet = await setup({ pending: verification() })
+		await sheet.open()
+		// As a tap or the keyboard leaves it: on the button.
+		sheet.q<HTMLButtonElement>('other-address')?.focus()
+
+		await sheet.tap('other-address')
+
+		expect(document.activeElement).toBe(sheet.q('address'))
+	})
+
+	it('moves the focus to the code field once a code is sent to another address', async () => {
+		const sheet = await setup({
+			user: { emailVerified: true },
+			signedInAgoSec: 60,
+		})
+		await sheet.open()
+
+		await sheet.sendTo(NEW)
+
+		expect(document.activeElement).toBe(sheet.q('code'))
+	})
+
+	it('moves the focus to the code field once a code is sent again', async () => {
+		const sheet = await setup({ pending: verification(OLD, 61) })
+		await sheet.open()
+		sheet.q<HTMLButtonElement>('resend')?.focus()
+
+		await sheet.tap('resend')
+
+		expect(document.activeElement).toBe(sheet.q('code'))
+	})
+
+	it("moves the focus to the step's field once a failed read is tried again", async () => {
+		const sheet = await setup({ pending: verification() })
+		sheet.rpc.get.mockRejectedValueOnce(refusal(Code.Unavailable))
+		await sheet.open()
+
+		await sheet.tap('reload')
+
+		expect(document.activeElement).toBe(sheet.q('code'))
+	})
+
+	it('moves no focus when a retry answers after the sheet was opened again', async () => {
+		const sheet = await setup({ pending: verification() })
+		sheet.rpc.get.mockRejectedValueOnce(refusal(Code.Unavailable))
+		await sheet.open()
+		let answer: () => void = () => {}
+		sheet.rpc.get.mockImplementationOnce(
+			() =>
+				new Promise((resolve) => {
+					answer = () => resolve(verification())
+				}),
+		)
+		await sheet.tap('reload')
+		sheet.vm.close()
+		await sheet.open()
+
+		answer()
+		await sheet.settle()
+
+		expect(document.activeElement).not.toBe(sheet.q('code'))
+	})
+
+	it('moves no focus to a field when the sheet opens', async () => {
+		const sheet = await setup({ pending: verification() })
+
+		await sheet.open()
+
+		expect(document.activeElement).not.toBe(sheet.q('code'))
+	})
+
 	it(`@spec ${SPEC} "Wrong code"`, async () => {
 		const sheet = await setup({ pending: verification() })
 		await sheet.open()

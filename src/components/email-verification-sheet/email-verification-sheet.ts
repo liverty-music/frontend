@@ -87,6 +87,7 @@ export class EmailVerificationSheet {
 
 	/** Bound via `ref`. */
 	public codeInput?: HTMLInputElement
+	public addressInput?: HTMLInputElement
 
 	private readonly rpc = resolve(IEmailVerificationRpcClient)
 	private readonly users = resolve(IUserStore)
@@ -219,6 +220,25 @@ export class EmailVerificationSheet {
 		}
 	}
 
+	/** The retry after a failed read. */
+	public async reload(): Promise<void> {
+		const opening = this.opening
+		await this.load()
+		// Closed and opened again meanwhile: this opening was not tapped.
+		if (this.opening === opening) await this.focusStepField()
+	}
+
+	/**
+	 * A tap that leads to typing moves the focus to the step's field: the tapped
+	 * button is removed or disabled, and would leave the focus outside the sheet.
+	 * Opening the sheet focuses no field, so no keyboard covers it.
+	 */
+	private async focusStepField(): Promise<void> {
+		await tasksSettled()
+		if (this.view === 'code') this.codeInput?.focus()
+		else if (this.view === 'address') this.addressInput?.focus()
+	}
+
 	private async sendFirstCode(opening: number): Promise<void> {
 		try {
 			const verification = await this.rpc.create()
@@ -320,6 +340,7 @@ export class EmailVerificationSheet {
 			if (this.opening !== opening || this.view !== 'code') return
 			this.showCode(verification, true)
 			this.resent = true
+			await this.focusStepField()
 		} catch (err) {
 			if (!(err instanceof ConnectError)) throw err
 			this.logger.warn('Failed to send a new code', { code: err.code })
@@ -375,6 +396,7 @@ export class EmailVerificationSheet {
 		this.addressSubmitted = false
 		this.sendProblem = null
 		this.resent = false
+		void this.focusStepField()
 	}
 
 	/**
@@ -399,7 +421,10 @@ export class EmailVerificationSheet {
 			}
 			try {
 				const verification = await this.rpc.create({ email, idToken })
-				if (this.opening === opening) this.showCode(verification, true)
+				if (this.opening === opening) {
+					this.showCode(verification, true)
+					await this.focusStepField()
+				}
 			} catch (err) {
 				if (!(err instanceof ConnectError)) throw err
 				this.logger.warn('Failed to send a code to the address', {
