@@ -33,20 +33,9 @@ import { createMockAppConfig } from '../helpers/mock-app-config'
 import { createMockAuth } from '../helpers/mock-auth'
 import type { createMockI18n } from '../helpers/mock-i18n'
 
-/**
- * Build the handleCallback result: the OIDC User. `flow` mirrors the OIDC
- * application `state` that `signUp()` round-trips ({ flow: 'signup' }); omit it
- * to simulate a sign-in or an older in-flight redirect that carries no marker.
- * The callback gates the post-signup dialog on this marker AND `created`.
- */
-function authUser(
-	email: string | undefined,
-	flow?: 'signup',
-): { profile: { email?: string }; state?: { flow: 'signup' } } {
-	return {
-		profile: email ? { email } : {},
-		...(flow ? { state: { flow } } : {}),
-	}
+/** Build the handleCallback result: the OIDC User. */
+function authUser(email: string | undefined): { profile: { email?: string } } {
+	return { profile: email ? { email } : {} }
 }
 
 function createMockOnboarding() {
@@ -57,8 +46,7 @@ function createMockOnboarding() {
 
 // UserStore owns the User entity and the guest slice on this path: the account
 // load (`ensureLoaded`, `current`) and the guest reset (`clearGuest`).
-// `ensureLoaded` resolves a ProvisionResult { user, created }; per-test
-// overrides set `created` to drive the post-signup-dialog assertions. What the
+// What the
 // store does with a guest home is in test/services/guest-data.spec.ts.
 function createMockUserStore() {
 	const stub = { id: 'u1', email: 'u@test.com', name: 'U' }
@@ -66,7 +54,7 @@ function createMockUserStore() {
 		current: stub as unknown as
 			import('../../src/entities/user').User | undefined,
 		clearGuest: vi.fn(),
-		ensureLoaded: vi.fn().mockResolvedValue({ user: stub, created: false }),
+		ensureLoaded: vi.fn().mockResolvedValue(stub),
 	}
 }
 
@@ -236,12 +224,10 @@ describe('SignInCallbackRoute', () => {
 				.fn()
 				.mockResolvedValue(authUser('existing@example.com'))
 
-			storage.removeItem('postSignup.shown')
 			const result = await sut.canLoad({}, {} as RouteNode)
 
-			// Treated as a returning fan: no post-signup dialog, the guest slice is
-			// cleared, and the follow migration continues.
-			expect(storage.getItem('postSignup.shown')).toBeNull()
+			// Treated as a returning fan: the guest slice is cleared, and the
+			// follow migration continues.
 			expect(mockEa.publish).toHaveBeenCalledWith(
 				expect.any(GuestMigrationRequested),
 			)
@@ -253,9 +239,7 @@ describe('SignInCallbackRoute', () => {
 		it('completes the callback when no account can be resolved', async () => {
 			mockAuth.handleCallback = vi.fn().mockResolvedValue(authUser(undefined))
 			mockUserService.current = undefined
-			mockUserService.ensureLoaded = vi
-				.fn()
-				.mockResolvedValue({ user: undefined, created: false })
+			mockUserService.ensureLoaded = vi.fn().mockResolvedValue(undefined)
 
 			const result = await sut.canLoad({}, {} as RouteNode)
 
@@ -267,33 +251,11 @@ describe('SignInCallbackRoute', () => {
 			expect(result).toBe('/timetable')
 		})
 
-		it('sets postSignupShown for a new account from the sign-up flow', async () => {
-			// @spec components/infrastructure/fan/web/global/post-signup-dialog "Sign-up from the landing page"
-			// @spec stories/complete-onboarding "Completion latches on sign-in or sign-up"
-			mockAuth.handleCallback = vi
-				.fn()
-				.mockResolvedValue(authUser('new@example.com', 'signup'))
-			mockUserService.ensureLoaded = vi
-				.fn()
-				.mockResolvedValue({ user: mockUserService.current, created: true })
-
-			storage.removeItem('postSignup.shown')
-			const result = await sut.canLoad({}, {} as RouteNode)
-
-			// The visitor's language goes with the account load: a new account is
-			// created with it (the app is in Japanese, the mock i18n's locale).
-			expect(mockUserService.ensureLoaded).toHaveBeenCalledWith('ja')
-			expect(mockOnboarding.finish).toHaveBeenCalled()
-			expect(result).toBe('/timetable')
-			expect(storage.getItem('postSignup.shown')).toBe('pending')
-		})
-
 		describe('sign-up started by the ticket sale notification button', () => {
 			function notifyUser(eventId: string) {
 				return {
 					profile: { email: 'new@example.com' },
 					state: {
-						flow: 'signup',
 						returnTo: `/timetable?concert=${eventId}`,
 						trackEventId: eventId,
 					},
@@ -338,24 +300,10 @@ describe('SignInCallbackRoute', () => {
 				expect(sut.failed).toBe(false)
 			})
 
-			// @spec components/infrastructure/fan/web/global/post-signup-dialog "Dialog shown after first signup"
-			// @spec components/infrastructure/fan/web/global/celebration-overlay "Sign-up from the notification button"
-			it('schedules the dialog after the sheet, with no celebration', async () => {
-				storage.removeItem('postSignup.shown')
-				mockUserService.ensureLoaded = vi
-					.fn()
-					.mockResolvedValue({ user: mockUserService.current, created: true })
-				mockAuth.handleCallback = vi.fn().mockResolvedValue(notifyUser('ev-9'))
-
-				await sut.canLoad({}, {} as RouteNode)
-
-				expect(storage.getItem('postSignup.shown')).toBe('pending-track')
-			})
-
 			it('tracks nothing on a sign-up that did not ask for it', async () => {
 				mockAuth.handleCallback = vi.fn().mockResolvedValue({
 					profile: { email: 'new@example.com' },
-					state: { flow: 'signup' },
+					state: {},
 				})
 
 				await sut.canLoad({}, {} as RouteNode)
@@ -368,22 +316,18 @@ describe('SignInCallbackRoute', () => {
 			function concertPageUser(returnTo: string) {
 				return {
 					profile: { email: 'new@example.com' },
-					state: { flow: 'signup', origin: 'concert-page', returnTo },
+					state: { returnTo },
 				}
 			}
 
-			it('returns to the concert page with onboarding complete and follows migrated, without arming the post-signup surfaces', async () => {
+			it('returns to the concert page with onboarding complete and follows migrated', async () => {
 				// @spec components/infrastructure/fan/web/route/concert "Guest signs up to buy"
 				// @spec stories/sign-up-or-sign-in "Sign-up from the concert page without a home"
-				// @spec components/infrastructure/fan/web/global/post-signup-dialog "Guest signs up while buying"
+				// @spec stories/sign-up-or-sign-in "Sign-up from a concert page returns to it"
 				mockAuth.handleCallback = vi
 					.fn()
 					.mockResolvedValue(concertPageUser('/concerts/ev-1'))
-				mockUserService.ensureLoaded = vi
-					.fn()
-					.mockResolvedValue({ user: mockUserService.current, created: true })
 
-				storage.removeItem('postSignup.shown')
 				const result = await sut.canLoad({}, {} as RouteNode)
 
 				// The guest chose no home: the account is created without one
@@ -395,9 +339,6 @@ describe('SignInCallbackRoute', () => {
 				expect(mockEa.publish).toHaveBeenCalledWith(
 					new GuestMigrationRequested('u1'),
 				)
-				// Without the flag the Timetable shows neither the celebration
-				// overlay nor the PostSignupDialog later.
-				expect(storage.getItem('postSignup.shown')).toBeNull()
 			})
 
 			it('ignores a return path that leaves the app', async () => {
@@ -422,20 +363,11 @@ describe('SignInCallbackRoute', () => {
 			})
 		})
 
-		// @spec components/infrastructure/fan/web/global/post-signup-dialog "Dialog shown after first signup"
-		it('a NEW no-home account still migrates and shows postSignup (sign-up flow; migration fires regardless of home; created=true)', async () => {
-			// New account where the visitor skipped home selection: guestHome is
-			// absent, and ensureLoaded reports
-			// created=true. Arriving via the sign-up
-			// flow, the migration trigger and the postSignup flag MUST still fire.
+		it('a new no-home account is identified before its guest merge is requested', async () => {
 			mockAuth.handleCallback = vi
 				.fn()
-				.mockResolvedValue(authUser('new@example.com', 'signup'))
-			mockUserService.ensureLoaded = vi
-				.fn()
-				.mockResolvedValue({ user: mockUserService.current, created: true })
+				.mockResolvedValue(authUser('new@example.com'))
 
-			storage.removeItem('postSignup.shown')
 			const result = await sut.canLoad({}, {} as RouteNode)
 
 			expect(mockUserService.ensureLoaded).toHaveBeenCalled()
@@ -449,88 +381,6 @@ describe('SignInCallbackRoute', () => {
 			expect(
 				vi.mocked(analytics.identify).mock.invocationCallOrder[0],
 			).toBeLessThan(mockEa.publish.mock.invocationCallOrder[0])
-			expect(storage.getItem('postSignup.shown')).toBe('pending')
-			expect(result).toBe('/timetable')
-		})
-
-		// @spec components/infrastructure/fan/web/global/post-signup-dialog "Dialog not shown on subsequent logins"
-		it('a RETURNING sign-in DOES migrate (guest follows heal in-session) but does NOT set postSignup', async () => {
-			// created=false → no postSignup flag, even though ensureLoaded hydrates
-			// a user. Migration STILL fires: a returning user who browsed
-			// anonymously and signed in must not lose their guest follows in-session
-			// (FollowStore is receipt-guarded + idempotent, so this is safe).
-			mockAuth.handleCallback = vi
-				.fn()
-				.mockResolvedValue(authUser('returning@example.com'))
-			mockUserService.ensureLoaded = vi
-				.fn()
-				.mockResolvedValue({ user: mockUserService.current, created: false })
-
-			storage.removeItem('postSignup.shown')
-			const result = await sut.canLoad({}, {} as RouteNode)
-
-			expect(mockUserService.ensureLoaded).toHaveBeenCalled()
-			// Migration fires on sign-in too (Correction 1).
-			expect(mockEa.publish).toHaveBeenCalledWith(
-				new GuestMigrationRequested('u1'),
-			)
-			// But no new-account dialog (Correction 2).
-			expect(result).toBe('/timetable')
-			expect(storage.getItem('postSignup.shown')).toBeNull()
-		})
-
-		// @spec components/infrastructure/fan/web/global/post-signup-dialog "Sign-in with an empty local cache does not trigger the dialog"
-		it('a RETURNING sign-in with an EMPTY local cache (created=true) does NOT set postSignup', async () => {
-			// A returning user on a new browser/device, with cleared storage, or
-			// after guest-then-sign-in: whatever `created` reports (here true, as
-			// if the account had just been provisioned), the sign-in flow carries
-			// NO sign-up marker, so the celebration MUST stay suppressed.
-			mockAuth.handleCallback = vi
-				.fn()
-				.mockResolvedValue(authUser('returning@example.com'))
-			mockUserService.ensureLoaded = vi
-				.fn()
-				.mockResolvedValue({ user: mockUserService.current, created: true })
-
-			storage.removeItem('postSignup.shown')
-			const result = await sut.canLoad({}, {} as RouteNode)
-
-			expect(mockUserService.ensureLoaded).toHaveBeenCalled()
-			expect(storage.getItem('postSignup.shown')).toBeNull()
-			expect(result).toBe('/timetable')
-		})
-
-		// @spec components/infrastructure/fan/web/global/post-signup-dialog "Sign Up chosen with an existing account"
-		it('a fan with an account who chooses Sign Up owes no celebration', async () => {
-			mockAuth.handleCallback = vi
-				.fn()
-				.mockResolvedValue(authUser('returning@example.com', 'signup'))
-			mockUserService.ensureLoaded = vi
-				.fn()
-				.mockResolvedValue({ user: mockUserService.current, created: false })
-
-			storage.removeItem('postSignup.shown')
-			await sut.canLoad({}, {} as RouteNode)
-
-			expect(storage.getItem('postSignup.shown')).toBeNull()
-		})
-
-		it('a callback MISSING the flow marker fails closed — no postSignup even when created=true', async () => {
-			// Robustness per design D3: an older in-flight redirect started before
-			// this signal existed, or a direct /auth/callback hit, arrives with no
-			// marker. Treat it as NOT sign-up (fail closed) — at worst a brand-new
-			// user misses the one-time confetti; no returning user is ever celebrated.
-			mockAuth.handleCallback = vi
-				.fn()
-				.mockResolvedValue(authUser('someone@example.com'))
-			mockUserService.ensureLoaded = vi
-				.fn()
-				.mockResolvedValue({ user: mockUserService.current, created: true })
-
-			storage.removeItem('postSignup.shown')
-			const result = await sut.canLoad({}, {} as RouteNode)
-
-			expect(storage.getItem('postSignup.shown')).toBeNull()
 			expect(result).toBe('/timetable')
 		})
 
@@ -605,7 +455,7 @@ describe('SignInCallbackRoute', () => {
 						id: 'u1',
 						preferredLanguage: 'en',
 					} as unknown as import('../../src/entities/user').User
-					return { user: mockUserService.current, created: false }
+					return mockUserService.current
 				})
 
 				const result = await sut.canLoad({}, {} as RouteNode)
@@ -627,7 +477,7 @@ describe('SignInCallbackRoute', () => {
 						id: 'u1',
 						preferredLanguage: 'ja',
 					} as unknown as import('../../src/entities/user').User
-					return { user: mockUserService.current, created: false }
+					return mockUserService.current
 				})
 
 				const result = await sut.canLoad({}, {} as RouteNode)
@@ -650,7 +500,7 @@ describe('SignInCallbackRoute', () => {
 						id: 'u1',
 						preferredLanguage: 'fr',
 					} as unknown as import('../../src/entities/user').User
-					return { user: mockUserService.current, created: false }
+					return mockUserService.current
 				})
 
 				const result = await sut.canLoad({}, {} as RouteNode)

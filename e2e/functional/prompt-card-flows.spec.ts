@@ -1,4 +1,5 @@
 import { OIDC_AUTHORITY } from '../support/auth-mocks'
+import { concertWire } from '../support/concert-wire'
 import { fakeId } from '../support/fake-id'
 import { mockFanRpc } from '../support/fan-auth'
 import { fab, openShell, seedSignedInFan } from '../support/fan-shell'
@@ -7,8 +8,8 @@ import { expect, type Page, test } from '../support/test'
 
 /**
  * The offers that replace the bottom banners, walked as a fan sees them at a
- * 390 px phone: a guest's sign-up card (closed, back after a hype change, then
- * Sign Up) and a signed-in fan's install offers (the card, the Settings row,
+ * 390 px phone: a guest's sign-up card on My Artists (closed, back after a hype
+ * change, then Sign Up) and a signed-in fan's install offers (the Settings row,
  * the action menu item). Nothing is fixed above the navigation bar.
  */
 
@@ -19,6 +20,34 @@ const CARD = 'components/infrastructure/fan/web/global/prompt-card'
 const INSTALL = 'components/infrastructure/fan/web/global/home-screen-install'
 
 const A = { id: fakeId('flow-artist-a'), name: 'Artist A', mbid: '' }
+
+/** One concert of the followed artist, so the Timetable has a date row. */
+function nextWeek() {
+	const d = new Date()
+	d.setDate(d.getDate() + 7)
+	const localDate = {
+		value: { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate() },
+	}
+	return [
+		{
+			date: localDate,
+			home: [
+				{
+					id: { value: fakeId('flow-concert') },
+					performers: [{ id: { value: A.id }, name: { value: A.name } }],
+					series: {
+						id: { value: fakeId('flow-series') },
+						title: { value: 'Live' },
+					},
+					localDate,
+					venue: { name: { value: 'Zepp' }, adminArea: { value: 'JP-13' } },
+				},
+			],
+			nearby: [],
+			away: [],
+		},
+	]
+}
 
 const card = (page: Page, kind: 'sign_up' | 'install') =>
 	page.locator(`.prompt-card[data-kind="${kind}"]`)
@@ -56,31 +85,26 @@ test(`@flow @spec ${CARD} "Closed card comes back after a hype change"`, async (
 		},
 		{ artist: A },
 	)
-	await mockFanRpc(page)
+	await mockFanRpc(page, {
+		'ConcertService/ListByArtists': concertWire({ groups: nextWeek() }),
+	})
 	await page.goto('/timetable')
 
 	// @spec components/infrastructure/fan/web/global/prompt-card "Guest on the Timetable after onboarding"
+	const firstDate = page.locator('timetable-grid [data-date-key]').first()
+	await expect(firstDate).toBeInViewport({ timeout: 30_000 })
+	await expect(page.locator('.prompt-card')).toHaveCount(0)
+	await flowShot(page, 'Timetable: the first date row is at the top')
+
+	await page.goto('/my-artists')
 	await expect(card(page, 'sign_up')).toBeVisible({ timeout: 30_000 })
-	// The card is the first item of the list, above every date row.
-	await expect(
-		page.locator(
-			'[data-testid="concert-scroll"] > li:first-child .prompt-card',
-		),
-	).toHaveCount(1)
-	await flowShot(page, 'Timetable: the sign-up card opens the list')
+	await flowShot(page, 'My Artists: the sign-up card opens the list')
 	await expectNothingDocked(page)
 
 	// @spec components/infrastructure/fan/web/global/prompt-card "Closing the card"
 	await page.getByTestId('prompt-card-close').click()
 	await expect(card(page, 'sign_up')).toHaveCount(0)
-	await flowShot(page, 'Timetable: the card is closed')
-
-	// Back on My Artists the card is closed too, until a hype level changes.
-	await page.goto('/my-artists')
-	await expect(page.locator('[data-artist-rows] .artist-row')).toHaveCount(1, {
-		timeout: 20_000,
-	})
-	await expect(card(page, 'sign_up')).toHaveCount(0)
+	await flowShot(page, 'My Artists: the card is closed')
 	await page.evaluate(() => {
 		const row = document.querySelector('[data-artist-rows] .artist-row')
 		const dots = [...(row?.querySelectorAll<HTMLElement>('.hype-dot') ?? [])]
@@ -99,10 +123,6 @@ test(`@flow @spec ${CARD} "Closed card comes back after a hype change"`, async (
 	if (!box || !header) throw new Error('no card or header')
 	expect(box.y + box.height).toBeLessThanOrEqual(header.y)
 	await flowShot(page, 'My Artists: the card is back after a hype change')
-	// It is back on the Timetable too.
-	await page.goto('/timetable')
-	await expect(card(page, 'sign_up')).toBeVisible({ timeout: 30_000 })
-
 	// The card's action leaves for hosted login (the start source is checked in
 	// sign-up-or-sign-in.spec.ts).
 	let leftForLogin = false
@@ -118,9 +138,9 @@ test(`@flow @spec ${INSTALL} "The places on Android"`, async ({ page }) => {
 	await seedSignedInFan(page, { installOffer: true })
 	await openShell(page, '/timetable')
 
-	// The install card is the first item of the list.
-	await expect(card(page, 'install')).toBeVisible({ timeout: 30_000 })
-	await flowShot(page, 'Timetable: the install card opens the list')
+	// The Timetable has no install card; its quest ticket offers installing.
+	await expect(page.locator('timetable-route')).toBeVisible()
+	await expect(page.locator('.prompt-card')).toHaveCount(0)
 	await expectNothingDocked(page)
 
 	// The action menu offers it before Settings.

@@ -11,8 +11,7 @@ import {
 import { expect, type Page, test } from '../support/test'
 
 /**
- * Where the install card stands beside the shell's other surfaces: the
- * post-signup dialog, and the Done bar of edit mode.
+ * Where the install card stands beside the Done bar of edit mode.
  */
 
 test.describe.configure({ timeout: 90_000 })
@@ -36,33 +35,6 @@ function follows(count: number) {
 		},
 	}
 }
-
-test(`@spec ${CARD} "The post-signup dialog is open"`, async ({ page }) => {
-	await seedSignedInFan(page, { installOffer: true }, follows(1))
-	// The fan has just signed up.
-	await page.addInitScript(() => {
-		if (sessionStorage.getItem('__post_signup_seeded')) return
-		sessionStorage.setItem('__post_signup_seeded', '1')
-		localStorage.setItem('postSignup.shown', 'pending')
-	})
-	await openShell(page, '/timetable')
-	await page
-		.locator('.celebration-overlay[data-state="active"]')
-		.click({ timeout: 30_000 })
-
-	const dialog = page.locator('post-signup-dialog .post-signup-step')
-	await expect(dialog).toBeVisible()
-	await expect(card(page)).toHaveCount(0)
-
-	// Each step's last button is 「あとで」; the dialog closes after the last.
-	await expect(async () => {
-		const later = page.locator('post-signup-dialog .post-signup-actions button')
-		if ((await later.count()) > 0) await later.last().click({ timeout: 1_000 })
-		await expect(dialog).toBeHidden({ timeout: 1_000 })
-	}).toPass()
-
-	await expect(card(page)).toBeVisible()
-})
 
 test(`@spec ${CARD} "Edit mode on My Artists"`, async ({ page }) => {
 	await seedSignedInFan(page, { installOffer: true }, follows(30))

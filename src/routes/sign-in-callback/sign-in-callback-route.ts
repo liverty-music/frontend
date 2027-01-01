@@ -12,8 +12,6 @@ import {
 import type { AuthStartSource } from '../../services/analytics-events'
 import {
 	IAuthService,
-	resolveAuthFlow,
-	resolveAuthOrigin,
 	resolveAuthReturnTo,
 	resolveAuthTrackEventId,
 } from '../../services/auth-service'
@@ -64,10 +62,8 @@ export class SignInCallbackRoute {
 			this.logger.info('handleCallback success!')
 
 			// Get the caller's User, or create it with the guest home and the
-			// language the visitor was using. `created` only narrows the
-			// post-signup dialog gate below, whose primary gate is the OIDC
-			// sign-up FLOW marker.
-			const { user: provisioned, created } = await this.userStore.ensureLoaded(
+			// language the visitor was using.
+			const provisioned = await this.userStore.ensureLoaded(
 				normalizeToSupportedLanguage(this.i18n.getLocale()),
 			)
 
@@ -153,34 +149,7 @@ export class SignInCallbackRoute {
 			this.userStore.clearGuest()
 			this.onboarding.finish()
 
-			// Set the flag so the timetable shows the PostSignupDialog only on a
-			// genuine first sign-up. Gate on the OIDC sign-up FLOW marker (which
-			// button the user actually pressed — round-tripped through OIDC state)
-			// AND-narrowed by `created` (the server had no User for this identity
-			// before this callback). A sign-in carries no marker, so it never
-			// celebrates, whatever the local storage holds. A missing marker
-			// (older in-flight redirect, direct callback hit) fails closed to "not
-			// sign-up" per design D3. The `created` AND-condition suppresses the
-			// "returning user taps Sign up" case.
-			//
-			// A sign-up started on a concert page skips both surfaces: the fan
-			// returns to the event to buy, and the purchase flow owns the
-			// notification / install prompts that follow it.
-			//
-			// A sign-up started from a concert sheet's ticket sale notification
-			// button returns to that concert's sheet: it schedules no celebration,
-			// and the dialog's notification step follows the sheet instead
-			// ('pending-track', post-signup-dialog "Sign-up from the ticket sale
-			// notification button").
-			const isSignUpFlow = resolveAuthFlow(user) === 'signup'
-			const fromConcertPage = resolveAuthOrigin(user) === 'concert-page'
 			const trackEventId = resolveAuthTrackEventId(user)
-			if (isSignUpFlow && created && !fromConcertPage) {
-				this.storage.setItem(
-					StorageKeys.postSignupShown,
-					trackEventId ? 'pending-track' : 'pending',
-				)
-			}
 
 			// A guest who pressed the ticket sale notification button on a
 			// concert's detail sheet asked to track it: now that the account

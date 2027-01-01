@@ -114,18 +114,10 @@ function createSettings(config: AppConfig): UserManagerSettings {
 /**
  * Application-defined state round-tripped through the OIDC authorization
  * request via `signinRedirect({ state })`. oidc-client-ts persists it (keyed by
- * the OIDC state id) and returns it intact on the resolved `User.state`, giving
- * the auth-callback a reliable signal of which flow the user initiated.
+ * the OIDC state id) and returns it intact on the resolved `User.state`, which
+ * tells the auth-callback what the start asked for.
  */
 export interface AuthFlowState {
-	/** Set to 'signup' only when the user arrived via `signUp()`. */
-	flow?: 'signup'
-	/**
-	 * Where the sign-up started, when that changes what follows it. A sign-up
-	 * from an Event page returns there and skips the post-signup celebration
-	 * and dialog (the purchase flow owns its own follow-up prompts).
-	 */
-	origin?: AuthFlowOrigin
 	/**
 	 * In-app path to show after the callback. Carried in the OIDC state rather
 	 * than sessionStorage so it survives a sign-up that outlasts the
@@ -140,14 +132,10 @@ export interface AuthFlowState {
 	trackEventId?: string
 }
 
-/** Surfaces that start a sign-up with their own follow-up. */
-export type AuthFlowOrigin = 'concert-page'
-
 /** Options of {@link AuthService.signUp}. */
 export interface SignUpOptions {
 	/** In-app path (starting with a single `/`) to return to after sign-up. */
 	returnTo?: string
-	origin?: AuthFlowOrigin
 	/** See {@link AuthFlowState.trackEventId}. */
 	trackEventId?: string
 	/** Language the hosted login should show; see {@link SignInOptions.uiLocales}. */
@@ -179,24 +167,10 @@ export interface SignInOptions {
 	source?: string
 }
 
-/**
- * Read the flow marker off a resolved OIDC user. Returns undefined when no
- * marker is present (a sign-in, or an older in-flight redirect started before
- * this signal existed) — callers MUST treat undefined as "not sign-up".
- */
-export function resolveAuthFlow(user: User): AuthFlowState['flow'] {
-	return (user.state as AuthFlowState | undefined)?.flow
-}
-
 /** Read the event to track after sign-up off a resolved OIDC user, if any. */
 export function resolveAuthTrackEventId(user: User): string | undefined {
 	const id = (user.state as AuthFlowState | undefined)?.trackEventId
 	return typeof id === 'string' && id !== '' ? id : undefined
-}
-
-/** Read the sign-up origin marker off a resolved OIDC user, if any. */
-export function resolveAuthOrigin(user: User): AuthFlowOrigin | undefined {
-	return (user.state as AuthFlowState | undefined)?.origin
 }
 
 /**
@@ -557,7 +531,7 @@ export class AuthService {
 
 	public async signIn(options?: SignInOptions): Promise<void> {
 		this.logger.info('Starting sign-in flow')
-		// A sign-in carries no flow marker (see signUp); only the return path.
+		// A sign-in carries only the return path.
 		const returnTo = options?.returnTo
 		const state: AuthFlowState | undefined = isInAppPath(returnTo)
 			? { returnTo }
@@ -580,17 +554,8 @@ export class AuthService {
 	}
 
 	public async signUp(options: SignUpOptions = {}): Promise<void> {
-		this.logger.info('Starting sign-up flow', { origin: options.origin })
-		// Zitadel's prompt=create defaults the hosted UI to the sign-up form, but
-		// `prompt` is a request-only hint that is NOT echoed back to the callback.
-		// Stamp the OIDC application `state` with a flow marker so the callback can
-		// reliably tell sign-up from sign-in: oidc-client-ts persists it and returns
-		// it intact on the resolved `User.state`. The auth-callback gates the
-		// post-signup celebration on this marker, so a returning sign-in — which
-		// carries no marker — never triggers the first-run dialog, regardless of
-		// local cache state. `signIn()` deliberately omits the marker.
-		const state: AuthFlowState = { flow: 'signup' }
-		if (options.origin) state.origin = options.origin
+		this.logger.info('Starting sign-up flow')
+		const state: AuthFlowState = {}
 		if (isInAppPath(options.returnTo)) state.returnTo = options.returnTo
 		if (options.trackEventId) state.trackEventId = options.trackEventId
 		this.ea.publish(new AuthStarted('sign_up', options.source))

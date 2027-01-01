@@ -31,11 +31,10 @@
 <!-- Timetable grid — always in DOM for E2E compatibility. First in the
      content cell, so the error state that shares the cell paints over it and
      its retry button takes the tap. The empty states are projected into the
-     grid's list, below the prompt card. -->
+     grid's list. -->
 <timetable-grid
   component.ref="highway"
   loading.bind="!hasSettled && !loadError"
-  prompt-card.bind="loadError ? null : promptCard"
   date-groups.bind="filteredDateGroups"
   initial-anchor.bind="timetableAnchor"
   show-beams.bind="showBeams"
@@ -78,19 +77,18 @@
 ></page-error>
 
 <!-- Bottom sheet for event details (top-layer dialog). -->
-<concert-sheet component.ref="detailSheet" on-closed.bind="() => onDetailSheetClosed()"></concert-sheet>
+<concert-sheet component.ref="detailSheet"></concert-sheet>
 
-<!-- Celebration overlay — two tiers (guest light / post-signup confetti),
-     gated on timetable readiness via maybeCelebrate() -->
+<!-- Celebration overlay — the light tier (text only), gated on timetable
+     readiness via maybeCelebrate() -->
 <celebration-overlay
   if.bind="showCelebration"
-  confetti.bind="celebrationConfetti"
+  confetti.bind="false"
   message.bind="celebrationMessage"
   sub-message.bind="celebrationSubMessage"
   hint.bind="celebrationHint"
   on-open.bind="() => onCelebrationOpened()"
   on-dismiss.bind="() => onCelebrationTapped()"
-  on-dismissed.bind="() => onCelebrationDismissed()"
 ></celebration-overlay>
 
 <!-- The live lineup images, opened by the share action -->
@@ -98,7 +96,4 @@
   component.bind="sharePreview.component"
   composition.from-view="sharePreview.composition"
 ></au-compose>
-
-<!-- PostSignupDialog — shown once after first-time signup -->
-<post-signup-dialog active.bind="showPostSignupDialog" variant.bind="postSignupVariant"></post-signup-dialog>
 </template>

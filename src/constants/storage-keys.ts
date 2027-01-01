@@ -11,7 +11,6 @@ export const StorageKeys = {
 	// 'install'). Emptied when the fan next follows an artist or changes a hype
 	// level, so a closed card comes back (see prompt-card-service.ts).
 	promptCardsClosed: 'promptCards.closed',
-	postSignupShown: 'postSignup.shown',
 	questShared: 'quest.shared',
 	questDeclined: 'quest.declined',
 	questOpened: 'quest.opened',

@@ -95,13 +95,6 @@ export class PwaInstallService {
 		return 'BeforeInstallPromptEvent' in window
 	}
 
-	// Whether the PostSignupDialog should offer an install path. Unlike
-	// `canShowFab`, this does not require the `beforeinstallprompt` event to
-	// have been captured — a manual instruction fallback covers that case.
-	get canShowInstallOption(): boolean {
-		return !this.installed && this.browserSupportsPwa
-	}
-
 	private listenForInstallPrompt(): void {
 		window.addEventListener('beforeinstallprompt', (e) => {
 			e.preventDefault()

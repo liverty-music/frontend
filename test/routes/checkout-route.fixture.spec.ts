@@ -183,9 +183,7 @@ async function render(
 			}),
 			Registration.instance(IPushService, {}),
 			Registration.instance(INotificationManager, { permission: 'default' }),
-			Registration.instance(IPwaInstallService, {
-				canShowInstallOption: false,
-			}),
+			Registration.instance(IPwaInstallService, {}),
 			Registration.instance(IRouter, router),
 			CheckoutRoute,
 		],

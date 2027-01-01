@@ -6,12 +6,12 @@ import { IAudioEngine } from '../../services/audio-engine'
 import { IHapticService } from '../../services/haptic-service'
 import { IPromptCoordinator } from '../../services/prompt-coordinator'
 
-/** Pieces in the post-signup confetti burst. */
+/** Pieces in the confetti burst. */
 const CONFETTI_PIECES = 40
 /** Number of palette colors (`--_c1` … `--_c10` in confetti-burst.css). */
 const CONFETTI_COLORS = 10
 const CONFETTI_SHAPES = ['square', 'circle', 'strip'] as const
-/** Short-long-short pulse that accompanies the post-signup burst. */
+/** Short-long-short pulse that accompanies the burst. */
 const CELEBRATION_VIBRATION = [30, 40, 60]
 
 /** One piece of the burst; the template sets each value as a custom property. */
@@ -59,8 +59,8 @@ export class CelebrationOverlay {
 	/** Optional third line inviting the tap that dismisses the overlay. */
 	@bindable public hint = ''
 	/**
-	 * The post-signup tier: confetti, a sound and a vibration. When false (light
-	 * tier) the overlay shows its text only.
+	 * Confetti, a sound and a vibration (the first launch from the home screen).
+	 * When false (light tier) the overlay shows its text only.
 	 */
 	@bindable public confetti = true
 	@bindable public onOpen?: () => void
@@ -127,10 +127,10 @@ export class CelebrationOverlay {
 	}
 
 	/**
-	 * Post-signup effects. Reduced motion drops the confetti and the vibration;
+	 * The confetti tier's effects. Reduced motion drops the confetti and the vibration;
 	 * the sound follows the app's mute setting. The browser allows sound and
 	 * vibration only once the fan has interacted with the page, so a fan who
-	 * lands here straight from the sign-up redirect sees the burst alone.
+	 * has not pressed on it yet sees the burst alone.
 	 */
 	private celebrate(): void {
 		const reduced = this.animation.reducedMotion

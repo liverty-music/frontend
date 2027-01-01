@@ -326,7 +326,7 @@ describe('MyArtistsRoute', () => {
 			mockPromptCards.card = 'sign_up'
 
 			expect(sut.promptCard).toBe('sign_up')
-			expect(mockPromptCards.cardFor).toHaveBeenCalledWith('my_artists')
+			expect(mockPromptCards.cardFor).toHaveBeenCalled()
 
 			mockPromptCards.card = null
 

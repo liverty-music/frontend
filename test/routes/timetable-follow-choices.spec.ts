@@ -23,7 +23,6 @@ import { IFollowStore } from '../../src/services/follow-store'
 import { IGuideService } from '../../src/services/guide-service'
 import { IHapticService } from '../../src/services/haptic-service'
 import { IOnboardingService } from '../../src/services/onboarding-service'
-import { IPromptCardService } from '../../src/services/prompt-card-service'
 import { IPurchasedTicketStore } from '../../src/services/purchased-ticket-store'
 import { IResumeRevalidator } from '../../src/services/resume-revalidator'
 import { ITicketJourneyStore } from '../../src/services/ticket-journey-store'
@@ -93,7 +92,6 @@ describe('TimetableRoute, while a choice is being saved', () => {
 			}),
 			Registration.instance(IFollowPlanStore, {}),
 			Registration.instance(IOnboardingService, { finish: () => {} }),
-			Registration.instance(IPromptCardService, { rearm: () => {} }),
 			Registration.instance(IHapticService, { confirm: () => {} }),
 			Registration.instance(IGuideService, {}),
 			Registration.instance(IResumeRevalidator, {}),

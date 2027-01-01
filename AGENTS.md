@@ -190,7 +190,6 @@ Before you add, change or remove an entry, read `docs/dependency-overrides.md`: 
 
 - Artist discovery draws on Canvas 2D with Matter.js (`src/components/artist-bubbles/`), not the DOM, to keep 30+ animated elements fast on phones.
 - State lives in singleton services observed by Aurelia (`OnboardingService`, `FollowStore`), which persist through `src/adapter/storage/`; no external state library.
-- The sign-in callback tells a sign-up from a sign-in by the flow stored in the OIDC state (`resolveAuthFlow`, `src/routes/sign-in-callback/sign-in-callback-route.ts`).
 
 ## Review criteria (flag violations; quote the rule + link the existing code compared against)
 

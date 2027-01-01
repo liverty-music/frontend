@@ -71,10 +71,18 @@ test.describe('starts of sign-up and sign-in are reported', () => {
 	})
 
 	test(`@spec ${STORY} "Sign-up from the prompt card"`, async ({ page }) => {
-		await seedGuest(page)
+		// My Artists shows the card above a list that has an artist.
+		await seedGuest(page, {
+			'guest.followedArtists': JSON.stringify([
+				{
+					artist: { id: fakeId('prompt-artist'), name: 'The Band', mbid: '' },
+					hype: 'nearby',
+				},
+			]),
+		})
 		const events = await recordPostHog(page)
 		const left = leavesForHostedLogin(page)
-		await page.goto('/timetable')
+		await page.goto('/my-artists')
 		await analyticsReady(events)
 
 		await page
@@ -88,7 +96,7 @@ test.describe('starts of sign-up and sign-in are reported', () => {
 		const [started] = named(events, 'auth.started')
 		expect(started.properties).toMatchObject({
 			kind: 'sign_up',
-			source: 'timetable_prompt',
+			source: 'my_artists_prompt',
 		})
 		// Captured before the app left for hosted login.
 		expect(Date.parse(started.timestamp ?? '')).toBeLessThanOrEqual(leftAt)
@@ -341,12 +349,12 @@ test.describe('sign-up and sign-in start only where the person chooses', () => {
 		expect(url.searchParams.get('code_challenge_method')).toBe('S256')
 	})
 
-	test(`@spec ${STORY} "Sign-up from the Timetable's prompt card"`, async ({
+	test('a sign-up from the My Artists prompt card opens the Timetable', async ({
 		page,
 	}) => {
 		await seedFollowingGuest(page)
 		const calls = await mockAccount(page, () => ({ body: { user } }))
-		await page.goto('/timetable')
+		await page.goto('/my-artists')
 
 		await page
 			.locator('.prompt-card[data-kind="sign_up"] .prompt-card-action')
@@ -420,7 +428,7 @@ test.describe('sign-up and sign-in start only where the person chooses', () => {
 			return route.fulfill({ contentType: 'text/html', body: '<p>login</p>' })
 		})
 
-		await page.goto('/timetable')
+		await page.goto('/my-artists')
 		await expect(
 			page.locator('.prompt-card[data-kind="sign_up"] .prompt-card-action'),
 		).toBeVisible({
@@ -430,7 +438,7 @@ test.describe('sign-up and sign-in start only where the person chooses', () => {
 		await page.waitForTimeout(1_500)
 
 		expect(authorized).toBe(false)
-		expect(new URL(page.url()).pathname).toBe('/timetable')
+		expect(new URL(page.url()).pathname).toBe('/my-artists')
 		await expect(page.locator('dialog:modal')).toHaveCount(0)
 	})
 
@@ -451,7 +459,7 @@ test.describe('sign-up and sign-in start only where the person chooses', () => {
 			const creates = () => callsOf(calls, 'UserService/Create').length
 			const logged: string[] = []
 			page.on('console', (message) => logged.push(message.text()))
-			await page.goto('/timetable')
+			await page.goto('/my-artists')
 
 			await page
 				.locator('.prompt-card[data-kind="sign_up"] .prompt-card-action')

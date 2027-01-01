@@ -109,8 +109,8 @@ test.describe('open a shared event link (signed in)', () => {
 			'aria-pressed',
 			'true',
 		)
-		// No post-signup celebration or dialog on the concert page.
-		await expect(page.locator('post-signup-dialog dialog[open]')).toHaveCount(0)
+		// No celebration on the concert page.
+		await expect(page.locator('.celebration-overlay')).toHaveCount(0)
 		await context.close()
 	})
 })

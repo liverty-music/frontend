@@ -264,7 +264,8 @@ test(`@spec ${CARD} "The card stays in its own list"`, async ({ page }) => {
 	// Through the Timetable first, as the app opens: its grid's stylesheets
 	// are then in the document.
 	await open(page, '/timetable', { chosen: true })
-	await page.locator('timetable-grid .prompt-card').waitFor({ timeout: 30_000 })
+	await page.locator('timetable-grid').waitFor({ timeout: 30_000 })
+	await expect(page.locator('.prompt-card')).toHaveCount(0)
 	await page.locator('.nav-tab[data-nav="my-artists"]').click()
 
 	await expectCardAboveRows(page)

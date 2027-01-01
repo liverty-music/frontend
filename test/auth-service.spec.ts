@@ -15,7 +15,6 @@ import {
 import {
 	AuthService,
 	IAuthService,
-	resolveAuthFlow,
 	resolveAuthReturnTo,
 	resolveAuthTrackEventId,
 } from '../src/services/auth-service'
@@ -196,32 +195,26 @@ describe('AuthService', () => {
 		expect(freshSut.isAuthenticated).toBe(true)
 	})
 
-	it('signIn calls signinRedirect without a sign-up flow marker', async () => {
+	it('signIn without a return path sends no state', async () => {
 		await sut.signIn()
 		expect(userManagerMock.signinRedirect).toHaveBeenCalled()
-		// The sign-in flow must NOT carry the sign-up flow marker, otherwise the
-		// auth-callback would wrongly celebrate a returning sign-in.
 		const arg = userManagerMock.signinRedirect.mock.calls[0]?.[0] ?? {}
 		expect(arg.state).toBeUndefined()
 	})
 
-	it('signUp calls signinRedirect with prompt=create and the sign-up flow marker', async () => {
+	it('signUp calls signinRedirect with prompt=create', async () => {
 		await sut.signUp()
 		expect(userManagerMock.signinRedirect).toHaveBeenCalledWith({
 			prompt: 'create',
-			state: { flow: 'signup' },
+			state: {},
 		})
 	})
 
-	it('signUp from a concert page carries its origin and return path in the OIDC state', async () => {
-		await sut.signUp({ origin: 'concert-page', returnTo: '/concerts/ev-1' })
+	it('signUp carries its return path in the OIDC state', async () => {
+		await sut.signUp({ returnTo: '/concerts/ev-1' })
 		expect(userManagerMock.signinRedirect).toHaveBeenCalledWith({
 			prompt: 'create',
-			state: {
-				flow: 'signup',
-				origin: 'concert-page',
-				returnTo: '/concerts/ev-1',
-			},
+			state: { returnTo: '/concerts/ev-1' },
 		})
 	})
 
@@ -233,7 +226,6 @@ describe('AuthService', () => {
 		expect(userManagerMock.signinRedirect).toHaveBeenCalledWith({
 			prompt: 'create',
 			state: {
-				flow: 'signup',
 				returnTo: '/timetable?concert=ev-1',
 				trackEventId: 'ev-1',
 			},
@@ -244,7 +236,7 @@ describe('AuthService', () => {
 		await sut.signUp({ returnTo: 'https://evil.example.com' })
 		expect(userManagerMock.signinRedirect).toHaveBeenCalledWith({
 			prompt: 'create',
-			state: { flow: 'signup' },
+			state: {},
 		})
 	})
 
@@ -257,11 +249,11 @@ describe('AuthService', () => {
 		container.register(AuthService)
 		const s = container.get(IAuthService)
 
-		await s.signUp({ source: 'timetable_prompt' })
+		await s.signUp({ source: 'my_artists_prompt' })
 		await s.signIn({ source: 'welcome' })
 
 		expect(publish.mock.calls.map(([e]) => e)).toEqual([
-			new AuthStarted('sign_up', 'timetable_prompt'),
+			new AuthStarted('sign_up', 'my_artists_prompt'),
 			new AuthStarted('sign_in', 'welcome'),
 		])
 		// Published before leaving for hosted login.
@@ -286,7 +278,7 @@ describe('AuthService', () => {
 		await sut.signUp({ uiLocales: 'en' })
 		expect(userManagerMock.signinRedirect).toHaveBeenCalledWith({
 			prompt: 'create',
-			state: { flow: 'signup' },
+			state: {},
 			ui_locales: 'en',
 		})
 	})
@@ -865,23 +857,6 @@ describe('AuthService', () => {
 
 		expect(userManagerMock.signinSilent).not.toHaveBeenCalled()
 		window.history.pushState({}, '', '/')
-	})
-})
-
-describe('resolveAuthFlow', () => {
-	it("returns 'signup' when the sign-up marker round-tripped through state", () => {
-		const user = { state: { flow: 'signup' } } as unknown as User
-		expect(resolveAuthFlow(user)).toBe('signup')
-	})
-
-	it('returns undefined for a sign-in (no state)', () => {
-		const user = { state: undefined } as unknown as User
-		expect(resolveAuthFlow(user)).toBeUndefined()
-	})
-
-	it('returns undefined when state carries no flow marker', () => {
-		const user = { state: { other: true } } as unknown as User
-		expect(resolveAuthFlow(user)).toBeUndefined()
 	})
 })
 

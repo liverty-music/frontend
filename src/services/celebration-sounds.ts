@@ -1,5 +1,5 @@
 /**
- * The post-signup celebration's sound: a confetti popper, then a cheering
+ * The first-launch celebration's sound: a confetti popper, then a cheering
  * crowd with applause and a whistle. Synthesized from Web Audio nodes alone
  * (no audio files) and played into a bus that gives it a stereo room: a dry
  * path and a convolution-reverb send, both into the engine's master output, so

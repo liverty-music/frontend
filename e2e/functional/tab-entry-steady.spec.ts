@@ -106,10 +106,7 @@ for (const device of ['the entry device', 'another device'] as const) {
 	})
 }
 
-// @spec components/infrastructure/fan/web/route/timetable "Left at the top under the install card"
-test('the Timetable left at its top, under the prompt card, opens there again', async ({
-	page,
-}) => {
+test('the Timetable left at its top opens there again', async ({ page }) => {
 	const artist = { id: { value: fakeId('artist') }, name: { value: 'ARTIST' } }
 	const groups = Array.from({ length: 20 }, (_, i) => ({
 		date: localDate(i + 1),
@@ -127,7 +124,7 @@ test('the Timetable left at its top, under the prompt card, opens there again', 
 	}))
 	await seedSignedInFan(
 		page,
-		{ installOffer: true },
+		{},
 		{
 			'ConcertService/ListFollowed': concertWire({ groups }),
 			'FollowService/List': { artists: [{ artist, hype: 'HYPE_TYPE_HOME' }] },
@@ -139,9 +136,7 @@ test('the Timetable left at its top, under the prompt card, opens there again', 
 			.locator('timetable-grid .concert-scroll')
 			.evaluate((list) => Math.round(list.scrollTop))
 	const firstDate = page.locator('timetable-grid [data-date-key]').first()
-	const card = page.locator('timetable-grid prompt-card')
-	await expect(firstDate).toBeVisible()
-	await expect(card).toBeInViewport()
+	await expect(firstDate).toBeInViewport()
 	expect(await place()).toBe(0)
 
 	await tapTab(page, 'my-artists')
@@ -149,6 +144,6 @@ test('the Timetable left at its top, under the prompt card, opens there again', 
 	await tapTab(page, 'timetable')
 	await expect(firstDate).toBeVisible()
 
-	await expect(card).toBeInViewport({ ratio: 1 })
+	await expect(firstDate).toBeInViewport()
 	expect(await place()).toBe(0)
 })

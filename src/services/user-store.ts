@@ -27,23 +27,6 @@ export const IUserStore = DI.createInterface<IUserStore>('IUserStore', (x) =>
 export interface IUserStore extends UserStore {}
 
 /**
- * Outcome of a provisioning call (`ensureLoaded`).
- *
- * `created` reports whether this call provisioned a GENUINELY NEW backend
- * account, as opposed to resolving a pre-existing one. The store first reads
- * the caller's User (`UserService.Get`) and calls the idempotent `Create` only
- * when the server answers NotFound, so `created` is the server's own answer,
- * not a guess from local storage. The auth callback AND-narrows the
- * post-signup dialog gate (keyed on the OIDC sign-up flow) with it, so a
- * returning user who taps "Sign up" is not treated as new.
- */
-export interface ProvisionResult {
-	user: User | undefined
-	/** True only when this call minted a brand-new backend account. */
-	created: boolean
-}
-
-/**
  * Observable owner of the current user's `home`, `preferredLanguage` and
  * display name,
  * resolving guest (localStorage) vs authenticated (backend) sources
@@ -265,20 +248,20 @@ export class UserStore {
 	// the next load.
 	public async ensureLoaded(
 		preferredLanguage: string,
-	): Promise<ProvisionResult> {
-		if (this.current) return { user: this.current, created: false }
+	): Promise<User | undefined> {
+		if (this.current) return this.current
 
 		try {
 			this.logger.info('Loading user profile from backend')
 			const changes = this.changes
 			const user = await this.rpcClient.get()
 			if (this.changes !== changes) {
-				return { user: this.current, created: false }
+				return this.current
 			}
 			this.current = user
 			this.guestHome = null
 			this.forgetGuestDisplayName()
-			return { user: this.current, created: false }
+			return this.current
 		} catch (err) {
 			if (!(err instanceof ConnectError && err.code === Code.NotFound)) {
 				throw err
@@ -293,7 +276,7 @@ export class UserStore {
 			this.logger.warn(
 				'No user for this identity and no email in auth claims; cannot bootstrap user',
 			)
-			return { user: undefined, created: false }
+			return undefined
 		}
 
 		const home = this.guestHome ? codeToHome(this.guestHome) : undefined
@@ -312,7 +295,7 @@ export class UserStore {
 			this.guestHome = null
 			this.forgetGuestDisplayName()
 		}
-		return { user: this.current, created: this.current !== undefined }
+		return this.current
 	}
 
 	/**

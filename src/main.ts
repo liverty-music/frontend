@@ -40,7 +40,6 @@ import { ListItem } from './components/list-item/list-item'
 import { NotificationMockCard } from './components/notification-mock/notification-mock-card'
 import { PageHeader } from './components/page-header/page-header'
 import { PageHelp } from './components/page-help/page-help'
-import { PostSignupDialog } from './components/post-signup-dialog/post-signup-dialog'
 import { SettingsConsentRow } from './components/settings-consent-row/settings-consent-row'
 import { SettingsStatusRow } from './components/settings-status-row/settings-status-row'
 import { SettingsSwitchRow } from './components/settings-switch-row/settings-switch-row'
@@ -292,7 +291,6 @@ async function bootstrap(): Promise<void> {
 	au.register(LegalDocument)
 	au.register(PageHeader)
 	au.register(PageHelp)
-	au.register(PostSignupDialog)
 	au.register(StatePlaceholder)
 	au.register(SettingsConsentRow, SettingsStatusRow, SettingsSwitchRow)
 	au.register(ListItem)

@@ -10,10 +10,9 @@ export interface IPromptCoordinator extends PromptCoordinator {}
 export class PromptCoordinator {
 	// Reactive signals so passive UI (the guide moments, the launch
 	// celebration) steps aside while one of these surfaces is on screen (D7);
-	// read by GuideService and the launch celebration. The post-signup sequence
-	// is the celebration overlay followed by the PostSignupDialog.
-	/** Set by the PostSignupDialog while it is open. */
-	@observable public isPostSignupSurfaceOpen = false
+	// read by GuideService and the launch celebration.
+	/** Set by the quest ticket while it is open. */
+	@observable public isQuestTicketOpen = false
 	/**
 	 * Set by the celebration overlay, whichever celebration it shows, from
 	 * opening until its exit has finished.
@@ -36,7 +35,7 @@ export class PromptCoordinator {
 		return () => this.listeners.delete(listener)
 	}
 
-	public isPostSignupSurfaceOpenChanged(): void {
+	public isQuestTicketOpenChanged(): void {
 		this.notify()
 	}
 

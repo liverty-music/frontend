@@ -11,7 +11,6 @@ import {
 // design D9). The specs name these keys, so a rename is a spec change.
 describe('storage names', () => {
 	it('names the localStorage keys the specs name', () => {
-		expect(StorageKeys.postSignupShown).toBe('postSignup.shown')
 		expect(StorageKeys.pushOfferDeclines).toBe('push.offerDeclines')
 		expect(StorageKeys.soundMuted).toBe('sound.muted')
 		expect(StorageKeys.soundVolume).toBe('sound.volume')

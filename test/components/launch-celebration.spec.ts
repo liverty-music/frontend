@@ -14,7 +14,7 @@ describe('LaunchCelebration', () => {
 	let pwa: { runsFromHomeScreen: boolean }
 	let auth: { isAuthenticated: boolean }
 	let onboarding: { isCompleted: boolean }
-	let prompts: { isCelebrationOpen: boolean; isPostSignupSurfaceOpen: boolean }
+	let prompts: { isCelebrationOpen: boolean; isQuestTicketOpen: boolean }
 	let notificationPrompt: {
 		pushState: ReturnType<typeof vi.fn>
 		accept: ReturnType<typeof vi.fn>
@@ -38,7 +38,7 @@ describe('LaunchCelebration', () => {
 		pwa = { runsFromHomeScreen: true }
 		auth = { isAuthenticated: true }
 		onboarding = { isCompleted: true }
-		prompts = { isCelebrationOpen: false, isPostSignupSurfaceOpen: false }
+		prompts = { isCelebrationOpen: false, isQuestTicketOpen: false }
 		notificationPrompt = {
 			pushState: vi.fn(async () => 'offerable'),
 			accept: vi.fn(async () => 'granted'),
@@ -76,12 +76,12 @@ describe('LaunchCelebration', () => {
 		expect(create().showCelebration).toBe(false)
 	})
 
-	it('leaves the launch for later while another celebration or the post-signup sheet is open', () => {
+	it('leaves the launch for later while another celebration or a quest ticket is open', () => {
 		prompts.isCelebrationOpen = true
 		expect(create().showCelebration).toBe(false)
 
 		prompts.isCelebrationOpen = false
-		prompts.isPostSignupSurfaceOpen = true
+		prompts.isQuestTicketOpen = true
 		expect(create().showCelebration).toBe(false)
 		// Nothing was spent, so a later launch is celebrated.
 		expect(localStorage.getItem(StorageKeys.launchCelebrated)).toBeNull()

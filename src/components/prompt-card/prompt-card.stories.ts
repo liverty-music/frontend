@@ -25,27 +25,26 @@ import en from '../../locales/en/translation.json'
 import ja from '../../locales/ja/translation.json'
 import { IAuthService } from '../../services/auth-service'
 import { IErrorBoundaryService } from '../../services/error-boundary-service'
-import { IOnboardingService } from '../../services/onboarding-service'
 import { IPromptCardService } from '../../services/prompt-card-service'
 import { IPwaInstallService } from '../../services/pwa-install-service'
 import { PromptCard } from './prompt-card'
 
 /**
  * The card as a route puts it: a host that asks the real prompt card service
- * which card the Timetable opens with and shows it, so closing a card removes
+ * which card My Artists opens with and shows it, so closing a card removes
  * it the way the routes do. The services the card service reads are stand-ins.
  */
 @customElement({
 	name: 'prompt-card-host',
-	template: `<prompt-card if.bind="card" kind.bind="card" screen="timetable"></prompt-card>
-		<p data-testid="row-below">The first date row</p>`,
+	template: `<prompt-card if.bind="card" kind.bind="card"></prompt-card>
+		<p data-testid="row-below">The first artist row</p>`,
 	dependencies: [PromptCard],
 })
 class PromptCardHost {
 	private readonly cards = resolve(IPromptCardService)
 
 	public get card() {
-		return this.cards.cardFor('timetable')
+		return this.cards.cardFor()
 	}
 }
 
@@ -65,7 +64,6 @@ function stand(setup: Setup) {
 				isAuthenticated: !setup.guest,
 				signUp,
 			}),
-			Registration.instance(IOnboardingService, { isCompleted: true }),
 			Registration.instance(IPwaInstallService, {
 				isOfferedInstalling: !setup.guest,
 				isIos: setup.ios,
@@ -209,7 +207,7 @@ export const SignUp = {
 			'prompt_card.shown',
 			{
 				kind: 'sign_up',
-				screen: 'timetable',
+				screen: 'my_artists',
 			},
 		)
 		// As global/design-tokens "Every control is at least 48 × 48 px to touch" states.
@@ -232,18 +230,18 @@ export const SignUp = {
 	},
 } satisfies Story
 
-/** Sign Up starts sign-up with the Timetable prompt as its source. */
+/** Sign Up starts sign-up with the My Artists prompt as its source. */
 export const SignUpStartsSignUp = {
 	render: render(signUpSpies),
 	play: async ({ canvasElement }) => {
 		signUpSpies.signUp.mockClear()
-		// @spec components/infrastructure/fan/web/global/prompt-card "Sign up from the Timetable card"
+		// @spec components/infrastructure/fan/web/global/prompt-card "Sign up from the My Artists card"
 		await userEvent.click(
 			within(canvasElement).getByRole('button', { name: 'Sign Up' }),
 		)
 		await waitFor(() =>
 			expect(signUpSpies.signUp).toHaveBeenCalledWith(
-				expect.objectContaining({ source: 'timetable_prompt' }),
+				expect.objectContaining({ source: 'my_artists_prompt' }),
 			),
 		)
 	},
@@ -479,11 +477,11 @@ export const Closing = {
 		// @spec components/infrastructure/fan/web/global/prompt-card "Card shown and closed"
 		await expect(closeSpies.capture).toHaveBeenCalledWith('prompt_card.shown', {
 			kind: 'sign_up',
-			screen: 'timetable',
+			screen: 'my_artists',
 		})
 		await expect(closeSpies.capture).toHaveBeenCalledWith(
 			'prompt_card.dismissed',
-			{ kind: 'sign_up', screen: 'timetable' },
+			{ kind: 'sign_up', screen: 'my_artists' },
 		)
 		await waitFor(() =>
 			expect(canvasElement.querySelector('prompt-card')).toBeNull(),

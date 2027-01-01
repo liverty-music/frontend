@@ -567,7 +567,6 @@ describe('ConcertRoute', () => {
 			await sut.signUp()
 
 			expect(auth.signUp).toHaveBeenCalledWith({
-				origin: 'concert-page',
 				returnTo: `/concerts/${EVENT_ID}`,
 				uiLocales: 'ja',
 				source: 'concert_page',
@@ -700,7 +699,6 @@ describe('ConcertRoute', () => {
 			await sut.signUp()
 
 			expect(auth.signUp).toHaveBeenCalledWith({
-				origin: 'concert-page',
 				returnTo: `/concerts/${EVENT_ID}`,
 				uiLocales: 'ja',
 				source: 'concert_page',
@@ -1220,7 +1218,6 @@ describe('ConcertRoute', () => {
 			await sut.signUp()
 
 			expect(auth.signUp).toHaveBeenCalledWith({
-				origin: 'concert-page',
 				returnTo: `/concerts/${EVENT_ID}`,
 				uiLocales: 'ja',
 				source: 'concert_page',

@@ -518,7 +518,7 @@ export class FollowStore {
 	 *
 	 * Best-effort: a single failed item is logged and does NOT abort the rest.
 	 * The drain is applied in a SINGLE localStorage write at the end (not per
-	 * item) to avoid an O(n^2) write storm on the post-signup hot path. Safe to
+	 * item) to avoid an O(n^2) write storm on the sign-up hot path. Safe to
 	 * call multiple times for the same account (backend Follow/SetHype are
 	 * idempotent; the receipt makes the queue-level migration exactly-once).
 	 */
@@ -758,7 +758,7 @@ export class FollowStore {
 	 * Remove a batch of followed artists from the guest queue in a SINGLE
 	 * localStorage write. Used by the migration drain: persisting once per artist
 	 * would be an O(n^2) byte cost (full JSON.stringify + setItem per item) on the
-	 * latency-sensitive post-signup path. This drains in memory and persists once.
+	 * latency-sensitive sign-up path. This drains in memory and persists once.
 	 * Per-item correctness is preserved: callers pass ONLY the ids that fully
 	 * migrated, so failed items remain in the queue for boot reconciliation to
 	 * retry. No-op for ids absent from the queue.

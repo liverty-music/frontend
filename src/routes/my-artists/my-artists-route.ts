@@ -125,7 +125,7 @@ export class MyArtistsRoute {
 
 	/** The prompt card the list opens with, or null (prompt-card). */
 	public get promptCard(): PromptCardKind | null {
-		return this.promptCards.cardFor('my_artists')
+		return this.promptCards.cardFor()
 	}
 
 	public get isAuthenticated(): boolean {
@@ -435,7 +435,7 @@ export class MyArtistsRoute {
 
 	public detaching(): void {
 		this.left = true
-		this.promptCards.endVisit('my_artists')
+		this.promptCards.endVisit()
 		this.guide.dismiss('myArtists.tier', 'route_leave')
 		this.fabDisposer?.()
 		this.fabDisposer = null

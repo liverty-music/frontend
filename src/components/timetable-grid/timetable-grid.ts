@@ -2,7 +2,6 @@ import { bindable, INode, observable, resolve } from 'aurelia'
 
 import type { DateGroup, TimetableAnchor } from '../../entities/concert'
 import { quietPeriod } from '../../lib/dom/quiet-period'
-import type { PromptCardKind } from '../../services/prompt-card-service'
 import { IPromptCoordinator } from '../../services/prompt-coordinator'
 import { beamTimelineName } from './beam-name'
 
@@ -46,8 +45,6 @@ export class TimetableGrid {
 	 * the first paint already shows that date. Null opens at the first date.
 	 */
 	@bindable public initialAnchor: TimetableAnchor | null = null
-	/** The prompt card the list opens with, or null for none (prompt-card). */
-	@bindable public promptCard: PromptCardKind | null = null
 	@bindable public showBeams: boolean = true
 	/**
 	 * When true, every card renders its venue/location label including HOME-lane
@@ -502,7 +499,6 @@ export class TimetableGrid {
 			if (box.bottom > edge + 0.5) {
 				const dateKey = group.dataset.dateKey
 				if (dateKey === undefined) return null
-				// Negative while the prompt card above the first date shows.
 				return { dateKey, offset: edge - box.top }
 			}
 		}

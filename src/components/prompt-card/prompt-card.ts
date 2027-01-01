@@ -10,28 +10,19 @@ import { IErrorBoundaryService } from '../../services/error-boundary-service'
 import {
 	IPromptCardService,
 	type PromptCardKind,
-	type PromptCardScreen,
 } from '../../services/prompt-card-service'
 import { IPwaInstallService } from '../../services/pwa-install-service'
 import { currentLanguage } from '../../util/change-locale'
 
-/** The sign-up sources the card keeps (OpenSpec "The prompt card's action"). */
-const SIGN_UP_SOURCE = {
-	timetable: 'timetable_prompt',
-	my_artists: 'my_artists_prompt',
-} as const
-
 /**
- * The one card a list opens with (OpenSpec global/prompt-card): it asks a
- * guest to sign up or a signed-in fan to add the app to the home screen. The
+ * The one card the My Artists list opens with (OpenSpec global/prompt-card): it
+ * asks a guest to sign up or a signed-in fan to add the app to the home screen. The
  * route decides when it is shown, from `IPromptCardService`, and removes it by
  * a binding; the card runs its own exit in `detaching`.
  */
 export class PromptCard {
 	/** Which card: `sign_up` or `install`. */
 	@bindable public kind: PromptCardKind = 'sign_up'
-	/** The screen it sits on; the events and the sign-up source name it. */
-	@bindable public screen: PromptCardScreen = 'timetable'
 
 	private readonly host = resolve(INode) as HTMLElement
 	private readonly cards = resolve(IPromptCardService)
@@ -58,12 +49,12 @@ export class PromptCard {
 		delete this.host.dataset.leaving
 	}
 
-	/** One shown event for each visit to the screen. */
+	/** One shown event for each visit to My Artists. */
 	public attached(): void {
-		if (!this.cards.claimShown(this.screen)) return
+		if (!this.cards.claimShown()) return
 		this.analytics.capture(Events.PromptCardShown, {
 			kind: this.kind,
-			screen: this.screen,
+			screen: 'my_artists',
 		})
 	}
 
@@ -92,14 +83,14 @@ export class PromptCard {
 		this.errorBoundary.addBreadcrumb('action', 'start_sign_up')
 		this.auth.signUp({
 			uiLocales: currentLanguage(this.i18n),
-			source: SIGN_UP_SOURCE[this.screen],
+			source: 'my_artists_prompt',
 		})
 	}
 
 	public onClose(): void {
 		this.analytics.capture(Events.PromptCardDismissed, {
 			kind: this.kind,
-			screen: this.screen,
+			screen: 'my_artists',
 		})
 		this.cards.close(this.kind)
 	}
