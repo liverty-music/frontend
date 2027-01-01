@@ -121,6 +121,8 @@ const brandTexts = new Set([
 	'Home',
 	'Nearby',
 	'Away',
+	// The lettering on Welcome's waiting picture; its button has a translated name
+	'Tap to play',
 	// The browser handoff gate's lettering
 	'Welcome to',
 	'Your Greatest',

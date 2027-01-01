@@ -1,41 +1,54 @@
 <import from="./welcome-opening.css"></import>
+<import from="./welcome-opening-controls.css"></import>
 
 <template
+  tabindex="-1"
+  data-state.bind="state"
   data-drawn.bind="drawn || null"
+  data-change.bind="change"
+  style="--middle: ${places.middle}; --words: ${places.words}; --letter-x: ${places.letterX}; --letter-y: ${places.letterY}"
   click.trigger="tapPicture($event)"
   pointermove.trigger="pointAt($event)"
+  pointerdown.trigger="press($event)"
+  pointerup.trigger="letGo($event)"
+  pointerleave.trigger="unpoint()"
+  pointercancel.trigger="unpoint()"
 >
 
+<!-- What the change into Screen 1 draws around the picture: for Beam the light
+     behind the letters, for Signal the dark that the line opens. -->
+<div class="welcome-opening-backdrop" aria-hidden="true"></div>
 <canvas ref="canvas" class="[ welcome-opening-picture ]" aria-hidden="true"></canvas>
+<div class="welcome-opening-line" aria-hidden="true"></div>
 
-<!-- The name is text first: it stands until the film is drawn, and assistive
+<!-- The name is text too: it stands where no picture is drawn, and assistive
      technology reads it in place of the picture. -->
 <p class="[ welcome-opening-name ] [ md-typescale-display-large typeface-logo ]">Liverty Music</p>
 
 <div class="[ welcome-opening-controls ]">
+  <!-- The waiting picture itself is the button. Its name begins with the words
+       that appear over it (WCAG 2.5.3 Label in Name). -->
   <button
-    if.bind="hearable"
+    if.bind="takesTap"
     type="button"
-    class="[ icon-button welcome-opening-sound ] [ state-layer ]"
-    aria-label.bind="(sound.on ? 'welcome.opening.soundOn' : 'welcome.opening.soundOff') & t"
-    data-testid="welcome-opening-sound"
-    click.trigger="toggleSound()"
-  ><svg-icon name.bind="sound.on ? 'volume' : 'volume-off'"></svg-icon></button>
+    class="[ welcome-opening-tap ] [ focus-ring-inside ]"
+    t="[aria-label]welcome.opening.tapToPlay"
+    data-testid="welcome-opening-tap"
+    click.trigger="play($event)"
+  ></button>
+  <p
+    if.bind="takesTap"
+    class="[ welcome-opening-words ]"
+    data-shown.bind="worded || null"
+    aria-hidden="true"
+  ><span>Tap to play</span></p>
   <button
     if.bind="leadsOn"
     type="button"
-    class="[ icon-button welcome-opening-on ] [ state-layer ] [ content-arrive ]"
+    class="[ icon-button welcome-opening-on ] [ state-layer ]"
     t="[aria-label]welcome.opening.seeHero"
     data-testid="welcome-opening-on"
     click.trigger="seeHero()"
   ><svg-icon name="chevron-down"></svg-icon></button>
-  <button
-    if.bind="pausable"
-    type="button"
-    class="[ icon-button welcome-opening-pause ] [ state-layer ]"
-    aria-label.bind="(paused ? 'welcome.opening.play' : 'welcome.opening.pause') & t"
-    data-testid="welcome-opening-pause"
-    click.trigger="togglePause()"
-  ><svg-icon name.bind="paused ? 'play' : 'pause'"></svg-icon></button>
 </div>
 </template>

@@ -1,0 +1,57 @@
+/* How the opening changes into Screen 1, as far as the visitor has scrolled: no
+   code runs for it. The timeline is the place of Screen 1 in the scroll
+   (welcome-route.css): 0% is the opening, 50% Screen 1, 100% the demo. The
+   ranges are the ones the owner chose by eye (`prototype/index.html` of the
+   OpenSpec change `compare-beam-and-signal-openings`). */
+@layer block {
+	@scope (.welcome-screens) {
+		welcome-opening,
+		welcome-hero,
+		.welcome-hero,
+		.welcome-opening-controls,
+		.welcome-opening-picture,
+		.welcome-opening-backdrop,
+		.welcome-opening-line {
+			animation-timing-function: linear;
+			animation-fill-mode: both;
+			animation-timeline: --welcome-hero;
+		}
+
+		.welcome-opening-controls {
+			animation-name: give-way;
+			animation-range: cover 0% cover 7%;
+		}
+
+		/* Every other film, a still picture and the name as text. */
+		welcome-opening[data-change="fade"] {
+			animation-name: give-way;
+			animation-range: cover 10% cover 45%;
+		}
+
+		/* The demo comes: Screen 1 draws back. */
+		.welcome-hero {
+			animation-name: draw-back;
+			animation-range: cover 54% cover 78%;
+		}
+
+		@keyframes give-way {
+			to {
+				opacity: 0;
+			}
+		}
+
+		@keyframes draw-back {
+			to {
+				transform: translateY(-9svh) scale(0.86);
+				opacity: 0;
+				filter: blur(8px);
+			}
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			.welcome-hero {
+				animation-name: give-way;
+			}
+		}
+	}
+}

@@ -3,7 +3,12 @@
 <import from="./welcome-hero"></import>
 <import from="./welcome-notification-demo"></import>
 <import from="./welcome-demo-timetable"></import>
-<template role="main">
+<import from="./welcome-change.css"></import>
+<import from="./welcome-change-beam.css"></import>
+<import from="./welcome-change-signal.css"></import>
+<import from="./welcome-change-signal-line.css"></import>
+<import from="./welcome-change-demo.css"></import>
+<template role="main" data-held.bind="held || null">
 
 <!-- Ambient background: fixed, full-page, screen-blended particle glow behind
      all content. Decorative only (pointer-events: none, aria-hidden), disabled
@@ -11,26 +16,40 @@
      while the opening covers it. -->
 <canvas class="[ welcome-ambient ]" ambient-glow="resting.bind: openingCovers" aria-hidden="true"></canvas>
 
-<!-- The opening: the service name alone, before Screen 1. -->
-<welcome-opening
-  ref="openingEl"
-  film.bind="opening.film"
-  film-seen.trigger="onFilmSeen()"
-  film-heard.trigger="onFilmHeard()"
-  see-hero.trigger="scrollToHero()"
-></welcome-opening>
+<!-- The places of the opening and of Screen 1 in the scroll. The screens
+     themselves lie one over the other and change in place, so what is seen
+     follows these. -->
+<div ref="openingSpot" class="welcome-opening-spot"></div>
 
-<!-- Screen 1: Hero-only hook screen -->
-<welcome-hero
-  ref="heroEl"
-  has-preview.bind="dateGroups.length > 0"
-  languages.bind="supportedLanguages"
-  current-locale.bind="currentLocale"
-  get-started.trigger="$event.detail.waitUntil(handleGetStarted())"
-  login.trigger="$event.detail.waitUntil(handleLogin())"
-  see-preview.trigger="scrollToPreview()"
-  language-select.trigger="selectLanguage($event.detail)"
-></welcome-hero>
+<!-- Screen 1 lies below the opening. Only the screen in view can be reached. -->
+<div class="welcome-screens">
+  <!-- Screen 1: Hero-only hook screen -->
+  <welcome-hero
+    ref="heroEl"
+    tabindex="-1"
+    inert.bind="screen !== 'hero'"
+    has-preview.bind="dateGroups.length > 0"
+    languages.bind="supportedLanguages"
+    current-locale.bind="currentLocale"
+    get-started.trigger="$event.detail.waitUntil(handleGetStarted())"
+    login.trigger="$event.detail.waitUntil(handleLogin())"
+    see-preview.trigger="scrollToPreview()"
+    language-select.trigger="selectLanguage($event.detail)"
+  ></welcome-hero>
+
+  <!-- The opening: the service name alone, before Screen 1. -->
+  <welcome-opening
+    ref="openingEl"
+    inert.bind="screen !== 'opening'"
+    film.bind="opening.film"
+    in-view.bind="openingInView"
+    holds-page.from-view="held"
+    film-seen.trigger="onFilmSeen()"
+    film-heard.trigger="onFilmHeard()"
+    see-hero.trigger="scrollToHero()"
+  ></welcome-opening>
+</div>
+<div ref="heroSpot" class="welcome-hero-spot"></div>
 
 <!-- Guided product demo: only rendered when preview data is available.
      S0 notification → tap / auto-advance → View Transitions morph → S2 interactive
@@ -40,9 +59,10 @@
 <section
   if.bind="dateGroups.length > 0"
   ref="demoEl"
+  tabindex="-1"
   class="[ welcome-demo ]"
   data-testid="welcome-demo"
-  data-entered.bind="demoEntered || undefined"
+  inert.bind="screen !== 'demo'"
 >
   <!-- S0 — mock new-concert push notification (the push pillar). Tapping it (or
        an auto-advance) plays the exit, then reveals the timetable — the two are

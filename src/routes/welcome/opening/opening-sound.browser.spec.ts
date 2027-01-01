@@ -79,9 +79,16 @@ describe('the opening film with its sound', () => {
 		sound = new OpeningSound(
 			container.invoke(AudioEngine),
 			container.get(IOpeningSoundLoader),
+			{
+				heard: () => {},
+				failed: (cause) => {
+					throw cause
+				},
+			},
 		)
 		player = await startOpeningPlayer(canvas, {
 			drawn: () => {},
+			laidOut: () => {},
 			complete: () => {},
 			lost: () => {},
 			failed: (cause) => {
@@ -91,7 +98,9 @@ describe('the opening film with its sound', () => {
 			stands: () => sound.stands(),
 			burst: (at) => sound.burst(at),
 		})
-		await sound.turnOn('signal')
+		sound.make('signal')
+		await sound.settled()
+		sound.start()
 		player.play('signal', false)
 		await vi.waitFor(() => expect(starts).toHaveLength(1), 30_000)
 	})
@@ -128,17 +137,6 @@ describe('the opening film with its sound', () => {
 
 	it(`@spec ${SPEC} "Slow headphones" in the real film`, async () => {
 		expect(starts[0].offset).toBeCloseTo(OUTPUT_DELAY, 1)
-		await expectInStep()
-	})
-
-	it(`@spec ${SPEC} "Pause and continue with sound" in the real film`, async () => {
-		await filmReaches(1)
-		player.pause()
-		expect(stops).toHaveLength(1)
-		await new Promise((resolve) => setTimeout(resolve, 1000))
-		expect(starts).toHaveLength(1)
-		player.resume()
-		expect(starts).toHaveLength(2)
 		await expectInStep()
 	})
 

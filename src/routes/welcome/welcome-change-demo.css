@@ -1,0 +1,59 @@
+/* How the demo comes: the notification tilts up into place and its words
+   follow, as far as the visitor has scrolled. The timeline is in
+   welcome-change.css, and so is how Screen 1 draws back. */
+@layer block {
+	@scope (.welcome-demo) {
+		/* Ahead of its section, so the screen is not empty once Screen 1 is gone. */
+		.welcome-demo-notification {
+			animation: come-ahead linear both;
+			animation-timeline: --welcome-hero;
+			animation-range: cover 62% cover 100%;
+		}
+
+		.welcome-notification-trigger {
+			animation: tilt-up linear both;
+			animation-timeline: --welcome-hero;
+			animation-range: cover 62% cover 97%;
+		}
+
+		.welcome-demo-lead,
+		.welcome-demo-hint {
+			animation: rise linear both;
+			animation-timeline: --welcome-hero;
+			animation-range: cover 82% cover 100%;
+		}
+
+		@keyframes come-ahead {
+			from {
+				transform: translateY(-30svh);
+			}
+		}
+
+		@keyframes tilt-up {
+			0% {
+				transform: perspective(900px) rotateX(-58deg) scale(0.72);
+				opacity: 0;
+			}
+
+			45% {
+				opacity: 1;
+			}
+		}
+
+		@keyframes rise {
+			from {
+				transform: translateY(20px);
+				opacity: 0;
+			}
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			.welcome-demo-notification,
+			.welcome-notification-trigger,
+			.welcome-demo-lead,
+			.welcome-demo-hint {
+				animation: none;
+			}
+		}
+	}
+}

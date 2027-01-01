@@ -129,8 +129,8 @@ export type ReportedOpeningFilm =
 export type ComparedOpeningFilm = 'beam' | 'signal'
 
 /**
- * The first picture of the opening film a device is assigned to was drawn: the
- * exposure event of the Experiment `welcome-opening-film`. PostHog reads the
+ * The waiting picture of the opening film a device is assigned to was drawn,
+ * before any tap: the exposure event of the Experiment `welcome-opening-film`. PostHog reads the
  * variant from `$feature/<flag key>`, and a value given here wins over the one
  * its SDK adds
  * (https://posthog.com/docs/experiments/running-experiments-without-feature-flags).
@@ -140,7 +140,10 @@ export type WelcomeOpeningViewedProps = {
 	'$feature/welcome-opening-film': ComparedOpeningFilm
 }
 
-/** An opening film played with its sound for the first time on a visit. */
+/**
+ * The visitor started an opening film, and it played with its sound for the first
+ * time on this visit.
+ */
 export type WelcomeSoundPlayedProps = { film: ReportedOpeningFilm }
 
 /**

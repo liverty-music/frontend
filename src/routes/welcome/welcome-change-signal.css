@@ -1,0 +1,47 @@
+/* stylelint-disable no-unknown-custom-properties -- --middle is the middle of the picture in px, set inline by the template of welcome-opening */
+
+/* Signal changes into Screen 1: the picture shrinks to a line of light, and the
+   line opens as Screen 1. The line and the dark around it are in
+   welcome-change-signal-line.css, the timeline in welcome-change.css. */
+@layer block {
+	@scope (.welcome-screens:has(> welcome-opening[data-change="line"])) {
+		:scope > welcome-opening {
+			background: none;
+		}
+
+		.welcome-opening-picture {
+			transform-origin: 50% calc(var(--middle) * 1px);
+			animation-name: collapse;
+			animation-range: cover 0% cover 22%;
+		}
+
+		welcome-hero {
+			animation-name: light-up;
+			animation-range: cover 31% cover 49%;
+		}
+
+		@keyframes collapse {
+			0% {
+				animation-timing-function: cubic-bezier(0.7, 0, 0.9, 0.6);
+			}
+
+			94% {
+				transform: scaleY(0.004);
+				opacity: 1;
+				filter: brightness(4);
+			}
+
+			100% {
+				transform: scaleY(0.002);
+				opacity: 0;
+			}
+		}
+
+		@keyframes light-up {
+			from {
+				transform: scaleY(0.5);
+				filter: brightness(2.6);
+			}
+		}
+	}
+}

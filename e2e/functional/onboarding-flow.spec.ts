@@ -1,6 +1,7 @@
 import { concertWire } from '../support/concert-wire'
 import { expect, type Page, test } from '../support/test'
 import { upcomingDate, welcomePreviewBody } from '../support/welcome-preview'
+import { leaveOpening } from '../support/welcome-screens'
 
 /**
  * E2E tests for the single-flag onboarding model.
@@ -182,7 +183,8 @@ test.describe('Onboarding flow (single-flag model)', () => {
 	// the mock push notification. Motion is enabled by default in CI, so the
 	// notification phase renders before the timetable. `reveal` brings the demo
 	// into view; from then on the demo leaves the notification by itself after 5 s,
-	// so the page's clock stands still until the notification is tapped.
+	// so the page's clock stands still until the notification is tapped, but for
+	// the 2 s the page needs to glide to the demo.
 	async function advanceDemoToTimetable(
 		page: import('@playwright/test').Page,
 		reveal: () => Promise<void> = () =>
@@ -193,6 +195,7 @@ test.describe('Onboarding flow (single-flag model)', () => {
 		await page.clock.install()
 		await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000))
 		await reveal()
+		await page.clock.runFor(2000)
 		await expect(notification).toBeVisible({ timeout: 10_000 })
 		await notification.click()
 		await page.clock.resume()
@@ -231,6 +234,7 @@ test.describe('Onboarding flow (single-flag model)', () => {
 		page,
 	}) => {
 		await page.goto('/')
+		await leaveOpening(page)
 
 		// Tap the scroll affordance to reveal the guided demo below the hero.
 		await advanceDemoToTimetable(page, () =>
@@ -266,6 +270,7 @@ test.describe('Onboarding flow (single-flag model)', () => {
 			)
 		})
 		await page.goto('/')
+		await leaveOpening(page)
 		await advanceDemoToTimetable(page, () =>
 			page.getByTestId('welcome-see-preview').click(),
 		)

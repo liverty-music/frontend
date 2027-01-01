@@ -17,6 +17,7 @@ import {
 } from '../support/posthog'
 import { openTicket, questDialog, ticket } from '../support/quest'
 import { expect, type Page, test } from '../support/test'
+import { leaveOpening } from '../support/welcome-screens'
 
 // The first page load compiles the app on the dev server; allow for it.
 test.describe.configure({ timeout: 60_000 })
@@ -109,6 +110,7 @@ test.describe('starts of sign-up and sign-in are reported', () => {
 		await page.goto('/welcome')
 		await analyticsReady(events)
 
+		await leaveOpening(page)
 		await page.getByTestId('welcome-login').first().click({ timeout: 20_000 })
 		await left
 
@@ -342,6 +344,7 @@ test.describe('sign-up and sign-in start only where the person chooses', () => {
 		})
 		await page.goto('/welcome')
 
+		await leaveOpening(page)
 		await page.getByTestId('welcome-login').first().click({ timeout: 20_000 })
 
 		const url = await authorize

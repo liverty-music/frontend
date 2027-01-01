@@ -20,16 +20,6 @@ const meta = {
 	},
 	args: { exiting: false },
 	globals: { viewport: { value: 'mobile1', isRotated: false } },
-	parameters: {
-		a11y: {
-			// The hint pulses its opacity, so axe measures whatever frame it
-			// lands on.
-			context: {
-				include: ['body'],
-				exclude: ['.welcome-demo-hint'],
-			},
-		},
-	},
 } satisfies Meta<typeof WelcomeNotificationDemo>
 
 export default meta
@@ -44,7 +34,7 @@ const render: Story['render'] = (args) =>
 	})
 
 /**
- * Waiting for a tap: the lead, the mock push and the pulsing invitation. The
+ * Waiting for a tap: the lead, the mock push and the invitation. The
  * mock push reads as a real new_concerts push: the artist as the title, the
  * server's text as the body (components/entity/notification).
  */

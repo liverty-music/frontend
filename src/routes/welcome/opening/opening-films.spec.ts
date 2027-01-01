@@ -244,11 +244,3 @@ describe('a tap on the finished name', () => {
 		expect(frameOf('horizon', 3.2, { tap, still: true }).bleed).toBe(0)
 	})
 })
-
-describe('scrolling to Screen 1', () => {
-	it('brings the finished name nearer', () => {
-		const size = (scrolled: number): number =>
-			frameOf('horizon', 6, { scrolled }).letters[0].size
-		expect(size(0.5)).toBeGreaterThan(size(0) * 1.5)
-	})
-})

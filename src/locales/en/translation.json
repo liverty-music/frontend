@@ -22,11 +22,8 @@
 	},
 	"welcome": {
 		"opening": {
-			"pause": "Pause",
-			"play": "Play",
 			"seeHero": "Scroll down",
-			"soundOff": "Sound is off",
-			"soundOn": "Sound is on"
+			"tapToPlay": "Tap to play the opening"
 		},
 		"hero": {
 			"title": "Never miss a live show from the bands you love.",

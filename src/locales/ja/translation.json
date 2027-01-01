@@ -22,11 +22,8 @@
 	},
 	"welcome": {
 		"opening": {
-			"pause": "一時停止",
-			"play": "再生",
 			"seeHero": "下へスクロール",
-			"soundOff": "サウンドはオフ",
-			"soundOn": "サウンドはオン"
+			"tapToPlay": "Tap to play、オープニングを再生"
 		},
 		"hero": {
 			"title": "大好きなあのバンドのライブ、絶対に見逃さない。",

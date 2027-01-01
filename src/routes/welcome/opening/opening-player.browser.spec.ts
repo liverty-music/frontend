@@ -2,13 +2,20 @@ import '@fontsource/righteous/latin-400.css'
 import '../../../styles/main.css'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { OpeningFilm } from './opening-film'
+import {
+	FILM_AFTER_TAP,
+	OPENING_FILMS,
+	type OpeningFilm,
+	type WaitingFilm,
+	waitsForTap,
+} from './opening-film'
 import type { Tap } from './opening-films'
 import { type OpeningPlayback, startOpeningPlayer } from './opening-player'
 import { OpeningRenderer } from './opening-renderer'
 import { OpeningResolution } from './opening-resolution'
 import { allowSoftwareWebgl } from './software-webgl.fixture'
 
+const WAITING_FILMS = OPENING_FILMS.filter(waitsForTap)
 const SPEC = 'components/infrastructure/fan/web/route/welcome'
 
 let player: OpeningPlayback | null = null
@@ -27,13 +34,14 @@ afterEach(() => {
 	vi.restoreAllMocks()
 })
 
-/** Starts a film on a small canvas of the page, as the opening does. */
-async function start(film: OpeningFilm, still = false) {
+/** Opens a player on a small canvas of the page, as the opening does. */
+async function open() {
 	canvas = document.createElement('canvas')
 	canvas.style.cssText = 'width:160px;height:90px;display:block'
 	document.body.append(canvas)
 	const events = {
 		drawn: vi.fn(),
+		laidOut: vi.fn(),
 		complete: vi.fn(),
 		lost: vi.fn(),
 		failed: vi.fn(),
@@ -42,16 +50,29 @@ async function start(film: OpeningFilm, still = false) {
 		burst: vi.fn(),
 	}
 	player = await startOpeningPlayer(canvas, events)
+	return { player, events }
+}
+
+/** Starts a film right away. */
+async function start(film: OpeningFilm, still = false) {
+	const { player, events } = await open()
 	player.play(film, still)
 	await vi.waitFor(() => expect(events.drawn).toHaveBeenCalled(), 30_000)
 	return { player, events }
 }
 
-const nextFrame = () =>
-	new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+/** Shows the picture that waits for the visitor's tap. */
+async function startWaiting(film: WaitingFilm) {
+	const { player, events } = await open()
+	player.wait(film)
+	await vi.waitFor(() => expect(events.drawn).toHaveBeenCalled(), 30_000)
+	return { player, events }
+}
 
 interface Drawn {
 	readonly film: OpeningFilm
+	/** The film, or a waiting picture: alone, or over the film that begins. */
+	readonly as: 'film' | 'waiting' | 'over'
 	/** The film's time, in seconds. */
 	readonly time: number
 	readonly tap: Tap | null | undefined
@@ -61,7 +82,7 @@ interface Drawn {
 /** Records every picture drawn from now on, as it comes to the screen. */
 function recordPictures(): Drawn[] {
 	const pictures: Drawn[] = []
-	const { draw } = OpeningRenderer.prototype
+	const { draw, drawWaiting } = OpeningRenderer.prototype
 	vi.spyOn(OpeningRenderer.prototype, 'draw').mockImplementation(function (
 		this: OpeningRenderer,
 		film,
@@ -71,11 +92,24 @@ function recordPictures(): Drawn[] {
 		draw.call(this, film, time, options)
 		pictures.push({
 			film,
+			as: 'film',
 			time,
 			tap: options?.tap,
 			picture: canvas.toDataURL(),
 		})
 	})
+	vi.spyOn(OpeningRenderer.prototype, 'drawWaiting').mockImplementation(
+		function (this: OpeningRenderer, film, picture, over) {
+			drawWaiting.call(this, film, picture, over)
+			pictures.push({
+				film,
+				as: over ? 'over' : 'waiting',
+				time: picture.time,
+				tap: null,
+				picture: canvas.toDataURL(),
+			})
+		},
+	)
 	return pictures
 }
 
@@ -107,120 +141,92 @@ function slowCompile(): () => void {
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 describe('the opening player', () => {
-	// @spec components/infrastructure/fan/web/route/welcome "Turning the sound on"
-	it('plays the film again from its start', async () => {
-		const { player } = await start('horizon')
-		const pictures = recordPictures()
-		await vi.waitFor(() => expect(pictures.at(-1)?.time).toBeGreaterThan(1), {
-			timeout: 20_000,
-		})
-		const before = pictures.length
-		player.play('horizon', false)
-		await vi.waitFor(
-			() => expect(pictures.slice(before).map((p) => p.time)).toContain(0),
-			20_000,
-		)
-		await drawnAfter(pictures, 2)
-		expect(pictures.at(-1)!.time).toBeGreaterThan(0)
-		expect(pictures.at(-1)!.time).toBeLessThan(1)
-	})
+	it.each(WAITING_FILMS)(
+		`@spec ${SPEC} "The waiting picture" moves for as long as %s waits`,
+		async (film) => {
+			const { player, events } = await startWaiting(film)
+			const pictures = recordPictures()
+			await drawnAfter(pictures, 4)
+			expect(new Set(pictures.map((p) => p.as))).toEqual(new Set(['waiting']))
+			expect(new Set(pictures.map((p) => p.picture)).size).toBeGreaterThan(1)
+			expect(events.laidOut).toHaveBeenCalled()
+			// Nothing of the film is told before the visitor asks for it.
+			player.tap(80, 45)
+			expect(events.runs).not.toHaveBeenCalled()
+			expect(events.burst).not.toHaveBeenCalled()
+			expect(events.complete).not.toHaveBeenCalled()
+		},
+	)
 
-	// @spec components/infrastructure/fan/web/route/welcome "The sound ends the pause"
-	it('plays the film from its start although it was paused', async () => {
-		const { player } = await start('horizon')
-		const pictures = recordPictures()
-		await drawnAfter(pictures, 3)
-		player.pause()
-		await wait(300)
-		const before = pictures.length
-		player.play('horizon', false)
-		await drawnAfter(pictures, 3)
-		const again = pictures.slice(before)
-		expect(again[0].time).toBe(0)
-		expect(again.at(-1)!.time).toBeGreaterThan(0)
-	})
-
-	it(`@spec ${SPEC} "Pause and continue"`, async () => {
-		const { player } = await start('horizon')
-		const pictures = recordPictures()
-		await vi.waitFor(() => expect(pictures.at(-1)?.time).toBeGreaterThan(1), {
-			timeout: 20_000,
-		})
-		player.pause()
-		const held = pictures.at(-1)!
-		const before = pictures.length
-		// The film's clock stands still however long the pause is.
-		await wait(2000)
-		expect(pictures).toHaveLength(before)
-		// A scroll draws the held picture once more, and it is the same one.
-		player.setScrolled(1e-9)
-		await drawnAfter(pictures)
-		player.setScrolled(0)
-		await drawnAfter(pictures)
-		expect(pictures.at(-1)!.time).toBe(held.time)
-		expect(pictures.at(-1)!.picture).toBe(held.picture)
-
-		player.resume()
-		await drawnAfter(pictures)
-		const next = pictures.at(-1)!
-		expect(next.picture).not.toBe(held.picture)
-		// Far less than the pause: it goes on from where it stood.
-		expect(next.time - held.time).toBeLessThan(1)
-	})
+	it.each(WAITING_FILMS)(
+		`@spec ${SPEC} "A tap starts the film" and the waiting picture of %s goes over it`,
+		async (film) => {
+			const { player, events } = await startWaiting(film)
+			const pictures = recordPictures()
+			player.giveWay(80, 45)
+			await wait(FILM_AFTER_TAP[film] * 1000)
+			player.play(film, false)
+			await vi.waitFor(() => expect(events.runs).toHaveBeenCalledWith(0), {
+				timeout: 30_000,
+			})
+			await vi.waitFor(
+				() =>
+					expect(pictures.slice(-3).map((p) => p.as)).toEqual(
+						Array(3).fill('film'),
+					),
+				{ timeout: 30_000 },
+			)
+			const order = pictures.map((p) => p.as)
+			const begins = order.indexOf('film')
+			expect(pictures[begins].time).toBe(0)
+			expect(order.slice(begins)).not.toContain('waiting')
+		},
+	)
 
 	// @spec components/infrastructure/fan/web/route/welcome "Out of sight"
 	it('draws nothing out of sight and continues from the picture it stopped at', async () => {
-		const { player } = await start('signal')
+		const { player, events } = await start('signal')
 		const pictures = recordPictures()
 		await vi.waitFor(() => expect(pictures.at(-1)?.time).toBeGreaterThan(1), {
 			timeout: 20_000,
 		})
 		player.setInView(false)
+		expect(events.stands).toHaveBeenCalledTimes(1)
 		const last = pictures.at(-1)!
 		const before = pictures.length
-		// Neither a scroll nor a pointer makes it draw.
-		player.setScrolled(1)
-		player.point(0.5, 0.5)
+		// A pointer does not make it draw.
+		player.point(80, 45)
 		await wait(2000)
 		expect(pictures).toHaveLength(before)
 
-		// Seen again, it stands at the picture it stopped at; the pause shows it
-		// before the film runs on.
-		player.pause()
-		player.setScrolled(0)
 		player.setInView(true)
 		await drawnAfter(pictures)
-		expect(pictures.at(-1)!.time).toBe(last.time)
-		expect(pictures.at(-1)!.picture).toBe(last.picture)
-		player.resume()
-		await drawnAfter(pictures)
-		expect(pictures.at(-1)!.time - last.time).toBeLessThan(1)
+		// Far less than the time out of sight: it goes on from where it stood.
+		expect(pictures[before].time - last.time).toBeLessThan(1)
+		expect(events.runs.mock.lastCall![0]).toBeCloseTo(last.time, 1)
 	})
 
-	it('draws the still picture once and again only when the visitor scrolls', async () => {
-		const { player, events } = await start('beam', true)
+	it('rests out of sight while it waits, too', async () => {
+		const { player } = await startWaiting('beam')
+		const pictures = recordPictures()
+		await drawnAfter(pictures, 2)
+		player.setInView(false)
+		const before = pictures.length
+		await wait(1000)
+		expect(pictures).toHaveLength(before)
+		player.setInView(true)
+		await drawnAfter(pictures)
+		expect(pictures[before].time - pictures[before - 1].time).toBeLessThan(0.9)
+	})
+
+	it('draws the still picture once, and again only for a new size', async () => {
+		const { events } = await start('beam', true)
 		expect(events.complete).toHaveBeenCalledTimes(1)
+		expect(events.runs).not.toHaveBeenCalled()
 		const draws = countDraws()
 		await wait(500)
 		expect(draws()).toBe(0)
-		player.setScrolled(0.5)
-		await vi.waitFor(() => expect(draws()).toBe(1), 10_000)
-	})
-
-	it('draws a still picture afresh when it comes back at once', async () => {
-		const { player } = await start('beam', true)
-		player.setScrolled(1)
-		await nextFrame()
-		await nextFrame()
-		player.setInView(false)
-		await nextFrame()
-		// The scroll is told before the opening is seen again.
-		const draws = countDraws()
-		player.setScrolled(0)
-		await nextFrame()
-		await nextFrame()
-		expect(draws()).toBe(0)
-		player.setInView(true)
+		canvas.style.width = '200px'
 		await vi.waitFor(() => expect(draws()).toBe(1), 10_000)
 	})
 
@@ -315,13 +321,14 @@ describe('the opening player', () => {
 			this: OpeningRenderer,
 			...args
 		) {
-			resize.apply(this, args)
+			const stage = resize.apply(this, args)
 			cleared = true
 			changes++
 			// Once the frame's work is over, the canvas must hold a picture.
 			queueMicrotask(() => {
 				if (cleared) empty++
 			})
+			return stage
 		})
 		vi.spyOn(OpeningRenderer.prototype, 'draw').mockImplementation(function (
 			this: OpeningRenderer,
@@ -335,7 +342,7 @@ describe('the opening player', () => {
 		expect(empty).toBe(0)
 	})
 
-	it('survives a scroll and a return while a restored drawing is being prepared', async () => {
+	it('survives going out of sight and back while a restored drawing is being prepared', async () => {
 		const { player, events } = await start('horizon')
 		const extension = canvas
 			.getContext('webgl2')!
@@ -345,7 +352,6 @@ describe('the opening player', () => {
 		const finish = slowCompile()
 		extension.restoreContext()
 		await wait(300)
-		player.setScrolled(0.3)
 		player.setInView(false)
 		player.setInView(true)
 		// The visitor comes back to the page only now.
@@ -373,6 +379,7 @@ describe('the opening player', () => {
 
 	const silent = {
 		drawn: () => {},
+		laidOut: () => {},
 		complete: () => {},
 		lost: () => {},
 		failed: () => {},
