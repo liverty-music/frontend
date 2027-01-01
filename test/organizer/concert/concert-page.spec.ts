@@ -461,7 +461,9 @@ describe('concert page', () => {
 			await press(menu, '公演を中止')
 			const dialog = theDialog(m.host)
 			expect(deepText(dialog)).toContain('XX Tour 2026 を中止しますか？')
-			expect(deepText(dialog)).toContain('ファンに1回知らされます')
+			expect(deepText(dialog)).toContain(
+				'チケットを買ったファンと抽選の結果を待っているファンに1回知らされます。フォロワーには知らされません。',
+			)
 			await confirm(m.host)
 
 			expect(m.cancel).toHaveBeenCalledTimes(1)
@@ -493,7 +495,9 @@ describe('concert page', () => {
 			)
 
 			const said = deepText(theDialog(m.host))
-			expect(said).toContain('ファンに1回知らされます')
+			expect(said).toContain(
+				'チケットを買ったファンと抽選の結果を待っているファンに1回知らされます。フォロワーには知らされません。',
+			)
 			expect(said).toContain('下書きの公演日は削除されます')
 			expect(said).toContain('元に戻せません')
 			expect(m.cancel).not.toHaveBeenCalled()

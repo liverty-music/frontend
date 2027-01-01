@@ -126,6 +126,10 @@ describe('members guide', () => {
 		expect(changes).toContain('1つの公演日をやめる')
 		expectQuoted(changes, [ja.event.cancel])
 		expect(ja.event.cancel).toContain('中止')
+		// The same fans as the confirmation names.
+		expect(changes).toContain(
+			'チケットを買ったファンと抽選の結果を待っているファンに1回知らされます。フォロワーには知らされません。',
+		)
 	})
 
 	// @spec ${SPEC} "Per-account limit across sales"
