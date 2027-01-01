@@ -34,19 +34,12 @@
 			white-space: nowrap;
 		}
 
-		/* The shared `menu` block, placed below its button where anchor
-		   positioning is supported, else under the bar at the start edge. */
+		/* The shared `menu` block, placed below its button. */
 		.artist-menu {
 			position: fixed;
-			inset: var(--top-app-bar-block-size) auto auto var(--space-s);
-		}
-
-		@supports (position-area: block-end) {
-			.artist-menu {
-				inset: auto;
-				position-area: block-end span-inline-end;
-				position-try-fallbacks: flip-inline;
-			}
+			inset: auto;
+			position-area: block-end span-inline-end;
+			position-try-fallbacks: flip-inline;
 		}
 
 		/* The current Artist carries the check. */

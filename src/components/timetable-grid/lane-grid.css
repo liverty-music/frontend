@@ -41,19 +41,17 @@
 			   exit animation fills forwards only: with `both`, its backwards fill
 			   (the settled keyframe) would override the entry animation, which
 			   comes earlier in the list, for the whole time the row is in view. */
-			@supports (animation-timeline: view()) and (animation-range: entry) {
-				@media (prefers-reduced-motion: no-preference) {
-					.lane > concert-card {
-						--_lag: calc(var(--_lane-step) * 12%);
+			@media (prefers-reduced-motion: no-preference) {
+				.lane > concert-card {
+					--_lag: calc(var(--_lane-step) * 12%);
 
-						animation:
-							deal-in linear both,
-							deal-in linear forwards reverse;
-						animation-timeline: view(), view();
-						animation-range:
-							entry var(--_lag) entry calc(40% + var(--_lag)),
-							exit 40% exit 100%;
-					}
+					animation:
+						deal-in linear both,
+						deal-in linear forwards reverse;
+					animation-timeline: view(), view();
+					animation-range:
+						entry var(--_lag) entry calc(40% + var(--_lag)),
+						exit 40% exit 100%;
 				}
 			}
 		}

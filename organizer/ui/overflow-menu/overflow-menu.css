@@ -10,15 +10,12 @@
 		anchor-name: --overflow-menu;
 	}
 
-	/* Without anchor positioning the popover stays centred. */
-	@supports (position-area: block-end) {
-		.menu {
-			position-anchor: --overflow-menu;
-			position-area: block-end span-inline-start;
-			position-try-fallbacks:
-				flip-block,
-				flip-inline,
-				flip-block flip-inline;
-		}
+	.menu {
+		position-anchor: --overflow-menu;
+		position-area: block-end span-inline-start;
+		position-try-fallbacks:
+			flip-block,
+			flip-inline,
+			flip-block flip-inline;
 	}
 }

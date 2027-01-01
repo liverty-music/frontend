@@ -26,6 +26,9 @@
 			--icon-button-color: var(--md-sys-color-on-surface);
 		}
 
+		/* The page's own title heads the page; the bar's title fades in as
+		   the page scrolls it away (M3 top app bar, scroll-driven, off the
+		   main thread), and stays hidden on a page too short to scroll. */
 		.title {
 			overflow: hidden;
 			flex: 1 1 auto;
@@ -34,19 +37,12 @@
 			color: var(--md-sys-color-on-surface);
 			text-overflow: ellipsis;
 			white-space: nowrap;
-		}
 
-		/* The page's own title heads the page; the bar's title fades in as
-		   the page scrolls it away (M3 top app bar, scroll-driven, off the
-		   main thread), and stays hidden on a page too short to scroll.
-		   Without scroll timelines the title stays shown. */
-		@supports (animation-timeline: scroll()) {
-			.title {
-				opacity: 0;
-				animation: fade-in linear both;
-				animation-timeline: --console-page;
-				animation-range: 0 var(--top-app-bar-block-size);
-			}
+			opacity: 0;
+
+			animation: fade-in linear both;
+			animation-timeline: --console-page;
+			animation-range: 0 var(--top-app-bar-block-size);
 		}
 
 		/* Medium and wider: the breadcrumb in the page leads to the parents,

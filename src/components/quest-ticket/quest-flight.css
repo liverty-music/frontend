@@ -74,13 +74,11 @@
 			}
 		}
 
-		/* The foil shifts as the list scrolls, where the browser ties motion to scroll. */
-		@supports (animation-timeline: view()) {
-			@media (prefers-reduced-motion: no-preference) {
-				.foil::before {
-					animation: quest-foil linear both;
-					animation-timeline: --quest-foil;
-				}
+		/* The foil shifts as the list scrolls. */
+		@media (prefers-reduced-motion: no-preference) {
+			.foil::before {
+				animation: quest-foil linear both;
+				animation-timeline: --quest-foil;
 			}
 		}
 	}

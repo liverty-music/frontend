@@ -1154,11 +1154,9 @@ export const CloseIsTheScroll = {
 		const style = getComputedStyle(dialog)
 		await expect(style.transitionBehavior).toBe('normal')
 		await expect(style.transitionProperty).not.toContain('overlay')
-		if (CSS.supports('animation-timeline: scroll()')) {
-			const backdrop = getComputedStyle(dialog, '::backdrop')
-			await expect(backdrop.animationName).toBe('fade-in')
-			await expect(backdrop.animationTimeline).toBe('--sheet-scroll')
-		}
+		const backdrop = getComputedStyle(dialog, '::backdrop')
+		await expect(backdrop.animationName).toBe('fade-in')
+		await expect(backdrop.animationTimeline).toBe('--sheet-scroll')
 	},
 } satisfies Story
 
@@ -1198,9 +1196,7 @@ export const TapOutside = {
 } satisfies Story
 
 // With motion allowed the backdrop follows the scroll: full at the body, clear
-// at the dismiss zone, in between half way. Where the engine cannot tie an
-// animation to a scroll position the stylesheet falls back to an opacity
-// transition, which the base rule of the backdrop always carries.
+// at the dismiss zone, in between half way.
 export const BackdropFollowsScroll = {
 	render: behaviour,
 	args: { open: true },
@@ -1211,50 +1207,12 @@ export const BackdropFollowsScroll = {
 			Number.parseFloat(getComputedStyle(dialog, '::backdrop').opacity)
 
 		// @spec components/infrastructure/fan/web/global/bottom-sheet "The page clears with the swipe"
-		await expect(CSS.supports('animation-timeline: scroll()')).toBe(true)
 		await expect(opacity()).toBeCloseTo(1, 1)
 		jumpTo(area, maxScroll(area) / 2)
 		await waitFor(() => expect(opacity()).toBeCloseTo(0.5, 1))
 		jumpTo(area, 0)
 		await waitFor(() => expect(opacity()).toBeCloseTo(0, 1))
 		await snapBack(area)
-
-		// The rules: the scroll-driven animation only inside an
-		// `@supports (animation-timeline: scroll())` block, the transition fallback
-		// outside it.
-		const found = { timeline: false, fallback: false, leaked: false }
-		const visit = (rules: CSSRuleList, supported: boolean): void => {
-			for (const rule of Array.from(rules)) {
-				const inner = rule as CSSGroupingRule
-				const isSupports =
-					rule instanceof CSSSupportsRule &&
-					rule.conditionText.includes('animation-timeline')
-				if (
-					rule instanceof CSSStyleRule &&
-					rule.selectorText.includes('::backdrop')
-				) {
-					const timeline = rule.style.getPropertyValue('animation-timeline')
-					if (timeline) {
-						found.timeline = true
-						if (!supported) found.leaked = true
-					}
-					if (rule.style.getPropertyValue('transition').includes('opacity')) {
-						if (!supported) found.fallback = true
-					}
-				}
-				if (inner.cssRules) visit(inner.cssRules, supported || isSupports)
-			}
-		}
-		for (const sheet of Array.from(document.styleSheets)) {
-			try {
-				visit(sheet.cssRules, false)
-			} catch {
-				// A cross-origin sheet cannot be read.
-			}
-		}
-		await expect(found.timeline).toBe(true)
-		await expect(found.leaked).toBe(false)
-		await expect(found.fallback).toBe(true)
 
 		await dismiss(canvasElement)
 	},

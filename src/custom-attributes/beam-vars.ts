@@ -54,8 +54,7 @@ export class BeamVarsCustomAttribute {
 		if (this.hue !== '') el.style.setProperty('--artist-hue', String(this.hue))
 		el.style.setProperty('--beam-left', this.left || '34%')
 		el.style.setProperty('--beam-right', this.right || '66%')
-		// Without a timeline the beam stays collapsed, which is the intended
-		// degradation where scroll-driven animations are unavailable.
+		// Without a timeline the beam stays collapsed.
 		if (this.timeline === null) {
 			el.style.removeProperty('animation-timeline')
 		} else {

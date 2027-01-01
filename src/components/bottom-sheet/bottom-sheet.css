@@ -30,11 +30,14 @@
 
 			background: transparent;
 
+			/* Lets the ::backdrop follow the scroll area's timeline. */
+			timeline-scope: --sheet-scroll;
+
 			&::backdrop {
 				background: var(--md-sys-color-scrim);
 				backdrop-filter: blur(var(--blur-backdrop));
 
-				/* Fallback fade for engines without scroll-driven animations. */
+				/* The fade of a sheet that cannot be dismissed. */
 				transition: opacity var(--md-sys-motion-duration-medium4)
 					var(--md-sys-motion-easing-standard);
 			}
@@ -57,29 +60,21 @@
 		/*
 		  Gesture-coupled backdrop fade: tie the ::backdrop opacity to the
 		  scroll position so the blur tracks the swipe and is gone by the
-		  dismiss threshold, instead of fading only after `scrollend`. Gated
-		  behind @supports so unsupported engines (Firefox) keep the opacity
-		  transition above as the fallback.
+		  dismiss threshold, instead of fading only after `scrollend`.
 
 		  Only dismissable sheets define the timeline; without a timeline the
 		  ::backdrop animation is inert and the base/transition opacity applies
 		  (non-dismissable sheets keep a steady backdrop).
 		*/
-		@supports (animation-timeline: scroll()) {
-			.sheet-popover {
-				timeline-scope: --sheet-scroll;
-			}
+		.scroll-area[data-dismissable="true"] {
+			scroll-timeline: --sheet-scroll block;
+		}
 
-			.scroll-area[data-dismissable="true"] {
-				scroll-timeline: --sheet-scroll block;
-			}
-
-			/* scrollTop 0 = snapped to the dismiss zone (top) → cleared;
-			   scrollTop max = snapped to the sheet body → full backdrop. */
-			.sheet-popover::backdrop {
-				animation: fade-in linear both;
-				animation-timeline: --sheet-scroll;
-			}
+		/* scrollTop 0 = snapped to the dismiss zone (top) → cleared;
+		   scrollTop max = snapped to the sheet body → full backdrop. */
+		.sheet-popover::backdrop {
+			animation: fade-in linear both;
+			animation-timeline: --sheet-scroll;
 		}
 
 		/*
