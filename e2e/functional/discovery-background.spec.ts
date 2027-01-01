@@ -19,15 +19,15 @@ const water = (page: Page) => page.locator('discovery-water')
 const canvas = (page: Page) => page.locator('discovery-water canvas')
 
 /** The water as it is on screen now, read back from its canvas. */
-function picture(page: Page): Promise<string> {
-	return canvas(page).evaluate((source: HTMLCanvasElement) => {
-		const copy = document.createElement('canvas')
-		copy.width = source.clientWidth
-		copy.height = source.clientHeight
-		copy.getContext('2d')?.drawImage(source, 0, 0, copy.width, copy.height)
-		return copy.toDataURL()
-	})
+function read(source: HTMLCanvasElement): string {
+	const copy = document.createElement('canvas')
+	copy.width = source.clientWidth
+	copy.height = source.clientHeight
+	copy.getContext('2d')?.drawImage(source, 0, 0, copy.width, copy.height)
+	return copy.toDataURL()
 }
+
+const picture = (page: Page) => canvas(page).evaluate(read)
 
 /** The boxes after the water that render, and those it is painted over. */
 function paintOrder(
@@ -142,14 +142,23 @@ test(`@spec ${DISCOVERY} "Water with Animation off"`, async ({ page }) => {
 		(key) => localStorage.setItem(key, 'off'),
 		StorageKeys.animation,
 	)
+	// The picture at the moment the canvas is marked as drawn.
+	await page.addInitScript(`
+		const read = ${read}
+		new MutationObserver(([{ target }]) => {
+			window.pictureWhenDrawn ??= read(target)
+		}).observe(document, { subtree: true, attributeFilter: ['data-drawn'] })
+	`)
 	await openShell(page, '/discovery')
 
 	await expect(canvas(page)).toHaveAttribute('data-drawn', 'true')
 	await expect(canvas(page)).toHaveAttribute('data-running', 'false')
-	// Longer than many of its frames: the picture stays as it is.
-	const first = await picture(page)
+	// Longer than many of its frames: the picture stays as it was.
 	await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 500)))
-	expect(await picture(page)).toBe(first)
+	const first = await page.evaluate(
+		() => (window as unknown as { pictureWhenDrawn: string }).pictureWhenDrawn,
+	)
+	expect((await picture(page)) === first, 'the picture stayed').toBe(true)
 })
 
 test(`@spec ${DISCOVERY} "Search and the Concerts view"`, async ({ page }) => {

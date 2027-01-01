@@ -95,6 +95,8 @@ describe('ConcertSheet', () => {
 	})
 
 	afterEach(() => {
+		// The sheet leaves no timer and no listener of its wait for the calendar.
+		sut.detaching()
 		vi.restoreAllMocks()
 	})
 
