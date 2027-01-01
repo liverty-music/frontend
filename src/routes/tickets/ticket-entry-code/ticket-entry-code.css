@@ -26,6 +26,13 @@
 			block-size: 100%;
 		}
 
+		/* On the code's white square, so dark whatever the theme. */
+		.tickets-code-making {
+			--_on-white: oklch(24% 0.02 265deg);
+
+			color: var(--_on-white);
+		}
+
 		.tickets-code-who {
 			--flow-space: var(--space-2xs);
 

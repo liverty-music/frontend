@@ -13,19 +13,9 @@ const routeModules = [
 	),
 ].map((m) => m[1])
 
-/**
- * The template a route's view model renders: the route's own `.html`, and for
- * the two legal documents the `legal-document` component their template is.
- */
-function templateOf(module: string): string {
-	const html = readFileSync(join(SRC, `${module}.html`), 'utf8')
-	return html.includes('<legal-document')
-		? readFileSync(
-				join(SRC, 'components/legal-document/legal-document.html'),
-				'utf8',
-			)
-		: html
-}
+/** The template a route's view model renders. */
+const templateOf = (module: string) =>
+	readFileSync(join(SRC, `${module}.html`), 'utf8')
 
 /** A `<main>` element, or a `<template role="main">` that gives its host the landmark. */
 const landmarks = (html: string) =>

@@ -21,13 +21,11 @@ const meta = {
 	globals: { viewport: { value: 'mobile1', isRotated: false } },
 	parameters: {
 		a11y: {
-			// The mock push (notification-mock-card, which this refactor does not
-			// touch) draws its app name and time at 4.3:1 on its light surface,
-			// as on the Welcome screen today. The hint pulses its opacity, so axe
-			// measures whatever frame it lands on. The lead is checked.
+			// The hint pulses its opacity, so axe measures whatever frame it
+			// lands on.
 			context: {
 				include: ['body'],
-				exclude: ['notification-mock-card', '.welcome-demo-hint'],
+				exclude: ['.welcome-demo-hint'],
 			},
 		},
 	},

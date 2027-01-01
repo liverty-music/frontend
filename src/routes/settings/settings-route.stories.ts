@@ -82,15 +82,6 @@ const meta = {
 	title: 'Routes/Settings',
 	component: SettingsRoute,
 	globals: { viewport: { value: 'mobile1', isRotated: false } },
-	parameters: {
-		a11y: {
-			config: {
-				// The route's scroll container is reached by keyboard through the
-				// controls inside it.
-				rules: [{ id: 'scrollable-region-focusable', enabled: false }],
-			},
-		},
-	},
 } satisfies Meta<typeof SettingsRoute>
 
 export default meta

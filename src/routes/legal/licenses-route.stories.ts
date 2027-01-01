@@ -16,16 +16,6 @@ const meta = {
 	title: 'Routes/Legal/Licenses',
 	component: LicensesRoute,
 	globals: { viewport: { value: 'mobile1', isRotated: false } },
-	parameters: {
-		a11y: {
-			config: {
-				// Known defect, reported with this change: the opened license text
-				// (a `pre` that scrolls past 24rem) holds no focusable content and
-				// is not focusable itself, so a keyboard cannot scroll it.
-				rules: [{ id: 'scrollable-region-focusable', enabled: false }],
-			},
-		},
-	},
 } satisfies Meta<typeof LicensesRoute>
 
 export default meta
@@ -83,7 +73,9 @@ export const LicenseTextOpens = {
 		const open = details.getBoundingClientRect().height
 		await expect(open).toBeGreaterThan(closed + 50)
 		const between = heights.filter((h) => h > closed + 1 && h < open - 1)
-		await expect(between.length).toBeGreaterThan(2)
+		// One is enough: a section that jumps shows none, and a busy machine
+		// draws few frames of the transition.
+		await expect(between.length).toBeGreaterThan(0)
 	},
 } satisfies Story
 

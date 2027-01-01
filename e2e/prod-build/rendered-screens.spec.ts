@@ -483,14 +483,7 @@ const KNOWN_VIOLATIONS: Array<{
 	/** Window sizes it occurs at; both when omitted. */
 	only?: 'phone' | 'desktop'
 	reason: string
-}> = [
-	...['fan /legal/terms', 'fan /legal/privacy'].map((screen) => ({
-		screen,
-		rule: 'scrollable-region-focusable',
-		reason:
-			'The legal route host scrolls but holds no focusable element and has no tabindex.',
-	})),
-]
+}> = []
 
 async function expectNoAxeViolations(
 	page: Page,

@@ -47,10 +47,7 @@ describe('Discovery search results', () => {
 		const rows = [
 			...fixture.appHost.querySelectorAll<HTMLElement>('.result-item'),
 		]
-		expect(rows.map((r) => r.getAttribute('role'))).toEqual([
-			'button',
-			'button',
-		])
+		expect(rows.map((r) => r.localName)).toEqual(['button', 'button'])
 
 		// A tap on the row's name (not a nested control) follows the artist.
 		rows[0].querySelector<HTMLElement>('.result-name')?.click()

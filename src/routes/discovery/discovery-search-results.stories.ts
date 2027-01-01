@@ -57,23 +57,6 @@ function render(search: Record<string, unknown>): Story['render'] {
 		})
 }
 
-/**
- * Each result is an `<li role="button">`, as on the Discovery screen before this
- * component existed; axe rejects the role on a list item, and then the list
- * that holds buttons. Changing the markup changes what a screen reader
- * announces, which that refactor must not do.
- */
-const roleOnListItem = {
-	a11y: {
-		config: {
-			rules: [
-				{ id: 'aria-allowed-role', enabled: false },
-				{ id: 'aria-required-children', enabled: false },
-			],
-		},
-	},
-}
-
 /** The loading state: skeleton rows, and not the no-results message. */
 const showsLoading: Story['play'] = async ({ canvasElement }) => {
 	await expect(
@@ -113,7 +96,6 @@ export const WaitingWithResults = {
 		phase: 'waiting',
 		searchResults: [artist('a1', 'Vaundy'), artist('a2', 'YOASOBI')],
 	}),
-	parameters: roleOnListItem,
 	play: async ({ canvasElement }) => {
 		// @spec components/infrastructure/fan/web/global/ui-primitives "Refining a search and confirming a payment"
 		// The refined query waits, then is in flight (the payment half is in
@@ -152,7 +134,6 @@ export const Results = {
 	render: render({
 		searchResults: [artist('a1', 'Vaundy'), artist('a2', 'YOASOBI')],
 	}),
-	parameters: roleOnListItem,
 	play: async ({ canvasElement }) => {
 		const rows = within(canvasElement).getAllByRole('button')
 		await expect(rows).toHaveLength(2)
@@ -187,7 +168,6 @@ export const FadesWithSearch = {
 	render: render({
 		searchResults: [artist('a1', 'Vaundy'), artist('a2', 'YOASOBI')],
 	}),
-	parameters: roleOnListItem,
 	play: async ({ canvasElement }) => {
 		const results = canvasElement.querySelector(
 			'.search-results',
@@ -227,7 +207,6 @@ export const FadesWithSearch = {
 const keyFollow = fn(async () => {})
 
 export const ResultsFromTheKeyboard = {
-	parameters: Results.parameters,
 	render: () => {
 		return defineAureliaStory({
 			template: `<div style="display:grid; min-block-size:320px; background:oklch(13% 0.027 262deg)">
@@ -263,7 +242,7 @@ export const ResultsFromTheKeyboard = {
 		// One Tab stop for the group; the followed row is not in it.
 		await expect(rows.map((r) => r.getAttribute('tabindex'))).toEqual([
 			'0',
-			null,
+			'-1',
 			'-1',
 		])
 

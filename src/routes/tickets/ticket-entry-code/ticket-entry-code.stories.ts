@@ -76,17 +76,6 @@ export const Code = {
 /** The code is still being made: a line in place of the image. */
 export const Making = {
 	render,
-	parameters: {
-		a11y: {
-			// The line sits on the code's white square and takes its colour from
-			// the tickets page (`.tickets-lead`), which this story does not load,
-			// so axe would measure a colour the page never draws.
-			context: {
-				include: ['body'],
-				exclude: ['.tickets-code-figure > .tickets-lead'],
-			},
-		},
-	},
 	play: async ({ canvasElement }) => {
 		await expect(within(canvasElement).queryByRole('img')).toBeNull()
 		await expect(canvasElement.querySelector('.tickets-code-figure')).not.toBe(

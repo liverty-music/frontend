@@ -12,22 +12,16 @@
 ></action-menu-toggle>
 
 <!-- Expanded panel: top-layer auto popover, a role="group" of plain buttons
-     (disclosure, not menu). Uses a dialog element (project lint requires popovers
-     to be dialogs, not divs); the popover="auto" attribute governs behavior
-     (light-dismiss + Esc), not modal dialog semantics, and role="group" keeps the
-     disclosure contract. Each item is icon + text label (labels mandatory),
-     placed along the thumb arc (thumb-arc.ts); --i staggers its entry;
-     toggle items carry aria-pressed, command/active items carry data-active.
-     tabindex="-1" keeps the dialog itself out of the Tab order: WebKit and
-     Firefox make a dialog[popover] a Tab stop and Chromium does not, so Tab
-     from the FAB would stop on the dialog before the first item
-     (whatwg/html#12156; HTML: a negative tabindex leaves the element out of
-     sequential focus navigation). -->
-<dialog
+     (disclosure, not menu). A <div>, not a <dialog>: ARIA gives a dialog element
+     no other role than a dialog's, and WebKit and Firefox make a dialog[popover]
+     a Tab stop before the first item. popover="auto" brings light dismiss and
+     Escape. Each item is icon + text label (labels mandatory), placed along the
+     thumb arc (thumb-arc.ts); --i staggers its entry; toggle items carry
+     aria-pressed, command/active items carry data-active. -->
+<div
   ref="panel"
   id="action-menu-panel"
   popover="auto"
-  tabindex="-1"
   role="group"
   class="fab-panel"
   data-handed.bind="actionMenu.handed"
@@ -56,4 +50,4 @@
       ></action-menu-item>
     </li>
   </ul>
-</dialog>
+</div>
