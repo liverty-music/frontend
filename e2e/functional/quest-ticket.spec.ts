@@ -763,3 +763,33 @@ test(`@spec ${SPEC} "Reduced motion" the message starts at the top of its line`,
 
 	expect(linesDown).toBeLessThan(0.5)
 })
+
+// The store is built at boot, so a sign-out after a reload clears the record
+// even when no screen that reads it was opened.
+test("a sign-out elsewhere than the Timetable forgets the fan's tickets", async ({
+	page,
+}) => {
+	// The identity provider's end of session, then back to the app.
+	await page.route('**/oidc/v1/end_session**', (route) =>
+		route.fulfill({ status: 200, contentType: 'text/html', body: '' }),
+	)
+	await seedQuestFan(page)
+	await page.goto('/settings')
+	await page.evaluate(() =>
+		sessionStorage.setItem('quest.declined', JSON.stringify(['follow'])),
+	)
+	await page.reload()
+
+	await page.getByRole('button', { name: 'サインアウト', exact: true }).click()
+	const ended = page.waitForURL(/end_session/)
+	await page
+		.getByRole('alertdialog')
+		.getByRole('button', { name: 'サインアウト' })
+		.click()
+	await ended
+	await page.goto('/settings')
+
+	expect(
+		await page.evaluate(() => sessionStorage.getItem('quest.declined')),
+	).toBe('[]')
+})

@@ -103,6 +103,7 @@ import { OtelLogSink } from './services/otel-log-sink'
 import { IPromptCoordinator } from './services/prompt-coordinator'
 import { IPushService } from './services/push-service'
 import { IPwaInstallService } from './services/pwa-install-service'
+import { IQuestStore } from './services/quest-store'
 import { IResumeRevalidator } from './services/resume-revalidator'
 import { IRpcTelemetry } from './services/rpc-telemetry-service'
 import { IStripeService } from './services/stripe-service'
@@ -213,6 +214,9 @@ async function bootstrap(): Promise<void> {
 	// IndexedDB and removes both on SignedOut; construct it at boot so that
 	// subscription is live even when the tickets screen was never opened.
 	au.register(AppTask.creating(ITicketWallet, () => undefined))
+	// The quest tickets' session record is cleared on SignedOut too, also when a
+	// reload has not yet shown a screen that reads it.
+	au.register(AppTask.creating(IQuestStore, () => undefined))
 	// Remove what retired keys left on this device: the count of unanswered
 	// hype-change push offers, and the Concerts view's filter under its former
 	// name (`discovery.nearbyFilter`, now `discovery.concertsFilter`).
