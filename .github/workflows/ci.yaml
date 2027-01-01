@@ -268,7 +268,7 @@ jobs:
           retention-days: 7
 
   e2e:
-    name: E2E (${{ matrix.shard }}/2)
+    name: E2E (${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # Runs in the pinned official Playwright image, as the Storybook job does:
@@ -286,14 +286,15 @@ jobs:
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
-    # Two shards, each with the whole time limit: one job ran ~505 tests in
-    # 8-15 minutes and was cancelled at 15 (#989). `CI Success` reads the
-    # matrix as one result, which fails when either shard fails. No fail-fast,
-    # so a failing shard still lets the other report its own failures.
+    # Four shards: one job ran ~505 tests in 8-15 minutes and was cancelled at
+    # 15 (#989), and the second of two took 9 minutes, the slowest job of the
+    # workflow beside the stories (2027-01-02). `CI Success` reads the matrix as
+    # one result, which fails when any shard fails. No fail-fast, so a failing
+    # shard still lets the others report their own failures.
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3, 4]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -320,7 +321,7 @@ jobs:
       - name: Run E2E tests
         env:
           E2E_SERVER: preview
-        run: bun run playwright test --shard=${{ matrix.shard }}/2 --project=functional
+        run: bun run playwright test --shard=${{ matrix.shard }}/4 --project=functional
 
       - name: Upload test results
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -459,8 +460,17 @@ jobs:
           done
 
   storybook-test:
-    name: Storybook Component Tests
+    name: Storybook Component Tests (${{ matrix.shard }}/3)
     runs-on: ubuntu-latest
+    # Three shards: in one job the stories took 9 minutes, the longest wait of a
+    # pull request (2027-01-02). More workers in one job is not the way: see
+    # "Two workers" below. Vitest assigns a story file to a shard by the hash of
+    # its path, so a file stays in its shard until files are added or removed.
+    # No fail-fast, as in `e2e`.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     # Run inside the pinned official Playwright image so component rendering is
     # byte-deterministic with the committed `toMatchScreenshot` baselines (which
     # are generated in this same image). The image ships Chromium, so no separate
@@ -505,7 +515,7 @@ jobs:
       - name: Run Storybook component tests
         env:
           DEBUG: pw:browser
-        run: bun run vitest run --project=storybook --project=storybook-reduced-motion --project=storybook-more-contrast --project=storybook-ja --maxWorkers=2 --reporter=default --reporter=html --outputFile.html=./storybook-test-report/index.html
+        run: bun run vitest run --project=storybook --project=storybook-reduced-motion --project=storybook-more-contrast --project=storybook-ja --shard=${{ matrix.shard }}/3 --maxWorkers=2 --reporter=default --reporter=html --outputFile.html=./storybook-test-report/index.html
 
       # A crash of the browser has three usual causes a log line cannot show:
       # the 64 MB /dev/shm a container gets by default, the job's memory limit
@@ -523,7 +533,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: failure()
         with:
-          name: storybook-visual-diff
+          name: storybook-visual-diff-${{ matrix.shard }}
           path: storybook-test-report/
           retention-days: 7
           if-no-files-found: ignore
