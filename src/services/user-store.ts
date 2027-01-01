@@ -4,6 +4,7 @@ import { DI, IEventAggregator, ILogger, observable, resolve } from 'aurelia'
 
 import { IEmailVerificationRpcClient } from '../adapter/rpc/client/email-verification-client'
 import { IUserRpcClient } from '../adapter/rpc/client/user-client'
+import { clearCheckoutIds } from '../adapter/storage/checkout-storage'
 import { clearConcertsFilter } from '../adapter/storage/concerts-filter-storage'
 import { clearEmailVerificationResume } from '../adapter/storage/email-verification-storage'
 import {
@@ -17,8 +18,14 @@ import { clearTicketPresets } from '../adapter/storage/ticket-preset-storage'
 import { codeToHome, type User } from '../entities/user'
 import { normalizeToSupportedLanguage } from '../util/change-locale'
 import { IAuthService } from './auth-service'
+import {
+	type AccountLoadErrorKind,
+	AccountLoadFailed,
+	type AccountLoadMoment,
+} from './events/account-load-failed'
 import { HomeChanged } from './events/home-changed'
 import { SignedOut } from './events/signed-out'
+import { UserLoaded } from './events/user-loaded'
 
 export const IUserStore = DI.createInterface<IUserStore>('IUserStore', (x) =>
 	x.singleton(UserStore),
@@ -48,6 +55,26 @@ export interface IUserStore extends UserStore {}
  *     guest locale and for a signed-in fan whose account has not loaded (a render-time
  *     `i18n.getLocale()` read is not observable and would freeze the binding).
  */
+export interface AccountLoadFailure {
+	readonly kind: AccountLoadErrorKind
+	readonly during: AccountLoadMoment
+}
+
+function loadErrorKind(err: unknown): AccountLoadErrorKind {
+	if (!(err instanceof ConnectError)) return 'other'
+	switch (err.code) {
+		case Code.Unavailable:
+		case Code.DeadlineExceeded:
+			return 'unavailable'
+		case Code.AlreadyExists:
+			return 'already_exists'
+		case Code.FailedPrecondition:
+			return 'failed_precondition'
+		default:
+			return 'other'
+	}
+}
+
 export class UserStore {
 	private readonly logger = resolve(ILogger).scopeTo('UserStore')
 	private readonly rpcClient = resolve(IUserRpcClient)
@@ -87,6 +114,17 @@ export class UserStore {
 	// one of them is older than what it holds.
 	private changes = 0
 
+	/** The last load of the signed-in fan's User, when it failed. */
+	@observable public loadFailure: AccountLoadFailure | null = null
+
+	/** The load under way; every caller shares its outcome. */
+	private loadInFlight: Promise<User | undefined> | null = null
+	/** How many sessions have ended since the app started. */
+	private ended = 0
+	/** Whether this session's first load, and first failure, were published. */
+	private loadReported = false
+	private failureReported = false
+
 	/**
 	 * Guest (unauthenticated) home area (ISO 3166-2 code). First-class
 	 * @observable owner, hydrated from localStorage and persisted via
@@ -117,12 +155,18 @@ export class UserStore {
 		// designs chosen for the account's tickets. A guest home a failed sign-in
 		// left behind is dropped as well.
 		this.ea.subscribe(SignedOut, () => {
+			this.ended++
+			this.loadInFlight = null
+			this.loadReported = false
+			this.failureReported = false
+			this.loadFailure = null
 			this.clear()
 			this.guestHome = null
 			this.forgetGuestDisplayName()
 			clearConcertsFilter()
 			clearTicketPresets()
 			clearEmailVerificationResume()
+			clearCheckoutIds()
 		})
 		// The i18n subsystem publishes `{ oldLocale, newLocale }` on this EA
 		// channel after every successful setLocale. Mirroring it into an
@@ -246,11 +290,54 @@ export class UserStore {
 	// Either way both leave the device once the account is loaded, so one that
 	// outlived its sign-in (the callback could not load or create the account) is settled by
 	// the next load.
-	public async ensureLoaded(
+	public ensureLoaded(preferredLanguage: string): Promise<User | undefined> {
+		if (this.current) return Promise.resolve(this.current)
+		if (this.loadInFlight) return this.loadInFlight
+		const load = this.load(preferredLanguage).finally(() => {
+			if (this.loadInFlight === load) this.loadInFlight = null
+		})
+		this.loadInFlight = load
+		return load
+	}
+
+	private async load(preferredLanguage: string): Promise<User | undefined> {
+		const ended = this.ended
+		try {
+			const user = await this.readOrCreate(preferredLanguage)
+			if (ended !== this.ended) return this.current
+			if (!user) {
+				this.fail('other')
+				return undefined
+			}
+			await this.reportLoaded(user)
+			return user
+		} catch (err) {
+			// A load the end of its session cut off says nothing about an account.
+			if (ended === this.ended) this.fail(loadErrorKind(err))
+			throw err
+		}
+	}
+
+	private async reportLoaded(user: User): Promise<void> {
+		this.loadFailure = null
+		if (this.loadReported) return
+		this.loadReported = true
+		const loaded = new UserLoaded(user.id)
+		this.ea.publish(loaded)
+		await loaded.settled()
+	}
+
+	private fail(kind: AccountLoadErrorKind): void {
+		const during = this.auth.signedInThisLoad ? 'sign_in' : 'start'
+		this.loadFailure = { kind, during }
+		if (this.failureReported) return
+		this.failureReported = true
+		this.ea.publish(new AccountLoadFailed(kind, during))
+	}
+
+	private async readOrCreate(
 		preferredLanguage: string,
 	): Promise<User | undefined> {
-		if (this.current) return this.current
-
 		try {
 			this.logger.info('Loading user profile from backend')
 			const changes = this.changes
@@ -368,7 +455,10 @@ export class UserStore {
 		const changes = this.changes
 		const user = await this.rpcClient.get()
 		if (this.changes !== changes) return this.current
-		if (user) this.current = user
+		if (user) {
+			this.current = user
+			await this.reportLoaded(user)
+		}
 		return user
 	}
 
@@ -411,11 +501,14 @@ export class UserStore {
 	 * `language` key, which persists across this reset, preserving the
 	 * cancelled-login behavior with no decoupling to reason about.
 	 */
-	public clearGuest(): void {
-		this.guestHome = null
+	/**
+	 * Forget how the guest had the screens set up, at a sign-in. The guest's
+	 * home area and display name stay until the User is loaded.
+	 */
+	public clearGuestViewState(): void {
 		clearOnboardingSeenFlags()
 		clearConcertsFilter()
-		this.logger.info('Local home preferences cleared')
+		this.logger.info('Guest view state cleared')
 	}
 
 	/**

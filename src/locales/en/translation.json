@@ -1,4 +1,13 @@
 {
+	"accountLoad": {
+		"title": "Your account could not be loaded",
+		"unusableTitle": "This account cannot be used",
+		"kept": "Nothing you saved on this device is lost.",
+		"unusableBody": "Sign out, or write to support.",
+		"retry": "Try again",
+		"signOut": "Sign out",
+		"contactSupport": "Contact support"
+	},
 	"common": {
 		"dismiss": "Dismiss",
 		"loading": "Loading",

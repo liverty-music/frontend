@@ -1,9 +1,14 @@
 import { Code, ConnectError } from '@connectrpc/connect'
-import { DI, ILogger, resolve } from 'aurelia'
+import { DI, IEventAggregator, ILogger, resolve } from 'aurelia'
 
 import { IPushSubscriptionRpcClient } from '../adapter/rpc/client/push-subscription-client'
+import {
+	loadPushTurnedOff,
+	savePushTurnedOff,
+} from '../adapter/storage/push-turned-off-storage'
 import { IAppConfig } from '../config/app-config'
 import type { PermissionRequestSource } from './analytics-events'
+import { SignedOut } from './events/signed-out'
 import { INotificationManager } from './notification-manager'
 
 export const IPushService = DI.createInterface<IPushService>(
@@ -28,12 +33,14 @@ export type BrowserPushSubscription = {
 /**
  * Resolved push state after a recovery pass:
  * - `enabled`: the browser has a subscription registered with the backend.
+ * - `off`: the browser has no subscription and the app does not make one: no
+ *   User is loaded, or the fan turned notifications off.
  * - `needs-permission`: notification permission is not granted; the UI must
  *   surface a re-enable affordance rather than silently staying OFF.
  * - `error`: subscribe/register failed; the toggle must reflect OFF (never a
  *   success state) and the failure is surfaced, not swallowed.
  */
-export type PushRecoveryState = 'enabled' | 'needs-permission' | 'error'
+export type PushRecoveryState = 'enabled' | 'off' | 'needs-permission' | 'error'
 
 export class PushServiceClient {
 	private static readonly SW_READY_TIMEOUT_MS = 10_000
@@ -51,6 +58,60 @@ export class PushServiceClient {
 	// `getSubscription()` is non-null, so resolvePushState no longer takes the
 	// subscribe branch.
 	private resubscribing = false
+
+	/** How many sessions have ended since the app started. */
+	private ended = 0
+
+	constructor() {
+		resolve(IEventAggregator).subscribe(SignedOut, (event) => {
+			this.ended++
+			this.answers.clear()
+			this.registered = null
+			// The tab that ended the session ends the subscription.
+			if (event.reason === 'elsewhere') return
+			// Only a sign-out still holds a token the backend accepts.
+			event.waitUntil(this.end(event.reason === 'signed_out'))
+		})
+	}
+
+	/**
+	 * End this browser's push subscription with the session: nothing of that
+	 * account is delivered here afterwards, and the next one starts with
+	 * notifications not turned off. Never throws.
+	 */
+	public async end(deleteOnBackend: boolean): Promise<void> {
+		savePushTurnedOff(false)
+		try {
+			// Not `ready`, which waits for a service worker that may never come.
+			const registration = await navigator.serviceWorker?.getRegistration()
+			const subscription = await registration?.pushManager.getSubscription()
+			if (!subscription) return
+			await Promise.all([
+				deleteOnBackend
+					? this.deleteOnBackend(subscription.endpoint)
+					: undefined,
+				subscription.unsubscribe().catch((err: unknown) => {
+					this.logger.error('Failed to end the push subscription', err)
+				}),
+			])
+		} catch (err) {
+			this.logger.error('Failed to end the push subscription', err)
+		}
+	}
+
+	/** Remove the backend's record of the endpoint; logged when it fails. */
+	private async deleteOnBackend(endpoint: string): Promise<void> {
+		try {
+			await this.rpcClient.delete(endpoint)
+			this.deny(endpoint)
+		} catch (err) {
+			// The push service reports the browser gone at the next send, and
+			// the record goes then.
+			this.logger.warn('Failed to remove push subscription from backend', {
+				error: err,
+			})
+		}
+	}
 
 	/**
 	 * Whether the backend has this browser's subscription, as it last said to any
@@ -114,6 +175,7 @@ export class PushServiceClient {
 			return null
 		}
 
+		const ended = this.ended
 		const registration = await this.getRegistration()
 		let subscription = await registration.pushManager.getSubscription()
 		if (!subscription) {
@@ -133,6 +195,13 @@ export class PushServiceClient {
 
 		try {
 			await this.rpcClient.create({ endpoint, p256dh, auth })
+			// The session ended while this ran: nothing may reach this browser.
+			if (ended !== this.ended) {
+				await subscription.unsubscribe()
+				return null
+			}
+			// The fan asked for notifications, so they are no longer turned off.
+			if (source !== null) savePushTurnedOff(false)
 			this.confirm(endpoint)
 			this.logger.info('Push subscription registered successfully')
 			return endpoint
@@ -211,8 +280,10 @@ export class PushServiceClient {
 	 * AND permission granted) so it runs once per actual loss, not on every
 	 * navigation.
 	 *
-	 * `accountLoaded` is true for a signed-in fan whose User is loaded; only then
-	 * is the backend asked whether it still has the browser's subscription.
+	 * `accountLoaded` is true for a signed-in fan whose User is loaded. Only then
+	 * is the backend asked whether it still has the browser's subscription, and
+	 * only then is a browser without one subscribed, unless the fan turned
+	 * notifications off.
 	 */
 	public async resolvePushState(
 		accountLoaded: boolean,
@@ -226,7 +297,7 @@ export class PushServiceClient {
 
 			if (browserSub) {
 				// Browser has a subscription. Ensure the backend has the row too.
-				if (accountLoaded) {
+				if (accountLoaded && !loadPushTurnedOff()) {
 					const exists = await this.existsOnBackend(browserSub.endpoint)
 					if (!exists) {
 						this.logger.info(
@@ -237,6 +308,8 @@ export class PushServiceClient {
 				}
 				return 'enabled'
 			}
+
+			if (!accountLoaded || loadPushTurnedOff()) return 'off'
 
 			// Permission granted but the browser has no subscription (410 cleanup,
 			// PWA reinstall, site-data clear). Auto re-subscribe once per loss.
@@ -259,12 +332,13 @@ export class PushServiceClient {
 	}
 
 	/**
-	 * Removes the browser's push subscription and instructs the backend to
-	 * delete the caller's subscription for this browser's endpoint. Only this
-	 * browser is affected; other browsers registered by the same user remain
-	 * active.
+	 * Turn notifications off on this browser: remember it, remove the browser's
+	 * push subscription, and delete the caller's subscription for its endpoint
+	 * on the backend. The browser's end goes ahead when the backend cannot be
+	 * reached. Only this browser is affected.
 	 */
 	public async delete(): Promise<void> {
+		savePushTurnedOff(true)
 		const registration = await this.getRegistration()
 		const subscription = await registration.pushManager.getSubscription()
 
@@ -272,17 +346,8 @@ export class PushServiceClient {
 			this.logger.info('No browser subscription to delete')
 			return
 		}
-		const endpoint = subscription.toJSON().endpoint ?? ''
 
-		try {
-			await this.rpcClient.delete(endpoint)
-			this.deny(endpoint)
-			this.logger.info('Push subscription removed from backend successfully')
-		} catch (err) {
-			this.logger.error('Failed to remove push subscription from backend', err)
-			throw err
-		}
-
+		await this.deleteOnBackend(subscription.toJSON().endpoint ?? '')
 		await subscription.unsubscribe()
 		this.logger.info('Browser push subscription removed')
 	}

@@ -9,12 +9,17 @@ import {
 	loadKeptFollows,
 	saveKeptFollows,
 } from '../adapter/storage/followed-artists-storage'
-import { loadFollows, saveFollows } from '../adapter/storage/guest-storage'
+import {
+	GUEST_FOLLOWS_KEY,
+	loadFollows,
+	saveFollows,
+} from '../adapter/storage/guest-storage'
 import { ILocalStorage } from '../adapter/storage/local-storage'
 import { forgetTierExcluded } from '../adapter/storage/tier-excluded-storage'
 import {
 	GUEST_MERGED_RECEIPT_PREFIX,
 	guestMergedReceiptKey,
+	StorageKeys,
 } from '../constants/storage-keys'
 import type { Artist } from '../entities/artist'
 import {
@@ -31,7 +36,7 @@ import { IAuthService } from './auth-service'
 import { IConcertStore } from './concert-store'
 import { IErrorBoundaryService } from './error-boundary-service'
 import { GuestMigrationRequested } from './events/guest-migration-requested'
-import { SignedOut } from './events/signed-out'
+import { type SessionEndReason, SignedOut } from './events/signed-out'
 import { IFollowPlanStore } from './follow-plan-store'
 import { DailyFollowCapError, FollowLimitReachedError } from './follow-refusal'
 import { IHapticService } from './haptic-service'
@@ -59,6 +64,9 @@ export interface SaveOptions {
 	/** Send a failed call once more before the choice counts as refused. */
 	secondAttempt?: boolean
 }
+
+/** Held while a tab merges the guest follows (Web Locks). */
+const MERGE_LOCK = 'guest-follow-merge'
 
 /** What belongs to one signed-in session. Sign-out puts a new one in place. */
 class FollowSession {
@@ -140,7 +148,9 @@ export class FollowStore {
 	 * construction. Mutated in place (push/splice) so Aurelia array observation
 	 * still sees the change.
 	 */
-	private readonly guestFollowsState: GuestFollowedArtist[] = loadFollows()
+	// The guest follows as last read from the device, which every tab shares:
+	// each change reads it again first and writes in the same synchronous step.
+	private guestFollowsState: GuestFollowedArtist[] = loadFollows()
 	/**
 	 * The current session. Work that waits for an answer keeps the session it
 	 * began in: once that one is no longer current, the fan has signed out, and
@@ -157,21 +167,46 @@ export class FollowStore {
 		this.ea.subscribe(
 			GuestMigrationRequested,
 			(event: GuestMigrationRequested) => {
+				// The User is loaded: a sign-out from here on clears the follows.
+				this.storage.setItem(StorageKeys.accountLoaded, '1')
 				void this.migrateGuestFollows(event.userId).catch((err) => {
 					this.logger.error('Guest follow migration failed', { error: err })
 				})
 			},
 		)
 
-		// SignedOut fires before the OIDC sign-out redirect. Self-clear is
-		// synchronous and idempotent. Also drop the guest-merge receipts so a
-		// fresh post-sign-out guest session can migrate NEW follows again — the
-		// receipt's lifetime is one authenticated session, not forever.
-		this.ea.subscribe(SignedOut, () => {
-			this.clear()
+		// Self-clear is synchronous and idempotent. Also drop the guest-merge
+		// receipts so a fresh post-sign-out guest session can migrate NEW follows
+		// again — the receipt's lifetime is one authenticated session.
+		this.ea.subscribe(SignedOut, (event) => {
+			// Another tab ended the session and decided what stays of the guest's.
+			if (event.reason !== 'elsewhere') this.endGuestFollows(event.reason)
+			this.startNewSession()
 			this.clearReceipts()
 			clearKeptFollows()
 		})
+
+		// Another tab changed the guest follows: show them here too.
+		if (typeof window !== 'undefined') {
+			window.addEventListener('storage', (event: StorageEvent) => {
+				if (event.key !== GUEST_FOLLOWS_KEY && event.key !== null) return
+				this.readGuestFollows()
+				if (this.authService.isAuthenticated) return
+				this.show()
+				this.concertStore.invalidateFollowerCache()
+			})
+		}
+	}
+
+	/**
+	 * Follows that were never merged, because the User was never loaded, stay for
+	 * the account the fan signs in with next. An account signing in over another
+	 * one's session gets none of them.
+	 */
+	private endGuestFollows(reason: SessionEndReason): void {
+		const merged = this.storage.getItem(StorageKeys.accountLoaded) !== null
+		if (merged || reason === 'account_switch') this.clearGuestFollows()
+		this.storage.removeItem(StorageKeys.accountLoaded)
 	}
 
 	public get followedIds(): ReadonlySet<string> {
@@ -523,9 +558,33 @@ export class FollowStore {
 	 * idempotent; the receipt makes the queue-level migration exactly-once).
 	 */
 	public async migrateGuestFollows(userId: string): Promise<void> {
-		// Snapshot the queue up-front; the drain is applied once at the end.
 		const session = this.session
+		// One tab at a time: every tab loads the account after a sign-in, and one
+		// that waited finds the queue drained.
+		await navigator.locks.request(MERGE_LOCK, () =>
+			this.mergeGuestFollows(session, userId),
+		)
+	}
+
+	private async mergeGuestFollows(
+		session: FollowSession,
+		userId: string,
+	): Promise<void> {
+		// Signed out while another tab held the lock.
+		if (session !== this.session) return
+		// Snapshot the queue up-front; the drain is applied once at the end.
+		this.readGuestFollows()
 		const queue = [...this.guestFollowsState]
+		// A receipt with follows left: clearing them failed after the merge. The
+		// fan may have undone some since, so they are not followed again.
+		if (queue.length > 0 && this.hasReceipt(userId)) {
+			this.logger.info('Clearing guest follows an earlier merge left', {
+				userId,
+				residual: queue.length,
+			})
+			this.clearGuestFollows()
+			return
+		}
 		if (queue.length === 0) {
 			// Nothing to migrate, but still record that this account has been
 			// reconciled so a later residual-queue reconcile clears without
@@ -651,6 +710,7 @@ export class FollowStore {
 	): Promise<boolean> {
 		return session.calls.run(artistId, async () => {
 			if (session !== this.session) return false
+			this.readGuestFollows()
 			if (!hasFollow(this.guestFollowsState, artistId)) return false
 			await send()
 			session.follows.accept(session.follows.start(artistId, change))
@@ -672,6 +732,10 @@ export class FollowStore {
 	 */
 	public clear(): void {
 		this.clearGuestFollows()
+		this.startNewSession()
+	}
+
+	private startNewSession(): void {
 		this.session = new FollowSession()
 		this.show()
 		this.logger.info('Follow state cleared')
@@ -714,6 +778,7 @@ export class FollowStore {
 	 * Follow an artist in the guest queue. No-op if already followed.
 	 */
 	private followGuest(artist: Artist): void {
+		this.readGuestFollows()
 		if (hasFollow(this.guestFollowsState, artist.id)) return
 		this.guestFollowsState.push({
 			artist,
@@ -731,6 +796,7 @@ export class FollowStore {
 	 * Unfollow an artist from the guest queue.
 	 */
 	private unfollowGuest(id: string): void {
+		this.readGuestFollows()
 		const idx = this.guestFollowsState.findIndex((f) => f.artist.id === id)
 		if (idx >= 0) {
 			this.guestFollowsState.splice(idx, 1)
@@ -743,6 +809,7 @@ export class FollowStore {
 	 * Set the hype level for a guest-followed artist (persisted to localStorage).
 	 */
 	private setHypeGuest(artistId: string, hype: Hype): void {
+		this.readGuestFollows()
 		const entry = this.guestFollowsState.find((f) => f.artist.id === artistId)
 		if (entry) {
 			entry.hype = hype
@@ -765,6 +832,7 @@ export class FollowStore {
 	 */
 	public removeGuestFollows(ids: readonly string[]): void {
 		if (ids.length === 0) return
+		this.readGuestFollows()
 		const remove = new Set(ids)
 		const before = this.guestFollowsState.length
 		// Mutate in place (filter into a fresh array, then splice-replace) so
@@ -789,6 +857,10 @@ export class FollowStore {
 	public clearGuestFollows(): void {
 		this.guestFollowsState.splice(0)
 		this.persistGuestFollows()
+	}
+
+	private readGuestFollows(): void {
+		this.guestFollowsState = loadFollows()
 	}
 
 	private persistGuestFollows(): void {

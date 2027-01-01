@@ -1,26 +1,13 @@
 import { I18N } from '@aurelia/i18n'
 import { AppTask, DI, IContainer, ILogger } from 'aurelia'
 
-import { ILocalStorage } from '../adapter/storage/local-storage'
-import { StorageKeys } from '../constants/storage-keys'
-import { IAnalyticsService } from '../lib/analytics/analytics-service'
-import {
-	isSupportedLanguage,
-	normalizeToSupportedLanguage,
-	SUPPORTED_LANGUAGES,
-} from '../util/change-locale'
+import { normalizeToSupportedLanguage } from '../util/change-locale'
 import { IAuthService } from './auth-service'
 import { IUserStore } from './user-store'
 
 /**
- * Runs the authenticated boot sequence:
- *   1. Wait for auth readiness.
- *   2. Hydrate `UserStore.current` via `ensureLoaded` (Get or idempotent Create).
- *   3. Apply `current.preferredLanguage` to i18n.
- *
- * `localStorage['language']` is kept: the detector writes the applied locale
- * back to it, so after a sign-out (or an involuntary logout) the next boot
- * opens in the account's language instead of re-detecting from `navigator`.
+ * Loads the signed-in fan's User at start. What follows the load (the account's
+ * language among it) is `followAccountLoad`, which `ensureLoaded` waits for.
  *
  * Exported separately from the `AppTask` wrapper so unit tests can drive the
  * full hydration flow with stubbed services.
@@ -31,103 +18,21 @@ export async function runUserHydration(container: IContainer): Promise<void> {
 
 	if (!auth.isAuthenticated) return
 
-	const userStore = container.get(IUserStore)
-	const logger = container.get(ILogger).scopeTo('UserHydrationTask')
-	const i18n = container.get(I18N)
-	const localStorage = container.get(ILocalStorage)
-
-	// Normalize so out-of-range navigator codes don't round-trip into Create,
-	// where the `preferred_language` proto
-	// rule (checked by the transport's validation interceptor, then by the
-	// backend) would reject them. normalizeToSupportedLanguage handles
-	// BCP 47 region tags too ('en-US' → 'en') so English-browser users
-	// get accounts created with 'en' rather than the fallbackLng 'ja'.
-	const clientLocale = normalizeToSupportedLanguage(i18n.getLocale())
+	// Normalized so that an unsupported browser code never reaches Create,
+	// whose `preferred_language` rule would reject it.
+	const clientLocale = normalizeToSupportedLanguage(
+		container.get(I18N).getLocale(),
+	)
 
 	try {
-		await userStore.ensureLoaded(clientLocale)
+		await container.get(IUserStore).ensureLoaded(clientLocale)
 	} catch (err) {
-		logger.warn('Failed to hydrate user profile, continuing without it', {
-			error: err,
-		})
-		return
-	}
-
-	// After hydration, the DB becomes the source of truth for the active
-	// locale. Translation bundles for `ja` and `en` are statically imported
-	// in main.ts, so i18n.setLocale is synchronous from a network standpoint
-	// and is safe to call on the activating-task hot path.
-	const current = userStore.current
-	if (!current) return
-
-	// Identify the just-loaded user to AnalyticsService. Under the opt-out
-	// model analytics is on by default, so this normally calls
-	// `posthog.identify(user.id, …)` immediately — with NO preceding
-	// reset() — so the anonymous pre-identification discovery history merges
-	// into the identified profile. The service short-circuits internally
-	// only when the user has explicitly opted out of analytics.
-	container.get(IAnalyticsService).identify(current.id)
-
-	// AWAIT setLocale before runUserHydration resolves: the wrapping
-	// AppTask.activating delays first render until this promise
-	// settles, so finishing locale-apply here means the first paint
-	// renders in the DB-authoritative locale rather than the
-	// client-detected one. Without the await Aurelia marks the app
-	// active and routes immediately, producing a visible
-	// language flash when setLocale eventually fires.
-	//
-	// Save the applied locale explicitly rather than relying on the
-	// detector's cache side effect, so the first screen after a sign-out
-	// opens in it. On apply failure the saved language stays as it was.
-	const applied = await applyPreferredLanguageToI18n({
-		i18n,
-		logger,
-		clientLocale,
-		preferred: current.preferredLanguage,
-	})
-	if (applied) {
-		localStorage.setItem(StorageKeys.language, current.preferredLanguage)
-	}
-}
-
-/**
- * Apply `preferred` to i18n if it differs from the current locale and is
- * supported. Returns `true` when the account's language is now in effect
- * (switched, or already correct), `false` when it refused an unsupported
- * value or setLocale rejected; both are logged and leave the locale
- * unchanged. Never throws.
- */
-async function applyPreferredLanguageToI18n(deps: {
-	i18n: I18N
-	logger: { warn(message: string, ...detail: unknown[]): void }
-	clientLocale: string
-	preferred: string
-}): Promise<boolean> {
-	const { i18n, logger, clientLocale, preferred } = deps
-	// Already correct — no setLocale needed.
-	if (preferred === clientLocale) return true
-
-	// Guard against unexpected DB values (a future migration or loosened
-	// backend validation could persist an unsupported code). i18n.setLocale
-	// would silently fall back to fallbackLng with no bundle, leaving the UI
-	// blank — fail-loud-then-skip is friendlier to debugging.
-	if (!isSupportedLanguage(preferred)) {
-		logger.warn(
-			'Ignoring unsupported preferred_language from backend; leaving i18n locale unchanged',
-			{ lang: preferred, supported: SUPPORTED_LANGUAGES },
-		)
-		return false
-	}
-
-	try {
-		await i18n.setLocale(preferred)
-		return true
-	} catch (err) {
-		logger.warn('Failed to apply preferred language to i18n', {
-			error: err,
-			lang: preferred,
-		})
-		return false
+		container
+			.get(ILogger)
+			.scopeTo('UserHydrationTask')
+			.warn('Failed to hydrate user profile, continuing without it', {
+				error: err,
+			})
 	}
 }
 

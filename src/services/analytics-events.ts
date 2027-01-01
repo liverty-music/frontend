@@ -1,3 +1,7 @@
+import type {
+	AccountLoadErrorKind,
+	AccountLoadMoment,
+} from './events/account-load-failed'
 /**
  * Canonical product-analytics event catalogue emitted from the Aurelia 2 PWA.
  *
@@ -207,6 +211,12 @@ export type FollowPlanChosenProps = {
  * this tab) or `other`.
  */
 export type AuthFailureKind = 'rejected' | 'network' | 'state_missing' | 'other'
+
+/** The account notice was shown for the first time in a session. */
+export type AccountLoadFailedProps = {
+	error_kind: AccountLoadErrorKind
+	during: AccountLoadMoment
+}
 
 /** The sign-in callback showed its failure screen. */
 export type AuthFailedProps = {
@@ -630,6 +640,7 @@ export const Events = {
 	AuthStarted: 'auth.started',
 	AuthFailed: 'auth.failed',
 	AccountDeleted: 'account.deleted',
+	AccountLoadFailed: 'account.load_failed',
 	BrowserHandoffShown: 'browser_handoff.shown',
 	BrowserHandoffChosen: 'browser_handoff.chosen',
 	TimetableFirstShown: 'timetable.first_shown',
@@ -697,6 +708,7 @@ export type EventPropsMap = {
 	'auth.started': AuthStartedProps
 	'auth.failed': AuthFailedProps
 	'account.deleted': AccountDeletedProps
+	'account.load_failed': AccountLoadFailedProps
 	'browser_handoff.shown': BrowserHandoffShownProps
 	'browser_handoff.chosen': BrowserHandoffChosenProps
 	'timetable.first_shown': TimetableFirstShownProps

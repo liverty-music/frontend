@@ -3,6 +3,12 @@ export const StorageKeys = {
 	// stopped at 3. The offer has no limit now; main.ts removes the key on
 	// startup.
 	pushOfferDeclines: 'push.offerDeclines',
+	// The fan turned notifications off on this browser; removed when they are
+	// turned on again or the session ends (push-turned-off-storage.ts).
+	pushTurnedOff: 'push.turnedOff',
+	// The User of the session on this device was loaded, so its guest follows
+	// were put forward for the merge; without it they stay at a sign-out.
+	accountLoaded: 'guest.accountLoaded',
 	pwaInstalled: 'pwa.installed',
 	// Set once the first launch from the home screen has been celebrated on
 	// this device (src/adapter/storage/launch-celebration-storage.ts).
@@ -68,22 +74,6 @@ export const StorageKeys = {
 	// preset } (see ticket-preset-storage.ts). Kept on this device only and
 	// cleared on sign-out.
 	ticketPresets: 'tickets.presets',
-} as const
-
-/**
- * Keys stored in `sessionStorage` rather than `localStorage` — these are
- * scoped to the current browser tab and cleared on tab close. Per-tab
- * scoping is intentional: cross-tab coordination is not needed for these
- * flags, and the looser bound (one event per tab per session) is the
- * desired behavior.
- */
-export const SessionKeys = {
-	// Set after the follow-reconcile task runs in the current tab so the
-	// receipt-keyed reconcile fires at most once per tab. Cleared again if the
-	// reconcile defers (no user id yet) so the next start retries. Per-tab
-	// scoping is acceptable because the backend Follow/SetHype calls are
-	// idempotent and the receipt makes queue-level migration exactly-once.
-	followReconcileAttempted: 'follow.reconcileAttempted',
 } as const
 
 // Per-account guest-merge receipt. Written once a follow migration completes

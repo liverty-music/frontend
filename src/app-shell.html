@@ -1,3 +1,4 @@
+<import from="./components/account-load-notice/account-load-notice"></import>
 <import from="./components/error-banner/error-banner"></import>
 <import from="../shared/ui/snack-bar/snack-bar"></import>
 <import from="./components/action-menu/action-menu"></import>
@@ -22,6 +23,9 @@
     click.trigger="openNotifications()"
   ></notification-bell>
 </page-header>
+
+<!-- On every screen while a signed-in fan's User could not be loaded. -->
+<account-load-notice></account-load-notice>
 
 <au-viewport></au-viewport>
 

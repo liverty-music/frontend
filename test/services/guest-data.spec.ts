@@ -20,6 +20,7 @@ import {
 import type { Artist } from '../../src/entities/artist'
 import { SignInCallbackRoute } from '../../src/routes/sign-in-callback/sign-in-callback-route'
 import { WelcomeRoute } from '../../src/routes/welcome/welcome-route'
+import { followAccountLoad } from '../../src/services/account-first-load'
 import { IAnimationPreference } from '../../src/services/animation-preference'
 import { IAuthService } from '../../src/services/auth-service'
 import { IConcertStore } from '../../src/services/concert-store'
@@ -29,6 +30,7 @@ import { IFollowStore } from '../../src/services/follow-store'
 import { IHapticService } from '../../src/services/haptic-service'
 import { IOnboardingService } from '../../src/services/onboarding-service'
 import { IPromptCardService } from '../../src/services/prompt-card-service'
+import { IPushService } from '../../src/services/push-service'
 import { ITicketJourneyStore } from '../../src/services/ticket-journey-store'
 import { IUserStore } from '../../src/services/user-store'
 import { createTestContainer } from '../helpers/create-container'
@@ -63,6 +65,7 @@ function createApp({ realAuthService = false } = {}) {
 			return auth.user
 		}),
 		signIn: vi.fn(async () => {}),
+		signedInThisLoad: false,
 		takeReturnTo: vi.fn(() => null),
 	}
 	const userRpc = {
@@ -114,12 +117,17 @@ function createApp({ realAuthService = false } = {}) {
 		Registration.instance(IOnboardingService, { finish: vi.fn() } as never),
 		Registration.instance(ITicketJourneyStore, {} as never),
 		Registration.instance(IRouter, createMockRouter()),
+		Registration.instance(IPushService, {
+			resolvePushState: vi.fn(async () => 'off' as const),
+		} as never),
 		Registration.instance(INode, document.createElement('div')),
 		Registration.instance(IAnimationPreference, {
 			reducedMotion: false,
 		} as never),
 	)
 	const ea = container.get(IEventAggregator)
+	// As at app start: what follows the first load of the User.
+	followAccountLoad(container)
 	const users = container.get(IUserStore)
 	const follows = container.get(IFollowStore)
 
@@ -145,10 +153,17 @@ function createApp({ realAuthService = false } = {}) {
 		/** A sign-up or sign-in coming back from hosted login. */
 		comeBackSignedIn: async () =>
 			container.invoke(SignInCallbackRoute).canLoad({}, {} as RouteNode),
+		/** A signed-in fan whose User is loaded, with the guest follows still here. */
+		async loadAccount(): Promise<void> {
+			followRpc.follow.mockRejectedValue(
+				new ConnectError('down', Code.Unavailable),
+			)
+			await container.invoke(SignInCallbackRoute).canLoad({}, {} as RouteNode)
+		},
 		signOut(): void {
 			auth.isAuthenticated = false
 			auth.user = null
-			ea.publish(new SignedOut())
+			ea.publish(new SignedOut('signed_out'))
 		},
 	}
 }
@@ -226,6 +241,7 @@ describe('guest data', () => {
 			expect(localStorage.getItem(NAME_KEY)).toBeNull()
 			await app.users.saveDisplayName('りん')
 
+			await app.loadAccount()
 			app.signOut()
 
 			expect(localStorage.getItem(NAME_KEY)).toBeNull()
@@ -461,6 +477,8 @@ describe('guest data', () => {
 		it('leaves no guest follow, home area or name on the device', async () => {
 			const app = createApp()
 			await app.chooseAsGuest()
+			await app.loadAccount()
+			expect(storedFollows()).toHaveLength(2)
 
 			app.signOut()
 
@@ -473,6 +491,7 @@ describe('guest data', () => {
 		it('lets each store clear itself, however often the event arrives', async () => {
 			const app = createApp()
 			await app.chooseAsGuest()
+			await app.loadAccount()
 
 			app.signOut()
 			app.signOut()

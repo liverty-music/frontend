@@ -85,7 +85,7 @@ describe('QuestStore', () => {
 		sut.keepPlaces([{ dateKey: '2027-02-01', lane: 'home' }])
 		sut.recordShare('share-lineup')
 
-		container.get(IEventAggregator).publish(new SignedOut())
+		container.get(IEventAggregator).publish(new SignedOut('signed_out'))
 
 		for (const store of [sut, container.invoke(QuestStore)]) {
 			expect(store.declined.size).toBe(0)

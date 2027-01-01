@@ -12,7 +12,8 @@
 
 import type { ConsentState } from '../../lib/consent/consent-service'
 
-const LS_KEY_STATE = 'consent.state'
+/** Exported for the `storage` event: other tabs change the same record. */
+export const CONSENT_KEY = 'consent.state'
 
 /**
  * Persisted v2 shape on `localStorage`. `version` is the forward-compat
@@ -38,7 +39,7 @@ export type StoredConsentStateV2 = {
 export function loadConsentState(): StoredConsentStateV2 | null {
 	let raw: string | null
 	try {
-		raw = localStorage.getItem(LS_KEY_STATE)
+		raw = localStorage.getItem(CONSENT_KEY)
 	} catch {
 		return null
 	}
@@ -48,7 +49,7 @@ export function loadConsentState(): StoredConsentStateV2 | null {
 	const parsed = safeParseV2(raw)
 	if (parsed === null) {
 		try {
-			localStorage.removeItem(LS_KEY_STATE)
+			localStorage.removeItem(CONSENT_KEY)
 		} catch {
 			/* best-effort cleanup */
 		}
@@ -69,7 +70,7 @@ export function saveConsentState(state: ConsentState): boolean {
 		sessionReplay: state.sessionReplay,
 	}
 	try {
-		localStorage.setItem(LS_KEY_STATE, JSON.stringify(payload))
+		localStorage.setItem(CONSENT_KEY, JSON.stringify(payload))
 		return true
 	} catch {
 		return false
@@ -83,7 +84,7 @@ export function saveConsentState(state: ConsentState): boolean {
  */
 export function clearConsentStorage(): void {
 	try {
-		localStorage.removeItem(LS_KEY_STATE)
+		localStorage.removeItem(CONSENT_KEY)
 	} catch {
 		/* best-effort cleanup */
 	}

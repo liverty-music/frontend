@@ -21,6 +21,9 @@ const mockNotificationManager: {
 	requestPermission: vi.fn(async () => mockNotificationManager.permission),
 }
 
+/** The service's `SignedOut` subscription. */
+let onSignedOut: (event: SignedOut) => void
+
 const mockAppConfig = { vapidPublicKey: 'BNg-test-key' }
 
 vi.mock('aurelia', async (importOriginal) => {
@@ -28,10 +31,17 @@ vi.mock('aurelia', async (importOriginal) => {
 	return {
 		...actual,
 		ILogger: { friendlyName: 'ILogger' },
+		IEventAggregator: { friendlyName: 'IEventAggregator' },
 		resolve: (token: { friendlyName?: string }) => {
 			switch (token?.friendlyName) {
 				case 'ILogger':
 					return mockLogger
+				case 'IEventAggregator':
+					return {
+						subscribe: (_type: unknown, handler: (e: SignedOut) => void) => {
+							onSignedOut = handler
+						},
+					}
 				case 'IPushSubscriptionRpcClient':
 					return mockRpc
 				case 'INotificationManager':
@@ -55,6 +65,7 @@ vi.mock('./notification-manager', () => ({
 	INotificationManager: { friendlyName: 'INotificationManager' },
 }))
 
+import { type SessionEndReason, SignedOut } from './events/signed-out'
 import { PushServiceClient } from './push-service'
 
 // ── Service Worker registration stub ─────────────────────────────────────────
@@ -77,11 +88,20 @@ function notFound(): ConnectError {
 
 beforeEach(() => {
 	vi.clearAllMocks()
+	const stored = new Map<string, string>()
+	vi.stubGlobal('localStorage', {
+		getItem: (k: string) => stored.get(k) ?? null,
+		setItem: (k: string, v: string) => stored.set(k, v),
+		removeItem: (k: string) => stored.delete(k),
+	})
 	mockNotificationManager.permission = 'granted'
 	pushManager.getSubscription.mockResolvedValue(null)
 	pushManager.subscribe.mockResolvedValue(browserSub('https://push/new'))
 	vi.stubGlobal('navigator', {
-		serviceWorker: { ready: Promise.resolve({ pushManager }) },
+		serviceWorker: {
+			ready: Promise.resolve({ pushManager }),
+			getRegistration: async () => ({ pushManager }),
+		},
 	})
 })
 
@@ -243,5 +263,134 @@ describe('PushServiceClient.registered', () => {
 		await svc.existsOnBackend('e')
 		expect(svc.knownRegistration('e')).toBe(false)
 		expect(svc.knownRegistration('other')).toBeNull()
+	})
+})
+
+const APP_SHELL = 'components/infrastructure/fan/web/global/app-shell'
+const SETTINGS = 'components/infrastructure/fan/web/route/settings'
+
+/** End the session as `AuthService` does, and wait for the push to end. */
+async function endSession(reason: SessionEndReason): Promise<void> {
+	const event = new SignedOut(reason)
+	onSignedOut(event)
+	await event.settled()
+}
+
+/** A browser that holds a subscription until it is unsubscribed. */
+function subscribedBrowser(endpoint = 'https://push/x') {
+	const sub = { endpoint, ...browserSub(endpoint) }
+	pushManager.getSubscription.mockResolvedValue(sub)
+	sub.unsubscribe.mockImplementation(async () => {
+		pushManager.getSubscription.mockResolvedValue(null)
+		return true
+	})
+	return sub
+}
+
+const unreachable = () => new ConnectError('down', Code.Unavailable)
+
+describe('PushServiceClient at the end of a session', () => {
+	it(`@spec ${APP_SHELL} "Sign-out"`, async () => {
+		const sub = subscribedBrowser()
+		new PushServiceClient()
+
+		await endSession('signed_out')
+
+		// Removed on the server, and the browser can receive nothing more.
+		expect(mockRpc.delete).toHaveBeenCalledExactlyOnceWith('https://push/x')
+		expect(sub.unsubscribe).toHaveBeenCalledOnce()
+		expect(mockNotificationManager.requestPermission).not.toHaveBeenCalled()
+	})
+
+	it(`@spec ${APP_SHELL} "Server unreachable at sign-out"`, async () => {
+		const sub = subscribedBrowser()
+		mockRpc.delete.mockRejectedValueOnce(unreachable())
+		new PushServiceClient()
+
+		await endSession('signed_out')
+
+		expect(sub.unsubscribe).toHaveBeenCalledOnce()
+	})
+
+	it(`@spec ${APP_SHELL} "Session rejected at the start"`, async () => {
+		const sub = subscribedBrowser()
+		new PushServiceClient()
+
+		await endSession('rejected')
+
+		// No token the server would accept: the browser's part alone.
+		expect(mockRpc.delete).not.toHaveBeenCalled()
+		expect(sub.unsubscribe).toHaveBeenCalledOnce()
+	})
+
+	it('leaves the subscription to the tab that ended the session', async () => {
+		const sub = subscribedBrowser()
+		new PushServiceClient()
+
+		await endSession('elsewhere')
+
+		expect(sub.unsubscribe).not.toHaveBeenCalled()
+	})
+
+	it(`@spec ${APP_SHELL} "Same fan signs in again"`, async () => {
+		subscribedBrowser()
+		const svc = new PushServiceClient()
+		await endSession('signed_out')
+
+		await expect(svc.resolvePushState(true)).resolves.toBe('enabled')
+
+		expect(pushManager.subscribe).toHaveBeenCalledOnce()
+		expect(mockRpc.create).toHaveBeenCalledOnce()
+		// Subscribed without a question.
+		expect(mockNotificationManager.requestPermission).toHaveBeenCalledWith(null)
+	})
+
+	it(`@spec ${APP_SHELL} "Guest with the permission"`, async () => {
+		const svc = new PushServiceClient()
+
+		await expect(svc.resolvePushState(false)).resolves.toBe('off')
+
+		expect(pushManager.subscribe).not.toHaveBeenCalled()
+		expect(mockRpc.create).not.toHaveBeenCalled()
+	})
+})
+
+describe('PushServiceClient with notifications turned off', () => {
+	it(`@spec ${SETTINGS} "Turning OFF while the server cannot be reached"`, async () => {
+		const sub = subscribedBrowser()
+		mockRpc.delete.mockRejectedValueOnce(unreachable())
+		const svc = new PushServiceClient()
+
+		await svc.delete()
+
+		expect(sub.unsubscribe).toHaveBeenCalledOnce()
+		// Remembered, and the next look at the state shows off.
+		await expect(svc.resolvePushState(true)).resolves.toBe('off')
+		expect(pushManager.subscribe).not.toHaveBeenCalled()
+	})
+
+	it(`@spec ${SETTINGS} "Another fan signs in"`, async () => {
+		subscribedBrowser()
+		const svc = new PushServiceClient()
+		await svc.delete()
+		await endSession('signed_out')
+
+		await expect(svc.resolvePushState(true)).resolves.toBe('enabled')
+
+		expect(pushManager.subscribe).toHaveBeenCalledOnce()
+	})
+
+	it(`@spec ${SETTINGS} "Turned on again"`, async () => {
+		subscribedBrowser()
+		const svc = new PushServiceClient()
+		await svc.delete()
+		await svc.create('settings')
+		pushManager.subscribe.mockClear()
+		// The browser loses its subscription later.
+		pushManager.getSubscription.mockResolvedValue(null)
+
+		await expect(svc.resolvePushState(true)).resolves.toBe('enabled')
+
+		expect(pushManager.subscribe).toHaveBeenCalledOnce()
 	})
 })

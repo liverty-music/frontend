@@ -9,7 +9,11 @@ import {
 	type DeviceKeyRecord,
 	IWalletStorage,
 } from '../adapter/storage/wallet-storage'
+import { IAuthService } from './auth-service'
 import { SignedOut } from './events/signed-out'
+
+/** The session a write to the wallet was prepared for; null without one. */
+export type WalletSession = string | null
 
 export const ITicketWallet = DI.createInterface<ITicketWallet>(
 	'ITicketWallet',
@@ -66,11 +70,32 @@ export class TicketWallet {
 	private readonly keyClient = resolve(IWalletPublicKeyRpcClient)
 	private readonly ea = resolve(IEventAggregator)
 
+	private readonly auth = resolve(IAuthService)
+	/** How many sessions have ended since the app started. */
+	private ended = 0
+
 	/** Last known record; also the fallback when IndexedDB is unavailable. */
 	private record: DeviceKeyRecord | undefined
 
 	constructor() {
-		this.ea.subscribe(SignedOut, () => void this.clear())
+		this.ea.subscribe(SignedOut, (event) => {
+			this.ended++
+			event.waitUntil(this.clear())
+		})
+	}
+
+	/**
+	 * The session now stored. A caller takes it before it loads anything, and
+	 * gives it back with each write: nothing of a session that has ended, or of
+	 * an account another tab replaced, is saved.
+	 */
+	public currentSession(): WalletSession {
+		const sub = this.auth.storedSub()
+		return sub === null ? null : `${this.ended}:${sub}`
+	}
+
+	private isCurrent(session: WalletSession): boolean {
+		return session !== null && session === this.currentSession()
 	}
 
 	/**
@@ -83,6 +108,7 @@ export class TicketWallet {
 		online: boolean,
 		signal?: AbortSignal,
 	): Promise<DeviceCheck> {
+		const session = this.currentSession()
 		const record = await this.loadRecord()
 		if (!online) {
 			return { readiness: offlineReadiness(record), replacedOtherKey: false }
@@ -105,10 +131,10 @@ export class TicketWallet {
 		const keyPair = record?.keyPair ?? null
 		const isThisDevice =
 			keyPair !== null && sameBytes(fanKey, await exportRaw(keyPair))
-		await this.saveRecord({
-			keyPair,
-			lastCheck: isThisDevice ? 'entry' : 'other',
-		})
+		await this.saveRecord(
+			{ keyPair, lastCheck: isThisDevice ? 'entry' : 'other' },
+			session,
+		)
 		return {
 			readiness: isThisDevice ? 'ready' : 'other-device',
 			replacedOtherKey: false,
@@ -146,7 +172,11 @@ export class TicketWallet {
 	}
 
 	/** Save the tickets list for use without a connection. Never throws. */
-	public async saveSnapshot<T>(snapshot: T): Promise<void> {
+	public async saveSnapshot<T>(
+		snapshot: T,
+		session: WalletSession,
+	): Promise<void> {
+		if (!this.isCurrent(session)) return
 		try {
 			await this.storage.putSnapshot(snapshot)
 		} catch (err) {
@@ -168,7 +198,11 @@ export class TicketWallet {
 	}
 
 	/** Record that the ticket's admission stamp has been played. Never throws. */
-	public async markStamped(ticketId: string): Promise<void> {
+	public async markStamped(
+		ticketId: string,
+		session: WalletSession,
+	): Promise<void> {
+		if (!this.isCurrent(session)) return
 		try {
 			await this.storage.addStampedIds([ticketId])
 		} catch (err) {
@@ -190,14 +224,16 @@ export class TicketWallet {
 	}
 
 	private async register(signal?: AbortSignal): Promise<DeviceCheck> {
+		const session = this.currentSession()
 		const record = await this.loadRecord()
 		try {
-			const keyPair = record?.keyPair ?? (await this.createKeyPair(record))
+			const keyPair =
+				record?.keyPair ?? (await this.createKeyPair(record, session))
 			const { replacedOtherKey } = await this.keyClient.register(
 				await exportRaw(keyPair),
 				signal,
 			)
-			await this.saveRecord({ keyPair, lastCheck: 'entry' })
+			await this.saveRecord({ keyPair, lastCheck: 'entry' }, session)
 			return { readiness: 'ready', replacedOtherKey }
 		} catch (err) {
 			this.logger.warn('Registering this device failed', { error: err })
@@ -211,6 +247,7 @@ export class TicketWallet {
 
 	private async createKeyPair(
 		record: DeviceKeyRecord | undefined,
+		session: WalletSession,
 	): Promise<CryptoKeyPair> {
 		// extractable: false — the private key can never be exported. (A public
 		// key is always exportable, whatever this flag says.)
@@ -220,10 +257,10 @@ export class TicketWallet {
 		])
 		// Keep it before registering, so a failed call never orphans a key that
 		// the server already holds.
-		await this.saveRecord({
-			keyPair,
-			lastCheck: record?.lastCheck ?? 'unchecked',
-		})
+		await this.saveRecord(
+			{ keyPair, lastCheck: record?.lastCheck ?? 'unchecked' },
+			session,
+		)
 		return keyPair
 	}
 
@@ -237,7 +274,11 @@ export class TicketWallet {
 		return this.record
 	}
 
-	private async saveRecord(record: DeviceKeyRecord): Promise<void> {
+	private async saveRecord(
+		record: DeviceKeyRecord,
+		session: WalletSession,
+	): Promise<void> {
+		if (!this.isCurrent(session)) return
 		this.record = record
 		try {
 			await this.storage.putDeviceKey(record)

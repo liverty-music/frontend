@@ -213,7 +213,7 @@ describe('TicketJourneyStore', () => {
 			expect(sut.statusFor('e1')).toBe('applied')
 
 			const handler = subscriptions.get(SignedOut)
-			handler?.(new SignedOut())
+			handler?.(new SignedOut('signed_out'))
 
 			expect(sut.statusFor('e1')).toBeUndefined()
 			expect(sut.journeyMap.size).toBe(0)
@@ -228,7 +228,7 @@ describe('TicketJourneyStore', () => {
 			const load = sut.load()
 			const saved = sut.setStatus('e1', 'applied')
 
-			subscriptions.get(SignedOut)?.(new SignedOut())
+			subscriptions.get(SignedOut)?.(new SignedOut('signed_out'))
 			list.resolve(new Map<string, JourneyStatus>([['e2', 'paid']]))
 			save.resolve(undefined)
 			await Promise.all([load, saved])

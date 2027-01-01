@@ -278,6 +278,25 @@ export async function readIdentitySnapshot(): Promise<AnalyticsIdentitySnapshot 
 	}
 }
 
+/**
+ * Forget the account the service worker reports as and the interactions it
+ * still holds for it: they belong to the session that ended.
+ */
+export async function clearNotificationInteractionData(): Promise<void> {
+	await caches.delete(IDENTITY_CACHE)
+	const db = await openStashDB()
+	try {
+		const tx = db.transaction(STASH_STORE, 'readwrite')
+		tx.objectStore(STASH_STORE).clear()
+		await new Promise<void>((resolve, reject) => {
+			tx.oncomplete = () => resolve()
+			tx.onerror = () => reject(tx.error ?? new Error('clear stash failed'))
+		})
+	} finally {
+		db.close()
+	}
+}
+
 // -- Capture body -------------------------------------------------------------
 
 /** Absolute PostHog `/capture` endpoint for the snapshot's host. */

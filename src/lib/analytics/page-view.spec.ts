@@ -390,7 +390,7 @@ describe('page views and campaign values (real SDK)', () => {
 		// @spec components/infrastructure/fan/web/global/analytics "Analytics turned off and on again"
 		const sut = await start('/timetable')
 
-		publish(new SignedOut())
+		publish(new SignedOut('signed_out'))
 		sent.length = 0
 		sut.capture('onboarding.started', {})
 
@@ -478,7 +478,7 @@ describe('page views and campaign values (real SDK)', () => {
 		sut.identify('fan')
 
 		await sut.captureBeforeReset('account.deleted', {})
-		publish(new SignedOut())
+		publish(new SignedOut('signed_out'))
 		sut.capture('onboarding.started', {})
 
 		const [deleted, ...more] = named('account.deleted')

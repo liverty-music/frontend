@@ -35,6 +35,7 @@ import {
 	type DeviceCheck,
 	type DeviceReadiness,
 	ITicketWallet,
+	type WalletSession,
 } from '../../services/ticket-wallet'
 import { IUserStore } from '../../services/user-store'
 import {
@@ -119,6 +120,7 @@ export class TicketsRoute {
 	private readonly ticketClient = resolve(ITicketRpcClient)
 	private readonly concertClient = resolve(IConcertRpcClient)
 	private readonly wallet = resolve(ITicketWallet)
+	private walletSession: WalletSession = null
 	private readonly wakeLock = resolve(IScreenWakeLock)
 	private readonly userStore = resolve(IUserStore)
 	private readonly resaleClient = resolve(IResaleListingRpcClient)
@@ -230,6 +232,9 @@ export class TicketsRoute {
 			return
 		}
 		if (signal.aborted) return
+
+		// What this load brings belongs to the session stored now.
+		this.walletSession = this.wallet.currentSession()
 
 		const stored = await this.wallet.loadSnapshot<WalletSnapshot>()
 		const saved = stored ? restoreSnapshot(stored) : undefined
@@ -421,12 +426,15 @@ export class TicketsRoute {
 
 	private saveSnapshot(): void {
 		const personalDetails = this.personalDetails
-		void this.wallet.saveSnapshot<WalletSnapshot>({
-			saveTime: new Date(),
-			groups: this.groups,
-			listings: this.listings,
-			...(personalDetails ? { personalDetails } : {}),
-		})
+		void this.wallet.saveSnapshot<WalletSnapshot>(
+			{
+				saveTime: new Date(),
+				groups: this.groups,
+				listings: this.listings,
+				...(personalDetails ? { personalDetails } : {}),
+			},
+			this.walletSession,
+		)
 	}
 
 	// ── Entry device ─────────────────────────────────────────────────────────
@@ -730,7 +738,7 @@ export class TicketsRoute {
 	public onStampPressed(): void {
 		const ticket = this.openedTicket
 		if (!ticket) return
-		void this.wallet.markStamped(ticket.id)
+		void this.wallet.markStamped(ticket.id, this.walletSession)
 	}
 
 	/** Open the code from a virtual ticket (the ticket closes for it). */

@@ -323,7 +323,7 @@ describe('UserStore', () => {
 			expect(store.currentHome).toBe('JP-13')
 		})
 
-		it('clearGuest() clears the guest home but never the detector cache', () => {
+		it('clearGuestViewState() keeps the guest home for the account and the detector cache', () => {
 			// Seed the detector's own active-locale cache (written by
 			// i18next-browser-languagedetector, NOT the store).
 			localStorage.setItem(DETECTOR_LANGUAGE_KEY, 'en')
@@ -331,24 +331,23 @@ describe('UserStore', () => {
 			const { store } = build({ auth: makeAuth(false) })
 			store.setGuestHome('JP-13')
 
-			store.clearGuest()
-			// guest.home cleared ...
-			expect(localStorage.getItem(GUEST_HOME_KEY)).toBeNull()
-			// ... but the detector's 'language' cache survives, so a cancelled
-			// login does not lose the chosen UI language. The anonymous locale has
-			// no store-owned key for clearGuest to touch.
+			store.clearGuestViewState()
+			// The home area stays until the User is loaded ...
+			expect(localStorage.getItem(GUEST_HOME_KEY)).toBe('JP-13')
+			// ... and the detector's 'language' cache survives, so a cancelled
+			// login does not lose the chosen UI language.
 			expect(localStorage.getItem(DETECTOR_LANGUAGE_KEY)).toBe('en')
 		})
 
 		// @spec components/infrastructure/fan/web/global/page-help "Help-seen flags cleared on fresh onboarding"
 		// @spec components/infrastructure/fan/web/global/page-help "Seen guide moments are kept at sign-up"
-		it('clearGuest() clears the hype snack flags and keeps the seen guide moments', () => {
+		it('clearGuestViewState() clears the hype snack flags and keeps the seen guide moments', () => {
 			localStorage.setItem('onboarding.hypeSnackSeen:away', '1')
 			localStorage.setItem('guide.seen:myArtists.tier', '1')
 			localStorage.setItem('guide.discoveryViewSwapped', '1')
 			const { store } = build({ auth: makeAuth(false) })
 
-			store.clearGuest()
+			store.clearGuestViewState()
 
 			expect(localStorage.getItem('onboarding.hypeSnackSeen:away')).toBeNull()
 			expect(localStorage.getItem('guide.seen:myArtists.tier')).toBe('1')
@@ -356,14 +355,14 @@ describe('UserStore', () => {
 		})
 
 		// @spec components/infrastructure/fan/web/route/discovery "Signing in, signing up or signing out clears the kept filter"
-		it('clearGuest() (before sign-in, after sign-up) forgets the Concerts view filter', () => {
+		it('clearGuestViewState() (before sign-in, after sign-up) forgets the Concerts view filter', () => {
 			localStorage.setItem(
 				'discovery.concertsFilter',
 				JSON.stringify({ areaCode: 'JP-27', datePreset: 'weekend' }),
 			)
 			const { store } = build({ auth: makeAuth(false) })
 
-			store.clearGuest()
+			store.clearGuestViewState()
 
 			expect(localStorage.getItem('discovery.concertsFilter')).toBeNull()
 		})

@@ -310,13 +310,16 @@ describe('TicketWallet', () => {
 		const storage = new IndexedDbWalletStorage(new IDBFactory())
 		const { wallet, ea } = build(storage)
 		await wallet.checkDevice(true)
-		await wallet.saveSnapshot({ saveTime: new Date(0), groups: [] })
+		await wallet.saveSnapshot(
+			{ saveTime: new Date(0), groups: [] },
+			wallet.currentSession(),
+		)
 		expect(await wallet.loadSnapshot()).toEqual({
 			saveTime: new Date(0),
 			groups: [],
 		})
 
-		ea.publish(new SignedOut())
+		ea.publish(new SignedOut('signed_out'))
 		await vi.waitFor(async () => {
 			expect(await storage.getDeviceKey()).toBeUndefined()
 		})
@@ -331,7 +334,7 @@ describe('TicketWallet', () => {
 			/^[0-9A-Z $%*+\-./:]+$/,
 		)
 		expect(await wallet.loadSnapshot()).toBeUndefined()
-		await wallet.saveSnapshot({})
+		await wallet.saveSnapshot({}, wallet.currentSession())
 		await wallet.clear()
 	})
 })

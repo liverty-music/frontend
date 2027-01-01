@@ -132,7 +132,7 @@ describe('NotificationStore', () => {
 		const { store, ea } = build()
 		await store.refresh()
 
-		ea.publish(new SignedOut())
+		ea.publish(new SignedOut('signed_out'))
 
 		expect(store.notifications).toEqual([])
 		expect(store.unreadCount).toBe(0)
@@ -148,7 +148,7 @@ describe('NotificationStore', () => {
 			}),
 		)
 		const marking = store.markRead('a')
-		ea.publish(new SignedOut())
+		ea.publish(new SignedOut('signed_out'))
 		refuse(new Error('network'))
 		await marking
 		expect(store.notifications).toEqual([])
@@ -226,7 +226,7 @@ describe('NotificationStore', () => {
 		it('starts over after a sign-out', async () => {
 			const { store, ea } = build()
 			await store.refresh()
-			ea.publish(new SignedOut())
+			ea.publish(new SignedOut('signed_out'))
 			rpc.list.mockResolvedValueOnce([a, b])
 			await store.refresh()
 			expect(store.arrivals).toBe(0)

@@ -1,9 +1,6 @@
 import type { IContainer } from 'aurelia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { ILocalStorage } from '../adapter/storage/local-storage'
-import { StorageKeys } from '../constants/storage-keys'
-
 // ── Mocks ──────────────────────────────────────────────────────────────────
 
 const mockWarn = vi.fn()
@@ -25,39 +22,8 @@ const mockUserStore = {
 	ensureLoaded: vi.fn(async (_preferredLanguage: string) => {
 		return mockUserStore.current
 	}),
-	updatePreferredLanguage: vi.fn(async (lang: string) => {
-		mockUserStore.current = {
-			id: 'user-1',
-			preferredLanguage: lang,
-		}
-		return mockUserStore.current
-	}),
 }
-const i18nState = { locale: 'en' }
-const mockI18n = {
-	getLocale: vi.fn(() => i18nState.locale),
-	setLocale: vi.fn(async (lang: string) => {
-		i18nState.locale = lang
-	}),
-}
-
-// In-memory ILocalStorage stub. Independent of the global `localStorage`
-// (the hydration paths go through the ILocalStorage adapter).
-const lsMap = new Map<string, string>()
-const mockLocalStorage: ILocalStorage = {
-	getItem: vi.fn((k: string) => lsMap.get(k) ?? null),
-	setItem: vi.fn((k: string, v: string) => {
-		lsMap.set(k, v)
-	}),
-	removeItem: vi.fn((k: string) => {
-		lsMap.delete(k)
-	}),
-	removeByPrefix: vi.fn((prefix: string) => {
-		for (const k of [...lsMap.keys()]) {
-			if (k.startsWith(prefix)) lsMap.delete(k)
-		}
-	}),
-}
+const mockI18n = { getLocale: vi.fn(() => 'en') }
 
 vi.mock('aurelia', async (importOriginal) => {
 	const actual = await importOriginal<typeof import('aurelia')>()
@@ -75,10 +41,6 @@ vi.mock('@aurelia/i18n', () => ({
 	I18N: { friendlyName: 'I18N' },
 }))
 
-vi.mock('../adapter/storage/local-storage', () => ({
-	ILocalStorage: { friendlyName: 'ILocalStorage' },
-}))
-
 // Stub the auth/user service tokens used by runUserHydration.
 vi.mock('./auth-service', () => ({
 	IAuthService: { friendlyName: 'IAuthService' },
@@ -86,17 +48,6 @@ vi.mock('./auth-service', () => ({
 vi.mock('./user-store', () => ({
 	IUserStore: { friendlyName: 'IUserStore' },
 }))
-vi.mock('../lib/analytics/analytics-service', () => ({
-	IAnalyticsService: { friendlyName: 'IAnalyticsService' },
-}))
-
-// Captures the user_id that runUserHydration passes to analytics.identify
-// so the "identifies the hydrated user" assertion can read it. Reset on
-// every beforeEach in the suite below.
-const mockAnalyticsService = {
-	identify: vi.fn<(userId: string) => void>(),
-}
-
 import {
 	opensOnDiscovery,
 	runUserHydration,
@@ -119,10 +70,6 @@ function makeContainer(): IContainer {
 					return mockLogger
 				case 'I18N':
 					return mockI18n
-				case 'ILocalStorage':
-					return mockLocalStorage
-				case 'IAnalyticsService':
-					return mockAnalyticsService
 				case 'IUserHydration':
 					return hydrationHolder
 				default:
@@ -146,9 +93,6 @@ describe('runUserHydration', () => {
 		vi.clearAllMocks()
 		mockAuth.isAuthenticated = true
 		mockUserStore.current = undefined
-		i18nState.locale = 'en'
-		lsMap.clear()
-		lsMap.set(StorageKeys.language, 'en')
 	})
 
 	it('skips hydration when the user is not authenticated', async () => {
@@ -157,110 +101,6 @@ describe('runUserHydration', () => {
 		await runUserHydration(makeContainer())
 
 		expect(mockUserStore.ensureLoaded).not.toHaveBeenCalled()
-		// localStorage stays untouched for anonymous users.
-		expect(lsMap.get(StorageKeys.language)).toBe('en')
-	})
-
-	// Batch 3c-1: identify-on-login wiring. After ensureLoaded resolves
-	// and `userStore.current` is populated, runUserHydration MUST hand
-	// the user.id to AnalyticsService.identify so PostHog can attribute
-	// subsequent events to the real user_id (gated internally by consent).
-	it('identifies the hydrated user to AnalyticsService', async () => {
-		mockUserStore.current = { id: 'user-abc-123', preferredLanguage: 'en' }
-		mockUserStore.ensureLoaded.mockImplementationOnce(async () => {
-			return mockUserStore.current
-		})
-
-		await runUserHydration(makeContainer())
-		await flushMicrotasks()
-
-		// identify is called exactly once with the user.id. Consent gating
-		// happens inside AnalyticsService — this layer just hands over the
-		// user_id; whether PostHog actually sees it is the analytics-service
-		// spec's concern.
-		expect(mockAnalyticsService.identify).toHaveBeenCalledTimes(1)
-		expect(mockAnalyticsService.identify).toHaveBeenCalledWith('user-abc-123')
-	})
-
-	it('does NOT call AnalyticsService.identify when hydration fails', async () => {
-		mockUserStore.current = undefined
-		mockUserStore.ensureLoaded.mockImplementationOnce(async () => {
-			throw new Error('boom')
-		})
-
-		await runUserHydration(makeContainer())
-		await flushMicrotasks()
-
-		// No user.id available → no identify. Calling identify(undefined)
-		// would inflate PostHog with junk distinct_ids and obscure the
-		// real-user funnel.
-		expect(mockAnalyticsService.identify).not.toHaveBeenCalled()
-	})
-
-	// @spec components/infrastructure/fan/web/global/i18n "i18n locale aligns with backend value on every authenticated render"
-	// @spec components/infrastructure/fan/web/global/i18n "Saved language differs from the account's language"
-	// @spec components/infrastructure/fan/web/global/i18n "Account language used as is"
-	// @spec stories/restore-session-on-cold-start "Account language kept on a device in another language"
-	it('applies preferred_language to i18n when present and differs from clientLocale, and saves it', async () => {
-		mockUserStore.current = { id: 'user-1', preferredLanguage: 'ja' }
-		mockUserStore.ensureLoaded.mockImplementationOnce(async () => {
-			return mockUserStore.current
-		})
-		// clientLocale = 'en' (from beforeEach), preferred = 'ja' → setLocale runs.
-
-		await runUserHydration(makeContainer())
-		await flushMicrotasks()
-
-		expect(mockI18n.setLocale).toHaveBeenCalledWith('ja')
-		expect(mockUserStore.updatePreferredLanguage).not.toHaveBeenCalled()
-		// The saved `en` now follows the account's language.
-		expect(lsMap.get(StorageKeys.language)).toBe('ja')
-	})
-
-	it('skips setLocale when preferred_language equals clientLocale', async () => {
-		mockUserStore.current = { id: 'user-1', preferredLanguage: 'en' }
-		mockUserStore.ensureLoaded.mockImplementationOnce(async () => {
-			return mockUserStore.current
-		})
-
-		await runUserHydration(makeContainer())
-		await flushMicrotasks()
-
-		// Steady state: no churn from a redundant setLocale.
-		expect(mockI18n.setLocale).not.toHaveBeenCalled()
-		expect(lsMap.get(StorageKeys.language)).toBe('en')
-	})
-
-	it('skips setLocale, warns, and KEEPS localStorage on unsupported preferred_language', async () => {
-		mockUserStore.current = { id: 'user-1', preferredLanguage: 'fr' }
-		mockUserStore.ensureLoaded.mockImplementationOnce(async () => {
-			return mockUserStore.current
-		})
-
-		await runUserHydration(makeContainer())
-		await flushMicrotasks()
-
-		expect(mockI18n.setLocale).not.toHaveBeenCalled()
-		// The saved language follows only a locale actually applied.
-		expect(lsMap.get(StorageKeys.language)).toBe('en')
-	})
-
-	// @spec components/infrastructure/fan/web/global/i18n "Sign-out after a reload keeps the language"
-	it('keeps localStorage["language"] after hydration so a later sign-out opens in it', async () => {
-		// A reload of a signed-in session: the key already holds the account's
-		// language and hydration finds nothing to change.
-		mockUserStore.current = { id: 'user-1', preferredLanguage: 'ja' }
-		mockUserStore.ensureLoaded.mockImplementationOnce(async () => {
-			return mockUserStore.current
-		})
-		i18nState.locale = 'ja'
-		lsMap.set(StorageKeys.language, 'ja')
-
-		await runUserHydration(makeContainer())
-		await flushMicrotasks()
-
-		expect(mockLocalStorage.removeItem).not.toHaveBeenCalled()
-		expect(lsMap.get(StorageKeys.language)).toBe('ja')
 	})
 
 	it('does NOT call ensureLoaded until auth.ready resolves (deferred-ready ordering invariant)', async () => {
@@ -300,15 +140,11 @@ describe('runUserHydration', () => {
 		)
 	})
 
-	it('skips post-hydration steps when ensureLoaded throws', async () => {
+	it('goes on without the User when the load fails', async () => {
 		mockUserStore.ensureLoaded.mockRejectedValueOnce(new Error('boom'))
 
-		await runUserHydration(makeContainer())
-		await flushMicrotasks()
-
-		expect(mockI18n.setLocale).not.toHaveBeenCalled()
-		expect(mockUserStore.updatePreferredLanguage).not.toHaveBeenCalled()
-		expect(lsMap.get(StorageKeys.language)).toBe('en')
+		await expect(runUserHydration(makeContainer())).resolves.toBeUndefined()
+		expect(mockWarn).toHaveBeenCalled()
 	})
 })
 
