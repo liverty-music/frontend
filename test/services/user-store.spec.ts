@@ -11,6 +11,7 @@ import type { User } from '../../src/entities/user'
 import { IAuthService } from '../../src/services/auth-service'
 import { HomeChanged } from '../../src/services/events/home-changed'
 import { SignedOut } from '../../src/services/events/signed-out'
+import { UserLoaded } from '../../src/services/events/user-loaded'
 import { runUserHydration } from '../../src/services/user-hydration-task'
 import { IUserStore, UserStore } from '../../src/services/user-store'
 import { createTestContainer } from '../helpers/create-container'
@@ -632,6 +633,47 @@ describe('UserStore', () => {
 			expect(rpc.create).not.toHaveBeenCalled()
 			expect(rpc.setHome).not.toHaveBeenCalled()
 			expect(localStorage.getItem(GUEST_HOME_KEY)).toBeNull()
+		})
+	})
+
+	describe('a write that answers', () => {
+		function loadedEvents(ea: { publish: ReturnType<typeof vi.fn> }) {
+			return ea.publish.mock.calls.filter(([m]) => m instanceof UserLoaded)
+		}
+
+		it('ends a failed load and counts as the first load', async () => {
+			const rpc = makeRpcClient()
+			rpc.get.mockRejectedValue(new ConnectError('down', Code.Unavailable))
+			rpc.setPreferredLanguage.mockResolvedValue(stubUser)
+			const { store, ea } = build({ auth: makeAuthWithProfile(), rpc })
+			await expect(store.ensureLoaded('ja')).rejects.toThrow()
+
+			await store.updatePreferredLanguage('ja')
+
+			expect(store.loadFailure).toBeNull()
+			expect(loadedEvents(ea)).toHaveLength(1)
+		})
+
+		it('after its session ended changes nothing', async () => {
+			const rpc = makeRpcClient()
+			let answer: (user: User) => void = () => {}
+			rpc.setPreferredLanguage.mockReturnValue(
+				new Promise<User>((done) => {
+					answer = done
+				}),
+			)
+			const { store, ea, emitSignedOut } = build({
+				auth: makeAuthWithProfile(),
+				rpc,
+			})
+			const write = store.updatePreferredLanguage('en')
+
+			emitSignedOut()
+			answer(stubUser)
+			await write
+
+			expect(store.current).toBeUndefined()
+			expect(loadedEvents(ea)).toHaveLength(0)
 		})
 	})
 

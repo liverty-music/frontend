@@ -393,4 +393,20 @@ describe('PushServiceClient with notifications turned off', () => {
 
 		expect(pushManager.subscribe).toHaveBeenCalledOnce()
 	})
+
+	it('turned on while the server cannot be reached, is registered at the next start', async () => {
+		subscribedBrowser()
+		const svc = new PushServiceClient()
+		await svc.delete()
+		// `delete` unsubscribed the browser; turning on subscribes it again.
+		subscribedBrowser()
+		mockRpc.create.mockRejectedValueOnce(new Error('unavailable'))
+		await expect(svc.create('settings')).rejects.toThrow()
+		mockRpc.create.mockClear()
+		mockRpc.get.mockRejectedValue(new ConnectError('not found', Code.NotFound))
+
+		await svc.resolvePushState(true)
+
+		expect(mockRpc.create).toHaveBeenCalledOnce()
+	})
 })

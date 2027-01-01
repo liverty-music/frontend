@@ -186,6 +186,10 @@ export class PushServiceClient {
 			})
 		}
 
+		// The fan asked for notifications, so they are no longer turned off, even
+		// if the backend cannot be told now: the next start then registers them.
+		if (source !== null && ended === this.ended) savePushTurnedOff(false)
+
 		const json = subscription.toJSON()
 		const endpoint = json.endpoint ?? ''
 		const p256dh = json.keys?.p256dh ?? ''
@@ -200,8 +204,6 @@ export class PushServiceClient {
 				await subscription.unsubscribe()
 				return null
 			}
-			// The fan asked for notifications, so they are no longer turned off.
-			if (source !== null) savePushTurnedOff(false)
 			this.confirm(endpoint)
 			this.logger.info('Push subscription registered successfully')
 			return endpoint

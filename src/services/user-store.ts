@@ -121,8 +121,9 @@ export class UserStore {
 	private loadInFlight: Promise<User | undefined> | null = null
 	/** How many sessions have ended since the app started. */
 	private ended = 0
-	/** Whether this session's first load, and first failure, were published. */
-	private loadReported = false
+	/** This session's `UserLoaded` once published: what waits for it. */
+	private loaded: Promise<void> | null = null
+	/** Whether this session's first failed load was published. */
 	private failureReported = false
 
 	/**
@@ -157,7 +158,7 @@ export class UserStore {
 		this.ea.subscribe(SignedOut, () => {
 			this.ended++
 			this.loadInFlight = null
-			this.loadReported = false
+			this.loaded = null
 			this.failureReported = false
 			this.loadFailure = null
 			this.clear()
@@ -240,11 +241,12 @@ export class UserStore {
 			this.guestDisplayName = name
 			return
 		}
+		const session = this.ended
 		const updated = await this.rpcClient.setDisplayName(name)
 		if (updated) {
-			this.changed(updated)
+			this.changed(updated, session)
 		} else if (this.current) {
-			this.changed({ ...this.current, displayName: name ?? undefined })
+			this.changed({ ...this.current, displayName: name ?? undefined }, session)
 		}
 	}
 
@@ -318,13 +320,20 @@ export class UserStore {
 		}
 	}
 
-	private async reportLoaded(user: User): Promise<void> {
+	/**
+	 * The User is here, whether a load or a write brought it: a failed load is
+	 * over, and the session's first one is published. Resolves once what
+	 * follows it has settled.
+	 */
+	private reportLoaded(user: User): Promise<void> {
 		this.loadFailure = null
-		if (this.loadReported) return
-		this.loadReported = true
-		const loaded = new UserLoaded(user.id)
-		this.ea.publish(loaded)
-		await loaded.settled()
+		if (!this.loaded) {
+			const loaded = new UserLoaded(user.id)
+			// Read in a microtask, after the subscribers gave their work.
+			this.loaded = Promise.resolve().then(() => loaded.settled())
+			this.ea.publish(loaded)
+		}
+		return this.loaded
 	}
 
 	private fail(kind: AccountLoadErrorKind): void {
@@ -370,6 +379,7 @@ export class UserStore {
 		// Create requires preferred_language; pass the current effective locale
 		// so the new row carries the language the visitor was experiencing.
 		this.logger.info('Bootstrapping via idempotent Create (no user yet)')
+		const session = this.ended
 		this.changed(
 			await this.rpcClient.create(
 				email,
@@ -377,6 +387,7 @@ export class UserStore {
 				home,
 				this.guestDisplayName ?? undefined,
 			),
+			session,
 		)
 		if (this.current) {
 			this.guestHome = null
@@ -390,7 +401,8 @@ export class UserStore {
 	 * forced re-auth, account switch) and is idempotent.
 	 */
 	public clear(): void {
-		this.changed(undefined)
+		this.changes++
+		this.current = undefined
 		this.logger.info('User profile cleared')
 	}
 
@@ -398,15 +410,16 @@ export class UserStore {
 		countryCode: string
 		level1: string
 	}): Promise<User | undefined> {
+		const session = this.ended
 		const updated = await this.rpcClient.setHome(home)
 		// Same write-through pattern as updatePreferredLanguage: on a
 		// populated response use the DB-authoritative entity; on an
 		// empty response patch the cached field locally rather than
 		// wiping `current` and losing the rest of the profile.
 		if (updated) {
-			this.changed(updated)
+			this.changed(updated, session)
 		} else if (this.current) {
-			this.changed({ ...this.current, home })
+			this.changed({ ...this.current, home }, session)
 		}
 		this.ea.publish(new HomeChanged())
 		return this.current
@@ -415,14 +428,15 @@ export class UserStore {
 	public async updatePreferredLanguage(
 		preferredLanguage: string,
 	): Promise<User | undefined> {
+		const session = this.ended
 		const updated = await this.rpcClient.setPreferredLanguage(preferredLanguage)
 		// Use the DB-authoritative entity when the server returned the user. If
 		// it omitted the user field, patch the cached field locally with the
 		// value we successfully sent rather than wiping `current`.
 		if (updated) {
-			this.changed(updated)
+			this.changed(updated, session)
 		} else if (this.current) {
-			this.changed({ ...this.current, preferredLanguage })
+			this.changed({ ...this.current, preferredLanguage }, session)
 		}
 		return this.current
 	}
@@ -436,11 +450,12 @@ export class UserStore {
 		fullName?: string
 		phoneNumber?: string
 	}): Promise<User | undefined> {
+		const session = this.ended
 		const updated = await this.rpcClient.update(details)
 		if (updated) {
-			this.changed(updated)
+			this.changed(updated, session)
 		} else if (this.current) {
-			this.changed({ ...this.current, ...details })
+			this.changed({ ...this.current, ...details }, session)
 		}
 		return this.current
 	}
@@ -462,10 +477,15 @@ export class UserStore {
 		return user
 	}
 
-	/** Replace `current` with what this device just changed. */
-	private changed(user: User | undefined): void {
+	/**
+	 * Replace `current` with what this device just changed. An answer that
+	 * arrives after the session it was asked in has ended is dropped.
+	 */
+	private changed(user: User | undefined, session: number): void {
+		if (session !== this.ended) return
 		this.changes++
 		this.current = user
+		if (user) void this.reportLoaded(user)
 	}
 
 	/**
@@ -474,8 +494,9 @@ export class UserStore {
 	 * verified, replaces `current`.
 	 */
 	public async confirmEmail(code: string): Promise<User> {
+		const session = this.ended
 		const user = await this.emailVerifications.confirm(code)
-		this.changed(user)
+		this.changed(user, session)
 		return user
 	}
 
