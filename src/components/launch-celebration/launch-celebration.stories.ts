@@ -37,7 +37,7 @@ function story(accept = fn(async () => 'granted')) {
 			Registration.instance(IOnboardingService, { isCompleted: true }),
 			Registration.instance(IPromptCoordinator, {
 				isCelebrationOpen: false,
-				isPostSignupSurfaceOpen: false,
+				isQuestTicketOpen: false,
 			}),
 			Registration.instance(INotificationPromptService, {
 				pushState: fn(async () => 'offerable'),
@@ -71,7 +71,7 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Close the open sheet at the end of a test run (see the post-signup stories). */
+/** Close the open sheet at the end of a test run (see the bottom-sheet stories). */
 function closeSheetsAfterTest(): void {
 	if (import.meta.env.MODE !== 'test') return
 	for (const el of document.querySelectorAll<HTMLElement>(':popover-open')) {

@@ -147,7 +147,7 @@ test(`${INSTALL} "Signed-in fan on Chrome for Android"; ${APP_SHELL} "Installing
 }) => {
 	await seedDevice(page)
 	await mockBackend(page)
-	await openShell(page, '/timetable')
+	await openShell(page, '/my-artists')
 	expect(await page.evaluate(() => navigator.userAgent)).toContain('Android')
 	await expect(card(page)).toBeVisible({ timeout: 30_000 })
 	await offerInstallPrompt(page)
@@ -170,7 +170,7 @@ test(`${INSTALL} "Signed-in fan on Chrome for Android"; ${APP_SHELL} "Installing
 test(`${INSTALL} "Guest"`, async ({ page }) => {
 	await seedDevice(page, { signedIn: false })
 	await mockBackend(page)
-	await openShell(page, '/timetable')
+	await openShell(page, '/my-artists')
 	await offerInstallPrompt(page)
 
 	// The card's place asks a guest to sign up instead.
@@ -181,10 +181,6 @@ test(`${INSTALL} "Guest"`, async ({ page }) => {
 	await openActionMenu(page)
 	await expect(menuItem(page)).toHaveCount(0)
 	await fab(page).click()
-
-	await tapTab(page, 'my-artists')
-	await expect(page.locator('.prompt-card[data-kind="sign_up"]')).toBeVisible()
-	await expect(card(page)).toHaveCount(0)
 
 	await openActionMenu(page)
 	await page.locator('action-menu .fab-item[data-action-id="settings"]').click()
@@ -213,6 +209,8 @@ test(`${INSTALL} "Onboarding completes in the session"`, async ({ page }) => {
 
 	// The first arrival on the Timetable with a follow completes onboarding.
 	await tapTab(page, 'timetable')
+	await expect(page.locator('[data-testid="concert-scroll"]')).toBeVisible()
+	await tapTab(page, 'my-artists')
 
 	await expect(card(page)).toBeVisible({ timeout: 30_000 })
 	await openActionMenu(page)
@@ -236,9 +234,9 @@ test(`${INSTALL} "Opened from the home screen"`, async ({ page }) => {
 	})
 	await seedDevice(page)
 	await mockBackend(page)
-	await openShell(page, '/timetable')
+	await openShell(page, '/my-artists')
 	await offerInstallPrompt(page)
-	await expect(page.locator('[data-testid="concert-scroll"]')).toBeVisible({
+	await expect(page.locator('.artist-row')).toHaveCount(1, {
 		timeout: 30_000,
 	})
 
@@ -253,7 +251,7 @@ test(`${INSTALL} "Opened from the home screen"`, async ({ page }) => {
 test(`${INSTALL} "Installed through the browser dialog"`, async ({ page }) => {
 	await seedDevice(page)
 	await mockBackend(page)
-	await openShell(page, '/timetable')
+	await openShell(page, '/my-artists')
 	await expect(card(page)).toBeVisible({ timeout: 30_000 })
 	await openActionMenu(page)
 	await expect(menuItem(page)).toBeVisible()
@@ -267,8 +265,8 @@ test(`${INSTALL} "Installed through the browser dialog"`, async ({ page }) => {
 	await page.evaluate(() => window.dispatchEvent(new Event('appinstalled')))
 
 	await expect(settingsRow(page)).toHaveCount(0)
-	await tapTab(page, 'timetable')
-	await expect(page.locator('[data-testid="concert-scroll"]')).toBeVisible()
+	await tapTab(page, 'my-artists')
+	await expect(page.locator('.artist-row')).toHaveCount(1)
 	await expect(card(page)).toHaveCount(0)
 	await openActionMenu(page)
 	await expect(menuItem(page)).toHaveCount(0)
@@ -277,9 +275,9 @@ test(`${INSTALL} "Installed through the browser dialog"`, async ({ page }) => {
 	const later = await page.context().newPage()
 	await page.close()
 	await mockBackend(later)
-	await openShell(later, '/timetable')
+	await openShell(later, '/my-artists')
 	await offerInstallPrompt(later)
-	await expect(later.locator('[data-testid="concert-scroll"]')).toBeVisible({
+	await expect(later.locator('.artist-row')).toHaveCount(1, {
 		timeout: 30_000,
 	})
 	await expect(card(later)).toHaveCount(0)
@@ -297,7 +295,7 @@ test(`${INSTALL} "Install from the action menu"`, async ({ page }) => {
 	await mockBackend(page)
 	await enableAnalytics(page)
 	const events = await recordPostHog(page)
-	await openShell(page, '/timetable')
+	await openShell(page, '/my-artists')
 	await expect(card(page)).toBeVisible({ timeout: 30_000 })
 	await offerInstallPrompt(page)
 
@@ -319,12 +317,18 @@ test(`${INSTALL} "Install from the action menu"`, async ({ page }) => {
 
 test(`${INSTALL} "Listener registered before auth-callback navigation"; ${INSTALL} "Install row shows native button when prompt captured during auth-callback"`, async ({
 	page,
-	context,
 }) => {
-	// With notifications already allowed the dialog's only step is installing.
-	await context.grantPermissions(['notifications'])
 	await seedDevice(page, { signedIn: false })
 	await mockFanRpc(page, {
+		// The account keeps the guest's follow, so My Artists lists it.
+		'FollowService/List': {
+			artists: [
+				{
+					artist: { id: { value: A.id }, name: { value: A.name } },
+					hype: 'HYPE_TYPE_NEARBY',
+				},
+			],
+		},
 		'UserService/Create': {
 			user: {
 				id: { value: FAN_SUB },
@@ -360,11 +364,9 @@ test(`${INSTALL} "Listener registered before auth-callback navigation"; ${INSTAL
 	releaseToken()
 
 	await expect(page).toHaveURL(/\/timetable/, { timeout: 30_000 })
-	// The welcome celebration closes into the post-signup dialog.
-	await page.getByText('ようこそ！ もうライブは見逃さない').click()
-	const install = page.locator('.post-signup-step[data-step="install"]')
-	await expect(install).toBeVisible({ timeout: 30_000 })
-	await install.getByRole('button', { name: 'ホーム画面に置く' }).click()
+	// The same document, so the captured prompt is still there to open.
+	await tapTab(page, 'my-artists')
+	await page.getByTestId('prompt-card-action').click()
 	await expect.poll(installDialogs(page)).toBe(1)
 	await expect(page.getByTestId('stage-setup-guide')).toBeHidden()
 })

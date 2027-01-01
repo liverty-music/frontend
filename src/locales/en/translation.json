@@ -207,10 +207,8 @@
 		},
 		"celebration": {
 			"complete": "Your timetable is ready!",
-			"welcome": "Welcome!\nYou won't miss a live show again",
 			"found": "Found {{concerts}} shows by {{artists}} artists",
-			"tapToView": "Tap to take a look",
-			"chasing": "New concerts?\nLeave them to Liverty Music!"
+			"tapToView": "Tap to take a look"
 		},
 		"loading": "Loading events…",
 		"empty": {
@@ -697,28 +695,6 @@
 	"languages": {
 		"ja": "日本語",
 		"en": "English"
-	},
-	"postSignup": {
-		"notify": {
-			"title": "Hear about new shows first",
-			"body": "We've started looking for shows by the {{count}} artists you follow. We'll notify you when we find them.",
-			"bodyNoFollows": "We'll notify you when we find new shows.",
-			"enable": "Turn on notifications",
-			"blocked": "Notifications are blocked. You can change this later in Settings.",
-			"failed": "Couldn't turn on notifications. You can turn them on later in Settings.",
-			"titleTrack": "Just turn on push notifications!"
-		},
-		"install": {
-			"title": "Your timetable, one tap away",
-			"body": "Keep it on your Home Screen and open it like an app.",
-			"add": "Add to Home Screen"
-		},
-		"ios": {
-			"body": "On iPhone, add the app to your Home Screen to receive notifications.",
-			"add": "Add to home screen"
-		},
-		"next": "Next",
-		"defer": "Later"
 	},
 	"pageHelp": {
 		"sheetAriaLabel": "Page help",
@@ -1810,6 +1786,66 @@
 		"problem": {
 			"tooLong": "Use 20 characters or fewer.",
 			"invalid": "That name has a character that can't be used."
+		}
+	},
+	"quest": {
+		"ticketName": "Ticket: {{hook}}",
+		"admitOne": "ADMIT ONE",
+		"later": "Later",
+		"closeLabel": "Put the ticket back",
+		"allDone": "That's all. No more new tickets.",
+		"someLater": "Tickets you set aside come back when you reopen the app.",
+		"retry": "Try again",
+		"blockedHook": "Alerts are\nblocked",
+		"blockedText": "Allow notifications in your browser settings and we'll tell you about new shows right away.",
+		"failedText": "We couldn't turn alerts on. Try again from Settings.",
+		"follow": {
+			"hook": "Follow\nyour\nartists!",
+			"text": "Follow them and turn alerts on, and we'll tell you about new shows",
+			"button": "Find artists",
+			"done": "Now find a show\nto go to!"
+		},
+		"sign-up": {
+			"hook": "Get your\nmember pass!",
+			"text": "Make your member pass in no time with your email and a passkey! You can get push alerts too",
+			"button": "Sign Up",
+			"done": "Next, put it on\nyour home screen"
+		},
+		"install": {
+			"hook": "Put it on\nyour home screen",
+			"text": "Open your timetable any time. Push alerts too!",
+			"button": "Install",
+			"done": "Next, try\npush alerts!"
+		},
+		"push": {
+			"hook": "New shows\nby push",
+			"text": "We'll tell you when the artists you follow announce a show!",
+			"button": "Turn on alerts",
+			"done": "Now just wait\nfor the news"
+		},
+		"journey": {
+			"hook": "Which show\nare you after?",
+			"text": "See where each show's ticket stands, from applying to paying.",
+			"button": "Pick a show",
+			"done": "You won't miss\nit now!"
+		},
+		"hype": {
+			"hook": "How far\nwould you go?",
+			"text": "Choose, per artist, how far away a show can be and still reach you.",
+			"button": "Set your hype",
+			"done": "Go that distance."
+		},
+		"share-tier-list": {
+			"hook": "Share\nyour\ntier list",
+			"text": "Share your own travel tier list as one image.",
+			"button": "See tier list",
+			"done": "Look for other fans'\ntier lists too!"
+		},
+		"share-lineup": {
+			"hook": "Your {{year}}\nlineup?",
+			"text": "Pick 3 shows you're going to and get a festival-style poster.",
+			"button": "Make a poster",
+			"done": "Pin it on\nyour profile!"
 		}
 	}
 }

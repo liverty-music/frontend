@@ -84,6 +84,17 @@ const mockUserStore = {
 	}),
 }
 const mockAnalytics = { capture: vi.fn() }
+/** The quest tickets have their own spec (quest-board.spec.ts). */
+const mockQuests = {
+	rows: {},
+	factsKey: '',
+	show: vi.fn(async () => {}),
+	refresh: vi.fn(async () => {}),
+	place: vi.fn(async () => {}),
+	start: vi.fn(),
+	stop: vi.fn(),
+	shareLineup: async () => {},
+}
 /** The browser side of sharing the timetable image. */
 const mockI18n = { tr: vi.fn((key: string) => key), getLocale: () => 'ja' }
 const mockGuide = { request: vi.fn(), acted: vi.fn(), dismiss: vi.fn() }
@@ -127,12 +138,14 @@ vi.mock('aurelia', async (importOriginal) => {
 				ILocalStorage: mockStorage,
 				IAnalyticsService: mockAnalytics,
 				IGuideService: mockGuide,
-				IPromptCardService: { cardFor: () => null, endVisit: () => {} },
 			}
+			// `newInstanceOf(QuestBoard)` resolves the route's only resolver.
+			if (token === 'quest-board') return mockQuests
 			const tokenAny = token as { friendlyName?: string }
 			return map[tokenAny.friendlyName ?? ''] ?? {}
 		}),
 		observable: actual.observable,
+		newInstanceOf: () => 'quest-board',
 		// Flushes Aurelia's queued DOM writes. The route calls it before restoring
 		// scroll, so a test can use it to model "the rows exist now".
 		runTasks: vi.fn(),
@@ -978,6 +991,34 @@ describe('TimetableRoute', () => {
 		})
 	})
 
+	describe('quest tickets after the date changes on an open screen', () => {
+		afterEach(() => {
+			vi.useRealTimers()
+		})
+
+		it('offers them again once the date filter is cleared', async () => {
+			vi.useFakeTimers({ toFake: ['Date'] })
+			vi.setSystemTime(new Date('2027-01-10T12:00:00+09:00'))
+			mockAuth.isAuthenticated = true
+			sut = new TimetableRoute()
+			sut.attached()
+			await sut.loadData()
+
+			// Past midnight, the screen still open: the fan looks back, then
+			// clears the filter, which chooses the new today.
+			vi.setSystemTime(new Date('2027-01-11T12:00:00+09:00'))
+			sut.fromDate = { year: 2027, month: 1, day: 1 }
+			sut.onDateFilterChanged(
+				new CustomEvent('date-changed', { detail: todayCalendarDate() }),
+			)
+			await flushMicrotasks()
+
+			expect(mockQuests.show).toHaveBeenLastCalledWith(
+				expect.objectContaining({ dates: [] }),
+			)
+		})
+	})
+
 	describe('loading() — query param parsing', () => {
 		function makeRouteNode(
 			artistsParam: string | null,
@@ -1250,7 +1291,7 @@ describe('TimetableRoute', () => {
 		})
 
 		// @spec components/infrastructure/fan/web/global/celebration-overlay "Guest light celebration on first timetable"
-		it('shows the guest light celebration (no confetti) with the follow and concert counts', async () => {
+		it('shows the guest light celebration with the follow and concert counts', async () => {
 			mockAuth.isAuthenticated = false
 			mockOnboarding.isOnboarding = true
 			mockFollowStore.followedCount = 5
@@ -1261,7 +1302,13 @@ describe('TimetableRoute', () => {
 			await sut.loadData()
 
 			expect(sut.showCelebration).toBe(true)
-			expect(sut.celebrationConfetti).toBe(false)
+			// The Timetable has the light tier only: no confetti, sound or vibration.
+			expect(
+				new DOMParser()
+					.parseFromString(`<body>${timetableTemplate}</body>`, 'text/html')
+					.querySelector('celebration-overlay')
+					?.getAttribute('confetti.bind'),
+			).toBe('false')
 			expect(sut.celebrationMessage).toBe('timetable.celebration.complete')
 			expect(mockI18n.tr).toHaveBeenCalledWith('timetable.celebration.found', {
 				artists: 5,
@@ -1309,18 +1356,6 @@ describe('TimetableRoute', () => {
 			await sut.loadData()
 
 			expect(sut.showCelebration).toBe(false)
-			expect(mockStorage.setItem).not.toHaveBeenCalledWith(
-				'onboarding.celebrationShown',
-				'1',
-			)
-		})
-
-		it('does not persist the flag on overlay open for an authenticated user', () => {
-			mockAuth.isAuthenticated = true
-			sut = new TimetableRoute()
-
-			sut.onCelebrationOpened()
-
 			expect(mockStorage.setItem).not.toHaveBeenCalledWith(
 				'onboarding.celebrationShown',
 				'1',
@@ -1389,7 +1424,6 @@ describe('TimetableRoute', () => {
 			await vi.waitFor(() => expect(sut.timetableLoaded).toBe(true))
 
 			expect(sut.showCelebration).toBe(true)
-			expect(sut.celebrationConfetti).toBe(false)
 		})
 
 		// @spec components/infrastructure/fan/web/global/celebration-overlay "Celebration gated on timetable readiness"
@@ -1414,184 +1448,22 @@ describe('TimetableRoute', () => {
 			expect(sut.showCelebration).toBe(true)
 		})
 
-		// @spec components/infrastructure/fan/web/global/post-signup-dialog "Region selection still precedes both"
-		it('resolves the home area before the post-signup celebration and dialog', async () => {
-			mockAuth.isAuthenticated = true
-			mockStorage.getItem.mockImplementation((k: string) =>
-				k === 'postSignup.shown' ? 'pending' : null,
-			)
+		// @spec components/infrastructure/fan/web/global/celebration-overlay "After sign-up"
+		it('shows no celebration to a newly signed-up fan', async () => {
 			// A new account created without a home area until the fan picks one.
+			mockAuth.isAuthenticated = true
+			mockFollowStore.followedCount = 5
 			mockUserStore.currentHome = null
 			primeTimetable(3)
 			sut = new TimetableRoute()
 			await sut.loading()
-			expect(sut.needsRegion).toBe(true)
 			await sut.loadData()
 			sut.attached()
-
-			expect(sut.showCelebration).toBe(false)
-			expect(sut.showPostSignupDialog).toBe(false)
-			expect(mockStorage.removeItem).not.toHaveBeenCalledWith(
-				'postSignup.shown',
-			)
 
 			chooseHome()
 			await vi.waitFor(() => expect(sut.timetableLoaded).toBe(true))
 
-			expect(sut.showCelebration).toBe(true)
-			expect(sut.celebrationConfetti).toBe(true)
-			expect(sut.showPostSignupDialog).toBe(false)
-
-			sut.onCelebrationDismissed()
-			expect(sut.showPostSignupDialog).toBe(true)
-		})
-
-		// @spec components/infrastructure/fan/web/global/celebration-overlay "Post-signup full celebration then dialog"
-		// @spec components/infrastructure/fan/web/global/celebration-overlay "Existing celebration behavior is preserved"
-		// @spec components/infrastructure/fan/web/global/post-signup-dialog "Dialog opens after celebration dismissal"
-		// @spec components/infrastructure/fan/web/global/post-signup-dialog "Nothing left to ask after the celebration"
-		// Two halves of that scenario: here the route spends the flag when it hands off to the dialog, whatever the dialog then shows;
-		// the dialog staying closed with no step to show is verified in post-signup-dialog.fixture.spec.ts 'does not open when nothing is left to ask'.
-		it('shows the post-signup full celebration (confetti) then the dialog', async () => {
-			mockAuth.isAuthenticated = true
-			mockStorage.getItem.mockImplementation((k: string) =>
-				k === 'postSignup.shown' ? 'pending' : null,
-			)
-			sut = new TimetableRoute()
-			sut.needsRegion = false
-
-			await sut.loadData()
-
-			expect(sut.showCelebration).toBe(true)
-			expect(sut.celebrationConfetti).toBe(true)
-			expect(sut.celebrationMessage).toBe('timetable.celebration.welcome')
-			expect(sut.celebrationSubMessage).toBe('timetable.celebration.chasing')
-			expect(sut.showPostSignupDialog).toBe(false)
-			expect(sut.postSignupVariant).toBe('default')
-			// The one-shot flag survives the celebration: the app may close here.
-			expect(mockStorage.removeItem).not.toHaveBeenCalled()
-
-			sut.onCelebrationTapped()
-			sut.onCelebrationDismissed()
-
 			expect(sut.showCelebration).toBe(false)
-			expect(sut.showPostSignupDialog).toBe(true)
-			expect(mockStorage.removeItem).toHaveBeenCalledWith('postSignup.shown')
-		})
-
-		// @spec components/infrastructure/fan/web/global/post-signup-dialog "App closed during the celebration"
-		it('keeps the post-signup flag when the app closes during the celebration, and shows the sheet next time', async () => {
-			const store = new Map<string, string>([['postSignup.shown', 'pending']])
-			mockAuth.isAuthenticated = true
-			mockStorage.getItem.mockImplementation(
-				(k: string) => store.get(k) ?? null,
-			)
-			mockStorage.removeItem.mockImplementation((k: string) => {
-				store.delete(k)
-			})
-			sut = new TimetableRoute()
-			sut.needsRegion = false
-			await sut.loadData()
-			expect(sut.showCelebration).toBe(true)
-
-			// The app closes mid-celebration: the route is torn down.
-			sut.detaching()
-			expect(store.get('postSignup.shown')).toBe('pending')
-
-			// Next launch: a fresh route still celebrates, then opens the sheet.
-			sut = new TimetableRoute()
-			sut.needsRegion = false
-			await sut.loadData()
-			// The store kept the first launch's groups, so binding() reflects them.
-			sut.binding()
-			expect(sut.showCelebration).toBe(true)
-			sut.onCelebrationDismissed()
-			expect(sut.showPostSignupDialog).toBe(true)
-			expect(store.has('postSignup.shown')).toBe(false)
-		})
-
-		// @spec components/infrastructure/fan/web/global/post-signup-dialog "Back from sign-up"
-		// @spec components/infrastructure/fan/web/global/celebration-overlay "Sign-up from the notification button"
-		it('shows no celebration after a sign-up from the notification button, and the dialog once the sheet closes', async () => {
-			mockAuth.isAuthenticated = true
-			mockStorage.getItem.mockImplementation((k: string) =>
-				k === 'postSignup.shown' ? 'pending-track' : null,
-			)
-			sut = new TimetableRoute()
-			sut.needsRegion = false
-			sut.detailSheet = { isOpen: true, open: vi.fn() } as never
-
-			await sut.loadData()
-			await new Promise((r) => setTimeout(r))
-
-			expect(sut.showCelebration).toBe(false)
-			expect(sut.showPostSignupDialog).toBe(false)
-			// Spent only once the dialog opens, not while the sheet is still up.
-			expect(mockStorage.removeItem).not.toHaveBeenCalled()
-
-			// @spec components/infrastructure/fan/web/global/post-signup-dialog "Closing the sheet"
-			sut.onDetailSheetClosed()
-			expect(sut.showPostSignupDialog).toBe(true)
-			expect(mockStorage.removeItem).toHaveBeenCalledWith('postSignup.shown')
-			expect(sut.postSignupVariant).toBe('track')
-			expect(sut.showCelebration).toBe(false)
-
-			// Once: a later close opens nothing new.
-			sut.showPostSignupDialog = false
-			sut.onDetailSheetClosed()
-			expect(sut.showPostSignupDialog).toBe(false)
-		})
-
-		// @spec components/infrastructure/fan/web/global/post-signup-dialog "App closed before the concert sheet closes"
-		it('keeps the flag while the concert sheet is open, and opens the dialog on the next visit', async () => {
-			const store = new Map<string, string>([
-				['postSignup.shown', 'pending-track'],
-			])
-			mockAuth.isAuthenticated = true
-			mockStorage.getItem.mockImplementation(
-				(k: string) => store.get(k) ?? null,
-			)
-			mockStorage.removeItem.mockImplementation((k: string) => {
-				store.delete(k)
-			})
-			sut = new TimetableRoute()
-			sut.needsRegion = false
-			sut.detailSheet = { isOpen: true, open: vi.fn() } as never
-			await sut.loadData()
-			await new Promise((r) => setTimeout(r))
-
-			// The app closes with the sheet still open.
-			sut.detaching()
-			expect(store.get('postSignup.shown')).toBe('pending-track')
-
-			// Next launch: no sheet is open, so the dialog follows at once.
-			sut = new TimetableRoute()
-			sut.needsRegion = false
-			sut.detailSheet = { isOpen: false, open: vi.fn() } as never
-			await sut.loadData()
-			sut.binding()
-			await new Promise((r) => setTimeout(r))
-			expect(sut.showPostSignupDialog).toBe(true)
-			expect(sut.postSignupVariant).toBe('track')
-			expect(store.has('postSignup.shown')).toBe(false)
-		})
-
-		it('opens the dialog at once when the concert of the sign-up is not on the timetable', async () => {
-			mockAuth.isAuthenticated = true
-			mockStorage.getItem.mockImplementation((k: string) =>
-				k === 'postSignup.shown' ? 'pending-track' : null,
-			)
-			sut = new TimetableRoute()
-			sut.needsRegion = false
-			sut.detailSheet = { isOpen: false, open: vi.fn() } as never
-
-			await sut.loadData()
-			await new Promise((r) => setTimeout(r))
-
-			expect(sut.showCelebration).toBe(false)
-			expect(sut.showPostSignupDialog).toBe(true)
-			expect(sut.postSignupVariant).toBe('track')
-			expect(mockStorage.removeItem).toHaveBeenCalledWith('postSignup.shown')
 		})
 
 		// @spec components/infrastructure/fan/web/global/celebration-overlay "Follows but no concert yet"
@@ -1723,22 +1595,11 @@ describe('TimetableRoute', () => {
 			})
 		})
 
-		it('does not celebrate for an authenticated returning user', async () => {
-			mockAuth.isAuthenticated = true
-			sut = new TimetableRoute()
-			sut.needsRegion = false
-
-			await sut.loadData()
-
-			expect(sut.showCelebration).toBe(false)
-		})
-
 		// @spec components/infrastructure/fan/web/route/timetable "Celebration fires only once the timetable is real"
 		it('does not celebrate over a still-loading timetable (data not yet arrived)', () => {
-			mockAuth.isAuthenticated = true
-			mockStorage.getItem.mockImplementation((k: string) =>
-				k === 'postSignup.shown' ? 'pending' : null,
-			)
+			mockAuth.isAuthenticated = false
+			mockOnboarding.isOnboarding = true
+			mockFollowStore.followedCount = 5
 			// Fetch never resolves → timetableLoaded never flips.
 			mockConcertService.listFollowed.mockReturnValueOnce(new Promise(() => {}))
 			sut = new TimetableRoute()

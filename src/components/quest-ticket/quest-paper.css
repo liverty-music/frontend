@@ -1,0 +1,89 @@
+/* stylelint-disable no-unknown-custom-properties -- --a, --b, --p and --ink are the ticket's inks, set inline by the template (quest-print.ts) */
+@layer block {
+	/* The printed paper both the small ticket and the opened one are cut from. */
+	@scope (quest-ticket, quest-ticket-dialog) {
+		:scope {
+			--_tooth: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .12 0 0 0 0 .2 .7 0 0 0 -.29'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+			--_fleck: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.42' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .1 0 0 0 0 .25 0 9 0 0 -6.75'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+			--_dry: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .98 0 0 0 0 .93 0 0 7 0 -4.9'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+			--_hook-face: "Dela Gothic One", "Noto Sans JP", sans-serif;
+		}
+
+		.face {
+			position: relative;
+			display: block;
+			backface-visibility: hidden;
+		}
+
+		.paper {
+			position: relative;
+			display: block;
+			color: var(--ink);
+			background: var(--p);
+
+			/* The surface lies over the print, so ink and paper read as one sheet. */
+			&::before {
+				pointer-events: none;
+				content: "";
+
+				position: absolute;
+				inset: 0;
+				transform: translateZ(0.1px);
+
+				background:
+					linear-gradient(112deg, #fff5, #fff0 34%, #0000 66%, #2a104014),
+					var(--_fleck), var(--_dry), var(--_tooth);
+				background-size: auto, 160px, 190px, 130px;
+				box-shadow:
+					inset 0 0 0 0.75px #fff7,
+					inset 0 0 14px #5a28000f;
+			}
+		}
+
+		/* The two halves of a perforation: a notch at each end of the cut. */
+		.notch-end {
+			mask:
+				radial-gradient(var(--_notch) at 0 100%, #0000 96%, #000) bottom left /
+					51% 100% no-repeat,
+				radial-gradient(var(--_notch) at 100% 100%, #0000 96%, #000) bottom
+					right / 51% 100% no-repeat;
+
+			&::after {
+				content: "";
+
+				position: absolute;
+				inset: auto calc(var(--_notch) + 2px) -1px;
+				transform: translateZ(0.2px);
+
+				block-size: 3px;
+
+				background: radial-gradient(circle, #0b0a18 1.05px, #0000 1.4px)
+					center / 5px 3px round;
+			}
+		}
+
+		.notch-start {
+			mask:
+				radial-gradient(var(--_notch) at 0 0, #0000 96%, #000) top left / 51%
+					100% no-repeat,
+				radial-gradient(var(--_notch) at 100% 0, #0000 96%, #000) top right /
+					51% 100% no-repeat;
+		}
+
+		.art {
+			overflow: hidden;
+			display: block;
+			inline-size: 100%;
+
+			& svg {
+				display: block;
+				width: 100%;
+				height: auto;
+			}
+
+			& .m {
+				mix-blend-mode: multiply;
+			}
+		}
+	}
+}

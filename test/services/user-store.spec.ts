@@ -409,7 +409,7 @@ describe('UserStore', () => {
 	// cached in localStorage.
 
 	describe('ensureLoaded', () => {
-		it('reads the caller User with Get (no user id) and reports created=false', async () => {
+		it('reads the caller User with Get (no user id)', async () => {
 			const rpc = makeRpcClient()
 			rpc.get.mockResolvedValue(stubUser)
 			const { store } = build({ auth: makeAuthWithProfile(), rpc })
@@ -420,11 +420,11 @@ describe('UserStore', () => {
 			expect(rpc.create).not.toHaveBeenCalled()
 			// The guest's home is not applied to the existing account.
 			expect(rpc.setHome).not.toHaveBeenCalled()
-			expect(result).toEqual({ user: stubUser, created: false })
+			expect(result).toEqual(stubUser)
 			expect(localStorage.length).toBe(0)
 		})
 
-		it('creates the User when Get answers NotFound and reports created=true', async () => {
+		it('creates the User when Get answers NotFound', async () => {
 			const rpc = makeRpcClient()
 			rpc.get.mockRejectedValue(notFound())
 			rpc.create.mockResolvedValue(stubUser)
@@ -438,10 +438,10 @@ describe('UserStore', () => {
 				undefined,
 				undefined,
 			)
-			expect(result).toEqual({ user: stubUser, created: true })
+			expect(result).toEqual(stubUser)
 		})
 
-		it('returns undefined user (created=false) when there is no User and no email in the JWT claims', async () => {
+		it('returns no user when there is no User and no email in the JWT claims', async () => {
 			const rpc = makeRpcClient()
 			rpc.get.mockRejectedValue(notFound())
 			const { store } = build({
@@ -451,11 +451,11 @@ describe('UserStore', () => {
 
 			const result = await store.ensureLoaded('ja')
 
-			expect(result).toEqual({ user: undefined, created: false })
+			expect(result).toBeUndefined()
 			expect(rpc.create).not.toHaveBeenCalled()
 		})
 
-		it('returns the in-memory user (created=false) without re-issuing Get on subsequent calls', async () => {
+		it('returns the in-memory user without re-issuing Get on subsequent calls', async () => {
 			const rpc = makeRpcClient()
 			rpc.get.mockResolvedValue(stubUser)
 			const { store } = build({ auth: makeAuthWithProfile(), rpc })
@@ -464,7 +464,7 @@ describe('UserStore', () => {
 			const second = await store.ensureLoaded('ja')
 
 			expect(rpc.get).toHaveBeenCalledTimes(1)
-			expect(second).toEqual({ user: stubUser, created: false })
+			expect(second).toEqual(stubUser)
 		})
 
 		it('rethrows any error from Get other than NotFound without creating', async () => {
@@ -493,13 +493,13 @@ describe('UserStore', () => {
 			store.clear()
 			answer(stubUser)
 
-			expect(await loading).toEqual({ user: undefined, created: false })
+			expect(await loading).toBeUndefined()
 			expect(store.current).toBeUndefined()
 		})
 	})
 
 	describe('ensureLoaded with a guest home', () => {
-		it('creates a new User with the guest home and reports created=true', async () => {
+		it('creates a new User with the guest home', async () => {
 			const rpc = makeRpcClient()
 			rpc.get.mockRejectedValue(notFound())
 			rpc.create.mockResolvedValue(stubUser)
@@ -515,12 +515,12 @@ describe('UserStore', () => {
 				home,
 				undefined,
 			)
-			expect(result).toEqual({ user: stubUser, created: true })
+			expect(result).toEqual(stubUser)
 		})
 
 		// @spec stories/merge-guest-data-on-signup "Identity already has an account"
 		// @spec stories/sign-up-or-sign-in "Registration Callback for an already registered identity"
-		it('returns an existing User as stored and reports created=false (returning identity tapping Sign up)', async () => {
+		it('returns an existing User as stored (returning identity tapping Sign up)', async () => {
 			const rpc = makeRpcClient()
 			rpc.get.mockResolvedValue(stubUser)
 			seedGuest({ home: 'JP-13' })
@@ -531,7 +531,7 @@ describe('UserStore', () => {
 			expect(rpc.create).not.toHaveBeenCalled()
 			// The guest's home is not applied to the existing account.
 			expect(rpc.setHome).not.toHaveBeenCalled()
-			expect(result).toEqual({ user: stubUser, created: false })
+			expect(result).toEqual(stubUser)
 		})
 	})
 
@@ -825,7 +825,7 @@ describe('UserStore', () => {
 
 			expect(rpc.get).toHaveBeenCalledTimes(2)
 			expect(rpc.create).not.toHaveBeenCalled()
-			expect(again).toEqual({ user: stubUser, created: false })
+			expect(again).toEqual(stubUser)
 		})
 
 		it('leaves the kept referral code on the device', () => {

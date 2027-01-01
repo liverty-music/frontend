@@ -152,7 +152,6 @@ export type WelcomeHeroViewedProps = { film: ReportedOpeningFilm }
 /** The screen or control a sign-up or sign-in was started from. */
 export type AuthStartSource =
 	| 'welcome'
-	| 'timetable_prompt'
 	| 'discovery_concerts_prompt'
 	| 'concert_page'
 	| 'my_artists_prompt'
@@ -160,6 +159,7 @@ export type AuthStartSource =
 	| 'settings'
 	| 'follow_limit_sheet'
 	| 'plan'
+	| 'quest_ticket'
 
 /**
  * The app sent the person to hosted login. Paired with the account events
@@ -261,14 +261,31 @@ export type GuestFollowsMergedProps = {
 	merged_count: number
 }
 
+/** A Quest as events name it. */
+export type AnalyticsQuest =
+	| 'follow'
+	| 'sign_up'
+	| 'install'
+	| 'push'
+	| 'journey'
+	| 'hype'
+	| 'share_tier_list'
+	| 'share_lineup'
+
+/**
+ * A quest ticket was shown (once per session), opened or declined, or a Quest
+ * the fan opened from its ticket was done.
+ */
+export type QuestProps = { quest: AnalyticsQuest }
+
 /** Where a push-permission request started. */
 export type PermissionRequestSource =
 	| 'notification_prompt'
 	| 'event_detail_sheet'
 	| 'settings'
-	| 'post_signup_dialog'
 	| 'launch_sheet'
 	| 'checkout'
+	| 'quest_ticket'
 
 /** The fan answered the browser's push-permission request. */
 export type NotificationPermissionResultProps = {
@@ -281,7 +298,7 @@ export type NotificationPermissionResultProps = {
 export type PromptCardShownProps = {
 	/** The card: `sign_up` asks a guest to sign up, `install` offers the home screen. */
 	kind: 'sign_up' | 'install'
-	screen: 'timetable' | 'my_artists'
+	screen: 'my_artists'
 }
 
 /** The fan closed a prompt card. */
@@ -293,8 +310,8 @@ export type PwaInstallPlacement =
 	| 'settings'
 	| 'action_menu'
 	| 'push_offer'
-	| 'post_signup'
 	| 'checkout'
+	| 'quest_ticket'
 
 /** The fan started the install from an offer. */
 export type PwaInstallAnsweredProps = {
@@ -649,6 +666,10 @@ export const Events = {
 	EmailVerificationOpened: 'email_verification.opened',
 	EmailVerificationDismissed: 'email_verification.dismissed',
 	EmailVerificationVerified: 'email_verification.verified',
+	QuestTicketShown: 'quest.ticket.shown',
+	QuestTicketOpened: 'quest.ticket.opened',
+	QuestTicketDeclined: 'quest.ticket.declined',
+	QuestCompleted: 'quest.completed',
 } as const satisfies Record<string, string>
 
 /** The union of every valid event-name literal. */
@@ -712,6 +733,10 @@ export type EventPropsMap = {
 	'email_verification.opened': EmailVerificationOpenedProps
 	'email_verification.dismissed': EmailVerificationDismissedProps
 	'email_verification.verified': EmailVerificationVerifiedProps
+	'quest.ticket.shown': QuestProps
+	'quest.ticket.opened': QuestProps
+	'quest.ticket.declined': QuestProps
+	'quest.completed': QuestProps
 }
 
 /**

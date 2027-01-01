@@ -2,7 +2,7 @@ import { bindable, INode, observable, resolve } from 'aurelia'
 
 import type { DateGroup, TimetableAnchor } from '../../entities/concert'
 import { quietPeriod } from '../../lib/dom/quiet-period'
-import type { PromptCardKind } from '../../services/prompt-card-service'
+import type { TicketRows } from '../../routes/timetable/quest-board'
 import { IPromptCoordinator } from '../../services/prompt-coordinator'
 import { beamTimelineName } from './beam-name'
 
@@ -46,9 +46,9 @@ export class TimetableGrid {
 	 * the first paint already shows that date. Null opens at the first date.
 	 */
 	@bindable public initialAnchor: TimetableAnchor | null = null
-	/** The prompt card the list opens with, or null for none (prompt-card). */
-	@bindable public promptCard: PromptCardKind | null = null
 	@bindable public showBeams: boolean = true
+	/** The quest tickets to stand in the empty lanes, by date and lane. */
+	@bindable public tickets: TicketRows = {}
 	/**
 	 * When true, every card renders its venue/location label including HOME-lane
 	 * cards. Set by the Concerts view; default false preserves the My
@@ -239,6 +239,19 @@ export class TimetableGrid {
 		this.jumpTarget = groups[at]
 		this.jumpStep = step
 		this.scrollGroupToTop(el, groups[at], 'auto')
+	}
+
+	/** Builds the window out to `dateKey`, so that date can be scrolled to. */
+	public includeDate(dateKey: string): void {
+		const at = this.dateGroups.findIndex((g) => g.dateKey === dateKey)
+		if (at === -1 || (at >= this.windowStart && at < this.windowEnd)) return
+		this.keepingPlace(() => {
+			this.windowStart = Math.min(this.windowStart, at)
+			this.windowEnd = Math.max(this.windowEnd, at + 1 + WINDOW_CONTEXT)
+			this.sliceWindow()
+		})
+		this.buildBeams()
+		this.reobserveEdges()
 	}
 
 	/** A scroll of the timetable ended (`scrollend` on the scroll container). */
@@ -502,7 +515,6 @@ export class TimetableGrid {
 			if (box.bottom > edge + 0.5) {
 				const dateKey = group.dataset.dateKey
 				if (dateKey === undefined) return null
-				// Negative while the prompt card above the first date shows.
 				return { dateKey, offset: edge - box.top }
 			}
 		}

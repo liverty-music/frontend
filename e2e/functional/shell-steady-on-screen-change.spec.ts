@@ -143,7 +143,9 @@ test.describe('the shell during a screen change', () => {
 				!document
 					.getAnimations()
 					.some(
-						(a) => a.effect instanceof KeyframeEffect && a.effect.pseudoElement,
+						(a) =>
+							a.effect instanceof KeyframeEffect &&
+							a.effect.pseudoElement?.startsWith('::view-transition'),
 					),
 		)
 		expectSteady(await stopSampling(page), at, { documentStays: true })

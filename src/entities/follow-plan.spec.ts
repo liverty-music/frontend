@@ -61,7 +61,11 @@ describe('the tier table', () => {
 
 describe('keptFollows (the keep picker preselection)', () => {
 	function follow(id: string, hype: Hype): FollowedArtist {
-		return { artist: { id, name: id } as FollowedArtist['artist'], hype }
+		return {
+			artist: { id, name: id } as FollowedArtist['artist'],
+			hype,
+			hypeSetBy: 'default',
+		}
 	}
 	const follows = [
 		follow('w1', 'watch'),

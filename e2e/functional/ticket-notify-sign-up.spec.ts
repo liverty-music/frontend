@@ -143,7 +143,6 @@ const signUpDialog = (page: Page) =>
 	})
 const celebration = (page: Page) =>
 	page.locator('.celebration-overlay[data-state="active"]')
-const TRACK_STEP_TITLE = 'あとはプッシュ通知をオンにするだけ！'
 
 /** The browser has not been asked for notifications yet. */
 async function undecidedNotifications(page: Page): Promise<void> {
@@ -290,11 +289,12 @@ test.describe('a guest request for ticket sale notifications survives sign-up', 
 			const journeys = new Map<string, string>()
 			const calls = await mockBackend(page, journeys)
 			await mockIdentityProvider(page)
-			await page.goto('/timetable')
+			await page.goto('/my-artists')
 			// The guest sees the sign-up prompt, and the button still starts sign-up.
 			await expect(
 				page.locator('.prompt-card[data-kind="sign_up"]'),
 			).toBeVisible({ timeout: 30_000 })
+			await page.goto('/timetable')
 			await openSheet(page)
 			await expect(
 				sheet(page).getByTestId('sheet-notify-guide').locator('tutorial-rig'),
@@ -330,10 +330,9 @@ test.describe('a guest request for ticket sale notifications survives sign-up', 
 				calls.findIndex((c) => c.method === 'TicketJourneyService/SetStatus'),
 			)
 
-			// @spec components/infrastructure/fan/web/global/post-signup-dialog "Back from sign-up"
-			// No celebration over or behind the sheet, and no post-signup dialog yet.
+			// @spec components/infrastructure/fan/web/global/celebration-overlay "After sign-up"
+			// No celebration over or behind the sheet.
 			await expect(celebration(page)).toHaveCount(0)
-			await expect(page.getByText(TRACK_STEP_TITLE)).toHaveCount(0)
 			await flowShot(page, 'Back from sign-up: the same concert, tracking')
 
 			// The Timetable card shows the bell.
@@ -345,13 +344,6 @@ test.describe('a guest request for ticket sale notifications survives sign-up', 
 			)
 			await expect(card(page).getByTestId('journey-badge')).toHaveText('🔔')
 
-			// @spec components/infrastructure/fan/web/global/post-signup-dialog "Closing the sheet"
-			// Closing the sheet opens the notification step, and still no celebration.
-			await expect(page.getByText(TRACK_STEP_TITLE)).toBeVisible()
-			await flowShot(page, 'Sheet closed: turn on push')
-			await expect(
-				page.getByText('フォロー中の1組のライブを探し始めました'),
-			).toHaveCount(0)
 			await expect(celebration(page)).toHaveCount(0)
 		},
 	)
@@ -368,10 +360,10 @@ test.describe('a guest request for ticket sale notifications survives sign-up', 
 		await pressNotifyAndChoose(page, 'Sign Up')
 		await page.waitForURL((url) => url.hostname.startsWith('auth.'))
 
-		// Later, a sign-up from the Timetable prompt card completes.
+		// Later, a sign-up from the My Artists prompt card completes.
 		await page.unroute(`${OIDC_AUTHORITY}/oauth/v2/authorize**`)
 		await mockIdentityProvider(page)
-		await page.goto('/timetable')
+		await page.goto('/my-artists')
 		await page
 			.locator('.prompt-card[data-kind="sign_up"] .prompt-card-action')
 			.click({ timeout: 30_000 })
@@ -408,8 +400,8 @@ test.describe('a guest request for ticket sale notifications survives sign-up', 
 			await flowShot(page, 'Later: the sheet as it was')
 			expect(new URL(page.url()).pathname).toBe('/timetable')
 
-			// Later, a sign-up from the Timetable prompt card tracks nothing.
-			await page.keyboard.press('Escape')
+			// Later, a sign-up from the My Artists prompt card tracks nothing.
+			await page.goto('/my-artists')
 			await page
 				.locator('.prompt-card[data-kind="sign_up"] .prompt-card-action')
 				.click({ timeout: 30_000 })

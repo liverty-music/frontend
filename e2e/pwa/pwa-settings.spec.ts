@@ -7,7 +7,7 @@ import { expect, type Page, test } from '../support/test'
  *
  * Before this refactor (liverty-music/frontend#333), the toggle state was
  * cached in `localStorage.userNotificationsEnabled`. Enabling push from the
- * PostSignupDialog never wrote that flag, so the settings page showed OFF
+ * dialog shown after sign-up never wrote that flag, so the settings page showed OFF
  * even though the backend had the subscription. The fix derives the state
  * from `PushManager.getSubscription()` ∧ `PushSubscriptionService.Get`, with
  * self-heal via `Create` when the two diverge.
@@ -312,7 +312,7 @@ test.describe('Settings Push Notification Toggle', () => {
 	test('self-heals to ON when browser has subscription but backend returns NOT_FOUND', async ({
 		page,
 	}) => {
-		// Exact shape of the original post-signup-dialog bug: the browser
+		// Exact shape of the original bug of the dialog after sign-up: the browser
 		// holds an active subscription but the backend does not know about it
 		// (previously because localStorage was the source of truth and the
 		// dialog forgot to write the flag). The fix calls Create to re-register

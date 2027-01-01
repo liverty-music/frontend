@@ -598,14 +598,12 @@ export class ConcertRoute implements IRouteViewModel {
 	}
 
 	/**
-	 * Start sign-up from this page: the fan comes back to this concert page, and
-	 * the post-signup celebration and dialog are skipped.
+	 * Start sign-up from this page: the fan comes back to this concert page.
 	 */
 	public async signUp(): Promise<void> {
 		if (!this.event) return
 		this.errorBoundary.addBreadcrumb('action', 'start_sign_up')
 		await this.authService.signUp({
-			origin: 'concert-page',
 			returnTo: `/concerts/${this.event.id}`,
 			uiLocales: currentLanguage(this.i18n),
 			source: 'concert_page',

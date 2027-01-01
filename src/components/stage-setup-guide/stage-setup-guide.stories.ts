@@ -72,7 +72,7 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Close the open sheet at the end of a test run (see the post-signup stories). */
+/** Close the open sheet at the end of a test run (see the bottom-sheet stories). */
 function closeSheetsAfterTest(): void {
 	if (import.meta.env.MODE !== 'test') return
 	for (const el of document.querySelectorAll<HTMLElement>(':popover-open')) {

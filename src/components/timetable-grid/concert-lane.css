@@ -44,6 +44,7 @@
 
 		:scope[data-lane="near"] {
 			--_lane-step: 1;
+			--quest-tilt: 1.4deg;
 
 			border-block-start: 2px solid
 				oklch(from var(--color-stage-near) l c h / 40%);
@@ -56,7 +57,9 @@
 				oklch(from var(--color-stage-away) l c h / 40%);
 		}
 
-		:scope[data-empty="true"]::after {
+		/* `:not(:has())`: a quest ticket takes the dash's place, and `data-empty`
+		   is written a frame after the ticket is drawn. */
+		:scope[data-empty="true"]:not(:has(> quest-ticket))::after {
 			content: "—";
 
 			display: block;

@@ -221,7 +221,7 @@ describe('NotificationPromptService', () => {
 
 		it('leaves a block or failure to an inline caller', async () => {
 			answer = 'denied'
-			await create().accept({ source: 'post_signup_dialog', inline: true })
+			await create().accept({ source: 'settings', inline: true })
 
 			expect(snacks).toHaveLength(0)
 		})

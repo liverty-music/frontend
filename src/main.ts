@@ -40,7 +40,6 @@ import { ListItem } from './components/list-item/list-item'
 import { NotificationMockCard } from './components/notification-mock/notification-mock-card'
 import { PageHeader } from './components/page-header/page-header'
 import { PageHelp } from './components/page-help/page-help'
-import { PostSignupDialog } from './components/post-signup-dialog/post-signup-dialog'
 import { SettingsConsentRow } from './components/settings-consent-row/settings-consent-row'
 import { SettingsStatusRow } from './components/settings-status-row/settings-status-row'
 import { SettingsSwitchRow } from './components/settings-switch-row/settings-switch-row'
@@ -104,6 +103,7 @@ import { OtelLogSink } from './services/otel-log-sink'
 import { IPromptCoordinator } from './services/prompt-coordinator'
 import { IPushService } from './services/push-service'
 import { IPwaInstallService } from './services/pwa-install-service'
+import { IQuestStore } from './services/quest-store'
 import { IResumeRevalidator } from './services/resume-revalidator'
 import { IRpcTelemetry } from './services/rpc-telemetry-service'
 import { IStripeService } from './services/stripe-service'
@@ -214,6 +214,9 @@ async function bootstrap(): Promise<void> {
 	// IndexedDB and removes both on SignedOut; construct it at boot so that
 	// subscription is live even when the tickets screen was never opened.
 	au.register(AppTask.creating(ITicketWallet, () => undefined))
+	// The quest tickets' session record is cleared on SignedOut too, also when a
+	// reload has not yet shown a screen that reads it.
+	au.register(AppTask.creating(IQuestStore, () => undefined))
 	// Remove what retired keys left on this device: the count of unanswered
 	// hype-change push offers, and the Concerts view's filter under its former
 	// name (`discovery.nearbyFilter`, now `discovery.concertsFilter`).
@@ -292,7 +295,6 @@ async function bootstrap(): Promise<void> {
 	au.register(LegalDocument)
 	au.register(PageHeader)
 	au.register(PageHelp)
-	au.register(PostSignupDialog)
 	au.register(StatePlaceholder)
 	au.register(SettingsConsentRow, SettingsStatusRow, SettingsSwitchRow)
 	au.register(ListItem)

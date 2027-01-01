@@ -182,6 +182,14 @@ export class FollowStore {
 		return this.followedArtists.length
 	}
 
+	/** Whether the fan chose the hype level of at least one follow. */
+	public get fanHasSetHype(): boolean {
+		const follows = this.authService.isAuthenticated
+			? [...this.follows.values()]
+			: this.guestFollowsState
+		return follows.some((f) => f.hypeSetBy === 'fan')
+	}
+
 	/**
 	 * The persisted guest follow queue. Read by the migration drain and the boot
 	 * reconcile task. The array is mutated in place so this is a live reference,
@@ -510,7 +518,7 @@ export class FollowStore {
 	 *
 	 * Best-effort: a single failed item is logged and does NOT abort the rest.
 	 * The drain is applied in a SINGLE localStorage write at the end (not per
-	 * item) to avoid an O(n^2) write storm on the post-signup hot path. Safe to
+	 * item) to avoid an O(n^2) write storm on the sign-up hot path. Safe to
 	 * call multiple times for the same account (backend Follow/SetHype are
 	 * idempotent; the receipt makes the queue-level migration exactly-once).
 	 */
@@ -750,7 +758,7 @@ export class FollowStore {
 	 * Remove a batch of followed artists from the guest queue in a SINGLE
 	 * localStorage write. Used by the migration drain: persisting once per artist
 	 * would be an O(n^2) byte cost (full JSON.stringify + setItem per item) on the
-	 * latency-sensitive post-signup path. This drains in memory and persists once.
+	 * latency-sensitive sign-up path. This drains in memory and persists once.
 	 * Per-item correctness is preserved: callers pass ONLY the ids that fully
 	 * migrated, so failed items remain in the queue for boot reconciliation to
 	 * retry. No-op for ids absent from the queue.
@@ -825,12 +833,13 @@ export class FollowStore {
 
 /** A follow: at the server's default level, unless the artist is followed. */
 function followed(artist: Artist): Change<FollowedArtist> {
-	return (current) => current ?? { artist, hype: DEFAULT_HYPE }
+	return (current) =>
+		current ?? { artist, hype: DEFAULT_HYPE, hypeSetBy: 'default' }
 }
 
-/** A hype level: nothing to set when the artist is not followed. */
+/** A level the fan chose: nothing to set when the artist is not followed. */
 function atLevel(hype: Hype): Change<FollowedArtist> {
-	return (current) => current && { ...current, hype }
+	return (current) => current && { ...current, hype, hypeSetBy: 'fan' }
 }
 
 /**

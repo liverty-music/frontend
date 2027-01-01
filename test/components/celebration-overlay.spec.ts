@@ -84,7 +84,7 @@ describe('CelebrationOverlay', () => {
 		expect(prompts.isCelebrationOpen).toBe(false)
 	})
 
-	describe('post-signup effects', () => {
+	describe('confetti tier effects (first launch from the home screen)', () => {
 		let oscillators: number
 		let vibrate: ReturnType<typeof vi.fn>
 
@@ -194,7 +194,7 @@ describe('CelebrationOverlay', () => {
 			delete (navigator as unknown as Record<string, unknown>).vibrate
 		})
 
-		// @spec components/infrastructure/fan/web/global/celebration-overlay "Post-signup confetti, sound and vibration"
+		// @spec components/infrastructure/fan/web/global/celebration-overlay "First launch with sound on"
 		it('bursts confetti, plays the celebration and vibrates once', () => {
 			const overlay = build()
 
@@ -223,7 +223,6 @@ describe('CelebrationOverlay', () => {
 			void overlay.detaching()
 		})
 
-		// @spec components/infrastructure/fan/web/global/celebration-overlay "Muted sound"
 		it('plays no sound when muted, while the confetti still bursts', () => {
 			const overlay = build({ muted: true })
 
@@ -248,7 +247,6 @@ describe('CelebrationOverlay', () => {
 			expect(oscillators).toBeGreaterThan(0)
 		})
 
-		// @spec components/infrastructure/fan/web/global/celebration-overlay "No sound or vibration before the fan has touched the page"
 		it('keeps the burst but no sound or vibration before the fan has touched the page', () => {
 			const overlay = build({ activated: false })
 

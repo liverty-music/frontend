@@ -28,7 +28,6 @@ const mockIUserStore = DI.createInterface('IUserStore')
 const mockILocalStorage = DI.createInterface('ILocalStorage')
 const mockIHistory = DI.createInterface('IHistory')
 const mockIGuideService = DI.createInterface('IGuideService')
-const mockIPromptCardService = DI.createInterface('IPromptCardService')
 
 vi.mock('../../src/services/auth-service', () => ({
 	IAuthService: mockIAuthService,
@@ -53,9 +52,6 @@ vi.mock('../../src/services/onboarding-service', () => ({
 }))
 vi.mock('../../src/services/guide-service', () => ({
 	IGuideService: mockIGuideService,
-}))
-vi.mock('../../src/services/prompt-card-service', () => ({
-	IPromptCardService: mockIPromptCardService,
 }))
 vi.mock('../../src/services/user-store', () => ({
 	IUserStore: mockIUserStore,
@@ -188,12 +184,6 @@ describe('TimetableRoute', () => {
 			Registration.instance(mockIUserStore, mockUserStore),
 			Registration.instance(mockILocalStorage, mockStorage),
 			Registration.instance(mockIHistory, mockHistory),
-			Registration.instance(mockIPromptCardService, {
-				endVisit: vi.fn(),
-				cardFor: vi.fn((screen: string) =>
-					mockAuth.isAuthenticated ? null : `sign_up@${screen}`,
-				),
-			}),
 			Registration.instance(mockIGuideService, {
 				request: vi.fn(),
 				acted: vi.fn(),
@@ -249,15 +239,6 @@ describe('TimetableRoute', () => {
 			await sut.loading()
 
 			expect(sut.needsRegion).toBe(false)
-		})
-
-		// The service decides, as global/prompt-card "One prompt card at the top of the list" states.
-		it('asks the prompt card service which card the Timetable opens with', () => {
-			expect(sut.promptCard).toBe('sign_up@timetable')
-
-			mockAuth.isAuthenticated = true
-
-			expect(sut.promptCard).toBeNull()
 		})
 
 		// @spec components/infrastructure/fan/web/global/bottom-nav-bar "Data fetch is kicked off non-blocking from loading()"
@@ -355,13 +336,11 @@ describe('TimetableRoute', () => {
 
 	describe('attached', () => {
 		it('does not fire the celebration at attached() while the load is still in flight', () => {
-			mockAuth.isAuthenticated = true
-			mockStorage = createMockLocalStorage({
-				[StorageKeys.postSignupShown]: 'pending',
-			})
+			mockOnboarding = makeOnboarding(true)
+			mockFollow.followedCount = 1
+			sut = buildSut()
 			// Fetch never resolves → timetable stays a spinner.
 			mockConcert.listFollowed.mockReturnValue(new Promise(() => {}))
-			sut = buildSut()
 			sut.needsRegion = false
 
 			void sut.loadData()
@@ -407,13 +386,16 @@ describe('TimetableRoute', () => {
 
 	describe('data-ready side effects', () => {
 		it('does not celebrate again while the dismissed celebration is still fading out', async () => {
-			mockAuth.isAuthenticated = true
-			mockStorage = createMockLocalStorage({
-				[StorageKeys.postSignupShown]: 'pending',
-			})
+			mockOnboarding = makeOnboarding(true)
+			mockFollow.followedCount = 1
+			mockConcert.listFollowed.mockResolvedValue([{}])
+			mockConcert.toDateGroups.mockReturnValue([
+				{ home: [{ id: 'c-1', artistId: 'a' }], nearby: [], away: [] },
+			])
 			sut = buildSut()
 			sut.needsRegion = false
 			await sut.loadData()
+			expect(sut.showCelebration).toBe(true)
 			// The overlay reports itself open until it has faded out.
 			sut.prompts.isCelebrationOpen = true
 
@@ -422,41 +404,6 @@ describe('TimetableRoute', () => {
 			;(sut as unknown as { onTimetableReady(): void }).onTimetableReady()
 
 			expect(sut.showCelebration).toBe(false)
-		})
-
-		it('shows the post-signup celebration on observed data arrival, then opens the dialog on dismissal', async () => {
-			mockAuth.isAuthenticated = true
-			mockStorage = createMockLocalStorage({
-				[StorageKeys.postSignupShown]: 'pending',
-			})
-			sut = buildSut()
-			sut.needsRegion = false
-
-			await sut.loadData()
-
-			// Emotion first: confetti celebration; dialog deferred until dismissal.
-			expect(sut.showCelebration).toBe(true)
-			expect(sut.celebrationConfetti).toBe(true)
-			expect(mockStorage.removeItem).not.toHaveBeenCalled()
-			expect(sut.showPostSignupDialog).toBe(false)
-
-			sut.onCelebrationTapped()
-			expect(sut.showCelebration).toBe(false)
-			expect(sut.showPostSignupDialog).toBe(false)
-			sut.onCelebrationDismissed()
-
-			expect(sut.showPostSignupDialog).toBe(true)
-			expect(mockStorage.removeItem).toHaveBeenCalledWith(
-				StorageKeys.postSignupShown,
-			)
-		})
-
-		it('does not show postSignupDialog when flag is absent', async () => {
-			sut.needsRegion = false
-
-			await sut.loadData()
-
-			expect(sut.showPostSignupDialog).toBe(false)
 		})
 
 		it('latches finish() on a meaningful first timetable arrival (onboarding + follows + region set)', async () => {

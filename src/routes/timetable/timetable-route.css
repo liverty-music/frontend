@@ -21,8 +21,8 @@
 			position: relative;
 		}
 
-		/* The empty states sit in the grid's list under the prompt card, with
-		   room above, and scroll with it when taller than the cell. */
+		/* The empty states sit in the grid's list, with room above, and scroll
+		   with it when taller than the cell. */
 		state-placeholder {
 			padding-block: var(--space-2xl);
 		}

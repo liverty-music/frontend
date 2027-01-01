@@ -22,14 +22,22 @@ export const DEFAULT_HYPE: Hype = 'nearby'
 export interface FollowedArtist {
 	artist: Artist
 	hype: Hype
+	hypeSetBy: HypeSetBy
 }
 
 /**
- * Who set a guest's hype level: `default` is the level a new follow starts at,
- * `fan` is a level the guest chose (even when it equals the default). Carried
- * into the account at sign-up, so a chosen level counts as the fan's own.
+ * Who set a follow's hype level: `default` is the level a new follow starts at,
+ * `inference` a level the app raised, `fan` a level the fan chose (even when it
+ * equals the default).
  */
-export type GuestHypeSetBy = 'default' | 'fan'
+export type HypeSetBy = 'default' | 'inference' | 'fan'
+
+/**
+ * Who set a guest's hype level: the app raises none for a guest. A level the
+ * guest chose is carried into the account at sign-up, so it counts as the
+ * fan's own.
+ */
+export type GuestHypeSetBy = Exclude<HypeSetBy, 'inference'>
 
 /** A guest's follow kept on the device, with who set its hype level. */
 export interface GuestFollowedArtist extends FollowedArtist {

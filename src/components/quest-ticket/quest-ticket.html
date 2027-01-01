@@ -1,0 +1,43 @@
+<import from="./quest-paper.css"></import>
+<import from="./quest-back.css"></import>
+<import from="./quest-ticket.css"></import>
+<import from="./quest-foil.css"></import>
+<import from="./quest-flight.css"></import>
+<import from="./quest-keyframes.css"></import>
+<import from="./hook-lines"></import>
+
+<button
+	type="button"
+	class="[ quest ]"
+	style="--a: ${inks.a}; --b: ${inks.b}; --p: ${inks.p}; --p2: ${inks.sky}; --ink: ${inks.ink}; --seal: ${inks.seal}"
+	data-state.bind="state"
+	data-lifted.bind="lifted || undefined"
+	inert.bind="state === 'wait'"
+	data-testid="quest-ticket"
+	data-quest.bind="kind"
+	aria-label.bind="hookKey | t:{ year: year } | ticketName"
+	click.trigger="press(paper)"
+>
+	<span class="spin" ref="paper" aria-hidden="true">
+		<span class="shadow"></span>
+		<span class="face">
+			<span class="paper s-body notch-end">
+				<span class="art" innerhtml.bind="art"></span>
+				<span class="s-hook">
+					<span
+						repeat.for="line of hookKey | t:{ year: year } | hookLines"
+						style="--n: ${line.weight}"
+						>${line.text}</span
+					>
+				</span>
+			</span>
+			<span class="paper s-stub notch-start">
+				<span class="s-no">${number}</span>
+				<span class="bars"></span>
+			</span>
+			<span class="foil"></span>
+			<span class="sheen"></span>
+		</span>
+		<span class="back">LIVERTY<br />MUSIC</span>
+	</span>
+</button>

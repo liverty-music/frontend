@@ -28,7 +28,7 @@ import { IOnboardingService } from '../../services/onboarding-service'
 import { IPromptCoordinator } from '../../services/prompt-coordinator'
 import { CelebrationOverlay } from './celebration-overlay'
 
-type Tier = 'light' | 'postSignup'
+type Tier = 'light' | 'firstLaunch'
 type Backdrop = 'timetable' | 'empty'
 
 interface Args {
@@ -37,6 +37,7 @@ interface Args {
 }
 
 const t = ja.timetable.celebration
+const launch = ja.launch
 
 const TIERS: Record<
 	Tier,
@@ -50,11 +51,11 @@ const TIERS: Record<
 			.replace('{{concerts}}', '12'),
 		hint: t.tapToView,
 	},
-	postSignup: {
+	firstLaunch: {
 		confetti: true,
-		message: t.welcome,
-		subMessage: t.chasing,
-		hint: '',
+		message: launch.celebration,
+		subMessage: launch.celebrationSub,
+		hint: launch.hint,
 	},
 }
 
@@ -104,9 +105,9 @@ const meta = {
 	argTypes: {
 		tier: {
 			control: 'inline-radio',
-			options: ['light', 'postSignup'],
+			options: ['light', 'firstLaunch'],
 			description:
-				'Light: the onboarding timetable is ready (no confetti). Post-signup: confetti, sound and vibration, then the post-signup sheet.',
+				'Light: the onboarding timetable is ready (no confetti). First launch from the home screen: confetti, sound and vibration.',
 		},
 		backdrop: {
 			control: 'inline-radio',
@@ -114,7 +115,7 @@ const meta = {
 			description: 'What the overlay is shown over.',
 		},
 	},
-	args: { tier: 'postSignup', backdrop: 'empty' },
+	args: { tier: 'light', backdrop: 'empty' },
 	// A phone; switch the viewport to see other sizes.
 	globals: { viewport: { value: 'mobile1', isRotated: false } },
 	// Shown as the app shows it: Japanese text under `lang="ja"`, which the
@@ -265,13 +266,17 @@ async function expectMotion(canvasElement: HTMLElement, confetti: boolean) {
 	}
 }
 
-/** Post-signup over the Timetable empty state: dark, blurred scrim. */
-export const PostSignupOverEmptyState = {
+/** The onboarding payoff over the Timetable empty state: dark, blurred scrim. */
+export const LightOverEmptyState = {
 	tags: ['reduced-motion'],
 	render,
-	args: { tier: 'postSignup', backdrop: 'empty' },
+	args: { tier: 'light', backdrop: 'empty' },
 	play: async ({ canvasElement }) => {
-		const overlay = await expectLines(canvasElement, [t.welcome, t.chasing])
+		const overlay = await expectLines(canvasElement, [
+			t.complete,
+			'5組のアーティストの12公演が見つかりました',
+			t.tapToView,
+		])
 		await expectFits(overlay)
 		const style = getComputedStyle(overlay)
 		await expect(style.backdropFilter).toContain('blur')
@@ -284,9 +289,9 @@ export const PostSignupOverEmptyState = {
 			await expect(style.transitionProperty).toBe('opacity')
 			await expect(style.transitionDuration).toBe('0.4s')
 		}
-		await expectMotion(canvasElement, true)
+		await expectMotion(canvasElement, false)
 
-		// @spec components/infrastructure/fan/web/global/celebration-overlay "Empty-state text behind the post-signup celebration cannot be read"
+		// @spec components/infrastructure/fan/web/global/celebration-overlay "Empty-state text behind a celebration cannot be read"
 		const page = composite(getComputedStyle(document.body).backgroundColor)
 		const emptyText = canvasElement.querySelector('[aria-hidden="true"] p')
 		if (!emptyText) throw new Error('no empty-state text')
@@ -329,18 +334,6 @@ async function expectTimetableSeenThroughScrim(
 	}
 }
 
-/** Post-signup over a full timetable. */
-export const PostSignupOverTimetable = {
-	render,
-	args: { tier: 'postSignup', backdrop: 'timetable' },
-	play: async ({ canvasElement }) => {
-		const overlay = await expectLines(canvasElement, [t.welcome, t.chasing])
-		await expectFits(overlay)
-		// @spec components/infrastructure/fan/web/global/celebration-overlay "Timetable colors remain visible at the screen edges"
-		await expectTimetableSeenThroughScrim(canvasElement, overlay)
-	},
-} satisfies Story
-
 /** The onboarding payoff over a full timetable: three lines, no confetti. */
 export const LightOverTimetable = {
 	tags: ['reduced-motion'],
@@ -355,7 +348,23 @@ export const LightOverTimetable = {
 		await expectFits(overlay)
 		await expectMotion(canvasElement, false)
 		// @spec components/infrastructure/fan/web/global/celebration-overlay "Heading and sub-text stay legible over bright cards"
+		// @spec components/infrastructure/fan/web/global/celebration-overlay "Timetable colors remain visible at the screen edges"
 		await expectTimetableSeenThroughScrim(canvasElement, overlay)
+	},
+} satisfies Story
+
+const LAUNCH_LINES = [launch.celebration, launch.celebrationSub, launch.hint]
+
+/** The first launch from the home screen: the same text with confetti. */
+export const FirstLaunch = {
+	tags: ['reduced-motion'],
+	render,
+	args: { tier: 'firstLaunch', backdrop: 'empty' },
+	play: async ({ canvasElement }) => {
+		const overlay = await expectLines(canvasElement, LAUNCH_LINES)
+		await expectFits(overlay)
+		// @spec components/infrastructure/fan/web/global/celebration-overlay "First launch with sound on"
+		await expectMotion(canvasElement, true)
 	},
 } satisfies Story
 
@@ -366,9 +375,9 @@ export const LightOverTimetable = {
  */
 export const Opens = {
 	render,
-	args: { tier: 'postSignup', backdrop: 'empty' },
+	args: { tier: 'firstLaunch', backdrop: 'empty' },
 	play: async ({ canvasElement }) => {
-		await expectLines(canvasElement, [t.welcome, t.chasing])
+		await expectLines(canvasElement, LAUNCH_LINES)
 		within(canvasElement).getByRole('button', { name: 'Play again' }).click()
 		const overlay = await waitFor(() => {
 			const el = canvasElement.querySelector<HTMLElement>(
@@ -406,7 +415,6 @@ export const Opens = {
 		await seekMotion(scrim, 0.1)
 		await expect(opacity()).toBeGreaterThan(0.05)
 		await expect(opacity()).toBeLessThan(1)
-		// @spec components/infrastructure/fan/web/global/celebration-overlay "Post-signup confetti, sound and vibration"
 		const scale = () => new DOMMatrix(getComputedStyle(headline).transform).a
 		await seekMotion(enter, 0)
 		await expect(scale()).toBeLessThan(1)
@@ -429,6 +437,7 @@ export const PlayAgain = {
 			'5組のアーティストの12公演が見つかりました',
 			t.tapToView,
 		])
+		// @spec components/infrastructure/fan/web/global/celebration-overlay "A tap dismisses it"
 		overlay.click()
 		await waitFor(() =>
 			expect(canvasElement.querySelector('.celebration-overlay')).toBeNull(),

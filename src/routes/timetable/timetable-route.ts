@@ -3,6 +3,7 @@ import { IRouter, type Params, type RouteNode } from '@aurelia/router'
 import {
 	IEventAggregator,
 	ILogger,
+	newInstanceOf,
 	observable,
 	queueTask,
 	resolve,
@@ -50,16 +51,13 @@ import { IBottomSheetTracker } from '../../services/bottom-sheet-tracker'
 import { IConcertStore } from '../../services/concert-store'
 import { IFollowStore } from '../../services/follow-store'
 import { IOnboardingService } from '../../services/onboarding-service'
-import {
-	IPromptCardService,
-	type PromptCardKind,
-} from '../../services/prompt-card-service'
 import { IPromptCoordinator } from '../../services/prompt-coordinator'
 import { IPurchasedTicketStore } from '../../services/purchased-ticket-store'
 import { IResumeRevalidator } from '../../services/resume-revalidator'
 import { ITicketJourneyStore } from '../../services/ticket-journey-store'
 import { IUserStore } from '../../services/user-store'
 import { CONCERT_QUERY_PARAM } from '../../util/concert-sheet-link'
+import { type LineupCounts, QuestBoard } from './quest-board'
 import type { LineupImage } from './share/lineup-image'
 import { lineupWords } from './share/lineup-words'
 import {
@@ -120,24 +118,11 @@ export class TimetableRoute {
 	// loading() had already awaited the fetch.
 	@observable public timetableLoaded = false
 	public loadError: unknown = null
-	public showPostSignupDialog = false
-	/** The post-signup dialog's variant: `track` after a sign-up from 🔔. */
-	public postSignupVariant: 'default' | 'track' = 'default'
-	/**
-	 * A sign-up from a concert sheet's notification button returned here: the
-	 * post-signup dialog opens once that concert's sheet closes.
-	 */
-	private postSignupAfterSheet = false
-	/** The deep-linked concert's sheet is queued to open. */
-	private deepLinkSheetQueued = false
-
-	// Celebration overlay state (two tiers, gated on timetable readiness).
+	// Celebration overlay state (gated on timetable readiness).
 	public showCelebration = false
-	public celebrationConfetti = false
 	public celebrationMessage = ''
 	public celebrationSubMessage = ''
 	public celebrationHint = ''
-	private celebrationLeadsToDialog = false
 
 	public detailSheet: ConcertSheet | undefined
 	// The filter + help surfaces stay owned by the timetable (their sheets and
@@ -163,7 +148,6 @@ export class TimetableRoute {
 	private pendingConcertId: string | null = null
 
 	private readonly logger = resolve(ILogger).scopeTo('TimetableRoute')
-	private readonly promptCards = resolve(IPromptCardService)
 	private readonly ea = resolve(IEventAggregator)
 	public readonly i18n = resolve(I18N)
 	private readonly authService = resolve(IAuthService)
@@ -187,6 +171,8 @@ export class TimetableRoute {
 	private readonly resumeRevalidator = resolve(IResumeRevalidator)
 	private readonly analytics = resolve(IAnalyticsService)
 	private abortController: AbortController | null = null
+	/** The quest tickets of this visit. */
+	public readonly quests = resolve(newInstanceOf(QuestBoard))
 
 	public get isOnboarding(): boolean {
 		return this.onboarding.isOnboarding
@@ -194,11 +180,6 @@ export class TimetableRoute {
 
 	public get isAuthenticated(): boolean {
 		return this.authService.isAuthenticated
-	}
-
-	/** The prompt card the list opens with, or null (prompt-card). */
-	public get promptCard(): PromptCardKind | null {
-		return this.promptCards.cardFor('timetable')
 	}
 
 	/**
@@ -698,6 +679,9 @@ export class TimetableRoute {
 		// empty states on this, never on `dateGroups.length` alone. An aborted load
 		// returned early above and deliberately leaves this false.
 		this.hasSettled = true
+		// In the same task as the rows: the `@watch` runs after they have painted,
+		// and a ticket placed then moves them.
+		if (this.isAttached) this.showTickets()
 		if (succeeded) this.reportFirstShown()
 	}
 
@@ -770,11 +754,7 @@ export class TimetableRoute {
 		this.pendingConcertId = null
 
 		const concert = this.findConcertById(id)
-		if (!concert?.artistId) {
-			// No sheet to wait for.
-			this.openPostSignupAfterSheet()
-			return
-		}
+		if (!concert?.artistId) return
 
 		// A first-party concert has its own concert page and never opens the
 		// sheet; a `/timetable?concert=:id` link to one is forwarded there.
@@ -784,7 +764,6 @@ export class TimetableRoute {
 		}
 
 		this.filteredArtistIds = [concert.artistId]
-		this.deepLinkSheetQueued = true
 		// Open the sheet as a queued task rather than after a synchronous flush.
 		// The filter's URL write (`syncFilterUrl`) is queued by its @watch when
 		// the filter is assigned, and the queue runs in order, so the sheet's
@@ -793,10 +772,7 @@ export class TimetableRoute {
 		// timetable's render, and on a slow device that exceeds Aurelia's
 		// 100 ms synchronous budget: the flush throws "Potential deadlock"
 		// and drops every queued task — the render included.
-		queueTask(() => {
-			this.deepLinkSheetQueued = false
-			this.detailSheet?.open(concert)
-		})
+		queueTask(() => this.detailSheet?.open(concert))
 	}
 
 	/** Find a concert by id across all lanes of the loaded date groups. */
@@ -976,6 +952,7 @@ export class TimetableRoute {
 			this.hasSettled = true
 			// Still false when the load before this one failed.
 			this.timetableLoaded = true
+			if (this.isAttached) this.showTickets()
 			this.reportFirstShown()
 			// Fast path: this background fetch is the authoritative list. Resolve any
 			// pending `/timetable?concert=:id` deep-link now that fresh data has settled.
@@ -995,6 +972,66 @@ export class TimetableRoute {
 	 * highway builds its first window from the cache and around the remembered
 	 * date.
 	 */
+	/**
+	 * Whether quest tickets may show: to a signed-in fan or a guest who
+	 * completed onboarding, on a loaded Timetable with no filter applied.
+	 */
+	private get offersTickets(): boolean {
+		return (
+			this.hasSettled &&
+			!this.loadError &&
+			!this.needsRegion &&
+			(this.isAuthenticated || this.onboarding.isCompleted) &&
+			this.filteredArtistIds.length === 0 &&
+			this.filteredStatuses.length === 0 &&
+			// The default view, as ListFollowed is asked for it.
+			this.sentFrom === undefined
+		)
+	}
+
+	private showTickets(): void {
+		void this.quests.show({
+			dates: this.offersTickets ? this.filteredDateGroups : null,
+			hideAway: false,
+			lineup: this.countLineup(),
+		})
+	}
+
+	/** The lineup the Quests read, from the concerts already on the screen. */
+	private countLineup(): LineupCounts {
+		if (!this.isAuthenticated) return { lineupCount: 0, candidateCount: 0 }
+		const { journeyMap } = this.journeyStore
+		const hypes = new Map(
+			[...this.followStore.follows].map(([id, follow]) => [id, follow.hype]),
+		)
+		const lineup = liveLineup(this.dateGroups, journeyMap, hypes)
+		return {
+			lineupCount: lineup.concerts.length + lineup.more,
+			candidateCount: pickCandidates(this.dateGroups, journeyMap, hypes).length,
+		}
+	}
+
+	@watch((vm: TimetableRoute) => vm.filteredDateGroups)
+	protected onShownDatesChanged(): void {
+		if (this.isAttached) this.showTickets()
+	}
+
+	@watch(
+		(vm: TimetableRoute) =>
+			`${vm.hasSettled}|${!vm.loadError}|${vm.isAuthenticated}|${vm.isOnboarding}`,
+	)
+	protected onTicketDueChanged(): void {
+		if (!this.isAttached) return
+		this.showTickets()
+		if (this.hasSettled) void this.quests.refresh()
+	}
+
+	/** Something a Quest is read from changed while the screen is up. */
+	@watch((vm: TimetableRoute) => vm.quests.factsKey)
+	protected onQuestFactsChanged(): void {
+		if (this.isAttached) void this.quests.place()
+	}
+
 	public binding(): void {
 		this.timetableAnchor = this.concertService.timetableAnchor(
 			this.timetableKey(),
@@ -1012,6 +1049,12 @@ export class TimetableRoute {
 
 		// Contribute this route's contextual FAB launcher actions.
 		this.registerMenuActions()
+
+		this.quests.shareLineup = () => this.openShare()
+		this.quests.includeDate = (dateKey) => this.highway?.includeDate(dateKey)
+		this.quests.start()
+		this.showTickets()
+		if (this.hasSettled) void this.quests.refresh()
 
 		// The celebration + completion-latch decisions are NO LONGER run here.
 		// loading() now fires the fetch non-blocking, so attached() can run while
@@ -1053,7 +1096,7 @@ export class TimetableRoute {
 	 * loaded), from either arrival path. The completion latch is evaluated AFTER
 	 * the celebration decision (so maybeCelebrate observed isOnboarding === true)
 	 * but is driven by the data-ready + engaged condition, not by whether the
-	 * overlay actually rendered (see maybeCelebrate / onCelebrationDismissed).
+	 * overlay actually rendered (see maybeCelebrate).
 	 */
 	private onTimetableReady(): void {
 		// A sheet or the home-area prompt is still on screen: the prompt closes
@@ -1095,53 +1138,17 @@ export class TimetableRoute {
 	}
 
 	/**
-	 * Show the celebration overlay once the timetable is real (region
-	 * set, data loaded). Two tiers, each shown at most once:
-	 *  - Post-signup (authenticated, first signup): full confetti, then opens
-	 *    the PostSignupDialog on dismissal.
-	 *  - Guest first timetable arrival: light (no confetti) acknowledgement.
+	 * Show the celebration overlay once the timetable is real (region set, data
+	 * loaded), at most once: the light tier on a guest's first timetable
+	 * arrival. A fan who has just signed up gets none.
 	 */
 	private maybeCelebrate(): void {
 		// Open until its fade has ended, after the screen has let it go.
 		if (this.showCelebration || this.prompts.isCelebrationOpen) return
 		if (this.needsRegion) return
+		if (this.authService.isAuthenticated) return
 
-		if (this.authService.isAuthenticated) {
-			const scheduled = this.storage.getItem(StorageKeys.postSignupShown)
-			if (scheduled === 'pending-track') {
-				// A sign-up from a concert sheet's notification button: no
-				// celebration; the dialog follows the deep-linked sheet. Checked
-				// once the sheet had its turn to open. The flag stays in storage
-				// until the dialog has opened, so closing the app before then
-				// does not lose it.
-				if (this.postSignupAfterSheet || this.showPostSignupDialog) return
-				this.postSignupAfterSheet = true
-				queueTask(() => {
-					if (
-						this.pendingConcertId === null &&
-						!this.deepLinkSheetQueued &&
-						!this.detailSheet?.isOpen
-					) {
-						this.openPostSignupAfterSheet()
-					}
-				})
-				return
-			}
-			if (scheduled !== 'pending') return
-			// The flag stays in storage until the dialog has opened (see
-			// openPostSignupDialog), so closing the app mid-celebration does not
-			// lose the sheet.
-			if (this.showPostSignupDialog) return
-			this.celebrationConfetti = true
-			this.celebrationMessage = this.i18n.tr('timetable.celebration.welcome')
-			this.celebrationSubMessage = this.i18n.tr('timetable.celebration.chasing')
-			this.celebrationHint = ''
-			this.celebrationLeadsToDialog = true
-			this.showCelebration = true
-			return
-		}
-
-		// Light tier is the onboarding creation payoff: only fire while the guest
+		// The celebration is the onboarding creation payoff: only fire while the guest
 		// is still in the onboarding flow (genuine first timetable arrival), not
 		// for a completed guest revisiting the timetable.
 		if (!this.onboarding.isOnboarding) return
@@ -1152,14 +1159,12 @@ export class TimetableRoute {
 		const artists = this.followStore.followedCount
 		const concerts = this.countLoadedConcerts()
 		if (artists < 1 || concerts < 1) return
-		this.celebrationConfetti = false
 		this.celebrationMessage = this.i18n.tr('timetable.celebration.complete')
 		this.celebrationSubMessage = this.i18n.tr('timetable.celebration.found', {
 			artists,
 			concerts,
 		})
 		this.celebrationHint = this.i18n.tr('timetable.celebration.tapToView')
-		this.celebrationLeadsToDialog = false
 		this.showCelebration = true
 	}
 
@@ -1194,55 +1199,18 @@ export class TimetableRoute {
 	}
 
 	/**
-	 * Persist the "guest light celebration already seen" flag only once the
-	 * overlay actually opens. Burning the flag inside maybeCelebrate() would mean a
-	 * suppressed overlay (never rendered) consumes the one-shot and the celebration
-	 * never appears again. The post-signup tier has its own one-shot
-	 * (postSignupShown), so this guard is scoped to the guest/light tier.
+	 * Persist the "celebration already seen" flag only once the overlay actually
+	 * opens. Burning the flag inside maybeCelebrate() would mean a suppressed
+	 * overlay (never rendered) consumes the one-shot and the celebration never
+	 * appears again.
 	 */
 	public onCelebrationOpened(): void {
-		if (this.authService.isAuthenticated) return
 		this.storage.setItem(StorageKeys.celebrationShown, '1')
 	}
 
 	/** The fan tapped the celebration away; it fades as it goes. */
 	public onCelebrationTapped(): void {
 		this.showCelebration = false
-	}
-
-	/** The celebration has gone from the screen. */
-	public onCelebrationDismissed(): void {
-		// Sequence: emotion → setup. Post-signup celebration hands off to the
-		// PostSignupDialog (notifications / PWA install) on dismissal.
-		if (this.celebrationLeadsToDialog) {
-			this.celebrationLeadsToDialog = false
-			this.openPostSignupDialog()
-		}
-	}
-
-	/**
-	 * Open the post-signup dialog and only now spend its one-shot flag, so a
-	 * fan who closes the app before the dialog opens still gets it next time.
-	 */
-	private openPostSignupDialog(): void {
-		this.storage.removeItem(StorageKeys.postSignupShown)
-		this.showPostSignupDialog = true
-	}
-
-	/**
-	 * The concert sheet closed. After a sign-up from its notification button
-	 * the post-signup dialog opens now, on the notification step that only asks
-	 * to turn push on.
-	 */
-	public onDetailSheetClosed(): void {
-		this.openPostSignupAfterSheet()
-	}
-
-	private openPostSignupAfterSheet(): void {
-		if (!this.postSignupAfterSheet) return
-		this.postSignupAfterSheet = false
-		this.postSignupVariant = 'track'
-		this.openPostSignupDialog()
 	}
 
 	public onEventSelected(event: CustomEvent<{ event: Concert }>): void {
@@ -1284,7 +1252,6 @@ export class TimetableRoute {
 
 	public detaching(): void {
 		this.isAttached = false
-		this.promptCards.endVisit('timetable')
 		// Drop any cache reflection that never ran, so it cannot write into a
 		// torn-down route (mirrors the abortController discipline below).
 		this.pendingCachedGroups = null
@@ -1294,6 +1261,7 @@ export class TimetableRoute {
 		this.fabDisposer = null
 		this.abortController?.abort()
 		this.abortController = null
+		this.quests.stop()
 		this.stopWaiting()
 	}
 }

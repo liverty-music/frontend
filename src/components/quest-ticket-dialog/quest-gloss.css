@@ -1,0 +1,66 @@
+@layer block {
+	/* The light on the opened ticket: its foil, sheen and perforation. */
+	@scope (quest-ticket-dialog) {
+		/* A wider perforation than the small ticket's. */
+		.b-body.notch-end::after {
+			inset-block-end: -2px;
+			block-size: 5px;
+			background: radial-gradient(circle, #0b0a18 1.7px, #0000 2.1px) center /
+				8px 5px round;
+		}
+
+		.sheen {
+			pointer-events: none;
+
+			position: absolute;
+			inset: 0;
+			transform: translateZ(0.3px);
+
+			overflow: hidden;
+
+			border-radius: 16px;
+
+			&::before {
+				content: "";
+
+				position: absolute;
+				inset: -20% -70%;
+				transform: translateX(-70%);
+
+				background: linear-gradient(
+					105deg,
+					#0000 42%,
+					#fff9 49%,
+					#fff 50%,
+					#fff9 51%,
+					#0000 58%
+				);
+			}
+		}
+
+		.quest-dialog[data-lit] .sheen::before {
+			animation: quest-sheen 0.9s ease-out both;
+		}
+
+		.b-text .foil {
+			inset-block-start: -34px;
+			inset-inline-end: 14px;
+			rotate: 9deg;
+
+			inline-size: 58px;
+			block-size: 58px;
+
+			font-size: 30px;
+
+			&::before {
+				transform: translateX(var(--fx, 0%));
+			}
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			.quest-dialog[data-lit] .sheen::before {
+				animation: none;
+			}
+		}
+	}
+}

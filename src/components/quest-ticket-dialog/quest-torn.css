@@ -1,0 +1,77 @@
+/* stylelint-disable no-unknown-custom-properties -- --a is the ticket's key ink, set inline by the template; --_w, --_h and --_c are set on each paper bit by quest-motion.ts */
+@layer block {
+	/* The opened ticket's shadow, and what a tear changes. */
+	@scope (quest-ticket-dialog) {
+		/* Behind the paper in the dialog's perspective. */
+		.shadow {
+			position: absolute;
+			inset: 26px 12px -8px;
+			transform: translateZ(-1px);
+
+			border-radius: 8px;
+
+			box-shadow:
+				0 26px 50px #000c,
+				0 0 70px color-mix(in oklch, var(--a) 30%, transparent);
+		}
+
+		.quest-dialog[data-torn] {
+			& .b-body {
+				clip-path: polygon(
+					0 0,
+					100% 0,
+					100% calc(100% - 1px),
+					90% calc(100% - 5px),
+					80% 100%,
+					70% calc(100% - 3px),
+					60% calc(100% - 1px),
+					50% calc(100% - 6px),
+					40% 100%,
+					30% calc(100% - 4px),
+					20% calc(100% - 2px),
+					10% calc(100% - 5px),
+					0 calc(100% - 1px)
+				);
+			}
+
+			& .b-stub {
+				clip-path: polygon(
+					0 1px,
+					10% 5px,
+					20% 0,
+					30% 3px,
+					40% 1px,
+					50% 6px,
+					60% 0,
+					70% 4px,
+					80% 2px,
+					90% 5px,
+					100% 1px,
+					100% 100%,
+					0 100%
+				);
+			}
+
+			& .notch-end::after,
+			& .shadow,
+			& .sheen {
+				display: none;
+			}
+		}
+
+		/* The paper bits a tear throws. */
+		.bit {
+			pointer-events: none;
+
+			position: absolute;
+			inset-block-start: 0;
+			inset-inline-start: 0;
+
+			inline-size: var(--_w);
+			block-size: var(--_h);
+
+			background: var(--_c);
+			clip-path: polygon(0 12%, 62% 0, 100% 40%, 78% 100%, 14% 86%);
+		}
+	}
+}

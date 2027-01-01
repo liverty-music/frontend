@@ -117,9 +117,6 @@ export class ConcertSheet {
 	 */
 	@bindable public demo = false
 
-	/** Invoked each time the sheet closes (the Timetable's post-signup step follows it). */
-	@bindable public onClosed?: () => void
-
 	/**
 	 * Whether the sheet manages browser history on open/close. On the timetable
 	 * (the default) it pushes the address it opened on with `concert=<id>`
@@ -191,7 +188,6 @@ export class ConcertSheet {
 			this.guide.dismiss('sheet.notify', 'route_leave')
 			this.isOpen = false
 			window.removeEventListener('popstate', this.onPopstate)
-			this.onClosed?.()
 		}
 	}
 
@@ -490,7 +486,6 @@ export class ConcertSheet {
 			window.removeEventListener('popstate', this.onPopstate)
 			this.history.replaceState(null, '', this.returnUrl)
 		}
-		this.onClosed?.()
 	}
 
 	/** Handles the sheet-closed event dispatched by <bottom-sheet> on light-dismiss or swipe */

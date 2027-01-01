@@ -190,6 +190,20 @@ export default {
 				'cube/block-max-lines': [true, { max: 100 }],
 			},
 		},
+		// The quest tickets are ported from their approved prototype as printed:
+		// its shadows, corners and measures are the print's own, not the app's
+		// elevation, shape and spacing.
+		{
+			files: [
+				'src/components/quest-ticket/*.css',
+				'src/components/quest-ticket-dialog/*.css',
+			],
+			rules: {
+				'declaration-property-custom-property-allowed-list': null,
+				'declaration-property-value-allowed-list': null,
+				'declaration-property-value-disallowed-list': VALUE_DISALLOWED,
+			},
+		},
 		// The tutorial's rig draws a venue's LED wall and the steel it hangs
 		// from, a brand element with its own colours (tokens.css, --color-rig-*),
 		// which no Material 3 role names.
@@ -208,8 +222,8 @@ export default {
 				},
 			},
 		},
-		// The virtual ticket, the ticket the fan tears and the entrance screen of
-		// in-app browsers draw printed tickets: they keep their own inks, faces and measures in every
+		// The virtual ticket, the ticket the fan tears, the quest tickets and the
+		// entrance screen of in-app browsers draw printed tickets: they keep their own inks, faces and measures in every
 		// theme (each virtual-ticket design preset sets them). So their
 		// stylesheets may set type and literal colours and sizes; margins, focus
 		// outlines, z-index and the block length stay bound as everywhere else.
@@ -219,6 +233,8 @@ export default {
 				'src/components/browser-handoff-gate/*.css',
 				'src/components/tear-ticket/*.css',
 				'src/components/tear-stub/*.css',
+				'src/components/quest-ticket/*.css',
+				'src/components/quest-ticket-dialog/*.css',
 			],
 			rules: {
 				'property-disallowed-list': [

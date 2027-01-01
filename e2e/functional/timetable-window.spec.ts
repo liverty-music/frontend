@@ -166,6 +166,24 @@ async function scrollDown(page: Page, screens: number): Promise<void> {
 }
 
 test.describe('timetable date window', () => {
+	test(`@spec components/infrastructure/fan/web/route/timetable "Back from My Artists"`, async ({
+		page,
+	}) => {
+		await openTimetable(page)
+		await scrollDown(page, 3)
+		const left = await topDate(page)
+
+		await page.locator('.nav-tab[data-nav="my-artists"]').click()
+		await expect(page.locator('my-artists-route')).toBeVisible({
+			timeout: 10000,
+		})
+		await page.locator('.nav-tab[data-nav="timetable"]').click()
+		await page.locator('timetable-route [data-live-card]').first().waitFor()
+		await settle(page)
+
+		expect((await topDate(page))?.key).toBe(left?.key)
+	})
+
 	test(`@spec components/infrastructure/fan/web/route/timetable "Re-entry restores the same date, at any depth"`, async ({
 		page,
 	}) => {

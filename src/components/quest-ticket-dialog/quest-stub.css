@@ -1,0 +1,75 @@
+/* stylelint-disable no-unknown-custom-properties -- --a, --ink and --seal are the ticket's inks, set inline by the template; --fx is set by the dialog as the finger moves */
+@layer block {
+	/* The opened ticket's stub and the seal stamped on it. */
+	@scope (quest-ticket-dialog) {
+		.b-stub {
+			--_notch: 11px;
+
+			position: absolute;
+			inset: auto 0 0;
+
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) 104px;
+			gap: 14px;
+			align-items: center;
+
+			block-size: 104px;
+			padding-block: 12px;
+			padding-inline: 20px;
+			border-radius: 0 0 16px 16px;
+
+			& strong {
+				display: block;
+				font:
+					400 25px / 1.1 Anton,
+					var(--md-ref-typeface-brand);
+				letter-spacing: 0.04em;
+			}
+
+			& span {
+				font: 500 13px / 1.4 var(--md-ref-typeface-plain);
+			}
+
+			& .bars {
+				inline-size: 104px;
+				block-size: 56px;
+				background: repeating-linear-gradient(
+					90deg,
+					var(--ink) 0 2px,
+					#0000 2px 5px,
+					var(--ink) 5px 6px,
+					#0000 6px 8px,
+					var(--ink) 8px 11px,
+					#0000 11px 13px,
+					var(--ink) 13px 14px,
+					#0000 14px 18px
+				);
+			}
+		}
+
+		.seal {
+			position: absolute;
+			inset-block-start: 2px;
+			inset-inline-end: 20px;
+			transform: translateZ(1px);
+			rotate: -14deg;
+
+			inline-size: 100px;
+			block-size: 100px;
+
+			color: var(--seal);
+
+			opacity: 0;
+			mix-blend-mode: multiply;
+
+			& .ring {
+				font: 400 11px var(--md-ref-typeface-brand);
+				letter-spacing: 2px;
+			}
+
+			& .nice {
+				font: 400 20px var(--md-ref-typeface-brand);
+			}
+		}
+	}
+}

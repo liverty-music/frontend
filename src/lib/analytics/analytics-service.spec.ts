@@ -522,13 +522,13 @@ describe('AnalyticsService', () => {
 			const sut = new AnalyticsService()
 			await sut._waitForInitForTests()
 
-			mockEa.publish(new AuthStarted('sign_up', 'timetable_prompt'))
+			mockEa.publish(new AuthStarted('sign_up', 'my_artists_prompt'))
 			mockEa.publish(new AuthStarted('sign_in', 'welcome'))
 			// A start without a source (the admin app's) is not reported.
 			mockEa.publish(new AuthStarted('sign_in', undefined))
 
 			expect(posthogStub.capture.mock.calls.map(([n, p]) => [n, p])).toEqual([
-				[Events.AuthStarted, { kind: 'sign_up', source: 'timetable_prompt' }],
+				[Events.AuthStarted, { kind: 'sign_up', source: 'my_artists_prompt' }],
 				[Events.AuthStarted, { kind: 'sign_in', source: 'welcome' }],
 			])
 			sut.dispose()

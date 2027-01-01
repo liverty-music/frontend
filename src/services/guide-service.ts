@@ -179,9 +179,8 @@ export class GuideService {
 	}
 
 	/**
-	 * A sheet, the home-area prompt, the celebration, the post-signup dialog or
-	 * a modal dialog is
-	 * open. The concert sheet's own moment ignores the one sheet it
+	 * A sheet, the home-area prompt, the celebration, a quest ticket or a modal
+	 * dialog is open. The concert sheet's own moment ignores the one sheet it
 	 * lives in.
 	 */
 	private isBlocked(id: GuideMoment): boolean {
@@ -189,7 +188,7 @@ export class GuideService {
 		if (this.sheets.openCount > allowedSheets) return true
 		if (this.prompts.isCelebrationOpen) return true
 		if (this.prompts.isHomeAreaPromptOpen) return true
-		if (this.prompts.isPostSignupSurfaceOpen) return true
+		if (this.prompts.isQuestTicketOpen) return true
 		return hasOpenModalDialog()
 	}
 

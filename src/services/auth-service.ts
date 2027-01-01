@@ -7,12 +7,9 @@
  * nor `admin/`).
  */
 export {
-	type AuthFlowOrigin,
 	type AuthFlowState,
 	AuthService,
 	IAuthService,
-	resolveAuthFlow,
-	resolveAuthOrigin,
 	resolveAuthReturnTo,
 	resolveAuthTrackEventId,
 	type SignUpOptions,

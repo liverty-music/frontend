@@ -103,10 +103,16 @@ const { MyArtistsRoute } =
 const { INotificationPromptService } =
 	await import('../../src/services/notification-prompt-service')
 
-function makeFollowedArtist(id: string, name: string, hype = 'nearby') {
+function makeFollowedArtist(
+	id: string,
+	name: string,
+	hype = 'nearby',
+	hypeSetBy = 'default',
+) {
 	return {
 		artist: { id, name, mbid: '' },
 		hype,
+		hypeSetBy,
 	}
 }
 
@@ -320,7 +326,7 @@ describe('MyArtistsRoute', () => {
 			mockPromptCards.card = 'sign_up'
 
 			expect(sut.promptCard).toBe('sign_up')
-			expect(mockPromptCards.cardFor).toHaveBeenCalledWith('my_artists')
+			expect(mockPromptCards.cardFor).toHaveBeenCalled()
 
 			mockPromptCards.card = null
 
@@ -507,7 +513,7 @@ describe('MyArtistsRoute', () => {
 		it(`@spec ${SPEC} "A fan who set a level before"`, async () => {
 			mockFollowService.listFollowed.mockResolvedValue([
 				makeFollowedArtist('id-1', 'RADWIMPS'),
-				makeFollowedArtist('id-2', 'ヨルシカ', 'away'),
+				makeFollowedArtist('id-2', 'ヨルシカ', 'nearby', 'fan'),
 			])
 			await open()
 

@@ -1,0 +1,598 @@
+import { I18N } from '@aurelia/i18n'
+import { IRouter } from '@aurelia/router'
+import { IEventAggregator, Registration } from 'aurelia'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { createTestContainer } from '../../../test/helpers/create-container'
+import type { QuestTicketDialog } from '../../components/quest-ticket-dialog/quest-ticket-dialog'
+import type { DateGroup } from '../../entities/concert'
+import type { QuestKind } from '../../entities/quest'
+import { IAnalyticsService } from '../../lib/analytics/analytics-service'
+import { IAnimationPreference } from '../../services/animation-preference'
+import { IAuthService } from '../../services/auth-service'
+import { IBottomSheetTracker } from '../../services/bottom-sheet-tracker'
+import { IFollowStore } from '../../services/follow-store'
+import { INotificationPromptService } from '../../services/notification-prompt-service'
+import { IPromptCoordinator } from '../../services/prompt-coordinator'
+import { IPwaInstallService } from '../../services/pwa-install-service'
+import { ITicketJourneyStore } from '../../services/ticket-journey-store'
+import { QuestBoard } from './quest-board'
+
+/** Dates with no concert in any lane. */
+function emptyDates(count: number): DateGroup[] {
+	return Array.from({ length: count }, (_, i) => ({
+		dateKey: `2027-02-${String(i + 1).padStart(2, '0')}`,
+		isFirstOfMonth: i === 0,
+		home: [],
+		nearby: [],
+		away: [],
+	}))
+}
+
+describe('QuestBoard', () => {
+	const auth = { isAuthenticated: true, signUp: vi.fn() }
+	const follows = { followedCount: 4, fanHasSetHype: false }
+	const journeys = { journeyMap: new Map<string, string>(), known: true }
+	const pwa = {
+		isOfferedInstalling: false,
+		isInstalled: false,
+		startInstall: vi.fn(),
+	}
+	const push = {
+		canReceivePush: true,
+		isAllowed: false,
+		pushState: vi.fn(),
+		accept: vi.fn(),
+	}
+	const analytics = { capture: vi.fn() }
+	const router = { load: vi.fn() }
+	const events = { publish: vi.fn(), subscribe: vi.fn() }
+	const lineup = { lineupCount: 0, candidateCount: 2 }
+	const animation = { enabled: true, reducedMotion: false }
+
+	function dialog() {
+		const fake = {
+			isOpen: false,
+			kind: null as QuestKind | null,
+			notice: null as string | null,
+			open: vi.fn(async (kind: QuestKind) => {
+				fake.isOpen = true
+				fake.kind = kind
+			}),
+			settle: vi.fn(async () => {
+				fake.isOpen = false
+			}),
+			finish: vi.fn(async () => {}),
+		}
+		return fake
+	}
+
+	function board() {
+		const listeners: (() => void)[] = []
+		const prompts = {
+			notify: () => {
+				for (const listener of listeners) listener()
+			},
+		}
+		const container = createTestContainer(
+			Registration.instance(IAuthService, auth),
+			Registration.instance(IAnimationPreference, animation),
+			Registration.instance(IFollowStore, follows),
+			Registration.instance(ITicketJourneyStore, journeys),
+			Registration.instance(IPwaInstallService, pwa),
+			Registration.instance(INotificationPromptService, push),
+			Registration.instance(IBottomSheetTracker, {
+				openCount: 0,
+				onChange: () => () => {},
+			}),
+			Registration.instance(IPromptCoordinator, {
+				isHomeAreaPromptOpen: false,
+				isCelebrationOpen: false,
+				onChange: (listener: () => void) => {
+					listeners.push(listener)
+					return () => {}
+				},
+			}),
+			Registration.instance(IAnalyticsService, analytics),
+			Registration.instance(IRouter, router),
+			Registration.instance(IEventAggregator, events),
+		)
+		// Not the helper's default, so the sign-up shows it reads the app's.
+		container.get(I18N).getLocale = () => 'en'
+		const sut = container.invoke(QuestBoard)
+		const fake = dialog()
+		sut.dialog = fake as unknown as QuestTicketDialog
+		return { sut, dialog: fake, prompts }
+	}
+
+	const shown = (sut: QuestBoard): QuestKind[] =>
+		Object.values(sut.rows).flatMap((lanes) =>
+			Object.values(lanes).flatMap((slots) => slots.map((s) => s.kind)),
+		)
+
+	beforeEach(() => {
+		sessionStorage.clear()
+		localStorage.clear()
+		auth.isAuthenticated = true
+		follows.followedCount = 4
+		follows.fanHasSetHype = false
+		push.pushState.mockResolvedValue('offerable')
+		vi.clearAllMocks()
+	})
+
+	afterEach(() => {
+		sessionStorage.clear()
+	})
+
+	// @spec components/infrastructure/fan/web/global/quest-ticket "Slow font"
+	it('places the tickets with the rows, not waiting for the push state', async () => {
+		push.pushState.mockReturnValue(new Promise(() => {}))
+		const { sut } = board()
+		void sut.refresh()
+
+		await sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+
+		expect(shown(sut)).toHaveLength(3)
+	})
+
+	// @spec components/infrastructure/fan/web/global/quest-ticket "Three of five"
+	it('shows the three Quests of highest priority', async () => {
+		const { sut } = board()
+		await sut.refresh()
+		await sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+
+		expect(shown(sut).sort()).toEqual(['follow', 'journey', 'push'])
+	})
+
+	// @spec components/infrastructure/fan/web/global/quest-ticket "Filtered"
+	it('shows none while no ticket may be shown', async () => {
+		const { sut } = board()
+		await sut.refresh()
+		await sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+		await sut.show({ dates: null, hideAway: false, lineup })
+
+		expect(shown(sut)).toEqual([])
+	})
+
+	// @spec components/infrastructure/fan/web/global/quest-ticket "Signed-in fan with no concerts"
+	it('stands three tickets in one row on an empty Timetable', async () => {
+		const { sut } = board()
+		await sut.refresh()
+		await sut.show({ dates: [], hideAway: false, lineup })
+
+		expect(Object.keys(sut.rows)).toEqual([''])
+		expect(Object.keys(sut.rows['']).sort()).toEqual(['away', 'home', 'near'])
+	})
+
+	// @spec components/infrastructure/fan/web/global/quest-ticket "Declined"
+	it('leaves the lane of a declined ticket empty', async () => {
+		const { sut } = board()
+		await sut.refresh()
+		await sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+		const lanes = (key: string) => Object.keys(sut.rows[key] ?? {})
+		const date = Object.keys(sut.rows).find((key) =>
+			Object.values(sut.rows[key]).some((s) => s[0].kind === 'journey'),
+		) as string
+		const [lane] = lanes(date)
+
+		sut.decline('journey')
+		await sut.closed('journey')
+
+		expect(shown(sut)).not.toContain('journey')
+		expect(lanes(date)).not.toContain(lane)
+	})
+
+	// @spec components/infrastructure/fan/web/global/quest-ticket "follow"
+	it('opens Discovery from the follow ticket', async () => {
+		const { sut, dialog } = board()
+
+		await sut.act('follow')
+
+		expect(dialog.settle).toHaveBeenCalled()
+		expect(router.load).toHaveBeenCalledWith('discovery')
+	})
+
+	// @spec components/infrastructure/fan/web/global/quest-ticket "push"
+	it("asks the browser's permission at once from the push ticket", async () => {
+		push.accept.mockResolvedValue('denied')
+		const { sut, dialog } = board()
+
+		const acting = sut.act('push')
+		expect(push.accept).toHaveBeenCalledWith({
+			source: 'quest_ticket',
+			inline: true,
+		})
+		await acting
+
+		// @spec components/infrastructure/fan/web/global/quest-ticket "Blocked at the browser prompt"
+		expect(dialog.notice).toBe('blocked')
+		expect(dialog.settle).not.toHaveBeenCalled()
+	})
+
+	// @spec components/infrastructure/fan/web/global/quest-ticket "Allowed but not registered"
+	it('says that registering failed and stamps nothing', async () => {
+		push.accept.mockResolvedValue('failed')
+		const { sut, dialog } = board()
+
+		await sut.act('push')
+
+		expect(dialog.notice).toBe('failed')
+		expect(dialog.finish).not.toHaveBeenCalled()
+	})
+
+	// @spec components/infrastructure/fan/web/global/quest-ticket "Followed the fifth artist"
+	// @spec components/infrastructure/fan/web/global/quest-ticket "Plays once"
+	it('stamps an opened Quest once when it is done', async () => {
+		const first = board()
+		await first.sut.refresh()
+		await first.sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+		await first.sut.open({ kind: 'follow', from: document.body })
+
+		follows.followedCount = 5
+		const back = board()
+		await back.sut.refresh()
+		await back.sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+		await new Promise((done) => setTimeout(done))
+
+		expect(back.dialog.finish).toHaveBeenCalledTimes(1)
+		expect(analytics.capture).toHaveBeenCalledWith('quest.completed', {
+			quest: 'follow',
+		})
+
+		await back.sut.closed('follow')
+		const again = board()
+		await again.sut.refresh()
+		await again.sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+
+		expect(again.dialog.finish).not.toHaveBeenCalled()
+		expect(shown(again.sut)).not.toContain('follow')
+	})
+
+	// @spec components/infrastructure/fan/web/global/quest-ticket "Back without doing it"
+	it('stamps nothing when the fan comes back without doing it', async () => {
+		const first = board()
+		await first.sut.refresh()
+		await first.sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+		await first.sut.open({ kind: 'follow', from: document.body })
+		const rows = JSON.stringify(first.sut.rows)
+
+		const back = board()
+		await back.sut.refresh()
+		await back.sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+
+		expect(back.dialog.finish).not.toHaveBeenCalled()
+		expect(shown(back.sut)).toContain('follow')
+		expect(JSON.stringify(back.sut.rows)).toBe(
+			rows.replace('"lifted":true', '"lifted":false'),
+		)
+	})
+
+	// @spec components/infrastructure/fan/web/global/quest-ticket "Declined, then done elsewhere"
+	it('does not stamp or bring back a declined Quest done elsewhere', async () => {
+		const first = board()
+		await first.sut.refresh()
+		await first.sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+		await first.sut.open({ kind: 'hype', from: document.body })
+		first.sut.decline('hype')
+		await first.sut.closed('hype')
+
+		follows.fanHasSetHype = true
+		const back = board()
+		await back.sut.refresh()
+		await back.sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+
+		expect(back.dialog.finish).not.toHaveBeenCalled()
+		expect(shown(back.sut)).not.toContain('hype')
+	})
+
+	// @spec components/infrastructure/fan/web/global/quest-ticket "Installed from Settings"
+	it('drops a Quest done without its ticket, with no stamp', async () => {
+		follows.followedCount = 5
+		const { sut, dialog } = board()
+		await sut.refresh()
+		await sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+
+		expect(shown(sut)).not.toContain('follow')
+		expect(dialog.finish).not.toHaveBeenCalled()
+	})
+
+	// @spec components/infrastructure/fan/web/global/quest-ticket "Next in line"
+	it('puts the next Quest where the torn ticket was', async () => {
+		const { sut } = board()
+		await sut.refresh()
+		await sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+		await sut.open({ kind: 'follow', from: document.body })
+
+		follows.followedCount = 5
+		await sut.place()
+		await sut.closed('follow')
+
+		const next = Object.values(sut.rows)
+			.flatMap((lanes) => Object.values(lanes).flat())
+			.find((slot) => slot.arrival === 'next')
+		expect(next?.kind).toBe('hype')
+	})
+
+	// @spec components/infrastructure/fan/web/global/quest-ticket "Next in line"
+	it("builds the replacement's date, and none when no Quest is left to seat", async () => {
+		const { sut, dialog } = board()
+		sut.includeDate = vi.fn()
+		await sut.refresh()
+		await sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+		await sut.open({ kind: 'follow', from: document.body })
+		follows.followedCount = 5
+		await sut.place()
+		dialog.isOpen = false
+		await sut.closed('follow')
+		const date = Object.keys(sut.rows).find((key) =>
+			Object.values(sut.rows[key]).some((s) => s[0].kind === 'hype'),
+		)
+		expect(sut.includeDate).toHaveBeenCalledWith(date)
+
+		sut.decline('share-tier-list')
+		sut.decline('share-lineup')
+		await sut.open({ kind: 'hype', from: document.body })
+		follows.fanHasSetHype = true
+		await sut.place()
+		dialog.isOpen = false
+		await sut.closed('hype')
+
+		expect(sut.includeDate).toHaveBeenCalledTimes(1)
+	})
+
+	// @spec components/infrastructure/fan/web/global/quest-ticket "Declined ticket"
+	it('reports shown, opened and declined, each naming the Quest', async () => {
+		const { sut } = board()
+
+		sut.onShown('install')
+		sut.onShown('install')
+		await sut.open({ kind: 'install', from: document.body })
+		sut.decline('install')
+
+		expect(analytics.capture.mock.calls).toEqual([
+			['quest.ticket.shown', { quest: 'install' }],
+			['quest.ticket.opened', { quest: 'install' }],
+			['quest.ticket.declined', { quest: 'install' }],
+		])
+	})
+
+	it('gives a Quest stamped as another ticket closes its own next ticket', async () => {
+		const { sut, dialog, prompts } = board()
+		sut.start()
+		await sut.refresh()
+		await sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+		await sut.open({ kind: 'hype', from: document.body })
+		dialog.isOpen = false
+		await sut.open({ kind: 'follow', from: document.body })
+		// hype is done while follow's ticket is open: it waits its turn.
+		follows.fanHasSetHype = true
+		await sut.place()
+		expect(dialog.finish).not.toHaveBeenCalled()
+
+		// As the dialog does on closing: the prompts tell of the close first,
+		// which starts hype's stamp, and only then is follow's close reported.
+		dialog.isOpen = false
+		prompts.notify()
+		await sut.closed('follow')
+		expect(dialog.finish).toHaveBeenCalledTimes(1)
+		dialog.isOpen = false
+		await sut.closed('hype')
+
+		const next = Object.values(sut.rows)
+			.flatMap((lanes) => Object.values(lanes).flat())
+			.find((slot) => slot.arrival === 'next')
+		expect(next).toBeDefined()
+	})
+
+	it('keeps the other tickets in place on an empty Timetable, and puts the next one in the freed lane', async () => {
+		const { sut, dialog } = board()
+		await sut.refresh()
+		await sut.show({ dates: [], hideAway: false, lineup })
+		const laneOf = (kind: QuestKind): string | undefined =>
+			Object.entries(sut.rows[''] ?? {}).find(
+				([, slots]) => slots[0].kind === kind,
+			)?.[0]
+		const before = {
+			follow: laneOf('follow'),
+			push: laneOf('push'),
+			journey: laneOf('journey'),
+		}
+		await sut.open({ kind: 'follow', from: document.body })
+
+		follows.followedCount = 5
+		await sut.place()
+		dialog.isOpen = false
+		await sut.closed('follow')
+
+		expect(laneOf('push')).toBe(before.push)
+		expect(laneOf('journey')).toBe(before.journey)
+		expect(laneOf('hype')).toBe(before.follow)
+		expect(sut.rows[''][before.follow as 'home']?.[0].arrival).toBe('next')
+	})
+
+	// The template reads every date and lane, and observing an empty one leaves
+	// it on `rows` as `undefined`.
+	it('opens a ticket after the screen has read dates and lanes without one', async () => {
+		const { sut, dialog } = board()
+		await sut.refresh()
+		await sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+		Object.assign(sut.rows, { '2027-03-01': undefined })
+		for (const lanes of Object.values(sut.rows).filter(Boolean)) {
+			for (const lane of ['home', 'near', 'away'] as const) {
+				lanes[lane] = lanes[lane] ?? undefined
+			}
+		}
+
+		await sut.open({ kind: 'follow', from: document.body })
+		follows.followedCount = 5
+		dialog.kind = 'follow'
+		await sut.place()
+		await sut.closed('follow')
+
+		expect(dialog.open).toHaveBeenCalled()
+	})
+
+	// @spec components/infrastructure/fan/web/global/quest-ticket "Allowed but not registered"
+	it('stamps no push ticket before the subscription is read', async () => {
+		const first = board()
+		await first.sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+		await first.sut.open({ kind: 'push', from: document.body })
+
+		push.isAllowed = true
+		push.pushState.mockReturnValue(new Promise(() => {}))
+		const back = board()
+		void back.sut.refresh()
+		await back.sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+
+		expect(back.dialog.finish).not.toHaveBeenCalled()
+		expect(shown(back.sut)).toContain('push')
+		push.isAllowed = false
+	})
+
+	it('announces the end once when two Quests are stamped in a row', async () => {
+		const first = board()
+		await first.sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+		await first.sut.open({ kind: 'follow', from: document.body })
+		first.dialog.isOpen = false
+		await first.sut.open({ kind: 'hype', from: document.body })
+
+		follows.followedCount = 5
+		follows.fanHasSetHype = true
+		const back = board()
+		let closing: Promise<void> = Promise.resolve()
+		back.dialog.finish = vi.fn(async () => {
+			const kind = back.dialog.kind as QuestKind
+			// A stamp takes time, as the real one does.
+			await new Promise((done) => setTimeout(done, 5))
+			back.dialog.isOpen = false
+			closing = back.sut.closed(kind)
+			await closing
+		})
+		for (const kind of [
+			'share-lineup',
+			'push',
+			'journey',
+			'share-tier-list',
+		] as const)
+			back.sut.decline(kind)
+		await back.sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+		await vi.waitFor(() => expect(back.dialog.finish).toHaveBeenCalledTimes(2))
+		await closing
+		await new Promise((done) => setTimeout(done, 20))
+
+		expect(events.publish).toHaveBeenCalledTimes(1)
+	})
+
+	// @spec components/infrastructure/fan/web/global/quest-ticket "Reduced motion"
+	it('jumps to the next ticket when the animation setting is off', async () => {
+		const scrolled = vi.fn()
+		const lane = document.createElement('li')
+		lane.className = 'lane'
+		lane.innerHTML =
+			'<button data-testid="quest-ticket" data-quest="hype"></button>'
+		lane.scrollIntoView = scrolled
+		document.body.append(lane)
+		animation.enabled = false
+		const { sut } = board()
+		await sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+		await sut.open({ kind: 'follow', from: document.body })
+
+		follows.followedCount = 5
+		await sut.place()
+		await sut.closed('follow')
+
+		expect(scrolled).toHaveBeenCalledWith({
+			block: 'nearest',
+			behavior: 'auto',
+		})
+		animation.enabled = true
+		lane.remove()
+	})
+
+	it('keeps a done Quest to be stamped when its ticket fails to open', async () => {
+		const first = board()
+		await first.sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+		await first.sut.open({ kind: 'follow', from: document.body })
+		follows.followedCount = 5
+		const back = board()
+		back.dialog.open.mockRejectedValueOnce(new Error('chunk not found'))
+
+		await back.sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+		await new Promise((done) => setTimeout(done))
+		expect(back.dialog.finish).not.toHaveBeenCalled()
+
+		await back.sut.place()
+		await new Promise((done) => setTimeout(done))
+		expect(back.dialog.finish).toHaveBeenCalledTimes(1)
+	})
+
+	it('opens one ticket when a second is pressed while the first rises', async () => {
+		const { sut, dialog } = board()
+		await sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+		dialog.open.mockImplementationOnce(() => new Promise(() => {}))
+
+		void sut.open({ kind: 'follow', from: document.body })
+		await sut.open({ kind: 'hype', from: document.body })
+
+		expect(dialog.open).toHaveBeenCalledTimes(1)
+	})
+
+	it("signs up in the app's language", async () => {
+		const { sut } = board()
+
+		await sut.act('sign-up')
+
+		expect(auth.signUp).toHaveBeenCalledWith(
+			expect.objectContaining({ uiLocales: 'en' }),
+		)
+	})
+
+	it('does not count a ticket that failed to open as opened', async () => {
+		const { sut, dialog } = board()
+		await sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+		dialog.open.mockRejectedValueOnce(new Error('chunk not found'))
+
+		await sut.open({ kind: 'follow', from: document.body })
+
+		expect(sessionStorage.getItem('quest.opened')).toBe('[]')
+		expect(analytics.capture).not.toHaveBeenCalledWith(
+			'quest.ticket.opened',
+			expect.anything(),
+		)
+	})
+
+	it('keeps the ticket in its lane when its Quest is done while it rises', async () => {
+		const { sut, dialog } = board()
+		await sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+		dialog.open.mockImplementationOnce(() => new Promise(() => {}))
+		void sut.open({ kind: 'follow', from: document.body })
+
+		follows.followedCount = 5
+		await sut.place()
+
+		expect(shown(sut)).toContain('follow')
+	})
+
+	it('stamps a Quest done while a ticket that closed on its way up rose', async () => {
+		const first = board()
+		await first.sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+		await first.sut.open({ kind: 'follow', from: document.body })
+		const { sut, dialog } = board()
+		await sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+		let closedOnTheWay = (): void => {}
+		dialog.open.mockImplementationOnce(
+			() =>
+				new Promise<void>((done) => {
+					closedOnTheWay = done
+				}),
+		)
+		const pressed = sut.open({ kind: 'hype', from: document.body })
+		follows.followedCount = 5
+		await sut.place()
+
+		closedOnTheWay()
+		await pressed
+
+		expect(dialog.finish).toHaveBeenCalledTimes(1)
+	})
+})

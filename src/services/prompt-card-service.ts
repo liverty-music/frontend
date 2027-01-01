@@ -6,14 +6,10 @@ import {
 	saveClosedPromptCards,
 } from '../adapter/storage/prompt-card-storage'
 import { IAuthService } from './auth-service'
-import { IOnboardingService } from './onboarding-service'
 import { IPromptCoordinator } from './prompt-coordinator'
 import { IPwaInstallService } from './pwa-install-service'
 
 export type { PromptCardKind } from '../adapter/storage/prompt-card-storage'
-
-/** The screens that list a prompt card as their first item. */
-export type PromptCardScreen = 'timetable' | 'my_artists'
 
 export const IPromptCardService = DI.createInterface<IPromptCardService>(
 	'IPromptCardService',
@@ -23,8 +19,7 @@ export const IPromptCardService = DI.createInterface<IPromptCardService>(
 export interface IPromptCardService extends PromptCardService {}
 
 /**
- * Which prompt card, if any, the Timetable and My Artists show as the first
- * item of their list (OpenSpec global/prompt-card, "One prompt card at the top
+ * Which prompt card, if any, My Artists shows as the first item of its list (OpenSpec global/prompt-card, "One prompt card at the top
  * of the list"). A guest is asked to sign up; a signed-in fan who is offered
  * installing is asked to add the app to the home screen; anyone else is asked
  * nothing.
@@ -36,7 +31,6 @@ export interface IPromptCardService extends PromptCardService {}
  */
 export class PromptCardService {
 	private readonly auth = resolve(IAuthService)
-	private readonly onboarding = resolve(IOnboardingService)
 	private readonly pwaInstall = resolve(IPwaInstallService)
 	private readonly prompts = resolve(IPromptCoordinator)
 
@@ -44,36 +38,34 @@ export class PromptCardService {
 	@observable public closed: ReadonlySet<PromptCardKind> =
 		loadClosedPromptCards()
 
-	/** The screens whose card has been reported as shown on this visit. */
-	private readonly reported = new Set<PromptCardScreen>()
+	/** Whether the card has been reported as shown on this visit. */
+	private reported = false
 
 	/**
-	 * The card `screen` shows now, or null. Read it from a getter of the route
+	 * The card My Artists shows now, or null. Read it from a getter of the route
 	 * (not through a template call) so the binding follows what it reads.
 	 */
-	public cardFor(screen: PromptCardScreen): PromptCardKind | null {
+	public cardFor(): PromptCardKind | null {
 		// The home-area prompt asks first, on the screen it was opened for.
 		if (this.prompts.isHomeAreaPromptOpen) return null
-		// The post-signup sheet has its own install step: asked once, not twice.
-		if (this.prompts.isPostSignupSurfaceOpen) return null
-		const kind = this.wantedKind(screen)
+		const kind = this.wantedKind()
 		return kind !== null && !this.closed.has(kind) ? kind : null
 	}
 
 	/**
-	 * Whether the card `screen` now puts up is the first of this visit, which
-	 * is the one that is reported: the list and the Tier view remove and put
-	 * back the same card (OpenSpec "Prompt cards are reported").
+	 * Whether the card now put up is the first of this visit, which is the one
+	 * that is reported: the list and the Tier view remove and put back the same
+	 * card (OpenSpec "Prompt cards are reported").
 	 */
-	public claimShown(screen: PromptCardScreen): boolean {
-		if (this.reported.has(screen)) return false
-		this.reported.add(screen)
+	public claimShown(): boolean {
+		if (this.reported) return false
+		this.reported = true
 		return true
 	}
 
-	/** The fan left `screen`: the next card it shows is reported again. */
-	public endVisit(screen: PromptCardScreen): void {
-		this.reported.delete(screen)
+	/** The fan left the screen: the next card it shows is reported again. */
+	public endVisit(): void {
+		this.reported = false
 	}
 
 	/** The fan closed `kind`: keep it closed until {@link rearm}. */
@@ -90,14 +82,9 @@ export class PromptCardService {
 		saveClosedPromptCards(this.closed)
 	}
 
-	private wantedKind(screen: PromptCardScreen): PromptCardKind | null {
-		if (!this.auth.isAuthenticated) {
-			// A guest is asked on My Artists in any onboarding state, and on the
-			// Timetable once onboarding is completed.
-			return screen === 'my_artists' || this.onboarding.isCompleted
-				? 'sign_up'
-				: null
-		}
+	private wantedKind(): PromptCardKind | null {
+		// A guest is asked in any onboarding state.
+		if (!this.auth.isAuthenticated) return 'sign_up'
 		return this.pwaInstall.isOfferedInstalling ? 'install' : null
 	}
 }

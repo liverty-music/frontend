@@ -129,7 +129,7 @@ export interface IAudioEngine {
 	playTutorialNote(step: number): void
 	/** The short phrase that ends a tutorial's line. */
 	playTutorialFlourish(): void
-	/** One short celebratory phrase (the post-signup celebration). */
+	/** One short celebratory phrase (the first-launch celebration). */
 	playCelebration(): void
 	/** One movement of a paper ticket. */
 	playPaper(sound: PaperSound): void

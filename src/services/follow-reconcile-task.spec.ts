@@ -93,7 +93,11 @@ const container = {
 } as unknown as IContainer
 
 function makeFollow(id: string): FollowedArtist {
-	return { artist: { id, name: `Artist ${id}` } as Artist, hype: DEFAULT_HYPE }
+	return {
+		artist: { id, name: `Artist ${id}` } as Artist,
+		hype: DEFAULT_HYPE,
+		hypeSetBy: 'default',
+	}
 }
 
 describe('runFollowReconcile', () => {

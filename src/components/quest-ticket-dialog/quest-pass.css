@@ -1,0 +1,87 @@
+/* stylelint-disable no-unknown-custom-properties -- --a and --ink are the ticket's inks and --n a hook line's width, set inline by the template; --fx is set by the dialog as the finger moves */
+@layer block {
+	/* The opened ticket: its body, with the drawing, the hook and the offer. */
+	@scope (quest-ticket-dialog) {
+		.b-body {
+			--_notch: 11px;
+
+			position: absolute;
+			inset: 0 0 104px;
+			transform-origin: 100% 100%;
+
+			overflow: hidden;
+			display: flex;
+			flex-direction: column;
+
+			border-radius: 16px 16px 0 0;
+
+			& .art {
+				position: relative;
+				flex: 1 1 0;
+				min-block-size: 90px;
+
+				& svg {
+					position: absolute;
+					inset: 0;
+					height: 100%;
+				}
+			}
+		}
+
+		.b-text {
+			position: relative;
+
+			container: quest-pass / inline-size;
+			display: grid;
+			gap: 10px;
+
+			padding-block: 14px 16px;
+			padding-inline: 20px;
+
+			& h2 {
+				display: grid;
+				gap: 4px;
+				font: 400 25px / 1.12 var(--_hook-face);
+
+				& > span {
+					font-size: min(calc(100cqi / var(--n)), 40px);
+					white-space: nowrap;
+				}
+			}
+
+			& h2:has(span:nth-child(3)) > span {
+				font-size: min(calc(100cqi / var(--n)), 30px);
+			}
+
+			& p {
+				position: relative;
+				transform: translateZ(0.5px);
+
+				font: 500 15px / 1.6 var(--md-ref-typeface-plain);
+				word-break: auto-phrase;
+				white-space: pre-line;
+			}
+		}
+
+		.go,
+		.later {
+			position: relative;
+			transform: translateZ(0.5px);
+			min-block-size: 48px;
+		}
+
+		.go {
+			border-radius: 99px;
+
+			font: 700 16px / 1.4 var(--md-ref-typeface-plain);
+			color: #fff8e8;
+
+			background: var(--ink);
+		}
+
+		.later {
+			font: 500 15px / 1.4 var(--md-ref-typeface-plain);
+			color: var(--ink);
+		}
+	}
+}

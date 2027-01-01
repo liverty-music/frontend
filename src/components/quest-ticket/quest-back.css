@@ -1,0 +1,58 @@
+/* stylelint-disable no-unknown-custom-properties -- --a, --b, --p and --ink are the ticket's inks, set inline by the template (quest-print.ts) */
+@layer block {
+	/* The printed back and the barcode of a quest ticket. */
+	@scope (quest-ticket, quest-ticket-dialog) {
+		.bars {
+			display: block;
+			inline-size: 34px;
+			block-size: 14px;
+			background: repeating-linear-gradient(
+				90deg,
+				var(--ink) 0 2px,
+				#0000 2px 4px,
+				var(--ink) 4px 5px,
+				#0000 5px 8px
+			);
+		}
+
+		.back {
+			pointer-events: none;
+
+			position: absolute;
+			inset: 0;
+			transform: rotateY(180deg);
+
+			display: grid;
+			place-items: center;
+
+			border-radius: 7px;
+
+			font: 400 11px / 1.15 var(--md-ref-typeface-brand);
+			color: var(--ink);
+			text-align: center;
+
+			backface-visibility: hidden;
+			background:
+				radial-gradient(circle at 50% 50%, var(--p) 0 26%, #0000 26.5%),
+				repeating-conic-gradient(
+					from 0deg at 50% 50%,
+					var(--b) 0 9deg,
+					var(--a) 9deg 18deg
+				);
+
+			&::before {
+				content: "";
+
+				position: absolute;
+				inset: 0;
+
+				border-radius: inherit;
+
+				background:
+					linear-gradient(112deg, #fff4, #fff0 40%, #2a104026), var(--_dry),
+					var(--_tooth);
+				background-size: auto, 190px, 130px;
+			}
+		}
+	}
+}

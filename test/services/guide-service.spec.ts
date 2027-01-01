@@ -168,12 +168,12 @@ describe(CAPABILITY, () => {
 			expect(sut.current).toBe('discovery.swap')
 		})
 
-		it('waits while the post-signup surface is open', () => {
+		it('waits while a quest ticket is open', () => {
 			const { sut, prompts } = setup()
-			prompts.isPostSignupSurfaceOpen = true
+			prompts.isQuestTicketOpen = true
 			sut.request('discovery.follow')
 			expect(sut.current).toBeNull()
-			prompts.isPostSignupSurfaceOpen = false
+			prompts.isQuestTicketOpen = false
 			expect(sut.current).toBe('discovery.follow')
 		})
 	})

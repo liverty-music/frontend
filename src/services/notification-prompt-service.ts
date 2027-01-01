@@ -37,10 +37,9 @@ export type PushState = 'on' | 'offerable' | 'install' | 'settings'
  * browser's permission prompt. The browser prompt is opened only from a press
  * on an offer (or the Settings toggle), so it always follows a user gesture.
  *
- * The offers are the post-signup sheet (once per sign-up, its own rule), the
- * hype snack on My Artists and the push line of the event detail sheet. The
- * last two have no limit: they read `pushState()` each time they show and
- * call `accept()` from their action. Whether the fan is signed in is the
+ * The offers include the hype snack on My Artists and the push line of the
+ * event detail sheet. They have no limit: they read `pushState()` each time
+ * they show and call `accept()` from their action. Whether the fan is signed in is the
  * caller's to check; a guest never sees an offer.
  */
 export class NotificationPromptService {
@@ -62,6 +61,13 @@ export class NotificationPromptService {
 			'Notification' in globalThis &&
 			'PushManager' in globalThis &&
 			'serviceWorker' in navigator
+		)
+	}
+
+	/** This browser can receive push and notifications are allowed. */
+	public get isAllowed(): boolean {
+		return (
+			this.canReceivePush && this.notificationManager.permission === 'granted'
 		)
 	}
 
@@ -96,8 +102,7 @@ export class NotificationPromptService {
 	 * prompt follows the user's gesture; when notifications are already
 	 * allowed, no prompt opens and this browser is registered. Reports the
 	 * outcome with a snack; a prompt closed without an answer shows nothing.
-	 * A caller that states a block or a failure itself (the post-signup
-	 * sheet) passes `inline`.
+	 * A caller that states a block or a failure itself passes `inline`.
 	 * `source` names the offer in the report of the fan's answer, which
 	 * `NotificationManager` sends.
 	 */

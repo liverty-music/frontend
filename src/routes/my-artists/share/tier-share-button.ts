@@ -16,6 +16,7 @@ import { IShareDevice } from '../../../lib/share/share-device'
 import { shareFile } from '../../../lib/share/share-file'
 import { pathOf } from '../../../route-specs'
 import type { ShareImagesOutcome } from '../../../services/analytics-events'
+import { IQuestStore } from '../../../services/quest-store'
 import { IUserStore } from '../../../services/user-store'
 import type { MyArtist } from '../my-artists-route'
 
@@ -56,6 +57,7 @@ export class TierShareButton {
 
 	public readonly userStore = resolve(IUserStore)
 	private readonly element = resolve(INode) as HTMLElement
+	private readonly quests = resolve(IQuestStore)
 	private readonly device = resolve(IShareDevice)
 	private readonly ea = resolve(IEventAggregator)
 	public readonly i18n = resolve(I18N)
@@ -139,6 +141,8 @@ export class TierShareButton {
 		const file = this.file
 		if (!file || this.sharing) return
 		this.sharing = true
+		// Done by the press, whether or not anything is posted.
+		this.quests.recordShare('share-tier-list')
 		try {
 			const outcome = await shareFile(this.device, {
 				files: [file],

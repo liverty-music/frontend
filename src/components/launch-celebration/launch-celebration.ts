@@ -17,7 +17,7 @@ import { IPwaInstallService } from '../../services/pwa-install-service'
  * "Opening from the home screen for the first time is celebrated").
  *
  * It waits for a signed-in fan who finished onboarding, and for the screen to
- * be clear of another celebration or the post-signup sheet, so a launch that
+ * be clear of another celebration or an open quest ticket, so a launch that
  * lands on one of them is celebrated at a later one.
  */
 export class LaunchCelebration {
@@ -40,7 +40,7 @@ export class LaunchCelebration {
 			this.auth.isAuthenticated &&
 			this.onboarding.isCompleted &&
 			!this.prompts.isCelebrationOpen &&
-			!this.prompts.isPostSignupSurfaceOpen &&
+			!this.prompts.isQuestTicketOpen &&
 			!hasCelebratedLaunch()
 		)
 	}

@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 /**
  * A stylesheet imported by a template is loaded once and applies to the whole
  * document from then on. One scoped to a bare class therefore restyles every
- * element with that class, on any screen: `.prompt-card-row` in the Timetable's
+ * element with that class, on any screen: `.prompt-card-row`, once in the Timetable's
  * grid moved My Artists' prompt card out of its table. So when one template
  * uses such a class with its stylesheet, a template that uses the same class
  * without importing it is a collision: import the stylesheet (the block is
