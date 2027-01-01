@@ -1,4 +1,5 @@
 import { I18nConfiguration } from '@aurelia/i18n'
+import { IRouter } from '@aurelia/router'
 import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import { Code, ConnectError } from '@connectrpc/connect'
@@ -31,6 +32,7 @@ async function render() {
 		get: vi.fn().mockRejectedValue(new ConnectError('none', Code.NotFound)),
 		create: vi.fn().mockResolvedValue(USER),
 	}
+	const router = { load: vi.fn(async () => true) }
 	const analytics = createMockAnalytics()
 	const auth = createMockAuth({
 		isAuthenticated: true,
@@ -49,6 +51,7 @@ async function render() {
 			AccountLoadNotice,
 			BusyOnClickCustomAttribute,
 			Registration.instance(IAuthService, auth),
+			Registration.instance(IRouter, router as never),
 			Registration.instance(IUserRpcClient, rpc as never),
 			Registration.instance(IEmailVerificationRpcClient, {} as never),
 			Registration.instance(IAnalyticsService, analytics),
@@ -80,6 +83,7 @@ async function render() {
 		analytics,
 		users,
 		merges,
+		router,
 		find,
 		settle,
 		/** The load that follows hosted login, or a start. */
@@ -124,6 +128,11 @@ describe('AccountLoadNotice', () => {
 		expect(app.find('account-load-notice')).toBeNull()
 		// The first load of the User starts the merge.
 		expect(app.merges).toEqual(['u1'])
+		// The screen failed without the account, so it is opened again.
+		expect(app.router.load).toHaveBeenCalledExactlyOnceWith(
+			expect.any(String),
+			{ transitionPlan: 'replace', historyStrategy: 'replace' },
+		)
 		await app.fixture.stop(true)
 	})
 

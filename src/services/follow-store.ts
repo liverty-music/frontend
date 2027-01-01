@@ -107,8 +107,9 @@ class FollowSession {
  *         followed-artist projection so a next visitor on a shared browser sees
  *         nothing.
  *
- * `migrateGuestFollows` is also reused by the boot-reconcile task to heal a
- * crash/network partial migration on the next authenticated start.
+ * `GuestMigrationRequested` comes with the first load of the User in every
+ * session, so a merge a crash or the network cut off is taken up again at the
+ * next authenticated start ("reconcile" below).
  *
  * NOTE: `ConcertStore` reads the guest follow queue directly from the
  * `guest-storage` adapter (`loadFollows`) to avoid a DI cycle with this store,
@@ -142,6 +143,12 @@ export class FollowStore {
 	 * fan undid that raise.
 	 */
 	@observable public hypeByArtist: ReadonlyMap<string, Hype> = new Map()
+	/**
+	 * How many merges of guest follows have changed the account since the app
+	 * started. The merge runs beside the screen that is open, so the Timetable
+	 * reads its concerts again when this grows.
+	 */
+	@observable public merges = 0
 
 	/**
 	 * Guest (unauthenticated) follow queue, hydrated from localStorage on
@@ -227,9 +234,8 @@ export class FollowStore {
 	}
 
 	/**
-	 * The persisted guest follow queue. Read by the migration drain and the boot
-	 * reconcile task. The array is mutated in place so this is a live reference,
-	 * not a snapshot.
+	 * The persisted guest follow queue, read by the merge. The array is mutated
+	 * in place, so this is a live reference, not a snapshot.
 	 */
 	public get guestFollows(): readonly GuestFollowedArtist[] {
 		return this.guestFollowsState
@@ -606,16 +612,18 @@ export class FollowStore {
 		// guest data so they are never tried again.
 		const droppedIds: string[] = []
 		let allMigrated = true
+		let sent = false
 		for (const follow of queue) {
 			const { id, name } = follow.artist
 			try {
-				const sent = await this.mergeCall(
+				const followSent = await this.mergeCall(
 					session,
 					id,
 					followed(follow.artist),
 					() => this.rpcClient.follow(id),
 				)
-				if (!sent) continue
+				if (!followSent) continue
+				sent = true
 			} catch (err) {
 				if (
 					err instanceof ConnectError &&
@@ -673,6 +681,11 @@ export class FollowStore {
 		// Single batched drain: remove the fully-migrated and the dropped items,
 		// one write.
 		this.removeGuestFollows([...migratedIds, ...droppedIds])
+		if (sent) {
+			// Lists read while the merge ran lack the artists saved after them.
+			this.concertStore.invalidateFollowerCache()
+			this.merges++
+		}
 		if (droppedIds.length > 0) {
 			this.ea.publish(
 				new Snack(
@@ -852,8 +865,8 @@ export class FollowStore {
 
 	/**
 	 * Clear the guest follow queue (in-memory + persisted). Used by the
-	 * `SignedOut` self-clear and the boot reconcile task. Idempotent — a no-op on
-	 * an already-empty queue.
+	 * `SignedOut` self-clear and the merge. Idempotent: a no-op on an
+	 * already-empty queue.
 	 */
 	public clearGuestFollows(): void {
 		this.guestFollowsState.splice(0)

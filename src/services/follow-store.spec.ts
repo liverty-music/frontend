@@ -839,6 +839,25 @@ describe('FollowStore', () => {
 			])
 		})
 
+		it('drops the concert lists read while it ran, and says that it ended', async () => {
+			guestSeed = ['a1', 'a2'].map((id) => makeFollow(id))
+			sut = new FollowStore()
+
+			await sut.migrateGuestFollows('user-1')
+
+			expect(mockConcertStore.invalidateFollowerCache).toHaveBeenCalledOnce()
+			expect(sut.merges).toBe(1)
+		})
+
+		it('keeps the concert lists when there was nothing to merge', async () => {
+			sut = new FollowStore()
+
+			await sut.migrateGuestFollows('user-1')
+
+			expect(mockConcertStore.invalidateFollowerCache).not.toHaveBeenCalled()
+			expect(sut.merges).toBe(0)
+		})
+
 		// Every tab loads the account after a sign-in, so two merges can start.
 		it('merges once when two tabs merge at the same time', async () => {
 			guestSeed = ['a1', 'a2'].map((id) => makeFollow(id))

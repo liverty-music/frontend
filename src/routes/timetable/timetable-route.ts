@@ -136,6 +136,9 @@ export class TimetableRoute {
 	 * its first window around that date and opens on it. Read in `binding()`.
 	 */
 	public timetableAnchor: TimetableAnchor | null = null
+	/** `followStore.merges` when the concerts were last asked for, if they were. */
+	private mergesAtLoad: number | null = null
+
 	/** Disposer for this route's contributed FAB actions; released in detaching(). */
 	private fabDisposer: (() => void) | null = null
 
@@ -600,6 +603,7 @@ export class TimetableRoute {
 	}
 
 	public async loadData(): Promise<void> {
+		this.mergesAtLoad = this.followStore.merges
 		this.abortController?.abort()
 		this.abortController = new AbortController()
 		this.loadError = null
@@ -899,6 +903,18 @@ export class TimetableRoute {
 		)
 	}
 
+	/**
+	 * The guest follows reached the account while this screen was open: a list
+	 * read before that lacks their concerts, and so does one still on its way.
+	 * Concerts already shown stay until the new list is here.
+	 */
+	@watch((vm: TimetableRoute) => vm.followStore.merges)
+	protected onGuestFollowsMerged(): void {
+		this.mergesAtLoad = this.followStore.merges
+		if (this.isLoading || this.dateGroups.length === 0) void this.loadData()
+		else void this.refreshInBackground()
+	}
+
 	/** The background refresh a hype change started, while it runs. */
 	private hypeRefresh: Promise<void> | null = null
 
@@ -1041,6 +1057,10 @@ export class TimetableRoute {
 
 	public attached(): void {
 		this.isAttached = true
+		// A merge that ended before this view was bound.
+		const { mergesAtLoad } = this
+		if (mergesAtLoad !== null && mergesAtLoad !== this.followStore.merges)
+			this.onGuestFollowsMerged()
 
 		// Revalidate the timetable's cached concert list when the installed PWA
 		// returns to the foreground. Only the active route is registered, so the

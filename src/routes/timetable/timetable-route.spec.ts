@@ -33,6 +33,7 @@ const mockFollowStore = {
 	followedCount: 0,
 	follows: new Map<string, unknown>(),
 	hypeByArtist: new Map<string, string>(),
+	merges: 0,
 	listFollowed: vi.fn(async () => {}),
 }
 const mockJourneyStore = {
@@ -688,6 +689,51 @@ describe('TimetableRoute', () => {
 			onJourneyMapChanged(sut, new Map())
 
 			expect(sut.dateGroups[0].home[0].journeyStatus).toBeUndefined()
+		})
+	})
+
+	describe('a merge of guest follows ends (onGuestFollowsMerged)', () => {
+		const spies = () => {
+			const route = sut as unknown as {
+				refreshInBackground(): Promise<void>
+				onGuestFollowsMerged(): void
+				isLoading: boolean
+			}
+			return {
+				route,
+				refresh: vi.spyOn(route, 'refreshInBackground').mockResolvedValue(),
+				load: vi.spyOn(sut, 'loadData').mockResolvedValue(),
+			}
+		}
+
+		it('keeps the shown concerts while it reads the list again', () => {
+			sut.dateGroups = [makeGroup('a1')]
+			const { route, refresh, load } = spies()
+
+			route.onGuestFollowsMerged()
+
+			expect(refresh).toHaveBeenCalledOnce()
+			expect(load).not.toHaveBeenCalled()
+		})
+
+		it('loads anew when nothing is shown', () => {
+			sut.dateGroups = []
+			const { route, refresh, load } = spies()
+
+			route.onGuestFollowsMerged()
+
+			expect(load).toHaveBeenCalledOnce()
+			expect(refresh).not.toHaveBeenCalled()
+		})
+
+		it('replaces a load that started before the merge ended', () => {
+			sut.dateGroups = [makeGroup('a1')]
+			const { route, load } = spies()
+			route.isLoading = true
+
+			route.onGuestFollowsMerged()
+
+			expect(load).toHaveBeenCalledOnce()
 		})
 	})
 
