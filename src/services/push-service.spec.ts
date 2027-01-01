@@ -188,3 +188,37 @@ describe('PushServiceClient.delete', () => {
 		expect(sub.unsubscribe).toHaveBeenCalledTimes(1)
 	})
 })
+
+describe('PushServiceClient.registered', () => {
+	it('follows what the backend last said, by whatever path', async () => {
+		const svc = new PushServiceClient()
+		pushManager.getSubscription.mockResolvedValue(browserSub('e'))
+		// The mocks keep what an earlier test made them answer.
+		mockRpc.create.mockResolvedValue({})
+		mockRpc.get.mockResolvedValue({})
+		expect(svc.registered).toBeNull()
+
+		mockRpc.create.mockRejectedValueOnce(new Error('rpc'))
+		await expect(svc.create('settings')).rejects.toThrow('rpc')
+		expect(svc.registered).toBe(false)
+
+		await svc.create('settings')
+		expect(svc.registered).toBe(true)
+
+		await svc.delete()
+		expect(svc.registered).toBe(false)
+
+		await svc.createFrom({ endpoint: 'e', p256dh: 'p', auth: 'a' })
+		expect(svc.registered).toBe(true)
+
+		mockRpc.get.mockRejectedValueOnce(notFound())
+		await svc.existsOnBackend('e')
+		expect(svc.registered).toBe(false)
+
+		// An unanswered question says nothing.
+		await svc.existsOnBackend('e')
+		mockRpc.get.mockRejectedValueOnce(new Error('offline'))
+		await expect(svc.existsOnBackend('e')).rejects.toThrow('offline')
+		expect(svc.registered).toBe(true)
+	})
+})

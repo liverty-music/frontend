@@ -81,6 +81,11 @@ export class NotificationPromptService {
 		)
 	}
 
+	/** The backend last said it does not have this browser's subscription. */
+	public get isKnownUnregistered(): boolean {
+		return this.pushService.registered === false
+	}
+
 	/** What push means for this browser now; see {@link PushState}. */
 	public async pushState(): Promise<PushState> {
 		if (!this.canReceivePush) {

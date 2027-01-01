@@ -52,6 +52,12 @@ export class PushServiceClient {
 	// subscribe branch.
 	private resubscribing = false
 
+	/**
+	 * Whether the backend has this browser's subscription, as it last said to any
+	 * registration, check or removal; null before the first answer.
+	 */
+	public registered: boolean | null = null
+
 	private async getRegistration(): Promise<ServiceWorkerRegistration> {
 		const timeout = new Promise<never>((_, reject) =>
 			setTimeout(
@@ -125,9 +131,11 @@ export class PushServiceClient {
 
 		try {
 			await this.rpcClient.create({ endpoint, p256dh, auth })
+			this.registered = true
 			this.logger.info('Push subscription registered successfully')
 			return endpoint
 		} catch (err) {
+			this.registered = false
 			this.logger.error(
 				'Failed to register push subscription with backend',
 				err,
@@ -144,9 +152,11 @@ export class PushServiceClient {
 	public async existsOnBackend(endpoint: string): Promise<boolean> {
 		try {
 			await this.rpcClient.get(endpoint)
+			this.registered = true
 			return true
 		} catch (err) {
 			if (err instanceof ConnectError && err.code === Code.NotFound) {
+				this.registered = false
 				return false
 			}
 			throw err
@@ -161,6 +171,7 @@ export class PushServiceClient {
 	 */
 	public async createFrom(sub: BrowserPushSubscription): Promise<void> {
 		await this.rpcClient.create(sub)
+		this.registered = true
 	}
 
 	/**
@@ -247,6 +258,7 @@ export class PushServiceClient {
 
 		try {
 			await this.rpcClient.delete(endpoint)
+			this.registered = false
 			this.logger.info('Push subscription removed from backend successfully')
 		} catch (err) {
 			this.logger.error('Failed to remove push subscription from backend', err)

@@ -116,7 +116,9 @@ export class QuestBoard {
 		lineup: { lineupCount: 0, candidateCount: 0 },
 	}
 	/** Whether this browser is registered for push; null until it is read. */
-	private pushRegistered: boolean | null = null
+	private pushRegistered: boolean | null = this.push.isKnownUnregistered
+		? false
+		: null
 	/** The Quest whose stamp is playing. */
 	private tearing: QuestKind | null = null
 	private lifted: QuestKind | null = null

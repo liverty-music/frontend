@@ -42,6 +42,7 @@ describe('QuestBoard', () => {
 		canReceivePush: true,
 		isAllowed: false,
 		isBlocked: false,
+		isKnownUnregistered: false,
 		pushState: vi.fn(),
 		accept: vi.fn(),
 	}
@@ -238,6 +239,19 @@ describe('QuestBoard', () => {
 
 		expect(dialog.notice).toBe('failed')
 		expect(dialog.finish).not.toHaveBeenCalled()
+	})
+
+	// @spec components/infrastructure/fan/web/global/quest-ticket "A Quest of higher priority opens later"
+	it('places the push ticket in order from the start once the browser is known unregistered', async () => {
+		push.isAllowed = true
+		push.isKnownUnregistered = true
+		const { sut } = board()
+
+		await sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+
+		expect(topToBottom(sut)).toEqual(['follow', 'push', 'journey'])
+		push.isAllowed = false
+		push.isKnownUnregistered = false
 	})
 
 	it('keeps a registration made while an older push read was in flight', async () => {
