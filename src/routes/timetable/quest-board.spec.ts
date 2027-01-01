@@ -298,6 +298,70 @@ describe('QuestBoard', () => {
 		pwa.isOfferedInstalling = false
 	})
 
+	// @spec components/infrastructure/fan/web/global/quest-ticket "Sign-up stands above hype"
+	it('stands sign-up above hype that had its place before sign-up was open', async () => {
+		follows.followedCount = 5
+		push.canReceivePush = false
+		const none = { lineupCount: 0, candidateCount: 0 }
+		// An opening with hype and share-tier-list alone.
+		const first = board()
+		await first.sut.show({
+			dates: emptyDates(30),
+			hideAway: false,
+			lineup: none,
+		})
+		expect(topToBottom(first.sut)).toEqual(['hype', 'share-tier-list'])
+
+		// As a guest, sign-up is open too.
+		auth.isAuthenticated = false
+		const back = board()
+		await back.sut.show({
+			dates: emptyDates(30),
+			hideAway: false,
+			lineup: none,
+		})
+
+		expect(topToBottom(back.sut)).toEqual([
+			'sign-up',
+			'hype',
+			'share-tier-list',
+		])
+		push.canReceivePush = true
+	})
+
+	// @spec components/infrastructure/fan/web/global/quest-ticket "After a completed Quest"
+	it('puts the replacement in the torn place, and back in priority order on return', async () => {
+		auth.isAuthenticated = false
+		push.canReceivePush = false
+		const first = board()
+		await first.sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+		expect(topToBottom(first.sut)).toEqual(['follow', 'sign-up', 'hype'])
+		await first.sut.open({ kind: 'follow', from: document.body })
+
+		follows.followedCount = 5
+		const torn = board()
+		await torn.sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+		await new Promise((done) => setTimeout(done))
+		expect(torn.dialog.finish).toHaveBeenCalledTimes(1)
+		torn.dialog.isOpen = false
+		await torn.sut.closed('follow')
+		expect(topToBottom(torn.sut)).toEqual([
+			'share-tier-list',
+			'sign-up',
+			'hype',
+		])
+
+		const back = board()
+		await back.sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+
+		expect(topToBottom(back.sut)).toEqual([
+			'sign-up',
+			'hype',
+			'share-tier-list',
+		])
+		push.canReceivePush = true
+	})
+
 	// @spec components/infrastructure/fan/web/global/quest-ticket "Followed the fifth artist"
 	// @spec components/infrastructure/fan/web/global/quest-ticket "Plays once"
 	it('stamps an opened Quest once when it is done', async () => {
