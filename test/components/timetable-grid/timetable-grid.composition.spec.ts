@@ -86,7 +86,6 @@ describe('TimetableGrid composition', () => {
 			makeDateGroup({ dateKey: '2026-04-01' }),
 			makeDateGroup({
 				dateKey: '2026-04-02',
-				label: '4月2日',
 				home: [makeConcert({ id: 'h2' })],
 				nearby: [],
 				away: [],

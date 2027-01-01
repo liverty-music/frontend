@@ -333,12 +333,11 @@ describe('Passkey management lists, adds and removes passkeys (fixture)', () => 
 	})
 
 	it('still lists the passkeys by name when the records cannot be read', async () => {
-		const { names, added, q } = await renderManagement(
-			[IPHONE, WINDOWS],
-			async () => {
+		const { names, added, q } = await renderManagement([IPHONE, WINDOWS], {
+			listRecords: async () => {
 				throw new ConnectError('down', Code.Unavailable)
 			},
-		)
+		})
 		expect(q('passkeys-list-error')).toBeNull()
 		expect(names()).toEqual([
 			'Apple iPhone, iOS, Mobile Safari',

@@ -1,5 +1,13 @@
 import { DI, Registration } from 'aurelia'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	type Mock,
+	vi,
+} from 'vitest'
 
 import { ILocalStorage } from '../../src/adapter/storage/local-storage'
 import { CelebrationOverlay } from '../../src/components/celebration-overlay/celebration-overlay'
@@ -10,9 +18,9 @@ describe('CelebrationOverlay', () => {
 	let sut: CelebrationOverlay
 	let output: HTMLElement
 	let prompts: IPromptCoordinator
-	let onDismiss: ReturnType<typeof vi.fn>
-	let onDismissed: ReturnType<typeof vi.fn>
-	let onOpen: ReturnType<typeof vi.fn>
+	let onDismiss: Mock<() => void>
+	let onDismissed: Mock<() => void>
+	let onOpen: Mock<() => void>
 
 	beforeEach(() => {
 		// jsdom does not provide matchMedia — stub it to return no-preference by default
@@ -26,9 +34,9 @@ describe('CelebrationOverlay', () => {
 		prompts = container.get(IPromptCoordinator)
 		sut.outputEl = output
 
-		onDismissed = vi.fn()
-		onDismiss = vi.fn()
-		onOpen = vi.fn()
+		onDismissed = vi.fn<() => void>()
+		onDismiss = vi.fn<() => void>()
+		onOpen = vi.fn<() => void>()
 		sut.onDismiss = onDismiss
 		sut.onDismissed = onDismissed
 		sut.onOpen = onOpen

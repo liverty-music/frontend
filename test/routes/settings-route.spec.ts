@@ -531,7 +531,7 @@ describe('SettingsRoute', () => {
 	describe('signOut', () => {
 		const answer = (confirmed: boolean) =>
 			({ ask: vi.fn(async () => confirmed) }) as unknown as NonNullable<
-				SettingsRoute['signOutConfirm']
+				InstanceType<typeof SettingsRoute>['signOutConfirm']
 			>
 
 		it('calls auth signOut once confirmed, whose SignedOut event clears the stores', async () => {

@@ -249,13 +249,13 @@ describe('MyArtistsRoute', () => {
 
 		it('keeps the prompt when the load fails or another screen has taken over', async () => {
 			mockUserStore.needsHome = true
-			homeArea.navigated('my-artists')
+			homeArea.navigated(true)
 			mockFollowService.listFollowed.mockRejectedValue(new Error('offline'))
 
 			await sut.loadArtists()
 			expect(homeArea.isWanted).toBe(true)
 
-			homeArea.navigated('timetable')
+			homeArea.navigated(true)
 			mockFollowService.listFollowed.mockResolvedValue([])
 			await sut.loadArtists()
 			expect(homeArea.isWanted).toBe(true)
@@ -668,7 +668,12 @@ describe('MyArtistsRoute', () => {
 
 		/** The Tier view's share ends with `outcome`. */
 		const share = (outcome: 'completed' | 'cancelled') =>
-			sut.onTierShared({ outcome, artistCount: 1, excludedCount: 0 })
+			sut.onTierShared({
+				outcome,
+				artistCount: 1,
+				excludedCount: 0,
+				hasDisplayName: true,
+			})
 
 		beforeEach(async () => {
 			await open({ queryParams: new URLSearchParams('view=tier') } as never)
@@ -691,6 +696,7 @@ describe('MyArtistsRoute', () => {
 				outcome: 'downloaded',
 				artistCount: 1,
 				excludedCount: 0,
+				hasDisplayName: true,
 			})
 
 			expect(mockRouter.load).not.toHaveBeenCalled()

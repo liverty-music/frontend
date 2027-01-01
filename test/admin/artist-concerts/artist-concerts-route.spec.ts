@@ -346,7 +346,8 @@ describe('ArtistConcertsRoute', () => {
 				],
 			)
 			const gates: (() => void)[] = []
-			const refund = c.order.refundCancellation.getMockImplementation()
+			const refund = c.order.refundCancellation.getMockImplementation() as
+				((id: string) => unknown) | undefined
 			c.order.refundCancellation.mockImplementation(async (id: string) => {
 				await new Promise<void>((resolve) => gates.push(resolve))
 				return refund?.(id)
@@ -624,9 +625,11 @@ describe('ArtistConcertsRoute', () => {
 
 		it(`@spec ${SPEC} "Shared bill"`, async () => {
 			const shared = source()
-			shared.artists = ['HYDE', "L'Arc〜en〜Ciel"].map((name) =>
-				create(ArtistSchema, { name: { value: name } }),
-			)
+			Object.assign(shared, {
+				artists: ['HYDE', "L'Arc〜en〜Ciel"].map((name) =>
+					create(ArtistSchema, { name: { value: name } }),
+				),
+			})
 			const { fixture } = await build(clients([shared]))
 
 			await vi.waitFor(() =>

@@ -11,8 +11,11 @@ import { createTestContainer } from '../helpers/create-container'
 function notification(id: string, read = false): Notification {
 	return {
 		id,
-		title: `[A] ${id}`,
-		body: 'body',
+		kind: 'win',
+		title: 'A',
+		headline: id,
+		detail: '',
+		tourTitle: '',
 		link: '/tickets',
 		createTime: new Date('2026-11-07T00:00:00Z'),
 		readTime: read ? new Date('2026-11-07T01:00:00Z') : undefined,

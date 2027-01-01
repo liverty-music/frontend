@@ -68,7 +68,7 @@ describe('"Can\'t sign in" links open the recovery screen', () => {
 		const fixture = await clickUnderRouter(
 			linkFrom(welcomeHtml, 'welcome-cant-sign-in'),
 		)
-		stop = () => fixture.stop(true)
+		stop = async () => fixture.stop(true)
 		expect(
 			fixture.appHost.querySelector('[data-route="sign-in-help"]'),
 		).not.toBeNull()
@@ -83,7 +83,7 @@ describe('"Can\'t sign in" links open the recovery screen', () => {
 			'!auth.isAuthenticated',
 		)
 		const fixture = await clickUnderRouter(link)
-		stop = () => fixture.stop(true)
+		stop = async () => fixture.stop(true)
 		expect(
 			fixture.appHost.querySelector('[data-route="sign-in-help"]'),
 		).not.toBeNull()

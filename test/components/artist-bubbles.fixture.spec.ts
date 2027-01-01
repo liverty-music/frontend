@@ -110,7 +110,7 @@ describe('the buttons of the bubble field', () => {
 				}),
 			)
 			.build().started
-		stop = () => fixture.stop(true)
+		stop = async () => fixture.stop(true)
 		const host = fixture.appHost.querySelector('artist-bubbles') as HTMLElement
 		const shadow = host.shadowRoot as ShadowRoot
 		const vm = CustomElement.for<ArtistBubbles>(host).viewModel

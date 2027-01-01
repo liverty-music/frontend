@@ -124,7 +124,7 @@ describe('welcome opening', () => {
 				Registration.instance(ILogger, logger),
 			)
 			.build().started
-		stop = () => fixture.stop(true)
+		stop = async () => fixture.stop(true)
 		const settle = async () => {
 			// The loader's promise, then the DOM.
 			await new Promise((resolve) => setTimeout(resolve))

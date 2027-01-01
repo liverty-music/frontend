@@ -13,13 +13,14 @@ import { INotificationPromptService } from '../../../src/services/notification-p
 import { ITicketJourneyStore } from '../../../src/services/ticket-journey-store'
 import { IUserStore } from '../../../src/services/user-store'
 import { createTestContainer } from '../../helpers/create-container'
+import { makeConcert } from '../../helpers/mock-date-groups'
 import { createMockHistory } from '../../helpers/mock-history'
 
 const { ConcertSheet } =
 	await import('../../../src/components/concert-sheet/concert-sheet')
 
 function makeEvent(overrides: Partial<Concert> = {}): Concert {
-	return {
+	return makeConcert({
 		id: 'c1',
 		artistName: 'Test Artist',
 		artistId: 'a1',
@@ -31,7 +32,7 @@ function makeEvent(overrides: Partial<Concert> = {}): Concert {
 		sourceUrl: 'https://example.com',
 		hypeLevel: 'watch',
 		...overrides,
-	}
+	})
 }
 
 function createMockAuthService(isAuthenticated = true) {

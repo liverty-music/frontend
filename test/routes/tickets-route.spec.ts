@@ -2221,10 +2221,7 @@ describe('TicketsRoute', () => {
 			ticketClient.list.mockResolvedValue([protoTicket(1)])
 			const sut = await open()
 			ticketClient.list.mockResolvedValue([
-				protoTicket(1, {
-					status: TicketStatus.ADMITTED,
-					admitted: jst(10, 11),
-				}),
+				protoTicket(1, { admitted: jst(10, 11) }),
 			])
 			await sut.refreshStates()
 			expect(sut.groups[0].tickets[0].state).toBe('entered')

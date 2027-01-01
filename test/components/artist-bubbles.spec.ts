@@ -264,7 +264,7 @@ describe('ArtistBubbles', () => {
 			sut.artists = [
 				makeArtist('a1', 'One'),
 				makeArtist('a2', 'Two'),
-				{ id: '__ghost__2', name: '', mbid: '', isGhost: true },
+				{ id: '__ghost__2', name: '', mbid: '', isGhost: true as const },
 			]
 
 			await sut.attached()
@@ -823,7 +823,12 @@ describe('ArtistBubbles', () => {
 		it('reconciles the real members of a mixed field and keeps the ghosts', async () => {
 			await sut.attached()
 			const reconcileSpy = vi.spyOn((sut as any).physics, 'reconcile')
-			const ghost = { id: '__ghost__1', name: '', mbid: '', isGhost: true }
+			const ghost = {
+				id: '__ghost__1',
+				name: '',
+				mbid: '',
+				isGhost: true as const,
+			}
 
 			sut.artistsChanged([makeArtist('a', 'A'), ghost])
 
@@ -970,7 +975,12 @@ describe('ArtistBubbles', () => {
 			return {
 				body: { position: { x: 120, y: 80 } },
 				artist: opts.ghost
-					? { id: `__ghost__${name}`, name: '', mbid: '', isGhost: true }
+					? {
+							id: `__ghost__${name}`,
+							name: '',
+							mbid: '',
+							isGhost: true as const,
+						}
 					: makeArtist(name, name),
 				radius: 40,
 				scale: opts.scale ?? 1,
@@ -1261,7 +1271,7 @@ describe('ArtistBubbles', () => {
 			id,
 			name: '',
 			mbid: '',
-			isGhost: true,
+			isGhost: true as const,
 		})
 
 		beforeEach(() => {
@@ -1381,7 +1391,12 @@ describe('ArtistBubbles', () => {
 			;(sut as any).onPointerDown({ clientX: at.x, clientY: at.y })
 		}
 
-		const ghost = { id: '__ghost__0', name: '', mbid: '', isGhost: true }
+		const ghost = {
+			id: '__ghost__0',
+			name: '',
+			mbid: '',
+			isGhost: true as const,
+		}
 
 		it(`@spec ${DISCOVERY} "A fan who only watches"`, async () => {
 			await bleedIn([ghost])
@@ -1691,7 +1706,7 @@ describe('ArtistBubbles', () => {
 		const resting = (id: string, x: number, y: number, ghost = false) => ({
 			body: { position: { x, y } },
 			artist: ghost
-				? { id, name: '', mbid: '', isGhost: true }
+				? { id, name: '', mbid: '', isGhost: true as const }
 				: makeArtist(id, id),
 			radius: RADIUS,
 			scale: 1,

@@ -181,7 +181,7 @@ describe('SignInCallbackRoute', () => {
 			saveAuthAttempt({ kind: 'sign_up', source: 'welcome' })
 			mockAuth.handleCallback = vi
 				.fn()
-				.mockResolvedValue(authUser('new@example.com', 'signup'))
+				.mockResolvedValue(authUser('new@example.com'))
 
 			await sut.canLoad({}, {} as RouteNode)
 

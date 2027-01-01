@@ -38,8 +38,8 @@ function setup() {
 		open = false
 	})
 	const matches = menu.matches.bind(menu)
-	menu.matches = (selector: string) =>
-		selector === ':popover-open' ? open : matches(selector)
+	menu.matches = ((selector: string) =>
+		selector === ':popover-open' ? open : matches(selector)) as typeof matches
 
 	const container = DI.createContainer()
 	container.register(Registration.instance(INode, host))

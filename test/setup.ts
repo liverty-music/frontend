@@ -192,12 +192,14 @@ if (hasDOM) {
 	// `tasksSettled()` never returns. These timers look up the current global
 	// one on every call, so they follow whichever clock is installed.
 	const currentTimers = {
-		setTimeout: (...args: Parameters<typeof setTimeout>) =>
-			globalThis.setTimeout(...args),
+		setTimeout: ((...args: Parameters<typeof setTimeout>) =>
+			globalThis.setTimeout(...args)) as typeof setTimeout &
+			typeof window.setTimeout,
 		clearTimeout: (...args: Parameters<typeof clearTimeout>) =>
 			globalThis.clearTimeout(...args),
-		setInterval: (...args: Parameters<typeof setInterval>) =>
-			globalThis.setInterval(...args),
+		setInterval: ((...args: Parameters<typeof setInterval>) =>
+			globalThis.setInterval(...args)) as typeof setInterval &
+			typeof window.setInterval,
 		clearInterval: (...args: Parameters<typeof clearInterval>) =>
 			globalThis.clearInterval(...args),
 	}

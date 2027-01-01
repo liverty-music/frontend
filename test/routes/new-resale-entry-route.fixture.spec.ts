@@ -2,6 +2,7 @@ import { I18nConfiguration } from '@aurelia/i18n'
 import { IRouter } from '@aurelia/router'
 import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
+import { StartTimeSchema } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/entity_pb.js'
 import { EventSchema } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/event_pb.js'
 import { SeriesSchema } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/series_pb.js'
 import { create } from '@bufbuild/protobuf'
@@ -342,7 +343,9 @@ describe('NewResaleEntryRoute 特商法 final confirmation (fixture)', () => {
 			...concert,
 			event: create(EventSchema, {
 				...concert.event,
-				startTime: { value: tokyoTimeOfDay(jst(10, 19)) },
+				startTime: create(StartTimeSchema, {
+					value: tokyoTimeOfDay(jst(10, 19)),
+				}),
 			}),
 		}
 		const { fixture, vm } = await render({

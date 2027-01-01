@@ -80,7 +80,7 @@ describe('Settings links under the real router', () => {
 		// Only the click: the row, its label and address are checked in
 		// settings-route.fixture.spec.ts ("Contact support").
 		const r = await clickFromSettings(linkFrom('settings-contact'))
-		stop = () => r.fixture.stop(true)
+		stop = async () => r.fixture.stop(true)
 		// The router's href attribute treats a URL with a scheme as external:
 		// it neither cancels the click nor navigates in the app.
 		expect(r.defaultPrevented()).toBe(false)
@@ -93,7 +93,7 @@ describe('Settings links under the real router', () => {
 		const r = await clickFromSettings(
 			linkFrom('settings-analytics-policy-link'),
 		)
-		stop = () => r.fixture.stop(true)
+		stop = async () => r.fixture.stop(true)
 		expect(
 			r.fixture.appHost.querySelector('[data-route="legal-privacy"]'),
 		).not.toBeNull()

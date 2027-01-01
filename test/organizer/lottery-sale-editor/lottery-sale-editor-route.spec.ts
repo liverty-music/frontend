@@ -240,6 +240,7 @@ describe('lottery sale editor', () => {
 				name: 'ファンクラブ先行',
 				saleStart: { date: '2026-10-01', time: '12:00' },
 				saleEnd: { date: '2026-10-16', time: '12:00' },
+				timeZone: 'Asia/Tokyo',
 			}
 
 			await save()
@@ -336,6 +337,7 @@ describe('lottery sale editor', () => {
 				name: 'ファンクラブ先行',
 				saleStart: { date: '2026-10-04', time: '12:00' },
 				saleEnd: { date: '2026-10-14', time: '12:00' },
+				timeZone: 'Asia/Tokyo',
 			}
 
 			await save()

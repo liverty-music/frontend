@@ -26,7 +26,6 @@ function manyGroups(count: number): DateGroup[] {
 		const day = String(i + 1).padStart(2, '0')
 		return makeDateGroup({
 			dateKey: `2026-05-${day}`,
-			label: `5月${i + 1}日`,
 			home: [makeConcert({ id: `h${i}`, matched: i % 2 === 0 })],
 			nearby: [makeConcert({ id: `n${i}` })],
 			away: [makeConcert({ id: `a${i}` })],

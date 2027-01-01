@@ -1,5 +1,5 @@
 import type { User } from 'oidc-client-ts'
-import { vi } from 'vitest'
+import { type Mocked, vi } from 'vitest'
 
 import type { IAuthService } from '../../src/services/auth-service'
 
@@ -11,15 +11,18 @@ export interface MockAuthConfig {
 	hasStoredSession?: boolean
 }
 
+/** An IAuthService whose methods are spies and whose state a test can set. */
+export type MockAuth = IAuthService & {
+	-readonly [K in keyof IAuthService]: Mocked<IAuthService>[K]
+}
+
 /**
  * Creates a mock implementation of IAuthService for testing.
  * All methods are Vitest spy functions.
  *
  * @param config - Configuration for initial mock state
  */
-export function createMockAuth(
-	config: MockAuthConfig = {},
-): Partial<IAuthService> {
+export function createMockAuth(config: MockAuthConfig = {}): MockAuth {
 	const defaultReady = Promise.resolve()
 
 	const mockAuth = {
@@ -55,5 +58,5 @@ export function createMockAuth(
 		takeReturnTo: vi.fn().mockReturnValue(null),
 	}
 
-	return mockAuth as Partial<IAuthService>
+	return mockAuth as unknown as MockAuth
 }

@@ -164,7 +164,12 @@ async function setup({
 	const vm = CustomElement.for<EmailVerificationSheet>(
 		host.querySelector('email-verification-sheet') as HTMLElement,
 	).viewModel
-	const publish = vi.spyOn(fixture.container.get(IEventAggregator), 'publish')
+	const publish = vi.spyOn(
+		fixture.container.get(IEventAggregator) as {
+			publish(...args: unknown[]): void
+		},
+		'publish',
+	)
 
 	const q = <T extends Element = HTMLElement>(testId: string) =>
 		host.querySelector<T>(`[data-testid="email-verification-${testId}"]`)
@@ -218,7 +223,7 @@ async function setup({
 	const text = (testId: string) => q(testId)?.textContent?.trim() ?? null
 	const view = () => q('sheet')?.getAttribute('data-view')
 	const published = () =>
-		publish.mock.calls.map((c) => (c[0] as { message?: string }).message)
+		publish.mock.calls.map(([event]) => (event as { message?: string }).message)
 	const heading = () => host.querySelector('h2')?.textContent
 	const i18n = fixture.container.get(I18N)
 
