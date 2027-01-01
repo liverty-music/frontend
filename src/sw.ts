@@ -18,6 +18,7 @@ import {
 	reportNotificationInteraction,
 	resolvePushMetadata,
 } from './lib/analytics/notification-interaction'
+import { deleteAbandonedSyncQueue } from './lib/offline/abandoned-sync-queue'
 import {
 	configStaleWhileRevalidate,
 	navigateOrShell,
@@ -246,10 +247,8 @@ self.addEventListener('activate', (event) => {
 	event.waitUntil(deleteAbandonedConfigCache())
 })
 
-// Earlier releases kept a write that got no answer in this database, with the
-// fan's access token, to send it again. Nothing sends it now: delete it.
-self.addEventListener('activate', () => {
-	indexedDB.deleteDatabase('workbox-background-sync')
+self.addEventListener('activate', (event) => {
+	event.waitUntil(deleteAbandonedSyncQueue())
 })
 
 self.addEventListener('message', (event) => {
