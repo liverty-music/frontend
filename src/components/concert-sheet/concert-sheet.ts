@@ -662,6 +662,8 @@ export class ConcertSheet {
 	}
 
 	private async refreshPushState(): Promise<void> {
+		// A guest is registered for nothing, and the backend answers none.
+		if (!this.isAuthenticated) return
 		this.pushState = await this.notificationPrompt.pushState()
 	}
 

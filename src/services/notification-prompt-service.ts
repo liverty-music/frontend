@@ -20,10 +20,13 @@ export type NotificationPromptOutcome = NotificationPermission | 'failed'
 
 /**
  * What push means for this browser now:
- * - `on`: notifications are allowed and this browser is registered for push.
+ * - `on`: notifications are allowed and the backend has this browser's push
+ *   subscription. The browser's subscription alone is not enough: it stays
+ *   after a failed registration, and no notification can reach it.
  * - `offerable`: the browser can receive push, and notifications are
  *   undecided, or allowed while this browser is not registered (the offer
- *   then registers it without a browser prompt).
+ *   then registers it without a browser prompt). A registration that cannot
+ *   be confirmed counts as not registered.
  * - `install`: the browser cannot receive push until the app is on the home
  *   screen (iOS and iPadOS in Safari) and the fan is offered installing; the
  *   place of the offer says 「ホーム画面に追加」 and opens the 開演準備 guide.
@@ -83,10 +86,14 @@ export class NotificationPromptService {
 		if (permission === 'default') return 'offerable'
 		try {
 			const subscription = await this.pushService.getBrowserSubscription()
-			return subscription ? 'on' : 'offerable'
+			if (!subscription) return 'offerable'
+			const registered = await this.pushService.existsOnBackend(
+				subscription.endpoint,
+			)
+			return registered ? 'on' : 'offerable'
 		} catch (err) {
-			// No service worker within its timeout: nothing is registered here.
-			this.logger.warn('Could not read the push subscription', err)
+			// No service worker within its timeout, or the backend did not answer.
+			this.logger.warn('Could not confirm the push registration', err)
 			return 'offerable'
 		}
 	}

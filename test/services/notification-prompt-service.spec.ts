@@ -33,6 +33,7 @@ describe('NotificationPromptService', () => {
 	let push: {
 		create: ReturnType<typeof vi.fn>
 		getBrowserSubscription: ReturnType<typeof vi.fn>
+		existsOnBackend: ReturnType<typeof vi.fn>
 	}
 	let snacks: Snack[]
 	/** The answer the browser prompt gives when `create()` asks for permission. */
@@ -80,6 +81,7 @@ describe('NotificationPromptService', () => {
 			getBrowserSubscription: vi.fn(async () =>
 				registered ? { endpoint: 'endpoint', p256dh: 'p', auth: 'a' } : null,
 			),
+			existsOnBackend: vi.fn(async () => true),
 		}
 	})
 
@@ -113,6 +115,25 @@ describe('NotificationPromptService', () => {
 		})
 
 		// @spec components/infrastructure/fan/web/global/notification-prompt "Permission blocked"
+		// @spec components/infrastructure/fan/web/global/quest-ticket "Allowed but not registered"
+		it('is not on for a subscription the backend does not have', async () => {
+			// What a failed registration leaves: the browser keeps its subscription.
+			notifications.permission = 'granted'
+			registered = true
+			push.existsOnBackend.mockResolvedValue(false)
+
+			expect(await create().pushState()).toBe('offerable')
+			expect(push.existsOnBackend).toHaveBeenCalledWith('endpoint')
+		})
+
+		it('is not on while the backend cannot be asked', async () => {
+			notifications.permission = 'granted'
+			registered = true
+			push.existsOnBackend.mockRejectedValue(new Error('offline'))
+
+			expect(await create().pushState()).toBe('offerable')
+		})
+
 		it('links to Settings once the browser blocked notifications', async () => {
 			notifications.permission = 'denied'
 

@@ -158,14 +158,16 @@ export class QuestBoard {
 	}
 
 	/**
-	 * Reads what only the service worker can say. Nothing waits for it: the
+	 * Reads what only the service worker and the backend can say. Nothing waits for it: the
 	 * tickets are placed with the rows, and an allowed browser counts as
 	 * registered until this says otherwise.
 	 */
 	public async refresh(): Promise<void> {
 		if (!this.auth.isAuthenticated) return
 		try {
-			this.pushRegistered = (await this.push.pushState()) === 'on'
+			const on = (await this.push.pushState()) === 'on'
+			// A registration made from the ticket while this read was in flight wins.
+			if (this.pushRegistered !== true) this.pushRegistered = on
 		} catch (err) {
 			this.logger.warn('Could not read the push state', err)
 			return

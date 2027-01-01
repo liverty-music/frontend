@@ -220,6 +220,25 @@ describe('QuestBoard', () => {
 		expect(dialog.finish).not.toHaveBeenCalled()
 	})
 
+	it('keeps a registration made while an older push read was in flight', async () => {
+		let answer: (state: string) => void = () => {}
+		push.pushState.mockReturnValue(
+			new Promise((done) => {
+				answer = done
+			}),
+		)
+		push.accept.mockResolvedValue('granted')
+		const { sut } = board()
+		await sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+		const reading = sut.refresh()
+
+		await sut.act('push')
+		answer('offerable')
+		await reading
+
+		expect(shown(sut)).not.toContain('push')
+	})
+
 	// @spec components/infrastructure/fan/web/global/quest-ticket "Followed the fifth artist"
 	// @spec components/infrastructure/fan/web/global/quest-ticket "Plays once"
 	it('stamps an opened Quest once when it is done', async () => {
