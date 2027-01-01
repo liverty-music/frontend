@@ -13,8 +13,11 @@ import {
 	questNumber,
 } from './quest-print'
 
-/** How long after a date is seen its ticket enters, once its cards are dealt. */
-const ENTER_MS = 650
+/**
+ * How long after a ticket comes into view it enters: at once, or it is still
+ * waiting when a scroll has carried it past.
+ */
+const ENTER_MS = 100
 /** A replacement ticket follows the torn one almost at once. */
 const NEXT_MS = 80
 /** When into its flutter a replacement ticket is heard. */
@@ -22,7 +25,7 @@ const NEXT_SOUND_MS = 820
 /** The flutter, and the band of light that crosses the ticket after it. */
 const FLIGHT_MS = 2150
 /** How much of the ticket has to be in view for it to enter. */
-const SEEN = 0.55
+const SEEN = 0.1
 
 export type TicketArrival = 'first' | 'next'
 

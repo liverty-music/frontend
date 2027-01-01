@@ -64,7 +64,7 @@ describe('quest ticket seats', () => {
 	})
 
 	it.each([0, 0.5, 0.999])(
-		'puts them at least 5 dates apart, the first in the first two dates (random %s)',
+		'puts them at least 4 dates apart, the first in the first two dates (random %s)',
 		(value) => {
 			const [first, second, third] = indexes(
 				seat(dates(20), THREE, new Map(), () => value),
@@ -73,6 +73,8 @@ describe('quest ticket seats', () => {
 			expect(first).toBeLessThan(2)
 			expect(second - first).toBeGreaterThanOrEqual(SEAT_DISTANCE)
 			expect(third - second).toBeGreaterThanOrEqual(SEAT_DISTANCE)
+			// No further than it has to be, so they are met early.
+			expect([second - first, third - second]).toEqual([4, 4])
 		},
 	)
 
@@ -86,7 +88,7 @@ describe('quest ticket seats', () => {
 	})
 
 	it(`@spec ${SPEC} "Few dates"`, () => {
-		expect(seat(dates(5)).size).toBe(1)
+		expect(seat(dates(4)).size).toBe(1)
 	})
 
 	it(`@spec ${SPEC} "Same place after leaving"`, () => {
@@ -132,12 +134,12 @@ describe('quest ticket seats', () => {
 	})
 
 	it('takes the freed lane when no other is far enough', () => {
-		const freed: Seat = { dateKey: day(5), lane: 'away' }
+		const freed: Seat = { dateKey: day(4), lane: 'away' }
 		const others: Seat[] = [{ dateKey: day(0), lane: 'home' }]
 
 		expect(
 			replacementSeat(
-				dates(6, (i) => (i === 5 ? ['away'] : LANES)),
+				dates(5, (i) => (i === 4 ? ['away'] : LANES)),
 				freed,
 				others,
 				[],

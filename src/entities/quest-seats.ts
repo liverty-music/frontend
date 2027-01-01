@@ -2,8 +2,8 @@ import type { QuestKind } from './quest'
 
 /**
  * Where quest tickets sit on the Timetable (OpenSpec
- * `components/infrastructure/fan/web/global/quest-ticket`, "At most one ticket
- * on a screen"): a seat is an empty lane of one date.
+ * `components/infrastructure/fan/web/global/quest-ticket`, "Tickets stand
+ * apart"): a seat is an empty lane of one date.
  */
 export type Lane = 'home' | 'near' | 'away'
 
@@ -21,12 +21,10 @@ export interface DateLanes {
 }
 
 /**
- * The fewest dates between two tickets. Rows with one concert are short (about
- * 120 px), so 7 dates are what keeps two tickets off one 412×915 screen.
+ * The fewest dates between two tickets. Small on purpose, so the second and
+ * third are met early in the list; a tall screen can show two at once.
  */
-export const SEAT_DISTANCE = 7
-/** How much further than the fewest the next ticket is put at random. */
-const SEAT_SPREAD = 2
+export const SEAT_DISTANCE = 4
 /** The first ticket sits in one of the first dates. */
 const FIRST_DATES = 2
 export const MAX_TICKETS = 3
@@ -67,7 +65,7 @@ function nearest(spots: readonly Spot[], at: number): Spot | undefined {
 	)[0]
 }
 
-/** A new ticket's spot: a stretch after the one before, so they spread out. */
+/** A new ticket's spot: the fewest dates after the one before. */
 function nextSpot(
 	spots: readonly Spot[],
 	taken: readonly Spot[],
@@ -77,7 +75,7 @@ function nextSpot(
 	if (free.length === 0) return undefined
 	const from =
 		taken.length === 0 ? 0 : Math.max(...taken.map((t) => t.at)) + SEAT_DISTANCE
-	const to = from + (taken.length === 0 ? FIRST_DATES - 1 : SEAT_SPREAD)
+	const to = from + (taken.length === 0 ? FIRST_DATES - 1 : 0)
 	const stretch = free.filter((s) => s.at >= from && s.at <= to)
 	if (stretch.length > 0) return pick(stretch, random)
 	// Nothing empty there: the earliest date after it that has an empty lane.
