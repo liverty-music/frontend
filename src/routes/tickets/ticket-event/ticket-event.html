@@ -2,6 +2,7 @@
 <import from="./ticket-event-rows.css"></import>
 <import from="./ticket-event-motion.css"></import>
 <import from="../ticket-stage/ticket-stage"></import>
+<import from="../../../components/page-error/page-error"></import>
 
 <section class="[ tickets-event card ]" aria-labelledby.bind="headingId" data-motion.bind="motion">
 	<ticket-stage
@@ -35,6 +36,15 @@
 				<a class="text-link" data-variant="standalone" if.bind="calendarUrl" href.bind="calendarUrl" target="_blank" rel="noopener noreferrer" data-testid="add-to-calendar" t="concertSheet.addToCalendar"></a>
 			</div>
 		</div>
+
+		<!-- The stage above says that the event's details are missing. -->
+		<page-error
+			if.bind="!event && eventCause"
+			part.bind="true"
+			cause.bind="eventCause"
+			retry-action.bind="readAgain"
+			data-testid="tickets-event-failed"
+		></page-error>
 
 		<div class="tickets-event-code" if.bind="offersCode">
 			<button

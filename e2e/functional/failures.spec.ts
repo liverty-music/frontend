@@ -263,6 +263,28 @@ test.describe('a part of a screen, when the connection returns', () => {
 		expect(server.count('OrderService/Get')).toBe(1)
 	})
 
+	// @spec components/infrastructure/fan/web/route/tickets "The event of a ticket cannot be read"
+	// @spec components/infrastructure/fan/web/route/tickets "The event of a ticket is read again"
+	test('the event of a ticket is read again, and the ticket stays', async ({
+		page,
+	}) => {
+		const server = await openFailingServer(page, { answers: TICKETS })
+		server.fail('no answer', 'ConcertService/Get')
+		await page.goto('/tickets')
+		await expectCause(page, 'noAnswer')
+		const card = page.locator('ticket-event')
+		await expect(card).toContainText(ja.tickets.event.unknown)
+		await expect(page.getByTestId('tickets-row')).toBeVisible()
+		await expect(page.getByTestId('tickets-show-code')).toBeEnabled()
+
+		server.recover()
+		await reconnect(page)
+		await expect(page.getByTestId('event-date')).toBeVisible()
+		await expect(pageError(page)).toHaveCount(0)
+		await expect(card).not.toContainText(ja.tickets.event.unknown)
+		expect(server.count('TicketService/List')).toBe(1)
+	})
+
 	// @spec components/infrastructure/fan/web/route/tickets "The check gets no answer"
 	// @spec components/infrastructure/fan/web/route/tickets "The connection returns"
 	test('the entry device is checked again, and the tickets stay', async ({

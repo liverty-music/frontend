@@ -3,6 +3,7 @@ import {
 	type Meta,
 	type StoryObj,
 } from '@aurelia/storybook'
+import { Registration } from 'aurelia'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import {
@@ -10,6 +11,9 @@ import {
 	hoverPointer,
 	parkPointerAway,
 } from '../../../../.storybook/gestures'
+import { BusyOnClickCustomAttribute } from '../../../custom-attributes/busy-on-click'
+import ja from '../../../locales/ja/translation.json'
+import { IAuthService } from '../../../services/auth-service'
 import type { ConcertPageConcert } from '../../concert/concert-page'
 import {
 	CODE_OPEN,
@@ -66,6 +70,8 @@ const meta = {
 	},
 	args: {
 		event: EVENT,
+		eventCause: null,
+		readAgain: async () => {},
 		headingId: 'tickets-event-event-1',
 		rows: THREE,
 		offersCode: true,
@@ -84,6 +90,8 @@ const render: Story['render'] = (args) =>
 	defineAureliaStory({
 		template: `<ticket-event
 			event.bind="event"
+			event-cause.bind="eventCause"
+			read-again.bind="readAgain"
 			heading-id.bind="headingId"
 			rows.bind="rows"
 			offers-code.bind="offersCode"
@@ -92,7 +100,11 @@ const render: Story['render'] = (args) =>
 			moving.bind="moving"
 		></ticket-event>`,
 		props: args,
-		register: [TicketEvent],
+		register: [
+			TicketEvent,
+			BusyOnClickCustomAttribute,
+			Registration.instance(IAuthService, { isAuthenticated: true }),
+		],
 	})
 
 /** Three tickets of one event: the event block, the code button, then the rows. */
@@ -381,5 +393,22 @@ export const LongNames = {
 			],
 		},
 		moving: true,
+	},
+} satisfies Story
+
+/** The event could not be read: why, with the code and the ticket still there. */
+export const UnknownEventWithCause = {
+	render,
+	args: { event: null, eventCause: 'service', rows: [row(1)] },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement)
+		await expect(canvas.getByRole('alert')).toHaveTextContent(
+			ja.failure.service.title,
+		)
+		// It fades in.
+		const retry = canvas.getByRole('button', { name: ja.failure.retry })
+		await waitFor(() => expect(retry).toBeVisible())
+		await expect(canvas.getByTestId('tickets-show-code')).toBeEnabled()
+		await expect(canvas.getAllByTestId('tickets-row')).toHaveLength(1)
 	},
 } satisfies Story
