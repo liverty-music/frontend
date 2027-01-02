@@ -131,7 +131,7 @@ const mockEa = {
 
 // The router's subscriptions; `navigate()` moves the page and ends the
 // navigation.
-type NavigationResult = 'end' | 'cancel' | 'error'
+type NavigationEvent = 'start' | 'end' | 'cancel' | 'error'
 const routerHandlers = new Map<string, () => void>()
 const mockRouterEvents = {
 	subscribe: vi.fn((event: string, handler: () => void) => {
@@ -139,9 +139,12 @@ const mockRouterEvents = {
 		return { dispose: () => routerHandlers.delete(event) }
 	}),
 }
-function navigate(path: string, result: NavigationResult = 'end'): void {
+function routerSays(event: NavigationEvent): void {
+	routerHandlers.get(`au:router:navigation-${event}`)?.()
+}
+function navigate(path: string): void {
 	window.history.replaceState(null, '', path)
-	routerHandlers.get(`au:router:navigation-${result}`)?.()
+	routerSays('end')
 }
 
 vi.mock('aurelia', async (importOriginal) => {
@@ -348,16 +351,37 @@ describe('AnalyticsService', () => {
 			expect(idle()).toHaveBeenCalledTimes(1)
 		})
 
-		it.each(['cancel', 'error'] as const)(
-			`@spec ${SPEC} "No screen is shown" (%s)`,
-			(result) => {
+		it.each([
+			['/settings', 'cancel'],
+			['/settings', 'error'],
+			['/discovery', 'cancel'],
+		] as const)(
+			`@spec ${SPEC} "No screen is shown" (%s, %s)`,
+			(path, event) => {
+				window.history.replaceState(null, '', path)
 				new AnalyticsService()
 
-				navigate('/settings', result)
+				routerSays('start')
+				routerSays(event)
+				vi.advanceTimersByTime(0)
 
 				expect(idle()).toHaveBeenCalledTimes(1)
 			},
 		)
+
+		it(`@spec ${SPEC} "The opened screen leads to another"`, () => {
+			new AnalyticsService()
+
+			routerSays('start')
+			// A redirect: the router cancels, then starts the next one at once.
+			routerSays('cancel')
+			routerSays('start')
+			vi.advanceTimersByTime(1_000)
+			expect(idle()).not.toHaveBeenCalled()
+
+			navigate('/timetable')
+			expect(idle()).toHaveBeenCalledTimes(1)
+		})
 
 		it(`@spec ${SPEC} "The screen takes long"`, () => {
 			new AnalyticsService()

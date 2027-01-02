@@ -315,15 +315,20 @@ export class AnalyticsService implements IAnalyticsService {
 			AuthStarted,
 			(event: AuthStarted) => this.handleAuthStarted(event),
 		)
-		// A navigation that ended shows its screen; one that was refused (the
-		// entrance screen of an in-app browser) or failed shows none. Discovery
-		// draws its content later, and says when.
-		const onNavigated = (): void => {
-			if (!onDiscovery()) this.endFirstContentWait?.()
+		// A navigation that was refused (an in-app browser gets the entrance
+		// screen instead) or failed shows no screen. A redirect is cancelled
+		// too, but the navigation that replaces it starts at once.
+		let noScreen: ReturnType<typeof setTimeout> | undefined
+		const onStopped = (): void => {
+			noScreen = setTimeout(() => this.endFirstContentWait?.(), 0)
 		}
 		this.navigationSubscriptions = [
+			this.routerEvents.subscribe('au:router:navigation-start', () =>
+				clearTimeout(noScreen),
+			),
 			this.routerEvents.subscribe('au:router:navigation-end', () => {
-				onNavigated()
+				// Discovery draws its content later, and says when.
+				if (!onDiscovery()) this.endFirstContentWait?.()
 				// Recording stops on a screen that is never recorded and resumes
 				// on the next one.
 				this.applySessionReplayToSdk(
@@ -331,8 +336,8 @@ export class AnalyticsService implements IAnalyticsService {
 					this.analyticsEnabled(),
 				)
 			}),
-			this.routerEvents.subscribe('au:router:navigation-cancel', onNavigated),
-			this.routerEvents.subscribe('au:router:navigation-error', onNavigated),
+			this.routerEvents.subscribe('au:router:navigation-cancel', onStopped),
+			this.routerEvents.subscribe('au:router:navigation-error', onStopped),
 		]
 		// Kept on the device too, in case the page is left before the SDK
 		// loads. Nothing is kept with Analytics off.
