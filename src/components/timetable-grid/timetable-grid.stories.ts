@@ -9,7 +9,7 @@ import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { composite, contrast, resolveColor } from '../../../.storybook/contrast'
 import { noGuide } from '../../../.storybook/guide'
-import { nextPaint } from '../../../.storybook/motion'
+import { nextPaint, targetOf } from '../../../.storybook/motion'
 import { scrollEnded, watchScrollRest } from '../../../.storybook/scroll-ended'
 import { transitionsEnded } from '../../../.storybook/transitions-ended'
 import { typefaceOf } from '../../../.storybook/typeface'
@@ -2094,7 +2094,7 @@ export const MonthJumpHiddenWhileFabOpen = {
 					(a) =>
 						a instanceof CSSTransition &&
 						a.transitionProperty === 'opacity' &&
-						a.effect?.target === capsule,
+						targetOf(a) === capsule,
 				)
 		}
 		const fading = async (fade: Animation[]) => {

@@ -9,6 +9,7 @@ import {
 	finishMotion,
 	pausableAnimations,
 	seekMotion,
+	targetOf,
 } from '../../../.storybook/motion'
 import { expectScreenshot } from '../../../.storybook/screenshot'
 import { transitionsEnded } from '../../../.storybook/transitions-ended'
@@ -146,7 +147,7 @@ export const DescriptionOpensAndCloses = {
 				(a) =>
 					a instanceof CSSTransition &&
 					a.transitionProperty === property &&
-					a.effect?.target === description,
+					targetOf(a) === description,
 			)
 		// Polled, not waited for by a frame: the transition is caught while it runs.
 		await waitFor(() => {

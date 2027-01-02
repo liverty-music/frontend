@@ -7,7 +7,14 @@ import { expect, fn, userEvent, within } from 'storybook/test'
 
 import { resolveColor } from '../../../.storybook/contrast'
 import { atWidth } from '../../../.storybook/viewport'
+import type { FollowPlanTier } from '../../entities/follow-plan'
 import { FollowQuotaCard } from './follow-quota-card'
+
+interface Args {
+	tier: FollowPlanTier
+	remaining: number
+	onPlanRequested: () => void
+}
 
 const meta = {
 	title: 'Components/FollowQuotaCard',
@@ -24,10 +31,10 @@ const meta = {
 		},
 	},
 	args: { tier: 'liveHouse', remaining: 2, onPlanRequested: fn() },
-} satisfies Meta
+} satisfies Meta<Args>
 
 export default meta
-type Story = StoryObj<typeof meta>
+type Story = StoryObj<Args>
 
 const render: Story['render'] = (args) =>
 	defineAureliaStory({

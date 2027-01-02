@@ -5,9 +5,9 @@ import {
 	type StoryObj,
 } from '@aurelia/storybook'
 import {
+	type Constructable,
 	CustomElement,
 	IEventAggregator,
-	type IRegistry,
 	Registration,
 } from 'aurelia'
 import { expect, userEvent, waitFor } from 'storybook/test'
@@ -86,7 +86,8 @@ interface ShellOptions {
 	/** The page inside `<au-viewport>`. */
 	page?: string
 	/** Elements the page uses. */
-	pageRegister?: IRegistry[]
+	/** The custom elements and attributes the page uses. */
+	pageRegister?: Constructable[]
 	/** Fakes the page's route resolves, merged over the shell's. */
 	pageItems?: Record<string, [unknown, object]>
 	/** The displayed route is a tab page (the launcher ends with Settings). */
@@ -590,6 +591,7 @@ export const LastRowClearsTheDoneBar = {
 				Array.from({ length: 30 }, (_, i) => ({
 					artist: { id: `artist-${i + 1}`, name: `Artist ${i + 1}`, mbid: '' },
 					hype: 'watch',
+					hypeSetBy: 'fan',
 				})),
 			),
 		}),
@@ -647,6 +649,7 @@ export const DoneBarStaysTappable = {
 				['YOASOBI', 'Vaundy', 'Ado'].map((name, i) => ({
 					artist: { id: `artist-${i + 1}`, name, mbid: '' },
 					hype: 'watch',
+					hypeSetBy: 'fan',
 				})),
 			),
 		}),

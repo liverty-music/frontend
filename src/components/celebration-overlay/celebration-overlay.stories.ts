@@ -19,6 +19,7 @@ import {
 	nextPaint,
 	pausableAnimations,
 	seekMotion,
+	targetOf,
 } from '../../../.storybook/motion'
 import { IAnalyticsService } from '../../lib/analytics/analytics-service'
 import ja from '../../locales/ja/translation.json'
@@ -127,10 +128,10 @@ const meta = {
 			document.documentElement.lang = lang
 		}
 	},
-} satisfies Meta<typeof CelebrationOverlay>
+} satisfies Meta<Args>
 
 export default meta
-type Story = StoryObj<typeof meta>
+type Story = StoryObj<Args>
 
 /**
  * The overlay over a backdrop, with a button that plays it again (the overlay
@@ -395,13 +396,13 @@ export const Opens = {
 			(a) =>
 				a instanceof CSSTransition &&
 				a.transitionProperty === 'opacity' &&
-				a.effect?.target === overlay,
+				targetOf(a) === overlay,
 		)
 		const enter = all.filter(
 			(a) =>
 				a instanceof CSSAnimation &&
 				a.animationName === 'headline-enter' &&
-				a.effect?.target === headline,
+				targetOf(a) === headline,
 		)
 		await expect(scrim).toHaveLength(1)
 		await expect(enter).toHaveLength(1)

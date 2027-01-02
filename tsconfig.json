@@ -23,6 +23,5 @@
 		}
 	},
 	"include": ["src", "admin", "organizer", "reception", "shared"],
-	"exclude": ["**/*.stories.ts"],
 	"files": ["src/resource.d.ts"]
 }

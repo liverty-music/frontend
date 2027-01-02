@@ -157,7 +157,7 @@ export const DisabledItem = {
 		await userEvent.click(canvas.getByRole('button', { name: 'その他の操作' }))
 		const disabled = canvas
 			.getByRole('menuitem', { name: '公演を中止' })
-			.element()
+			.element() as HTMLElement
 		await waitFor(() => expect(disabled).toBeVisible())
 		await expect(disabled).toHaveAttribute('aria-disabled', 'true')
 		// Focus starts on the first item that can be chosen.

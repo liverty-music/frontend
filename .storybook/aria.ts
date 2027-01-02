@@ -6,7 +6,7 @@
  * so the Storybook UI skips this step, and `vitest` is imported only here.
  */
 export async function expectAriaTree(
-	element: Element,
+	element: HTMLElement | SVGElement,
 	template: string,
 ): Promise<void> {
 	if (import.meta.env.MODE !== 'test') return

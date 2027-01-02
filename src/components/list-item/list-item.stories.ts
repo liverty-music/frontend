@@ -9,6 +9,11 @@ import { expectScreenshot } from '../../../.storybook/screenshot'
 import { atRest, inSettingsCard } from '../settings-list/settings-card-frame'
 import { ListItem } from './list-item'
 
+type Args = Partial<ListItem> & {
+	/** The parent hears the row's tap. */
+	tapped?: () => void
+}
+
 const meta = {
 	title: 'Components/ListItem',
 	component: ListItem,
@@ -36,10 +41,10 @@ const meta = {
 		caret: true,
 		href: '',
 	},
-} satisfies Meta<typeof ListItem>
+} satisfies Meta<Args>
 
 export default meta
-type Story = StoryObj<typeof meta>
+type Story = StoryObj<Args>
 
 const ROW =
 	'<list-item icon.bind="icon" label.bind="label" supporting.bind="supporting" caret.bind="caret" href.bind="href" click.trigger="tapped()"></list-item>'
@@ -87,9 +92,7 @@ export const WithState = {
 			0,
 		)
 		await userEvent.click(row)
-		await expect(
-			(args as unknown as { tapped: () => void }).tapped,
-		).toHaveBeenCalledOnce()
+		await expect(args.tapped).toHaveBeenCalledOnce()
 		await atRest(userEvent, canvasElement)
 		await expectScreenshot(canvasElement, 'list-item-with-state')
 	},

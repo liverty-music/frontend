@@ -75,7 +75,9 @@ export const ReducedMotion = {
 		}
 		const canvas = canvasOf(canvasElement)
 		const sales = canvas.getByRole('link', { name: '販売' }).element()
-		const reception = canvas.getByRole('link', { name: '受付' }).element()
+		const reception = canvas
+			.getByRole('link', { name: '受付' })
+			.element() as HTMLElement
 		const indicator = indicatorOf(canvasElement)
 		await waitFor(() =>
 			expect(indicator.getBoundingClientRect().width).toBeCloseTo(
