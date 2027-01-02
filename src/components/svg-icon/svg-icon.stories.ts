@@ -8,7 +8,7 @@ import { expect } from 'storybook/test'
 import { expectScreenshot } from '../../../.storybook/screenshot'
 import { SvgIcon } from './svg-icon'
 
-// A representative slice of the icon set the switch template supports.
+// A representative slice of the icon set (`glyphs.ts`).
 const ICON_NAMES = [
 	'home',
 	'search',
@@ -43,7 +43,7 @@ const meta = {
 		name: {
 			control: 'select',
 			options: ICON_NAMES,
-			description: 'Icon key selecting which glyph the switch renders.',
+			description: 'Icon key selecting which glyph is drawn.',
 		},
 		size: {
 			control: 'select',

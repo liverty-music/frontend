@@ -13,10 +13,6 @@
 			block-size: var(--icon-size, 1em);
 		}
 
-		.icon-switch {
-			display: contents;
-		}
-
 		.svg-icon {
 			inline-size: 100%;
 			block-size: 100%;
