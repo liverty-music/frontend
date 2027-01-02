@@ -20,7 +20,7 @@ import type { NavTab } from './components/bottom-nav-bar/bottom-nav-tab/bottom-n
 import type { FollowLimitSheet } from './components/follow-limit-sheet/follow-limit-sheet'
 import type { Artist } from './entities/artist'
 import { createRouteModules } from './route-modules'
-import { pathOf, type RouteName, titleKeyOf } from './route-specs'
+import { pathOf, ROOT_SCREEN, type RouteName, titleKeyOf } from './route-specs'
 import {
 	addToHomeScreenAction,
 	IActionMenuService,
@@ -140,7 +140,7 @@ export const routes = [
 	},
 	{
 		path: '',
-		redirectTo: 'welcome',
+		redirectTo: pathOf(ROOT_SCREEN),
 	},
 	{
 		...screen('welcome'),

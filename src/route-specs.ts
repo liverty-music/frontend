@@ -59,6 +59,9 @@ export const ROUTE_SPECS = {
 /** The name of a routed fan screen. */
 export type RouteName = keyof typeof ROUTE_SPECS
 
+/** The screen the site's root address (`/`) leads to. */
+export const ROOT_SCREEN: RouteName = 'welcome'
+
 /** The address pattern of a screen, as the route table takes it. */
 export function pathOf(name: RouteName): string {
 	return ROUTE_SPECS[name].path

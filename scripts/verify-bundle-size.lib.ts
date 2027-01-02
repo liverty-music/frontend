@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { offlinePage } from './build.lib'
 import { chunkImports } from './chunk-imports.lib'
 
 /**
@@ -140,7 +141,8 @@ export function startUpScripts(dist: string): {
 	bytes: number
 } {
 	const assets = join(dist, 'assets')
-	const html = readFileSync(join(dist, 'index.html'), 'utf8')
+	// Without the web server's lines, which name the chunks of every screen.
+	const html = offlinePage(readFileSync(join(dist, 'index.html'), 'utf8'))
 	const queue = [...html.matchAll(/"\/assets\/([\w.-]+\.js)"/g)].map(
 		(m) => m[1],
 	)
