@@ -318,8 +318,11 @@ export class AnalyticsService implements IAnalyticsService {
 		// A navigation that was refused (an in-app browser gets the entrance
 		// screen instead) or failed shows no screen. A redirect is cancelled
 		// too, but the navigation that replaces it starts at once.
+		// Once a screen is shown, a later navigation that stops leaves it there.
+		let screenShown = false
 		let noScreen: ReturnType<typeof setTimeout> | undefined
 		const onStopped = (): void => {
+			if (screenShown) return
 			// A failure is reported as an error and then as a cancel.
 			clearTimeout(noScreen)
 			noScreen = setTimeout(() => this.endFirstContentWait?.(), 0)
@@ -329,6 +332,7 @@ export class AnalyticsService implements IAnalyticsService {
 				clearTimeout(noScreen),
 			),
 			this.routerEvents.subscribe('au:router:navigation-end', () => {
+				screenShown = true
 				// Discovery draws its content later, and says when.
 				if (!onDiscovery()) this.endFirstContentWait?.()
 				// Recording stops on a screen that is never recorded and resumes

@@ -284,6 +284,22 @@ describe('AnalyticsService', () => {
 			},
 		)
 
+		it.each([['cancel'], ['error']] as const)(
+			'waits on for the first artist name when a later navigation stops (%s)',
+			(event) => {
+				new AnalyticsService()
+				navigate('/discovery')
+
+				routerSays('start')
+				routerSays(event)
+				vi.advanceTimersByTime(1_000)
+				expect(idle()).not.toHaveBeenCalled()
+
+				reveal('first-name')
+				expect(idle()).toHaveBeenCalledTimes(1)
+			},
+		)
+
 		it(`@spec components/infrastructure/fan/web/global/analytics "Discovery draws no artist name"`, () => {
 			new AnalyticsService()
 
