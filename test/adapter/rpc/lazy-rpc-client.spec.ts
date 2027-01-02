@@ -1,10 +1,15 @@
+import { Code } from '@connectrpc/connect'
 import { DI, ILogger, resolve } from 'aurelia'
 import { describe, expect, it, vi } from 'vitest'
 
 import { lazyRpcClient } from '../../../src/adapter/rpc/lazy-rpc-client'
-import { RpcClientLoadError } from '../../../src/adapter/rpc/rpc-error'
+import {
+	RpcClientLoadError,
+	rpcErrorCode,
+} from '../../../src/adapter/rpc/rpc-error'
 import { failureCause } from '../../../src/failure/failure-cause'
 import { createTestContainer } from '../../helpers/create-container'
+import { createMockAppConfig } from '../../helpers/mock-app-config'
 
 const SPEC = 'components/infrastructure/fan/web/global/page-delivery'
 
@@ -69,6 +74,37 @@ describe('lazyRpcClient', () => {
 		expect(failureCause(err, true)).toBe('noAnswer')
 
 		await expect(sut.greet('Aimer')).resolves.toBe('Hello Aimer')
+	})
+
+	it('fails a call whose client does not load within the request timeout, and not the next one', async () => {
+		vi.useFakeTimers()
+		try {
+			const { promise, resolve: arrive } =
+				Promise.withResolvers<typeof GreetingClient>()
+			const sut = client(() => promise)
+
+			const late = sut.greet('Aimer').catch((e: unknown) => e)
+			await vi.advanceTimersByTimeAsync(createMockAppConfig().rpcTimeoutMs)
+			const err = await late
+			expect(rpcErrorCode(err)).toBe(Code.DeadlineExceeded)
+			expect(failureCause(err, true)).toBe('noAnswer')
+
+			arrive(GreetingClient)
+			await expect(sut.greet('Aimer')).resolves.toBe('Hello Aimer')
+			expect(vi.getTimerCount()).toBe(0)
+		} finally {
+			vi.useRealTimers()
+		}
+	})
+
+	it('rejects a call whose signal aborts while the client loads', async () => {
+		const sut = client(() => new Promise(() => {}))
+		const leaving = new AbortController()
+
+		const call = sut.greet('Aimer', leaving.signal)
+		leaving.abort(new Error('left'))
+
+		await expect(call).rejects.toThrow('left')
 	})
 
 	it('can be awaited and inspected without loading the client', async () => {

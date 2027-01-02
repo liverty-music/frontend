@@ -10,12 +10,14 @@ export interface RpcError extends Error {
 
 /**
  * The client of a service could not be loaded, so its call was never sent. Its
- * code is the one Connect gives a request that could not be sent either.
+ * code is the one Connect gives a request that could not be sent either, or
+ * DeadlineExceeded when the load took longer than a request may.
  */
 export class RpcClientLoadError extends Error implements RpcError {
-	public readonly code = Code.Unknown
-
-	public constructor(cause: unknown) {
+	public constructor(
+		cause?: unknown,
+		public readonly code: Code = Code.Unknown,
+	) {
 		super('the RPC client could not be loaded', { cause })
 		this.name = 'RpcClientLoadError'
 	}
