@@ -8,28 +8,16 @@
 			grid-template-rows: auto minmax(0, 1fr);
 		}
 
-		/* Route content shares the content grid area (the title header is owned by
-		   the app shell, so this route no longer defines a `header` area). */
-		timetable-grid,
-		account-error,
-		page-error {
-			grid-area: content;
-		}
-
-		/* Positioned, after the highway in the DOM, so it paints over it and
-		   takes the tap (the highway is positioned and fills the same cell). */
-		account-error,
-		page-error {
-			position: relative;
-		}
-
 		/* The empty states sit in the grid's list, with room above, and scroll
 		   with it when taller than the cell. */
 		state-placeholder {
 			padding-block: var(--space-2xl);
 		}
 
+		/* The title header is owned by the app shell, so this route defines no
+		   `header` area. */
 		timetable-grid {
+			grid-area: content;
 			min-block-size: 0;
 			transition: filter var(--md-sys-motion-duration-long2);
 		}

@@ -45,6 +45,15 @@
   quest-shown.trigger="quests.onShown($event.detail)"
   event-selected.trigger="onEventSelected($event)"
 >
+  <!-- What could not be read, in the place of the concerts. -->
+  <account-error au-slot="empty" if.bind="userStore.accountFailed"></account-error>
+  <page-error
+    au-slot="empty"
+    if.bind="loadError && !userStore.accountFailed"
+    cause.bind="loadError"
+    retry-action.bind="() => loadData()"
+  ></page-error>
+
   <!-- Guest empty-state CTA: unauthenticated visitor with zero follows. Soft gate
        guidance toward discovery instead of a guard redirect, and toward the
        concerts nearby on Discovery's Concerts view. -->
@@ -73,14 +82,6 @@
     </div>
   </state-placeholder>
 </timetable-grid>
-
-<!-- Error state -->
-<account-error if.bind="userStore.accountFailed"></account-error>
-<page-error
-  if.bind="loadError && !userStore.accountFailed"
-  cause.bind="loadError"
-  retry-action.bind="() => loadData()"
-></page-error>
 
 <!-- Bottom sheet for event details (top-layer dialog). -->
 <concert-sheet component.ref="detailSheet"></concert-sheet>

@@ -59,7 +59,7 @@
 
 		/* In the middle of the bubble field; it scrolls where the field is
 		   shorter than the message and its button. */
-		page-error {
+		.bubble-area > page-error {
 			position: absolute;
 			inset: 0;
 			overflow-y: auto;
