@@ -328,12 +328,16 @@ describe('WelcomeRoute', () => {
 	})
 
 	describe('canLoad', () => {
+		// @spec components/infrastructure/fan/web/route/welcome "Authenticated user visits landing page"
 		it('redirects authenticated user to timetable', async () => {
 			mockAuth.isAuthenticated = true
 			const result = await sut.canLoad()
 			expect(result).toBe('timetable')
 		})
 
+		// A visitor whose session cannot be restored is signed out here:
+		// `auth-service.spec.ts` checks that, and `handleLogin` below the sign-in.
+		// @spec components/infrastructure/fan/web/route/welcome "The stored session cannot be restored"
 		it('allows unauthenticated user', async () => {
 			const result = await sut.canLoad()
 			expect(result).toBe(true)
