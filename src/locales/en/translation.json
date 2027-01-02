@@ -1535,8 +1535,16 @@
 		"settings": "Settings"
 	},
 	"browserHandoff": {
+		"why": "For the best experience",
+		"ask": "Open this in {{browser}}",
 		"open": "Open in browser",
-		"menu": "The menu button at the top right",
+		"menu": "Tap the menu <b>{{glyph}}</b>",
+		"menuNote": "It's at the top or bottom edge of the screen",
+		"choose": "Tap <b>Open in browser</b>",
+		"chooseNote": "It may say “Open in {{browser}}” or similar",
+		"noMenu": "Can't find the menu?",
+		"notOpened": "Didn't open?",
+		"copyAndOpen": "Copy the link and open it in {{browser}}",
 		"copy": "Copy link",
 		"copied": "Copied!"
 	},

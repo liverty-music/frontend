@@ -1,8 +1,9 @@
 /* The entrance screen of an in-app browser: a hologram live ticket
-   (handoff-ticket, handoff-stub, handoff-print, handoff-keys) on a stage
-   (handoff-lights, handoff-foil), with a pointer to the browser's menu (handoff-pointer) and
-   the copy control (handoff-footer). The ticket is printed artwork, so it has
-   its own colours (the private --_ tokens) in every theme. */
+   (handoff-ticket, handoff-print, handoff-stub) that asks for the usual browser
+   (handoff-ask) and says how to get there (handoff-steps), on a stage
+   (handoff-lights, handoff-foil), with the copy control (handoff-footer). The
+   ticket is printed artwork, so it has its own colours (the private --_ tokens)
+   in every theme. */
 @layer block {
 	@scope (browser-handoff-gate) {
 		.handoff {
@@ -48,8 +49,12 @@
 			flex-direction: column;
 			align-items: center;
 
+			/* What the screen has left is split above and below; a screen lower than
+			   its content scrolls from the top. */
+			justify-content: safe center;
+
 			min-block-size: 100%;
-			padding: 7.5rem var(--space-m) var(--space-m);
+			padding: var(--space-xs) var(--space-m);
 
 			background:
 				radial-gradient(

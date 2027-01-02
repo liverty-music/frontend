@@ -1,15 +1,15 @@
 /* stylelint-disable no-unknown-custom-properties -- the --_ colours are set on .handoff (browser-handoff-gate.css) */
 
-/* The stub below the perforation, with its barcode. */
+/* The stub below the perforation: 24px between its groups and around them. */
 @layer block {
 	@scope (browser-handoff-gate) {
 		.handoff-stub {
+			container: handoff-stub / inline-size;
 			display: flex;
 			flex-direction: column;
-			gap: var(--space-s);
-			align-items: center;
+			gap: var(--space-m);
 
-			padding: var(--space-m) var(--space-s) var(--space-s);
+			padding: var(--space-m) var(--space-s);
 			border-radius: 0 0 1.25rem 1.25rem;
 
 			background:
@@ -47,23 +47,6 @@
 					var(--_clear) 7px 13px
 				);
 			}
-		}
-
-		.handoff-barcode {
-			inline-size: 72%;
-			block-size: 1.6rem;
-			opacity: 0.75;
-			background: repeating-linear-gradient(
-				90deg,
-				var(--_ink) 0 2px,
-				var(--_clear) 2px 4px,
-				var(--_ink) 4px 5px,
-				var(--_clear) 5px 9px,
-				var(--_ink) 9px 13px,
-				var(--_clear) 13px 15px,
-				var(--_ink) 15px 16px,
-				var(--_clear) 16px 19px
-			);
 		}
 	}
 }

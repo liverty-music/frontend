@@ -1,11 +1,8 @@
 /* stylelint-disable no-unknown-custom-properties -- the --_ colours are set on .handoff (browser-handoff-gate.css) */
 
-/* Two spotlights crossing behind the ticket, and the glow at the corner
-   the pointer leads to. */
+/* Two spotlights crossing behind the ticket. */
 @layer block {
 	@scope (browser-handoff-gate) {
-		/* Two spotlights crossing behind the ticket. */
-
 		/* Elements before the ticket, so that it is painted over them: an
 		   ::after would be painted over the ticket. */
 		.handoff-light {
@@ -46,25 +43,6 @@
 			animation-delay: -3.5s;
 		}
 
-		/* The light bleeding from the corner where the menu button sits. */
-		.handoff-flare {
-			position: absolute;
-			inset-block-start: -2.25rem;
-			inset-inline-end: -1rem;
-
-			inline-size: 6rem;
-			block-size: 4.5rem;
-			border-radius: 50%;
-
-			background: radial-gradient(
-				closest-side,
-				color-mix(in oklab, var(--_lime) 85%, var(--_clear)),
-				var(--_clear)
-			);
-
-			animation: handoff-flare 1.5s ease-out infinite;
-		}
-
 		@keyframes handoff-sweep {
 			from {
 				transform: rotate(-5deg);
@@ -75,21 +53,8 @@
 			}
 		}
 
-		@keyframes handoff-flare {
-			70% {
-				scale: 0.8;
-				opacity: 0.35;
-			}
-
-			85% {
-				scale: 1.25;
-				opacity: 1;
-			}
-		}
-
 		@media (prefers-reduced-motion: reduce) {
-			.handoff-light,
-			.handoff-flare {
+			.handoff-light {
 				animation: none;
 			}
 		}

@@ -57,27 +57,89 @@ test(
 	},
 )
 
-// X puts its menu in a bar over the bottom of the page, and the post below it
-// covers what is lower still (seen on a Pixel, 2026-12-11).
-test(`@spec ${SPEC} "X on Android points to the menu at the bottom"`, async ({
-	page,
-}) => {
+/** The screen's boxes at a phone size, with the ticket held still. */
+async function layout(page: Page, width: number, height: number) {
+	await page.setViewportSize({ width, height })
+	await page.emulateMedia({ reducedMotion: 'reduce' })
 	await open(page, '/')
 	await expect(page.getByTestId('browser-handoff')).toBeVisible({
 		timeout: 60_000,
 	})
+	return page.getByTestId('browser-handoff').evaluate(async (screen) => {
+		await document.fonts.ready
+		const box = (selector: string) => {
+			const found = screen.querySelector(selector)
+			if (!found) throw new Error(`${selector} is not drawn`)
+			return found.getBoundingClientRect()
+		}
+		/** The lines of text in an element, whatever boxes it is made of. */
+		const lines = (element: Element) => {
+			const range = document.createRange()
+			range.selectNodeContents(element)
+			const middles = [...range.getClientRects()]
+				.filter((rect) => rect.width > 0)
+				.map((rect) => rect.top + rect.height / 2)
+				.sort((a, b) => a - b)
+			return middles.filter((y, i) => i === 0 || y - middles[i - 1] > 8).length
+		}
+		const ask = screen.querySelector('h2')
+		if (!ask) throw new Error('the request is not drawn')
+		const steps = [...screen.querySelectorAll('.handoff-do')]
+		return {
+			askLines: lines(ask),
+			stepLines: steps.map(lines),
+			// Nothing sticks out of its line, where the ticket would cut it.
+			overflow: [ask, ...steps].map((e) => e.scrollWidth - e.clientWidth),
+			above: box('.handoff-ticket').top,
+			below: innerHeight - box('[data-testid="browser-handoff-copy"]').bottom,
+		}
+	})
+}
 
-	const box = async (testid: string) => {
-		const found = await page.getByTestId(testid).boundingBox()
-		if (!found) throw new Error(`${testid} is not drawn`)
-		return found
-	}
-	const steps = await box('browser-handoff-steps')
-	const pointer = await box('browser-handoff-pointer')
-	const copy = await box('browser-handoff-copy')
+test(`@spec ${SPEC} "Narrow phone"`, async ({ page }) => {
+	const shown = await layout(page, 320, 568)
 
-	expect(pointer.y).toBeGreaterThan(steps.y + steps.height)
-	expect(copy.y + copy.height).toBeLessThan(steps.y)
+	expect(shown.askLines).toBe(2)
+	expect(shown.stepLines).toEqual([1, 1])
+	expect(shown.overflow).toEqual([0, 0, 0])
+	// The screen scrolls to the copy control, and starts at the ticket's top.
+	expect(shown.above).toBeGreaterThanOrEqual(0)
+	expect(shown.below).toBeLessThan(0)
+	const copy = page.getByTestId('browser-handoff-copy')
+	await copy.scrollIntoViewIfNeeded()
+	await expect(copy).toBeInViewport({ ratio: 1 })
+})
+
+test(`@spec ${SPEC} "Tall phone"`, async ({ page }) => {
+	const shown = await layout(page, 412, 840)
+
+	expect(shown.above).toBeGreaterThan(16)
+	expect(Math.abs(shown.above - shown.below)).toBeLessThanOrEqual(1)
+})
+
+test.describe('in LINE', () => {
+	test.use({
+		userAgent:
+			'Mozilla/5.0 (Linux; Android 14; Pixel 8; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/158.0.0.0 Mobile Safari/537.36 Line/15.0.0/IAB',
+	})
+
+	// The test browser keeps the page, as a LINE that does not hand over would.
+	test(`@spec ${SPEC} "LINE keeps the page"`, async ({ page }) => {
+		const loads: string[] = []
+		page.on('request', (request) => {
+			if (request.isNavigationRequest()) loads.push(request.url())
+		})
+		await open(page, '/?utm_source=line')
+
+		await expect(page.getByTestId('browser-handoff-steps')).toBeVisible({
+			timeout: 60_000,
+		})
+		await expect(page).toHaveURL(/\?utm_source=line&openExternalBrowser=1$/)
+		expect(loads.map((url) => new URL(url).search)).toEqual([
+			'?utm_source=line',
+			'?utm_source=line&openExternalBrowser=1',
+		])
+	})
 })
 
 test(`@spec ${SPEC} "Any other address inside an in-app browser"`, async ({
