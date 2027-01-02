@@ -383,6 +383,18 @@ describe('AnalyticsService', () => {
 			expect(idle()).toHaveBeenCalledTimes(1)
 		})
 
+		it('waits on when the router goes back to the screen after a failure', () => {
+			new AnalyticsService()
+
+			routerSays('start')
+			routerSays('error')
+			routerSays('cancel')
+			routerSays('start')
+			vi.advanceTimersByTime(1_000)
+
+			expect(idle()).not.toHaveBeenCalled()
+		})
+
 		it(`@spec ${SPEC} "The screen takes long"`, () => {
 			new AnalyticsService()
 

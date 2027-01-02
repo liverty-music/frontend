@@ -320,6 +320,8 @@ export class AnalyticsService implements IAnalyticsService {
 		// too, but the navigation that replaces it starts at once.
 		let noScreen: ReturnType<typeof setTimeout> | undefined
 		const onStopped = (): void => {
+			// A failure is reported as an error and then as a cancel.
+			clearTimeout(noScreen)
 			noScreen = setTimeout(() => this.endFirstContentWait?.(), 0)
 		}
 		this.navigationSubscriptions = [
