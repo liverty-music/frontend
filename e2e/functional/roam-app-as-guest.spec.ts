@@ -115,6 +115,28 @@ test('@spec components/infrastructure/fan/web/route/legal "Consent notice and se
 	await expect(page.locator('privacy-route')).toBeVisible({ timeout: 30_000 })
 })
 
+// The card once zeroed its own top margin along with its rows' (`--flow-space: 0`
+// on a child of a `flow`), and the intro ran into it.
+test('The consent notice keeps the same space above and below its card', async ({
+	page,
+}) => {
+	await seedGuest(page)
+	await page.goto('/consent')
+	const card = page.locator('consent-route .consent-card')
+	await expect(card).toBeVisible({ timeout: 30_000 })
+	const gaps = await card.evaluate((el) => {
+		const box = el.getBoundingClientRect()
+		const before = el.previousElementSibling?.getBoundingClientRect()
+		const after = el.nextElementSibling?.getBoundingClientRect()
+		return {
+			above: box.top - (before?.bottom ?? Number.NaN),
+			below: (after?.top ?? Number.NaN) - box.bottom,
+		}
+	})
+	expect(gaps.above).toBeGreaterThan(0)
+	expect(gaps.above).toBeCloseTo(gaps.below, 0)
+})
+
 test('@spec components/infrastructure/fan/web/route/legal "Guest opens the disclosure"', async ({
 	page,
 }) => {
