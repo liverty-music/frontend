@@ -11,6 +11,7 @@ import {
 	FAN_SUB,
 	mockIdentityProvider,
 } from '../support/fan-auth'
+import { REFUSED_REFRESH } from '../support/refused-refresh'
 import { expect, type Page, test } from '../support/test'
 
 /**
@@ -62,7 +63,7 @@ async function open(
 	await mockIdentityProvider(page)
 	await page.route(`${OIDC_AUTHORITY}/oauth/v2/token`, (route) =>
 		route.request().postData()?.includes('grant_type=refresh_token')
-			? route.fulfill({ status: 400, json: { error: 'invalid_grant' } })
+			? route.fulfill(REFUSED_REFRESH)
 			: route.fallback(),
 	)
 	await page.route(`${OIDC_AUTHORITY}/oidc/v1/end_session**`, (route) => {

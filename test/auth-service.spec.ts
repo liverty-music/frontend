@@ -24,6 +24,12 @@ import { createTestContainer } from './helpers/create-container'
 
 const nowSec = () => Math.floor(Date.now() / 1000)
 
+/** An error answer of the token endpoint; by default Zitadel's for a spent refresh token. */
+const refusal = (
+	error = 'invalid_request',
+	error_description = 'Errors.OIDCSession.RefreshTokenInvalid',
+) => Object.assign(new Error(error_description), { error, error_description })
+
 // Mock oidc-client-ts
 vi.mock('oidc-client-ts')
 
@@ -503,18 +509,47 @@ describe('AuthService', () => {
 		await expect(freshSut.ensureFreshToken()).resolves.toBeNull()
 	})
 
-	it('ensureFreshToken removes the stored session when the refresh token is rejected', async () => {
-		userManagerMock.getUser.mockResolvedValue({ expired: false, profile: {} })
-		const freshSut = buildSut()
-		await freshSut.ready
-		userManagerMock.signinSilent.mockRejectedValue(
-			Object.assign(new Error('invalid_grant'), { error: 'invalid_grant' }),
-		)
+	it.each([
+		['invalid_request', 'Errors.OIDCSession.RefreshTokenInvalid'],
+		['invalid_request', 'Errors.User.RefreshToken.Invalid'],
+		['invalid_request', 'Errors.User.NotActive'],
+		['invalid_grant', ''],
+	])(
+		'ensureFreshToken removes the stored session when the refresh token is refused with %s %s',
+		async (error, description) => {
+			// @spec stories/maintain-authenticated-session "Refresh token refused by Zitadel"
+			userManagerMock.getUser.mockResolvedValue({ expired: false, profile: {} })
+			const freshSut = buildSut()
+			await freshSut.ready
+			userManagerMock.signinSilent.mockRejectedValue(
+				refusal(error, description),
+			)
 
-		await expect(freshSut.ensureFreshToken()).resolves.toBeNull()
-		expect(userManagerMock.removeUser).toHaveBeenCalledTimes(1)
-		expect(freshSut.isAuthenticated).toBe(false)
-	})
+			await expect(freshSut.ensureFreshToken()).resolves.toBeNull()
+			expect(userManagerMock.removeUser).toHaveBeenCalledTimes(1)
+			expect(freshSut.isAuthenticated).toBe(false)
+		},
+	)
+
+	it.each([
+		['invalid_request', 'Errors.Internal'],
+		['server_error', 'Errors.Internal'],
+	])(
+		'ensureFreshToken keeps the stored session when Zitadel fails with %s %s',
+		async (error, description) => {
+			// @spec stories/maintain-authenticated-session "Zitadel fails during a refresh"
+			userManagerMock.getUser.mockResolvedValue({ expired: false, profile: {} })
+			const freshSut = buildSut()
+			await freshSut.ready
+			userManagerMock.signinSilent.mockRejectedValue(
+				refusal(error, description),
+			)
+
+			await expect(freshSut.ensureFreshToken()).resolves.toBeNull()
+			expect(userManagerMock.removeUser).not.toHaveBeenCalled()
+			expect(freshSut.isAuthenticated).toBe(true)
+		},
+	)
 
 	it('ensureFreshToken keeps the stored session when the refresh fails on the network', async () => {
 		userManagerMock.getUser.mockResolvedValue({ expired: false, profile: {} })
@@ -600,9 +635,7 @@ describe('AuthService', () => {
 			userManagerMock.removeUser.mockImplementation(async () => {
 				userManagerMock.getUser.mockResolvedValue(null)
 			})
-			userManagerMock.signinSilent.mockRejectedValue(
-				Object.assign(new Error('invalid_grant'), { error: 'invalid_grant' }),
-			)
+			userManagerMock.signinSilent.mockRejectedValue(refusal())
 			await expect(s.getAccessToken()).rejects.toThrow(SessionRejectedError)
 			expect(s.user).toBeNull()
 
@@ -619,9 +652,7 @@ describe('AuthService', () => {
 			userManagerMock.removeUser.mockImplementation(async () => {
 				userManagerMock.getUser.mockResolvedValue(null)
 			})
-			userManagerMock.signinSilent.mockRejectedValue(
-				Object.assign(new Error('invalid_grant'), { error: 'invalid_grant' }),
-			)
+			userManagerMock.signinSilent.mockRejectedValue(refusal())
 			// The resume renews without anyone who could tell the fan.
 			await expect(s.ensureFreshToken()).resolves.toBeNull()
 
@@ -637,9 +668,7 @@ describe('AuthService', () => {
 			userManagerMock.removeUser.mockImplementation(async () => {
 				userManagerMock.getUser.mockResolvedValue(null)
 			})
-			userManagerMock.signinSilent.mockRejectedValue(
-				Object.assign(new Error('invalid_grant'), { error: 'invalid_grant' }),
-			)
+			userManagerMock.signinSilent.mockRejectedValue(refusal())
 			const s = buildSut()
 			await s.ready
 
@@ -653,9 +682,7 @@ describe('AuthService', () => {
 				await new Promise((done) => setTimeout(done))
 				stored = false
 			})
-			userManagerMock.signinSilent.mockRejectedValue(
-				Object.assign(new Error('invalid_grant'), { error: 'invalid_grant' }),
-			)
+			userManagerMock.signinSilent.mockRejectedValue(refusal())
 			const renewal = s.ensureFreshToken()
 			const waitingTab = navigator.locks.request(
 				'auth-refresh',
