@@ -266,6 +266,30 @@ async function signOutInSettings(page: Page): Promise<void> {
 	await expect.poll(() => storedSub(page)).toBeNull()
 }
 
+test(`@spec ${STORY} "Forced logout clears user data like a voluntary sign-out"`, async ({
+	page,
+	context,
+}) => {
+	await seedSessionOnce(context, FAN_A)
+	await mockPushBrowser(page, { subscribed: true })
+	await mockTicketRpc(page)
+	await mockProviderRejectingRenewal(page)
+	await openTickets(page)
+
+	// The server refuses the open app's token, and the provider its renewal.
+	await page.route('**/liverty_music.rpc.**', (route) => {
+		if (route.request().method() === 'OPTIONS') return route.fallback()
+		const reply = connectError('unauthenticated', 401)
+		return route.fulfill({ status: reply.status, json: reply.body })
+	})
+	await page.locator('.nav-tab[data-nav="my-artists"]').click()
+
+	await expect(page).toHaveURL(/\/welcome/, { timeout: 30_000 })
+	expect(await storedSub(page)).toBeNull()
+	await expect.poll(() => savedTicketRecords(page)).toBe(0)
+	await expect.poll(() => browserSubscribed(page)).toBe(false)
+})
+
 test(`@spec ${STORY} "Another fan signs in afterwards"`, async ({
 	page,
 	context,

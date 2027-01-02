@@ -138,6 +138,31 @@ test.describe('boot reconciliation of unmerged guest data', () => {
 		expect(followedIds(calls).sort()).toEqual([A.id, B.id].sort())
 		expect(await guestQueue(page)).toEqual([])
 	})
+
+	test(`@spec ${STORY} "Reconciliation does not resurrect reverted state"`, async ({
+		page,
+	}) => {
+		// Merged before, but the queue was never cleared; the fan has unfollowed
+		// both artists since.
+		await seedOnce(
+			page,
+			[
+				{ artist: A, hype: 'nearby' },
+				{ artist: B, hype: 'nearby' },
+			],
+			{ onboardingComplete: 'true', [`guestMerged:${USER_ID}`]: '1' },
+		)
+		await page
+			.context()
+			.addInitScript(seedSignedIn, { sub: FAN_SUB, email: FAN_EMAIL })
+		const calls = await mockFanRpc(page, { 'UserService/Get': USER })
+
+		await page.goto('/my-artists')
+
+		await expect.poll(() => guestQueue(page), { timeout: 20_000 }).toEqual([])
+		expect(followedIds(calls)).toEqual([])
+		expect(hypeCalls(calls)).toEqual([])
+	})
 })
 
 test.describe('data merge on authentication', () => {
@@ -550,7 +575,7 @@ const slowFollow = async (): Promise<RpcReply> => {
 	return { body: {} }
 }
 
-test('the Timetable shows the concerts of the merged follows after a sign-up', async ({
+test('@spec components/infrastructure/fan/web/route/timetable "A merge of guest follows ends"', async ({
 	page,
 }) => {
 	await seedGuestOfQuestArtists(page)
