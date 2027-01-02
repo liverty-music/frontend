@@ -2326,6 +2326,7 @@ describe('TimetableRoute', () => {
 					'timetable.shared',
 					{
 						outcome: 'completed',
+						screen: 'timetable',
 						concert_count: 5,
 						images: 'poster',
 						has_display_name: false,
@@ -2335,6 +2336,7 @@ describe('TimetableRoute', () => {
 					'timetable.shared',
 					{
 						outcome: 'downloaded',
+						screen: 'timetable',
 						concert_count: 5,
 						images: 'both',
 						has_display_name: false,

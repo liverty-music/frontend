@@ -19,6 +19,11 @@ export type NotificationKind =
 export interface Notification {
 	readonly id: string
 	readonly kind: NotificationKind
+	/**
+	 * Its type as a push message's data names it, e.g. `new_concerts`; absent for
+	 * a type this build does not know yet.
+	 */
+	readonly type?: string
 	/** The artist's name. */
 	readonly title: string
 	/** What happened, the line the fan reads first. */

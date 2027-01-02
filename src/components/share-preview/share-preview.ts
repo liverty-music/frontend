@@ -9,6 +9,7 @@ import {
 import { IShareDevice } from '../../lib/share/share-device'
 import { shareFile } from '../../lib/share/share-file'
 import type {
+	LineupScreen,
 	ShareImagesOutcome,
 	SharePreviewKind,
 } from '../../services/analytics-events'
@@ -41,6 +42,8 @@ export interface SharePreviewContent {
 /** What a screen hands the preview to open it. */
 export interface SharePreviewRequest {
 	kind: SharePreviewKind
+	/** The screen that opens it, for the usage event. */
+	screen: LineupScreen
 	/** The sheet's heading. */
 	heading: string
 	/** The images' hashtag, shared as the text. */
@@ -162,6 +165,7 @@ export class SharePreview {
 				this.reported = true
 				this.analytics.capture(Events.SharePreviewOpened, {
 					kind: request.kind,
+					screen: request.screen,
 					item_count: content.itemCount,
 				})
 			}
@@ -205,19 +209,22 @@ export class SharePreview {
 		this.quests.recordShare(
 			request.kind === 'tier' ? 'share-tier-list' : 'share-lineup',
 		)
+		const report = (outcome: ShareImagesOutcome): void =>
+			request.report(
+				outcome,
+				chosen.map((image) => image.id),
+				this.itemCount,
+			)
 		try {
 			const outcome = await shareFile(this.device, {
 				files: chosen.map((image) => image.file),
 				text: request.hashtag,
 				url: request.address,
 			})
-			request.report(
-				outcome === 'shared' ? 'completed' : outcome,
-				chosen.map((image) => image.id),
-				this.itemCount,
-			)
+			report(outcome === 'shared' ? 'completed' : outcome)
 			if (outcome !== 'cancelled') this.close()
 		} catch (err) {
+			report('failed')
 			this.logger.warn('Sharing the images failed', { error: err })
 			this.ea.publish(
 				new Snack(this.i18n.tr('sharePreview.shareFailed'), 'error'),

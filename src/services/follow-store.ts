@@ -382,8 +382,15 @@ export class FollowStore {
 			// not follow the artist again.
 			this.removeGuestFollows([artistId])
 		} else {
-			this.unfollowGuest(artistId)
+			const removed = this.unfollowGuest(artistId)
 			this.show()
+			if (removed) {
+				// A signed-in unfollow is reported by the server; a guest's is not.
+				this.analytics.capture(Events.ArtistUnfollowGuest, {
+					artist_id: artistId,
+					followed_count: this.guestFollowsState.length,
+				})
+			}
 		}
 		// Only after the removal has committed, so a refused one neither pulses
 		// nor drops anything.
@@ -475,8 +482,15 @@ export class FollowStore {
 		options?: SaveOptions,
 	): Promise<SaveOutcome> {
 		if (!this.authService.isAuthenticated) {
-			this.setHypeGuest(artistId, hype)
+			const changed = this.setHypeGuest(artistId, hype)
 			this.show()
+			if (changed) {
+				// A signed-in change is reported by the server; a guest's is not.
+				this.analytics.capture(Events.ArtistHypeChangeGuest, {
+					artist_id: artistId,
+					hype,
+				})
+			}
 			this.promptCards.rearm()
 			return 'saved'
 		}
@@ -817,32 +831,35 @@ export class FollowStore {
 	}
 
 	/**
-	 * Unfollow an artist from the guest queue.
+	 * Unfollow an artist from the guest queue. False when it held none.
 	 */
-	private unfollowGuest(id: string): void {
+	private unfollowGuest(id: string): boolean {
 		this.readGuestFollows()
 		const idx = this.guestFollowsState.findIndex((f) => f.artist.id === id)
-		if (idx >= 0) {
-			this.guestFollowsState.splice(idx, 1)
-			this.persistGuestFollows()
-			this.logger.info('Local artist unfollowed', { id })
-		}
+		if (idx < 0) return false
+		this.guestFollowsState.splice(idx, 1)
+		this.persistGuestFollows()
+		this.logger.info('Local artist unfollowed', { id })
+		return true
 	}
 
 	/**
 	 * Set the hype level for a guest-followed artist (persisted to localStorage).
+	 * False when nothing changed: the guest had chosen that level before, or does
+	 * not follow the artist.
 	 */
-	private setHypeGuest(artistId: string, hype: Hype): void {
+	private setHypeGuest(artistId: string, hype: Hype): boolean {
 		this.readGuestFollows()
 		const entry = this.guestFollowsState.find((f) => f.artist.id === artistId)
-		if (entry) {
-			entry.hype = hype
-			// The guest's own choice, also when it equals the default level: the
-			// merge then keeps it as the fan's choice.
-			entry.hypeSetBy = 'fan'
-			this.persistGuestFollows()
-			this.logger.info('Local hype set', { artistId, hype })
-		}
+		if (!entry) return false
+		if (entry.hype === hype && entry.hypeSetBy === 'fan') return false
+		entry.hype = hype
+		// The guest's own choice, also when it equals the default level: the
+		// merge then keeps it as the fan's choice.
+		entry.hypeSetBy = 'fan'
+		this.persistGuestFollows()
+		this.logger.info('Local hype set', { artistId, hype })
+		return true
 	}
 
 	/**

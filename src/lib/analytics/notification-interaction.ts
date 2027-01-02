@@ -153,8 +153,8 @@ export function notificationInteraction(
 	}
 }
 
-/** The path a notification's link opens; no query or fragment leaves the SW. */
-function notificationPath(url: string, origin: string): string {
+/** The path a notification's link opens: no query or fragment is ever reported. */
+export function notificationPath(url: string, origin: string): string {
 	try {
 		return new URL(url, origin).pathname
 	} catch {
@@ -320,6 +320,8 @@ export function buildCaptureBody(
 		...(interaction.type ? { type: interaction.type } : {}),
 		...(interaction.milestone ? { milestone: interaction.milestone } : {}),
 		path: interaction.path,
+		// An opened Notification can also come from the notification center.
+		...(interaction.event === 'notification.opened' && { source: 'push' }),
 	}
 	return {
 		api_key: snapshot.projectKey,

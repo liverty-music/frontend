@@ -182,6 +182,7 @@ describe('notification interaction properties', () => {
 			type: 'sales_reminder',
 			milestone: 'apply_open',
 			path: '/concerts/e-1',
+			source: 'push',
 			$insert_id: interaction.uuid,
 		})
 	})
@@ -208,6 +209,7 @@ describe('notification interaction properties', () => {
 })
 
 describe('buildCaptureBody / captureUrl', () => {
+	// @spec components/infrastructure/fan/web/global/service-worker "Opened push"
 	it('matches the PostHog capture shape (event, distinct_id, timestamp, $insert_id)', () => {
 		expect(buildCaptureBody(SNAPSHOT, OPENED)).toEqual({
 			api_key: 'phc_test',
@@ -217,6 +219,7 @@ describe('buildCaptureBody / captureUrl', () => {
 			properties: {
 				notification_id: 'notif-1',
 				path: '/timetable',
+				source: 'push',
 				$insert_id: 'uuid-1',
 			},
 		})

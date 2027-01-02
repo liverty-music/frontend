@@ -2,7 +2,12 @@ import { StorageKeys } from '../../src/constants/storage-keys'
 import { concertWire } from '../support/concert-wire'
 import { mockFanRpc } from '../support/fan-auth'
 import { tapTab } from '../support/fan-shell'
-import { enableAnalytics, recordPostHog } from '../support/posthog'
+import {
+	enableAnalytics,
+	named,
+	recordPostHog,
+	type SentEvent,
+} from '../support/posthog'
 import {
 	openTicket,
 	QUEST_ARTISTS,
@@ -780,6 +785,93 @@ test(`@spec ${SPEC} "Reduced motion" the message starts at the top of its line`,
 	})
 
 	expect(linesDown).toBeLessThan(0.5)
+})
+
+/** The `quest.completed` events sent so far. */
+const completedQuests = (events: SentEvent[]) =>
+	named(events, 'quest.completed').map(({ properties }) => ({
+		quest: properties.quest,
+		ticket_opened: properties.ticket_opened,
+	}))
+
+/** Keeps the fan's answer about analytics, so that no notice asks for it. */
+async function answerConsent(page: Page, analytics: boolean): Promise<void> {
+	await page.addInitScript((analytics) => {
+		localStorage.setItem(
+			'consent.state',
+			JSON.stringify({ version: 2, analytics, sessionReplay: false }),
+		)
+	}, analytics)
+}
+
+/** Sets a hype level on My Artists without the ticket, and comes back. */
+async function setHypeWithoutTicket(page: Page): Promise<void> {
+	await page.goto('/timetable')
+	await reveal(page, 'hype')
+	await tapTab(page, 'my-artists')
+	await page.goto('/my-artists?view=tier')
+	await page
+		.locator('tier-view')
+		.getByRole('button', { name: QUEST_ARTISTS[1].name })
+		.click()
+	await page.getByTestId('tier-move-away').click()
+	await tapTab(page, 'timetable')
+	// The hype ticket is gone: the Timetable found the Quest done.
+	await reveal(page, 'sign-up')
+	await expect(ticket(page, 'hype')).toHaveCount(0)
+}
+
+test(`@spec ${SPEC} "Done without its ticket" reaches PostHog once`, async ({
+	page,
+}) => {
+	await seedQuestGuest(page)
+	await answerConsent(page, true)
+	const events = await recordPostHog(page)
+	await enableAnalytics(page)
+
+	await setHypeWithoutTicket(page)
+	await expect
+		.poll(() => completedQuests(events), { timeout: 20_000 })
+		.toEqual([{ quest: 'hype', ticket_opened: false }])
+
+	// Seen again after a new start: a later event arrives, a second one does not.
+	await page.goto('/timetable')
+	await openTicket(page, 'sign-up')
+	await expect
+		.poll(() => named(events, 'quest.ticket.opened').length, {
+			timeout: 20_000,
+		})
+		.toBe(1)
+	expect(completedQuests(events)).toHaveLength(1)
+})
+
+test(`@spec ${SPEC} "Done from its ticket" reaches PostHog once`, async ({
+	page,
+}) => {
+	await seedQuestGuest(page)
+	await answerConsent(page, true)
+	const events = await recordPostHog(page)
+	await enableAnalytics(page)
+	await page.goto('/timetable')
+
+	await completeHype(page)
+
+	await expect
+		.poll(() => completedQuests(events), { timeout: 20_000 })
+		.toEqual([{ quest: 'hype', ticket_opened: true }])
+})
+
+test('a Quest done with analytics off sends nothing', async ({ page }) => {
+	await seedQuestGuest(page)
+	await answerConsent(page, false)
+	const events = await recordPostHog(page)
+	await enableAnalytics(page)
+
+	await setHypeWithoutTicket(page)
+
+	// eslint-disable-next-line playwright/no-wait-for-timeout -- an absence check; the SDK batches for a few seconds
+	await page.waitForTimeout(6_000)
+	expect(completedQuests(events)).toEqual([])
 })
 
 // The store is built at boot, so a sign-out after a reload clears the record

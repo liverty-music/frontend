@@ -864,6 +864,7 @@ export class SettingsRoute {
 			if ((err as Error).name === 'AbortError') {
 				report('cancelled')
 			} else {
+				report('failed')
 				this.logger.warn('Sharing the app failed', { error: err })
 				this.ea.publish(
 					new Snack(this.i18n.tr('settings.tellFriend.failed'), 'error'),

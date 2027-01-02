@@ -708,6 +708,58 @@ describe('FollowStore', () => {
 			},
 		)
 
+		// @spec components/infrastructure/fan/web/global/analytics "Guest unfollows"
+		it('reports a guest unfollow with the artist and the count that is left', async () => {
+			guestSeed = ['g1', 'g2', 'g3', 'g4', 'g5'].map((id) => makeFollow(id))
+			sut = new FollowStore()
+
+			await sut.unfollow('g2')
+			// Not followed any more: nothing to report.
+			await sut.unfollow('g2')
+
+			expect(mockAnalytics.capture.mock.calls).toEqual([
+				[Events.ArtistUnfollowGuest, { artist_id: 'g2', followed_count: 4 }],
+			])
+		})
+
+		// @spec components/infrastructure/fan/web/global/analytics "Guest raises a level"
+		// @spec components/infrastructure/fan/web/global/analytics "Guest picks the same level again"
+		it("reports a guest's new hype level once, not the same level again", async () => {
+			guestSeed = [makeFollowedArtist('g1', 'One')]
+			sut = new FollowStore()
+
+			await sut.setHype('g1', 'away')
+			await sut.setHype('g1', 'away')
+
+			expect(mockAnalytics.capture.mock.calls).toEqual([
+				[Events.ArtistHypeChangeGuest, { artist_id: 'g1', hype: 'away' }],
+			])
+		})
+
+		it('reports the default level a guest picks for the first time', async () => {
+			guestSeed = [makeFollowedArtist('g1', 'One')]
+			sut = new FollowStore()
+
+			await sut.setHype('g1', DEFAULT_HYPE)
+
+			expect(mockAnalytics.capture.mock.calls).toEqual([
+				[Events.ArtistHypeChangeGuest, { artist_id: 'g1', hype: DEFAULT_HYPE }],
+			])
+		})
+
+		// @spec components/infrastructure/fan/web/global/analytics "Signed-in fan"
+		it("reports no signed-in fan's unfollow or hype change", async () => {
+			mockAuth.isAuthenticated = true
+			await show(makeArtist('s1', 'One'), makeArtist('s2', 'Two'))
+
+			await sut.unfollow('s1')
+			await sut.setHype('s2', 'away')
+
+			expect(mockRpcClient.unfollow).toHaveBeenCalledOnce()
+			expect(mockRpcClient.setHype).toHaveBeenCalledOnce()
+			expect(mockAnalytics.capture).not.toHaveBeenCalled()
+		})
+
 		it('does not report a signed-in follow (the server reports it)', async () => {
 			mockAuth.isAuthenticated = true
 

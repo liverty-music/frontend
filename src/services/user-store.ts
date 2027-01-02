@@ -123,6 +123,8 @@ export class UserStore {
 	private ended = 0
 	/** This session's `UserLoaded` once published: what waits for it. */
 	private loaded: Promise<void> | null = null
+	/** Whether this session's account was created by its load. */
+	private created = false
 	/** Whether this session's first failed load was published. */
 	private failureReported = false
 
@@ -159,6 +161,7 @@ export class UserStore {
 			this.ended++
 			this.loadInFlight = null
 			this.loaded = null
+			this.created = false
 			this.failureReported = false
 			this.loadFailure = null
 			this.clear()
@@ -330,7 +333,7 @@ export class UserStore {
 	private reportLoaded(user: User): Promise<void> {
 		this.loadFailure = null
 		if (!this.loaded) {
-			const loaded = new UserLoaded(user.id)
+			const loaded = new UserLoaded(user.id, this.created)
 			// Read in a microtask, after the subscribers gave their work.
 			this.loaded = Promise.resolve().then(() => loaded.settled())
 			this.ea.publish(loaded)
@@ -382,15 +385,14 @@ export class UserStore {
 		// so the new row carries the language the visitor was experiencing.
 		this.logger.info('Bootstrapping via idempotent Create (no user yet)')
 		const session = this.ended
-		this.changed(
-			await this.rpcClient.create(
-				email,
-				preferredLanguage,
-				home,
-				this.guestDisplayName ?? undefined,
-			),
-			session,
+		const user = await this.rpcClient.create(
+			email,
+			preferredLanguage,
+			home,
+			this.guestDisplayName ?? undefined,
 		)
+		if (session === this.ended) this.created = true
+		this.changed(user, session)
 		if (this.current) {
 			this.guestHome = null
 			this.forgetGuestDisplayName()

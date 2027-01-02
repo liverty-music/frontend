@@ -52,13 +52,14 @@ function button(canShareFiles = true, displayName: string | null = null) {
 		},
 		download: (file: File) => downloaded.push(file),
 	}
+	const snacks = vi.fn()
 	const container = DI.createContainer()
 	container.register(
 		Registration.instance(INode, element),
 		Registration.instance(I18N, createMockI18n()),
 		Registration.instance(ILogger, { scopeTo: () => ({ warn: vi.fn() }) }),
 		Registration.instance(IEventAggregator, {
-			publish: vi.fn(),
+			publish: snacks,
 			subscribe: vi.fn(),
 		}),
 		Registration.instance(IUserStore, { currentDisplayName: displayName }),
@@ -67,7 +68,7 @@ function button(canShareFiles = true, displayName: string | null = null) {
 	const sut = container.invoke(TierShareButton)
 	sut.artists = [artist('Vaundy', 'nearby'), artist('sumika', 'home')]
 	sut.excludedCount = 1
-	return { sut, shared, downloaded, events, device }
+	return { sut, shared, downloaded, events, snacks, device }
 }
 
 /** The sheet draws its content in place and says whether it is open. */
@@ -199,6 +200,21 @@ describe('the tier list share button', () => {
 				hasDisplayName: false,
 			},
 		])
+	})
+
+	it(`@spec ${SPEC} "The tier share fails"`, async () => {
+		const { sut, events, snacks, device } = button()
+		device.navigator.share = async () => {
+			throw new Error('refused')
+		}
+		await sut.draw()
+
+		await sut.share()
+
+		expect(events.map((e) => e.outcome)).toEqual(['failed'])
+		expect(snacks).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({ severity: 'error' }),
+		)
 	})
 
 	it(`@spec components/infrastructure/fan/web/global/share-preview "Tier list shared with a name"`, async () => {

@@ -559,6 +559,27 @@ describe('UserStore', () => {
 		expect(localStorage.getItem(GUEST_HOME_KEY)).toBeNull()
 	})
 
+	it.each([
+		['created', true],
+		['loaded', false],
+	])('says whether the account was %s by this session', async (_, isNew) => {
+		const rpc = makeRpcClient()
+		if (isNew) {
+			rpc.get.mockRejectedValue(notFound())
+			rpc.create.mockResolvedValue(stubUser)
+		} else {
+			rpc.get.mockResolvedValue(stubUser)
+		}
+		const { store, ea } = build({ auth: makeAuthWithProfile(), rpc })
+
+		await store.ensureLoaded('ja')
+
+		const loaded = ea.publish.mock.calls
+			.map(([message]) => message)
+			.filter((message) => message instanceof UserLoaded)
+		expect(loaded.map((event) => event.isNewAccount)).toEqual([isNew])
+	})
+
 	// A sign-in callback that cannot load or create the account leaves early and
 	// keeps the guest home on the device; sign-out or the next start settles it.
 	describe('a home area left by a failed sign-in', () => {

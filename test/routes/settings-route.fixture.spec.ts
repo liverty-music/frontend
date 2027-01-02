@@ -1279,7 +1279,7 @@ describe('SettingsRoute tell a friend (fixture)', () => {
 		await r.fixture.stop(true)
 	})
 
-	it('says so and reports nothing when the address cannot be copied', async () => {
+	it('@spec components/infrastructure/fan/web/route/settings "Copying fails"', async () => {
 		Object.assign(navigator, {
 			clipboard: { writeText: vi.fn().mockRejectedValue(new Error('denied')) },
 		})
@@ -1289,7 +1289,9 @@ describe('SettingsRoute tell a friend (fixture)', () => {
 		expect(r.events.publish.mock.calls[0][0].message).toBe(
 			ja.settings.tellFriend.failed,
 		)
-		expect(r.analytics.capture).not.toHaveBeenCalled()
+		expect(r.analytics.capture.mock.calls).toEqual([
+			['app.shared', { outcome: 'failed' }],
+		])
 		await r.fixture.stop(true)
 	})
 })

@@ -1017,6 +1017,63 @@ describe('ConcertRoute', () => {
 		})
 	})
 
+	describe('the concert view event', () => {
+		const OTHER_ID = '019a0000-0000-7000-8000-0000000000e2'
+		const views = () =>
+			analytics.capture.mock.calls.filter(
+				([name]) => name === Events.ConcertDetailViewed,
+			)
+		const view = (eventId: string) => [
+			Events.ConcertDetailViewed,
+			{ event_id: eventId, artist_id: ARTIST_ID, source: 'concert_page' },
+		]
+
+		// @spec components/infrastructure/fan/web/route/concert "Shared link opened"
+		it('is sent once when the page shows the Event', async () => {
+			await open(build())
+
+			expect(views()).toEqual([view(EVENT_ID)])
+		})
+
+		// @spec components/infrastructure/fan/web/route/concert "Another date of the Series"
+		it('is sent again for the date the fan switches to', async () => {
+			const sut = build()
+			await open(sut)
+			concertClient.get.mockResolvedValue(protoConcert({ id: OTHER_ID }))
+
+			await open(sut, OTHER_ID)
+
+			expect(views()).toEqual([view(EVENT_ID), view(OTHER_ID)])
+		})
+
+		// @spec components/infrastructure/fan/web/route/concert "Read fails and then succeeds"
+		it('is sent once when a retry succeeds', async () => {
+			concertClient.get.mockRejectedValueOnce(
+				new ConnectError('unavailable', Code.Unavailable),
+			)
+			const sut = build()
+			await open(sut)
+			expect(views()).toEqual([])
+
+			sut.retry()
+			await vi.waitFor(() => expect(sut.state).toBe('ready'))
+
+			expect(views()).toEqual([view(EVENT_ID)])
+		})
+
+		// @spec components/infrastructure/fan/web/route/concert "No such Event"
+		it('is not sent for an Event that does not exist', async () => {
+			concertClient.get.mockRejectedValue(
+				new ConnectError('concert page not found', Code.NotFound),
+			)
+			const sut = build()
+			await open(sut)
+
+			expect(sut.state).toBe('not-found')
+			expect(views()).toEqual([])
+		})
+	})
+
 	describe('share and calendar', () => {
 		it("shares the event's address with the campaign values, not the page's query", async () => {
 			window.history.replaceState(
@@ -1047,7 +1104,10 @@ describe('ConcertRoute', () => {
 
 			await sut.share()
 
-			expect(analytics.capture.mock.calls).toEqual([
+			const shares = analytics.capture.mock.calls.filter(
+				([name]) => name !== Events.ConcertDetailViewed,
+			)
+			expect(shares).toEqual([
 				[
 					Events.ConcertShared,
 					{ event_id: EVENT_ID, method: 'share_sheet', outcome: 'completed' },
