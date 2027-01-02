@@ -205,6 +205,11 @@ export class PlanRoute {
 				: keptFollows(this.follows, [], this.keepLimit).map((f) => f.artist.id)
 	}
 
+	/** Picks still being saved have no picker to tell their failure in. */
+	public unbinding(): void {
+		this.closeKeepPicker()
+	}
+
 	public closeKeepPicker(): void {
 		this.keepFailure = null
 		this.keepReason = null
@@ -232,7 +237,10 @@ export class PlanRoute {
 			if (tier) await this.followPlan.setTier(tier)
 		} catch (err) {
 			this.logger.warn('Keeping the picks failed', { tier, error: err })
-			this.keepFailure = actionFailure('plan.keep.saveFailed', err)
+			this.keepFailure = this.failureSnack.beside(
+				this.keepReason !== null,
+				actionFailure('plan.keep.saveFailed', err),
+			)
 			return
 		}
 		this.closeKeepPicker()

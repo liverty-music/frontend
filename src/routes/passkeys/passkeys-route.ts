@@ -246,7 +246,10 @@ export class PasskeysRoute {
 				return
 			}
 			// The list stays as it was; the sheet offers to try again.
-			this.removalFailure = actionFailure('passkeys.confirm.failed', err)
+			this.removalFailure = this.failureSnack.beside(
+				this.pendingRemoval === passkey,
+				actionFailure('passkeys.confirm.failed', err),
+			)
 			return
 		}
 		try {

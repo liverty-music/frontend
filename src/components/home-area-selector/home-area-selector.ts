@@ -6,6 +6,7 @@ import {
 	type RegionGroup,
 } from '../../constants/iso3166'
 import { type ActionFailure, actionFailure } from '../../failure/action-failure'
+import { IFailureSnack } from '../../failure/failure-snack'
 import { IViewTransitionService } from '../../services/view-transition-service'
 
 /**
@@ -37,6 +38,7 @@ export class HomeAreaSelector {
 
 	private readonly transitions = resolve(IViewTransitionService)
 
+	private readonly failureSnack = resolve(IFailureSnack)
 	private readonly logger = resolve(ILogger).scopeTo('HomeAreaSelector')
 
 	/** A choice is being handed to the caller (saving the home). */
@@ -45,10 +47,18 @@ export class HomeAreaSelector {
 	/** Why the last choice could not be saved. */
 	public failure: ActionFailure | null = null
 
-	/** Start again from the first step, when the container opens. */
+	/** Counts the openings: a save that fails after its own is told in a snack. */
+	private opening = 0
+
+	/** Start again from the first step, when the container opens or closes. */
 	public reset(): void {
+		this.opening++
 		this.failure = null
 		this.selectedRegion = null
+	}
+
+	public unbinding(): void {
+		this.opening++
 	}
 
 	public selectRegion(region: RegionGroup): void {
@@ -110,11 +120,15 @@ export class HomeAreaSelector {
 		if (this.saving) return
 		this.saving = true
 		this.failure = null
+		const opening = this.opening
 		this.logger.info('Home area selected', { code })
 		try {
 			await this.onHomeSelected?.(code)
 		} catch (err) {
-			this.failure = actionFailure('homeAreaSelector.saveFailed', err)
+			this.failure = this.failureSnack.beside(
+				this.opening === opening,
+				actionFailure('homeAreaSelector.saveFailed', err),
+			)
 		} finally {
 			this.saving = false
 		}

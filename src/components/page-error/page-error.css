@@ -57,7 +57,7 @@
 			color: var(--md-sys-color-on-surface-variant);
 		}
 
-		.page-error[data-size="part"] {
+		.page-error[data-part="true"] {
 			grid-template-columns: 5.5rem [words] minmax(0, 1fr);
 			gap: var(--space-3xs) var(--space-xs);
 			place-items: start;

@@ -850,11 +850,9 @@ export class ConcertSheet {
 		event: Concert,
 		failure: ActionFailure,
 	): void {
-		if (this.isOpen && this.event === event) {
-			this.failure = { ...failure, place }
-		} else {
-			this.failureSnack.tell(failure)
-		}
+		const open = this.isOpen && this.event === event
+		const shown = this.failureSnack.beside(open, failure)
+		if (shown) this.failure = { ...shown, place }
 	}
 
 	/** The artist's hype level on the server, or undefined when unreadable. */

@@ -505,7 +505,8 @@ describe('Withdrawal screen (fixture)', () => {
 		expect(app.freshSignIn.sessionFor('deleteAccount')).toBeNull()
 	})
 
-	it('shows any other failure with a retry that signs in again, and keeps the fan signed in', async () => {
+	// @spec components/infrastructure/fan/web/route/delete-account "Deletion fails"
+	it('says why any other failure deleted nothing, keeps the fan signed in and offers the delete control again', async () => {
 		const app = setup(async () => [])
 		await confirmFromScreen(app)
 		app.manager.signInAs(FAN_SUB)
@@ -518,15 +519,18 @@ describe('Withdrawal screen (fixture)', () => {
 		expect(back.q('delete-account-failed')?.textContent).toContain(
 			ja.deleteAccount.deleteFailed,
 		)
+		expect(back.q('delete-account-failed')?.textContent).toContain(
+			ja.failure.service.reason,
+		)
 		expect(app.auth.signOutLocally).not.toHaveBeenCalled()
 		expect(app.analytics.reset).not.toHaveBeenCalled()
 
-		back.q<HTMLButtonElement>('page-error-retry')?.click()
+		// Deleting is never tried again by itself, only from its own control.
+		window.dispatchEvent(new Event('online'))
 		await settle()
-		expect(app.manager.signinRedirect).toHaveBeenCalledTimes(2)
-		expect(app.manager.signinRedirect).toHaveBeenLastCalledWith(
-			expect.objectContaining({ state: { returnTo: 'deleteAccount' } }),
-		)
+		expect(app.manager.signinRedirect).toHaveBeenCalledTimes(1)
+		expect(back.q('page-error-retry')).toBeNull()
+		expect(back.q('delete-account-delete')).not.toBeNull()
 	})
 
 	it('drops the proof when the fan leaves the screen', async () => {

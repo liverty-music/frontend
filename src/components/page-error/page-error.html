@@ -1,11 +1,11 @@
 <import from="./page-error.css"></import>
 <import from="../failure-illustration/failure-illustration"></import>
 
-<section class="[ page-error ] [ content-arrive ]" data-size.bind="part ? 'part' : 'page'">
+<section class="[ page-error ] [ content-arrive ]" data-part.bind="part">
   <failure-illustration cause.bind="shown" class="page-error-illustration"></failure-illustration>
   <!-- Only the words are the announcement, not the button. -->
   <div class="page-error-text" role="alert">
-    <h2 class="[ page-error-title ] [ ${part ? 'md-typescale-title-medium' : 'md-typescale-title-large-emphasized'} ]"><template if.bind="heading">${heading}</template><template else>${titleKey | t}</template></h2>
+    <h2 class="page-error-title" md-typescale-title-medium.class="part" md-typescale-title-large-emphasized.class="!part"><template if.bind="heading">${heading}</template><template else>${titleKey | t}</template></h2>
     <p class="[ page-error-body ] [ md-typescale-body-medium ]"><template if.bind="message">${message}</template><template else>${bodyKey | t}</template></p>
   </div>
   <div class="page-error-action">

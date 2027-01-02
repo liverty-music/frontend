@@ -2,6 +2,7 @@ import { DI, ILogger, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { REGION_GROUPS } from '../../constants/iso3166'
+import { IFailureSnack } from '../../failure/failure-snack'
 import { HomeAreaSelector } from './home-area-selector'
 
 describe('HomeAreaSelector steps', () => {
@@ -15,7 +16,10 @@ describe('HomeAreaSelector steps', () => {
 		seenWhileStarting = []
 		const logger = { scopeTo: () => logger, error: vi.fn(), warn: vi.fn() }
 		const container = DI.createContainer()
-		container.register(Registration.instance(ILogger, logger))
+		container.register(
+			Registration.instance(ILogger, logger),
+			Registration.instance(IFailureSnack, {}),
+		)
 		sut = container.invoke(HomeAreaSelector)
 		content = document.createElement('div')
 		sut.stepContent = content

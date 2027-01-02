@@ -137,6 +137,11 @@ describe('TimetablePickRoute', () => {
 		await vi.waitFor(() => expect(route.posterFailed).toBe(true))
 
 		expect(sent('share.preview.opened')).toEqual([])
+
+		// Opened again, the poster is being drawn and has not failed yet.
+		route.showDeck()
+		route.showPoster()
+		expect(route.posterFailed).toBe(false)
 	})
 
 	// @spec components/infrastructure/fan/web/route/timetable "Share from the picking screen"

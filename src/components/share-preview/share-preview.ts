@@ -2,6 +2,7 @@ import { ILogger, resolve } from 'aurelia'
 
 import { type ActionFailure, actionFailure } from '../../failure/action-failure'
 import { type FailureCause, failureCause } from '../../failure/failure-cause'
+import { IFailureSnack } from '../../failure/failure-snack'
 import {
 	Events,
 	IAnalyticsService,
@@ -111,6 +112,7 @@ export class SharePreview {
 	private readonly quests = resolve(IQuestStore)
 	private readonly device = resolve(IShareDevice)
 	private readonly analytics = resolve(IAnalyticsService)
+	private readonly failureSnack = resolve(IFailureSnack)
 	private readonly logger = resolve(ILogger).scopeTo('SharePreview')
 
 	public get selectedCount(): number {
@@ -231,7 +233,10 @@ export class SharePreview {
 		} catch (err) {
 			report('failed')
 			this.logger.warn('Sharing the images failed', { error: err })
-			this.shareFailure = actionFailure('sharePreview.shareFailed', err)
+			this.shareFailure = this.failureSnack.beside(
+				this.isOpen,
+				actionFailure('sharePreview.shareFailed', err),
+			)
 		} finally {
 			this.sharing = false
 		}

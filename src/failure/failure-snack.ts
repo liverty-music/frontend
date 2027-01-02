@@ -35,6 +35,18 @@ export class FailureSnack {
 		this.tell(actionFailure(what, err, options.params), options.replaceKey)
 	}
 
+	/**
+	 * The failure of an action in a sheet or form, for its `<failure-note>`.
+	 * When the fan has left it meanwhile (`open` is false), nobody would read
+	 * the note: it is told in a snack, and there is nothing to show beside the
+	 * button.
+	 */
+	public beside(open: boolean, failure: ActionFailure): ActionFailure | null {
+		if (open) return failure
+		this.tell(failure)
+		return null
+	}
+
 	public tell(failure: ActionFailure, replaceKey?: string): void {
 		this.ea.publish(
 			new Snack(this.i18n.tr(failure.what, failure.params), 'error', {

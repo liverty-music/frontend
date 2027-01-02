@@ -10,6 +10,7 @@ import type {
 	DeletionBlockerKind,
 } from '../../entities/deletion-blocker'
 import { tierSpec } from '../../entities/follow-plan'
+import { type ActionFailure, actionFailure } from '../../failure/action-failure'
 import { type FailureCause, failureCause } from '../../failure/failure-cause'
 import {
 	Events,
@@ -31,8 +32,7 @@ export type BlockersState = 'loading' | 'ready' | 'error'
  * Where the deletion stands: not asked yet, the call in flight, the fresh
  * sign-in or the call did not delete the account, or it is deleted.
  */
-export type DeletionState =
-	'idle' | 'deleting' | 'notDeleted' | 'failed' | 'deleted'
+export type DeletionState = 'idle' | 'deleting' | 'notDeleted' | 'deleted'
 
 /** The catalog key of each blocker kind's line ("… {{count}} 枚"). */
 const BLOCKER_KEYS: Record<DeletionBlockerKind, string> = {
@@ -76,9 +76,10 @@ export class DeleteAccountRoute {
 	public blockersState: BlockersState = 'loading'
 	public blockers: ListedBlocker[] = []
 	public deletionState: DeletionState = 'idle'
-	/** Why the read of the blockers, and why the deletion, failed. */
+	/** The deletion that failed; the delete control is offered again. */
+	public deletionFailure: ActionFailure | null = null
+	/** Why the read of the blockers failed. */
 	public blockersCause: FailureCause = 'service'
-	public deletionCause: FailureCause = 'service'
 
 	/** Bound via `component.ref` to the confirmation dialog. */
 	public confirmDialog?: ConfirmDialog
@@ -194,11 +195,6 @@ export class DeleteAccountRoute {
 		}
 	}
 
-	/** Retry of a failed deletion: the proof was dropped, so sign in again. */
-	public async retryDelete(): Promise<void> {
-		await this.signInAgain()
-	}
-
 	private async signInAgain(): Promise<void> {
 		this.freshSignIn.discard()
 		await this.freshSignIn.start('deleteAccount', {
@@ -223,11 +219,12 @@ export class DeleteAccountRoute {
 		} catch (err) {
 			if (!(err instanceof ConnectError)) throw err
 			this.logger.warn('Account deletion failed', { code: err.code })
-			this.deletionCause = failureCause(err)
 			// Something started meanwhile (e.g. a ticket bought in another tab):
 			// show what blocks deletion now.
-			this.deletionState =
-				err.code === Code.FailedPrecondition ? 'idle' : 'failed'
+			this.deletionState = 'idle'
+			if (err.code !== Code.FailedPrecondition) {
+				this.deletionFailure = actionFailure('deleteAccount.deleteFailed', err)
+			}
 			await this.loadBlockers()
 			return
 		} finally {

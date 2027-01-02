@@ -423,6 +423,7 @@ export class SettingsRoute {
 	public openPersonalDetails(): void {
 		// Re-seeded on every open, so a cancelled edit never shows up again.
 		this.seedPersonalDetails()
+		this.personalDetailsFailure = null
 		this.personalDetailsOpen = true
 	}
 
@@ -465,9 +466,9 @@ export class SettingsRoute {
 			this.logger.error('Failed to save the name and phone number', {
 				error: err,
 			})
-			this.personalDetailsFailure = actionFailure(
-				'settings.personalDetails.saveError',
-				err,
+			this.personalDetailsFailure = this.failureSnack.beside(
+				this.personalDetailsOpen,
+				actionFailure('settings.personalDetails.saveError', err),
 			)
 			return
 		}
@@ -539,6 +540,12 @@ export class SettingsRoute {
 
 	public detaching(): void {
 		document.removeEventListener('visibilitychange', this.onVisibilityChange)
+	}
+
+	/** A save still running has no sheet to tell its failure in. */
+	public unbinding(): void {
+		this.personalDetailsOpen = false
+		this.languageSelectorOpen = false
 	}
 
 	private readonly onVisibilityChange = (): void => {
@@ -686,11 +693,13 @@ export class SettingsRoute {
 	}
 
 	public openLanguageSelector(): void {
+		this.languageFailure = null
 		this.languageSelectorOpen = true
 	}
 
 	public async selectLanguage(lang: string): Promise<void> {
 		const previous = this.currentLocale
+		this.languageFailure = null
 		// Re-selecting the active language is a no-op: just close, no RPC.
 		if (lang === previous) {
 			this.languageSelectorOpen = false
@@ -722,7 +731,10 @@ export class SettingsRoute {
 				from: previous,
 				to: lang,
 			})
-			this.languageFailure = actionFailure('settings.languageChangeError', err)
+			this.languageFailure = this.failureSnack.beside(
+				this.languageSelectorOpen,
+				actionFailure('settings.languageChangeError', err),
+			)
 			return
 		}
 		// Close only after the change is applied. No manual `this.currentLocale =

@@ -295,6 +295,8 @@ export class TimetablePickRoute {
 
 	public showPoster(): void {
 		this.view = 'poster'
+		// An earlier failure is not this drawing's; a retry keeps it on the screen.
+		this.posterFailed = false
 		void this.draw()
 	}
 

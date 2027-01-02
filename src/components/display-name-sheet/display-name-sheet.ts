@@ -6,6 +6,7 @@ import {
 	displayNameProblem,
 } from '../../entities/display-name'
 import { type ActionFailure, actionFailure } from '../../failure/action-failure'
+import { IFailureSnack } from '../../failure/failure-snack'
 import {
 	Events,
 	IAnalyticsService,
@@ -33,6 +34,7 @@ export class DisplayNameSheet {
 
 	private readonly userStore = resolve(IUserStore)
 	private readonly analytics = resolve(IAnalyticsService)
+	private readonly failureSnack = resolve(IFailureSnack)
 	private readonly logger = resolve(ILogger).scopeTo('DisplayNameSheet')
 
 	public open(surface: DisplayNameSurface): void {
@@ -41,6 +43,11 @@ export class DisplayNameSheet {
 		this.value = this.userStore.currentDisplayName ?? ''
 		this.edited()
 		this.isOpen = true
+	}
+
+	/** A save still running has no sheet to tell its failure in. */
+	public unbinding(): void {
+		this.isOpen = false
 	}
 
 	/** What was wrong was said of the text as it was. */
@@ -65,7 +72,10 @@ export class DisplayNameSheet {
 		} catch (err) {
 			if (!(err instanceof ConnectError)) throw err
 			this.logger.error('Failed to save the display name', { error: err })
-			this.saveFailure = actionFailure('displayName.saveFailed', err)
+			this.saveFailure = this.failureSnack.beside(
+				this.isOpen,
+				actionFailure('displayName.saveFailed', err),
+			)
 			return
 		} finally {
 			this.saving = false
