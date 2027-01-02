@@ -11,14 +11,35 @@ import { AuthStarted } from './events/auth-started'
 import { type SessionEndReason, SignedOut } from './events/signed-out'
 
 /**
- * The token endpoint rejected the refresh token itself (RFC 6749 §5.2). Read
- * from the error's `error` field (oidc-client-ts `ErrorResponse`).
+ * The descriptions with which Zitadel refuses a refresh token for good: it was
+ * used, revoked or has expired, or its account or organization is not active.
  */
-function isInvalidGrant(err: unknown): boolean {
+const REFUSED_FOR_GOOD: readonly unknown[] = [
+	'Errors.OIDCSession.RefreshTokenInvalid',
+	'Errors.User.RefreshToken.Invalid',
+	'Errors.User.NotActive',
+]
+
+/**
+ * True when the token endpoint refused the refresh token itself, so that no
+ * later renewal can succeed. Read from the fields of oidc-client-ts
+ * `ErrorResponse`.
+ *
+ * RFC 6749 §5.2 names this `invalid_grant`. Zitadel answers `invalid_request`
+ * instead (`oidcError` in its `internal/api/oidc/error.go`), as it does for
+ * every error below 500: a rate limit or a failed read of its own among them,
+ * which must not end the session. There the description tells them apart.
+ */
+function isRefreshTokenRefused(err: unknown): boolean {
+	if (typeof err !== 'object' || err === null) return false
+	const { error, error_description } = err as {
+		error?: unknown
+		error_description?: unknown
+	}
 	return (
-		typeof err === 'object' &&
-		err !== null &&
-		(err as { error?: unknown }).error === 'invalid_grant'
+		error === 'invalid_grant' ||
+		(error === 'invalid_request' &&
+			REFUSED_FOR_GOOD.includes(error_description))
 	)
 }
 
@@ -436,7 +457,7 @@ export class AuthService {
 	 * refreshed user, or `null` if the refresh failed (e.g. the refresh token
 	 * itself is expired/invalid) or no session is stored. Never throws.
 	 *
-	 * When the provider rejects the refresh token itself (`invalid_grant`: it
+	 * When the provider rejects the refresh token itself (it
 	 * was revoked, expired, or already used — Zitadel rotates it on every use,
 	 * so a refresh cut off by a reload leaves the stored one spent), the stored
 	 * session is removed. Kept, it would be retried, and fail, on every start
@@ -494,7 +515,7 @@ export class AuthService {
 			} catch (err) {
 				// Before the lock is released, so that a waiting tab does not find the
 				// spent session, and a session stored later is not the one removed.
-				if (isInvalidGrant(err)) {
+				if (isRefreshTokenRefused(err)) {
 					this.logger.warn('Refresh token rejected; ending the session')
 					const rejection = new SessionRejectedError({ cause: err })
 					// At boot a rejected session leaves a guest.

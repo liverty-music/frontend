@@ -8,6 +8,7 @@ import {
 	mockIdentityProvider,
 } from '../support/fan-auth'
 import { browserSubscribed, mockPushBrowser } from '../support/push-mock'
+import { REFUSED_REFRESH } from '../support/refused-refresh'
 import { type BrowserContext, expect, type Page, test } from '../support/test'
 import { mockTicketRpc } from '../support/virtual-ticket-backend'
 import { savedTicketRecords, seedSavedTickets } from '../support/wallet'
@@ -63,7 +64,7 @@ async function openWithTokenAboutToExpire(context: BrowserContext) {
 		await new Promise((done) => setTimeout(done, 500))
 		await route.fulfill(
 			spent
-				? { status: 400, json: { error: 'invalid_grant' } }
+				? REFUSED_REFRESH
 				: {
 						json: {
 							access_token: `token-${n}`,
@@ -117,7 +118,7 @@ test(`@spec ${STORY} "Two tabs need a new access token"`, async ({
 /** A fan's session whose refresh token the identity provider rejects. */
 async function seedRejectedSessionWithTickets(page: Page): Promise<void> {
 	await page.route(`${OIDC_AUTHORITY}/oauth/v2/token`, (route) =>
-		route.fulfill({ status: 400, json: { error: 'invalid_grant' } }),
+		route.fulfill(REFUSED_REFRESH),
 	)
 	await page.route('**/liverty_music.rpc.**', (route) =>
 		route.fulfill({ json: {} }),
@@ -218,7 +219,7 @@ async function mockProviderRejectingRenewal(page: Page): Promise<void> {
 	await mockIdentityProvider(page)
 	await page.route(`${OIDC_AUTHORITY}/oauth/v2/token`, (route) =>
 		route.request().postData()?.includes('grant_type=refresh_token')
-			? route.fulfill({ status: 400, json: { error: 'invalid_grant' } })
+			? route.fulfill(REFUSED_REFRESH)
 			: route.fallback(),
 	)
 	await page.route(`${OIDC_AUTHORITY}/oidc/v1/end_session**`, (route) => {

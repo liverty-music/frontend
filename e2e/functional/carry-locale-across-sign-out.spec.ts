@@ -5,6 +5,7 @@ import {
 	FAN_SUB,
 	mockFanRpc,
 } from '../support/fan-auth'
+import { REFUSED_REFRESH } from '../support/refused-refresh'
 import { expect, type Page, test } from '../support/test'
 
 // The first page load compiles the app on the dev server; allow for it.
@@ -110,11 +111,7 @@ test.describe('the language survives leaving the session', () => {
 		})
 		// The refresh token can no longer be renewed.
 		await page.route(`${OIDC_AUTHORITY}/oauth/v2/token`, (route) =>
-			route.fulfill({
-				status: 400,
-				contentType: 'application/json',
-				body: JSON.stringify({ error: 'invalid_grant' }),
-			}),
+			route.fulfill(REFUSED_REFRESH),
 		)
 
 		await page.goto('/settings')
