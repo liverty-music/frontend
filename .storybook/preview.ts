@@ -18,8 +18,10 @@ import en from '../src/locales/en/translation.json'
 import ja from '../src/locales/ja/translation.json'
 import { expectFitsScreen } from './fits-screen'
 import { loadStoryFonts } from './fonts'
-import { releaseFocus } from './release-focus'
+import { readLayoutBeforeFocusChanges, releaseFocus } from './release-focus'
 import { applyStoryLanguage } from './story-language'
+
+readLayoutBeforeFocusChanges()
 
 // How long `waitFor` and `findBy*` wait before they fail. Testing Library's
 // default is 1 s, which a busy CI runner exceeds on a 400 ms motion, so a
@@ -64,11 +66,10 @@ export default definePreview({
 			}
 		}
 	},
-	// Every story, once it has run: it lets go of the focus, which must happen
-	// before the accessibility check or Chromium can crash
-	// (`.storybook/release-focus.ts`; this hook runs before the a11y addon's),
-	// and nothing of it is cut off or past the screen's edge
-	// (`.storybook/fits-screen.ts`). Only while Vitest runs it.
+	// Every story, once it has run: it lets go of the focus, or removing the story
+	// can abort Chromium (`.storybook/release-focus.ts`), and nothing of it is cut
+	// off or past the screen's edge (`.storybook/fits-screen.ts`). Only while
+	// Vitest runs it.
 	afterEach: ({ parameters }) => {
 		releaseFocus()
 		expectFitsScreen(parameters)

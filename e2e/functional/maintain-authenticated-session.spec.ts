@@ -424,10 +424,14 @@ test(`@spec ${STORY} "Another account in another tab"`, async ({ context }) => {
 	await expect(ticketCard(second)).toBeHidden({ timeout: 30_000 })
 	// The other tab is B's too: its Tickets screen has B's answer, no ticket.
 	await second.bringToFront()
-	await second.locator('.nav-tab[data-nav="tickets"]').click()
-	await expect(
-		second.getByRole('heading', { name: /チケットをゲットして/ }),
-	).toBeVisible({ timeout: 30_000 })
+	// B's sign-in loads this tab again at a moment nothing here can see; a click
+	// before that is lost with the page it was made on, so it is made again.
+	await expect(async () => {
+		await second.locator('.nav-tab[data-nav="tickets"]').click()
+		await expect(
+			second.getByRole('heading', { name: /チケットをゲットして/ }),
+		).toBeVisible({ timeout: 5_000 })
+	}).toPass({ timeout: 30_000 })
 	await expect(second.locator('body')).not.toContainText(ARTIST)
 	expect(await storedSub(second)).toBe(FAN_SUB)
 })

@@ -139,6 +139,7 @@ describe('AuthService', () => {
 		return container.get(IAuthService)
 	}
 
+	// @spec components/infrastructure/fan/web/route/welcome "The stored session cannot be restored"
 	it('settles ready as signed out when the stored session cannot be read', async () => {
 		userManagerMock.getUser.mockRejectedValue(new SyntaxError('bad JSON'))
 
