@@ -92,6 +92,22 @@ export function pathOf(name: RouteName): string {
 	return ROUTE_SPECS[name].path
 }
 
+/** `concerts/:id/checkout` as a regular expression of a request path. */
+export function addressPattern(path: string): string {
+	return `^/${path.replace(/:\w+/g, '[^/]+')}/?$`
+}
+
+/**
+ * The screen an address opens, before the router has read it; undefined for an
+ * address no screen has.
+ */
+export function screenAt(pathname: string): RouteName | undefined {
+	if (pathname === '/') return ROOT_SCREEN
+	return (Object.keys(ROUTE_SPECS) as RouteName[]).find((name) =>
+		new RegExp(addressPattern(pathOf(name))).test(pathname),
+	)
+}
+
 /** The `nav.*` i18n key of a screen's title: `legal/terms` → `nav.legalTerms`. */
 export function titleKeyOf(name: RouteName): string {
 	const camel = name.replace(/[-/]([a-z])/g, (_, c: string) => c.toUpperCase())

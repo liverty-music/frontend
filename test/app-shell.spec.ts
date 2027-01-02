@@ -123,6 +123,8 @@ describe('app-shell', () => {
 
 	interface ShellState {
 		isAuthenticated?: boolean
+		/** The device keeps a session, which may still have to be renewed. */
+		keepsSession?: boolean
 		onboarding?: { isOnboarding: boolean; isCompleted: boolean }
 		unreadCount?: number
 		/** Render with the app's Japanese catalog instead of bare keys. */
@@ -193,6 +195,7 @@ describe('app-shell', () => {
 				}),
 				Registration.instance(IAuthService, {
 					isAuthenticated: state.isAuthenticated ?? false,
+					storedSub: () => (state.keepsSession ? 'fan-1' : null),
 					ready: Promise.resolve(),
 				}),
 				Registration.instance(IOnboardingService, {
@@ -347,6 +350,49 @@ describe('app-shell', () => {
 				expect(host().querySelector(PAGE_HEADER)).toBeNull()
 			},
 		)
+
+		/** Opens the app at `address`; tells whether the nav bar was ever there. */
+		async function navBarWhileOpening(
+			address: string,
+			state: ShellState = {},
+		): Promise<boolean> {
+			await fixture.stop(true)
+			window.history.replaceState(null, '', address)
+			let seen = false
+			fixture = await renderShell({
+				...state,
+				onNavigationStart: () => {
+					seen ||= document.querySelector(BOTTOM_NAV) != null
+				},
+			})
+			router = fixture.container.get(IRouter)
+			return seen
+		}
+
+		// @spec components/infrastructure/fan/web/global/bottom-nav-bar "The app is opened on a fullscreen screen"
+		it.each([
+			'/',
+			'/welcome',
+			'/auth/callback?code=1',
+			'/auth/passkeys-callback',
+			'/timetable/pick',
+		])('opens %s without the nav bar from the start', async (address) => {
+			expect(await navBarWhileOpening(address)).toBe(false)
+			expect(host().querySelector(BOTTOM_NAV)).toBeNull()
+		})
+
+		// @spec components/infrastructure/fan/web/global/bottom-nav-bar "The app is opened on another screen"
+		it.each(['/settings', '/concerts/c1', '/no-such-page'])(
+			'opens %s with the nav bar from the start',
+			async (address) => {
+				expect(await navBarWhileOpening(address)).toBe(true)
+			},
+		)
+
+		// @spec components/infrastructure/fan/web/global/bottom-nav-bar "A signed-in fan opens the root address"
+		it('opens the root address with the nav bar on a device that keeps a session', async () => {
+			expect(await navBarWhileOpening('/', { keepsSession: true })).toBe(true)
+		})
 
 		it('opens the sign-in help screen for a guest', async () => {
 			await go('sign-in-help')

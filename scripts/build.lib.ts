@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { basename, dirname, extname, join, resolve } from 'node:path'
 
+import { addressPattern } from '../src/route-specs.ts'
 import { chunkImports } from './chunk-imports.lib.ts'
 
 /**
@@ -166,11 +167,6 @@ type Routes = Readonly<
 		{ readonly path: string; readonly rpcClients?: readonly string[] }
 	>
 >
-
-/** `concerts/:id/checkout` as a regular expression of a request path. */
-function addressPattern(path: string): string {
-	return `^/${path.replace(/:\w+/g, '[^/]+')}/?$`
-}
 
 /**
  * The chunks each screen needs besides the entry's own: its route module,
