@@ -164,11 +164,11 @@
   <!-- NAME ON YOUR TICKETS Section. Authenticated-only: the full name and
        phone number saved on the User, shown on the face of the fan's tickets
        and prefilled at lottery entry and checkout. One row shows them; tapping
-       it opens the form in a bottom sheet (below). -->
-  <section class="[ settings-section ] [ flow ]" if.bind="auth.isAuthenticated" aria-labelledby="personal-details-title">
+       it opens the form in a bottom sheet (below). Left out while the User
+       cannot be read: the error in the Account section tells it once. -->
+  <section class="[ settings-section ] [ flow ]" if.bind="auth.isAuthenticated && !userStore.accountFailed" aria-labelledby="personal-details-title">
     <h2 id="personal-details-title" t="settings.personalDetails.title" class="[ settings-section-title ] [ md-typescale-title-small ]"></h2>
-    <account-error if.bind="userStore.accountFailed" part.bind="true"></account-error>
-    <ul else class="[ settings-card card ]" role="list">
+    <ul class="[ settings-card card ]" role="list">
       <!-- The saved name, or 「未設定」 while none is saved. -->
       <li class="settings-list-item" if.bind="hasAccount">
         <list-item
