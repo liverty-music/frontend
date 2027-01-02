@@ -96,18 +96,28 @@ export class BrowserHandoffService {
 			address: withoutLineRequest(this.arrival),
 			opener,
 		}
-		if (opener) this.location.assign(opener)
+		this.open(this.gate)
 		return true
 	}
 
 	/** The visitor's tap on the button that opens the default browser. */
 	public openInBrowser(): void {
-		const opener = this.gate?.opener
-		if (!opener) return
+		if (!this.gate?.opener) return
 		this.analytics.capture(Events.BrowserHandoffChosen, {
 			choice: 'open_in_browser',
 		})
-		this.location.assign(opener)
+		this.open(this.gate)
+	}
+
+	/**
+	 * Goes where the usual browser is opened from. LINE may answer by loading the
+	 * page again, so its request takes this page's place in the history: back
+	 * would otherwise return here and ask once more.
+	 */
+	private open({ browser, opener }: BrowserHandoffGate): void {
+		if (!opener) return
+		if (browser.app === 'line') this.location.replace(opener)
+		else this.location.assign(opener)
 	}
 
 	public recordCopy(): void {

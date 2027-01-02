@@ -59,7 +59,7 @@ async function arrive(userAgent: string, path = '/') {
 	vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(userAgent)
 	window.history.replaceState(null, '', path)
 	const analytics = createMockAnalytics()
-	const location = { assign: vi.fn() }
+	const location = { assign: vi.fn(), replace: vi.fn() }
 	const fixture = await createFixture
 		.html('<browser-handoff-gate></browser-handoff-gate>')
 		.deps(
@@ -256,14 +256,14 @@ describe('Browser handoff', () => {
 
 			await app.navigate()
 
-			expect(app.location.assign).toHaveBeenCalledExactlyOnceWith(
+			expect(app.location.replace).toHaveBeenCalledExactlyOnceWith(
 				`${window.location.origin}${CONCERT}?utm_campaign=a%20b&openExternalBrowser=1`,
 			)
 			expect(app.text('browser-handoff-open')).toBe('ブラウザで開く')
 			expect(app.q('browser-handoff-steps')).toBeNull()
 
 			await app.tap('browser-handoff-open')
-			expect(app.location.assign).toHaveBeenCalledTimes(2)
+			expect(app.location.replace).toHaveBeenCalledTimes(2)
 		}
 	})
 
@@ -283,6 +283,7 @@ describe('Browser handoff', () => {
 
 			await app.navigate()
 
+			expect(app.location.replace).not.toHaveBeenCalled()
 			expect(app.location.assign).not.toHaveBeenCalled()
 			expect(app.q('browser-handoff-steps')).not.toBeNull()
 			expect(app.q('browser-handoff-open')).toBeNull()
@@ -308,6 +309,7 @@ describe('Browser handoff', () => {
 			])
 			expect(app.q('browser-handoff-open')).toBeNull()
 			expect(app.location.assign).not.toHaveBeenCalled()
+			expect(app.location.replace).not.toHaveBeenCalled()
 		}
 	})
 

@@ -125,6 +125,8 @@ test.describe('in LINE', () => {
 
 	// The test browser keeps the page, as a LINE that does not hand over would.
 	test(`@spec ${SPEC} "LINE keeps the page"`, async ({ page }) => {
+		// Where the visitor was before, for the way back.
+		await page.goto('/robots.txt')
 		const loads: string[] = []
 		page.on('request', (request) => {
 			if (request.isNavigationRequest()) loads.push(request.url())
@@ -139,6 +141,10 @@ test.describe('in LINE', () => {
 			'?utm_source=line',
 			'?utm_source=line&openExternalBrowser=1',
 		])
+
+		// Back leaves the app instead of asking LINE again.
+		await page.goBack()
+		await expect(page).toHaveURL(/\/robots\.txt$/)
 	})
 })
 
