@@ -612,6 +612,24 @@ describe('AuthService', () => {
 			expect(userManagerMock.signinSilent).toHaveBeenCalledTimes(1)
 		})
 
+		it('tells a later renewal that the session was rejected on return to the foreground', async () => {
+			// @spec components/infrastructure/fan/web/global/error-messages "A retry after the sign-in expired"
+			const s = await signedIn(-10)
+			userManagerMock.removeUser.mockImplementation(async () => {
+				userManagerMock.getUser.mockResolvedValue(null)
+			})
+			userManagerMock.signinSilent.mockRejectedValue(
+				Object.assign(new Error('invalid_grant'), { error: 'invalid_grant' }),
+			)
+			// The resume renews without anyone who could tell the fan.
+			await expect(s.ensureFreshToken()).resolves.toBeNull()
+
+			await expect(s.renewSession()).rejects.toThrow(SessionRejectedError)
+			await s.prepareForcedReauth()
+			await expect(s.renewSession()).resolves.toBeNull()
+			expect(userManagerMock.signinSilent).toHaveBeenCalledTimes(1)
+		})
+
 		it('leaves a guest when the session is rejected at boot', async () => {
 			// @spec stories/maintain-authenticated-session "Boot with expired access token"
 			userManagerMock.getUser.mockResolvedValue(session('held', -10))

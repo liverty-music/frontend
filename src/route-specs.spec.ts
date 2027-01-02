@@ -71,11 +71,14 @@ describe('route specs', () => {
 	// router waits for it: the app then needs that file to start on any address.
 	// @spec components/infrastructure/fan/web/global/page-delivery "Another screen's file cannot be loaded"
 	it('imports no screen while the app starts', () => {
-		const eager = screens.filter(
-			(r) => !(r.component instanceof NavigationStrategy),
+		const config = Route.getConfig(AppShell)
+		const eager = (config.routes as TableRoute[]).filter(
+			(r) =>
+				r.redirectTo === undefined &&
+				!(r.component instanceof NavigationStrategy),
 		)
 		expect(eager.map((r) => r.id)).toEqual([])
-		expect(Route.getConfig(AppShell).fallback).toBeTypeOf('function')
+		expect(config.fallback).toBeTypeOf('function')
 	})
 
 	it('has one route for every listed screen and no other', () => {

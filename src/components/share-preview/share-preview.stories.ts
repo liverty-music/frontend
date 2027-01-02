@@ -8,6 +8,7 @@ import { expect, userEvent, waitFor } from 'storybook/test'
 
 import { IAnalyticsService } from '../../lib/analytics/analytics-service'
 import { IShareDevice } from '../../lib/share/share-device'
+import { IAuthService } from '../../services/auth-service'
 import {
 	SharePreview,
 	type SharePreviewContent,
@@ -101,6 +102,7 @@ function story(
 			},
 			register: [OpenerElement],
 			items: [
+				Registration.instance(IAuthService, { isAuthenticated: true }),
 				Registration.instance(IAnalyticsService, { capture: () => {} }),
 				Registration.instance(IShareDevice, {
 					navigator: { canShare: () => true, share: async () => {} },

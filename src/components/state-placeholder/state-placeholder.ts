@@ -39,7 +39,8 @@ export class StatePlaceholder {
 	/**
 	 * A skeleton gives way to a page error by fading out first (ui-primitives
 	 * "A page error comes and goes by fading"); content fades in over its place
-	 * at once. Which of them comes is known only once this turn's other
+	 * at once. The page error may stand deeper than the skeleton, in the list
+	 * the content would fill. Which of them comes is known only once this turn's other
 	 * bindings have run.
 	 */
 	public detaching(
@@ -52,7 +53,7 @@ export class StatePlaceholder {
 	private async giveWay(): Promise<void> {
 		const before = this.host.getBoundingClientRect()
 		await Promise.resolve()
-		if (this.host.parentElement?.querySelector(':scope > page-error')) {
+		if (this.host.parentElement?.querySelector('page-error')) {
 			await fadeOutInPlace(this.host, before)
 		}
 	}

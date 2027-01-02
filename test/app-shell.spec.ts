@@ -546,17 +546,25 @@ describe('app-shell', () => {
 
 		// @spec components/infrastructure/fan/web/global/page-header "Redirects and the fallback route are reflected"
 		// @spec components/infrastructure/fan/web/global/app-shell "404 fallback route"
-		it('reflects the not-found fallback, not the requested path', async () => {
-			await go('settings')
-			await go('no/such/page')
-			expect(displayedRoute()).toBe('not-found-route')
-			const page = host().querySelector('au-viewport > *')
-			expect(page?.querySelector('h1')?.textContent).toBe('404')
-			expect(page?.querySelector('a')?.pathname).toBe('/timetable')
-			expect(host().querySelector(PAGE_HEADER)).toBeNull()
-			expect(host().querySelector(BOTTOM_NAV)).not.toBeNull()
-			expect(activeTabs()).toEqual([])
-		})
+		it.each([
+			'no/such/page',
+			'tickets/no-such-page',
+			'concerts/e-1/no/such/page',
+		])(
+			'reflects the not-found fallback, not the requested path %s',
+			async (path) => {
+				await go('settings')
+				await go(path)
+				expect(displayedRoute()).toBe('not-found-route')
+				const page = host().querySelector('au-viewport > *')
+				expect(page?.querySelector('h1')?.textContent).toBe('404')
+				expect(document.title).toContain('nav.notFound')
+				expect(page?.querySelector('a')?.pathname).toBe('/timetable')
+				expect(host().querySelector(PAGE_HEADER)).toBeNull()
+				expect(host().querySelector(BOTTOM_NAV)).not.toBeNull()
+				expect(activeTabs()).toEqual([])
+			},
+		)
 
 		// @spec components/infrastructure/fan/web/global/page-header "Redirects and the fallback route are reflected"
 		it('reflects the redirect target, not the requested path', async () => {

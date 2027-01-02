@@ -41,7 +41,7 @@
 		   canvas). Placement only — no other layout; its block-size still comes from
 		   the `1fr` row's grid stretch. */
 		au-viewport,
-		page-error {
+		:scope > page-error {
 			grid-area: viewport;
 		}
 

@@ -1,6 +1,10 @@
 import ja from '../../src/locales/ja/translation.json' with { type: 'json' }
 import { OIDC_AUTHORITY } from '../support/auth-mocks'
-import { openFailingServer } from '../support/failing-server'
+import {
+	type FailingServer,
+	INTERNAL,
+	openFailingServer,
+} from '../support/failing-server'
 import {
 	FAN_CLIENT_ID,
 	FAN_EMAIL,
@@ -48,8 +52,13 @@ async function signInOnce(page: Page): Promise<void> {
 }
 
 /** The fan's app, with a provider that renews nothing and signs in anew. */
-async function open(page: Page, address: string): Promise<void> {
-	await openFailingServer(page, { signIn: signInOnce })
+async function open(
+	page: Page,
+	address: string,
+	...failing: string[]
+): Promise<FailingServer> {
+	const server = await openFailingServer(page, { signIn: signInOnce })
+	server.fail(INTERNAL, ...failing)
 	await mockIdentityProvider(page)
 	await page.route(`${OIDC_AUTHORITY}/oauth/v2/token`, (route) =>
 		route.request().postData()?.includes('grant_type=refresh_token')
@@ -66,6 +75,7 @@ async function open(page: Page, address: string): Promise<void> {
 		})
 	})
 	await page.goto(address)
+	return server
 }
 
 /** The stored session's access token runs out. */
@@ -110,6 +120,26 @@ test(`@spec ${SPEC} "Expired while the app is open" @spec ${SPEC} "A reload befo
 	await page.reload()
 	await expect(expired(page)).toBeVisible({ timeout: 30_000 })
 })
+
+for (const [address, method] of [
+	['/tickets', 'TicketService/List'],
+	['/notifications', 'NotificationService/List'],
+] as const) {
+	// Each of these screens would take the fan for a guest, and ask nothing.
+	test(`@spec ${SPEC} "A retry after the sign-in expired" (${address})`, async ({
+		page,
+	}) => {
+		await open(page, address, method)
+		const retry = page.getByTestId('page-error-retry')
+		await expect(retry).toBeVisible({ timeout: 30_000 })
+		// The access token of an hour runs out.
+		await page.clock.setSystemTime(Date.now() + 2 * 60 * 60 * 1000)
+		await lapse(page)
+		await retry.click()
+		await expect(page).toHaveURL(/\/welcome/, { timeout: 30_000 })
+		await expect(expired(page)).toBeVisible({ timeout: 30_000 })
+	})
+}
 
 test(`@spec ${SPEC} "Expired when the app starts"`, async ({ page }) => {
 	await open(page, '/discovery')

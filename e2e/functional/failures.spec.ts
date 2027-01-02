@@ -79,6 +79,63 @@ for (const [screen, address, method] of SCREENS) {
 	})
 }
 
+/**
+ * What stands right above and right below the free area of each screen;
+ * nothing stands above a Concert page.
+ */
+const CENTRED = [
+	['/timetable', 'ConcertService/ListFollowed', '.stage-header', '.nav-tab'],
+	[
+		'/timetable/pick',
+		'ConcertService/ListFollowed',
+		'.pick-places',
+		'.pick-footer',
+	],
+	['/my-artists', 'FollowService/List', 'page-header header', '.nav-tab'],
+	[
+		'/discovery?view=concerts',
+		'ConcertService/ListByLocation',
+		'.stage-header',
+		'.nav-tab',
+	],
+	['/tickets', 'TicketService/List', 'page-header header', '.nav-tab'],
+	[
+		'/notifications',
+		'NotificationService/List',
+		'page-header header',
+		'.nav-tab',
+	],
+	['/settings/plan', 'FollowPlanService/Get', 'page-header header', '.nav-tab'],
+	[`/concerts/${CONCERT_ID}`, 'ConcertService/Get', null, '.nav-tab'],
+] as const
+
+for (const [address, method, above, below] of CENTRED) {
+	// @spec components/infrastructure/fan/web/global/ui-primitives "A screen that fails to load"
+	test(`the page error of ${address} stands in the middle of its free area`, async ({
+		page,
+	}) => {
+		const server = await openFailingServer(page)
+		server.fail(INTERNAL, method)
+		await page.goto(address)
+		await expectCause(page, 'service')
+		const box = async (selector: string) => {
+			const rect = await page.locator(selector).first().boundingBox()
+			if (!rect) throw new Error(`${selector} is not shown`)
+			return rect
+		}
+		const error = await box('.page-error')
+		const top = above ? await box(above) : { y: 0, height: 0 }
+		const room = {
+			above: error.y - (top.y + top.height),
+			below: (await box(below)).y - (error.y + error.height),
+		}
+		expect(room.above).toBeGreaterThan(0)
+		expect(Math.abs(room.above - room.below)).toBeLessThanOrEqual(24)
+		const middle = (page.viewportSize()?.width ?? 0) / 2
+		expect(Math.abs(error.x + error.width / 2 - middle)).toBeLessThanOrEqual(8)
+	})
+}
+
 test(`@spec ${SPEC} "No answer"`, async ({ page }) => {
 	const server = await openFailingServer(page)
 	server.fail('never', 'ConcertService/ListFollowed')

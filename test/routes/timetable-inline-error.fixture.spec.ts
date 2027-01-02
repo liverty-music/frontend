@@ -1,6 +1,7 @@
 import { I18nConfiguration } from '@aurelia/i18n'
 import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
+import { Registration } from 'aurelia'
 import { describe, expect, it, vi } from 'vitest'
 
 import { PageError } from '../../src/components/page-error/page-error'
@@ -9,7 +10,9 @@ import type { FailureCause } from '../../src/failure/failure-cause'
 import en from '../../src/locales/en/translation.json'
 import ja from '../../src/locales/ja/translation.json'
 import timetableRaw from '../../src/routes/timetable/timetable-route.html?raw'
+import { IAuthService } from '../../src/services/auth-service'
 import { hostContent } from '../helpers/host-content'
+import { createMockAuth } from '../helpers/mock-auth'
 
 const timetableTemplate = hostContent(timetableRaw)
 
@@ -45,6 +48,10 @@ async function render(loadError: FailureCause, lng: 'ja' | 'en' = 'ja') {
 					resources: { ja: { translation: ja }, en: { translation: en } },
 				}
 			}),
+			Registration.instance(
+				IAuthService,
+				createMockAuth({ isAuthenticated: true }),
+			),
 			PageError,
 			BusyOnClickCustomAttribute,
 		)

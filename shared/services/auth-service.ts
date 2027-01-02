@@ -477,7 +477,11 @@ export class AuthService {
 	private renewOnce(): Promise<User | null> {
 		return navigator.locks.request(REFRESH_LOCK, async () => {
 			const stored = await this.userManager.getUser()
-			if (!stored) return null
+			if (!stored) {
+				// Ended by an earlier renewal, and nothing has told the fan to sign in.
+				if (this.rejection) throw this.rejection
+				return null
+			}
 			const renewedElsewhere =
 				stored.access_token !== this.user?.access_token &&
 				!isExpiringWithinSkew(stored)

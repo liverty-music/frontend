@@ -4,6 +4,8 @@ import { bindable, computed, ILogger, INode, resolve } from 'aurelia'
 
 import { fadeOutInPlace } from '../../failure/fade-out-in-place'
 import type { AccountCause, FailureCause } from '../../failure/failure-cause'
+import { IAuthService } from '../../services/auth-service'
+import { renewStaleSession } from '../../services/renew-stale-session'
 
 /**
  * The least a retry takes on the screen. A failure within a frame or two looks
@@ -26,6 +28,11 @@ export class PageError {
 	@bindable public cause: FailureCause | AccountCause = 'service'
 	/** Reads the content again; without it there is no button. */
 	@bindable public retryAction: (() => unknown) | undefined
+	/**
+	 * Trying again asks the server as the fan, so the session is renewed first.
+	 * Not so for a reload of the app, which needs no session.
+	 */
+	@bindable public asFan = true
 	/** The smaller form, for a part of a screen. */
 	@bindable public part = false
 	/** Replace the cause's copy where no content failed to load (a sign-in). */
@@ -38,6 +45,7 @@ export class PageError {
 	public triedAt = ''
 
 	private readonly host = resolve(INode) as HTMLElement
+	private readonly auth = resolve(IAuthService)
 	private readonly i18n = resolve(I18N)
 	private readonly logger = resolve(ILogger).scopeTo('PageError')
 	private button: HTMLButtonElement | undefined
@@ -91,6 +99,11 @@ export class PageError {
 	private async runRetry(): Promise<void> {
 		const started = performance.now()
 		try {
+			// The session may have gone stale meanwhile: every read would then
+			// take the fan for a guest. A guest has nothing to renew.
+			if (this.asFan && !this.auth.isAuthenticated)
+				await renewStaleSession(this.auth)
+			if (this.left) return
 			await this.retryAction?.()
 		} catch (err) {
 			// A read that rejects has failed like one that settles in an error.

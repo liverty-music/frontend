@@ -79,6 +79,12 @@
 			}
 		}
 
+		/* A page error stands in the middle of the list, and scrolls with it
+		   when it is the taller one. */
+		.concert-scroll:has(> .empty-row page-error) {
+			align-content: safe center;
+		}
+
 		/* Edge markers of the date window: zero-height, full-width rows the
 		   highway's observer watches. Nothing to see and nothing to lay out. */
 		.window-edge {

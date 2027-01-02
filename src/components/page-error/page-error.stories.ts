@@ -3,6 +3,7 @@ import {
 	type Meta,
 	type StoryObj,
 } from '@aurelia/storybook'
+import { Registration } from 'aurelia'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { expectAriaTree } from '../../../.storybook/aria'
@@ -20,10 +21,13 @@ import { atWidth } from '../../../.storybook/viewport'
 import { BusyOnClickCustomAttribute } from '../../custom-attributes/busy-on-click'
 import type { AccountCause, FailureCause } from '../../failure/failure-cause'
 import ja from '../../locales/ja/translation.json'
+import { IAuthService } from '../../services/auth-service'
 import { StatePlaceholder } from '../state-placeholder/state-placeholder'
 import { PageError } from './page-error'
 
 type Cause = FailureCause | AccountCause
+
+const signedIn = Registration.instance(IAuthService, { isAuthenticated: true })
 
 const meta = {
 	title: 'Components/PageError',
@@ -79,6 +83,7 @@ function setup({ cause, part = false }: Setup, retryAction: () => unknown) {
 			</div>`,
 		props: { cause, part, retryAction },
 		register: [PageError, BusyOnClickCustomAttribute],
+		items: [signedIn],
 	})
 }
 
@@ -246,6 +251,7 @@ export const HeadingAndAction = {
 					<button type="button" class="[ button ] [ state-layer ]" data-variant="outlined">ホームへ</button>
 				</page-error>`,
 			register: [PageError],
+			items: [signedIn],
 		}),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement)
@@ -275,6 +281,7 @@ export const WithoutAction = {
 		defineAureliaStory({
 			template: `<page-error cause="service"></page-error>`,
 			register: [PageError],
+			items: [signedIn],
 		}),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement)
@@ -310,7 +317,8 @@ export const TriedAgain = {
 
 /**
  * A screen whose skeleton gives way to the page error, one fade after the
- * other. The fades are read while they run, each held so no frame is missed.
+ * other, also when it stands in the list of the content, as on the Concerts view
+ * of Discovery. The fades are read while they run, each held so no frame is missed.
  */
 export const SkeletonGivesWay = {
 	tags: ['reduced-motion'],
@@ -320,10 +328,11 @@ export const SkeletonGivesWay = {
 				<button type="button" click.trigger="failed = true">Fail</button>
 				<div style="position: relative">
 					<state-placeholder if.bind="!failed" loading.bind="true"></state-placeholder>
-					<page-error if.bind="failed" cause="service"></page-error>
+					<ol><li><page-error if.bind="failed" cause="service"></page-error></li></ol>
 				</div>`,
 			props: { failed: false },
 			register: [PageError, StatePlaceholder],
+			items: [signedIn],
 		}),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement)

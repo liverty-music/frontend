@@ -10,6 +10,12 @@
 			min-block-size: 0;
 		}
 
+		/* In the place of the tickets, the page error stands in the middle. */
+		.pick-stage:has(> page-error) {
+			display: grid;
+			align-items: center;
+		}
+
 		/* Drawn at 20rem x 34rem and scaled to the room, about its top. */
 		.pick-ticket {
 			position: absolute;

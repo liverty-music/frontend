@@ -57,6 +57,7 @@ import { IIdentityVerificationService } from '../../services/identity-verificati
 import { IOnboardingService } from '../../services/onboarding-service'
 import { IPushService, SessionEndedError } from '../../services/push-service'
 import { IPwaInstallService } from '../../services/pwa-install-service'
+import { renewStaleSession } from '../../services/renew-stale-session'
 import { IUserStore } from '../../services/user-store'
 import {
 	changeLocale,
@@ -309,11 +310,27 @@ export class SettingsRoute {
 	/**
 	 * The reload after a failed load. The tab may have stayed open until the
 	 * access token expired, which makes the fan look signed out to the load;
-	 * refresh the token first so the reload sends the RPC.
+	 * renew the session first so the reload sends the RPC.
 	 */
 	private async reloadIdentityVerification(): Promise<void> {
-		if (!this.auth.isAuthenticated) await this.auth.ensureFreshToken()
-		await this.loadIdentityVerification()
+		if (await this.canRead()) await this.loadIdentityVerification()
+	}
+
+	/** Reads again what the rows of this screen could not read. */
+	private async readFailedRowsAgain(): Promise<void> {
+		if (!(await this.canRead())) return
+		if (this.identityLoadFailed) void this.loadIdentityVerification()
+		this.loadPlan()
+	}
+
+	private canRead(): Promise<boolean> {
+		return renewStaleSession(this.auth).then(
+			() => true,
+			(err: unknown) => {
+				this.logger.warn('Renewing the session failed', { error: err })
+				return false
+			},
+		)
 	}
 
 	/**
@@ -514,12 +531,15 @@ export class SettingsRoute {
 		// The badge reads the current state on opening, and again whenever the
 		// fan returns to the tab (e.g. after verifying on their phone).
 		void this.refreshUser()
-		// The Plan row shows the tier once the plan is read.
-		if (this.auth.isAuthenticated) {
-			this.followPlan.ensureLoaded().catch((err: unknown) => {
-				this.logger.warn('Reading the follow plan failed', { error: err })
-			})
-		}
+		this.loadPlan()
+	}
+
+	/** The Plan row shows the tier once the plan is read. */
+	private loadPlan(): void {
+		if (!this.auth.isAuthenticated) return
+		this.followPlan.ensureLoaded().catch((err: unknown) => {
+			this.logger.warn('Reading the follow plan failed', { error: err })
+		})
 	}
 
 	/** The fan's tier for the Plan row; empty until the plan is read. */
@@ -534,18 +554,28 @@ export class SettingsRoute {
 
 	public attached(): void {
 		document.addEventListener('visibilitychange', this.onVisibilityChange)
+		window.addEventListener('online', this.onOnline)
 		this.announceIdentityVerified()
 		void this.reopenEmailVerification()
 	}
 
 	public detaching(): void {
 		document.removeEventListener('visibilitychange', this.onVisibilityChange)
+		window.removeEventListener('online', this.onOnline)
 	}
 
 	/** A save still running has no sheet to tell its failure in. */
 	public unbinding(): void {
 		this.personalDetailsOpen = false
 		this.languageSelectorOpen = false
+	}
+
+	/**
+	 * The connection is back: the rows that could not be read are read again, as
+	 * the page errors of this screen are.
+	 */
+	private readonly onOnline = (): void => {
+		void this.readFailedRowsAgain()
 	}
 
 	private readonly onVisibilityChange = (): void => {
