@@ -1,5 +1,6 @@
 <import from="./share-preview.css"></import>
 <import from="../page-error/page-error"></import>
+<import from="../failure-note/failure-note"></import>
 
 <bottom-sheet
   open.bind="isOpen"
@@ -36,10 +37,12 @@
 
     <page-error
       if.bind="state === 'failed'"
-      message.bind="i18n.tr('sharePreview.failed')"
+      cause.bind="cause"
+      heading.bind="'sharePreview.failed' | t"
       retry-action.bind="() => make()"
     ></page-error>
 
+    <failure-note failure.bind="shareFailure"></failure-note>
     <button
       if.bind="state === 'ready' || state === 'failed' || placeholders > 0"
       type="button"

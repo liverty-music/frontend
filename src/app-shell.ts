@@ -1,4 +1,3 @@
-import { I18N } from '@aurelia/i18n'
 import {
 	ICurrentRoute,
 	IRouter,
@@ -15,10 +14,12 @@ import {
 	watch,
 } from 'aurelia'
 
-import { Snack } from '../shared/ui/snack-bar/snack'
 import type { NavTab } from './components/bottom-nav-bar/bottom-nav-tab/bottom-nav-tab'
 import type { FollowLimitSheet } from './components/follow-limit-sheet/follow-limit-sheet'
 import type { Artist } from './entities/artist'
+import { IExpiredSignIn } from './failure/expired-sign-in'
+import { type FailureCause, failureCause } from './failure/failure-cause'
+import { IFailureSnack } from './failure/failure-snack'
 import { createRouteModules } from './route-modules'
 import { pathOf, ROOT_SCREEN, type RouteName, titleKeyOf } from './route-specs'
 import {
@@ -31,7 +32,7 @@ import { IAuthService } from './services/auth-service'
 import { IBottomSheetTracker } from './services/bottom-sheet-tracker'
 import { IBrowserHandoffService } from './services/browser-handoff-service'
 import { IDockSlot } from './services/dock-slot'
-import { IErrorBoundaryService } from './services/error-boundary-service'
+import { IErrorReporter } from './services/error-reporter'
 import { FollowLimitReached } from './services/follow-refusal'
 import { IHomeAreaPromptService } from './services/home-area-prompt-service'
 import { INotificationStore } from './services/notification-store'
@@ -445,12 +446,13 @@ export class AppShell {
 	})
 	// Open bottom sheets, app-wide: the FAB steps aside while any is open.
 	public readonly sheets = resolve(IBottomSheetTracker)
-	private readonly errorBoundary = resolve(IErrorBoundaryService)
+	private readonly errorReporter = resolve(IErrorReporter)
 	// The router's record of the displayed route, updated on navigation-end.
 	private readonly currentRoute = resolve(ICurrentRoute)
 	private readonly logger = resolve(ILogger).scopeTo('AppShell')
 	private readonly ea = resolve(IEventAggregator)
-	private readonly i18n = resolve(I18N)
+	private readonly failureSnack = resolve(IFailureSnack)
+	private readonly expiredSignIn = resolve(IExpiredSignIn)
 
 	// Constructed here so its `beforeinstallprompt` listener is registered
 	// before any routing begins. AppShell activates ahead of the first
@@ -537,9 +539,7 @@ export class AppShell {
 			})
 			if (!this.refusedArtist) return
 			this.refusedArtist = null
-			this.ea.publish(
-				new Snack(this.i18n.tr('followLimit.loadFailed'), 'error'),
-			)
+			this.failureSnack.show('followLimit.loadFailed', err)
 		}
 	}
 
@@ -622,7 +622,20 @@ export class AppShell {
 		)
 	}
 
-	private routeModulesPrefetched = false
+	/**
+	 * Why the first screen could not be opened: no earlier screen is there to
+	 * stay on, so its place shows the page error.
+	 */
+	@observable public openFailure: FailureCause | null = null
+
+	/** Opens the address again; the page error is busy until the page goes. */
+	public reload(): Promise<never> {
+		window.location.reload()
+		return new Promise(() => undefined)
+	}
+
+	/** Whether a screen has been on display since the start. */
+	private screenShown = false
 
 	/** The bell in the header opens the notification center. */
 	public openNotifications(): void {
@@ -680,6 +693,7 @@ export class AppShell {
 	public binding(): void {
 		this.applySettingsItem()
 		void this.auth.ready.then(() => this.notifications.refresh())
+		void this.expiredSignIn.watch()
 		document.addEventListener('visibilitychange', this.onVisibilityChange)
 		navigator.serviceWorker?.addEventListener(
 			'message',
@@ -695,10 +709,13 @@ export class AppShell {
 			this.routerEvents.subscribe('au:router:navigation-error', (event) => {
 				this.logger.error('Navigation error', { event })
 				this.restoreShellRoute()
-				this.errorBoundary.captureError(
-					event.error ?? 'Navigation failed',
-					'router_navigation_error',
-				)
+				const err = event.error ?? new Error('Navigation failed')
+				this.errorReporter.captureError(err, 'router_navigation_error')
+				if (this.screenShown) {
+					this.failureSnack.show('failure.openScreen', err)
+				} else {
+					this.openFailure = failureCause(err)
+				}
 			}),
 		)
 
@@ -710,9 +727,10 @@ export class AppShell {
 
 		this.subscriptions.push(
 			this.routerEvents.subscribe('au:router:navigation-end', () => {
-				if (!this.routeModulesPrefetched) {
+				this.openFailure = null
+				if (!this.screenShown) {
 					// The first route is on screen: import the others when idle.
-					this.routeModulesPrefetched = true
+					this.screenShown = true
 					// The first screen's start-up comes first: its entrance has a
 					// frame budget the imports below would break (StartUpGate).
 					const ready = () => this.startUp.whenOpen()
@@ -723,7 +741,7 @@ export class AppShell {
 				}
 				const node = this.router.routeTree.root.children[0]
 				const name = node?.path ?? 'unknown'
-				this.errorBoundary.addBreadcrumb('navigation', name)
+				this.errorReporter.addBreadcrumb('navigation', name)
 				void this.markOpenedNotification()
 			}),
 		)

@@ -1,8 +1,7 @@
 import { I18N } from '@aurelia/i18n'
 import { IRouter } from '@aurelia/router'
-import { IEventAggregator, ILogger, INode, resolve } from 'aurelia'
+import { ILogger, INode, resolve } from 'aurelia'
 
-import { Snack } from '../../../shared/ui/snack-bar/snack'
 import type { TearTicket } from '../../components/tear-ticket/tear-ticket'
 import type { DateGroup } from '../../entities/concert'
 import type { Hype } from '../../entities/follow'
@@ -22,6 +21,8 @@ import { IHapticService } from '../../services/haptic-service'
 import { ITicketJourneyStore } from '../../services/ticket-journey-store'
 import { IUserStore } from '../../services/user-store'
 import '../tickets/virtual-ticket/ticket-fonts'
+import { type FailureCause, failureCause } from '../../failure/failure-cause'
+import { IFailureSnack } from '../../failure/failure-snack'
 import { IQuestStore } from '../../services/quest-store'
 import { lineupWords } from '../timetable/share/lineup-words'
 import {
@@ -55,6 +56,8 @@ interface Stub {
  */
 export class TimetablePickRoute {
 	public state: 'loading' | 'ready' | 'failed' = 'loading'
+	/** Why the last read failed, for the page error. */
+	public cause: FailureCause = 'service'
 	public view: 'deck' | 'poster' = 'deck'
 	public queue: Ticket[] = []
 	public stubs: Stub[] = []
@@ -99,7 +102,7 @@ export class TimetablePickRoute {
 	private readonly device = resolve(IShareDevice)
 	private readonly userStore = resolve(IUserStore)
 	private readonly analytics = resolve(IAnalyticsService)
-	private readonly ea = resolve(IEventAggregator)
+	private readonly failureSnack = resolve(IFailureSnack)
 	private readonly logger = resolve(ILogger).scopeTo('TimetablePickRoute')
 
 	public readonly places = Array.from({ length: STUB_COUNT }, (_, i) => i)
@@ -146,7 +149,8 @@ export class TimetablePickRoute {
 
 	public async read(): Promise<void> {
 		const generation = ++this.generation
-		this.state = 'loading'
+		// A page error stays while it tries again.
+		if (this.state !== 'failed') this.state = 'loading'
 		try {
 			const [groups] = await Promise.all([
 				this.concerts.listFollowed(),
@@ -170,6 +174,7 @@ export class TimetablePickRoute {
 		} catch (err) {
 			if (generation !== this.generation) return
 			this.logger.warn('Reading the concerts failed', { error: err })
+			this.cause = failureCause(err)
 			this.state = 'failed'
 		}
 	}
@@ -319,6 +324,7 @@ export class TimetablePickRoute {
 				type: 'image/png',
 			})
 			this.posterUrl = URL.createObjectURL(this.posterFile)
+			this.posterFailed = false
 			this.analytics.capture(Events.SharePreviewOpened, {
 				kind: 'timetable',
 				screen: 'timetable_pick',
@@ -328,6 +334,7 @@ export class TimetablePickRoute {
 		} catch (err) {
 			this.logger.warn('Drawing the poster failed', { error: err })
 			if (drawing !== this.drawing) return
+			this.cause = failureCause(err)
 			this.posterFailed = true
 		}
 	}
@@ -359,9 +366,7 @@ export class TimetablePickRoute {
 		} catch (err) {
 			report('failed')
 			this.logger.warn('Sharing the poster failed', { error: err })
-			this.ea.publish(
-				new Snack(this.i18n.tr('sharePreview.shareFailed'), 'error'),
-			)
+			this.failureSnack.show('sharePreview.shareFailed', err)
 		} finally {
 			this.sharing = false
 		}
@@ -412,7 +417,7 @@ export class TimetablePickRoute {
 				// The stack is not changed while a ticket is still leaving.
 				await this.exit
 				undo()
-				this.ea.publish(new Snack(this.i18n.tr(failureKey), 'error'))
+				this.failureSnack.show(failureKey, err)
 			}
 		})
 	}
@@ -434,6 +439,5 @@ export class TimetablePickRoute {
 		if (this.posterUrl) URL.revokeObjectURL(this.posterUrl)
 		this.posterUrl = ''
 		this.posterFile = null
-		this.posterFailed = false
 	}
 }

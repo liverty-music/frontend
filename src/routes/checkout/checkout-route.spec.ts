@@ -159,7 +159,7 @@ vi.mock('aurelia', async (importOriginal) => {
 			const map: Record<string, unknown> = {
 				ILogger: mockLogger,
 				// Key actions add a step for the error report.
-				IErrorBoundaryService: { addBreadcrumb: () => {} },
+				IErrorReporter: { addBreadcrumb: () => {} },
 				IAnalyticsService: mockAnalytics,
 				IConcertRpcClient: mockConcert,
 				ITicketSaleRpcClient: mockSale,
@@ -957,17 +957,21 @@ describe('CheckoutRoute', () => {
 			expect(sut.outcome).toBe('amount-mismatch')
 		})
 
-		it('keeps the confirmation and offers a retry on an unexpected failure', async () => {
-			mockCheckout.confirm.mockRejectedValue(connectError(Code.Internal))
-			mockCheckout.get.mockResolvedValue(held())
-			const sut = await toConfirm()
+		// @spec components/infrastructure/fan/web/global/error-messages "A payment that gets no answer"
+		it.each([Code.Internal, Code.Unavailable])(
+			'keeps the confirmation and offers a retry on an unexpected failure (%s)',
+			async (code) => {
+				mockCheckout.confirm.mockRejectedValue(connectError(code))
+				mockCheckout.get.mockResolvedValue(held())
+				const sut = await toConfirm()
 
-			await sut.placeOrder()
+				await sut.placeOrder()
 
-			expect(sut.step).toBe('confirm')
-			expect(sut.outcome).toBeNull()
-			expect(sut.message?.key).toBe('checkout.error.retry')
-		})
+				expect(sut.step).toBe('confirm')
+				expect(sut.outcome).toBeNull()
+				expect(sut.message?.key).toBe('checkout.error.retry')
+			},
+		)
 
 		it('links to identity verification when the sale needs it', async () => {
 			mockCheckout.confirm.mockRejectedValue(connectError(Code.NotFound))

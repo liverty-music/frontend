@@ -43,7 +43,7 @@ import {
 	priceBucket,
 	type ReportedCheckoutStep,
 } from '../../services/analytics-events'
-import { IErrorBoundaryService } from '../../services/error-boundary-service'
+import { IErrorReporter } from '../../services/error-reporter'
 import { IHeldSeatTypeService } from '../../services/held-seat-type-service'
 import { IIdentityVerificationService } from '../../services/identity-verification-service'
 import { INotificationManager } from '../../services/notification-manager'
@@ -117,7 +117,7 @@ export interface CheckoutMessage {
  */
 export class CheckoutRoute implements IRouteViewModel {
 	private readonly logger = resolve(ILogger).scopeTo('CheckoutRoute')
-	private readonly errorBoundary = resolve(IErrorBoundaryService)
+	private readonly errorReporter = resolve(IErrorReporter)
 	private readonly concertClient = resolve(IConcertRpcClient)
 	private readonly saleClient = resolve(ITicketSaleRpcClient)
 	private readonly checkoutClient = resolve(ICheckoutRpcClient)
@@ -458,7 +458,7 @@ export class CheckoutRoute implements IRouteViewModel {
 			}
 			return
 		}
-		this.errorBoundary.addBreadcrumb('action', 'start_checkout')
+		this.errorReporter.addBreadcrumb('action', 'start_checkout')
 		this.busy = true
 		this.message = null
 		try {

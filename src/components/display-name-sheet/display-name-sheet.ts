@@ -5,6 +5,7 @@ import {
 	type DisplayNameProblem,
 	displayNameProblem,
 } from '../../entities/display-name'
+import { type ActionFailure, actionFailure } from '../../failure/action-failure'
 import {
 	Events,
 	IAnalyticsService,
@@ -24,8 +25,8 @@ export class DisplayNameSheet {
 	public value = ''
 	/** What is wrong with the field's name, shown at the field. */
 	public problem: DisplayNameProblem | null = null
-	/** The last save did not reach the server. */
-	public saveFailed = false
+	/** Why the last save saved nothing. */
+	public saveFailure: ActionFailure | null = null
 	public saving = false
 
 	private surface: DisplayNameSurface = 'settings'
@@ -45,7 +46,7 @@ export class DisplayNameSheet {
 	/** What was wrong was said of the text as it was. */
 	public edited(): void {
 		this.problem = null
-		this.saveFailed = false
+		this.saveFailure = null
 	}
 
 	public async save(): Promise<void> {
@@ -64,7 +65,7 @@ export class DisplayNameSheet {
 		} catch (err) {
 			if (!(err instanceof ConnectError)) throw err
 			this.logger.error('Failed to save the display name', { error: err })
-			this.saveFailed = true
+			this.saveFailure = actionFailure('displayName.saveFailed', err)
 			return
 		} finally {
 			this.saving = false

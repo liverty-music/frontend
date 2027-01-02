@@ -9,6 +9,7 @@ import {
 } from '../../adapter/storage/concerts-filter-storage'
 import type { Concert, DateGroup } from '../../entities/concert'
 import { displayName } from '../../entities/user'
+import { type FailureCause, failureCause } from '../../failure/failure-cause'
 import {
 	IConcertStore,
 	type ProximityGroup,
@@ -96,7 +97,7 @@ export class DiscoveryConcerts {
 	/** The `ListByLocation` groups the cards on screen are built from. */
 	private shownGroups: ProximityGroup[] = []
 	public isLoading = false
-	public loadError: unknown = null
+	public loadError: FailureCause | null = null
 
 	public areaSheet: HomeAreaSheet | undefined
 	public dateSheet: DateRangeSheet | undefined
@@ -219,7 +220,6 @@ export class DiscoveryConcerts {
 			// rather than ask a fan who has one for an area. Settled at once
 			// after boot, and not waited for when the area is already known.
 			this.isLoading = true
-			this.loadError = null
 			await this.userHydration.ready
 			if (signal.aborted) return
 			area = this.resolveArea()
@@ -237,7 +237,7 @@ export class DiscoveryConcerts {
 				})
 				this.isLoading = false
 				this.dateGroups = []
-				this.loadError = err
+				this.loadError = failureCause(err)
 				return
 			}
 			if (signal.aborted) return
@@ -264,8 +264,8 @@ export class DiscoveryConcerts {
 			return
 		}
 
+		// A page error stays until this load has an answer.
 		this.isLoading = true
-		this.loadError = null
 		try {
 			const groups = await this.concertStore.listByLocation(
 				area,
@@ -277,6 +277,7 @@ export class DiscoveryConcerts {
 			this.visit.cache.set(key, groups)
 			this.shownGroups = groups
 			this.derive()
+			this.loadError = null
 			this.requestFilterMoment()
 			this.logger.info('the Concerts view loaded', {
 				adminArea: area,
@@ -285,7 +286,7 @@ export class DiscoveryConcerts {
 		} catch (err) {
 			if ((err as Error).name === 'AbortError') return
 			this.logger.error('Failed to load the Concerts view', { error: err })
-			this.loadError = err
+			this.loadError = failureCause(err)
 			this.shownGroups = []
 			this.dateGroups = []
 		} finally {

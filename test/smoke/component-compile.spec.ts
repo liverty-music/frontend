@@ -7,9 +7,9 @@ import { describe, it, vi } from 'vitest'
 import { BottomNavBar } from '../../src/components/bottom-nav-bar/bottom-nav-bar'
 import { StatePlaceholder } from '../../src/components/state-placeholder/state-placeholder'
 import { SvgIcon } from '../../src/components/svg-icon/svg-icon'
-import { IErrorBoundaryService } from '../../src/services/error-boundary-service'
+import { IErrorReporter } from '../../src/services/error-reporter'
 import { IOnboardingService } from '../../src/services/onboarding-service'
-import { createMockErrorBoundary } from '../helpers/mock-error-boundary'
+import { createMockErrorReporter } from '../helpers/mock-error-reporter'
 import { createMockI18n } from '../helpers/mock-i18n'
 import { createMockRouter } from '../helpers/mock-router'
 
@@ -38,7 +38,7 @@ const sharedRegistrations = [
 		publish: vi.fn(),
 		subscribe: vi.fn(() => ({ dispose: vi.fn() })),
 	}),
-	Registration.instance(IErrorBoundaryService, createMockErrorBoundary()),
+	Registration.instance(IErrorReporter, createMockErrorReporter()),
 	Registration.instance(IOnboardingService, {
 		currentStep: 'completed',
 		isComplete: true,

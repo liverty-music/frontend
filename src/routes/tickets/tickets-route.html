@@ -39,11 +39,9 @@
 	<!-- Error -->
 	<page-error
 		if.bind="step === 'error'"
-		heading.bind="'tickets.error.title' | t"
-		message.bind="'tickets.error.message' | t"
-	>
-		<button type="button" class="[ button ] [ state-layer ]" click.trigger="load()" t="tickets.error.retry"></button>
-	</page-error>
+		cause.bind="cause"
+		retry-action.bind="() => load()"
+	></page-error>
 
 	<!-- Loaded: tickets grouped by event, nearest first -->
 	<div class="[ tickets-list ] [ flow wrapper ] [ content-arrive-rows ]" if.bind="step === 'loaded'">

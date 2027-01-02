@@ -1,20 +1,46 @@
 {
-	"accountLoad": {
-		"title": "Your account could not be loaded",
-		"unusableTitle": "This account cannot be used",
-		"kept": "Nothing you saved on this device is lost.",
-		"followsKept": "The artists you followed stay on this device, also after you sign out.",
-		"unusableBody": "Sign out, or write to support.",
-		"retry": "Try again",
-		"signOut": "Sign out",
-		"contactSupport": "Contact support"
-	},
 	"common": {
 		"dismiss": "Dismiss",
 		"loading": "Loading",
-		"retry": "Retry",
 		"requiredNote": "* Required",
 		"tooMany": "Too many requests. Wait a moment and try again."
+	},
+	"failure": {
+		"retry": "Try again",
+		"tried": "Tried at {{time}}. Still can't load.",
+		"signOut": "Sign Out",
+		"supportSubject": "About my account",
+		"offline": {
+			"title": "You're not connected to the internet",
+			"body": "Check that Wi-Fi or mobile data is on.\nThis loads by itself once you're connected."
+		},
+		"tooMany": {
+			"title": "Paused after many actions in a row",
+			"body": "Wait a moment, then try again."
+		},
+		"noAnswer": {
+			"title": "Can't connect right now",
+			"body": "The signal is weak or the server is busy.\nMove somewhere else or wait a moment, then try again."
+		},
+		"service": {
+			"title": "Something is wrong on our side",
+			"body": "Your device is fine.\nWait a while, then try again.",
+			"reason": "Something is wrong on our side"
+		},
+		"accountTaken": {
+			"title": "Another account uses this email address",
+			"body": "Log in with the account you made first.\nYour follows stay on this device."
+		},
+		"accountRemoved": {
+			"title": "This account was deleted",
+			"body": "Your follows stay on this device.\nNot you? Email us."
+		},
+		"openScreen": "Couldn't open the screen",
+		"signInExpired": {
+			"title": "Your login expired",
+			"body": "Log in again to pick up where you left off.",
+			"action": "Log In"
+		}
 	},
 	"notFoundPage": {
 		"message": "Page not found",
@@ -59,8 +85,7 @@
 			"mockNow": "now"
 		},
 		"error": {
-			"navigation": "Navigation failed. Please try again.",
-			"login": "Could not start login — your connection may be unstable. Wait a moment and try again."
+			"login": "Couldn't start login"
 		},
 		"demo": {
 			"notificationLead": "Just follow your artists",
@@ -73,7 +98,7 @@
 		"timetable": "Pick your HOME. Shows held there line up here!"
 	},
 	"homeAreaSelector": {
-		"saveFailed": "Couldn't save your area. Please try again in a moment.",
+		"saveFailed": "Couldn't save your area",
 		"title": "Select Your Home Area",
 		"description": "Tell us where you live! We'll put concerts near you in HOME",
 		"quickSelect": "Quick Select",
@@ -170,7 +195,7 @@
 			"widenAlso": "Also get new concerts {{places}}",
 			"savedOn": "We'll push new concerts <strong class=\"[ reach-words ] [ md-typescale-title-large-emphasized ]\">{{places}}</strong> 🔔",
 			"savedOff": "Get new concerts <strong class=\"[ reach-words ] [ md-typescale-title-large-emphasized ]\">{{places}}</strong> by push 🔔",
-			"failed": "Couldn't change it. Please try again."
+			"failed": "Couldn't change Hype"
 		},
 		"ticketStatus": "Ticket Status",
 		"viewOfficialInfo": "See tickets on the official site",
@@ -184,8 +209,8 @@
 		},
 		"trackingStarted": "🔔 You will get ticket sale notifications.",
 		"undo": "Undo",
-		"undoFailed": "Couldn't undo. Please try again.",
-		"ticketStatusFailed": "Couldn't save the ticket status. Please try again.",
+		"undoFailed": "Couldn't undo",
+		"ticketStatusFailed": "Couldn't save the ticket status",
 		"signUpDialog": {
 			"title": "Looks like you don't have an account yet?",
 			"body": "The account you need for notifications is free and quick to make!",
@@ -219,9 +244,6 @@
 			"cta": "Find Artists"
 		},
 		"concertsCta": "Find concerts",
-		"error": {
-			"load": "Failed to load live events"
-		},
 		"filter": {
 			"title": "Filter",
 			"clearAll": "Clear all",
@@ -235,7 +257,7 @@
 		"action": "Turn on",
 		"allowed": "We'll notify you of new concerts. You can turn this off in Settings anytime.",
 		"blocked": "Notifications are blocked. You can change this in your browser settings.",
-		"failed": "Couldn't turn on notifications. Wait a moment and try again.",
+		"failed": "Couldn't turn on notifications",
 		"addToHomeScreen": "Add to home screen"
 	},
 	"pwa": {
@@ -272,14 +294,13 @@
 			"artistCol": "Artist",
 			"removeCol": "Remove"
 		},
-		"loadFailed": "Couldn't load the artists you follow. Try again",
 		"edit": "Edit",
 		"done": "Done",
 		"unfollowed": "{{name}} unfollowed",
 		"undo": "Undo",
 		"unfollowArtist": "Unfollow {{name}}",
-		"failedUnfollow": "Failed to unfollow {{name}}",
-		"failedHype": "Failed to update Hype",
+		"failedUnfollow": "Couldn't unfollow {{name}}",
+		"failedHype": "Couldn't change Hype",
 		"swap": {
 			"toTier": "Tier list",
 			"toList": "List"
@@ -293,8 +314,8 @@
 			"moved": "Moved {{name}} to {{row}}",
 			"kept": "{{name}} is kept off the image",
 			"moveToExcluded": "Move to “Keep off the image”",
-			"loadFailed": "Couldn't load the Tier view. Try again",
-			"addName": "Add a nickname"
+			"addName": "Add a nickname",
+			"openFailed": "Couldn't open the tier list"
 		}
 	},
 	"discovery": {
@@ -307,11 +328,11 @@
 			"next": "Next",
 			"tierAction": "Make your tier list"
 		},
-		"loadFailed": "Couldn't load artists. Try again",
-		"followFailed": "Couldn't save your follow of {{name}} — your connection may be unstable. Wait a moment and try again.",
+		"loadFailed": "Couldn't load artists",
+		"followFailed": "Couldn't save your follow of {{name}}",
 		"hasUpcomingEvents": "Found upcoming live events for {{name}}!",
 		"similarArtistsUnavailable": "No more similar artists available for {{name}}",
-		"similarArtistsError": "Couldn't find similar artists for {{name}}",
+		"similarArtistsError": "Couldn't load artists similar to {{name}}",
 		"searchPlaceholder": "Search artists...",
 		"clearSearch": "Clear search",
 		"searching": "Searching...",
@@ -322,8 +343,8 @@
 		"srArtistsAvailable": "{{count}} artists available",
 		"srFollowed": "{{count}} artists followed",
 		"resetBubbles": "Reset to top artists",
-		"resetFailed": "Failed to reset discovery view",
-		"searchFailed": "Search couldn't complete — your connection may be unstable. Wait a moment and try again.",
+		"resetFailed": "Couldn't reset the artists",
+		"searchFailed": "Search couldn't complete",
 		"namesakes": {
 			"title": "There is more than one “{{name}}”. Choose the artist to follow.",
 			"since": "since {{year}}",
@@ -334,27 +355,6 @@
 			"toArtists": "Artists"
 		},
 		"bubbleField": "Artist discovery bubbles. Use arrow keys to navigate between artists, Enter or Space to follow."
-	},
-	"errorBanner": {
-		"reportCooldown": "Please wait a moment before opening the email again.",
-		"title": "⚡️Something went wrong mid-show⚡️",
-		"message": "But don't worry!\nOur engineering team will look into it right away.\nTo help keep it from happening again, a quick email about what happened would help us a lot 🙇‍♀️",
-		"emailReport": "Tell us what happened by email",
-		"emailFallback": "If your mail app doesn't open, write to {{address}}.",
-		"dismiss": "Close",
-		"reload": "Reload page"
-	},
-	"errorReportEmail": {
-		"subject": "The app didn't work (inquiry number: {{errorId}})",
-		"hint": "In a word or two, what were you doing at the time?",
-		"example": "Example: I tried to open a concert's details",
-		"keepBelow": "Please send everything below this line as it is.",
-		"errorId": "Inquiry number: {{value}}",
-		"time": "Time: {{value}}",
-		"screen": "Screen: {{value}}",
-		"investigation": "Details for investigation",
-		"errorMessage": "Error: {{value}}",
-		"traceId": "Trace ID: {{value}}"
 	},
 	"settings": {
 		"sections": {
@@ -380,7 +380,7 @@
 			"label": "Tell a friend",
 			"text": "Follow your favorite artists and never miss their live shows!",
 			"copied": "Link copied",
-			"failed": "Couldn't share. Wait a moment and try again."
+			"failed": "Couldn't share"
 		},
 		"contact": "Contact",
 		"account": "Account",
@@ -393,7 +393,7 @@
 			"phoneInvalid": "Enter a valid phone number (e.g. 090-1234-5678).",
 			"save": "Save",
 			"saved": "Saved your ticket name.",
-			"saveError": "Couldn't save your ticket name. Please wait a moment and try again.",
+			"saveError": "Couldn't save your ticket name",
 			"confirm": {
 				"title": "Change the name on your tickets?",
 				"body": "The tickets you hold will also show this name.",
@@ -410,8 +410,7 @@
 			"dedupeStrong": "One account per person, firmly confirmed",
 			"dedupeWeak": "One account per person, lightly confirmed",
 			"verifyCta": "Verify identity",
-			"loadFailed": "Couldn't load the status",
-			"reload": "Retry"
+			"loadFailed": "Couldn't load the status"
 		},
 		"signIn": "Sign in",
 		"signUp": "Sign up",
@@ -425,10 +424,10 @@
 			"body": "Next time, you will sign in again with your passkey.",
 			"confirm": "Sign out"
 		},
-		"signOutError": "Sign-out failed. Please try again.",
+		"signOutError": "Couldn't sign out",
 		"deleteAccount": "Delete account",
-		"languageChangeError": "Couldn't save the language change. Wait a moment and try again.",
-		"notificationError": "Couldn't turn on notifications. Wait a moment and try again.",
+		"languageChangeError": "Couldn't change the language",
+		"notificationError": "Couldn't turn on notifications",
 		"analytics": {
 			"sectionTitle": "Help improve the service",
 			"intro": "Liverty Music grows with the people who use it. How you use the app is the best clue to what we update next.",
@@ -476,8 +475,6 @@
 	"notifications": {
 		"signInRequired": "Sign in to see your notifications.",
 		"loading": "Loading…",
-		"error": "Could not load your notifications.",
-		"retry": "Try again",
 		"empty": "Nothing yet. We'll ping you the moment a new show turns up",
 		"unread": "Unread",
 		"justNow": "Just now",
@@ -522,11 +519,6 @@
 		"empty": {
 			"title": "Get your tickets on Liverty Music and collect your memories here!!",
 			"toTimetable": "See the timetable"
-		},
-		"error": {
-			"title": "Failed to load tickets",
-			"message": "We couldn't load your tickets. Please try again later.",
-			"retry": "Retry"
 		},
 		"offline": "No connection. Showing the tickets loaded at {{time}}.",
 		"event": {
@@ -642,11 +634,6 @@
 		"notFound": {
 			"title": "Order not found",
 			"subtitle": "This order does not exist or does not belong to your account."
-		},
-		"error": {
-			"title": "Failed to load order",
-			"retry": "Retry",
-			"load": "We couldn't load your order. Please try again later."
 		},
 		"event": {
 			"loading": "Loading the event…",
@@ -1177,9 +1164,7 @@
 		"error": {
 			"retry": "Something went wrong. Please try again.",
 			"payment": "Could not prepare the payment. Please try again later.",
-			"confirm": "Could not apply. Please try again (the hold on your card is kept).",
-			"load": "Could not load this page. Check your connection and try again.",
-			"reload": "Reload"
+			"confirm": "Could not apply. Please try again (the hold on your card is kept)."
 		},
 		"refused": {
 			"title": "Your application was not completed",
@@ -1190,8 +1175,6 @@
 	},
 	"resaleEntries": {
 		"loading": "Loading…",
-		"error": "Could not load your applications.",
-		"retry": "Reload",
 		"empty": "You have no official resale applications.",
 		"seat": "{{seatType}} × {{count}}",
 		"state": {
@@ -1220,8 +1203,6 @@
 	"lotteryEntries": {
 		"loading": "Loading…",
 		"empty": "No entry to this lottery was found.",
-		"error": "Your entry could not be loaded. Please try again later.",
-		"reload": "Reload",
 		"seatType": "Seat type",
 		"count": "Tickets",
 		"countValue": "{{count}}",
@@ -1252,10 +1233,6 @@
 			"body": "This page does not exist or is not public.",
 			"toTimetable": "Go to Timetable"
 		},
-		"error": {
-			"body": "Could not load the concert.",
-			"retry": "Retry"
-		},
 		"cancelled": {
 			"title": "This concert has been cancelled",
 			"noSale": "Tickets are no longer sold.",
@@ -1265,12 +1242,12 @@
 		"follow": {
 			"action": "Follow",
 			"following": "Following",
-			"failed": "Could not update the follow"
+			"failed": "Couldn't update the follow"
 		},
 		"share": {
 			"action": "Share",
 			"copied": "Link copied",
-			"failed": "Could not copy the link"
+			"failed": "Couldn't copy the link"
 		},
 		"dates": {
 			"label": "Dates",
@@ -1414,8 +1391,9 @@
 	},
 	"signInCallback": {
 		"verifying": "Verifying sign-in…",
-		"failed": "Could not sign in. Return home and try again.",
-		"home": "Return home"
+		"failed": "Could not sign in",
+		"home": "Return home",
+		"goHome": "Return home and try again."
 	},
 	"payment": {
 		"error": {
@@ -1443,11 +1421,11 @@
 			"dead": "This code no longer works. Send a new one.",
 			"tooMany": "Too many codes were tried. Send a new one.",
 			"taken": "This address cannot be used. Enter another one.",
-			"failed": "We could not check the code. Check your connection and try again."
+			"failed": "Couldn't check the code"
 		},
 		"send": {
 			"tooMany": "Too many codes were requested. Try again later.",
-			"failed": "We could not send a code. Try again.",
+			"failed": "Couldn't send a code",
 			"alreadyVerified": "This address is already verified.",
 			"otherAccount": "You signed in to another account, so nothing was sent.",
 			"signInFailed": "The sign-in did not finish, so nothing was sent."
@@ -1461,7 +1439,7 @@
 		"addressInvalid": "Enter a valid email address.",
 		"sendCode": "Send code",
 		"verified": "Email address verified",
-		"loadFailed": "Could not load. Try again."
+		"loadFailed": "Couldn't load the verification"
 	},
 	"signInHelp": {
 		"lead": "We'll email your account's address a link that creates a new passkey.",
@@ -1470,18 +1448,16 @@
 		"emailLabel": "Email address",
 		"emailInvalid": "Enter an email address",
 		"send": "Send link",
-		"retry": "Try again",
+		"retry": "Send again",
 		"sent": "If an account uses this address, we've sent it an email with a link.",
 		"resend": "Send the link again",
 		"resendIn": "Send again in {{seconds}}s",
 		"tooMany": "Too many requests. Try again later.",
-		"failed": "We couldn't send the request. Try again."
+		"failed": "Couldn't send the link"
 	},
 	"passkeys": {
 		"lead": "These passkeys sign in to your account. Remove any you no longer use or don't recognize.",
 		"loading": "Loading…",
-		"listFailed": "We couldn't load your passkeys.",
-		"retry": "Try again",
 		"unnamed": "Passkey",
 		"remove": "Remove",
 		"lastPasskey": "The last passkey can't be removed. Add another passkey first.",
@@ -1497,7 +1473,7 @@
 		},
 		"callback": {
 			"verifying": "Checking…",
-			"failed": "We couldn't open passkey management.",
+			"failed": "Couldn't open passkey management",
 			"otherAccount": "You confirmed with a different account from the one signed in to this app. Try again with that account."
 		},
 		"addedOn": "Added {{date}}",
@@ -1505,14 +1481,12 @@
 		"addOutcome": {
 			"added": "Passkey added.",
 			"notAdded": "No passkey was added. If this device already has a passkey, you can sign in with it as it is.",
-			"failed": "Could not start adding a passkey. Please try again in a moment."
+			"failed": "Couldn't start adding a passkey"
 		}
 	},
 	"deleteAccount": {
 		"lead": "Delete your Liverty Music account and leave the service.",
 		"loading": "Loading…",
-		"loadFailed": "We couldn't check whether your account can be deleted.",
-		"retry": "Try again",
 		"blockers": {
 			"title": "Your account can't be deleted yet",
 			"upcomingTicket": "Tickets for upcoming concerts: {{count}}",
@@ -1542,7 +1516,7 @@
 		},
 		"deleting": "Deleting your account…",
 		"notDeleted": "Your account was not deleted. To delete it, sign in again with the account you are using in the app.",
-		"deleteFailed": "We couldn't delete your account. Please try again.",
+		"deleteFailed": "Couldn't delete your account",
 		"deleted": {
 			"title": "Your account has been deleted",
 			"body": "Thank you for using Liverty Music.",
@@ -1624,8 +1598,8 @@
 		"terms": "Terms of Service",
 		"cancel": "Cancel",
 		"changed": "You're on {{tier}} now",
-		"changeFailed": "We couldn't change your plan. Please try again.",
-		"billingFailed": "We couldn't open the billing page. Please try again.",
+		"changeFailed": "Couldn't change your plan",
+		"billingFailed": "Couldn't open the billing page",
 		"pay": {
 			"title": "Switch to {{tier}}?",
 			"plan": "Plan",
@@ -1674,15 +1648,13 @@
 		"followed": "You followed {{artist}}",
 		"dailyCap": "You can follow up to 50 new artists a day. Please try again tomorrow.",
 		"mergeDropped": "{{count}} artists couldn't be carried over because you reached your follow limit",
-		"loadFailed": "Couldn't show the plans. Try again"
+		"loadFailed": "Couldn't show the plans"
 	},
 	"plan": {
 		"usage": "Following {{count}} / {{limit}}",
 		"explanation": "Liverty Music regularly checks the official sites and ticket information of the artists you follow to find new shows. The more you follow, the more there is to check, so following 31 or more artists needs a paid plan.",
 		"billing": "Payment method and receipts",
 		"loading": "Loading…",
-		"loadFailed": "We couldn't load your plan.",
-		"retry": "Try again",
 		"scheduled": "Your plan becomes {{tier}} from {{date}}",
 		"scheduledKeep": "If you don't choose by {{date}}, the {{limit}} artists with the highest Hype are kept.",
 		"pickKeep": "Choose artists to keep",
@@ -1698,7 +1670,7 @@
 			"fallback": "If {{date}} comes without a choice, the {{limit}} artists with the highest Hype are kept and the others are unfollowed.",
 			"fallbackFailed": "If your plan returns to LIVE HOUSE without a choice, the {{limit}} artists with the highest Hype are kept and the others are unfollowed.",
 			"saved": "Saved the artists to keep",
-			"saveFailed": "We couldn't save. Please try again.",
+			"saveFailed": "Couldn't save the artists you keep",
 			"back": "Back"
 		}
 	},
@@ -1759,15 +1731,14 @@
 		"drawing": "Making the poster",
 		"loading": "Loading concerts",
 		"nothing": "No concerts to show right now",
-		"loadFailed": "The concerts could not be loaded",
-		"saveFailed": "Could not save it. Tear it again",
-		"removeFailed": "Could not put the stub back"
+		"saveFailed": "Couldn't save the stub",
+		"removeFailed": "Couldn't put the stub back"
 	},
 	"displayName": {
 		"label": "Nickname",
 		"note": "Shown on the images you share.",
 		"save": "Save",
-		"saveFailed": "Couldn't save. Try again.",
+		"saveFailed": "Couldn't save your nickname",
 		"problem": {
 			"tooLong": "Use 20 characters or fewer.",
 			"invalid": "That name has a character that can't be used."

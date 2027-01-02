@@ -1,8 +1,8 @@
 import { AppTask } from 'aurelia'
 
-import { IErrorBoundaryService } from './error-boundary-service'
+import { IErrorReporter } from './error-reporter'
 
-/** Address prefixes of browser-extension code (OpenSpec `global/error-banner`). */
+/** Address prefixes of browser-extension code (OpenSpec `global/error-report`). */
 const EXTENSION_PREFIXES = [
 	'chrome-extension://',
 	'moz-extension://',
@@ -37,15 +37,15 @@ export function isExtensionError(value: unknown, filename?: string): boolean {
 /**
  * Aurelia 2 AppTask that registers global error handlers during application startup.
  * Catches unhandled synchronous errors and unhandled promise rejections,
- * forwarding them to ErrorBoundaryService.
+ * forwarding them to ErrorReporter.
  *
  * Follows what posthog-js's own exception autocapture does: an earlier
  * `window.onerror` keeps working, the browser still logs the error, and the
  * original value is passed on so its cause chain survives.
  */
 export const GlobalErrorHandlingTask = AppTask.creating(
-	IErrorBoundaryService,
-	(errorBoundary) => {
+	IErrorReporter,
+	(errorReporter) => {
 		const previous = window.onerror
 		window.onerror = (
 			message: string | Event,
@@ -64,7 +64,7 @@ export const GlobalErrorHandlingTask = AppTask.creating(
 					// Without an error object (a cross-origin "Script error.", for
 					// example) keep the message and location as an ErrorEvent, which
 					// both AppError and the error report read.
-					errorBoundary.captureError(
+					errorReporter.captureError(
 						error ??
 							new ErrorEvent('error', {
 								message: typeof message === 'string' ? message : message.type,
@@ -87,7 +87,7 @@ export const GlobalErrorHandlingTask = AppTask.creating(
 			(event: PromiseRejectionEvent) => {
 				try {
 					if (!isExtensionError(event.reason)) {
-						errorBoundary.captureError(event.reason, 'unhandled_rejection')
+						errorReporter.captureError(event.reason, 'unhandled_rejection')
 					}
 				} catch {
 					// The handler never throws.

@@ -1,0 +1,61 @@
+/* The picture of a failure's cause: a stage object in the brand's blue with
+   its light behind it, lime and amber where one part differs, and red for an
+   account that cannot be used. Blue for what may recover and red for what
+   will not is this app's choice; Material 3 names no colour for either. The
+   user of it sets the size; the picture keeps its 144:112. */
+@layer block {
+	@scope (failure-illustration) {
+		:scope {
+			--_hue: var(--color-brand-secondary);
+
+			display: block;
+
+			aspect-ratio: 144 / 112;
+			inline-size: 9rem;
+
+			color: oklch(from var(--_hue) 73% 0.15 h);
+
+			background: radial-gradient(
+				closest-side,
+				oklch(from var(--_hue) l c h / 26%),
+				transparent
+			);
+		}
+
+		:scope[data-tone="account"] {
+			--_hue: var(--color-error);
+		}
+
+		svg {
+			display: block;
+			inline-size: 100%;
+			block-size: 100%;
+		}
+
+		.go {
+			color: var(--color-brand-accent);
+		}
+
+		.wait {
+			color: var(--color-warning);
+		}
+
+		/* The dead lamp, a little lighter than the screen behind it. */
+		.lamp {
+			fill: var(--md-sys-color-surface-container-highest);
+		}
+
+		/* The cross stands clear of the pass it is laid on. */
+		.gap {
+			fill: var(--md-sys-color-surface);
+		}
+
+		.stop {
+			fill: var(--color-error);
+		}
+
+		.cross {
+			stroke: var(--color-white);
+		}
+	}
+}

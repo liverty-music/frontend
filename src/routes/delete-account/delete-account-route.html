@@ -19,21 +19,20 @@
 
     <page-error
       if.bind="deletionState === 'failed'"
-      message.bind="'deleteAccount.deleteFailed' | t"
+      cause.bind="deletionCause"
+      heading.bind="'deleteAccount.deleteFailed' | t"
+      retry-action.bind="() => retryDelete()"
       data-testid="delete-account-failed"
-    >
-      <button type="button" busy-on-click.bind="() => retryDelete()" class="[ button ] [ state-layer ]" data-variant="outlined" t="deleteAccount.retry" data-testid="delete-account-retry-delete"></button>
-    </page-error>
+    ></page-error>
 
     <state-placeholder if.bind="blockersState === 'loading'" loading.bind="true" variant="item" rows="3" label.bind="'deleteAccount.loading' | t"></state-placeholder>
 
     <page-error
       if.bind="blockersState === 'error'"
-      message.bind="'deleteAccount.loadFailed' | t"
+      cause.bind="blockersCause"
+      retry-action.bind="() => loadBlockers()"
       data-testid="delete-account-load-error"
-    >
-      <button type="button" busy-on-click.bind="() => loadBlockers()" class="[ button ] [ state-layer ]" data-variant="outlined" t="deleteAccount.retry" data-testid="delete-account-retry-load"></button>
-    </page-error>
+    ></page-error>
 
     <!-- What blocks deletion, each kind with its count. -->
     <section if.bind="blockersState === 'ready' && blockers.length > 0" class="[ delete-account-blockers ] [ stack ] [ content-arrive ]" data-testid="delete-account-blockers">

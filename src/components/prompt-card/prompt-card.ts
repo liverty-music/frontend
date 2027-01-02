@@ -6,7 +6,7 @@ import {
 	IAnalyticsService,
 } from '../../lib/analytics/analytics-service'
 import { IAuthService } from '../../services/auth-service'
-import { IErrorBoundaryService } from '../../services/error-boundary-service'
+import { IErrorReporter } from '../../services/error-reporter'
 import {
 	IPromptCardService,
 	type PromptCardKind,
@@ -29,7 +29,7 @@ export class PromptCard {
 	private readonly auth = resolve(IAuthService)
 	private readonly pwaInstall = resolve(IPwaInstallService)
 	private readonly analytics = resolve(IAnalyticsService)
-	private readonly errorBoundary = resolve(IErrorBoundaryService)
+	private readonly errorReporter = resolve(IErrorReporter)
 	private readonly i18n = resolve(I18N)
 
 	/** The translations of this card, by kind and device. */
@@ -80,7 +80,7 @@ export class PromptCard {
 		if (this.kind === 'install') {
 			return this.pwaInstall.startInstall('prompt_card')
 		}
-		this.errorBoundary.addBreadcrumb('action', 'start_sign_up')
+		this.errorReporter.addBreadcrumb('action', 'start_sign_up')
 		this.auth.signUp({
 			uiLocales: currentLanguage(this.i18n),
 			source: 'my_artists_prompt',

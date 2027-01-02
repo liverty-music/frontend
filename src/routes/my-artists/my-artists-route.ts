@@ -22,6 +22,8 @@ import { HYPE_TIERS, hypeReachWords } from '../../adapter/view/hype-display'
 import type { PageHelp } from '../../components/page-help/page-help'
 import { type FollowedArtist, type Hype } from '../../entities/follow'
 import { type FollowPlanTier, tierSpec } from '../../entities/follow-plan'
+import { type FailureCause, failureCause } from '../../failure/failure-cause'
+import { IFailureSnack } from '../../failure/failure-snack'
 import {
 	Events,
 	IAnalyticsService,
@@ -44,7 +46,6 @@ import {
 } from '../../services/prompt-card-service'
 import { IUserStore } from '../../services/user-store'
 import { IViewTransitionService } from '../../services/view-transition-service'
-import { isTooManyRequests } from '../../util/too-many-requests'
 import type { TierSharedDetail } from './share/tier-share-button'
 import { groupByTierRow, type TierRowKey } from './tier-view/tier-rows'
 
@@ -62,6 +63,8 @@ export class MyArtistsRoute {
 	private readonly hypeAnswers = new Map<string, number>()
 	/** `error`: the follow list could not be read, so what the fan follows is unknown. */
 	public loadState: 'loading' | 'ready' | 'error' = 'loading'
+	/** Why the last read failed, for the page error. */
+	public cause: FailureCause = 'service'
 
 	// Edit-mode state: toggles per-row remove controls. @observable so
 	// `editingChanged` hides the launcher while editing (exit is via the in-list
@@ -83,7 +86,7 @@ export class MyArtistsRoute {
 	 * part of the start-up download and the view need not be.
 	 */
 	public tierViewComponent: unknown = null
-	private tierViewLoad: Promise<boolean> | null = null
+	private tierViewLoad: Promise<void> | null = null
 	private left = false
 
 	/**
@@ -108,6 +111,7 @@ export class MyArtistsRoute {
 	private readonly history = resolve(IHistory)
 	private readonly onboarding = resolve(IOnboardingService)
 	private readonly ea = resolve(IEventAggregator)
+	private readonly failureSnack = resolve(IFailureSnack)
 	public readonly actionMenu = resolve(IActionMenuService)
 	private readonly notificationPrompt = resolve(INotificationPromptService)
 	private readonly router = resolve(IRouter)
@@ -127,6 +131,11 @@ export class MyArtistsRoute {
 		return this.onboarding.isOnboarding
 	}
 
+	/** What stands in the place of the list, which needs the fan's User too. */
+	public get shownState(): 'account' | 'loading' | 'ready' | 'error' {
+		return this.userStore.accountFailed ? 'account' : this.loadState
+	}
+
 	/** The prompt card the list opens with, or null (prompt-card). */
 	public get promptCard(): PromptCardKind | null {
 		return this.promptCards.cardFor()
@@ -143,7 +152,7 @@ export class MyArtistsRoute {
 	 */
 	public get remainingFollows(): number | null {
 		const plan = this.followPlan.plan
-		if (!this.isAuthenticated || !plan || this.loadState !== 'ready')
+		if (!this.isAuthenticated || !plan || this.shownState !== 'ready')
 			return null
 		const remaining = Math.max(
 			0,
@@ -198,12 +207,12 @@ export class MyArtistsRoute {
 		// Edit mode is not persisted across navigation — always start fresh.
 		this.editing = false
 		this.left = false
-		void this.loadTierView().then((loaded) => {
+		void this.loadTierView().catch((err: unknown) => {
 			// The list stays; the device keeps the chosen view for next time.
-			if (loaded || this.left || this.view !== 'tier') return
+			if (this.left || this.view !== 'tier') return
 			this.view = 'list'
 			this.writeViewAddress()
-			this.sayTierViewFailed()
+			this.failureSnack.show('myArtists.tier.openFailed', err)
 		})
 		void this.loadArtists()
 		if (this.isAuthenticated) {
@@ -223,7 +232,8 @@ export class MyArtistsRoute {
 		this.abortController?.abort()
 		this.abortController = new AbortController()
 		const { signal } = this.abortController
-		this.loadState = 'loading'
+		// A page error stays while it tries again.
+		if (this.loadState !== 'error') this.loadState = 'loading'
 
 		try {
 			await this.followStore.listFollowed(signal)
@@ -240,8 +250,17 @@ export class MyArtistsRoute {
 			// An aborted read fails as a canceled ConnectError or an AbortError.
 			if (signal.aborted) return
 			this.logger.error('Failed to load followed artists', { error: err })
+			this.cause = failureCause(err)
 			this.loadState = 'error'
 		}
+	}
+
+	/** The User is here after all: read what was not shown without it. */
+	@watch((vm: MyArtistsRoute) => vm.userStore.accountFailed)
+	protected onAccountFailedChanged(failed: boolean): void {
+		if (failed) return
+		this.loadState = 'loading'
+		void this.loadArtists()
 	}
 
 	/**
@@ -275,25 +294,20 @@ export class MyArtistsRoute {
 
 	// --- Swap between the list and the Tier view ---
 
-	/** False when the chunk cannot be fetched; a later call tries again. */
-	private loadTierView(): Promise<boolean> {
+	/** Rejects when the chunk cannot be fetched; a later call tries again. */
+	private loadTierView(): Promise<void> {
 		this.tierViewLoad ??= import('./tier-view/tier-view').then(
 			(m) => {
 				this.tierViewComponent = m.TierView
-				return true
 			},
 			// Offline, or the chunk replaced by a deploy.
 			(err: unknown) => {
 				this.tierViewLoad = null
 				this.logger.error('The Tier view could not be loaded', { error: err })
-				return false
+				throw err
 			},
 		)
 		return this.tierViewLoad
-	}
-
-	private sayTierViewFailed(): void {
-		this.ea.publish(new Snack(this.i18n.tr('myArtists.tier.loadFailed')))
 	}
 
 	/**
@@ -305,13 +319,17 @@ export class MyArtistsRoute {
 		const next: MyArtistsView = this.view === 'tier' ? 'list' : 'tier'
 		// The view turns over only to a Tier view that is there to show.
 		if (next === 'tier' && !this.tierViewComponent) {
-			void this.loadTierView().then((loaded) => {
-				// Left the screen, started editing the list, or a second tap already
-				// turned the view.
-				if (this.left || this.editing || this.view === 'tier') return
-				if (loaded) this.switchView()
-				else this.sayTierViewFailed()
-			})
+			// Left the screen, started editing the list, or a second tap already
+			// turned the view.
+			const moot = () => this.left || this.editing || this.view === 'tier'
+			void this.loadTierView().then(
+				() => {
+					if (!moot()) this.switchView()
+				},
+				(err: unknown) => {
+					if (!moot()) this.failureSnack.show('myArtists.tier.openFailed', err)
+				},
+			)
 			return
 		}
 		this.analytics.capture(Events.MyArtistsViewChanged, {
@@ -350,7 +368,7 @@ export class MyArtistsRoute {
 	protected viewChanged(view: MyArtistsView): void {
 		if (view === 'tier') {
 			// While loading, the follows are not this visit's yet: the load asks.
-			if (this.loadState === 'ready') this.requestTierMoment()
+			if (this.shownState === 'ready') this.requestTierMoment()
 		} else {
 			this.guide.dismiss('myArtists.tier', 'route_leave')
 		}
@@ -382,7 +400,7 @@ export class MyArtistsRoute {
 
 	/** Edit is available only once there are followed artists to edit. */
 	private get canEdit(): boolean {
-		return this.loadState === 'ready' && this.artists.length > 0
+		return this.shownState === 'ready' && this.artists.length > 0
 	}
 
 	/**
@@ -579,13 +597,9 @@ export class MyArtistsRoute {
 				error: err,
 			})
 			this.keepOffAgain(id)
-			this.ea.publish(
-				new Snack(
-					isTooManyRequests(err)
-						? this.i18n.tr('common.tooMany')
-						: this.i18n.tr('myArtists.failedUnfollow', { name }),
-				),
-			)
+			this.failureSnack.show('myArtists.failedUnfollow', err, {
+				params: { name },
+			})
 		}
 	}
 
@@ -625,13 +639,7 @@ export class MyArtistsRoute {
 				error: err,
 			})
 			this.keepOffAgain(artistId)
-			this.ea.publish(
-				new Snack(
-					this.i18n.tr(
-						isTooManyRequests(err) ? 'common.tooMany' : 'myArtists.failedHype',
-					),
-				),
-			)
+			this.failureSnack.show('myArtists.failedHype', err)
 			return
 		}
 		this.logger.info('Hype level updated', { artistId, hype })

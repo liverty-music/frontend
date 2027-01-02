@@ -52,6 +52,8 @@ const record = { dismissals: 0, actions: 0 }
 class SnackDemo {
 	@bindable public severity: SnackSeverity = 'info'
 	@bindable public message = 'チケットを保存しました'
+	/** The second line: why, below what failed. */
+	@bindable public detail = ''
 	/** Publish the fan app's update snack (main.ts) instead of a plain one. */
 	@bindable public update = false
 	/** Give a plain snack an action with this label. */
@@ -65,6 +67,7 @@ class SnackDemo {
 			new Snack(this.message, this.severity, {
 				duration: Number.POSITIVE_INFINITY,
 				onDismiss: () => record.dismissals++,
+				...(this.detail && { detail: this.detail }),
 				...(this.actionLabel && {
 					action: { label: this.actionLabel, callback: () => {} },
 				}),
@@ -125,13 +128,15 @@ async function settled(item: HTMLElement): Promise<void> {
 }
 
 /**
- * Colours along the snack's container gradient, both ends included. A CSS
- * gradient interpolates in oklab by default, so `color-mix(in oklab, …)` gives
- * the colour painted at each point. axe reports text over a gradient as
+ * The colours painted behind the snack's text: its one container colour, or
+ * points along the info snack's gradient, both ends included. A CSS gradient
+ * interpolates in oklab by default, so `color-mix(in oklab, …)` gives the
+ * colour painted at each point. axe reports text over a gradient as
  * incomplete, so contrast is measured here instead.
  */
-function gradientSamples(surface: HTMLElement): string[] {
+function containerSamples(surface: HTMLElement): string[] {
 	const style = getComputedStyle(surface)
+	if (style.backgroundImage === 'none') return [style.backgroundColor]
 	const from = style.getPropertyValue('--_bg-from').trim()
 	const to = style.getPropertyValue('--_bg-to').trim()
 	// Every 5%: between two hues the oklab blend loses chroma and can dip
@@ -141,12 +146,12 @@ function gradientSamples(surface: HTMLElement): string[] {
 	)
 }
 
-/** Asserts the snack's message reaches 4.5:1 along the whole gradient. */
+/** Asserts the snack's message reaches 4.5:1 along the whole container. */
 async function expectMessageContrast(surface: HTMLElement): Promise<void> {
 	const message = surface.querySelector<HTMLElement>('.snack-message')
 	if (!message) throw new Error('no message')
 	const text = getComputedStyle(message).color
-	for (const stop of gradientSamples(surface)) {
+	for (const stop of containerSamples(surface)) {
 		await expect(
 			contrast(composite(stop, text), composite(stop)),
 		).toBeGreaterThanOrEqual(WCAG_AA)
@@ -155,17 +160,48 @@ async function expectMessageContrast(surface: HTMLElement): Promise<void> {
 
 /**
  * Asserts the action's label reaches 4.5:1 against its translucent fill laid
- * over every point of the gradient.
+ * over every point of the container.
  */
 async function expectActionContrast(action: HTMLElement): Promise<void> {
 	const surface = action.closest<HTMLElement>('.snack-surface')
 	if (!surface) throw new Error('no snack')
 	const { color, backgroundColor } = getComputedStyle(action)
-	for (const stop of gradientSamples(surface)) {
+	for (const stop of containerSamples(surface)) {
 		const fill = composite(stop, backgroundColor)
 		const label = composite(stop, backgroundColor, color)
 		await expect(contrast(label, fill)).toBeGreaterThanOrEqual(WCAG_AA)
 	}
+}
+
+/** What tells one severity from the other, besides the words. */
+const expectLook: Record<
+	SnackSeverity,
+	(surface: HTMLElement) => Promise<void>
+> = {
+	info: async (surface) => {
+		await expect(getComputedStyle(surface).backgroundImage).toContain(
+			'linear-gradient',
+		)
+	},
+	error: async (surface) => {
+		const { backgroundImage, backgroundColor } = getComputedStyle(surface)
+		await expect(backgroundImage).toBe('none')
+		await expect(backgroundColor).toBe(
+			resolveColor(surface, 'var(--md-sys-color-inverse-surface)'),
+		)
+		// @spec components/infrastructure/fan/web/global/design-tokens "An error snack"
+		// A status icon needs 3:1 (WCAG 2.2, 1.4.11); the text's 4.5:1 is
+		// measured for both severities.
+		const icon = surface.querySelector('.snack-icon')
+		if (!icon) throw new Error('no icon')
+		await expect(icon.getAttribute('data-icon')).toBe('warning')
+		await expect(
+			contrast(
+				composite(getComputedStyle(icon).color),
+				composite(backgroundColor),
+			),
+		).toBeGreaterThanOrEqual(3)
+	},
 }
 
 function snackStory(props: {
@@ -190,15 +226,7 @@ function snackStory(props: {
 			// @spec components/infrastructure/fan/web/global/snack-bar "Info"
 			// @spec components/infrastructure/fan/web/global/snack-bar "Error"
 			await expect(item.getAttribute('data-severity')).toBe(props.severity)
-			await expect(getComputedStyle(surface).backgroundImage).toContain(
-				'linear-gradient',
-			)
-			// @spec components/infrastructure/fan/web/global/snack-bar "Warning"
-			const surfaceStyle = getComputedStyle(surface)
-			await expect(
-				surfaceStyle.getPropertyValue('--_bg-from').trim() ===
-					surfaceStyle.getPropertyValue('--_bg-to').trim(),
-			).toBe(props.severity === 'warning')
+			await expectLook[props.severity](surface)
 			// @spec components/infrastructure/fan/web/global/snack-bar "Message contrast on every severity"
 			await expectMessageContrast(surface)
 			// @spec components/infrastructure/fan/web/global/snack-bar "Action contrast on every severity"
@@ -222,17 +250,50 @@ export const Info = snackStory({
 	actionLabel: '元に戻す',
 })
 
-export const Warning = snackStory({
-	severity: 'warning',
-	message: 'ネットワークが不安定です',
-	actionLabel: '再試行',
-})
-
 export const ErrorSeverity = snackStory({
 	severity: 'error',
 	message: '保存に失敗しました',
 	actionLabel: '再試行',
 })
+
+/**
+ * A failure's two lines, what could not be done and why, with the longest copy
+ * the app has for it, on a narrow phone.
+ */
+export const TwoLines = {
+	render: () =>
+		defineAureliaStory({
+			template: `<snack-demo lang="ja" severity="error" message.bind="message" detail.bind="detail"></snack-demo>`,
+			props: {
+				message: 'ONE OK ROCKのフォローを保存できませんでした',
+				detail: 'インターネットにつながっていません',
+			},
+			register: [SnackDemo, SnackBar],
+		}),
+	play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+		// @spec components/infrastructure/fan/web/global/snack-bar "Two lines on a narrow screen"
+		await atWidth(360, async () => {
+			const canvas = within(canvasElement)
+			await userEvent.click(canvas.getByRole('button', { name: 'Show snack' }))
+			const { item, surface } = await openSnack(canvasElement)
+			await settled(item)
+			const box = surface.getBoundingClientRect()
+			for (const line of surface.querySelectorAll<HTMLElement>(
+				'.snack-message, .snack-detail',
+			)) {
+				await expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth)
+				const text = document.createRange()
+				text.selectNodeContents(line)
+				for (const part of text.getClientRects()) {
+					await expect(part.left).toBeGreaterThanOrEqual(box.left)
+					await expect(part.right).toBeLessThanOrEqual(box.right)
+					await expect(part.bottom).toBeLessThanOrEqual(box.bottom)
+				}
+			}
+			await expectScreenshot(item, 'snack-bar-two-lines')
+		})
+	},
+} satisfies Story
 
 /**
  * The update snack main.ts publishes when a new version is waiting: a refresh

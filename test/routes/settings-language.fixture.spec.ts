@@ -249,7 +249,7 @@ describe('Settings language and home area (fixture)', () => {
 
 	// @spec components/infrastructure/fan/web/route/settings "Language change RPC failure"
 	// @spec components/infrastructure/fan/web/global/i18n "Authenticated language switch RPC failure"
-	it('keeps the language and says so with a Snack when the save fails', async () => {
+	it('keeps the language and says so in the open sheet when the save fails', async () => {
 		const r = await render({
 			authenticated: true,
 			lng: 'ja',
@@ -266,8 +266,11 @@ describe('Settings language and home area (fixture)', () => {
 		expect(r.rpc.setPreferredLanguage).toHaveBeenCalledOnce()
 		expect(r.i18n.getLocale()).toBe('ja')
 		expect(r.languageRow()).toBe('日本語')
-		expect(r.snacks).toHaveLength(1)
-		expect(r.snacks[0].message).toBe(ja.settings.languageChangeError)
+		expect(r.vm.languageSelectorOpen).toBe(true)
+		const note = r.host.querySelector('failure-note p')
+		expect(note?.textContent).toContain(ja.settings.languageChangeError)
+		expect(note?.textContent).toContain(ja.failure.service.reason)
+		expect(r.snacks).toEqual([])
 		await r.fixture.stop(true)
 	})
 

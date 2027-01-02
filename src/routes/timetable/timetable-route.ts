@@ -1,7 +1,6 @@
 import { I18N } from '@aurelia/i18n'
 import { IRouter, type Params, type RouteNode } from '@aurelia/router'
 import {
-	IEventAggregator,
 	ILogger,
 	newInstanceOf,
 	observable,
@@ -10,7 +9,6 @@ import {
 	watch,
 } from 'aurelia'
 
-import { Snack } from '../../../shared/ui/snack-bar/snack'
 import { IHistory } from '../../adapter/browser/history'
 import { ILocalStorage } from '../../adapter/storage/local-storage'
 import type { ArtistFilterBar } from '../../components/artist-filter-bar/artist-filter-bar'
@@ -29,6 +27,8 @@ import type {
 	TimetableAnchor,
 } from '../../entities/concert'
 import { isJourneyStatus } from '../../entities/ticket-journey'
+import { type FailureCause, failureCause } from '../../failure/failure-cause'
+import { IFailureSnack } from '../../failure/failure-snack'
 import {
 	Events,
 	IAnalyticsService,
@@ -117,7 +117,7 @@ export class TimetableRoute {
 	// observed data arrival, replacing the old attached()-timing assumption that
 	// loading() had already awaited the fetch.
 	@observable public timetableLoaded = false
-	public loadError: unknown = null
+	public loadError: FailureCause | null = null
 	// Celebration overlay state (gated on timetable readiness).
 	public showCelebration = false
 	public celebrationMessage = ''
@@ -151,7 +151,7 @@ export class TimetableRoute {
 	private pendingConcertId: string | null = null
 
 	private readonly logger = resolve(ILogger).scopeTo('TimetableRoute')
-	private readonly ea = resolve(IEventAggregator)
+	private readonly failureSnack = resolve(IFailureSnack)
 	public readonly i18n = resolve(I18N)
 	private readonly authService = resolve(IAuthService)
 	private readonly concertService = resolve(IConcertStore)
@@ -167,7 +167,7 @@ export class TimetableRoute {
 	public readonly sharePreview = new LazySharePreview()
 	/** Stops waiting for the screen to be clear, while onTimetableReady waits. */
 	private stopWaitingForScreen: (() => void) | null = null
-	private readonly userStore = resolve(IUserStore)
+	public readonly userStore = resolve(IUserStore)
 	private readonly storage = resolve(ILocalStorage)
 	private readonly history = resolve(IHistory)
 	private readonly router = resolve(IRouter)
@@ -199,6 +199,7 @@ export class TimetableRoute {
 	}
 
 	public get filteredDateGroups(): DateGroup[] {
+		if (this.userStore.accountFailed) return []
 		const ids = new Set(this.filteredArtistIds)
 		const statuses = new Set(this.filteredStatuses)
 		const noArtist = ids.size === 0
@@ -236,14 +237,13 @@ export class TimetableRoute {
 		return this.isAuthenticated && hasUpcomingConcert(this.filteredDateGroups)
 	}
 
-	/** Fetched ahead of the tap; a failure is left to the tap to show. */
-	private async loadSharePreview(): Promise<SharePreview | null> {
+	/** Rejects when the chunk cannot be fetched (offline, or a deploy). */
+	private async loadSharePreview(): Promise<SharePreview> {
 		try {
 			return await this.sharePreview.load()
 		} catch (err) {
-			// Offline, or the chunk replaced by a deploy: the next tap tries again.
 			this.logger.error('The share preview could not be loaded', { error: err })
-			return null
+			throw err
 		}
 	}
 
@@ -259,9 +259,11 @@ export class TimetableRoute {
 			return
 		}
 		// Without waiting when the preload got there first.
-		const preview = this.sharePreview.view ?? (await this.loadSharePreview())
-		if (!preview) {
-			this.ea.publish(new Snack(this.i18n.tr('sharePreview.failed')))
+		let preview: SharePreview
+		try {
+			preview = this.sharePreview.view ?? (await this.loadSharePreview())
+		} catch (err) {
+			this.failureSnack.show('sharePreview.failed', err)
 			return
 		}
 		const year = lineupYear()
@@ -556,7 +558,8 @@ export class TimetableRoute {
 
 	public async loading(_params?: Params, next?: RouteNode): Promise<void> {
 		this.showBeams = this.storage.getItem(StorageKeys.beamsEnabled) === 'true'
-		void this.loadSharePreview()
+		// Fetched ahead of the tap, which tries again and tells a failure.
+		void this.loadSharePreview().catch(() => {})
 
 		// Deep-link target from `/timetable?concert=:id` (e.g. a tapped push
 		// notification). Recorded here but resolved only after the authoritative
@@ -608,7 +611,6 @@ export class TimetableRoute {
 		this.mergesAtLoad = this.followStore.merges
 		this.abortController?.abort()
 		this.abortController = new AbortController()
-		this.loadError = null
 
 		// Fast path: we have a previous render for this user. The groups are parked
 		// here rather than assigned, because loadData() is reached from loading() —
@@ -628,6 +630,7 @@ export class TimetableRoute {
 			// An aborted cold load leaves its flag behind, and the refresh below
 			// would skip while it is set.
 			this.isLoading = false
+			this.loadError = null
 			// Already attached (a same-instance reload, e.g. the date filter) — there
 			// is no upcoming activation to reflect on, so do it now.
 			if (this.isAttached) this.reflectCachedGroups()
@@ -635,7 +638,8 @@ export class TimetableRoute {
 			return
 		}
 
-		// Cold load: first visit, or home area, date window or follows changed.
+		// Cold load: first visit, or home area, date window or follows changed. A
+		// page error stays until this load has an answer.
 		this.pendingCachedGroups = null
 		this.hasSettled = false
 		this.isLoading = true
@@ -663,7 +667,7 @@ export class TimetableRoute {
 			// What is on screen was built for another date, home area or follows:
 			// under the new date it would read as that date's concerts.
 			this.dateGroups = []
-			this.loadError = err
+			this.loadError = failureCause(err)
 		} finally {
 			if (!signal.aborted) this.isLoading = false
 		}
@@ -689,6 +693,20 @@ export class TimetableRoute {
 		// and a ticket placed then moves them.
 		if (this.isAttached) this.showTickets()
 		if (succeeded) this.reportFirstShown()
+	}
+
+	/** The User is here after all: read what was not shown without it. */
+	@watch((vm: TimetableRoute) => vm.userStore.accountFailed)
+	protected onAccountFailedChanged(failed: boolean): void {
+		if (failed) return
+		this.loadError = null
+		this.needsRegion = this.userStore.needsHome
+		void this.loadData()
+	}
+
+	/** Whether an error stands in the place of the concerts. */
+	public get contentFailed(): boolean {
+		return this.userStore.accountFailed || this.loadError !== null
 	}
 
 	/**

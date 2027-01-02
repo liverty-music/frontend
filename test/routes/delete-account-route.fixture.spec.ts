@@ -251,14 +251,14 @@ describe('Withdrawal screen (fixture)', () => {
 		const { q, blockerLines } = await app.open()
 
 		expect(q('delete-account-load-error')?.textContent).toContain(
-			ja.deleteAccount.loadFailed,
+			ja.failure.service.title,
 		)
-		expect(q('delete-account-retry-load')).not.toBeNull()
+		expect(q('page-error-retry')).not.toBeNull()
 		expect(q('delete-account-delete')).toBeNull()
 
 		// Retrying reads again.
 		app.users.listDeletionBlockers.mockResolvedValueOnce(TWO_UPCOMING_TICKETS)
-		q<HTMLButtonElement>('delete-account-retry-load')?.click()
+		q<HTMLButtonElement>('page-error-retry')?.click()
 		await settle()
 		expect(app.users.listDeletionBlockers).toHaveBeenCalledTimes(2)
 		expect(blockerLines()).toEqual(['開催前の公演のチケット 2 枚'])
@@ -521,7 +521,7 @@ describe('Withdrawal screen (fixture)', () => {
 		expect(app.auth.signOutLocally).not.toHaveBeenCalled()
 		expect(app.analytics.reset).not.toHaveBeenCalled()
 
-		back.q<HTMLButtonElement>('delete-account-retry-delete')?.click()
+		back.q<HTMLButtonElement>('page-error-retry')?.click()
 		await settle()
 		expect(app.manager.signinRedirect).toHaveBeenCalledTimes(2)
 		expect(app.manager.signinRedirect).toHaveBeenLastCalledWith(

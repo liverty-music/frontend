@@ -5,6 +5,7 @@ import {
 	loadEmailVerificationResume,
 	saveEmailVerificationResume,
 } from '../../adapter/storage/email-verification-storage'
+import { type FailureCause, failureCause } from '../../failure/failure-cause'
 import { IAuthService } from '../../services/auth-service'
 import {
 	FRESH_SIGN_IN_SCREENS,
@@ -32,6 +33,7 @@ export type PasskeysCallbackFailure = 'failed' | 'otherAccount'
  */
 export class PasskeysCallbackRoute {
 	public failure: PasskeysCallbackFailure | null = null
+	public cause: FailureCause = 'service'
 
 	private readonly auth = resolve(IAuthService)
 	private readonly freshSignIn = resolve(IFreshSignInService)
@@ -58,6 +60,7 @@ export class PasskeysCallbackRoute {
 			if (err instanceof FreshSignInError) returnTo = err.returnTo
 			this.logger.warn('Fresh sign-in did not complete', { returnTo, err })
 			this.freshSignIn.discard()
+			this.cause = failureCause(err)
 			return this.fail(returnTo, 'failed')
 		}
 	}

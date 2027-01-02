@@ -1,12 +1,14 @@
 <import from="./tier-share-button.css"></import>
-<import from="../../../components/state-placeholder/state-placeholder"></import>
+<import from="../../../components/page-error/page-error"></import>
 <import from="../../../components/display-name-sheet/display-name-sheet"></import>
 
-<state-placeholder
+<page-error
   if.bind="state === 'failed'"
-  message.bind="i18n.tr('sharePreview.failed')"
+  part.bind="true"
+  cause.bind="cause"
+  heading.bind="'sharePreview.failed' | t"
   retry-action.bind="() => draw()"
-></state-placeholder>
+></page-error>
 
 <button
   type="button"

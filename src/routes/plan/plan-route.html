@@ -1,5 +1,6 @@
 <import from="./plan-route.css"></import>
 <import from="./plan-keep-picker.css"></import>
+<import from="../../components/failure-note/failure-note"></import>
 <import from="../../components/plan-list/plan-list"></import>
 <import from="../../components/page-error/page-error"></import>
 
@@ -20,11 +21,10 @@
 
     <page-error
       if.bind="loadState === 'error'"
-      message.bind="'plan.loadFailed' | t"
+      cause.bind="cause"
+      retry-action.bind="() => load()"
       data-testid="plan-load-error"
-    >
-      <button type="button" busy-on-click.bind="() => load()" class="[ button ] [ state-layer ]" data-variant="outlined" t="plan.retry"></button>
-    </page-error>
+    ></page-error>
 
     <template if.bind="loadState === 'ready' && plan">
       <!-- The plans -->
@@ -94,6 +94,7 @@
         </ul>
         <div class="[ plan-keep-foot ] [ stack ]">
           <p if.bind="overBy > 0" class="[ plan-error ] [ md-typescale-body-medium ]" role="status" t="plan.keep.over" t-params.bind="{ count: overBy }" data-testid="plan-keep-over"></p>
+          <failure-note failure.bind="keepFailure"></failure-note>
           <button
             type="button"
             class="[ button ] [ state-layer ]"

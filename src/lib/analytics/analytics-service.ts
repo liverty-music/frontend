@@ -129,23 +129,18 @@ export interface IAnalyticsService {
 	/**
 	 * Sends an error report (`$exception`) for `error`, passed as it was
 	 * thrown or rejected so its cause chain and non-`Error` values are kept.
-	 * Returns `true` only when the SDK accepted the event into its send queue;
-	 * `false` in nil-config mode, when the SDK dropped it (rate limit,
-	 * extension error) or threw. Never throws.
+	 * Never throws: a failure to report is logged and dropped.
 	 *
 	 * With analytics off the start guard's sender takes it in the SDK's place
-	 * and the report identifies nobody: of `props` only `error_source` and
-	 * `error_id` are sent. It returns `false` and calls `onAccepted` once
-	 * PostHog accepted it.
+	 * and the report identifies nobody: of `props` only `error_source` is sent.
 	 *
-	 * Before init with analytics on, the report is queued, init starts at
-	 * once, and `onAccepted` is called if the SDK accepts it at flush.
+	 * Before init with analytics on, the report is queued and init starts at
+	 * once.
 	 */
 	captureException(
 		error: unknown,
 		props: Readonly<Record<string, unknown>>,
-		onAccepted?: () => void,
-	): boolean
+	): void
 
 	/**
 	 * Adds a step the SDK attaches to the next error report. Queued before
@@ -177,7 +172,6 @@ type QueuedCapture = {
 type QueuedException = {
 	exception: unknown
 	props: Readonly<Record<string, unknown>>
-	onAccepted?: () => void
 }
 type QueuedStep = { step: string; props: Readonly<Record<string, unknown>> }
 type QueuedEntry = QueuedCapture | QueuedException | QueuedStep
@@ -455,25 +449,23 @@ export class AnalyticsService implements IAnalyticsService {
 	public captureException(
 		error: unknown,
 		props: Readonly<Record<string, unknown>>,
-		onAccepted?: () => void,
-	): boolean {
+	): void {
 		try {
-			if (!this.isEnabled()) return false
+			if (!this.isEnabled()) return
 			if (!this.analyticsEnabled()) {
-				this.sendWithoutIdentity(error, props, onAccepted)
-				return false
+				this.sendWithoutIdentity(error, props)
+				return
 			}
 			if (this.posthog === null || this.flushing) {
-				this.enqueue({ exception: error, props, onAccepted })
-				// An error early in a visit should not wait for the idle slot:
-				// the banner switches to the sent copy once this is accepted.
+				this.enqueue({ exception: error, props })
+				// An error early in a visit should not wait for the idle slot: the
+				// fan may leave before it.
 				if (this.posthog === null) void this.init()
-				return false
+				return
 			}
-			return this.dispatchException(error, props)
+			this.dispatchException(error, props)
 		} catch (err) {
 			this.logger.warn('Error report failed', { error: err })
-			return false
 		}
 	}
 
@@ -715,9 +707,9 @@ export class AnalyticsService implements IAnalyticsService {
 				// ids and errors. The project's console-log setting must not add
 				// it to recordings.
 				enable_recording_console_log: false,
-				// Error reports go only through `captureException`, which carries
-				// the banner's Error ID. A project-side "exception autocapture"
-				// toggle must not add a second, ID-less capture path.
+				// Error reports go only through `captureException`, which says where
+				// an error was caught. A project-side "exception autocapture"
+				// toggle must not report each one twice.
 				capture_exceptions: false,
 				// The app shows no PostHog survey. Without this the SDK fetches and
 				// runs its survey script on every page load, even when the project
@@ -855,9 +847,9 @@ export class AnalyticsService implements IAnalyticsService {
 		if ('exception' in entry) {
 			// Turned off while the report waited: the SDK would drop it.
 			if (!this.analyticsEnabled()) {
-				this.sendWithoutIdentity(entry.exception, entry.props, entry.onAccepted)
-			} else if (this.dispatchException(entry.exception, entry.props)) {
-				entry.onAccepted?.()
+				this.sendWithoutIdentity(entry.exception, entry.props)
+			} else {
+				this.dispatchException(entry.exception, entry.props)
 			}
 		} else if ('step' in entry) {
 			this.posthog?.addExceptionStep(entry.step, entry.props)
@@ -868,7 +860,7 @@ export class AnalyticsService implements IAnalyticsService {
 
 	/**
 	 * The error report of a fan with analytics off (OpenSpec
-	 * `global/error-banner`, "The report of a fan with analytics off identifies
+	 * `global/error-report`, "The report of a fan with analytics off identifies
 	 * nobody"). The SDK cannot send it: its opt-out stops every event, and its
 	 * own ID would link the fan's reports. The app's configuration names
 	 * PostHog, not the page: the offline page has no `<meta>` elements.
@@ -876,25 +868,17 @@ export class AnalyticsService implements IAnalyticsService {
 	private sendWithoutIdentity(
 		error: unknown,
 		props: Readonly<Record<string, unknown>>,
-		onAccepted?: () => void,
 	): void {
 		// Without the start guard nothing is sent.
-		void window
-			.__sendErrorReport?.(
-				error,
-				{
-					error_source: String(props.error_source),
-					error_id: props.error_id as string | undefined,
-				},
-				{
-					apiHost: this.apiHost(),
-					projectKey: this.config.posthogProjectKey as string,
-					release: this.config.releaseVersion,
-				},
-			)
-			.then((accepted) => {
-				if (accepted) onAccepted?.()
-			})
+		void window.__sendErrorReport?.(
+			error,
+			{ error_source: String(props.error_source) },
+			{
+				apiHost: this.apiHost(),
+				projectKey: this.config.posthogProjectKey as string,
+				release: this.config.releaseVersion,
+			},
+		)
 	}
 
 	/** PostHog's address: the configured one, or PostHog Cloud EU. */
@@ -902,21 +886,15 @@ export class AnalyticsService implements IAnalyticsService {
 		return this.config.posthogApiHost || DEFAULT_POSTHOG_API_HOST
 	}
 
-	/**
-	 * The single place that touches `posthog.captureException`. The SDK
-	 * returns `undefined` when capture is opted out, rate-limited or the error
-	 * was dropped, so only a returned result counts as accepted.
-	 */
+	/** The single place that touches `posthog.captureException`. */
 	private dispatchException(
 		error: unknown,
 		props: Readonly<Record<string, unknown>>,
-	): boolean {
-		if (this.posthog === null) return false
+	): void {
 		try {
-			return this.posthog.captureException(error, { ...props }) !== undefined
+			this.posthog?.captureException(error, { ...props })
 		} catch (err) {
 			this.logger.warn('Error report failed', { error: err })
-			return false
 		}
 	}
 

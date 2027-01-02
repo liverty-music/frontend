@@ -257,12 +257,16 @@ afterEach(async () => {
 })
 
 describe('email-verification-sheet: the step the fan is at', () => {
-	/** The sheet says that it could not load, and offers 「再試行」. */
-	const expectLoadFailed = (sheet: Awaited<ReturnType<typeof setup>>) => {
-		expect(sheet.q('sheet')?.querySelector('[role="alert"]')?.textContent).toBe(
-			'読み込めませんでした。もう一度お試しください。',
-		)
-		expect(sheet.text('reload')).toBe('再試行')
+	/** The sheet says what could not be done and why, and offers to try again. */
+	const expectLoadFailed = (
+		sheet: Awaited<ReturnType<typeof setup>>,
+		what: string,
+	) => {
+		const alert = sheet.q('sheet')?.querySelector('[role="alert"]')
+		expect(alert?.textContent).toContain(what)
+		expect(alert?.textContent).toContain(ja.failure.service.reason)
+		// @spec components/infrastructure/fan/web/global/ui-primitives "Any screen that cannot be read"
+		expect(sheet.text('reload')).toBe(ja.failure.retry)
 	}
 
 	it(`@spec ${SPEC} "Unverified email"`, async () => {
@@ -304,7 +308,7 @@ describe('email-verification-sheet: the step the fan is at', () => {
 		sheet.rpc.get.mockRejectedValueOnce(refusal(Code.Unavailable))
 
 		await sheet.open()
-		expectLoadFailed(sheet)
+		expectLoadFailed(sheet, ja.emailVerification.loadFailed)
 
 		await sheet.tap('reload')
 		expect(sheet.view()).toBe('code')
@@ -316,7 +320,7 @@ describe('email-verification-sheet: the step the fan is at', () => {
 
 		await sheet.open()
 		expect(sheet.rpc.create).toHaveBeenCalledOnce()
-		expectLoadFailed(sheet)
+		expectLoadFailed(sheet, ja.emailVerification.loadFailed)
 
 		await sheet.tap('reload')
 		expect(sheet.view()).toBe('code')
@@ -582,7 +586,9 @@ describe('email-verification-sheet: the code', () => {
 		expect(document.activeElement).toBe(field)
 		expect(field?.getAttribute('aria-invalid')).toBe('true')
 		const error = sheet.q('code-error')
+		// @spec components/infrastructure/fan/web/global/error-messages "A refusal the operation knows"
 		expect(error?.getAttribute('data-problem')).toBe('wrong')
+		expect(error?.localName).not.toBe('failure-note')
 		expect(error?.getAttribute('role')).toBe('alert')
 		expect(field?.getAttribute('aria-describedby')).toContain(error?.id)
 	})
@@ -1069,7 +1075,7 @@ describe('email-verification-sheet: another address', () => {
 
 		await sheet.sendTo(NEW)
 
-		expect(sheet.text('send-error')).toBe(ja.emailVerification.send.failed)
+		expect(sheet.text('send-error')).toContain(ja.emailVerification.send.failed)
 		expect(loadEmailVerificationResume()).toBeNull()
 	})
 

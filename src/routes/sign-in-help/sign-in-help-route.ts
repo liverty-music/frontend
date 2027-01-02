@@ -3,12 +3,12 @@ import { ILogger, resolve } from 'aurelia'
 
 import { emailProblem } from '../../../shared/utils/email'
 import { IUserRpcClient } from '../../adapter/rpc/client/user-client'
+import { type ActionFailure, actionFailure } from '../../failure/action-failure'
 
 /** Seconds a fan waits after a send before they can send the link again. */
 export const RESEND_WAIT_SEC = 60
 
 /** Why the last send did not go through. */
-export type SignInHelpError = 'tooMany' | 'failed'
 
 /**
  * The "can't sign in" screen (`/sign-in-help`): a fan who can use none of
@@ -28,7 +28,8 @@ export class SignInHelpRoute {
 	public submitted = false
 	/** True once a send succeeded: the form gives way to the message. */
 	public sent = false
-	public error: SignInHelpError | null = null
+	/** Why the last send sent nothing. */
+	public failure: ActionFailure | null = null
 	/** Seconds left before the link can be sent again; 0 when it can. */
 	public resendIn = 0
 	/** A request is in flight; a second tap sends nothing. */
@@ -45,7 +46,7 @@ export class SignInHelpRoute {
 		if (this.sending) return
 		this.submitted = true
 		if (this.emailInvalid) return
-		this.error = null
+		this.failure = null
 		this.sending = true
 		try {
 			await this.userRpc.requestPasskeyRecovery(this.email.trim())
@@ -54,7 +55,11 @@ export class SignInHelpRoute {
 			this.logger.warn('Passkey recovery request failed', { code: err.code })
 			// Back to the form with the typed address kept.
 			this.sent = false
-			this.error = err.code === Code.ResourceExhausted ? 'tooMany' : 'failed'
+			// Too many links were asked for, which the cause's copy does not say.
+			this.failure =
+				err.code === Code.ResourceExhausted
+					? actionFailure('signInHelp.tooMany')
+					: actionFailure('signInHelp.failed', err)
 			return
 		} finally {
 			this.sending = false

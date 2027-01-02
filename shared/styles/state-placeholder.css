@@ -1,4 +1,4 @@
-/* The empty or error state both apps use: `class="[ state-placeholder ]"` on
+/* The empty state both apps use, and the organizer console's error state: `class="[ state-placeholder ]"` on
    the element that stands in for content that cannot be shown (an empty
    list, a failed load, a page that does not exist). Its children, in order:
    an optional icon, an optional title (`state-placeholder-title`, with its
@@ -14,8 +14,9 @@
    supporting text.
 
    The fan app's `<state-placeholder>` element (an icon by name, or a loading
-   skeleton) and `<page-error>` are built on it; a fan route or a console
-   screen with no icon puts the class on its own element. The fan app imports
+   skeleton) is built on it; a fan route or a console screen with no icon puts
+   the class on its own element. What the fan app could not read has a component
+   of its own, `<page-error>`. The fan app imports
    it from `src/styles/main.css`; the organizer console from
    `organizer/styles/shared.css`. */
 @layer block {

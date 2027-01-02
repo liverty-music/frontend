@@ -43,7 +43,7 @@ vi.mock('aurelia', async (importOriginal) => {
 			const map: Record<string, unknown> = {
 				ILogger: mockLogger,
 				// Key actions add a step for the error report.
-				IErrorBoundaryService: { addBreadcrumb: () => {} },
+				IErrorReporter: { addBreadcrumb: () => {} },
 				IAuthService: mockAuth,
 				ITicketJourneyStore: mockJourneyStore,
 				IHistory: mockHistory,
@@ -110,12 +110,16 @@ describe('ConcertSheet — journey via the store', () => {
 		expect(sut.status).toBe('tracking')
 	})
 
+	// @spec components/infrastructure/fan/web/global/concert-sheet "Second tap while saving"
 	it('does not double-fire while a write is in flight', async () => {
 		let release: () => void = () => {}
 		mockJourneyStore.setStatus.mockImplementationOnce(
-			() =>
+			(id, status) =>
 				new Promise<void>((r) => {
-					release = () => r()
+					release = () => {
+						journey.set(id, status)
+						r()
+					}
 				}),
 		)
 
@@ -125,6 +129,7 @@ describe('ConcertSheet — journey via the store', () => {
 		await first
 
 		expect(mockJourneyStore.setStatus).toHaveBeenCalledTimes(1)
+		expect(sut.status).toBe('applied')
 	})
 })
 

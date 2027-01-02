@@ -1,6 +1,8 @@
 <import from="../../components/home-area-sheet/home-area-sheet"></import>
 <import from="./settings-route-rows.css"></import>
 <import from="./language-selector.css"></import>
+<import from="../../components/account-error/account-error"></import>
+<import from="../../components/failure-note/failure-note"></import>
 <import from="./identity-verification.css"></import>
 <import from="./personal-details.css"></import>
 <import from="../../components/settings-list/settings-list.css"></import>
@@ -42,7 +44,10 @@
   <section class="[ settings-section ] [ flow ]" if.bind="auth.isAuthenticated">
     <h2 t="settings.account" class="[ settings-section-title ] [ md-typescale-title-small ]"></h2>
 
-    <ul class="[ settings-card card ]" role="list">
+    <!-- Every row here belongs to the User: while it cannot be read, one error
+         stands in their place. -->
+    <account-error if.bind="userStore.accountFailed" part.bind="true"></account-error>
+    <ul else class="[ settings-card card ]" role="list">
       <!-- The public name on the images the fan shares, first in the section.
            The full name is shown only under Name on your tickets. -->
       <li class="settings-list-item" if.bind="hasAccount">
@@ -162,9 +167,10 @@
        it opens the form in a bottom sheet (below). -->
   <section class="[ settings-section ] [ flow ]" if.bind="auth.isAuthenticated" aria-labelledby="personal-details-title">
     <h2 id="personal-details-title" t="settings.personalDetails.title" class="[ settings-section-title ] [ md-typescale-title-small ]"></h2>
-    <ul class="[ settings-card card ]" role="list">
+    <account-error if.bind="userStore.accountFailed" part.bind="true"></account-error>
+    <ul else class="[ settings-card card ]" role="list">
       <!-- The saved name, or 「未設定」 while none is saved. -->
-      <li class="settings-list-item">
+      <li class="settings-list-item" if.bind="hasAccount">
         <list-item
           if.bind="savedUser.fullName"
           icon="ticket"
@@ -500,6 +506,7 @@
       />
     </label>
     <p id="settings-phone-error" if.bind="phoneInvalid" class="[ field-error ] [ md-typescale-body-medium ]" role="alert"><svg-icon name="warning" size="sm" aria-hidden="true"></svg-icon><span t="settings.personalDetails.phoneInvalid"></span></p>
+    <failure-note failure.bind="personalDetailsFailure"></failure-note>
     <div class="[ sheet-actions ]">
     	<button
 	      type="submit"
@@ -553,5 +560,6 @@
         <svg-icon if.bind="currentLocale === lang" name="check" size="lg" class="[ language-check ] [ list-row-trailing ]"></svg-icon>
       </button>
     </div>
+    <failure-note failure.bind="languageFailure"></failure-note>
   </div>
 </bottom-sheet>

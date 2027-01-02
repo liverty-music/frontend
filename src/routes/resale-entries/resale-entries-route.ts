@@ -6,6 +6,7 @@ import { IConcertRpcClient } from '../../adapter/rpc/client/concert-client'
 import { IResaleEntryRpcClient } from '../../adapter/rpc/client/resale-entry-client'
 import type { ResaleEntry } from '../../entities/resale-entry'
 import type { TicketStock } from '../../entities/ticket-sale'
+import { type FailureCause, failureCause } from '../../failure/failure-cause'
 import {
 	displayLanguage,
 	formatInstantAtVenue,
@@ -44,6 +45,8 @@ export class ResaleEntriesRoute implements IRouteViewModel {
 	private readonly userStore = resolve(IUserStore)
 
 	public state: ResaleEntriesState = 'loading'
+	/** Why the last read failed, for the page error. */
+	public cause: FailureCause = 'service'
 	public rows: ResaleEntryRow[] = []
 	/** The entry whose withdrawal the fan is asked to confirm, or empty. */
 	public confirmingId = ''
@@ -72,13 +75,15 @@ export class ResaleEntriesRoute implements IRouteViewModel {
 		this.abortController?.abort()
 		this.abortController = new AbortController()
 		const { signal } = this.abortController
-		this.state = 'loading'
+		// A page error stays while it tries again.
+		if (this.state !== 'error') this.state = 'loading'
 		try {
 			await this.read(signal)
 			if (!signal.aborted) this.state = 'ready'
 		} catch (err) {
 			if (signal.aborted) return
 			this.logger.warn('Resale entries read failed', { error: err })
+			this.cause = failureCause(err)
 			this.state = 'error'
 		}
 	}

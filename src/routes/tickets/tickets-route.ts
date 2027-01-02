@@ -20,6 +20,7 @@ import {
 	RESALE_FEE_PERCENT,
 	type ResaleListing,
 } from '../../entities/resale-listing'
+import { type FailureCause, failureCause } from '../../failure/failure-cause'
 import {
 	Events,
 	IAnalyticsService,
@@ -137,6 +138,8 @@ export class TicketsRoute {
 
 	// ── List state ───────────────────────────────────────────────────────────
 	public step: TicketsViewStep = 'loading'
+	/** Why the last read failed, for the page error. */
+	public cause: FailureCause = 'service'
 	public groups: WalletEventGroup[] = []
 	/** True when the last read failed and the list shown is the saved one. */
 	public offline = false
@@ -270,6 +273,7 @@ export class TicketsRoute {
 				this.offline = true
 				this.cheerOnTheDay()
 			} else {
+				this.cause = failureCause(err)
 				this.step = 'error'
 			}
 			const check = await this.wallet.checkDevice(false)

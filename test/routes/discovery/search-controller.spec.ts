@@ -1,10 +1,8 @@
 import { Code, ConnectError } from '@connectrpc/connect'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { Snack } from '../../../shared/ui/snack-bar/snack'
 import type { Artist } from '../../../src/entities/artist'
 import { SearchController } from '../../../src/routes/discovery/search-controller'
-import { createCatalogI18n } from '../../helpers/catalog-i18n'
 import { createMockLogger } from '../../helpers/mock-logger'
 
 function makeArtist(id: string, name: string): Artist {
@@ -24,7 +22,8 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
 describe('SearchController', () => {
 	let sut: SearchController
 	let requests: Request[]
-	let published: Snack[]
+	/** The failures told: the catalog key, what was thrown, the options. */
+	let told: unknown[][]
 	const callbacks = {
 		onEnterSearchMode: vi.fn(),
 		onExitSearchMode: vi.fn(),
@@ -34,7 +33,7 @@ describe('SearchController', () => {
 	beforeEach(() => {
 		vi.clearAllMocks()
 		requests = []
-		published = []
+		told = []
 		sut = new SearchController(
 			{
 				search: (query, signal) =>
@@ -42,8 +41,7 @@ describe('SearchController', () => {
 						requests.push({ query, signal, resolve, reject })
 					}),
 			},
-			{ publish: (snack: unknown) => published.push(snack as Snack) },
-			createCatalogI18n() as never,
+			{ show: (...failure: unknown[]) => void told.push(failure) },
 			callbacks,
 			createMockLogger(),
 		)
@@ -179,7 +177,7 @@ describe('SearchController', () => {
 
 			expect(sut.phase).toBe('answered')
 			expect(sut.searchResults).toHaveLength(0)
-			expect(published).toHaveLength(0)
+			expect(told).toHaveLength(0)
 			expect(callbacks.onSearchCompleted).toHaveBeenCalledExactlyOnceWith({
 				queryLength: 4,
 				resultCount: 0,
@@ -200,9 +198,13 @@ describe('SearchController', () => {
 			expect(sut.phase).toBe('failed')
 			expect(sut.searchResults).toHaveLength(0)
 			expect(callbacks.onSearchCompleted).not.toHaveBeenCalled()
-			expect(published).toHaveLength(1)
-			expect(published[0].severity).toBe('warning')
-			expect(published[0].replaceKey).toBe('discovery-search-failed')
+			expect(told).toEqual([
+				[
+					'discovery.searchFailed',
+					error,
+					{ replaceKey: 'discovery-search-failed' },
+				],
+			])
 		})
 
 		it.each([
@@ -224,7 +226,7 @@ describe('SearchController', () => {
 
 			expect(sut.phase).toBe('waiting')
 			expect(sut.searchResults).toHaveLength(0)
-			expect(published).toHaveLength(0)
+			expect(told).toHaveLength(0)
 			expect(callbacks.onSearchCompleted).not.toHaveBeenCalled()
 		})
 	})

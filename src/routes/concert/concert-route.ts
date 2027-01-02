@@ -22,6 +22,8 @@ import {
 	type TicketSale,
 	type TicketStock,
 } from '../../entities/ticket-sale'
+import { type FailureCause, failureCause } from '../../failure/failure-cause'
+import { IFailureSnack } from '../../failure/failure-snack'
 import {
 	Events,
 	IAnalyticsService,
@@ -30,14 +32,13 @@ import { formatYenAmount } from '../../lib/format-currency'
 import { shareAddress } from '../../lib/share/share-address'
 import type { ConcertSharedProps } from '../../services/analytics-events'
 import { IAuthService } from '../../services/auth-service'
-import { IErrorBoundaryService } from '../../services/error-boundary-service'
+import { IErrorReporter } from '../../services/error-reporter'
 import { reportFollowRefusal } from '../../services/follow-refusal'
 import { IFollowStore } from '../../services/follow-store'
 import { IHeldSeatTypeService } from '../../services/held-seat-type-service'
 import { IPurchasedTicketStore } from '../../services/purchased-ticket-store'
 import { IUserStore } from '../../services/user-store'
 import { currentLanguage } from '../../util/change-locale'
-import { isTooManyRequests } from '../../util/too-many-requests'
 import {
 	buildIcs,
 	canonicalEventUrl,
@@ -86,9 +87,10 @@ export interface StockRow {
  */
 export class ConcertRoute implements IRouteViewModel {
 	private readonly logger = resolve(ILogger).scopeTo('ConcertRoute')
-	private readonly errorBoundary = resolve(IErrorBoundaryService)
+	private readonly errorReporter = resolve(IErrorReporter)
 	private readonly i18n = resolve(I18N)
 	private readonly ea = resolve(IEventAggregator)
+	private readonly failureSnack = resolve(IFailureSnack)
 	private readonly concertClient = resolve(IConcertRpcClient)
 	private readonly ticketSaleClient = resolve(ITicketSaleRpcClient)
 	private readonly resaleEntryClient = resolve(IResaleEntryRpcClient)
@@ -100,6 +102,8 @@ export class ConcertRoute implements IRouteViewModel {
 	private readonly analytics = resolve(IAnalyticsService)
 
 	public state: ConcertPageState = 'loading'
+	/** Why the last read failed, for the page error. */
+	public cause: FailureCause = 'service'
 	public event: ConcertPageConcert | null = null
 	/** All Events of the Series in date order; empty until they load. */
 	public seriesEvents: ConcertPageConcert[] = []
@@ -151,7 +155,8 @@ export class ConcertRoute implements IRouteViewModel {
 		this.abortController = controller
 		const { signal } = controller
 
-		this.state = 'loading'
+		// A page error stays while it tries again.
+		if (this.state !== 'error') this.state = 'loading'
 		this.event = null
 		this.seriesEvents = []
 		this.tickets = NO_TICKET_SALES
@@ -179,6 +184,7 @@ export class ConcertRoute implements IRouteViewModel {
 				eventId: this.eventId,
 				error: err,
 			})
+			this.cause = failureCause(err)
 			this.state = 'error'
 			return
 		}
@@ -331,10 +337,6 @@ export class ConcertRoute implements IRouteViewModel {
 			// The action still opens the resale screen, which shows the entry.
 			this.logger.warn('Resale entries read failed', { error: err })
 		}
-	}
-
-	public retry(): void {
-		void this.load()
 	}
 
 	// --- Derived view ---
@@ -519,19 +521,12 @@ export class ConcertRoute implements IRouteViewModel {
 				await this.followStore.follow(artist)
 			}
 		} catch (err) {
-			if (reportFollowRefusal(err, artist, this.ea, this.i18n)) return
+			if (reportFollowRefusal(err, artist, this.ea, this.failureSnack)) return
 			this.logger.warn('Follow toggle failed', {
 				artistId: performer.id,
 				error: err,
 			})
-			this.ea.publish(
-				new Snack(
-					this.i18n.tr(
-						isTooManyRequests(err) ? 'common.tooMany' : 'concert.follow.failed',
-					),
-					'error',
-				),
-			)
+			this.failureSnack.show('concert.follow.failed', err)
 		} finally {
 			this.followUpdatingId = ''
 		}
@@ -592,7 +587,7 @@ export class ConcertRoute implements IRouteViewModel {
 		} catch (err) {
 			this.logger.warn('Copy link failed', { error: err })
 			report('copy_link', 'failed')
-			this.ea.publish(new Snack(this.i18n.tr('concert.share.failed'), 'error'))
+			this.failureSnack.show('concert.share.failed', err)
 		}
 	}
 
@@ -621,7 +616,7 @@ export class ConcertRoute implements IRouteViewModel {
 	 */
 	public async signUp(): Promise<void> {
 		if (!this.event) return
-		this.errorBoundary.addBreadcrumb('action', 'start_sign_up')
+		this.errorReporter.addBreadcrumb('action', 'start_sign_up')
 		await this.authService.signUp({
 			returnTo: `/concerts/${this.event.id}`,
 			uiLocales: currentLanguage(this.i18n),

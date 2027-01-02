@@ -58,9 +58,5 @@
 			color: var(--md-sys-color-on-surface);
 			overflow-wrap: anywhere;
 		}
-
-		.passkeys-confirm-error {
-			color: var(--color-error);
-		}
 	}
 }

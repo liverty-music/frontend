@@ -1,0 +1,12 @@
+<import from="./account-error.css"></import>
+<import from="../page-error/page-error"></import>
+
+<let subject.bind="'failure.supportSubject' | t"></let>
+<page-error if.bind="unusable" cause.bind="cause" part.bind="part" data-testid="account-error">
+  <button type="button" class="[ button ] [ state-layer ]" busy-on-click.bind="() => signOut()" t="failure.signOut" data-testid="account-error-sign-out"></button>
+  <a class="[ text-link account-error-mail ]" data-variant="standalone" href="mailto:${supportEmail}?subject=${encoded(subject)}" data-testid="account-error-support">
+    <svg-icon name="mail" size="md" aria-hidden="true"></svg-icon>
+    <span>${supportName}@<wbr><span class="account-error-domain">${supportDomain}</span></span>
+  </a>
+</page-error>
+<page-error else cause.bind="cause" part.bind="part" retry-action.bind="() => retry()" data-testid="account-error"></page-error>

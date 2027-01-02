@@ -152,7 +152,7 @@ describe('SettingsRoute — identity verification', () => {
 			expect(sut.identityUnverifiedKey).toBe(
 				'settings.identityVerification.loadFailed',
 			)
-			expect(sut.identityActionKey).toBe('settings.identityVerification.reload')
+			expect(sut.identityActionKey).toBe('failure.retry')
 		})
 
 		it('refreshes an expired session before the reload sends Get', async () => {

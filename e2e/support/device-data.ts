@@ -91,6 +91,11 @@ export const DEVICE_DATA: readonly DeviceDatum[] = [
 		stays: 'where the forced sign-in returns to',
 	},
 	{
+		name: 'auth.expired',
+		store: 'session',
+		stays: 'that the sign-in expired, until the fan acts on it',
+	},
+	{
 		name: 'passkeys.returnTo',
 		store: 'session',
 		stays: 'a redirect under way, for 10 minutes',
@@ -141,6 +146,7 @@ export const WRITE_SITES: Readonly<Record<string, number>> = {
 	'src/adapter/storage/consent-storage.ts': 1,
 	'src/adapter/storage/discovery-view-storage.ts': 1,
 	'src/adapter/storage/email-verification-storage.ts': 1,
+	'src/adapter/storage/expired-sign-in-storage.ts': 1,
 	'src/adapter/storage/fab-preference-storage.ts': 1,
 	'src/adapter/storage/followed-artists-storage.ts': 1,
 	'src/adapter/storage/fresh-sign-in-storage.ts': 1,

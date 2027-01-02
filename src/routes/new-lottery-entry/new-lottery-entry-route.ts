@@ -36,7 +36,7 @@ import {
 import { formatYenAmount } from '../../lib/format-currency'
 import { toDomesticDisplay, toE164 } from '../../lib/to-e164'
 import type { TicketLotteryEntryStartedProps } from '../../services/analytics-events'
-import { IErrorBoundaryService } from '../../services/error-boundary-service'
+import { IErrorReporter } from '../../services/error-reporter'
 import { IHeldSeatTypeService } from '../../services/held-seat-type-service'
 import { IIdentityVerificationService } from '../../services/identity-verification-service'
 import {
@@ -102,7 +102,7 @@ export interface LotteryEntryMessage {
  */
 export class NewLotteryEntryRoute implements IRouteViewModel {
 	private readonly logger = resolve(ILogger).scopeTo('NewLotteryEntryRoute')
-	private readonly errorBoundary = resolve(IErrorBoundaryService)
+	private readonly errorReporter = resolve(IErrorReporter)
 	private readonly concertClient = resolve(IConcertRpcClient)
 	private readonly saleClient = resolve(ITicketSaleRpcClient)
 	private readonly entryClient = resolve(ILotteryEntryRpcClient)
@@ -559,7 +559,7 @@ export class NewLotteryEntryRoute implements IRouteViewModel {
 			this.message = { key: 'newLotteryEntry.error.payment' }
 			return
 		}
-		this.errorBoundary.addBreadcrumb('action', 'submit_lottery_entry')
+		this.errorReporter.addBreadcrumb('action', 'submit_lottery_entry')
 		this.message = null
 		this.cardError = ''
 		this.step = 'submitting'

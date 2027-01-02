@@ -1151,7 +1151,7 @@ describe('SettingsRoute identity verification result (fixture)', () => {
 		expect(row(host)).toBeNull()
 		expect(verifyButton(host)).toBeUndefined()
 		const reload = [...host.querySelectorAll('button')].find(
-			(b) => b.textContent?.trim() === ja.settings.identityVerification.reload,
+			(b) => b.textContent?.trim() === ja.failure.retry,
 		)
 		expect(reload).toBeDefined()
 

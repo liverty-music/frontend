@@ -1,0 +1,9 @@
+<import from="./failure-note.css"></import>
+
+<p if.bind="failure" role="alert" class="[ field-error ] [ md-typescale-body-medium ]" data-testid="failure-note">
+  <svg-icon name="warning" size="sm" aria-hidden="true"></svg-icon>
+  <span>
+    <span class="[ failure-note-what ] [ ${failure.reason ? 'md-typescale-body-medium-emphasized' : 'md-typescale-body-medium'} ]" t.bind="failure.what" t-params.bind="failure.params"></span>
+    <span if.bind="failure.reason" class="failure-note-reason" t.bind="failure.reason"></span>
+  </span>
+</p>

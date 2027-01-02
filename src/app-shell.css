@@ -24,7 +24,6 @@
 			display: grid;
 			grid-template:
 				"header" auto
-				"notice" auto
 				"viewport" minmax(0, 1fr)
 				"dock" auto
 				"nav" auto
@@ -41,16 +40,8 @@
 		   zero block-size (breaks height-dependent routes, e.g. the discovery
 		   canvas). Placement only — no other layout; its block-size still comes from
 		   the `1fr` row's grid stretch. */
-		account-load-notice {
-			grid-area: notice;
-		}
-
-		/* The card's space around it, only while there is a card. */
-		account-load-notice:has(> .account-load-notice) {
-			padding: var(--space-2xs) var(--space-s);
-		}
-
-		au-viewport {
+		au-viewport,
+		page-error {
 			grid-area: viewport;
 		}
 
@@ -68,7 +59,6 @@
 		   Removed from flow so they don't create implicit grid rows.
 		   Note: display:contents breaks Aurelia ref bindings — keep the box. */
 		snack-bar,
-		error-banner,
 		action-menu,
 		stage-setup-guide,
 		launch-celebration {

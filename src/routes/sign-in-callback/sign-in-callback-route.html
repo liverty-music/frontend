@@ -4,7 +4,7 @@
     <div class="callback-spinner"></div>
     <p class="[ callback-status ] [ md-typescale-body-large ]" t="signInCallback.verifying"></p>
   </output>
-  <page-error if.bind="failed" message.bind="'signInCallback.failed' | t">
+  <page-error if.bind="failed" cause.bind="cause" heading.bind="'signInCallback.failed' | t" message.bind="'signInCallback.goHome' | t">
     <a load="/" class="[ text-link callback-home-link ]" data-variant="standalone" t="signInCallback.home"></a>
   </page-error>
 </main>

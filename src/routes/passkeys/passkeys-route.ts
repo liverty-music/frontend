@@ -20,6 +20,9 @@ import {
 } from '../../adapter/zitadel/passkey-client'
 import { IAppConfig } from '../../config/app-config'
 import type { PasskeyRecord } from '../../entities/passkey'
+import { type ActionFailure, actionFailure } from '../../failure/action-failure'
+import { type FailureCause, failureCause } from '../../failure/failure-cause'
+import { IFailureSnack } from '../../failure/failure-snack'
 import { IAuthService } from '../../services/auth-service'
 import {
 	IFreshSignInService,
@@ -67,16 +70,20 @@ export class PasskeysRoute {
 	private readonly i18n = resolve(I18N)
 	private readonly transitions = resolve(IViewTransitionService)
 	private readonly ea = resolve(IEventAggregator)
+	private readonly failureSnack = resolve(IFailureSnack)
 	private readonly logger = resolve(ILogger).scopeTo('PasskeysRoute')
 
 	public passkeys: ListedPasskey[] = []
 	public listState: PasskeyListState = 'loading'
+	/** Why the last read failed, for the page error. */
+	public cause: FailureCause = 'service'
 	/** The passkey whose removal awaits confirmation; null when none. */
 	public pendingRemoval: ListedPasskey | null = null
 
 	/** The page's own element, set by the template. */
 	public page?: HTMLElement
-	public removalFailed = false
+	/** Why the last press of 削除する removed nothing. */
+	public removalFailure: ActionFailure | null = null
 	/** The fan has left the screen. */
 	private left = false
 	public removing = false
@@ -127,7 +134,8 @@ export class PasskeysRoute {
 
 	/** Read the passkey list; also the retry of a failed read. */
 	public async load(): Promise<void> {
-		this.listState = 'loading'
+		// A page error stays while it tries again.
+		if (this.listState !== 'error') this.listState = 'loading'
 		try {
 			const [passkeys, records] = await Promise.all([
 				this.client.list(),
@@ -143,6 +151,7 @@ export class PasskeysRoute {
 				await this.reauthenticate()
 				return
 			}
+			this.cause = failureCause(err)
 			this.listState = 'error'
 		}
 	}
@@ -211,13 +220,13 @@ export class PasskeysRoute {
 
 	public askRemoval(passkey: ListedPasskey): void {
 		if (!this.canRemove) return
-		this.removalFailed = false
+		this.removalFailure = null
 		this.pendingRemoval = passkey
 	}
 
 	public cancelRemoval(): void {
 		this.pendingRemoval = null
-		this.removalFailed = false
+		this.removalFailure = null
 	}
 
 	/** Remove the confirmed passkey; also the retry of a failed removal. */
@@ -225,7 +234,7 @@ export class PasskeysRoute {
 		const passkey = this.pendingRemoval
 		if (!passkey || this.removing || !this.canRemove) return
 		this.removing = true
-		this.removalFailed = false
+		this.removalFailure = null
 		try {
 			await this.client.remove(passkey.id)
 		} catch (err) {
@@ -237,7 +246,7 @@ export class PasskeysRoute {
 				return
 			}
 			// The list stays as it was; the sheet offers to try again.
-			this.removalFailed = true
+			this.removalFailure = actionFailure('passkeys.confirm.failed', err)
 			return
 		}
 		try {
@@ -292,17 +301,17 @@ export class PasskeysRoute {
 	 * of the app could not. Null, and said in a snack, when it cannot be.
 	 */
 	private async userEmail(): Promise<string | null> {
+		let failure: unknown
 		try {
 			const user = this.userStore.current ?? (await this.userStore.refresh())
 			if (user) return user.email
 		} catch (err) {
 			if (!(err instanceof ConnectError)) throw err
 			this.logger.warn('Failed to read the User', { code: err.code })
+			failure = err
 		}
 		if (this.left) return null
-		this.ea.publish(
-			new Snack(this.i18n.tr('passkeys.addOutcome.failed'), 'error'),
-		)
+		this.failureSnack.show('passkeys.addOutcome.failed', failure)
 		return null
 	}
 

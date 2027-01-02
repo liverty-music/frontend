@@ -18,11 +18,9 @@
 	<!-- Error -->
 	<page-error
 		if.bind="step === 'error'"
-		heading.bind="'order.error.title' | t"
-		message.bind="errorKey & t"
-	>
-		<button type="button" class="[ button ] [ state-layer ]" click.trigger="load()" t="order.error.retry"></button>
-	</page-error>
+		cause.bind="cause"
+		retry-action.bind="() => load()"
+	></page-error>
 
 	<!-- Loaded -->
 	<section
@@ -75,7 +73,7 @@
 				data-testid="order-event-unavailable"
 			>
 				<output class="md-typescale-body-medium" t="order.event.unavailable"></output>
-				<button type="button" class="[ button order-action ] [ state-layer ]" data-variant="outlined" click.trigger="loadEvent()" t="order.error.retry"></button>
+				<button type="button" class="[ button order-action ] [ state-layer ]" data-variant="outlined" click.trigger="loadEvent()" t="failure.retry"></button>
 			</article>
 		</template>
 

@@ -2,6 +2,7 @@ import { DI, IEventAggregator, ILogger, observable, resolve } from 'aurelia'
 
 import { INotificationRpcClient } from '../adapter/rpc/client/notification-client'
 import type { Notification } from '../entities/notification'
+import { type FailureCause, failureCause } from '../failure/failure-cause'
 import { IAuthService } from './auth-service'
 import { SignedOut } from './events/signed-out'
 
@@ -33,6 +34,8 @@ export class NotificationStore {
 
 	@observable public notifications: readonly Notification[] = []
 	@observable public state: NotificationListState = 'loading'
+	/** Why the last read failed, while `state` is `error`. */
+	@observable public cause: FailureCause = 'service'
 
 	/**
 	 * How many times new notifications have arrived while the app was open: a
@@ -78,6 +81,7 @@ export class NotificationStore {
 		} catch (err) {
 			if (listing.signal.aborted) return
 			this.logger.warn('Notification list refresh failed', { error: err })
+			this.cause = failureCause(err)
 			this.state = 'error'
 		}
 	}

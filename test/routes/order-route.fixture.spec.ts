@@ -247,7 +247,7 @@ describe('OrderRoute (fixture)', () => {
 
 		expect(message.textContent).toContain(en.order.event.unavailable)
 		expect(message.querySelector('button')?.textContent?.trim()).toBe(
-			en.order.error.retry,
+			en.failure.retry,
 		)
 		expect($('order-event-loading')).toBeNull()
 		expectOrderShown(text())

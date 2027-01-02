@@ -150,7 +150,7 @@ vi.mock('aurelia', async (importOriginal) => {
 			const map: Record<string, unknown> = {
 				ILogger: mockLogger,
 				// Key actions add a step for the error report.
-				IErrorBoundaryService: { addBreadcrumb: () => {} },
+				IErrorReporter: { addBreadcrumb: () => {} },
 				IAnalyticsService: mockAnalytics,
 				IConcertRpcClient: mockConcert,
 				ITicketSaleRpcClient: mockSale,

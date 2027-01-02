@@ -1,3 +1,5 @@
+<import from="../failure-note/failure-note"></import>
+
 <div ref="stepContent" class="[ selector-content ] [ flow ]">
   <!-- Step 1: Quick-select cities + Region selection -->
   <template if.bind="!selectedRegion">
@@ -57,3 +59,4 @@
     </div>
   </template>
 </div>
+<failure-note failure.bind="failure"></failure-note>

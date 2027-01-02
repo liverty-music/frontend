@@ -11,12 +11,14 @@
 		/* Route content shares the content grid area (the title header is owned by
 		   the app shell, so this route no longer defines a `header` area). */
 		timetable-grid,
+		account-error,
 		page-error {
 			grid-area: content;
 		}
 
 		/* Positioned, after the highway in the DOM, so it paints over it and
 		   takes the tap (the highway is positioned and fills the same cell). */
+		account-error,
 		page-error {
 			position: relative;
 		}

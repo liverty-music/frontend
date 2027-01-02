@@ -89,8 +89,8 @@ test('page-help sheet opens and stays open (not auto-dismissed)', async ({
 	await helpBtn.click()
 
 	// Wait for the bottom-sheet popover to open. Scope every locator to
-	// <page-help>: other components mount their own <bottom-sheet> (error-banner
-	// does), so a bare `.sheet-body` / `[popover]` selector matches more than one
+	// <page-help>: other components mount their own <bottom-sheet> (the home
+	// area selector does), so a bare `.sheet-body` / `[popover]` selector matches more than one
 	// element and resolves to whichever happens to come first in the DOM.
 	const popover = page.locator('page-help bottom-sheet [popover]').first()
 	await expect(popover).toBeVisible()

@@ -1,6 +1,11 @@
-import { bindable } from 'aurelia'
+import type { IHydratedController } from '@aurelia/runtime-html'
+import { bindable, INode, resolve } from 'aurelia'
+
+import { fadeOutInPlace } from '../../failure/fade-out-in-place'
 
 export class StatePlaceholder {
+	private readonly host = resolve(INode) as HTMLElement
+
 	@bindable public icon = ''
 	/**
 	 * Loading/skeleton variant: renders layout-preserving skeleton bars instead
@@ -29,5 +34,26 @@ export class StatePlaceholder {
 	public get rowList(): number[] {
 		const n = Math.max(1, Math.floor(Number(this.rows)) || 1)
 		return Array.from({ length: n }, (_, i) => i)
+	}
+
+	/**
+	 * A skeleton gives way to a page error by fading out first (ui-primitives
+	 * "A page error comes and goes by fading"); content fades in over its place
+	 * at once. Which of them comes is known only once this turn's other
+	 * bindings have run.
+	 */
+	public detaching(
+		initiator: IHydratedController,
+		parent: IHydratedController | null,
+	): Promise<void> | void {
+		if (this.loading && initiator === parent) return this.giveWay()
+	}
+
+	private async giveWay(): Promise<void> {
+		const before = this.host.getBoundingClientRect()
+		await Promise.resolve()
+		if (this.host.parentElement?.querySelector(':scope > page-error')) {
+			await fadeOutInPlace(this.host, before)
+		}
 	}
 }

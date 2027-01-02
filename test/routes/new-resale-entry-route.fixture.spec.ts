@@ -13,6 +13,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { IConcertRpcClient } from '../../src/adapter/rpc/client/concert-client'
 import { IResaleEntryRpcClient } from '../../src/adapter/rpc/client/resale-entry-client'
 import { ITicketSaleRpcClient } from '../../src/adapter/rpc/client/ticket-sale-client'
+import { BusyOnClickCustomAttribute } from '../../src/custom-attributes/busy-on-click'
 import type { ResaleEntry } from '../../src/entities/resale-entry'
 import type {
 	EventTicketSales,
@@ -20,14 +21,14 @@ import type {
 } from '../../src/entities/ticket-sale'
 import ja from '../../src/locales/ja/translation.json'
 import { NewResaleEntryRoute } from '../../src/routes/new-resale-entry/new-resale-entry-route'
-import { IErrorBoundaryService } from '../../src/services/error-boundary-service'
+import { IErrorReporter } from '../../src/services/error-reporter'
 import {
 	type HeldTickets,
 	IHeldSeatTypeService,
 } from '../../src/services/held-seat-type-service'
 import { IStripeService } from '../../src/services/stripe-service'
 import { IUserStore } from '../../src/services/user-store'
-import { createMockErrorBoundary } from '../helpers/mock-error-boundary'
+import { createMockErrorReporter } from '../helpers/mock-error-reporter'
 import { routeNodeWithQuery } from '../helpers/route-node'
 import { tokyoTimeOfDay } from '../helpers/tokyo-time'
 import { useViewerZone } from '../helpers/viewer-zone'
@@ -142,7 +143,7 @@ async function render(setup: Setup = {}) {
 		'<new-resale-entry-route></new-resale-entry-route>',
 		class App {},
 		[
-			Registration.instance(IErrorBoundaryService, createMockErrorBoundary()),
+			Registration.instance(IErrorReporter, createMockErrorReporter()),
 			I18nConfiguration.customize((options) => {
 				options.initOptions = {
 					lng: 'ja',
@@ -166,6 +167,7 @@ async function render(setup: Setup = {}) {
 				refresh: vi.fn(async () => setup.userReadAgain ?? setup.user),
 			}),
 			Registration.instance(IRouter, router),
+			BusyOnClickCustomAttribute,
 			NewResaleEntryRoute,
 		],
 	).started
@@ -540,7 +542,7 @@ describe('NewResaleEntryRoute read failure (fixture)', () => {
 
 		expect(vm.step).toBe('error')
 		;(
-			byTestId(fixture.appHost, 'resale-entry-retry') as HTMLButtonElement
+			byTestId(fixture.appHost, 'page-error-retry') as HTMLButtonElement
 		).click()
 		await vi.waitFor(() => expect(vm.step).toBe('count'))
 		await fixture.stop(true)

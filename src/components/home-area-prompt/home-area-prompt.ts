@@ -1,7 +1,5 @@
-import { I18N } from '@aurelia/i18n'
-import { IEventAggregator, ILogger, resolve, watch } from 'aurelia'
+import { ILogger, resolve, watch } from 'aurelia'
 
-import { Snack } from '../../../shared/ui/snack-bar/snack'
 import {
 	Events,
 	IAnalyticsService,
@@ -31,8 +29,6 @@ export class HomeAreaPrompt {
 	private readonly userStore = resolve(IUserStore)
 	private readonly onboarding = resolve(IOnboardingService)
 	private readonly analytics = resolve(IAnalyticsService)
-	private readonly ea = resolve(IEventAggregator)
-	private readonly i18n = resolve(I18N)
 	private readonly logger = resolve(ILogger).scopeTo('HomeAreaPrompt')
 
 	/** Counts openings and closings, so a late end of an exit knows it is stale. */
@@ -96,16 +92,13 @@ export class HomeAreaPrompt {
 
 	/**
 	 * Save the choice: on the account for a signed-in fan, on the device for a
-	 * guest. A failed save says so and rejects, so the prompt stays on it.
+	 * guest. A failed save rejects, so the choices stay and say so.
 	 */
 	public async choose(code: string): Promise<void> {
 		try {
 			await this.userStore.saveHome(code)
 		} catch (err) {
 			this.logger.error('Failed to save the home area', { error: err })
-			this.ea.publish(
-				new Snack(this.i18n.tr('homeAreaSelector.saveFailed'), 'error'),
-			)
 			throw err
 		}
 		this.analytics.capture(Events.HomeAreaChosen, {

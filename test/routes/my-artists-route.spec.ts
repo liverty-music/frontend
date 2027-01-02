@@ -17,13 +17,13 @@ import { artistHue } from '../../src/adapter/view/artist-colors'
 import { IAppConfig } from '../../src/config/app-config'
 import { IAnalyticsService } from '../../src/lib/analytics/analytics-service'
 import { groupByTierRow } from '../../src/routes/my-artists/tier-view/tier-rows'
-import { IErrorBoundaryService } from '../../src/services/error-boundary-service'
+import { IErrorReporter } from '../../src/services/error-reporter'
 import { IHomeAreaPromptService } from '../../src/services/home-area-prompt-service'
 import { IPromptCoordinator } from '../../src/services/prompt-coordinator'
 import { FakeFollowStore } from '../helpers/fake-follow-store'
 import { createMockAnalytics } from '../helpers/mock-analytics'
 import { createMockAppConfig } from '../helpers/mock-app-config'
-import { createMockErrorBoundary } from '../helpers/mock-error-boundary'
+import { createMockErrorReporter } from '../helpers/mock-error-reporter'
 import { createMockI18n } from '../helpers/mock-i18n'
 import { createMockFollowPlanStore } from '../helpers/mock-rpc-clients'
 
@@ -128,7 +128,7 @@ function mount(
 		Registration.instance(I18N, i18n),
 		Registration.instance(IAppConfig, createMockAppConfig()),
 		Registration.instance(IAnalyticsService, createMockAnalytics()),
-		Registration.instance(IErrorBoundaryService, createMockErrorBoundary()),
+		Registration.instance(IErrorReporter, createMockErrorReporter()),
 		...registrations,
 	])
 	// As the snack bar does: a snack can be dismissed, which it reports at once.
@@ -1031,7 +1031,7 @@ describe('MyArtistsRoute', () => {
 	})
 
 	describe('detaching', () => {
-		// @spec components/infrastructure/fan/web/global/error-banner "Leaving the tab aborts the request"
+		// @spec components/infrastructure/fan/web/global/error-report "Leaving the tab aborts the request"
 		it('cancels the read without an error when the fan leaves first', async () => {
 			const logged = vi.spyOn(
 				(sut as unknown as { logger: { error: () => void } }).logger,

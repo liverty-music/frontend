@@ -116,7 +116,6 @@ export function createErrorReporter(): SendErrorReport {
 					}),
 				})),
 				error_source: about.error_source,
-				error_id: about.error_id,
 				release_version: target?.release ?? metaContent('release-version'),
 				$release_id: releaseIdOf(document),
 				$current_url: withoutOrderId(stripUrl(location.href, location.origin)),

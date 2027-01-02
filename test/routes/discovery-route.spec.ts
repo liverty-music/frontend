@@ -23,7 +23,7 @@ import {
 	IActionMenuService,
 	type MenuAction,
 } from '../../src/services/action-menu-service'
-import { IErrorBoundaryService } from '../../src/services/error-boundary-service'
+import { IErrorReporter } from '../../src/services/error-reporter'
 import {
 	DailyFollowCapError,
 	FollowLimitReached,
@@ -32,7 +32,7 @@ import {
 import type { StartUpGate } from '../../src/services/start-up-gate'
 import { createTestContainer } from '../helpers/create-container'
 import { createMockAppConfig } from '../helpers/mock-app-config'
-import { createMockErrorBoundary } from '../helpers/mock-error-boundary'
+import { createMockErrorReporter } from '../helpers/mock-error-reporter'
 import { createMockHistory } from '../helpers/mock-history'
 import { createMockI18n } from '../helpers/mock-i18n'
 import { createMockRouter } from '../helpers/mock-router'
@@ -322,11 +322,12 @@ describe('DiscoveryRoute', () => {
 			expect(mockEa.publish).not.toHaveBeenCalled()
 
 			listTop.mockResolvedValue([makeArtist('a1', 'Artist One')])
-			const retry = sut.retryField()
-			expect(sut.bubbleStore.loadFailed).toBe(false)
-			expect(sut.bubbleStore.field.every((a) => a.isGhost)).toBe(true)
+			const retry = sut.refreshField()
+			// The page error stays while the field is read again.
+			expect(sut.bubbleStore.loadFailed).toBe(true)
 			await retry
 
+			expect(sut.bubbleStore.loadFailed).toBe(false)
 			expect(sut.bubbleStore.field.map((a) => a.id)).toEqual(['a1'])
 		})
 
@@ -981,7 +982,7 @@ describe('DiscoveryRoute', () => {
 				expect(sut.bubbleStore.field.some((a) => a.id === 'a31')).toBe(true)
 				expect(limitSheets()).toEqual([])
 				expect(mockEa.published.map((s) => [s.message, s.severity])).toEqual([
-					['followLimit.dailyCap', 'info'],
+					['followLimit.dailyCap', 'error'],
 				])
 			})
 		})
@@ -1110,7 +1111,7 @@ describe('DiscoveryRoute', () => {
 			expect(mockEa.publish).not.toHaveBeenCalledWith(expect.any(Snack))
 		})
 
-		it('says to try later, not that none were found, when similar artists are refused for too many calls', async () => {
+		it('says why, not that none were found, when similar artists are refused for too many calls', async () => {
 			;(
 				mockArtistClient.listSimilar as ReturnType<typeof vi.fn>
 			).mockRejectedValue(new ConnectError('refused', Code.ResourceExhausted))
@@ -1126,7 +1127,7 @@ describe('DiscoveryRoute', () => {
 			)
 
 			expect(mockEa.publish).toHaveBeenCalledWith(
-				expect.objectContaining({ message: 'common.tooMany' }),
+				expect.objectContaining({ detail: 'failure.tooMany.title' }),
 			)
 			expect(mockArtistClient.listSimilar).toHaveBeenCalledTimes(1)
 		})
@@ -1296,7 +1297,7 @@ describe('DiscoveryRoute', () => {
 		})
 
 		// @spec components/infrastructure/fan/web/route/discovery "ListSimilar RPC failure"
-		it('should show warning snack on fetch failure and evict nothing', async () => {
+		it('shows an error snack on a fetch failure and evicts nothing', async () => {
 			;(mockArtistClient.listTop as ReturnType<typeof vi.fn>).mockResolvedValue(
 				[makeArtist('kept', 'Kept')],
 			)
@@ -1315,7 +1316,7 @@ describe('DiscoveryRoute', () => {
 			await sut.onNeedMoreBubbles(event)
 
 			expect(mockEa.published.length).toBe(1)
-			expect(mockEa.published[0].severity).toBe('warning')
+			expect(mockEa.published[0].severity).toBe('error')
 			expect(sut.bubbleStore.field.map((a) => a.id)).toEqual(['kept'])
 		})
 	})
@@ -1601,10 +1602,7 @@ describe('DiscoveryRoute', () => {
 					Registration.instance(IAnalyticsService, mockAnalytics),
 					...i18n,
 					Registration.instance(IAppConfig, createMockAppConfig()),
-					Registration.instance(
-						IErrorBoundaryService,
-						createMockErrorBoundary(),
-					),
+					Registration.instance(IErrorReporter, createMockErrorReporter()),
 				)
 				.build().started
 			const vm = CustomElement.for(

@@ -84,7 +84,7 @@ it runs, such as `reduced-motion`.
   project annotations itself: the addon skips its own provisioning when a setup file in `.storybook/`
   contains the word `setProjectAnnotations` (even in a comment), and Storybook 11 rejects the call.
 - For DI/child-bound components use `defineAureliaStory({ template, props, register, items })` — e.g.
-  register an `IErrorBoundaryService`/`I18N` mock via `items`, or drive an EA-published component from a host.
+  register an `IErrorReporter`/`I18N` mock via `items`, or drive an EA-published component from a host.
 
 **Route stories**: a route component may have stories when every store and RPC client it resolves is
 registered as a fake through `defineAureliaStory({ items })`, so nothing reaches the network. The template
@@ -93,7 +93,7 @@ page its height and scroll (`au-viewport > *` in `src/styles/compositions.css`).
 is a connected component, and rendering one needs its data and modules mocked (Storybook, "Build pages
 with Storybook"). Use one when the defect lives in the route's own layout (its scroll container, what
 sits above what), which a component story does not render; cf. `src/routes/my-artists/my-artists-route.stories.ts`.
-`src/app-shell.stories.ts` renders the real `AppShell` this way, with a stand-in `<au-viewport>` that shows the page: use it for what the shell composes (the grid, the FAB in the notch, snack and banner placement).
+`src/app-shell.stories.ts` renders the real `AppShell` this way, with a stand-in `<au-viewport>` that shows the page: use it for what the shell composes (the grid, the FAB in the notch, snack placement).
 
 **Do not story**: `artist-bubbles` (canvas/Matter.js), or anything that needs live RPC, auth or canvas context.
 

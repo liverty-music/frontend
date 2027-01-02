@@ -14,7 +14,7 @@
 @layer block {
 	@scope (snack-bar) {
 		:scope {
-			/* The fan app's severity gradients (--md-sys-color-snack-*, 4.5:1 for
+			/* The fan app's info gradient (--md-sys-color-snack-info-*, 4.5:1 for
 			   the message and the action); other apps set --snack-bar-container. */
 			--_bg-from: var(--md-sys-color-snack-info-from);
 			--_bg-to: var(--md-sys-color-snack-info-to);
@@ -97,15 +97,18 @@
 			box-shadow: var(--md-sys-elevation-level3);
 		}
 
-		/* Severity recolors the container gradient (info keeps the brand hues). */
-		.snack-item[data-severity="warning"] {
-			--_bg-from: var(--md-sys-color-snack-warning);
-			--_bg-to: var(--md-sys-color-snack-warning);
-		}
-
+		/* A failure takes the colours Material 3 gives every snackbar
+		   (components/snackbar/specs: container inverse-surface, text
+		   inverse-on-surface), so it does not look like the fan app's info
+		   snack. Material 3 has no colour for a failed one: only the icon is
+		   red, as in IBM Carbon's high-contrast notification. */
 		.snack-item[data-severity="error"] {
-			--_bg-from: var(--md-sys-color-snack-error-from);
-			--_bg-to: var(--md-sys-color-snack-error-to);
+			--snack-bar-container: var(--md-sys-color-inverse-surface);
+			--snack-bar-on-container: var(--md-sys-color-inverse-on-surface);
+
+			& .snack-icon {
+				color: var(--md-sys-color-inverse-error);
+			}
 		}
 	}
 }

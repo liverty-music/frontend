@@ -89,7 +89,7 @@ async function render(
 		analytics,
 		input,
 		error: () => q('display-name-error')?.textContent?.trim(),
-		saveError: () => q('display-name-save-error')?.textContent?.trim(),
+		saveError: () => q('failure-note')?.textContent?.trim(),
 		async open(surface: 'tier' | 'settings' = 'settings') {
 			sut.open(surface)
 			await settle()
@@ -203,6 +203,7 @@ describe('the display name sheet', () => {
 		await r.stop()
 	})
 
+	// @spec components/infrastructure/fan/web/global/error-messages "An action fails in a sheet"
 	it(`@spec ${SPEC} "Saving fails"`, async () => {
 		const r = await render(null, true)
 		r.rpc.setDisplayName.mockRejectedValue(
@@ -213,7 +214,8 @@ describe('the display name sheet', () => {
 		await r.enter('りん')
 		await r.save()
 
-		expect(r.saveError()).toBe(ja.displayName.saveFailed)
+		expect(r.saveError()).toContain(ja.displayName.saveFailed)
+		expect(r.saveError()).toContain(ja.failure.service.reason)
 		expect(r.input().value).toBe('りん')
 		expect(r.sut.isOpen).toBe(true)
 		expect(r.analytics.capture).not.toHaveBeenCalled()

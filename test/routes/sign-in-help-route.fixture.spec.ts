@@ -140,7 +140,7 @@ describe('Passkey recovery screen (fixture)', () => {
 		await type('fan@example.com')
 		await send()
 
-		expect(q('sign-in-help-too-many')?.textContent).toBe(ja.signInHelp.tooMany)
+		expect(q('failure-note')?.textContent).toContain(ja.signInHelp.tooMany)
 		expect(q<HTMLInputElement>('sign-in-help-email')?.value).toBe(
 			'fan@example.com',
 		)
@@ -156,7 +156,7 @@ describe('Passkey recovery screen (fixture)', () => {
 		await type('fan@example.com')
 		await send()
 
-		expect(q('sign-in-help-failed')?.textContent).toBe(ja.signInHelp.failed)
+		expect(q('failure-note')?.textContent).toContain(ja.signInHelp.failed)
 		expect(q('sign-in-help-send')?.textContent?.trim()).toBe(
 			ja.signInHelp.retry,
 		)

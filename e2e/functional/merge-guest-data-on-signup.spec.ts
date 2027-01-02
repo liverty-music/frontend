@@ -389,7 +389,8 @@ function seedGuestWithFiveFollows(page: Page): Promise<void> {
 	)
 }
 
-const notice = (page: Page) => page.getByTestId('account-load-notice')
+/** What a screen that needs the account shows while it cannot be used. */
+const accountError = (page: Page) => page.getByTestId('account-error')
 
 test(`@spec ${STORY} "Sign-out from an account that cannot be created"`, async ({
 	page,
@@ -417,10 +418,11 @@ test(`@spec ${STORY} "Sign-out from an account that cannot be created"`, async (
 		.locator('.prompt-card[data-kind="sign_up"] .prompt-card-action')
 		.click({ timeout: 20_000 })
 
-	await page.getByTestId('account-load-sign-out').click({ timeout: 30_000 })
+	// @spec components/infrastructure/fan/web/global/error-messages "Signing out"
+	await page.getByTestId('account-error-sign-out').click({ timeout: 30_000 })
 	// The identity provider returns to the app as a guest.
 	await expect(page).toHaveURL(/\/welcome/, { timeout: 30_000 })
-	await expect(notice(page)).toBeHidden()
+	await expect(accountError(page)).toBeHidden()
 	expect(await guestQueue(page)).toHaveLength(5)
 	expect(followedIds(calls)).toEqual([])
 
@@ -450,7 +452,7 @@ test(`@spec ${STORY} "Account loaded at the second try"`, async ({ page }) => {
 		.locator('.prompt-card[data-kind="sign_up"] .prompt-card-action')
 		.click({ timeout: 20_000 })
 
-	await expect(page.getByTestId('account-load-retry')).toBeVisible({
+	await expect(page.getByTestId('page-error-retry')).toBeVisible({
 		timeout: 30_000,
 	})
 	expect(followedIds(calls)).toEqual([])
@@ -458,13 +460,13 @@ test(`@spec ${STORY} "Account loaded at the second try"`, async ({ page }) => {
 	expect(await storage(page, 'guest.home')).toBe('JP-27')
 
 	serverDown = false
-	await page.getByTestId('account-load-retry').click()
+	await page.getByTestId('page-error-retry').click()
 
 	await expect
 		.poll(() => followedIds(calls).sort(), { timeout: 30_000 })
 		.toEqual(FIVE_IDS)
 	await expect.poll(() => guestQueue(page)).toEqual([])
-	await expect(notice(page)).toBeHidden()
+	await expect(accountError(page)).toBeHidden()
 	expect(callsOf(calls, 'UserService/Create')[0]?.body).toMatchObject({
 		home: { countryCode: 'JP', level1: 'JP-27' },
 	})
@@ -594,7 +596,7 @@ test('@spec components/infrastructure/fan/web/route/timetable "A merge of guest 
 	)
 })
 
-test('@spec components/infrastructure/fan/web/global/account-load-notice "Trying again works"', async ({
+test('trying again on the Timetable loads the account, the merged follows and their concerts', async ({
 	page,
 }) => {
 	await seedGuestOfQuestArtists(page)
@@ -614,19 +616,16 @@ test('@spec components/infrastructure/fan/web/global/account-load-notice "Trying
 		.locator('.prompt-card[data-kind="sign_up"] .prompt-card-action')
 		.click({ timeout: 20_000 })
 	await expect(page).toHaveURL(/\/timetable/, { timeout: 30_000 })
-	await expect(page.getByTestId('account-load-retry')).toBeVisible({
+	await expect(page.getByTestId('page-error-retry')).toBeVisible({
 		timeout: 30_000,
 	})
-
-	// The Timetable has given up as well: no read of its own is still under way.
-	await expect(page.locator('timetable-route page-error')).toBeVisible({
-		timeout: 30_000,
-	})
+	// One page error for the account and the concerts.
+	await expect(page.locator('page-error')).toHaveCount(1)
 
 	serverDown = false
-	await page.getByTestId('account-load-retry').click()
+	await page.getByTestId('page-error-retry').click()
 
-	await expect(notice(page)).toBeHidden()
+	await expect(accountError(page)).toBeHidden()
 	await expect(page.locator('timetable-grid concert-card').first()).toBeVisible(
 		{ timeout: 20_000 },
 	)

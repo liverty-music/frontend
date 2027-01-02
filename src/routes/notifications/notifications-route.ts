@@ -53,9 +53,7 @@ export class NotificationsRoute implements IRouteViewModel {
 	public async canLoad(): Promise<boolean | NavigationInstruction> {
 		await this.auth.ready
 		if (this.auth.isAuthenticated) return true
-		this.ea.publish(
-			new Snack(this.i18n.tr('notifications.signInRequired'), 'warning'),
-		)
+		this.ea.publish(new Snack(this.i18n.tr('notifications.signInRequired')))
 		return '/welcome'
 	}
 

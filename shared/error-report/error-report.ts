@@ -2,7 +2,7 @@
  * The error report that the start guard sends to PostHog in place of its SDK:
  * for a start that failed, and for an error of a fan with analytics off
  * (OpenSpec `global/app-shell` "A failed start is reported to the team" and
- * `global/error-banner` "The report of a fan with analytics off identifies
+ * `global/error-report` "The report of a fan with analytics off identifies
  * nobody"; change `report-bootstrap-failures`, design D2, D6 and D8). The guard
  * is a script of its own, so the app reaches its sender through `window`.
  */
@@ -14,8 +14,6 @@ export const DEFAULT_POSTHOG_API_HOST = 'https://eu.i.posthog.com'
 export interface ErrorReportAbout {
 	/** Where it was caught: `entry_script_error` or `bootstrap_error` for a failed start. */
 	error_source: string
-	/** The Error ID, for an error of the running app. */
-	error_id?: string
 }
 
 /** PostHog and the release, as the running app has them from `/config.json`. */

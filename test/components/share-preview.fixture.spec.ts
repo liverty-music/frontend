@@ -10,6 +10,7 @@ import {
 	type SharePreviewImage,
 	type SharePreviewRequest,
 } from '../../src/components/share-preview/share-preview'
+import { BusyOnClickCustomAttribute } from '../../src/custom-attributes/busy-on-click'
 import { IAnalyticsService } from '../../src/lib/analytics/analytics-service'
 import { IShareDevice } from '../../src/lib/share/share-device'
 import en from '../../src/locales/en/translation.json'
@@ -91,6 +92,7 @@ async function render() {
 			}),
 			BottomSheetStub,
 			SvgIconStub,
+			BusyOnClickCustomAttribute,
 			SharePreview,
 		],
 	).started
@@ -115,6 +117,8 @@ async function render() {
 				'[data-testid="share-preview-share"]',
 			),
 		text: () => host.textContent ?? '',
+		alerts: () =>
+			[...host.querySelectorAll('[role="alert"]')].map((a) => a.textContent),
 		stop: () => fixture.stop(true),
 	}
 }
@@ -225,7 +229,7 @@ describe('share preview', () => {
 		expect(view.button()?.disabled).toBe(true)
 
 		const retry = [...document.querySelectorAll('button')].find(
-			(b) => b.textContent === ja.common.retry,
+			(b) => b.textContent === ja.failure.retry,
 		)
 		retry?.click()
 		await view.settle('ready')
@@ -315,6 +319,12 @@ describe('share preview', () => {
 
 		expect(view.preview.isOpen).toBe(true)
 		expect(vi.mocked(req.report).mock.calls).toEqual([['failed', ['tier'], 8]])
+		// @spec components/infrastructure/fan/web/global/share-preview "The share fails"
+		// Said in the preview itself, which publishes no snack at all.
+		await tasksSettled()
+		expect(view.alerts()).toEqual([
+			expect.stringContaining(ja.sharePreview.shareFailed),
+		])
 	})
 
 	it(`@spec ${SPEC} "Opened and shared"`, async () => {

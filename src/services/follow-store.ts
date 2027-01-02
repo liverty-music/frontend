@@ -35,7 +35,7 @@ import { followScreen } from '../lib/analytics/follow-properties'
 import { isTooManyRequests } from '../util/too-many-requests'
 import { IAuthService } from './auth-service'
 import { IConcertStore } from './concert-store'
-import { IErrorBoundaryService } from './error-boundary-service'
+import { IErrorReporter } from './error-reporter'
 import { GuestMigrationRequested } from './events/guest-migration-requested'
 import { type SessionEndReason, SignedOut } from './events/signed-out'
 import { IFollowPlanStore } from './follow-plan-store'
@@ -118,7 +118,7 @@ class FollowSession {
  */
 export class FollowStore {
 	private readonly logger = resolve(ILogger).scopeTo('FollowStore')
-	private readonly errorBoundary = resolve(IErrorBoundaryService)
+	private readonly errorReporter = resolve(IErrorReporter)
 	private readonly authService = resolve(IAuthService)
 	private readonly promptCards = resolve(IPromptCardService)
 	private readonly rpcClient = resolve(IFollowRpcClient)
@@ -267,7 +267,7 @@ export class FollowStore {
 		}
 		// A second tap may have followed it while the plan was being read.
 		if (this.follows.has(artist.id)) return 'saved'
-		this.errorBoundary.addBreadcrumb('action', 'follow_artist')
+		this.errorReporter.addBreadcrumb('action', 'follow_artist')
 		this.logger.info('Following artist', { artist: artist.name })
 
 		if (!this.authService.isAuthenticated) {
@@ -369,7 +369,7 @@ export class FollowStore {
 		artistId: string,
 		options?: SaveOptions,
 	): Promise<SaveOutcome> {
-		this.errorBoundary.addBreadcrumb('action', 'unfollow_artist')
+		this.errorReporter.addBreadcrumb('action', 'unfollow_artist')
 		if (this.authService.isAuthenticated) {
 			const outcome = await this.save(
 				artistId,

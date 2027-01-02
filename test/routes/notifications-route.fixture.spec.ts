@@ -6,6 +6,7 @@ import { CustomElement, IEventAggregator, Registration } from 'aurelia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { Snack } from '../../shared/ui/snack-bar/snack'
+import { BusyOnClickCustomAttribute } from '../../src/custom-attributes/busy-on-click'
 import type { Notification } from '../../src/entities/notification'
 import { IAnalyticsService } from '../../src/lib/analytics/analytics-service'
 import en from '../../src/locales/en/translation.json'
@@ -43,6 +44,7 @@ async function render(
 ) {
 	const store = {
 		state: state.state ?? 'ready',
+		cause: 'service',
 		notifications: state.notifications ?? [],
 		refresh: vi.fn(async () => {}),
 		markRead: vi.fn(async () => {}),
@@ -66,6 +68,7 @@ async function render(
 				isAuthenticated: state.isAuthenticated ?? true,
 				ready: Promise.resolve(),
 			}),
+			BusyOnClickCustomAttribute,
 			NotificationsRoute,
 		)
 		.build().started
@@ -180,12 +183,13 @@ describe('NotificationsRoute', () => {
 
 	it('offers a retry when the list cannot be loaded', async () => {
 		const { host, store } = await render({ state: 'error' })
+		const retry = host.querySelector<HTMLButtonElement>(
+			'[data-testid="notifications-error"] button',
+		)
 
-		host
-			.querySelector<HTMLButtonElement>(
-				'[data-testid="notifications-error"] button',
-			)
-			?.click()
+		// @spec components/infrastructure/fan/web/global/ui-primitives "Any screen that cannot be read"
+		expect(retry?.textContent).toBe('もう一度試す')
+		retry?.click()
 
 		expect(store.refresh).toHaveBeenCalledTimes(1)
 	})

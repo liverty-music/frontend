@@ -8,6 +8,7 @@ import type {
 	LotteryEntryState,
 } from '../../entities/lottery-entry'
 import type { TicketStock } from '../../entities/ticket-sale'
+import { type FailureCause, failureCause } from '../../failure/failure-cause'
 
 /**
  * Discrete UI phases of the entry status view.
@@ -36,8 +37,8 @@ export type ResultKind = 'entered' | 'won' | 'lost'
  */
 export class LotteryEntriesRoute implements IRouteViewModel {
 	public step: EntryStatusViewStep = 'loading'
-	/** An i18n key for the current error or note, or ''. */
-	public messageKey = ''
+	/** Why the last read failed, for the page error. */
+	public cause: FailureCause = 'service'
 	public entry: LotteryEntry | null = null
 	/** The stock the entry asks for, with its seat type. */
 	public stock: TicketStock | null = null
@@ -64,8 +65,8 @@ export class LotteryEntriesRoute implements IRouteViewModel {
 		this.abortController?.abort()
 		this.abortController = new AbortController()
 		const { signal } = this.abortController
-		this.step = 'loading'
-		this.messageKey = ''
+		// A page error stays while it tries again.
+		if (this.step !== 'error') this.step = 'loading'
 		try {
 			const [entries, tickets] = await Promise.all([
 				this.entryClient.listByTicketSale(this.saleId, signal),
@@ -82,7 +83,7 @@ export class LotteryEntriesRoute implements IRouteViewModel {
 		} catch (err) {
 			if (signal.aborted) return
 			this.logger.error('Lottery entry read failed', { error: err })
-			this.messageKey = 'lotteryEntries.error'
+			this.cause = failureCause(err)
 			this.step = 'error'
 		}
 	}

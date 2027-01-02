@@ -152,7 +152,7 @@ describe('OrderRoute', () => {
 			mockOrderClient.get.mockRejectedValue(new Error('network failure'))
 			const sut = await makeSut()
 			expect(sut.step).toBe('error')
-			expect(sut.errorKey).toBe('order.error.load')
+			expect(sut.cause).toBe('service')
 		})
 	})
 
@@ -418,7 +418,6 @@ describe('OrderRoute', () => {
 			mockOrderClient.get.mockResolvedValue(makeOrder())
 			await sut.load()
 			expect(sut.step).toBe('loaded')
-			expect(sut.errorKey).toBe('')
 		})
 	})
 })

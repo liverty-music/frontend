@@ -1,4 +1,5 @@
 <import from="./timetable-route.css"></import>
+<import from="../../components/account-error/account-error"></import>
 <import from="../../components/page-error/page-error"></import>
 <import from="../../components/quest-ticket-dialog/quest-ticket-dialog"></import>
 <template role="main">
@@ -35,7 +36,7 @@
      grid's list. -->
 <timetable-grid
   component.ref="highway"
-  loading.bind="!hasSettled && !loadError"
+  loading.bind="!hasSettled && !contentFailed"
   date-groups.bind="filteredDateGroups"
   initial-anchor.bind="timetableAnchor"
   show-beams.bind="showBeams"
@@ -47,7 +48,7 @@
   <!-- Guest empty-state CTA: unauthenticated visitor with zero follows. Soft gate
        guidance toward discovery instead of a guard redirect, and toward the
        concerts nearby on Discovery's Concerts view. -->
-  <state-placeholder au-slot="empty" if.bind="hasSettled && !loadError && showGuestEmptyState && !prompts.isHomeAreaPromptOpen" icon="clock">
+  <state-placeholder au-slot="empty" if.bind="hasSettled && !contentFailed && showGuestEmptyState && !prompts.isHomeAreaPromptOpen" icon="clock">
     <div class="[ timetable-empty ] [ stack flow ]">
       <p t="timetable.guestEmpty.title" class="[ state-placeholder-title ] [ md-typescale-title-large ]"></p>
       <p t="timetable.guestEmpty.subtitle" class="[ timetable-empty-subtitle ] [ md-typescale-body-medium ]"></p>
@@ -60,7 +61,7 @@
   <!-- Empty state. `hasSettled` is required: `filteredDateGroups.length === 0`
        alone is also true before the cached groups have been reflected, which is
        exactly when this must NOT render. -->
-  <state-placeholder au-slot="empty" if.bind="hasSettled && !loadError && !showGuestEmptyState && filteredDateGroups.length === 0 && !prompts.isHomeAreaPromptOpen" icon="clock">
+  <state-placeholder au-slot="empty" if.bind="hasSettled && !contentFailed && !showGuestEmptyState && filteredDateGroups.length === 0 && !prompts.isHomeAreaPromptOpen" icon="clock">
     <div class="[ timetable-empty ] [ stack flow ]">
       <p t="timetable.empty.title" class="[ state-placeholder-title ] [ md-typescale-title-large ]"></p>
       <p t="timetable.empty.subtitle" class="[ timetable-empty-subtitle ] [ md-typescale-body-medium ]"></p>
@@ -74,9 +75,10 @@
 </timetable-grid>
 
 <!-- Error state -->
+<account-error if.bind="userStore.accountFailed"></account-error>
 <page-error
-  if.bind="loadError"
-  message.bind="i18n.tr('timetable.error.load')"
+  if.bind="loadError && !userStore.accountFailed"
+  cause.bind="loadError"
   retry-action.bind="() => loadData()"
 ></page-error>
 

@@ -10,6 +10,7 @@ import type {
 	DeletionBlockerKind,
 } from '../../entities/deletion-blocker'
 import { tierSpec } from '../../entities/follow-plan'
+import { type FailureCause, failureCause } from '../../failure/failure-cause'
 import {
 	Events,
 	IAnalyticsService,
@@ -75,6 +76,9 @@ export class DeleteAccountRoute {
 	public blockersState: BlockersState = 'loading'
 	public blockers: ListedBlocker[] = []
 	public deletionState: DeletionState = 'idle'
+	/** Why the read of the blockers, and why the deletion, failed. */
+	public blockersCause: FailureCause = 'service'
+	public deletionCause: FailureCause = 'service'
 
 	/** Bound via `component.ref` to the confirmation dialog. */
 	public confirmDialog?: ConfirmDialog
@@ -149,7 +153,8 @@ export class DeleteAccountRoute {
 	 * retry of a failed read.
 	 */
 	public async loadBlockers(): Promise<void> {
-		this.blockersState = 'loading'
+		// A page error stays while it tries again.
+		if (this.blockersState !== 'error') this.blockersState = 'loading'
 		try {
 			// The plan only picks the paid-plan statement: a failed read shows the
 			// one read before, or says it for any paid plan, and never blocks
@@ -167,6 +172,7 @@ export class DeleteAccountRoute {
 			this.logger.warn('Failed to read the deletion blockers', {
 				code: err.code,
 			})
+			this.blockersCause = failureCause(err)
 			this.blockersState = 'error'
 		}
 	}
@@ -217,6 +223,7 @@ export class DeleteAccountRoute {
 		} catch (err) {
 			if (!(err instanceof ConnectError)) throw err
 			this.logger.warn('Account deletion failed', { code: err.code })
+			this.deletionCause = failureCause(err)
 			// Something started meanwhile (e.g. a ticket bought in another tab):
 			// show what blocks deletion now.
 			this.deletionState =

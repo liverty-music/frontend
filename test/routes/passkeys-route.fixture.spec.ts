@@ -633,11 +633,9 @@ describe('Passkey management lists, adds and removes passkeys (fixture)', () => 
 		q<HTMLButtonElement>('passkeys-confirm-remove')?.click()
 		await settle()
 
-		expect(q('passkeys-removal-error')?.textContent).toBe(
-			ja.passkeys.confirm.failed,
-		)
+		expect(q('failure-note')?.textContent).toContain(ja.passkeys.confirm.failed)
 		expect(q('passkeys-confirm-remove')?.textContent?.trim()).toBe(
-			ja.passkeys.retry,
+			ja.failure.retry,
 		)
 		expect(names()).toEqual([
 			'Apple iPhone, iOS, Mobile Safari',
@@ -659,7 +657,7 @@ describe('Passkey management lists, adds and removes passkeys (fixture)', () => 
 		await vm.load()
 		await settle()
 		expect(q('passkeys-list-error')?.textContent).toContain(
-			ja.passkeys.listFailed,
+			ja.failure.service.title,
 		)
 		await vm.load()
 		await settle()

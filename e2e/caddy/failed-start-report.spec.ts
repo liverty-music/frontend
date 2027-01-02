@@ -310,10 +310,10 @@ test.describe('a failed start of the fan app', () => {
 		}
 	})
 
-	// @spec components/infrastructure/fan/web/global/error-banner "Analytics off still sends the report"
-	// @spec components/infrastructure/fan/web/global/error-banner "Two errors of one fan with analytics off"
-	// @spec components/infrastructure/fan/web/global/error-banner "An error that repeats without end"
-	// @spec components/infrastructure/fan/web/global/error-banner "Tokens are redacted from the report"
+	// @spec components/infrastructure/fan/web/global/error-report "Analytics off still sends the report"
+	// @spec components/infrastructure/fan/web/global/error-report "Two errors of one fan with analytics off"
+	// @spec components/infrastructure/fan/web/global/error-report "An error that repeats without end"
+	// @spec components/infrastructure/fan/web/global/error-report "Tokens are redacted from the report"
 	test('an error of the running app is reported without IDs and steps when the fan turned analytics off', async ({
 		page,
 	}) => {
@@ -348,7 +348,6 @@ test.describe('a failed start of the fan app', () => {
 			$current_url: `${web.base}/welcome`,
 			$process_person_profile: false,
 		})
-		expect(properties.error_id).toEqual(expect.any(String))
 		for (const name of IDENTIFYING) {
 			expect(properties, name).not.toHaveProperty(name)
 		}

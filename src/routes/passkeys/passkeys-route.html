@@ -1,3 +1,4 @@
+<import from="../../components/failure-note/failure-note"></import>
 <import from="../../components/page-error/page-error"></import>
 <!-- The page title is owned by the shell-hosted <page-header> (data.titleKey). -->
 <main ref="page" tabindex="-1" class="[ passkeys ] [ stack page ]">
@@ -7,11 +8,10 @@
 
   <page-error
     if.bind="listState === 'error'"
-    message.bind="'passkeys.listFailed' | t"
+    cause.bind="cause"
+    retry-action.bind="() => load()"
     data-testid="passkeys-list-error"
-  >
-    <button type="button" busy-on-click.bind="() => load()" class="[ button ] [ state-layer ]" data-variant="outlined" t="passkeys.retry"></button>
-  </page-error>
+  ></page-error>
 
   <template if.bind="listState === 'ready'">
     <ul class="[ passkeys-card card ] [ content-arrive-rows ]" role="list" data-testid="passkeys-list">
@@ -75,7 +75,7 @@
       </template>
     </p>
     <p t="passkeys.confirm.managerNote" class="[ passkeys-note ] [ md-typescale-body-medium ]"></p>
-    <p if.bind="removalFailed" role="alert" t="passkeys.confirm.failed" class="[ passkeys-confirm-error ] [ md-typescale-body-medium ]" data-testid="passkeys-removal-error"></p>
+    <failure-note failure.bind="removalFailure"></failure-note>
     <div class="[ sheet-actions ]">
       <button
         type="button"
@@ -84,7 +84,7 @@
         data-variant="danger"
         data-testid="passkeys-confirm-remove"
       >
-        <span if.bind="removalFailed" t="passkeys.retry"></span>
+        <span if.bind="removalFailure" t="failure.retry"></span>
         <span else t="passkeys.confirm.remove"></span>
       </button>
       <button type="button" click.trigger="cancelRemoval()" class="[ button ] [ state-layer ]" data-variant="outlined" t="passkeys.confirm.cancel"></button>

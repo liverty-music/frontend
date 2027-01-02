@@ -89,8 +89,12 @@ export const BusyButton = {
 		await expect(Number.parseFloat(spinner.borderTopWidth)).toBeGreaterThan(0)
 		// Centred on the button.
 		await expect(spinner.translate).toBe('-50% -50%')
-		await expect(spinner.animationName).toBe(
-			matchMedia('(prefers-reduced-motion: reduce)').matches ? 'none' : 'spin',
+		// @spec components/infrastructure/fan/web/global/ui-primitives "Busy under reduced motion"
+		// It always turns: a mark that stands still says that nothing happens.
+		await expect(spinner.animationName).toBe('spin')
+		await expect(spinner.animationIterationCount).toBe('infinite')
+		await expect(spinner.animationDuration).toBe(
+			matchMedia('(prefers-reduced-motion: reduce)').matches ? '6s' : '0.8s',
 		)
 		// The state layer is still the other pseudo-element.
 		await expect(getComputedStyle(button, '::before').content).toBe('""')

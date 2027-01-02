@@ -1,0 +1,294 @@
+import ja from '../../src/locales/ja/translation.json' with { type: 'json' }
+import {
+	ARTIST,
+	CONCERT_ID,
+	type Failure,
+	INTERNAL,
+	openFailingServer,
+	TOO_MANY,
+} from '../support/failing-server'
+import { enableAnalytics, named, recordPostHog } from '../support/posthog'
+import { expect, type Page, test } from '../support/test'
+
+/**
+ * What the fan is told when something fails, in the running app: the page
+ * error in the place of what could not be read, and the snack of an action.
+ */
+
+// The first page load compiles the app on the dev server; allow for it.
+test.describe.configure({ timeout: 90_000 })
+test.use({ viewport: { width: 390, height: 844 }, locale: 'ja-JP' })
+
+const SPEC = 'components/infrastructure/fan/web/global/error-messages'
+const UI = 'components/infrastructure/fan/web/global/ui-primitives'
+
+const pageError = (page: Page) => page.locator('page-error')
+const retry = (page: Page) => page.getByTestId('page-error-retry')
+const rows = (page: Page) => page.locator('.artist-row')
+const snacks = (page: Page) => page.locator('.snack-item')
+const spinner = (page: Page) =>
+	page.locator('[data-testid="page-error-retry"][data-busy]')
+
+/** The title and the text of a cause, as they stand on the page error. */
+async function expectCause(
+	page: Page,
+	cause: 'offline' | 'tooMany' | 'noAnswer' | 'service',
+): Promise<void> {
+	const alert = pageError(page).getByRole('alert')
+	await expect(alert.getByRole('heading')).toHaveText(ja.failure[cause].title, {
+		timeout: 30_000,
+	})
+	await expect(alert.locator('p')).toHaveText(ja.failure[cause].body)
+}
+
+/** What each screen reads first, and where it stands. */
+const SCREENS = [
+	['Timetable', '/timetable', 'ConcertService/ListFollowed'],
+	['My Artists', '/my-artists', 'FollowService/List'],
+	['Tickets', '/tickets', 'TicketService/List'],
+	['a Concert page', `/concerts/${CONCERT_ID}`, 'ConcertService/Get'],
+] as const
+
+for (const [screen, address, method] of SCREENS) {
+	test(`@spec ${SPEC} "A whole screen cannot be read" (${screen})`, async ({
+		page,
+		context,
+	}) => {
+		const server = await openFailingServer(page)
+		for (const [failure, cause] of [
+			[INTERNAL, 'service'],
+			['no answer', 'noAnswer'],
+			[TOO_MANY, 'tooMany'],
+		] as [Failure, 'service' | 'noAnswer' | 'tooMany'][]) {
+			server.fail(failure, method)
+			await page.goto(address)
+			// @spec components/infrastructure/fan/web/global/error-messages "Service"
+			// @spec components/infrastructure/fan/web/global/error-messages "Too many"
+			await expectCause(page, cause)
+			await expect(pageError(page)).toHaveCount(1)
+			// Nothing of the error's own text.
+			await expect(page.locator('body')).not.toContainText('internal')
+		}
+
+		// The screen is open and its next read finds no connection.
+		// @spec components/infrastructure/fan/web/global/error-messages "Offline"
+		server.fail('no answer', method)
+		await context.setOffline(true)
+		await retry(page).click()
+		await expectCause(page, 'offline')
+	})
+}
+
+test(`@spec ${SPEC} "No answer"`, async ({ page }) => {
+	const server = await openFailingServer(page)
+	server.fail('never', 'ConcertService/ListFollowed')
+	await page.goto('/timetable')
+	await expectCause(page, 'noAnswer')
+})
+
+test.describe('trying again', () => {
+	test(`@spec ${UI} "It fails again" @spec ${UI} "It fails for another reason"`, async ({
+		page,
+	}) => {
+		const server = await openFailingServer(page)
+		server.fail(INTERNAL, 'FollowService/List')
+		await page.goto('/my-artists')
+		await expectCause(page, 'service')
+		const before = await retry(page).boundingBox()
+
+		const tapped = Date.now()
+		await retry(page).click()
+		await expect(spinner(page)).toBeVisible()
+		// The page error stands while it is read again.
+		await expect(pageError(page).getByRole('heading')).toBeVisible()
+		const tried = pageError(page).getByRole('status')
+		await expect(tried).toHaveText(
+			/^\d{2}:\d{2} に試しました。まだ読み込めません。$/,
+		)
+		expect(Date.now() - tapped).toBeGreaterThanOrEqual(500)
+		await expect(spinner(page)).toHaveCount(0)
+		expect(await retry(page).boundingBox()).toEqual(before)
+		await expect(retry(page)).toBeFocused()
+
+		server.fail(TOO_MANY, 'FollowService/List')
+		await retry(page).click()
+		await expectCause(page, 'tooMany')
+	})
+
+	test(`@spec ${UI} "It succeeds"`, async ({ page }) => {
+		const server = await openFailingServer(page)
+		server.fail(INTERNAL, 'FollowService/List')
+		await page.goto('/my-artists')
+		await expectCause(page, 'service')
+
+		server.recover()
+		await retry(page).click()
+		await expect(rows(page)).toHaveCount(1)
+		await expect(pageError(page)).toHaveCount(0)
+	})
+
+	test(`@spec ${SPEC} "The device is wrong about its connection"`, async ({
+		page,
+		context,
+	}) => {
+		const server = await openFailingServer(page)
+		server.fail('no answer', 'FollowService/List')
+		await page.goto('/my-artists')
+		await expectCause(page, 'noAnswer')
+
+		// The browser says it is offline, and the mocked backend still answers.
+		await context.setOffline(true)
+		server.recover()
+		const reads = server.count('FollowService/List')
+		await retry(page).click()
+		await expect(rows(page)).toHaveCount(1)
+		expect(server.count('FollowService/List')).toBeGreaterThan(reads)
+	})
+})
+
+test.describe('when the connection returns', () => {
+	test(`@spec ${UI} "The connection returns" @spec ${UI} "Still no answer"`, async ({
+		page,
+		context,
+	}) => {
+		const server = await openFailingServer(page)
+		server.fail('no answer', 'FollowService/List')
+		await page.goto('/my-artists')
+		await expectCause(page, 'noAnswer')
+		await context.setOffline(true)
+		await retry(page).click()
+		await expectCause(page, 'offline')
+		await expect(spinner(page)).toHaveCount(0)
+
+		// The first time the backend still does not answer: one read, no more.
+		const reads = server.count('FollowService/List')
+		await context.setOffline(false)
+		await expectCause(page, 'noAnswer')
+		await expect(spinner(page)).toHaveCount(0)
+		const once = server.count('FollowService/List')
+		expect(once).toBeGreaterThan(reads)
+		// A fixed wait: nothing signals that no read follows.
+		// eslint-disable-next-line playwright/no-wait-for-timeout
+		await page.waitForTimeout(2_000)
+		expect(server.count('FollowService/List')).toBe(once)
+
+		server.recover()
+		await context.setOffline(true)
+		await context.setOffline(false)
+		await expect(rows(page)).toHaveCount(1)
+	})
+
+	test('a service that failed is not read again by itself', async ({
+		page,
+		context,
+	}) => {
+		const server = await openFailingServer(page)
+		server.fail(INTERNAL, 'FollowService/List')
+		await page.goto('/my-artists')
+		await expectCause(page, 'service')
+		const reads = server.count('FollowService/List')
+		await context.setOffline(true)
+		await context.setOffline(false)
+		// A fixed wait: nothing signals that no read follows.
+		// eslint-disable-next-line playwright/no-wait-for-timeout
+		await page.waitForTimeout(1_000)
+		expect(server.count('FollowService/List')).toBe(reads)
+	})
+})
+
+test(`@spec ${SPEC} "An action fails on a screen" @spec ${SPEC} "Without a connection"`, async ({
+	page,
+	context,
+}) => {
+	const server = await openFailingServer(page)
+	await page.goto('/my-artists')
+	const level = page.locator('.artist-row .hype-dot[data-active="true"]')
+	await expect(level).toHaveAttribute('data-level', 'home', {
+		timeout: 30_000,
+	})
+
+	server.fail('no answer', 'FollowService/SetHype')
+	await context.setOffline(true)
+	await page.locator('.artist-row .hype-label').nth(3).click()
+
+	// @spec components/infrastructure/fan/web/global/snack-bar "The screen shows the saved value again"
+	await expect(snacks(page)).toHaveAttribute('data-severity', 'error', {
+		timeout: 30_000,
+	})
+	await expect(snacks(page)).toContainText('Hype を変更できませんでした')
+	await expect(snacks(page)).toContainText('インターネットにつながっていません')
+	await expect(snacks(page)).toHaveCount(1)
+	await expect(level).toHaveAttribute('data-level', 'home')
+	await expect(rows(page)).toContainText(ARTIST.name)
+})
+
+test(`@spec ${SPEC} "An error nobody expected"`, async ({ page }) => {
+	await openFailingServer(page)
+	await enableAnalytics(page)
+	const events = await recordPostHog(page)
+	await page.goto('/my-artists')
+	await expect(rows(page)).toHaveCount(1, { timeout: 30_000 })
+
+	await page.evaluate(() => {
+		setTimeout(() => {
+			throw new Error('nobody expected this')
+		}, 0)
+	})
+
+	await expect
+		.poll(() => named(events, '$exception'), { timeout: 30_000 })
+		.toHaveLength(1)
+	await expect(rows(page)).toHaveCount(1)
+	await expect(pageError(page)).toHaveCount(0)
+	await expect(snacks(page)).toHaveCount(0)
+	await expect(page.locator('dialog[open]')).toHaveCount(0)
+})
+
+test.describe('a screen that cannot be opened', () => {
+	/** The code of My Artists' screen, in a build and on the dev server. */
+	const MY_ARTISTS_CODE = /my-artists-route[^/]*\.(js|ts)(\?|$)/
+
+	test('the fan stays on the screen shown before', async ({
+		page,
+		context,
+	}) => {
+		await openFailingServer(page)
+		// Before the start, which fetches the other screens' code when idle.
+		await page.route(MY_ARTISTS_CODE, (route) => route.abort())
+		await page.goto('/settings')
+		await expect(page.getByTestId('settings-sign-out-group')).toBeVisible({
+			timeout: 30_000,
+		})
+		// With a connection the app reloads once for a missing file.
+		await context.setOffline(true)
+		await page.locator('.nav-tab[data-nav="my-artists"]').click()
+
+		await expect(snacks(page)).toContainText(ja.failure.openScreen)
+		await expect(snacks(page)).toContainText(ja.failure.offline.title)
+		await expect(page.getByTestId('settings-sign-out-group')).toBeVisible()
+		await expect(pageError(page)).toHaveCount(0)
+	})
+
+	test(`@spec ${SPEC} "The first screen fails to open"`, async ({ page }) => {
+		await openFailingServer(page)
+		await enableAnalytics(page)
+		const events = await recordPostHog(page)
+		await page.route(MY_ARTISTS_CODE, (route) => route.abort())
+		await page.goto('/my-artists')
+
+		await expectCause(page, 'noAnswer')
+		await expect(snacks(page)).toHaveCount(0)
+		await expect
+			.poll(() => JSON.stringify(named(events, '$exception')), {
+				timeout: 30_000,
+			})
+			.toContain('router_navigation_error')
+		await expectCause(page, 'noAnswer')
+
+		await page.unroute(MY_ARTISTS_CODE)
+		await retry(page).click()
+		await expect(rows(page)).toHaveCount(1, { timeout: 30_000 })
+		await expect(page).toHaveURL(/\/my-artists$/)
+		await expect(pageError(page)).toHaveCount(0)
+	})
+})

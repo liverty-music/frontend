@@ -8,11 +8,10 @@
 
 	<page-error
 		if.bind="store.state === 'error' && store.notifications.length === 0"
-		message.bind="'notifications.error' | t"
+		cause.bind="store.cause"
+		retry-action.bind="() => store.refresh()"
 		data-testid="notifications-error"
-	>
-		<button type="button" class="[ button ] [ state-layer ]" click.trigger="store.refresh()" t="notifications.retry"></button>
-	</page-error>
+	></page-error>
 
 	<p if.bind="store.state === 'ready' && store.notifications.length === 0" class="notifications-lead" data-testid="notifications-empty" t="notifications.empty"></p>
 

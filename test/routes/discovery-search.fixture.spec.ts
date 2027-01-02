@@ -1,7 +1,7 @@
-import { I18N, I18nConfiguration } from '@aurelia/i18n'
+import { I18nConfiguration } from '@aurelia/i18n'
 import { createFixture } from '@aurelia/testing'
 import { Code, ConnectError } from '@connectrpc/connect'
-import { IEventAggregator, resolve } from 'aurelia'
+import { resolve } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { SNACK_LONG_MS } from '../../shared/ui/snack-bar/snack'
@@ -9,6 +9,7 @@ import { SnackBar } from '../../shared/ui/snack-bar/snack-bar'
 import { StatePlaceholder } from '../../src/components/state-placeholder/state-placeholder'
 import { BusyOnClickCustomAttribute } from '../../src/custom-attributes/busy-on-click'
 import type { Artist } from '../../src/entities/artist'
+import { IFailureSnack } from '../../src/failure/failure-snack'
 import ja from '../../src/locales/ja/translation.json'
 import { DiscoverySearchBar } from '../../src/routes/discovery/discovery-search-bar'
 import { DiscoverySearchResults } from '../../src/routes/discovery/discovery-search-results'
@@ -49,8 +50,7 @@ async function mount() {
 		public onDiscovery = true
 		public readonly search = new SearchController(
 			client,
-			resolve(IEventAggregator),
-			resolve(I18N),
+			resolve(IFailureSnack),
 			{
 				onEnterSearchMode: () => {},
 				onExitSearchMode,
@@ -367,7 +367,9 @@ describe('Discovery search', () => {
 		it('@spec components/infrastructure/fan/web/route/discovery "Search times out"', async () => {
 			await fail(await send('Vaundy'), timeout())
 
-			expect(screen.snacks()).toEqual([ja.discovery.searchFailed])
+			expect(screen.snacks()).toEqual([
+				`${ja.discovery.searchFailed}${ja.failure.noAnswer.title}`,
+			])
 			expect(screen.names()).toEqual([])
 			expect(screen.loading()).toBe(false)
 			expect(screen.noResults()).toBe(false)

@@ -30,6 +30,7 @@ import {
 	tierRank,
 	tierSpec,
 } from '../../entities/follow-plan'
+import { IFailureSnack } from '../../failure/failure-snack'
 import {
 	Events,
 	IAnalyticsService,
@@ -140,6 +141,7 @@ export class PlanList {
 	private readonly users = resolve(IUserStore)
 	private readonly stripe = resolve(IStripeService)
 	private readonly ea = resolve(IEventAggregator)
+	private readonly failureSnack = resolve(IFailureSnack)
 	private readonly i18n = resolve(I18N)
 	private readonly router = resolve(IRouter)
 	private readonly element = resolve(INode) as HTMLElement
@@ -488,14 +490,7 @@ export class PlanList {
 			}
 			this.logger.warn('Changing the tier failed', { tier, error: err })
 			this.sheet = null
-			this.ea.publish(
-				new Snack(
-					this.i18n.tr(
-						isTooManyRequests(err) ? 'common.tooMany' : 'planList.changeFailed',
-					),
-					'error',
-				),
-			)
+			this.failureSnack.show('planList.changeFailed', err)
 		} finally {
 			this.busy = false
 		}

@@ -1,4 +1,5 @@
 <import from="./display-name-sheet.css"></import>
+<import from="../failure-note/failure-note"></import>
 
 <bottom-sheet
   open.bind="isOpen"
@@ -37,12 +38,7 @@
       class="[ field-error ] [ md-typescale-body-medium ]"
       data-testid="display-name-error"
     ><svg-icon name="warning" size="sm" aria-hidden="true"></svg-icon><span t.bind="'displayName.problem.' + problem"></span></p>
-    <p
-      if.bind="saveFailed"
-      role="alert"
-      class="[ field-error ] [ md-typescale-body-medium ]"
-      data-testid="display-name-save-error"
-    ><svg-icon name="warning" size="sm" aria-hidden="true"></svg-icon><span t="displayName.saveFailed"></span></p>
+    <failure-note failure.bind="saveFailure"></failure-note>
     <div class="[ sheet-actions ]">
       <button
         type="submit"

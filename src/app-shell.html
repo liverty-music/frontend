@@ -1,5 +1,4 @@
-<import from="./components/account-load-notice/account-load-notice"></import>
-<import from="./components/error-banner/error-banner"></import>
+<import from="./components/page-error/page-error"></import>
 <import from="../shared/ui/snack-bar/snack-bar"></import>
 <import from="./components/action-menu/action-menu"></import>
 <import from="./components/notification-bell/notification-bell"></import>
@@ -24,10 +23,14 @@
   ></notification-bell>
 </page-header>
 
-<!-- On every screen while a signed-in fan's User could not be loaded. -->
-<account-load-notice></account-load-notice>
-
 <au-viewport></au-viewport>
+
+<!-- The first screen could not be opened, so there is none to stay on. -->
+<page-error
+  if.bind="openFailure"
+  cause.bind="openFailure"
+  retry-action.bind="() => reload()"
+></page-error>
 
 <!-- Where a route docks a control at the bottom of its screen (IDockSlot; My
      Artists' Done bar). Empty, it takes no height. -->
@@ -51,7 +54,6 @@
 <guide-screen></guide-screen>
 <!-- Loaded when a screen first asks for the home area. -->
 <au-compose if.bind="homeAreaPromptView" component.bind="homeAreaPromptView"></au-compose>
-<error-banner></error-banner>
 <!-- Opens when a follow control is refused at the plan's follow limit
      (FollowLimitReached), wherever the control is. Loaded after the first
      screen. -->

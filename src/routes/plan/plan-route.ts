@@ -11,6 +11,9 @@ import {
 	keptFollows,
 	tierSpec,
 } from '../../entities/follow-plan'
+import { type ActionFailure, actionFailure } from '../../failure/action-failure'
+import { type FailureCause, failureCause } from '../../failure/failure-cause'
+import { IFailureSnack } from '../../failure/failure-snack'
 import { IAuthService } from '../../services/auth-service'
 import { IFollowPlanStore } from '../../services/follow-plan-store'
 import { IFollowStore } from '../../services/follow-store'
@@ -48,11 +51,16 @@ export class PlanRoute {
 	private readonly followPlan = resolve(IFollowPlanStore)
 	private readonly followStore = resolve(IFollowStore)
 	private readonly ea = resolve(IEventAggregator)
+	private readonly failureSnack = resolve(IFailureSnack)
+	/** Why the last press of the keep picker's button saved nothing. */
+	public keepFailure: ActionFailure | null = null
 	private readonly i18n = resolve(I18N)
 	private readonly logger = resolve(ILogger).scopeTo('PlanRoute')
 	private readonly location = resolve(IDocumentLocation)
 
 	public loadState: PlanLoadState = 'loading'
+	/** Why the last read failed, for the page error. */
+	public cause: FailureCause = 'service'
 
 	/** The keep picker is open for this reason; null shows the plans. */
 	public keepReason: KeepReason | null = null
@@ -67,7 +75,8 @@ export class PlanRoute {
 	}
 
 	public async load(): Promise<void> {
-		this.loadState = 'loading'
+		// A page error stays while it tries again.
+		if (this.loadState !== 'error') this.loadState = 'loading'
 		try {
 			await Promise.all([
 				this.followPlan.refresh(),
@@ -76,6 +85,7 @@ export class PlanRoute {
 			this.loadState = 'ready'
 		} catch (err) {
 			this.logger.warn('Loading the plan failed', { error: err })
+			this.cause = failureCause(err)
 			this.loadState = 'error'
 		}
 	}
@@ -196,6 +206,7 @@ export class PlanRoute {
 	}
 
 	public closeKeepPicker(): void {
+		this.keepFailure = null
 		this.keepReason = null
 		this.keepTier = null
 		this.selected = []
@@ -215,12 +226,13 @@ export class PlanRoute {
 	public async confirmKeep(): Promise<void> {
 		if (this.overBy > 0 || !this.keepReason) return
 		const tier = this.keepReason === 'tier' ? this.keepTier : null
+		this.keepFailure = null
 		try {
 			await this.followPlan.setKeptArtists(this.picks)
 			if (tier) await this.followPlan.setTier(tier)
 		} catch (err) {
 			this.logger.warn('Keeping the picks failed', { tier, error: err })
-			this.ea.publish(new Snack(this.i18n.tr('plan.keep.saveFailed'), 'error'))
+			this.keepFailure = actionFailure('plan.keep.saveFailed', err)
 			return
 		}
 		this.closeKeepPicker()
@@ -239,9 +251,7 @@ export class PlanRoute {
 			this.location.assign(await this.followPlan.openBillingPage())
 		} catch (err) {
 			this.logger.warn('Opening the billing page failed', { error: err })
-			this.ea.publish(
-				new Snack(this.i18n.tr('planList.billingFailed'), 'error'),
-			)
+			this.failureSnack.show('planList.billingFailed', err)
 		}
 	}
 

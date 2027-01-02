@@ -31,7 +31,7 @@ import { IAnalyticsService } from '../../src/lib/analytics/analytics-service'
 import ja from '../../src/locales/ja/translation.json'
 import { ConcertRoute } from '../../src/routes/concert/concert-route'
 import { IAuthService } from '../../src/services/auth-service'
-import { IErrorBoundaryService } from '../../src/services/error-boundary-service'
+import { IErrorReporter } from '../../src/services/error-reporter'
 import { IFollowStore } from '../../src/services/follow-store'
 import {
 	type HeldTickets,
@@ -41,7 +41,7 @@ import { IPurchasedTicketStore } from '../../src/services/purchased-ticket-store
 import { IUserStore } from '../../src/services/user-store'
 import { createMockAnalytics } from '../helpers/mock-analytics'
 import { createMockAuth } from '../helpers/mock-auth'
-import { createMockErrorBoundary } from '../helpers/mock-error-boundary'
+import { createMockErrorReporter } from '../helpers/mock-error-reporter'
 
 const EVENT_ID = '019a0000-0000-7000-8000-0000000000e1'
 const ARTIST_ID = '019a0000-0000-7000-8000-0000000000b1'
@@ -98,7 +98,7 @@ describe('ConcertRoute (fixture)', () => {
 			},
 			[
 				// Key actions add a step for the error report.
-				Registration.instance(IErrorBoundaryService, createMockErrorBoundary()),
+				Registration.instance(IErrorReporter, createMockErrorReporter()),
 				Registration.instance(IAnalyticsService, createMockAnalytics()),
 				I18nConfiguration.customize((o) => {
 					o.initOptions = { lng: 'en', resources: { en: { translation: {} } } }
@@ -197,7 +197,7 @@ async function renderSales(
 		},
 		[
 			// Key actions add a step for the error report.
-			Registration.instance(IErrorBoundaryService, createMockErrorBoundary()),
+			Registration.instance(IErrorReporter, createMockErrorReporter()),
 			Registration.instance(IAnalyticsService, createMockAnalytics()),
 			I18nConfiguration.customize((o) => {
 				o.initOptions = { lng: 'ja', resources: { ja: { translation: ja } } }
