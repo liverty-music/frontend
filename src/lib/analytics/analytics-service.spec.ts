@@ -1043,15 +1043,6 @@ describe('AnalyticsService', () => {
 			sut.dispose()
 		})
 
-		it(`@spec ${SPEC} "The recording shows the app's styles"`, async () => {
-			// The recorder's own option; 0, or none, writes it during the start.
-			await openApp()
-
-			expect(initConfig()).toMatchObject({
-				session_recording: { inlineStylesheetBudgetRules: 1 },
-			})
-		})
-
 		it(`@spec ${SPEC} "Masked text"`, async () => {
 			await openApp()
 

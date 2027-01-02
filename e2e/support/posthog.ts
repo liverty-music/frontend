@@ -1,6 +1,6 @@
 import { gunzipSync } from 'node:zlib'
 
-import type { Page, Route } from './test'
+import { expect, type Page, type Route } from './test'
 
 /**
  * Fan-app helpers for specs that assert on the usage events the app sends to
@@ -152,6 +152,44 @@ export function snapshotsOf(events: SentEvent[]): Record<string, unknown>[] {
 			return snapshot
 		})
 	})
+}
+
+/**
+ * Waits until the recording's first full snapshot is sent. The recording starts
+ * some seconds after the SDK, which then holds it until the visitor interacts.
+ */
+export async function recordingStarts(
+	page: Page,
+	events: SentEvent[],
+): Promise<void> {
+	await expect
+		.poll(
+			async () => {
+				await page.mouse.move(100, 300)
+				await page.mouse.move(260, 380)
+				await page.mouse.wheel(0, 20)
+				return snapshotsOf(events).some((s) => s.type === 2)
+			},
+			{ timeout: 30_000 },
+		)
+		.toBe(true)
+}
+
+/** Every string of a serialized rrweb node tree under `key`. */
+export function stringsUnder(
+	value: unknown,
+	key: string,
+	out: string[] = [],
+): string[] {
+	if (Array.isArray(value)) {
+		for (const item of value) stringsUnder(item, key, out)
+	} else if (value && typeof value === 'object') {
+		for (const [k, v] of Object.entries(value)) {
+			if (k === key && typeof v === 'string') out.push(v)
+			else stringsUnder(v, key, out)
+		}
+	}
+	return out
 }
 
 /** A gzip-compressed JSON string as the recorder sends it, or the string. */
