@@ -722,13 +722,20 @@ export class AppShell {
 		}
 	}
 
-	public binding(): void {
-		// A screen without the chrome opens without it: the navigation bar would
-		// show until the screen's files are there, and then vanish. Welcome sends
-		// a signed-in fan on to the Timetable, so for them the bar is right.
+	/**
+	 * Whether the screen of the opened address shows the chrome. One without it
+	 * opens without it: the navigation bar would show until the screen's files
+	 * are there, and then vanish. Welcome sends a signed-in fan on to the
+	 * Timetable, so for them the bar is right.
+	 */
+	private opensWithChrome(): boolean {
 		const opened = screenAt(window.location.pathname)
-		const passesOn = opened === 'welcome' && this.auth.storedSub() !== null
-		this.shellRoute.data ??= { chrome: passesOn || chromeOf(opened) }
+		if (opened === 'welcome' && this.auth.storedSub() !== null) return true
+		return chromeOf(opened)
+	}
+
+	public binding(): void {
+		this.shellRoute.data ??= { chrome: this.opensWithChrome() }
 		this.applySettingsItem()
 		void this.auth.ready.then(() => this.notifications.refresh())
 		void this.expiredSignIn.watch()
