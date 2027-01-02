@@ -24,7 +24,6 @@
 
 		/* A `card` whose rows pad themselves. */
 		.consent-card {
-			--flow-space: 0;
 			--card-padding: 0;
 
 			overflow: hidden;
