@@ -8,7 +8,11 @@
 export class UserLoaded {
 	private readonly work: Promise<unknown>[] = []
 
-	constructor(public readonly userId: string) {}
+	constructor(
+		public readonly userId: string,
+		/** The account was created by this load. */
+		public readonly isNewAccount = false,
+	) {}
 
 	public waitUntil(work: Promise<unknown>): void {
 		this.work.push(work)

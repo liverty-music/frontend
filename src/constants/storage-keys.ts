@@ -18,6 +18,9 @@ export const StorageKeys = {
 	// level, so a closed card comes back (see prompt-card-service.ts).
 	promptCardsClosed: 'promptCards.closed',
 	questShared: 'quest.shared',
+	// What the Timetable last found of each Quest for the guest or the signed-in
+	// fan (quest-storage.ts), so that a completed one is reported once.
+	questFound: 'quest.found',
 	questDeclined: 'quest.declined',
 	questOpened: 'quest.opened',
 	questShown: 'quest.shown',

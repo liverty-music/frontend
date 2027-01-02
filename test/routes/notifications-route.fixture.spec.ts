@@ -7,11 +7,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { Snack } from '../../shared/ui/snack-bar/snack'
 import type { Notification } from '../../src/entities/notification'
+import { IAnalyticsService } from '../../src/lib/analytics/analytics-service'
 import en from '../../src/locales/en/translation.json'
 import ja from '../../src/locales/ja/translation.json'
 import { NotificationsRoute } from '../../src/routes/notifications/notifications-route'
 import { IAuthService } from '../../src/services/auth-service'
 import { INotificationStore } from '../../src/services/notification-store'
+import { createMockAnalytics } from '../helpers/mock-analytics'
 
 const NOW = new Date('2026-11-07T12:00:00Z')
 
@@ -46,6 +48,7 @@ async function render(
 		markRead: vi.fn(async () => {}),
 	}
 	const router = { load: vi.fn(async () => true) }
+	const analytics = createMockAnalytics()
 	const fixture = await createFixture
 		.html('<notifications-route></notifications-route>')
 		.deps(
@@ -58,6 +61,7 @@ async function render(
 			}),
 			Registration.instance(INotificationStore, store),
 			Registration.instance(IRouter, router),
+			Registration.instance(IAnalyticsService, analytics),
 			Registration.instance(IAuthService, {
 				isAuthenticated: state.isAuthenticated ?? true,
 				ready: Promise.resolve(),
@@ -77,7 +81,7 @@ async function render(
 		host.querySelector('notifications-route') as HTMLElement,
 	).viewModel
 	const ea = fixture.container.get(IEventAggregator)
-	return { store, router, host, items, vm, ea }
+	return { store, router, analytics, host, items, vm, ea }
 }
 
 describe('NotificationsRoute', () => {
@@ -196,6 +200,33 @@ describe('NotificationsRoute', () => {
 
 		expect(store.markRead).toHaveBeenCalledWith('win')
 		expect(router.load).toHaveBeenCalledWith('/tickets')
+	})
+
+	// @spec components/infrastructure/fan/web/route/notifications "Tap a new-concert item"
+	it('reports the opened item with its type, and the path without its query', async () => {
+		const { items, analytics } = await render({
+			notifications: [
+				notification({
+					id: 'new',
+					type: 'new_concerts',
+					link: '/timetable?artist=a-1&notification=new',
+				}),
+			],
+		})
+
+		items()[0].click()
+
+		expect(analytics.capture.mock.calls).toEqual([
+			[
+				'notification.opened',
+				{
+					notification_id: 'new',
+					type: 'new_concerts',
+					path: '/timetable',
+					source: 'notification_center',
+				},
+			],
+		])
 	})
 
 	// @spec components/infrastructure/fan/web/route/notifications "Guest"

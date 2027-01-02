@@ -1,6 +1,6 @@
 import { I18N } from '@aurelia/i18n'
 import { IRouter } from '@aurelia/router'
-import { IEventAggregator, Registration } from 'aurelia'
+import { EventAggregator, IEventAggregator, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createTestContainer } from '../../../test/helpers/create-container'
@@ -11,10 +11,13 @@ import { IAnalyticsService } from '../../lib/analytics/analytics-service'
 import { IAnimationPreference } from '../../services/animation-preference'
 import { IAuthService } from '../../services/auth-service'
 import { IBottomSheetTracker } from '../../services/bottom-sheet-tracker'
+import { SignedOut } from '../../services/events/signed-out'
+import { UserLoaded } from '../../services/events/user-loaded'
 import { IFollowStore } from '../../services/follow-store'
 import { INotificationPromptService } from '../../services/notification-prompt-service'
 import { IPromptCoordinator } from '../../services/prompt-coordinator'
 import { IPwaInstallService } from '../../services/pwa-install-service'
+import { IQuestStore } from '../../services/quest-store'
 import { ITicketJourneyStore } from '../../services/ticket-journey-store'
 import { QuestBoard } from './quest-board'
 
@@ -31,7 +34,11 @@ function emptyDates(count: number): DateGroup[] {
 
 describe('QuestBoard', () => {
 	const auth = { isAuthenticated: true, signUp: vi.fn() }
-	const follows = { followedCount: 4, fanHasSetHype: false }
+	const follows = {
+		followedCount: 4,
+		fanHasSetHype: false,
+		guestFollows: [] as unknown[],
+	}
 	const journeys = { journeyMap: new Map<string, string>(), known: true }
 	const pwa = {
 		isOfferedInstalling: false,
@@ -48,7 +55,7 @@ describe('QuestBoard', () => {
 	}
 	const analytics = { capture: vi.fn() }
 	const router = { load: vi.fn() }
-	const events = { publish: vi.fn(), subscribe: vi.fn() }
+	let events: IEventAggregator
 	const lineup = { lineupCount: 0, candidateCount: 2 }
 	const animation = { enabled: true, reducedMotion: false }
 
@@ -104,7 +111,7 @@ describe('QuestBoard', () => {
 		const sut = container.invoke(QuestBoard)
 		const fake = dialog()
 		sut.dialog = fake as unknown as QuestTicketDialog
-		return { sut, dialog: fake, prompts }
+		return { sut, dialog: fake, prompts, container }
 	}
 
 	const shown = (sut: QuestBoard): QuestKind[] =>
@@ -121,11 +128,17 @@ describe('QuestBoard', () => {
 			)
 
 	beforeEach(() => {
+		events = new EventAggregator()
 		sessionStorage.clear()
 		localStorage.clear()
 		auth.isAuthenticated = true
 		follows.followedCount = 4
 		follows.fanHasSetHype = false
+		follows.guestFollows = []
+		journeys.journeyMap = new Map()
+		pwa.isOfferedInstalling = false
+		pwa.isInstalled = false
+		push.isAllowed = false
 		push.pushState.mockResolvedValue('offerable')
 		vi.clearAllMocks()
 	})
@@ -387,9 +400,6 @@ describe('QuestBoard', () => {
 		await new Promise((done) => setTimeout(done))
 
 		expect(back.dialog.finish).toHaveBeenCalledTimes(1)
-		expect(analytics.capture).toHaveBeenCalledWith('quest.completed', {
-			quest: 'follow',
-		})
 
 		await back.sut.closed('follow')
 		const again = board()
@@ -446,6 +456,170 @@ describe('QuestBoard', () => {
 
 		expect(shown(sut)).not.toContain('follow')
 		expect(dialog.finish).not.toHaveBeenCalled()
+	})
+
+	describe('a completed Quest is reported once', () => {
+		/** The fan opens the Timetable, as after a navigation or a new start. */
+		async function visit() {
+			const { sut } = board()
+			await sut.refresh()
+			await sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+			return sut
+		}
+		const completed = () =>
+			analytics.capture.mock.calls
+				.filter(([name]) => name === 'quest.completed')
+				.map(([, props]) => props)
+		/** What the real store does when the app starts again in the same browser. */
+		const nextDay = () => sessionStorage.clear()
+
+		// @spec components/infrastructure/fan/web/global/quest-ticket "Done from its ticket"
+		it('names a Quest done after its ticket was opened', async () => {
+			follows.followedCount = 5
+			const first = await visit()
+			await first.open({ kind: 'hype', from: document.body })
+
+			follows.fanHasSetHype = true
+			await visit()
+
+			expect(completed()).toEqual([{ quest: 'hype', ticket_opened: true }])
+		})
+
+		// @spec components/infrastructure/fan/web/global/quest-ticket "Done without its ticket"
+		// @spec components/infrastructure/fan/web/global/quest-ticket "Seen again"
+		it('names a Quest done without its ticket, and only the first time', async () => {
+			await visit()
+			follows.followedCount = 5
+			await visit()
+			await visit()
+
+			// Undone and done again is not a second completion.
+			follows.followedCount = 4
+			await visit()
+			follows.followedCount = 5
+			await visit()
+
+			expect(completed()).toEqual([{ quest: 'follow', ticket_opened: false }])
+		})
+
+		// @spec components/infrastructure/fan/web/global/quest-ticket "Done in a later session"
+		it('remembers the opened ticket until the next session', async () => {
+			pwa.isOfferedInstalling = true
+			const first = await visit()
+			await first.open({ kind: 'install', from: document.body })
+
+			nextDay()
+			pwa.isOfferedInstalling = false
+			pwa.isInstalled = true
+			await visit()
+
+			expect(completed()).toEqual([{ quest: 'install', ticket_opened: true }])
+		})
+
+		// @spec components/infrastructure/fan/web/global/quest-ticket "Already done on a new device"
+		it('reports nothing that was done before the first look', async () => {
+			push.pushState.mockResolvedValue('on')
+			journeys.journeyMap = new Map([['c1', 'tracking']])
+			follows.fanHasSetHype = true
+
+			await visit()
+			await visit()
+
+			expect(completed()).toEqual([])
+		})
+
+		it('does not take an allowed browser for a registered one before the read', async () => {
+			push.isAllowed = true
+			push.pushState.mockReturnValue(new Promise(() => {}))
+			const { sut } = board()
+			void sut.refresh()
+			await sut.show({ dates: emptyDates(30), hideAway: false, lineup })
+
+			push.pushState.mockResolvedValue('offerable')
+			await visit()
+			expect(completed()).toEqual([])
+
+			push.pushState.mockResolvedValue('on')
+			await visit()
+			expect(completed()).toEqual([{ quest: 'push', ticket_opened: false }])
+		})
+
+		/** A guest who follows no artist sees the Timetable. */
+		async function visitAsGuest() {
+			auth.isAuthenticated = false
+			follows.followedCount = 0
+			await visit()
+		}
+
+		function signIn(ea: IEventAggregator, isNewAccount: boolean) {
+			auth.isAuthenticated = true
+			ea.publish(new UserLoaded('user-1', isNewAccount))
+		}
+
+		// @spec components/infrastructure/fan/web/global/quest-ticket "Guest signs up"
+		it('reports only the sign-up of a new account', async () => {
+			const { container } = board()
+			container.get(IQuestStore)
+			await visitAsGuest()
+
+			signIn(container.get(IEventAggregator), true)
+			follows.followedCount = 5
+			await visit()
+
+			expect(completed()).toEqual([{ quest: 'sign_up', ticket_opened: false }])
+		})
+
+		// @spec components/infrastructure/fan/web/global/quest-ticket "Returning fan signs in on a new device"
+		it('reports nothing of an existing account the guest signs in to', async () => {
+			const { container } = board()
+			container.get(IQuestStore)
+			await visitAsGuest()
+
+			signIn(container.get(IEventAggregator), false)
+			follows.followedCount = 20
+			follows.fanHasSetHype = true
+			await visit()
+
+			expect(completed()).toEqual([])
+		})
+
+		// @spec components/infrastructure/fan/web/global/quest-ticket "Signing out and in again"
+		it('reports nothing after a sign-out and a sign-in', async () => {
+			const { container } = board()
+			container.get(IQuestStore)
+			await visit()
+
+			container.get(IEventAggregator).publish(new SignedOut('signed_out'))
+			await visitAsGuest()
+			signIn(container.get(IEventAggregator), false)
+			follows.followedCount = 4
+			await visit()
+
+			expect(completed()).toEqual([])
+		})
+
+		// @spec components/infrastructure/fan/web/global/quest-ticket "Sign-up before the first Timetable"
+		it('reports no sign-up of a guest who never saw the Timetable', async () => {
+			const { container } = board()
+			container.get(IQuestStore)
+
+			signIn(container.get(IEventAggregator), true)
+			await visit()
+
+			expect(completed()).toEqual([])
+		})
+
+		it("waits until the guest's follows are in the account", async () => {
+			follows.followedCount = 2
+			follows.guestFollows = [{}, {}, {}, {}, {}]
+			await visit()
+
+			follows.followedCount = 5
+			follows.guestFollows = []
+			await visit()
+
+			expect(completed()).toEqual([])
+		})
 	})
 
 	// @spec components/infrastructure/fan/web/global/quest-ticket "Next in line"
@@ -612,6 +786,7 @@ describe('QuestBoard', () => {
 		follows.fanHasSetHype = true
 		const back = board()
 		let closing: Promise<void> = Promise.resolve()
+		const published = vi.spyOn(events, 'publish')
 		back.dialog.finish = vi.fn(async () => {
 			const kind = back.dialog.kind as QuestKind
 			// A stamp takes time, as the real one does.
@@ -632,7 +807,7 @@ describe('QuestBoard', () => {
 		await closing
 		await new Promise((done) => setTimeout(done, 20))
 
-		expect(events.publish).toHaveBeenCalledTimes(1)
+		expect(published).toHaveBeenCalledTimes(1)
 	})
 
 	// @spec components/infrastructure/fan/web/global/quest-ticket "Reduced motion"

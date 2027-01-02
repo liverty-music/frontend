@@ -143,6 +143,19 @@ export class TierShareButton {
 		this.sharing = true
 		// Done by the press, whether or not anything is posted.
 		this.quests.recordShare('share-tier-list')
+		const report = (outcome: ShareImagesOutcome): void => {
+			this.element.dispatchEvent(
+				new CustomEvent<TierSharedDetail>('tier-shared', {
+					bubbles: true,
+					detail: {
+						outcome,
+						artistCount: this.artistCount,
+						excludedCount: this.excludedCount,
+						hasDisplayName: this.drawnWithName,
+					},
+				}),
+			)
+		}
 		try {
 			const outcome = await shareFile(this.device, {
 				files: [file],
@@ -153,18 +166,9 @@ export class TierShareButton {
 					'tier',
 				),
 			})
-			this.element.dispatchEvent(
-				new CustomEvent<TierSharedDetail>('tier-shared', {
-					bubbles: true,
-					detail: {
-						outcome: outcome === 'shared' ? 'completed' : outcome,
-						artistCount: this.artistCount,
-						excludedCount: this.excludedCount,
-						hasDisplayName: this.drawnWithName,
-					},
-				}),
-			)
+			report(outcome === 'shared' ? 'completed' : outcome)
 		} catch (err) {
+			report('failed')
 			this.logger.warn('Sharing the tier list failed', { error: err })
 			this.ea.publish(
 				new Snack(this.i18n.tr('sharePreview.shareFailed'), 'error'),

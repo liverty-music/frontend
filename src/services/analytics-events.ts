@@ -1,3 +1,4 @@
+import type { Hype } from '../entities/follow'
 import type {
 	AccountLoadErrorKind,
 	AccountLoadMoment,
@@ -50,6 +51,7 @@ export type EventSource =
 	| 'notification'
 	| 'discovery_artists'
 	| 'discovery_concerts'
+	| 'concert_page'
 
 // -- Per-event property type declarations -------------------------------------
 
@@ -59,9 +61,12 @@ export type ArtistSearchProps = {
 	result_count: number
 }
 
+/** A concert was shown: the concert sheet opened, or the Concert page showed it. */
 export type ConcertDetailViewedProps = {
 	event_id: string
-	artist_id: string
+	/** The performer shown first; absent when the concert names none. */
+	artist_id?: string
+	/** The screen that opened the sheet, or `concert_page`. */
 	source: EventSource
 }
 
@@ -188,6 +193,20 @@ export type ArtistFollowGuestProps = {
 	source: FollowScreen
 }
 
+/** A guest unfollowed an artist (a signed-in unfollow is reported by the server). */
+export type ArtistUnfollowGuestProps = {
+	artist_id: string
+	/** Artists the guest still follows. */
+	followed_count: number
+}
+
+/** A guest chose another hype level (a signed-in change is reported by the server). */
+export type ArtistHypeChangeGuestProps = {
+	artist_id: string
+	/** The level chosen. */
+	hype: Hype
+}
+
 /** A FollowPlan tier as events name it. */
 export type AnalyticsFollowTier = 'live_house' | 'hall' | 'arena'
 
@@ -285,11 +304,14 @@ export type AnalyticsQuest =
 	| 'share_tier_list'
 	| 'share_lineup'
 
-/**
- * A quest ticket was shown (once per session), opened or declined, or a Quest
- * the fan opened from its ticket was done.
- */
+/** A quest ticket was shown (once per session), opened or declined. */
 export type QuestProps = { quest: AnalyticsQuest }
+
+/** The Timetable found a Quest done that it had found open for the same fan. */
+export type QuestCompletedProps = QuestProps & {
+	/** The fan opened the Quest's ticket in between. */
+	ticket_opened: boolean
+}
 
 /** Where a push-permission request started. */
 export type PermissionRequestSource =
@@ -363,15 +385,22 @@ export type ConcertSharedProps = {
 /** The fan used the Settings 友達に教える row. */
 export type AppSharedProps = {
 	/** `copied`: the browser has no share sheet, so the address was copied. */
-	outcome: 'completed' | 'cancelled' | 'copied'
+	outcome: 'completed' | 'cancelled' | 'copied' | 'failed'
 }
 
 /** What a share preview shows. */
 export type SharePreviewKind = 'tier' | 'timetable'
 
-/** A share preview opened and read what it shows. */
+/** The screen a preview of the live lineup was shown on, or shared from. */
+export type LineupScreen = 'timetable' | 'timetable_pick'
+
+/**
+ * A share preview opened and read what it shows, or the picking screen showed
+ * the festival poster.
+ */
 export type SharePreviewOpenedProps = {
 	kind: SharePreviewKind
+	screen: LineupScreen
 	/** Artists or concerts the images show; 0: the fan is told how to add one. */
 	item_count: number
 }
@@ -386,12 +415,14 @@ export type DisplayNameChangedProps = {
 }
 
 /** How a share of images from a share preview ended. */
-export type ShareImagesOutcome = 'completed' | 'cancelled' | 'downloaded'
+export type ShareImagesOutcome =
+	'completed' | 'cancelled' | 'downloaded' | 'failed'
 
 /** The fan's share of the live lineup images ended. */
 export type TimetableSharedProps = {
 	/** `downloaded`: the browser cannot share files. */
 	outcome: ShareImagesOutcome
+	screen: LineupScreen
 	/** Concerts the shared images show. */
 	concert_count: number
 	/** Which of the two images the fan chose. */
@@ -420,8 +451,8 @@ export type TicketImageSharedProps = {
 }
 
 /**
- * A push notification's interaction, as the pushed message's data states it.
- * An older message without a type is reported without one.
+ * What the fan did with a Notification. An older push message without a type is
+ * reported without one.
  */
 type NotificationInteractionProps = {
 	notification_id: string
@@ -433,7 +464,10 @@ type NotificationInteractionProps = {
 	path: string
 }
 
-export type NotificationOpenedProps = NotificationInteractionProps
+export type NotificationOpenedProps = NotificationInteractionProps & {
+	/** Where the fan opened it. */
+	source: 'push' | 'notification_center'
+}
 
 export type NotificationDismissedProps = NotificationInteractionProps
 
@@ -647,6 +681,8 @@ export const Events = {
 	FollowLimitShown: 'follow_limit.shown',
 	FollowPlanChosen: 'follow_plan.chosen',
 	ArtistFollowGuest: 'artist.follow.guest',
+	ArtistUnfollowGuest: 'artist.unfollow.guest',
+	ArtistHypeChangeGuest: 'artist.hype_change.guest',
 	OnboardingTimetableReady: 'onboarding.timetable.ready',
 	GuestFollowsMerged: 'guest.follows.merged',
 	NotificationPermissionResult: 'notification.permission.result',
@@ -715,6 +751,8 @@ export type EventPropsMap = {
 	'follow_limit.shown': FollowLimitShownProps
 	'follow_plan.chosen': FollowPlanChosenProps
 	'artist.follow.guest': ArtistFollowGuestProps
+	'artist.unfollow.guest': ArtistUnfollowGuestProps
+	'artist.hype_change.guest': ArtistHypeChangeGuestProps
 	'onboarding.timetable.ready': OnboardingTimetableReadyProps
 	'guest.follows.merged': GuestFollowsMergedProps
 	'notification.permission.result': NotificationPermissionResultProps
@@ -751,7 +789,7 @@ export type EventPropsMap = {
 	'quest.ticket.shown': QuestProps
 	'quest.ticket.opened': QuestProps
 	'quest.ticket.declined': QuestProps
-	'quest.completed': QuestProps
+	'quest.completed': QuestCompletedProps
 }
 
 /**

@@ -11,6 +11,11 @@ import type {
 	Notification,
 	NotificationKind,
 } from '../../entities/notification'
+import {
+	Events,
+	IAnalyticsService,
+} from '../../lib/analytics/analytics-service'
+import { notificationPath } from '../../lib/analytics/notification-interaction'
 import { IAuthService } from '../../services/auth-service'
 import { INotificationStore } from '../../services/notification-store'
 
@@ -39,6 +44,7 @@ export class NotificationsRoute implements IRouteViewModel {
 	private readonly i18n = resolve(I18N)
 	private readonly auth = resolve(IAuthService)
 	private readonly ea = resolve(IEventAggregator)
+	private readonly analytics = resolve(IAnalyticsService)
 
 	/**
 	 * A guest is sent to the welcome page with a notice. The app's auth hook lets
@@ -63,6 +69,12 @@ export class NotificationsRoute implements IRouteViewModel {
 
 	/** Mark the notification read without waiting, and open its link. */
 	public open(notification: Notification): void {
+		this.analytics.capture(Events.NotificationOpened, {
+			notification_id: notification.id,
+			...(notification.type && { type: notification.type }),
+			path: notificationPath(notification.link, window.location.origin),
+			source: 'notification_center',
+		})
 		void this.store.markRead(notification.id)
 		void this.router.load(notification.link)
 	}

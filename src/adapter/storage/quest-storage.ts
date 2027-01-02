@@ -44,6 +44,63 @@ export function saveSharedQuests(kinds: ReadonlySet<QuestKind>): void {
 	write(device, StorageKeys.questShared, [...kinds])
 }
 
+/**
+ * What the Timetable last found of a Quest: open and not done, the same with its
+ * ticket opened since, or done.
+ */
+export type QuestFinding = 'open' | 'opened' | 'done'
+
+const FINDINGS: readonly unknown[] = ['open', 'opened', 'done']
+
+/** The findings of one guest or one signed-in fan on this device. */
+export interface FoundQuests {
+	isAuthenticated: boolean
+	findings: ReadonlyMap<QuestKind, QuestFinding>
+}
+
+/** Null when the Timetable found nothing yet, or the record cannot be read. */
+export function loadFoundQuests(): FoundQuests | null {
+	const value = read(device, StorageKeys.questFound) as {
+		isAuthenticated?: unknown
+		findings?: Record<string, unknown> | null
+	} | null
+	if (
+		typeof value?.isAuthenticated !== 'boolean' ||
+		typeof value.findings !== 'object'
+	)
+		return null
+	const { findings } = value
+	return {
+		isAuthenticated: value.isAuthenticated,
+		findings: new Map(
+			QUEST_KINDS.flatMap((kind) => {
+				const finding = findings?.[kind]
+				return FINDINGS.includes(finding)
+					? [[kind, finding as QuestFinding] as const]
+					: []
+			}),
+		),
+	}
+}
+
+export function saveFoundQuests({
+	isAuthenticated,
+	findings,
+}: FoundQuests): void {
+	write(device, StorageKeys.questFound, {
+		isAuthenticated,
+		findings: Object.fromEntries(findings),
+	})
+}
+
+export function clearFoundQuests(): void {
+	try {
+		localStorage.removeItem(StorageKeys.questFound)
+	} catch {
+		// Nothing is kept on this device.
+	}
+}
+
 export function loadDeclinedQuests(): Set<QuestKind> {
 	return kindsOf(read(session, StorageKeys.questDeclined))
 }

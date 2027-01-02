@@ -168,6 +168,7 @@ export class ConcertRoute implements IRouteViewModel {
 			this.event = event
 			this.state = 'ready'
 			this.keepReferralCode(event.seriesId)
+			this.reportShown(event)
 		} catch (err) {
 			if (signal.aborted) return
 			if (ConnectError.from(err).code === Code.NotFound) {
@@ -190,6 +191,16 @@ export class ConcertRoute implements IRouteViewModel {
 		const purchased = this.loadPurchasedTickets(signal)
 		void this.loadHeldSeatType(sale, purchased, signal)
 		void this.loadResaleApplied(sale, signal)
+	}
+
+	/** The page shows the event: the same usage event as the concert sheet's. */
+	private reportShown(event: ConcertPageConcert): void {
+		const [first] = event.performers
+		this.analytics.capture(Events.ConcertDetailViewed, {
+			event_id: event.id,
+			...(first && { artist_id: first.id }),
+			source: 'concert_page',
+		})
 	}
 
 	/**

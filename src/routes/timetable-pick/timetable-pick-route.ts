@@ -14,6 +14,7 @@ import { shareAddress } from '../../lib/share/share-address'
 import { IShareDevice } from '../../lib/share/share-device'
 import { shareFile } from '../../lib/share/share-file'
 import { pathOf } from '../../route-specs'
+import type { ShareImagesOutcome } from '../../services/analytics-events'
 import { IAudioEngine } from '../../services/audio-engine'
 import { IConcertStore } from '../../services/concert-store'
 import { IFollowStore } from '../../services/follow-store'
@@ -318,6 +319,11 @@ export class TimetablePickRoute {
 				type: 'image/png',
 			})
 			this.posterUrl = URL.createObjectURL(this.posterFile)
+			this.analytics.capture(Events.SharePreviewOpened, {
+				kind: 'timetable',
+				screen: 'timetable_pick',
+				item_count: this.concertCount,
+			})
 			this.audio.playPaper('place')
 		} catch (err) {
 			this.logger.warn('Drawing the poster failed', { error: err })
@@ -331,6 +337,14 @@ export class TimetablePickRoute {
 		if (!file || this.sharing) return
 		this.sharing = true
 		this.quests.recordShare('share-lineup')
+		const report = (outcome: ShareImagesOutcome): void =>
+			this.analytics.capture(Events.TimetableShared, {
+				outcome,
+				screen: 'timetable_pick',
+				concert_count: this.concertCount,
+				images: 'poster',
+				has_display_name: this.drawnWithName,
+			})
 		try {
 			const outcome = await shareFile(this.device, {
 				files: [file],
@@ -341,13 +355,9 @@ export class TimetablePickRoute {
 					'timetable',
 				),
 			})
-			this.analytics.capture(Events.TimetableShared, {
-				outcome: outcome === 'shared' ? 'completed' : outcome,
-				concert_count: this.concertCount,
-				images: 'poster',
-				has_display_name: this.drawnWithName,
-			})
+			report(outcome === 'shared' ? 'completed' : outcome)
 		} catch (err) {
+			report('failed')
 			this.logger.warn('Sharing the poster failed', { error: err })
 			this.ea.publish(
 				new Snack(this.i18n.tr('sharePreview.shareFailed'), 'error'),

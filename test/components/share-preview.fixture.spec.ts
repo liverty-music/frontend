@@ -48,7 +48,8 @@ function request(
 	load: () => Promise<SharePreviewContent>,
 ): SharePreviewRequest {
 	return {
-		kind: 'tier',
+		kind: 'timetable',
+		screen: 'timetable',
 		heading: 'Share it',
 		hashtag: '#tier',
 		address: 'https://liverty-music.app/welcome?utm_campaign=tier',
@@ -305,7 +306,7 @@ describe('share preview', () => {
 		)
 	})
 
-	it('stays open when the share fails', async () => {
+	it(`@spec ${SPEC} "Failed live lineup share"`, async () => {
 		const req = one()
 		const view = await open(req)
 		view.device.navigator.share.mockRejectedValueOnce(new Error('refused'))
@@ -313,14 +314,17 @@ describe('share preview', () => {
 		await view.preview.share()
 
 		expect(view.preview.isOpen).toBe(true)
-		expect(req.report).not.toHaveBeenCalled()
+		expect(vi.mocked(req.report).mock.calls).toEqual([['failed', ['tier'], 8]])
 	})
 
 	it(`@spec ${SPEC} "Opened and shared"`, async () => {
 		const req = one()
 		const view = await open(req)
 		expect(view.analytics.capture.mock.calls).toEqual([
-			['share.preview.opened', { kind: 'tier', item_count: 8 }],
+			[
+				'share.preview.opened',
+				{ kind: 'timetable', screen: 'timetable', item_count: 8 },
+			],
 		])
 
 		view.button()?.click()
@@ -346,7 +350,7 @@ describe('share preview', () => {
 		expect(view.button()).toBeNull()
 		expect(view.analytics.capture).toHaveBeenCalledWith(
 			'share.preview.opened',
-			{ kind: 'tier', item_count: 0 },
+			{ kind: 'timetable', screen: 'timetable', item_count: 0 },
 		)
 	})
 

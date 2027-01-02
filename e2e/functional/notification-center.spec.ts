@@ -5,6 +5,7 @@ import {
 	mockFanRpc,
 	seedSignedIn,
 } from '../support/fan-auth'
+import { enableAnalytics, named, recordPostHog } from '../support/posthog'
 import { expect, type Page, test } from '../support/test'
 
 // The first page load compiles the app on the dev server; allow for it.
@@ -210,6 +211,37 @@ test.describe('the notification center', () => {
 		await expect(page).toHaveURL(new RegExp(`/concerts/${ID(9)}$`))
 		await page.goto('/notifications')
 		await expect(page.getByTestId('notifications-unread')).toHaveCount(1)
+	})
+
+	test(`@spec ${ROUTE} "Marking read fails" the opened event is sent once all the same`, async ({
+		page,
+	}) => {
+		const events = await recordPostHog(page)
+		await enableAnalytics(page)
+		await openAs(page, [{ ...lotteryLoss(1), type: 'NEW_CONCERTS' }], {
+			markingFails: true,
+		})
+		await page.goto('/notifications')
+		const refused = page.waitForResponse((r) =>
+			r.url().includes('NotificationService/MarkRead'),
+		)
+
+		await items(page).first().click()
+		expect((await refused).status()).toBe(503)
+
+		await expect
+			.poll(
+				() => named(events, 'notification.opened').map((e) => e.properties),
+				{ timeout: 20_000 },
+			)
+			.toEqual([
+				expect.objectContaining({
+					notification_id: ID(1),
+					type: 'new_concerts',
+					path: '/tickets',
+					source: 'notification_center',
+				}),
+			])
 	})
 
 	test('a guest sees no bell and is sent to the welcome page', async ({

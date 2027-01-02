@@ -272,6 +272,7 @@ export class TimetableRoute {
 		let drawnWithName = false
 		preview.open({
 			kind: 'timetable',
+			screen: 'timetable',
 			heading: tr('lineupShare.heading'),
 			hashtag,
 			address: shareAddress(
@@ -321,6 +322,7 @@ export class TimetableRoute {
 			report: (outcome, images, concertCount) => {
 				this.analytics.capture(Events.TimetableShared, {
 					outcome,
+					screen: 'timetable',
 					concert_count: concertCount,
 					images:
 						images.length > 1 ? 'both' : (images[0] as 'poster' | 'timetable'),

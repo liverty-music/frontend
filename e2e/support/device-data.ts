@@ -31,6 +31,7 @@ export const DEVICE_DATA: readonly DeviceDatum[] = [
 	{ name: 'checkout:', store: 'local' },
 	{ name: 'verify.sessionId', store: 'local' },
 	{ name: 'emailVerification.resume', store: 'session' },
+	{ name: 'quest.found', store: 'local' },
 	{ name: 'quest.declined', store: 'session' },
 	{ name: 'quest.opened', store: 'session' },
 	{ name: 'quest.shown', store: 'session' },

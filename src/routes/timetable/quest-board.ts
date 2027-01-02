@@ -12,6 +12,7 @@ import type {
 import type { DateGroup } from '../../entities/concert'
 import {
 	isQuestDone,
+	isQuestOpen,
 	pendingQuests,
 	QUEST_KINDS,
 	type QuestFacts,
@@ -67,6 +68,11 @@ export interface LineupCounts {
 	lineupCount: number
 	/** Concerts the ticket-tearing pick screen offers. */
 	candidateCount: number
+}
+
+/** The Quest's kind as usage events name it. */
+function questName(kind: QuestKind): AnalyticsQuest {
+	return kind.replaceAll('-', '_') as AnalyticsQuest
 }
 
 function lanesOf(group: DateGroup, hideAway: boolean): DateLanes {
@@ -193,6 +199,7 @@ export class QuestBoard {
 			return
 		}
 		const facts = this.facts()
+		this.reportCompleted(facts)
 		const done = this.doneKinds(facts)
 		if (this.tearing) done.unshift(this.tearing)
 		const kinds = [
@@ -250,6 +257,7 @@ export class QuestBoard {
 			return
 		}
 		this.report(Events.QuestTicketOpened, kind)
+		this.store.noteTicketOpened(kind)
 		// A stamp that came due while it rose, or while it was closed on the way.
 		await this.completeIfDone()
 	}
@@ -365,7 +373,6 @@ export class QuestBoard {
 		}
 		// Forgotten only now, so a ticket that did not open is stamped later.
 		this.store.forgetOpened(kind)
-		this.report(Events.QuestCompleted, kind)
 		await dialog.finish()
 	}
 
@@ -579,12 +586,35 @@ export class QuestBoard {
 		event:
 			| typeof Events.QuestTicketShown
 			| typeof Events.QuestTicketOpened
-			| typeof Events.QuestTicketDeclined
-			| typeof Events.QuestCompleted,
+			| typeof Events.QuestTicketDeclined,
 		kind: QuestKind,
 	): void {
-		this.analytics.capture(event, {
-			quest: kind.replaceAll('-', '_') as AnalyticsQuest,
-		})
+		this.analytics.capture(event, { quest: questName(kind) })
+	}
+
+	/**
+	 * Reports each Quest done since the Timetable found it open, whether or not
+	 * its ticket is stamped (OpenSpec "A completed Quest is reported once").
+	 */
+	private reportCompleted(facts: QuestFacts): void {
+		// The account lacks the guest's follows until the merge has ended: its
+		// count would pass through "not done".
+		if (facts.isAuthenticated && this.follows.guestFollows.length > 0) return
+		const found = new Map<QuestKind, 'open' | 'done'>()
+		for (const kind of QUEST_KINDS) {
+			// Only the read says whether an allowed browser is registered.
+			if (kind === 'push' && this.pushRegistered === null) continue
+			if (isQuestDone(kind, facts)) found.set(kind, 'done')
+			else if (isQuestOpen(kind, facts)) found.set(kind, 'open')
+		}
+		for (const { kind, ticketOpened } of this.store.find(
+			facts.isAuthenticated,
+			found,
+		)) {
+			this.analytics.capture(Events.QuestCompleted, {
+				quest: questName(kind),
+				ticket_opened: ticketOpened,
+			})
+		}
 	}
 }
