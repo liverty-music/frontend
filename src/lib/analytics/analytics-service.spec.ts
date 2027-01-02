@@ -271,6 +271,19 @@ describe('AnalyticsService', () => {
 			expect(idle()).toHaveBeenCalledTimes(1)
 		})
 
+		it.each([['cancel'], ['error']] as const)(
+			`@spec components/infrastructure/fan/web/global/analytics "Discovery is not shown" (%s)`,
+			(event) => {
+				new AnalyticsService()
+
+				routerSays('start')
+				routerSays(event)
+				vi.advanceTimersByTime(0)
+
+				expect(idle()).toHaveBeenCalledTimes(1)
+			},
+		)
+
 		it(`@spec components/infrastructure/fan/web/global/analytics "Discovery draws no artist name"`, () => {
 			new AnalyticsService()
 
@@ -351,14 +364,9 @@ describe('AnalyticsService', () => {
 			expect(idle()).toHaveBeenCalledTimes(1)
 		})
 
-		it.each([
-			['/settings', 'cancel'],
-			['/settings', 'error'],
-			['/discovery', 'cancel'],
-		] as const)(
-			`@spec ${SPEC} "No screen is shown" (%s, %s)`,
-			(path, event) => {
-				window.history.replaceState(null, '', path)
+		it.each([['cancel'], ['error']] as const)(
+			`@spec ${SPEC} "No screen is shown" (%s)`,
+			(event) => {
 				new AnalyticsService()
 
 				routerSays('start')

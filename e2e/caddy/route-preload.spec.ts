@@ -54,7 +54,7 @@ test(`@spec ${SPEC} "The opened screen's files are requested with the page"`, as
 	}
 })
 
-test('the root address preloads the screen it leads to', async () => {
+test(`@spec ${SPEC} "The root address"`, async () => {
 	const files = await preloads('/')
 
 	expect(routeModules(files)).toEqual([`${ROOT_SCREEN}-route`])
