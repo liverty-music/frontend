@@ -2187,6 +2187,76 @@ describe('TicketsRoute', () => {
 			expect(sut.groups[0].tickets[0].seatTypeName).toBe('S席')
 		})
 
+		it('reads one event again and puts it back in its place', async () => {
+			ticketClient.list.mockResolvedValue([fanTicket(1)])
+			concertClient.get.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+			const sut = await open()
+			expect(sut.groups[0].event).toBeNull()
+			expect(sut.eventCause(sut.groups[0])).toBe('noAnswer')
+			expect(sut.canShowCode).toBe(true)
+
+			concertClient.get.mockRejectedValueOnce(
+				new ConnectError('internal', Code.Internal),
+			)
+			await sut.readEventAgain(EVENT)
+			expect(sut.eventCause(sut.groups[0])).toBe('service')
+
+			await sut.readEventAgain(EVENT)
+			expect(sut.groups[0].event).not.toBeNull()
+			expect(sut.eventCause(sut.groups[0])).toBeNull()
+			expect(sut.groups[0].tickets).toHaveLength(1)
+			expect(ticketClient.list).toHaveBeenCalledTimes(1)
+			sut.detaching()
+
+			// The saved list holds the event now.
+			ticketClient.list.mockRejectedValue(offlineError())
+			const offline = await open()
+			expect(offline.groups[0].event).not.toBeNull()
+		})
+
+		it('reads the whole list again for a saved event without details', async () => {
+			ticketClient.list.mockResolvedValueOnce([fanTicket(1)])
+			concertClient.get.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+			const first = await open()
+			first.detaching()
+
+			ticketClient.list.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+			const sut = await open()
+			await vi.waitFor(() => expect(sut.offline).toBe(true))
+			expect(sut.eventCause(sut.groups[0])).toBe('noAnswer')
+
+			// Trying again reads the list, as it is what failed.
+			const reads = ticketClient.list.mock.calls.length
+			const answer = Promise.withResolvers<Ticket[]>()
+			ticketClient.list.mockReturnValue(answer.promise)
+			// Two cards that ask at once share the read, and wait for its end.
+			const ended: string[] = []
+			const both = [EVENT, LATER_EVENT].map((id) =>
+				sut.readEventAgain(id).then(() => ended.push(id)),
+			)
+			await vi.waitFor(() =>
+				expect(ticketClient.list.mock.calls.length).toBeGreaterThan(reads),
+			)
+			expect(ended).toEqual([])
+			answer.reject(new ConnectError('internal', Code.Internal))
+			await Promise.all(both)
+			expect(ticketClient.list).toHaveBeenCalledTimes(reads + 1)
+			expect(sut.eventCause(sut.groups[0])).toBe('service')
+
+			// A poll of the open code that succeeds reads no event.
+			ticketClient.list.mockResolvedValue([fanTicket(1)])
+			sut.openCode(sut.groups[0])
+			await vi.waitFor(() => expect(sut.isCodeOpen).toBe(true))
+			await vi.advanceTimersByTimeAsync(ADMISSION_POLL_MS)
+			sut.closeCode()
+			expect(sut.offline).toBe(false)
+			expect(sut.eventCause(sut.groups[0])).toBe('service')
+
+			await sut.readEventAgain(EVENT)
+			expect(sut.offline).toBe(false)
+			expect(sut.groups[0].event).not.toBeNull()
+		})
+
 		it('shows the error when nothing was saved and the read fails', async () => {
 			ticketClient.list.mockRejectedValue(offlineError())
 			const sut = build()

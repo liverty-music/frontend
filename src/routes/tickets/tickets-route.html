@@ -51,6 +51,8 @@
 		<ticket-event
 			repeat.for="group of groups; key.bind: group.eventId"
 			event.bind="group.event"
+			event-cause.bind="eventCause(group)"
+			read-again.bind="() => readEventAgain(group.eventId)"
 			heading-id.bind="'tickets-event-' + group.eventId"
 			rows.bind="rows(group)"
 			offers-code.bind="canShowCode && offersCode(group)"

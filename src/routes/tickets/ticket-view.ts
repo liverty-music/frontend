@@ -238,11 +238,19 @@ export function groupByEvent(
 		event: events.get(eventId) ?? null,
 		tickets: list,
 	}))
+	return nearestFirst(groups, now)
+}
+
+/** The events still to come, nearest first, then the past ones, then the unread. */
+export function nearestFirst(
+	groups: readonly WalletEventGroup[],
+	now: Date = new Date(),
+): WalletEventGroup[] {
 	const rank = (g: WalletEventGroup): number => {
 		if (!g.event) return 2
 		return g.event.dateKey >= todayAtVenue(g.event.timeZone, now) ? 0 : 1
 	}
-	return groups.sort((a, b) => {
+	return [...groups].sort((a, b) => {
 		const ra = rank(a)
 		const rb = rank(b)
 		if (ra !== rb) return ra - rb

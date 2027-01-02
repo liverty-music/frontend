@@ -58,6 +58,7 @@ import {
 	groupByEvent,
 	isEventDay,
 	listingOf,
+	nearestFirst,
 	type Nearness,
 	nearnessOf,
 	presentedTickets,
@@ -147,6 +148,8 @@ export class TicketsRoute {
 	/** Why the last read failed, for the page error. */
 	public cause: FailureCause = 'service'
 	public groups: WalletEventGroup[] = []
+	/** Why the details of an event could not be read, by the event's id. */
+	public eventCauses: ReadonlyMap<string, FailureCause> = new Map()
 	/** True when the last read failed and the list shown is the saved one. */
 	public offline = false
 	/** When the saved list was loaded, when `offline`. */
@@ -210,6 +213,8 @@ export class TicketsRoute {
 	public shareFailure: ActionFailure | null = null
 
 	private abortController: AbortController | null = null
+	/** The list being read again for a card of a saved list. */
+	private reloading: Promise<void> | null = null
 	private pollTimer: ReturnType<typeof setInterval> | null = null
 
 	public loading(): void {
@@ -260,6 +265,7 @@ export class TicketsRoute {
 
 		let live: WalletEventGroup[]
 		let check: DeviceCheck
+		const causes = new Map<string, FailureCause>()
 		try {
 			const [tickets] = await Promise.all([
 				this.ticketClient.list(signal),
@@ -268,7 +274,7 @@ export class TicketsRoute {
 			// The check can register this device, so it waits for a read that shows
 			// there is a connection.
 			;[live, check] = await Promise.all([
-				this.readEvents(tickets.map(ticketViewOf), saved, signal).then(
+				this.readEvents(tickets.map(ticketViewOf), saved, causes, signal).then(
 					(groups) => this.readStocks(groups, saved, signal),
 				),
 				this.wallet.checkDevice(true, signal),
@@ -276,12 +282,18 @@ export class TicketsRoute {
 		} catch (err) {
 			if (signal.aborted) return
 			this.logger.warn('Tickets read failed', { error: err })
+			this.cause = failureCause(err)
 			if (saved) {
+				// Its events without details are missing for the same reason.
+				this.eventCauses = new Map(
+					saved.groups
+						.filter((g) => !g.event)
+						.map((g) => [g.eventId, failureCause(err)]),
+				)
 				this.showSnapshot(saved)
 				this.offline = true
 				this.cheerOnTheDay()
 			} else {
-				this.cause = failureCause(err)
 				this.step = 'error'
 			}
 			const check = await this.wallet.checkDevice(false)
@@ -291,6 +303,7 @@ export class TicketsRoute {
 		}
 		if (signal.aborted) return
 		this.groups = live
+		this.eventCauses = causes
 		this.showDevice(check)
 		this.offline = false
 		this.saveTime = null
@@ -300,10 +313,14 @@ export class TicketsRoute {
 		this.cheerOnTheDay()
 	}
 
-	/** The tickets by event, with event details (falling back to saved ones). */
+	/**
+	 * The tickets by event, with event details (falling back to saved ones).
+	 * `causes` receives why the details of an event are missing.
+	 */
 	private async readEvents(
 		tickets: TicketView[],
 		saved: WalletSnapshot | undefined,
+		causes: Map<string, FailureCause>,
 		signal: AbortSignal,
 	): Promise<WalletEventGroup[]> {
 		const savedEvents = new Map(
@@ -315,19 +332,59 @@ export class TicketsRoute {
 		const events = new Map<string, ConcertPageConcert>()
 		await Promise.all(
 			eventIds.map(async (id) => {
-				try {
-					const event = eventFromConcert(
-						await this.concertClient.get(id, signal),
-					)
-					if (event) events.set(id, event)
-				} catch (err) {
-					this.logger.warn('Event read failed', { eventId: id, error: err })
-				}
-				const fallback = savedEvents.get(id)
-				if (!events.has(id) && fallback) events.set(id, fallback)
+				const read = await this.readEvent(id, signal)
+				const event = read.event ?? savedEvents.get(id)
+				if (event) events.set(id, event)
+				else causes.set(id, read.cause)
 			}),
 		)
 		return groupByEvent(tickets, events)
+	}
+
+	/** The event's details, or null with the cause. Never throws. */
+	private async readEvent(
+		id: string,
+		signal?: AbortSignal,
+	): Promise<{ event: ConcertPageConcert | null; cause: FailureCause }> {
+		try {
+			const event = eventFromConcert(await this.concertClient.get(id, signal))
+			return { event: event ?? null, cause: 'service' }
+		} catch (err) {
+			if (!signal?.aborted) {
+				this.logger.warn('Event read failed', { eventId: id, error: err })
+			}
+			return { event: null, cause: failureCause(err) }
+		}
+	}
+
+	/** Why the event's details are missing, or null when they are not. */
+	@computed
+	public eventCause(group: WalletEventGroup): FailureCause | null {
+		if (group.event) return null
+		return this.eventCauses.get(group.eventId) ?? null
+	}
+
+	/** Read one event's details again, or the whole list when it is a saved one. */
+	public async readEventAgain(eventId: string): Promise<void> {
+		if (this.offline) {
+			// Every card without details may ask at once: one read serves them all.
+			this.reloading ??= this.load().finally(() => {
+				this.reloading = null
+			})
+			return this.reloading
+		}
+		const signal = this.abortController?.signal
+		const { event, cause } = await this.readEvent(eventId, signal)
+		if (signal?.aborted) return
+		if (!event) {
+			this.eventCauses = new Map(this.eventCauses).set(eventId, cause)
+			return
+		}
+		this.groups = nearestFirst(
+			this.groups.map((g) => (g.eventId === eventId ? { ...g, event } : g)),
+		)
+		this.saveSnapshot()
+		this.cheerOnTheDay()
 	}
 
 	/** The fan's listings; on a failed read the last ones are kept. */

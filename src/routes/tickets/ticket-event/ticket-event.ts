@@ -1,5 +1,6 @@
 import { bindable, INode, resolve } from 'aurelia'
 
+import type { FailureCause } from '../../../failure/failure-cause'
 import {
 	type ConcertPageConcert,
 	eventTimesText,
@@ -55,6 +56,9 @@ export interface TicketRow {
 export class TicketEvent {
 	/** The event, or null when its details could not be read. */
 	@bindable public event: ConcertPageConcert | null = null
+	/** Why the details could not be read, and the read that tries again. */
+	@bindable public eventCause: FailureCause | null = null
+	@bindable public readAgain: (() => Promise<unknown>) | undefined
 	/** The id of the heading, which names the section. */
 	@bindable public headingId = ''
 	@bindable public rows: readonly TicketRow[] = []
