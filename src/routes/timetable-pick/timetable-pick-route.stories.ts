@@ -13,6 +13,7 @@ import type { Concert, DateGroup, JourneyStatus } from '../../entities/concert'
 import { IAnalyticsService } from '../../lib/analytics/analytics-service'
 import { IShareDevice } from '../../lib/share/share-device'
 import { IAudioEngine } from '../../services/audio-engine'
+import { IAuthService } from '../../services/auth-service'
 import { IConcertStore } from '../../services/concert-store'
 import { IFollowStore } from '../../services/follow-store'
 import { IHapticService } from '../../services/haptic-service'
@@ -92,6 +93,7 @@ function items({ count = 4, marked = 0, saveFails = 0 }: Setup = {}) {
 		},
 	}
 	return [
+		Registration.instance(IAuthService, { isAuthenticated: true }),
 		Registration.instance(IConcertStore, {
 			listFollowed: async () => [],
 			toDateGroups: () => groups,

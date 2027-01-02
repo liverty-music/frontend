@@ -15,6 +15,7 @@ import { IAnalyticsService } from '../../src/lib/analytics/analytics-service'
 import { IShareDevice } from '../../src/lib/share/share-device'
 import en from '../../src/locales/en/translation.json'
 import ja from '../../src/locales/ja/translation.json'
+import { IAuthService } from '../../src/services/auth-service'
 
 const SPEC = 'components/infrastructure/fan/web/global/share-preview'
 
@@ -82,6 +83,7 @@ async function render() {
 			public preview!: SharePreview
 		},
 		[
+			Registration.instance(IAuthService, { isAuthenticated: true }),
 			Registration.instance(IShareDevice, device),
 			Registration.instance(IAnalyticsService, analytics),
 			I18nConfiguration.customize((options) => {

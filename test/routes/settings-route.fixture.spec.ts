@@ -93,6 +93,8 @@ function makeAuth(isAuthenticated = true) {
 		isAuthenticated,
 		user: isAuthenticated ? { profile: {} } : null,
 		signOut: vi.fn(async () => {}),
+		ensureFreshToken: vi.fn(async () => null),
+		renewSession: vi.fn(async () => null),
 	}
 }
 
@@ -1184,9 +1186,10 @@ describe('SettingsRoute identity verification result (fixture)', () => {
 				)
 				.mockResolvedValue(undefined),
 		)
+		const auth = makeAuth()
 		const { fixture, host, vm } = await render(
 			makeUserStore({ id: 'user-1' }),
-			makeAuth(),
+			auth,
 			identityVerifications,
 		)
 		vm.loading()
@@ -1196,6 +1199,12 @@ describe('SettingsRoute identity verification result (fixture)', () => {
 			expect(badge()).toBe(ja.settings.identityVerification.loadFailed),
 		)
 
+		// The access token expired while the device had no connection.
+		auth.isAuthenticated = false
+		auth.ensureFreshToken.mockImplementation(async () => {
+			auth.isAuthenticated = true
+			return null
+		})
 		window.dispatchEvent(new Event('online'))
 		await vi.waitFor(() =>
 			expect(badge()).toBe(ja.settings.identityVerification.unverified),

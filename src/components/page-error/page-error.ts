@@ -2,6 +2,7 @@ import { I18N } from '@aurelia/i18n'
 import type { IHydratedController } from '@aurelia/runtime-html'
 import { bindable, computed, ILogger, INode, resolve } from 'aurelia'
 
+import { IAuthService } from '../../../shared/services/auth-service'
 import { fadeOutInPlace } from '../../failure/fade-out-in-place'
 import type { AccountCause, FailureCause } from '../../failure/failure-cause'
 
@@ -38,6 +39,7 @@ export class PageError {
 	public triedAt = ''
 
 	private readonly host = resolve(INode) as HTMLElement
+	private readonly auth = resolve(IAuthService)
 	private readonly i18n = resolve(I18N)
 	private readonly logger = resolve(ILogger).scopeTo('PageError')
 	private button: HTMLButtonElement | undefined
@@ -91,6 +93,10 @@ export class PageError {
 	private async runRetry(): Promise<void> {
 		const started = performance.now()
 		try {
+			// The session may have gone stale meanwhile: every read would then
+			// take the fan for a guest. A guest has nothing to renew.
+			if (!this.auth.isAuthenticated) await this.auth.renewSession()
+			if (this.left) return
 			await this.retryAction?.()
 		} catch (err) {
 			// A read that rejects has failed like one that settles in an error.

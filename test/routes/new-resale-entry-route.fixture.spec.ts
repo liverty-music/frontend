@@ -23,6 +23,7 @@ import type {
 } from '../../src/entities/ticket-sale'
 import ja from '../../src/locales/ja/translation.json'
 import { NewResaleEntryRoute } from '../../src/routes/new-resale-entry/new-resale-entry-route'
+import { IAuthService } from '../../src/services/auth-service'
 import { IErrorReporter } from '../../src/services/error-reporter'
 import {
 	type HeldTickets,
@@ -152,6 +153,7 @@ async function render(setup: Setup = {}) {
 					resources: { ja: { translation: ja } },
 				}
 			}),
+			Registration.instance(IAuthService, { isAuthenticated: true }),
 			Registration.instance(IConcertRpcClient, {
 				get: setup.concertGet ?? vi.fn().mockResolvedValue(concert),
 			}),

@@ -316,6 +316,13 @@ export class SettingsRoute {
 		await this.loadIdentityVerification()
 	}
 
+	/** Reads again what the rows of this screen could not read. */
+	private async readFailedRowsAgain(): Promise<void> {
+		if (!this.auth.isAuthenticated) await this.auth.ensureFreshToken()
+		if (this.identityLoadFailed) void this.loadIdentityVerification()
+		this.loadPlan()
+	}
+
 	/**
 	 * Why the last return from the PocketSign app did not verify the fan, as an
 	 * i18n key, kept until the fan starts again. None once the fan is verified:
@@ -558,8 +565,7 @@ export class SettingsRoute {
 	 * the page errors of this screen are.
 	 */
 	private readonly onOnline = (): void => {
-		if (this.identityLoadFailed) void this.loadIdentityVerification()
-		this.loadPlan()
+		void this.readFailedRowsAgain()
 	}
 
 	private readonly onVisibilityChange = (): void => {
