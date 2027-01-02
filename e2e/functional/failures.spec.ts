@@ -262,6 +262,7 @@ test.describe('a screen that cannot be opened', () => {
 
 		await expect(snacks(page)).toContainText(ja.failure.openScreen)
 		await expect(snacks(page)).toContainText(ja.failure.offline.title)
+		await expect(page.locator('page-header h1')).toHaveText(ja.nav.settings)
 		await expect(page.getByTestId('settings-sign-out-group')).toBeVisible()
 		await expect(pageError(page)).toHaveCount(0)
 	})
