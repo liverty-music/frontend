@@ -348,6 +348,7 @@ export class TicketsRoute {
 	): Promise<{ event: ConcertPageConcert | null; cause: FailureCause }> {
 		try {
 			const event = eventFromConcert(await this.concertClient.get(id, signal))
+			if (!event) this.logger.warn('Event without a date', { eventId: id })
 			return { event: event ?? null, cause: 'service' }
 		} catch (err) {
 			if (!signal?.aborted) {
