@@ -151,6 +151,9 @@ test.describe('trying again', () => {
 		server.fail(INTERNAL, 'FollowService/List')
 		await page.goto('/my-artists')
 		await expectCause(page, 'service')
+		// The typeface comes from Google Fonts and may replace the fallback while
+		// the page error is read again, which moves the button too.
+		await page.evaluate(() => document.fonts.ready)
 		const before = await retry(page).boundingBox()
 
 		const tapped = Date.now()
