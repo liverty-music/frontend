@@ -17,6 +17,10 @@ export interface IShellRoute extends ShellRoute {}
  * bar and squeezed when they appear at navigation-end.
  */
 export class ShellRoute {
-	/** Null until the first route loads; the shell then shows its chrome. */
+	/**
+	 * Until the first route loads, whether the screen of the opened address shows
+	 * the chrome. Null when the first screen could not be opened; the shell then
+	 * shows its chrome.
+	 */
 	@observable public data: ShellRouteData | null = null
 }

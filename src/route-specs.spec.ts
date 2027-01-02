@@ -4,7 +4,12 @@ import { describe, expect, it } from 'vitest'
 import { AppShell, routes, type ShellRouteData } from './app-shell'
 import en from './locales/en/translation.json'
 import ja from './locales/ja/translation.json'
-import { ROUTE_SPECS, type RouteName, titleKeyOf } from './route-specs'
+import {
+	ROUTE_SPECS,
+	type RouteName,
+	screenAt,
+	titleKeyOf,
+} from './route-specs'
 
 interface TableRoute {
 	id?: string
@@ -110,6 +115,18 @@ describe('route specs', () => {
 			expect(module).toBe(expected)
 			expect(Object.keys(module)).toContain(className(name))
 		})
+	})
+
+	it.each([
+		['/', 'welcome'],
+		['/welcome/', 'welcome'],
+		['/timetable', 'timetable'],
+		['/timetable/pick', 'timetable-pick'],
+		['/concerts/c1', 'concert'],
+		['/concerts/c1/checkout', 'checkout'],
+		['/concerts', undefined],
+	])('knows the screen that %s opens', (pathname, name) => {
+		expect(screenAt(pathname)).toBe(name as RouteName | undefined)
 	})
 
 	// @spec components/infrastructure/fan/web/global/i18n "Screen titles are invariant across locales"

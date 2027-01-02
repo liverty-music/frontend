@@ -21,7 +21,13 @@ import { IExpiredSignIn } from './failure/expired-sign-in'
 import { type FailureCause, failureCause } from './failure/failure-cause'
 import { IFailureSnack } from './failure/failure-snack'
 import { createRouteModules } from './route-modules'
-import { pathOf, ROOT_SCREEN, type RouteName, titleKeyOf } from './route-specs'
+import {
+	pathOf,
+	ROOT_SCREEN,
+	type RouteName,
+	screenAt,
+	titleKeyOf,
+} from './route-specs'
 import {
 	addToHomeScreenAction,
 	IActionMenuService,
@@ -406,6 +412,16 @@ export const routes = [
 	},
 ]
 
+/** Whether a screen shows the header and the navigation bar (`data.chrome`). */
+function chromeOf(name: RouteName | undefined): boolean {
+	const table: readonly {
+		path: string
+		id?: string
+		data?: ShellRouteData
+	}[] = routes
+	return table.find((route) => route.id === name)?.data?.chrome !== false
+}
+
 /** The bottom navigation bar's tabs: the routes with a `tabIcon`. */
 export const tabs: readonly NavTab[] = routes.flatMap((route) => {
 	if (!('data' in route)) return []
@@ -600,8 +616,9 @@ export class AppShell {
 	 * Whether the header and the navigation bar show (`data.chrome`). Changes
 	 * while the next route loads, before the page attaches: a page that
 	 * measures itself when it attaches (Discovery's bubble field) is laid out
-	 * once, at its final size. True until the first route loads. False under
-	 * the entrance screen of an in-app browser.
+	 * once, at its final size. Until the first route loads it follows the address
+	 * the app is opened at (`binding`). False under the entrance screen of an
+	 * in-app browser.
 	 */
 	public get showNav(): boolean {
 		return !this.handoff.gate && this.shellRoute.data?.chrome !== false
@@ -705,7 +722,20 @@ export class AppShell {
 		}
 	}
 
+	/**
+	 * Whether the screen of the opened address shows the chrome. One without it
+	 * opens without it: the navigation bar would show until the screen's files
+	 * are there, and then vanish. Welcome sends a signed-in fan on to the
+	 * Timetable, so for them the bar is right.
+	 */
+	private opensWithChrome(): boolean {
+		const opened = screenAt(window.location.pathname)
+		if (opened === 'welcome' && this.auth.storedSub() !== null) return true
+		return chromeOf(opened)
+	}
+
 	public binding(): void {
+		this.shellRoute.data ??= { chrome: this.opensWithChrome() }
 		this.applySettingsItem()
 		void this.auth.ready.then(() => this.notifications.refresh())
 		void this.expiredSignIn.watch()
