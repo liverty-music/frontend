@@ -91,6 +91,7 @@ function story(
 			props: {
 				request: {
 					kind: 'timetable',
+					screen: 'timetable',
 					heading,
 					hashtag: '#2027年参戦予定',
 					address: 'https://liverty-music.app/welcome',
