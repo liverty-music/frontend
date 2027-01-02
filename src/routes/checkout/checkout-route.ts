@@ -4,7 +4,7 @@ import {
 	type Params,
 	type RouteNode,
 } from '@aurelia/router'
-import { Code, ConnectError } from '@connectrpc/connect'
+import { Code } from '@connectrpc/connect'
 import type {
 	Stripe,
 	StripeElements,
@@ -12,9 +12,12 @@ import type {
 } from '@stripe/stripe-js'
 import { computed, ILogger, observable, resolve } from 'aurelia'
 
-import { ICheckoutRpcClient } from '../../adapter/rpc/client/checkout-client'
-import { IConcertRpcClient } from '../../adapter/rpc/client/concert-client'
-import { ITicketSaleRpcClient } from '../../adapter/rpc/client/ticket-sale-client'
+import {
+	ICheckoutRpcClient,
+	IConcertRpcClient,
+	ITicketSaleRpcClient,
+} from '../../adapter/rpc/clients'
+import { rpcErrorCode } from '../../adapter/rpc/rpc-error'
 import {
 	clearCheckoutId,
 	loadCheckoutId,
@@ -211,7 +214,7 @@ export class CheckoutRoute implements IRouteViewModel {
 			this.useTickets(tickets)
 		} catch (err) {
 			if (signal.aborted) return
-			if (ConnectError.from(err).code !== Code.NotFound) {
+			if (rpcErrorCode(err) !== Code.NotFound) {
 				this.logger.warn('Checkout read failed', {
 					eventId: this.eventId,
 					error: err,
@@ -510,7 +513,7 @@ export class CheckoutRoute implements IRouteViewModel {
 
 	/** Say why the tickets could not be held. */
 	private async explainHoldFailure(err: unknown): Promise<void> {
-		const code = ConnectError.from(err).code
+		const code = rpcErrorCode(err)
 		if (code === Code.ResourceExhausted) {
 			this.message = { key: 'checkout.count.allHeld' }
 			return
@@ -692,7 +695,7 @@ export class CheckoutRoute implements IRouteViewModel {
 	}
 
 	private async explainAuthorizeCardFailure(err: unknown): Promise<void> {
-		const code = ConnectError.from(err).code
+		const code = rpcErrorCode(err)
 		if (code === Code.FailedPrecondition) {
 			if (await isRefusedForUnverifiedEmail(this.userStore, this.logger)) {
 				if (this.signal?.aborted) return
@@ -808,7 +811,7 @@ export class CheckoutRoute implements IRouteViewModel {
 	 * Any other code is logged and leaves no outcome.
 	 */
 	private async explainHeldRefusal(err: unknown): Promise<void> {
-		const code = ConnectError.from(err).code
+		const code = rpcErrorCode(err)
 		if (
 			code !== Code.InvalidArgument &&
 			code !== Code.NotFound &&
@@ -842,7 +845,7 @@ export class CheckoutRoute implements IRouteViewModel {
 			const event = eventFromConcert(concert)
 			return !!event && !event.cancelled
 		} catch (err) {
-			if (ConnectError.from(err).code === Code.NotFound) return false
+			if (rpcErrorCode(err) === Code.NotFound) return false
 			this.logger.warn('Re-reading the event failed', { error: err })
 			return true
 		}

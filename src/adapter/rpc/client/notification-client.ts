@@ -5,20 +5,13 @@ import {
 	ConnectError,
 	createClient,
 } from '@connectrpc/connect'
-import { DI, ILogger, resolve } from 'aurelia'
+import { ILogger, resolve } from 'aurelia'
 
 import { IAppConfig } from '../../../config/app-config'
 import type { Notification } from '../../../entities/notification'
 import { IAuthService } from '../../../services/auth-service'
 import { createTransport } from '../../../services/grpc-transport'
 import { notificationFrom } from '../mapper/notification-mapper'
-
-export const INotificationRpcClient =
-	DI.createInterface<INotificationRpcClient>('INotificationRpcClient', (x) =>
-		x.singleton(NotificationRpcClient),
-	)
-
-export interface INotificationRpcClient extends NotificationRpcClient {}
 
 /** NotificationRpcClient lists the signed-in fan's notifications and marks one read. */
 export class NotificationRpcClient {

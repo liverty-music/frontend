@@ -7,7 +7,7 @@ import {
 	type ProximityGroup as ProtoProximityGroup,
 } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/rpc/concert/v1/concert_service_pb.js'
 import { createClient } from '@connectrpc/connect'
-import { DI, ILogger, resolve } from 'aurelia'
+import { ILogger, resolve } from 'aurelia'
 
 import {
 	concertResolver,
@@ -19,7 +19,6 @@ import { IAuthService } from '../../../services/auth-service'
 import { createTransport } from '../../../services/grpc-transport'
 
 export type { ResolvedConcert }
-export { concertResolver, resolveConcerts }
 
 /** A date's concerts, by proximity lane, with each Concert resolved. */
 export interface ProximityGroup {
@@ -48,13 +47,6 @@ export function resolveGroups(response: {
 		away: lane(g.away),
 	}))
 }
-
-export const IConcertRpcClient = DI.createInterface<IConcertRpcClient>(
-	'IConcertRpcClient',
-	(x) => x.singleton(ConcertRpcClient),
-)
-
-export interface IConcertRpcClient extends ConcertRpcClient {}
 
 export class ConcertRpcClient {
 	private readonly logger = resolve(ILogger).scopeTo('ConcertRpcClient')

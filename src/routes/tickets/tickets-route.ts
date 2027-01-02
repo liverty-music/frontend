@@ -1,13 +1,16 @@
 import { I18N } from '@aurelia/i18n'
-import { Code, ConnectError } from '@connectrpc/connect'
+import { Code } from '@connectrpc/connect'
 import { computed, ILogger, resolve } from 'aurelia'
 
 import { IScreenWakeLock } from '../../adapter/browser/screen-wake-lock'
-import { IConcertRpcClient } from '../../adapter/rpc/client/concert-client'
-import { IOrderRpcClient } from '../../adapter/rpc/client/order-client'
-import { IResaleListingRpcClient } from '../../adapter/rpc/client/resale-listing-client'
-import { ITicketRpcClient } from '../../adapter/rpc/client/ticket-client'
-import { ITicketSaleRpcClient } from '../../adapter/rpc/client/ticket-sale-client'
+import {
+	IConcertRpcClient,
+	IOrderRpcClient,
+	IResaleListingRpcClient,
+	ITicketRpcClient,
+	ITicketSaleRpcClient,
+} from '../../adapter/rpc/clients'
+import { rpcErrorCode } from '../../adapter/rpc/rpc-error'
 import {
 	loadTicketPreset,
 	saveTicketPreset,
@@ -61,7 +64,7 @@ import {
 	type ShownTicketState,
 	type StockResale,
 	type TicketView,
-	ticketViewFromProto,
+	ticketViewOf,
 	type WalletEventGroup,
 	type WalletPersonalDetails,
 	type WalletSnapshot,
@@ -260,7 +263,7 @@ export class TicketsRoute {
 			// The check can register this device, so it waits for a read that shows
 			// there is a connection.
 			;[live, check] = await Promise.all([
-				this.readEvents(tickets.map(ticketViewFromProto), saved, signal).then(
+				this.readEvents(tickets.map(ticketViewOf), saved, signal).then(
 					(groups) => this.readStocks(groups, saved, signal),
 				),
 				this.wallet.checkDevice(true, signal),
@@ -359,7 +362,7 @@ export class TicketsRoute {
 			...orderIds.map(async (id) => {
 				try {
 					const order = await this.orderClient.get(id, signal)
-					const stockId = order.ticketStockId?.value
+					const stockId = order.ticketStockId
 					if (stockId) stockByOrder.set(id, stockId)
 				} catch (err) {
 					if (!signal.aborted) {
@@ -626,7 +629,7 @@ export class TicketsRoute {
 		const signal = this.abortController?.signal
 		let tickets: TicketView[]
 		try {
-			tickets = (await this.ticketClient.list(signal)).map(ticketViewFromProto)
+			tickets = (await this.ticketClient.list(signal)).map(ticketViewOf)
 		} catch {
 			return
 		}
@@ -908,7 +911,7 @@ export class TicketsRoute {
 			this.resaleMessage = {
 				ticketId: ticket.id,
 				key:
-					ConnectError.from(err).code === Code.FailedPrecondition
+					rpcErrorCode(err) === Code.FailedPrecondition
 						? 'tickets.resale.cannotList'
 						: 'tickets.resale.failed',
 			}
@@ -938,7 +941,7 @@ export class TicketsRoute {
 				listingId: listing.id,
 				error: err,
 			})
-			const closed = ConnectError.from(err).code === Code.FailedPrecondition
+			const closed = rpcErrorCode(err) === Code.FailedPrecondition
 			this.resaleMessage = {
 				ticketId: ticket.id,
 				key: closed ? 'tickets.resale.withdrawClosed' : 'tickets.resale.failed',

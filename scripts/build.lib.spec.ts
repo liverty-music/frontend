@@ -5,6 +5,7 @@ import {
 	inlineDefaultCssImports,
 	leakedSource,
 	offlinePage,
+	pageWithPreloads,
 	rewriteWorkerUrls,
 	routeChunks,
 	stripSourceMapReference,
@@ -188,6 +189,8 @@ describe('the preloads of the opened screen', () => {
 		['terms-route-bb.js', ''],
 		['order-route-cc.js', ''],
 		['new-order-route-dd.js', ''],
+		['order-client-ee.js', 'import{r}from"/assets/index-rpc.js";'],
+		['index-rpc.js', 'import{a}from"/assets/index-shared.js";'],
 	])
 
 	it('are its module and what that imports, without what the entry loads', () => {
@@ -203,7 +206,24 @@ describe('the preloads of the opened screen', () => {
 	it('fail the build when a screen has no chunk of its own', () => {
 		expect(() =>
 			routeChunks({ gone: { path: 'gone' } }, code, 'index-main.js'),
-		).toThrow('0 chunks for the screen gone')
+		).toThrow('0 chunks for gone-route')
+	})
+
+	it('name the clients the screen calls while it opens', () => {
+		const order = { path: 'orders/:orderId', rpcClients: ['order'] }
+
+		expect(routeChunks({ order }, code, 'index-main.js')).toEqual(
+			new Map([
+				['order', ['order-route-cc.js', 'order-client-ee.js', 'index-rpc.js']],
+			]),
+		)
+		expect(() =>
+			routeChunks(
+				{ order: { ...order, rpcClients: ['gone'] } },
+				code,
+				'index-main.js',
+			),
+		).toThrow('0 chunks for gone-client')
 	})
 
 	it('are lines only the web server fills in, last in the head', () => {
@@ -231,5 +251,12 @@ describe('the preloads of the opened screen', () => {
 			].join('\n'),
 		)
 		expect(offlinePage(page)).not.toContain('/assets/')
+
+		const opened = pageWithPreloads(page, '/orders/o1')
+		expect(opened).toContain(
+			'\n<link rel="modulepreload" crossorigin href="/assets/b.js">\n',
+		)
+		expect(opened).not.toContain('a.js')
+		expect(opened).not.toContain('{{')
 	})
 })

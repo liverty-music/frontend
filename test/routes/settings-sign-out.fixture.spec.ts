@@ -5,10 +5,12 @@ import { createFixture } from '@aurelia/testing'
 import { CustomElement, IEventAggregator, Registration } from 'aurelia'
 import { describe, expect, it, vi } from 'vitest'
 
-import { IConcertRpcClient } from '../../src/adapter/rpc/client/concert-client'
-import { IIdentityVerificationRpcClient } from '../../src/adapter/rpc/client/identity-verification-client'
-import { ITicketJourneyRpcClient } from '../../src/adapter/rpc/client/ticket-journey-client'
-import { IUserRpcClient } from '../../src/adapter/rpc/client/user-client'
+import {
+	IConcertRpcClient,
+	IIdentityVerificationRpcClient,
+	ITicketJourneyRpcClient,
+	IUserRpcClient,
+} from '../../src/adapter/rpc/clients'
 import { IAppConfig } from '../../src/config/app-config'
 import { BusyOnClickCustomAttribute } from '../../src/custom-attributes/busy-on-click'
 import type { IdentityVerification } from '../../src/entities/identity-verification'

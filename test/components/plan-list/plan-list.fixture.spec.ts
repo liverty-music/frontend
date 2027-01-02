@@ -5,15 +5,15 @@ import { Code, ConnectError } from '@connectrpc/connect'
 import { describe, expect, it, vi } from 'vitest'
 
 import {
-	AlreadyPayingError,
-	QuoteExpiredError,
-} from '../../../src/adapter/rpc/client/follow-plan-client'
-import {
 	type KeepPickerRequestedDetail,
 	PlanList,
 	type PlanListContext,
 } from '../../../src/components/plan-list/plan-list'
 import type { AppConfig } from '../../../src/config/app-config'
+import {
+	AlreadyPayingError,
+	QuoteExpiredError,
+} from '../../../src/entities/follow-plan'
 import type { FollowPlan } from '../../../src/entities/follow-plan'
 import translation from '../../../src/locales/ja/translation.json'
 import { createMockAnalytics } from '../../helpers/mock-analytics'

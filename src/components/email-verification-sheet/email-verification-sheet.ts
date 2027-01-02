@@ -1,11 +1,12 @@
 import { I18N } from '@aurelia/i18n'
 import { tasksSettled } from '@aurelia/runtime'
-import { Code, ConnectError } from '@connectrpc/connect'
+import { Code } from '@connectrpc/connect'
 import { IEventAggregator, ILogger, resolve } from 'aurelia'
 
 import { Snack } from '../../../shared/ui/snack-bar/snack'
 import { emailProblem } from '../../../shared/utils/email'
-import { IEmailVerificationRpcClient } from '../../adapter/rpc/client/email-verification-client'
+import { IEmailVerificationRpcClient } from '../../adapter/rpc/clients'
+import { isRpcError, type RpcError } from '../../adapter/rpc/rpc-error'
 import {
 	clearEmailVerificationResume,
 	type EmailVerificationResume,
@@ -205,7 +206,7 @@ export class EmailVerificationSheet {
 			user = await this.users.refresh()
 			verification = await this.rpc.get()
 		} catch (err) {
-			if (!(err instanceof ConnectError)) throw err
+			if (!isRpcError(err)) throw err
 			this.logger.warn('Failed to read the verification', { code: err.code })
 			if (this.opening === opening) this.showLoadFailed(err)
 			return
@@ -254,7 +255,7 @@ export class EmailVerificationSheet {
 			const verification = await this.rpc.create()
 			if (this.opening === opening) this.showCode(verification, true)
 		} catch (err) {
-			if (!(err instanceof ConnectError)) throw err
+			if (!isRpcError(err)) throw err
 			this.logger.warn('Failed to send a code', { code: err.code })
 			if (this.opening !== opening) return
 			if (err.code === Code.FailedPrecondition) {
@@ -317,7 +318,7 @@ export class EmailVerificationSheet {
 				this.ea.publish(new Snack(this.i18n.tr('emailVerification.verified')))
 			}
 		} catch (err) {
-			if (!(err instanceof ConnectError)) throw err
+			if (!isRpcError(err)) throw err
 			this.logger.warn('The code was not confirmed', { code: err.code })
 			// A new code may have gone out meanwhile: the refusal is the old one's.
 			if (this.opening === opening && this.verification === verification) {
@@ -328,7 +329,7 @@ export class EmailVerificationSheet {
 		}
 	}
 
-	private async refuse(err: ConnectError): Promise<void> {
+	private async refuse(err: RpcError): Promise<void> {
 		this.codeProblem = codeProblemOf(err.code)
 		if (this.codeProblem === 'failed') {
 			this.codeFailure = actionFailure('emailVerification.code.failed', err)
@@ -362,7 +363,7 @@ export class EmailVerificationSheet {
 			this.resent = true
 			await this.focusStepField()
 		} catch (err) {
-			if (!(err instanceof ConnectError)) throw err
+			if (!isRpcError(err)) throw err
 			this.logger.warn('Failed to send a new code', { code: err.code })
 			if (this.opening !== opening || this.view !== 'code') return
 			if (err.code === Code.FailedPrecondition) {
@@ -456,7 +457,7 @@ export class EmailVerificationSheet {
 					await this.focusStepField()
 				}
 			} catch (err) {
-				if (!(err instanceof ConnectError)) throw err
+				if (!isRpcError(err)) throw err
 				this.logger.warn('Failed to send a code to the address', {
 					code: err.code,
 				})

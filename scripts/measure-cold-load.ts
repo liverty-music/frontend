@@ -43,6 +43,8 @@ import { gzipSync } from 'node:zlib'
 
 import { type Browser, chromium, type Page } from '@playwright/test'
 
+import { pageWithPreloads } from './build.lib.ts'
+
 const { values: args } = parseArgs({
 	options: {
 		dist: { type: 'string', default: 'dist' },
@@ -110,6 +112,9 @@ function serve(dir: string): Promise<Server> {
 		if (file.endsWith('config.json')) {
 			const config = JSON.parse(body.toString('utf8'))
 			body = Buffer.from(JSON.stringify({ ...config, logLevel: 'info' }))
+		}
+		if (file === join(dir, 'index.html')) {
+			body = Buffer.from(pageWithPreloads(body.toString('utf8'), path))
 		}
 		const headers: Record<string, string> = { 'content-type': type }
 		if (cache) headers['cache-control'] = cache

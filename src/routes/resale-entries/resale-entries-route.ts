@@ -1,9 +1,12 @@
 import type { IRouteViewModel } from '@aurelia/router'
-import { Code, ConnectError } from '@connectrpc/connect'
+import { Code } from '@connectrpc/connect'
 import { ILogger, resolve } from 'aurelia'
 
-import { IConcertRpcClient } from '../../adapter/rpc/client/concert-client'
-import { IResaleEntryRpcClient } from '../../adapter/rpc/client/resale-entry-client'
+import {
+	IConcertRpcClient,
+	IResaleEntryRpcClient,
+} from '../../adapter/rpc/clients'
+import { rpcErrorCode } from '../../adapter/rpc/rpc-error'
 import type { ResaleEntry } from '../../entities/resale-entry'
 import type { TicketStock } from '../../entities/ticket-sale'
 import { type FailureCause, failureCause } from '../../failure/failure-cause'
@@ -197,7 +200,7 @@ export class ResaleEntriesRoute implements IRouteViewModel {
 			)
 		} catch (err) {
 			if (this.signal?.aborted) return
-			const decided = ConnectError.from(err).code === Code.FailedPrecondition
+			const decided = rpcErrorCode(err) === Code.FailedPrecondition
 			this.logger.warn('Withdraw failed', { resaleEntryId: id, error: err })
 			this.message = {
 				entryId: id,

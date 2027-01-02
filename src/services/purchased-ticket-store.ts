@@ -1,8 +1,7 @@
-import type { Ticket } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/ticket_pb.js'
-import { TicketStatus } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/ticket_pb.js'
 import { DI, IEventAggregator, ILogger, observable, resolve } from 'aurelia'
 
-import { ITicketRpcClient } from '../adapter/rpc/client/ticket-client'
+import { ITicketRpcClient } from '../adapter/rpc/clients'
+import type { Ticket } from '../entities/ticket'
 import { IAuthService } from './auth-service'
 import { SignedOut } from './events/signed-out'
 
@@ -22,8 +21,8 @@ export function countIssuedByEvent(
 ): Map<string, number> {
 	const counts = new Map<string, number>()
 	for (const t of tickets) {
-		const eventId = t.eventId?.value
-		if (!eventId || t.status !== TicketStatus.ISSUED) continue
+		const { eventId } = t
+		if (!eventId || t.status !== 'issued') continue
 		counts.set(eventId, (counts.get(eventId) ?? 0) + 1)
 	}
 	return counts
@@ -38,9 +37,8 @@ export function issuedOrderIdsByEvent(
 ): Map<string, string[]> {
 	const ids = new Map<string, string[]>()
 	for (const t of tickets) {
-		const eventId = t.eventId?.value
-		const orderId = t.orderId?.value
-		if (!eventId || !orderId || t.status !== TicketStatus.ISSUED) continue
+		const { eventId, orderId } = t
+		if (!eventId || !orderId || t.status !== 'issued') continue
 		const list = ids.get(eventId) ?? []
 		if (!list.includes(orderId)) list.push(orderId)
 		ids.set(eventId, list)

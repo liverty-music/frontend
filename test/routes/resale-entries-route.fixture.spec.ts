@@ -8,8 +8,10 @@ import { Code, ConnectError } from '@connectrpc/connect'
 import { CustomElement, Registration } from 'aurelia'
 import { describe, expect, it, vi } from 'vitest'
 
-import { IConcertRpcClient } from '../../src/adapter/rpc/client/concert-client'
-import { IResaleEntryRpcClient } from '../../src/adapter/rpc/client/resale-entry-client'
+import {
+	IConcertRpcClient,
+	IResaleEntryRpcClient,
+} from '../../src/adapter/rpc/clients'
 import type { ResaleEntry } from '../../src/entities/resale-entry'
 import type { TicketStock } from '../../src/entities/ticket-sale'
 import ja from '../../src/locales/ja/translation.json'

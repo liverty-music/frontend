@@ -1,12 +1,15 @@
 import { I18N } from '@aurelia/i18n'
 import type { IRouteViewModel, Params } from '@aurelia/router'
-import { Code, ConnectError } from '@connectrpc/connect'
+import { Code } from '@connectrpc/connect'
 import { IEventAggregator, ILogger, resolve } from 'aurelia'
 
 import { Snack } from '../../../shared/ui/snack-bar/snack'
-import { IConcertRpcClient } from '../../adapter/rpc/client/concert-client'
-import { IResaleEntryRpcClient } from '../../adapter/rpc/client/resale-entry-client'
-import { ITicketSaleRpcClient } from '../../adapter/rpc/client/ticket-sale-client'
+import {
+	IConcertRpcClient,
+	IResaleEntryRpcClient,
+	ITicketSaleRpcClient,
+} from '../../adapter/rpc/clients'
+import { rpcErrorCode } from '../../adapter/rpc/rpc-error'
 import {
 	normalizeReferralCode,
 	saveReferral,
@@ -176,7 +179,7 @@ export class ConcertRoute implements IRouteViewModel {
 			this.reportShown(event)
 		} catch (err) {
 			if (signal.aborted) return
-			if (ConnectError.from(err).code === Code.NotFound) {
+			if (rpcErrorCode(err) === Code.NotFound) {
 				this.state = 'not-found'
 				return
 			}

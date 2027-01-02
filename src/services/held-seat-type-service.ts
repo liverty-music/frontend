@@ -1,9 +1,11 @@
 import { DI, ILogger, resolve } from 'aurelia'
 
-import { ICheckoutRpcClient } from '../adapter/rpc/client/checkout-client'
-import { ILotteryEntryRpcClient } from '../adapter/rpc/client/lottery-entry-client'
-import { IOrderRpcClient } from '../adapter/rpc/client/order-client'
-import { IResaleEntryRpcClient } from '../adapter/rpc/client/resale-entry-client'
+import {
+	ICheckoutRpcClient,
+	ILotteryEntryRpcClient,
+	IOrderRpcClient,
+	IResaleEntryRpcClient,
+} from '../adapter/rpc/clients'
 import { loadCheckoutId } from '../adapter/storage/checkout-storage'
 import type { EventTicketSales, TicketStock } from '../entities/ticket-sale'
 import { IAuthService } from './auth-service'
@@ -110,7 +112,7 @@ export class HeldSeatTypeService {
 					.map((id) => this.orderClient.get(id, signal)),
 			)
 			return {
-				stockIds: orders.map((o) => o.ticketStockId?.value ?? ''),
+				stockIds: orders.map((o) => o.ticketStockId),
 				count: this.purchased.countFor(eventId),
 			}
 		} catch (err) {

@@ -129,3 +129,41 @@ export interface FollowPlanQuote {
 	/** The moment the amounts are for; passed back so they are what is charged. */
 	readonly quoteTime: Date
 }
+
+/**
+ * Subscribe refused because the fan already pays (`FailedPrecondition`): the
+ * plan is already HALL or ARENA, or the payment went through and the payment
+ * provider's notice has not reached the server yet, so the plan still reads
+ * LIVE HOUSE. Either way no new payment is asked for; the paid tier shows on
+ * the plan.
+ */
+export class AlreadyPayingError extends Error {
+	public constructor(cause: unknown) {
+		super('the fan already pays for a plan', { cause })
+		this.name = 'AlreadyPayingError'
+	}
+}
+
+/** What SetTier answered. */
+export interface TierChange {
+	/** The stored plan afterwards. */
+	readonly plan: FollowPlan
+	/**
+	 * Set when the saved card did not pay an upgrade (declined, or its issuer
+	 * asks the fan to authenticate): the payment confirmation secret the fan
+	 * completes the payment with. The plan stays at its tier until then.
+	 */
+	readonly paymentSecret?: string
+}
+
+/**
+ * The quote an upgrade was confirmed with can no longer be used (`SetTier`
+ * Aborted): it is over an hour old or the plan has renewed since. Nothing was
+ * charged; the amounts are read again.
+ */
+export class QuoteExpiredError extends Error {
+	public constructor(cause: unknown) {
+		super('the quote can no longer be used', { cause })
+		this.name = 'QuoteExpiredError'
+	}
+}

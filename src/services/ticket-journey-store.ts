@@ -1,6 +1,6 @@
 import { DI, IEventAggregator, ILogger, observable, resolve } from 'aurelia'
 
-import { ITicketJourneyRpcClient } from '../adapter/rpc/client/ticket-journey-client'
+import { ITicketJourneyRpcClient } from '../adapter/rpc/clients'
 import type { JourneyStatus } from '../entities/concert'
 import { IAuthService } from './auth-service'
 import { SignedOut } from './events/signed-out'

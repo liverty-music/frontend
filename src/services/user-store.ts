@@ -1,9 +1,12 @@
 import { I18N, Signals } from '@aurelia/i18n'
-import { Code, ConnectError } from '@connectrpc/connect'
+import { Code } from '@connectrpc/connect'
 import { DI, IEventAggregator, ILogger, observable, resolve } from 'aurelia'
 
-import { IEmailVerificationRpcClient } from '../adapter/rpc/client/email-verification-client'
-import { IUserRpcClient } from '../adapter/rpc/client/user-client'
+import {
+	IEmailVerificationRpcClient,
+	IUserRpcClient,
+} from '../adapter/rpc/clients'
+import { isRpcError, rpcErrorCode } from '../adapter/rpc/rpc-error'
 import { clearCheckoutIds } from '../adapter/storage/checkout-storage'
 import { clearConcertsFilter } from '../adapter/storage/concerts-filter-storage'
 import { clearEmailVerificationResume } from '../adapter/storage/email-verification-storage'
@@ -64,7 +67,7 @@ export interface AccountLoadFailure {
 }
 
 function loadErrorKind(err: unknown): AccountLoadErrorKind {
-	if (!(err instanceof ConnectError)) return 'other'
+	if (!isRpcError(err)) return 'other'
 	switch (err.code) {
 		case Code.Unavailable:
 		case Code.DeadlineExceeded:
@@ -375,7 +378,7 @@ export class UserStore {
 			this.forgetGuestDisplayName()
 			return this.current
 		} catch (err) {
-			if (!(err instanceof ConnectError && err.code === Code.NotFound)) {
+			if (rpcErrorCode(err) !== Code.NotFound) {
 				throw err
 			}
 		}

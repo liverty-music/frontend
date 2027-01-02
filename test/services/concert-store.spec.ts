@@ -1,6 +1,7 @@
 import { DI, IEventAggregator, ILogger, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { IConcertRpcClient } from '../../src/adapter/rpc/clients'
 import { artistHue } from '../../src/adapter/view/artist-colors'
 import { HomeChanged } from '../../src/services/events/home-changed'
 import { createTestContainer } from '../helpers/create-container'
@@ -11,11 +12,6 @@ const mockConcertRpcClient = {
 	listFollowed: vi.fn().mockResolvedValue([]),
 	listByArtists: vi.fn().mockResolvedValue([]),
 }
-
-const mockIConcertRpcClient = DI.createInterface('IConcertRpcClient')
-vi.mock('../../src/adapter/rpc/client/concert-client', () => ({
-	IConcertRpcClient: mockIConcertRpcClient,
-}))
 
 const mockIAuthService = DI.createInterface('IAuthService')
 vi.mock('../../src/services/auth-service', () => ({
@@ -56,7 +52,7 @@ describe('ConcertStore', () => {
 			Registration.instance(mockIOnboardingService, {
 				isOnboarding: false,
 			}),
-			Registration.instance(mockIConcertRpcClient, mockConcertRpcClient),
+			Registration.instance(IConcertRpcClient, mockConcertRpcClient),
 		)
 		container.register(ConcertStore)
 		sut = container.get(IConcertStore)

@@ -1,8 +1,9 @@
-import { Code, ConnectError } from '@connectrpc/connect'
+import { Code } from '@connectrpc/connect'
 import { ILogger, resolve } from 'aurelia'
 
 import { emailProblem } from '../../../shared/utils/email'
-import { IUserRpcClient } from '../../adapter/rpc/client/user-client'
+import { IUserRpcClient } from '../../adapter/rpc/clients'
+import { isRpcError } from '../../adapter/rpc/rpc-error'
 import { type ActionFailure, actionFailure } from '../../failure/action-failure'
 
 /** Seconds a fan waits after a send before they can send the link again. */
@@ -51,7 +52,7 @@ export class SignInHelpRoute {
 		try {
 			await this.userRpc.requestPasskeyRecovery(this.email.trim())
 		} catch (err) {
-			if (!(err instanceof ConnectError)) throw err
+			if (!isRpcError(err)) throw err
 			this.logger.warn('Passkey recovery request failed', { code: err.code })
 			// Back to the form with the typed address kept.
 			this.sent = false

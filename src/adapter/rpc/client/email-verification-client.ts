@@ -2,7 +2,7 @@ import type { EmailVerification as ProtoEmailVerification } from '@buf/liverty-m
 import { EmailVerificationService } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/rpc/email_verification/v1/email_verification_service_pb.js'
 import { timestampDate } from '@bufbuild/protobuf/wkt'
 import { Code, ConnectError, createClient } from '@connectrpc/connect'
-import { DI, ILogger, resolve } from 'aurelia'
+import { ILogger, resolve } from 'aurelia'
 
 import { IAppConfig } from '../../../config/app-config'
 import type { EmailVerification } from '../../../entities/email-verification'
@@ -10,14 +10,6 @@ import type { User } from '../../../entities/user'
 import { IAuthService } from '../../../services/auth-service'
 import { createTransport } from '../../../services/grpc-transport'
 import { userFrom } from '../mapper/user-mapper'
-
-export const IEmailVerificationRpcClient =
-	DI.createInterface<IEmailVerificationRpcClient>(
-		'IEmailVerificationRpcClient',
-		(x) => x.singleton(EmailVerificationRpcClient),
-	)
-
-export interface IEmailVerificationRpcClient extends EmailVerificationRpcClient {}
 
 function emailVerificationFrom(
 	proto: ProtoEmailVerification | undefined,

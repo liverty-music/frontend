@@ -1,6 +1,6 @@
 import { DI, IEventAggregator, ILogger, observable, resolve } from 'aurelia'
 
-import { IIdentityVerificationRpcClient } from '../adapter/rpc/client/identity-verification-client'
+import { IIdentityVerificationRpcClient } from '../adapter/rpc/clients'
 import {
 	clearVerifySessionId,
 	loadVerifySessionId,

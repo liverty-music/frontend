@@ -1,7 +1,7 @@
 import { Registration } from 'aurelia'
 import { vi } from 'vitest'
 
-import { IEmailVerificationRpcClient } from '../../src/adapter/rpc/client/email-verification-client'
+import { IEmailVerificationRpcClient } from '../../src/adapter/rpc/clients'
 import { IFreshSignInService } from '../../src/services/fresh-sign-in-service'
 
 /**

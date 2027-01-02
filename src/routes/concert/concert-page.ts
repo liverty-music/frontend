@@ -1,5 +1,3 @@
-import { PublishState } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/series_pb.js'
-
 import {
 	addWallMinutes,
 	dateKey as civilDateKey,
@@ -9,6 +7,7 @@ import {
 	wallToInstant,
 } from '../../../shared/lib/zoned-time/zoned-time'
 import type { ResolvedConcert } from '../../adapter/rpc/client/concert-client'
+import { isCancelled } from '../../adapter/rpc/mapper/concert-mapper'
 import { resaleDeadline } from '../../entities/resale-listing'
 import { displayName } from '../../entities/user'
 import {
@@ -91,7 +90,7 @@ export function eventFromConcert(
 		adminArea: proto.venue?.adminArea?.value ?? '',
 		// Each date keeps its own state: one date of a tour can be cancelled
 		// while the others stay on.
-		cancelled: proto.publishState === PublishState.CANCELLED,
+		cancelled: isCancelled(proto),
 	}
 }
 

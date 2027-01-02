@@ -1,10 +1,10 @@
 import { I18N } from '@aurelia/i18n'
 import { IRouter } from '@aurelia/router'
 import { tasksSettled } from '@aurelia/runtime'
-import { ConnectError } from '@connectrpc/connect'
 import { IEventAggregator, ILogger, resolve, watch } from 'aurelia'
 
 import { Snack } from '../../../shared/ui/snack-bar/snack'
+import { isRpcError } from '../../adapter/rpc/rpc-error'
 import {
 	clearEmailVerificationResume,
 	loadEmailVerificationResume,
@@ -462,7 +462,7 @@ export class SettingsRoute {
 		try {
 			await this.userStore.updatePersonalDetails(details)
 		} catch (err) {
-			if (!(err instanceof ConnectError)) throw err
+			if (!isRpcError(err)) throw err
 			this.logger.error('Failed to save the name and phone number', {
 				error: err,
 			})
@@ -580,7 +580,7 @@ export class SettingsRoute {
 			await this.identityVerifications.get()
 			this.identityLoadFailed = false
 		} catch (err) {
-			if (!(err instanceof ConnectError)) throw err
+			if (!isRpcError(err)) throw err
 			this.logger.warn('Failed to load the identity verification', {
 				code: err.code,
 			})
@@ -725,7 +725,7 @@ export class SettingsRoute {
 			// closing the sheet, so the failure is not masked as a successful
 			// dismissal with the row still showing the old language. Snack is
 			// only for genuine network / server-side failures (ConnectError).
-			if (!(err instanceof ConnectError)) throw err
+			if (!isRpcError(err)) throw err
 			this.logger.error('Failed to update preferred language', {
 				error: err,
 				from: previous,

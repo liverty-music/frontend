@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { basename, dirname, extname, join, resolve } from 'node:path'
 
-import { chunkImports } from './chunk-imports.lib'
+import { chunkImports } from './chunk-imports.lib.ts'
 
 /**
  * The classic scripts that the entry pages load before their module script: the
@@ -156,8 +156,16 @@ export function withBuildId(html: string, id: string): string {
 	return named
 }
 
-/** A routed screen: its name and address pattern (`ROUTE_SPECS`). */
-type Routes = Readonly<Record<string, { readonly path: string }>>
+/**
+ * A routed screen: its name, its address pattern and the RPC clients it calls
+ * while it opens (`ROUTE_SPECS`).
+ */
+type Routes = Readonly<
+	Record<
+		string,
+		{ readonly path: string; readonly rpcClients?: readonly string[] }
+	>
+>
 
 /** `concerts/:id/checkout` as a regular expression of a request path. */
 function addressPattern(path: string): string {
@@ -165,8 +173,9 @@ function addressPattern(path: string): string {
 }
 
 /**
- * The chunks each screen needs besides the entry's own: its route module and
- * what that imports statically. `chunks` maps a script's name under `assets/`
+ * The chunks each screen needs besides the entry's own: its route module,
+ * the RPC clients it calls while it opens, and what those import statically.
+ * `chunks` maps a script's name under `assets/`
  * to its code, and `entry` names the script the page starts.
  */
 export function routeChunks(
@@ -185,15 +194,23 @@ export function routeChunks(
 		}
 		return found
 	}
+	const chunkOf = (module: string): string => {
+		const named = new RegExp(`^${module}-\\w+\\.js$`)
+		const own = [...chunks.keys()].filter((name) => named.test(name))
+		if (own.length !== 1) throw new Error(`${own.length} chunks for ${module}`)
+		return own[0]
+	}
 	const started = reach(entry)
 	return new Map(
-		Object.keys(routes).map((route) => {
-			const module = new RegExp(`^${basename(route)}-route-[\\w]+\\.js$`)
-			const own = [...chunks.keys()].filter((name) => module.test(name))
-			if (own.length !== 1) {
-				throw new Error(`${own.length} chunks for the screen ${route}`)
-			}
-			return [route, [...reach(own[0]).difference(started)]]
+		Object.entries(routes).map(([route, { rpcClients = [] }]) => {
+			const modules = [
+				`${basename(route)}-route`,
+				...rpcClients.map((client) => `${client}-client`),
+			]
+			const needed = new Set(
+				modules.flatMap((module) => [...reach(chunkOf(module))]),
+			)
+			return [route, [...needed.difference(started)]]
 		}),
 	)
 }
@@ -225,4 +242,19 @@ export function withRoutePreloads(
 	const named = html.replace('</head>', () => `\n${lines.join('\n')}\n</head>`)
 	if (named === html) throw new Error('The entry page has no </head>')
 	return named
+}
+
+/**
+ * The page the web server answers at `path`, as far as the preloads of
+ * `withRoutePreloads` go, for a server that fills in no templates
+ * (`measure-cold-load.ts`).
+ */
+export function pageWithPreloads(page: string, path: string): string {
+	return page.replace(
+		/<!--{{if regexMatch `([^`]+)` [^\n]*}}-->\n([^]*?)<!--{{end}}-->/g,
+		(_, address: string, lines: string) =>
+			new RegExp(address).test(path)
+				? lines.replace(/<!--{{`(.*)`}}-->/g, '$1')
+				: '',
+	)
 }

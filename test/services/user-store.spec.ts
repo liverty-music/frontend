@@ -5,8 +5,10 @@ import { Code, ConnectError } from '@connectrpc/connect'
 import { IEventAggregator, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { IEmailVerificationRpcClient } from '../../src/adapter/rpc/client/email-verification-client'
-import { IUserRpcClient } from '../../src/adapter/rpc/client/user-client'
+import {
+	IEmailVerificationRpcClient,
+	IUserRpcClient,
+} from '../../src/adapter/rpc/clients'
 import type { User } from '../../src/entities/user'
 import { IAuthService } from '../../src/services/auth-service'
 import { AccountLoadFailed } from '../../src/services/events/account-load-failed'

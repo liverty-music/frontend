@@ -1,7 +1,4 @@
-import {
-	type Artist as ProtoArtist,
-	ArtistMbidStatus,
-} from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/artist_pb.js'
+import type { Artist as ProtoArtist } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/artist_pb.js'
 import type { CatalogArtist as ProtoCatalogArtist } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/catalog_artist_pb.js'
 
 import type {
@@ -20,22 +17,20 @@ export function artistFrom(proto: ProtoArtist): Artist {
 		name: proto.name?.value ?? '',
 		mbid: proto.mbid?.value ?? '',
 		fanart: proto.fanart ? fanartFrom(proto.fanart) : undefined,
-		mbidStatus: mbidStatusFrom(proto.mbidStatus),
+		mbidStatus: MBID_STATUS[proto.mbidStatus],
 	}
 }
 
-/** UNSPECIFIED, which the server never sends for a stored artist, is absent. */
-function mbidStatusFrom(status: ArtistMbidStatus): MbidStatus | undefined {
-	switch (status) {
-		case ArtistMbidStatus.UNVERIFIED:
-			return 'unverified'
-		case ArtistMbidStatus.VERIFIED:
-			return 'verified'
-		case ArtistMbidStatus.AMBIGUOUS:
-			return 'ambiguous'
-		default:
-			return undefined
-	}
+/**
+ * `ArtistMbidStatus` by its numbers on the wire, which never change: the screens
+ * map the artists of a concert themselves, and the enum would bring the generated
+ * code to the first one. UNSPECIFIED (0), which the server never sends for a
+ * stored artist, is absent.
+ */
+const MBID_STATUS: Readonly<Record<number, MbidStatus>> = {
+	1: 'unverified',
+	2: 'verified',
+	3: 'ambiguous',
 }
 
 export function catalogArtistFrom(proto: ProtoCatalogArtist): CatalogArtist {

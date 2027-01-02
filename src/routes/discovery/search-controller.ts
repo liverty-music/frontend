@@ -1,6 +1,7 @@
-import { Code, ConnectError } from '@connectrpc/connect'
+import { Code } from '@connectrpc/connect'
 import { type ILogger, observable } from 'aurelia'
 
+import { rpcErrorCode } from '../../adapter/rpc/rpc-error'
 import type { Artist } from '../../entities/artist'
 import type { IFailureSnack } from '../../failure/failure-snack'
 
@@ -126,7 +127,7 @@ export class SearchController {
 		} catch (err) {
 			if (request.signal.aborted) return
 			// NotFound is an answer: no artist matches.
-			if (!(err instanceof ConnectError && err.code === Code.NotFound)) {
+			if (rpcErrorCode(err) !== Code.NotFound) {
 				this.logger.warn('Search failed', err)
 				this.searchResults = []
 				this.phase = 'failed'

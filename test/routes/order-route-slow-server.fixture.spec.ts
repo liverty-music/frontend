@@ -17,8 +17,10 @@ import {
 	vi,
 } from 'vitest'
 
-import { IConcertRpcClient } from '../../src/adapter/rpc/client/concert-client'
-import { ITicketRpcClient } from '../../src/adapter/rpc/client/ticket-client'
+import {
+	IConcertRpcClient,
+	ITicketRpcClient,
+} from '../../src/adapter/rpc/clients'
 import { IAppConfig } from '../../src/config/app-config'
 import { setRpcTelemetrySink } from '../../src/lib/analytics/rpc-telemetry'
 import en from '../../src/locales/en/translation.json'
@@ -43,8 +45,11 @@ const TIME_LIMIT = 10_000
 
 describe('OrderRoute on a server that gives no good answer (fixture)', () => {
 	beforeAll(async () => {
-		// Imported on first use; fake timers must not wait for it.
-		await loadSharedValidator()
+		// Imported on first use; fake timers must not wait for them.
+		await Promise.all([
+			loadSharedValidator(),
+			import('../../src/adapter/rpc/client/order-client'),
+		])
 	})
 
 	beforeEach(() => {

@@ -1,6 +1,6 @@
 import { LotteryEntryService } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/rpc/lottery_entry/v1/lottery_entry_service_pb.js'
 import { type Client, createClient } from '@connectrpc/connect'
-import { DI, ILogger, resolve } from 'aurelia'
+import { ILogger, resolve } from 'aurelia'
 
 import { IAppConfig } from '../../../config/app-config'
 import type { LotteryEntry } from '../../../entities/lottery-entry'
@@ -10,13 +10,6 @@ import {
 	lotteryEntriesFrom,
 	lotteryEntryFrom,
 } from '../mapper/lottery-entry-mapper'
-
-export const ILotteryEntryRpcClient =
-	DI.createInterface<ILotteryEntryRpcClient>('ILotteryEntryRpcClient', (x) =>
-		x.singleton(LotteryEntryRpcClient),
-	)
-
-export interface ILotteryEntryRpcClient extends LotteryEntryRpcClient {}
 
 /** A card authorization AuthorizeCard opened, for Confirm to make the entry from. */
 export interface LotteryCardAuthorization {

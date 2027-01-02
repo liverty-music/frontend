@@ -4,7 +4,7 @@ import {
 	type AdmissionCodeContent,
 	signAdmissionCode,
 } from '../../shared/lib/admission-code/admission-code'
-import { IWalletPublicKeyRpcClient } from '../adapter/rpc/client/wallet-public-key-client'
+import { IWalletPublicKeyRpcClient } from '../adapter/rpc/clients'
 import {
 	type DeviceKeyRecord,
 	IWalletStorage,

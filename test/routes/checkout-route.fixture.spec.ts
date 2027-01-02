@@ -9,9 +9,11 @@ import { Code, ConnectError } from '@connectrpc/connect'
 import { CustomElement, DI, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { ICheckoutRpcClient } from '../../src/adapter/rpc/client/checkout-client'
-import { IConcertRpcClient } from '../../src/adapter/rpc/client/concert-client'
-import { ITicketSaleRpcClient } from '../../src/adapter/rpc/client/ticket-sale-client'
+import {
+	ICheckoutRpcClient,
+	IConcertRpcClient,
+	ITicketSaleRpcClient,
+} from '../../src/adapter/rpc/clients'
 import { IAppConfig } from '../../src/config/app-config'
 import type { Checkout } from '../../src/entities/checkout'
 import type { IdentityVerification } from '../../src/entities/identity-verification'

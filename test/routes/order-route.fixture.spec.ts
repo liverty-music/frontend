@@ -3,31 +3,26 @@ import { tasksSettled } from '@aurelia/runtime'
 import { createFixture } from '@aurelia/testing'
 import { ArtistSchema } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/artist_pb.js'
 import { EventSchema } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/event_pb.js'
-import {
-	OrderSchema,
-	OrderStatus,
-} from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/order_pb.js'
+import { OrderStatus } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/order_pb.js'
 import {
 	PublishState,
 	SeriesSchema,
 } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/series_pb.js'
-import {
-	TicketSchema,
-	TicketStatus,
-} from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/ticket_pb.js'
+import { TicketStatus } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/ticket_pb.js'
 import { create } from '@bufbuild/protobuf'
 import { CustomElement, Registration } from 'aurelia'
 import { describe, expect, it, vi } from 'vitest'
 
+import type { ResolvedConcert } from '../../src/adapter/rpc/client/concert-client'
 import {
 	IConcertRpcClient,
-	type ResolvedConcert,
-} from '../../src/adapter/rpc/client/concert-client'
-import { IOrderRpcClient } from '../../src/adapter/rpc/client/order-client'
-import { ITicketRpcClient } from '../../src/adapter/rpc/client/ticket-client'
+	IOrderRpcClient,
+	ITicketRpcClient,
+} from '../../src/adapter/rpc/clients'
 import en from '../../src/locales/en/translation.json'
 import { OrderRoute } from '../../src/routes/order/order-route'
 import { IUserStore } from '../../src/services/user-store'
+import { orderOf, ticketOf } from '../helpers/entities'
 
 const ORDER_ID = 'order-7f3a'
 const TICKET_IDS = ['ticket-91bc', 'ticket-d204']
@@ -72,7 +67,7 @@ async function renderOrder(
 	} = options
 	const orderClient = {
 		get: vi.fn(async () =>
-			create(OrderSchema, {
+			orderOf({
 				id: { value: ORDER_ID },
 				status,
 				amount: BigInt(10000),
@@ -83,7 +78,7 @@ async function renderOrder(
 	const ticketClient = {
 		list: vi.fn(async () =>
 			TICKET_IDS.map((id) =>
-				create(TicketSchema, {
+				ticketOf({
 					id: { value: id },
 					orderId: { value: ORDER_ID },
 					eventId: { value: EVENT_ID },

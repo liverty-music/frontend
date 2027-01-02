@@ -11,29 +11,6 @@ vi.mock('@connectrpc/connect-web', () => ({
 	createConnectTransport: mockCreateConnectTransport,
 }))
 
-vi.mock('@connectrpc/connect', () => ({
-	// Real Connect Code numeric values, enough for isCancellation +
-	// classifyRpcOutcome (Canceled / DeadlineExceeded), with the reverse
-	// mapping of a numeric TypeScript enum for the failed-request step label.
-	Code: {
-		Canceled: 1,
-		DeadlineExceeded: 4,
-		Internal: 13,
-		Unavailable: 14,
-		1: 'Canceled',
-		4: 'DeadlineExceeded',
-		13: 'Internal',
-		14: 'Unavailable',
-	},
-	ConnectError: class ConnectError extends Error {
-		code: number
-		constructor(message: string, code: number) {
-			super(message)
-			this.code = code
-		}
-	},
-}))
-
 vi.mock('@opentelemetry/api', () => ({
 	SpanStatusCode: { OK: 0, ERROR: 2 },
 	trace: {

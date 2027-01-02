@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { Snack } from '../../../shared/ui/snack-bar/snack'
 import { IHistory } from '../../../src/adapter/browser/history'
-import { ITicketJourneyRpcClient } from '../../../src/adapter/rpc/client/ticket-journey-client'
+import { ITicketJourneyRpcClient } from '../../../src/adapter/rpc/clients'
 import { ConcertSheet } from '../../../src/components/concert-sheet/concert-sheet'
 import { SvgIcon } from '../../../src/components/svg-icon/svg-icon'
 import type { Concert, JourneyStatus } from '../../../src/entities/concert'

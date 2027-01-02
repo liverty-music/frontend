@@ -1,19 +1,12 @@
 import { PasskeyService } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/rpc/passkey/v1/passkey_service_pb.js'
 import { timestampDate } from '@bufbuild/protobuf/wkt'
 import { createClient } from '@connectrpc/connect'
-import { DI, ILogger, resolve } from 'aurelia'
+import { ILogger, resolve } from 'aurelia'
 
 import { IAppConfig } from '../../../config/app-config'
 import type { PasskeyRecord } from '../../../entities/passkey'
 import { IAuthService } from '../../../services/auth-service'
 import { createTransport } from '../../../services/grpc-transport'
-
-export const IPasskeyRpcClient = DI.createInterface<IPasskeyRpcClient>(
-	'IPasskeyRpcClient',
-	(x) => x.singleton(PasskeyRpcClient),
-)
-
-export interface IPasskeyRpcClient extends PasskeyRpcClient {}
 
 /** `PasskeyService`: the platform's records of the fan's passkeys. */
 export class PasskeyRpcClient {

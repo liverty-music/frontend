@@ -72,9 +72,9 @@ describe('OrderRpcClient', () => {
 
 		const order = await client.get('order-1')
 
-		expect(order.id?.value).toBe('order-1')
-		expect(order.status).toBe(OrderStatus.PAID)
-		expect(order.amount).toBe(BigInt(10000))
+		expect(order.id).toBe('order-1')
+		expect(order.status).toBe('paid')
+		expect(order.amount).toBe(10000)
 	})
 
 	it('propagates NotFound (non-revealing)', async () => {

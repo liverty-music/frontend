@@ -1,12 +1,12 @@
 import { DI, IEventAggregator, ILogger, observable, resolve } from 'aurelia'
 
 import { dateKey } from '../../shared/lib/zoned-time/zoned-time'
-import {
-	type CalendarDate,
-	IConcertRpcClient,
-	type ProximityGroup,
-	type ResolvedConcert,
+import type {
+	CalendarDate,
+	ProximityGroup,
+	ResolvedConcert,
 } from '../adapter/rpc/client/concert-client'
+import { IConcertRpcClient } from '../adapter/rpc/clients'
 import { artistFrom } from '../adapter/rpc/mapper/artist-mapper'
 import { loadFollows, loadHome } from '../adapter/storage/guest-storage'
 import { artistHue } from '../adapter/view/artist-colors'

@@ -1,9 +1,10 @@
 import { I18N } from '@aurelia/i18n'
 import type { NavigationInstruction } from '@aurelia/router'
-import { Code, ConnectError } from '@connectrpc/connect'
+import { Code } from '@connectrpc/connect'
 import { ILogger, resolve } from 'aurelia'
 
-import { IUserRpcClient } from '../../adapter/rpc/client/user-client'
+import { IUserRpcClient } from '../../adapter/rpc/clients'
+import { isRpcError } from '../../adapter/rpc/rpc-error'
 import type { ConfirmDialog } from '../../components/confirm-dialog/confirm-dialog'
 import type {
 	DeletionBlocker,
@@ -169,7 +170,7 @@ export class DeleteAccountRoute {
 			this.blockers = blockers.map(toListed)
 			this.blockersState = 'ready'
 		} catch (err) {
-			if (!(err instanceof ConnectError)) throw err
+			if (!isRpcError(err)) throw err
 			this.logger.warn('Failed to read the deletion blockers', {
 				code: err.code,
 			})
@@ -221,7 +222,7 @@ export class DeleteAccountRoute {
 		try {
 			await this.users.delete(session.idToken)
 		} catch (err) {
-			if (!(err instanceof ConnectError)) throw err
+			if (!isRpcError(err)) throw err
 			this.logger.warn('Account deletion failed', { code: err.code })
 			// Something started meanwhile (e.g. a ticket bought in another tab):
 			// show what blocks deletion now.
