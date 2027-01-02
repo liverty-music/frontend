@@ -93,7 +93,6 @@ function makeAuth(isAuthenticated = true) {
 		isAuthenticated,
 		user: isAuthenticated ? { profile: {} } : null,
 		signOut: vi.fn(async () => {}),
-		ensureFreshToken: vi.fn(async () => null),
 		renewSession: vi.fn(async () => null),
 	}
 }
@@ -1201,7 +1200,7 @@ describe('SettingsRoute identity verification result (fixture)', () => {
 
 		// The access token expired while the device had no connection.
 		auth.isAuthenticated = false
-		auth.ensureFreshToken.mockImplementation(async () => {
+		auth.renewSession.mockImplementation(async () => {
 			auth.isAuthenticated = true
 			return null
 		})

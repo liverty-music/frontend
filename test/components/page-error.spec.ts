@@ -4,10 +4,13 @@ import { createFixture } from '@aurelia/testing'
 import { Registration } from 'aurelia'
 import { describe, expect, it, vi } from 'vitest'
 
+import {
+	IAuthService,
+	SessionRejectedError,
+} from '../../shared/services/auth-service'
 import { PageError } from '../../src/components/page-error/page-error'
 import { BusyOnClickCustomAttribute } from '../../src/custom-attributes/busy-on-click'
 import ja from '../../src/locales/ja/translation.json'
-import { IAuthService } from '../../src/services/auth-service'
 import { createMockAuth } from '../helpers/mock-auth'
 
 async function render(auth = createMockAuth()) {
@@ -67,6 +70,22 @@ describe('page error, after the access token expired', () => {
 			).toMatch(/^\d\d:\d\d に試しました/),
 		)
 		expect(read).not.toHaveBeenCalled()
+		await fixture.stop(true)
+	})
+
+	// @spec components/infrastructure/fan/web/global/error-messages "A retry after the sign-in expired"
+	it('opens Welcome when the session is over, and reads nothing as a guest', async () => {
+		const { auth, fixture, read } = await render()
+		const assign = vi.fn()
+		vi.stubGlobal('location', { ...window.location, assign })
+		auth.renewSession.mockRejectedValue(new SessionRejectedError())
+
+		fixture.appHost.querySelector('button')?.click()
+
+		await vi.waitFor(() => expect(assign).toHaveBeenCalledWith('/welcome'))
+		expect(auth.prepareForcedReauth).toHaveBeenCalledOnce()
+		expect(read).not.toHaveBeenCalled()
+		vi.unstubAllGlobals()
 		await fixture.stop(true)
 	})
 

@@ -2,9 +2,10 @@ import { I18N } from '@aurelia/i18n'
 import type { IHydratedController } from '@aurelia/runtime-html'
 import { bindable, computed, ILogger, INode, resolve } from 'aurelia'
 
-import { IAuthService } from '../../../shared/services/auth-service'
 import { fadeOutInPlace } from '../../failure/fade-out-in-place'
 import type { AccountCause, FailureCause } from '../../failure/failure-cause'
+import { IAuthService } from '../../services/auth-service'
+import { renewStaleSession } from '../../services/renew-stale-session'
 
 /**
  * The least a retry takes on the screen. A failure within a frame or two looks
@@ -95,7 +96,7 @@ export class PageError {
 		try {
 			// The session may have gone stale meanwhile: every read would then
 			// take the fan for a guest. A guest has nothing to renew.
-			if (!this.auth.isAuthenticated) await this.auth.renewSession()
+			if (!this.auth.isAuthenticated) await renewStaleSession(this.auth)
 			if (this.left) return
 			await this.retryAction?.()
 		} catch (err) {

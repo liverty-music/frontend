@@ -2,6 +2,7 @@ import { Code, ConnectError, type Interceptor } from '@connectrpc/connect'
 
 import { createAuthInterceptor } from '../../shared/services/auth-interceptor'
 import type { IAuthService } from './auth-service'
+import { openWelcome } from './renew-stale-session'
 
 /**
  * Authenticates the fan app's requests ({@link createAuthInterceptor}). Its
@@ -11,9 +12,7 @@ import type { IAuthService } from './auth-service'
 export const createFanAuthInterceptor = (auth: IAuthService): Interceptor =>
 	createAuthInterceptor(auth, {
 		propagateWhenNoUser: true,
-		onUnrecoverable: () => {
-			window.location.href = '/welcome'
-		},
+		onUnrecoverable: openWelcome,
 	})
 
 /** The methods that only read, by the naming rule of the services. */

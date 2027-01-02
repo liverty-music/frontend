@@ -25,7 +25,7 @@ const mockLogger = {
 
 const mockAuth = {
 	isAuthenticated: true,
-	ensureFreshToken: vi.fn(async () => null),
+	renewSession: vi.fn(async () => null),
 }
 
 // Mutable `current` so the getters can be exercised across states.
@@ -166,13 +166,13 @@ describe('SettingsRoute — identity verification', () => {
 
 			// The access token expired while the tab stayed open.
 			mockAuth.isAuthenticated = false
-			mockAuth.ensureFreshToken.mockImplementationOnce(async () => {
+			mockAuth.renewSession.mockImplementationOnce(async () => {
 				mockAuth.isAuthenticated = true
 				return null
 			})
 			await sut.identityAction()
 
-			expect(mockAuth.ensureFreshToken).toHaveBeenCalledOnce()
+			expect(mockAuth.renewSession).toHaveBeenCalledOnce()
 			expect(mockIdentityVerifications.get).toHaveBeenCalledTimes(2)
 			expect(sut.identityLoadFailed).toBe(false)
 		})

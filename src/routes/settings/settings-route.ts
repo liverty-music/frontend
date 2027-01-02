@@ -57,6 +57,7 @@ import { IIdentityVerificationService } from '../../services/identity-verificati
 import { IOnboardingService } from '../../services/onboarding-service'
 import { IPushService, SessionEndedError } from '../../services/push-service'
 import { IPwaInstallService } from '../../services/pwa-install-service'
+import { renewStaleSession } from '../../services/renew-stale-session'
 import { IUserStore } from '../../services/user-store'
 import {
 	changeLocale,
@@ -309,18 +310,27 @@ export class SettingsRoute {
 	/**
 	 * The reload after a failed load. The tab may have stayed open until the
 	 * access token expired, which makes the fan look signed out to the load;
-	 * refresh the token first so the reload sends the RPC.
+	 * renew the session first so the reload sends the RPC.
 	 */
 	private async reloadIdentityVerification(): Promise<void> {
-		if (!this.auth.isAuthenticated) await this.auth.ensureFreshToken()
-		await this.loadIdentityVerification()
+		if (await this.canRead()) await this.loadIdentityVerification()
 	}
 
 	/** Reads again what the rows of this screen could not read. */
 	private async readFailedRowsAgain(): Promise<void> {
-		if (!this.auth.isAuthenticated) await this.auth.ensureFreshToken()
+		if (!(await this.canRead())) return
 		if (this.identityLoadFailed) void this.loadIdentityVerification()
 		this.loadPlan()
+	}
+
+	private canRead(): Promise<boolean> {
+		return renewStaleSession(this.auth).then(
+			() => true,
+			(err: unknown) => {
+				this.logger.warn('Renewing the session failed', { error: err })
+				return false
+			},
+		)
 	}
 
 	/**
