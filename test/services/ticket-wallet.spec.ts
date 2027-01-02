@@ -291,7 +291,9 @@ describe('TicketWallet', () => {
 	it('falls back to the last check when the key cannot be read', async () => {
 		const { wallet } = build(new IndexedDbWalletStorage(new IDBFactory()))
 		getFails = true
-		expect((await wallet.checkDevice(true)).readiness).toBe('failed')
+		const failed = await wallet.checkDevice(true)
+		expect(failed.readiness).toBe('failed')
+		expect(failed.error).toBeInstanceOf(Error)
 		getFails = false
 		await wallet.checkDevice(true)
 		getFails = true
