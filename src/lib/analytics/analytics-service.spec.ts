@@ -129,18 +129,22 @@ const mockEa = {
 	},
 }
 
-// The router's navigation-end subscription; `navigate()` moves the page and
-// fires it.
-let navigationEnd: (() => void) | null = null
+// The router's subscriptions; `navigate()` moves the page and ends the
+// navigation.
+type NavigationEvent = 'start' | 'end' | 'cancel' | 'error'
+const routerHandlers = new Map<string, () => void>()
 const mockRouterEvents = {
-	subscribe: vi.fn((_event: string, handler: () => void) => {
-		navigationEnd = handler
-		return { dispose: () => (navigationEnd = null) }
+	subscribe: vi.fn((event: string, handler: () => void) => {
+		routerHandlers.set(event, handler)
+		return { dispose: () => routerHandlers.delete(event) }
 	}),
+}
+function routerSays(event: NavigationEvent): void {
+	routerHandlers.get(`au:router:navigation-${event}`)?.()
 }
 function navigate(path: string): void {
 	window.history.replaceState(null, '', path)
-	navigationEnd?.()
+	routerSays('end')
 }
 
 vi.mock('aurelia', async (importOriginal) => {
@@ -267,6 +271,35 @@ describe('AnalyticsService', () => {
 			expect(idle()).toHaveBeenCalledTimes(1)
 		})
 
+		it.each([['cancel'], ['error']] as const)(
+			`@spec components/infrastructure/fan/web/global/analytics "Discovery is not shown" (%s)`,
+			(event) => {
+				new AnalyticsService()
+
+				routerSays('start')
+				routerSays(event)
+				vi.advanceTimersByTime(0)
+
+				expect(idle()).toHaveBeenCalledTimes(1)
+			},
+		)
+
+		it.each([['cancel'], ['error']] as const)(
+			'waits on for the first artist name when a later navigation stops (%s)',
+			(event) => {
+				new AnalyticsService()
+				navigate('/discovery')
+
+				routerSays('start')
+				routerSays(event)
+				vi.advanceTimersByTime(1_000)
+				expect(idle()).not.toHaveBeenCalled()
+
+				reveal('first-name')
+				expect(idle()).toHaveBeenCalledTimes(1)
+			},
+		)
+
 		it(`@spec components/infrastructure/fan/web/global/analytics "Discovery draws no artist name"`, () => {
 			new AnalyticsService()
 
@@ -317,6 +350,83 @@ describe('AnalyticsService', () => {
 			expect(posthogStub.capture).not.toHaveBeenCalled()
 			expect(idle()).not.toHaveBeenCalled()
 			sut.dispose()
+		})
+	})
+
+	describe('an app opened on another screen', () => {
+		const SPEC = 'components/infrastructure/fan/web/global/analytics'
+		const idle = () =>
+			globalThis.requestIdleCallback as ReturnType<typeof vi.fn>
+
+		beforeEach(() => {
+			vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+			window.history.replaceState(null, '', '/settings')
+		})
+
+		afterEach(() => {
+			vi.useRealTimers()
+		})
+
+		it(`@spec ${SPEC} "A fan opens another screen"`, () => {
+			new AnalyticsService()
+			expect(idle()).not.toHaveBeenCalled()
+
+			navigate('/settings')
+			// Before any timer runs: the screen started the load.
+			expect(idle()).toHaveBeenCalledTimes(1)
+
+			navigate('/timetable')
+			vi.runAllTimers()
+			expect(idle()).toHaveBeenCalledTimes(1)
+		})
+
+		it.each([['cancel'], ['error']] as const)(
+			`@spec ${SPEC} "No screen is shown" (%s)`,
+			(event) => {
+				new AnalyticsService()
+
+				routerSays('start')
+				routerSays(event)
+				vi.advanceTimersByTime(0)
+
+				expect(idle()).toHaveBeenCalledTimes(1)
+			},
+		)
+
+		it(`@spec ${SPEC} "The opened screen leads to another"`, () => {
+			new AnalyticsService()
+
+			routerSays('start')
+			// A redirect: the router cancels, then starts the next one at once.
+			routerSays('cancel')
+			routerSays('start')
+			vi.advanceTimersByTime(1_000)
+			expect(idle()).not.toHaveBeenCalled()
+
+			navigate('/timetable')
+			expect(idle()).toHaveBeenCalledTimes(1)
+		})
+
+		it('waits on when the router goes back to the screen after a failure', () => {
+			new AnalyticsService()
+
+			routerSays('start')
+			routerSays('error')
+			routerSays('cancel')
+			routerSays('start')
+			vi.advanceTimersByTime(1_000)
+
+			expect(idle()).not.toHaveBeenCalled()
+		})
+
+		it(`@spec ${SPEC} "The screen takes long"`, () => {
+			new AnalyticsService()
+
+			vi.advanceTimersByTime(9_999)
+			expect(idle()).not.toHaveBeenCalled()
+
+			vi.advanceTimersByTime(1)
+			expect(idle()).toHaveBeenCalledTimes(1)
 		})
 	})
 
@@ -1510,8 +1620,8 @@ describe('AnalyticsService', () => {
 			expect(sut.captureException(new Error('early'), {}, onAccepted)).toBe(
 				false,
 			)
-			// Init does not wait for the idle slot the constructor scheduled.
-			expect(idle).toHaveBeenCalledTimes(1)
+			// Init waits for neither the first screen nor an idle slot.
+			expect(idle).not.toHaveBeenCalled()
 			await vi.waitFor(() => expect(posthogStub.init).toHaveBeenCalledTimes(1))
 			await sut._waitForInitForTests()
 

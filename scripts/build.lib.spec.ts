@@ -6,9 +6,11 @@ import {
 	leakedSource,
 	offlinePage,
 	rewriteWorkerUrls,
+	routeChunks,
 	stripSourceMapReference,
 	unusedStylesheets,
 	withBuildId,
+	withRoutePreloads,
 	workerScripts,
 } from './build.lib'
 
@@ -164,5 +166,70 @@ describe('withBuildId', () => {
 
 	it('fails on a page without a head', () => {
 		expect(() => withBuildId('<html></html>', 'b1')).toThrow('<head>')
+	})
+})
+
+describe('the preloads of the opened screen', () => {
+	const routes = {
+		home: { path: 'home' },
+		'legal/terms': { path: 'legal/terms' },
+		order: { path: 'orders/:orderId' },
+	}
+	const code = new Map([
+		['index-main.js', 'import{a}from"/assets/index-shared.js";'],
+		['index-shared.js', ''],
+		[
+			'home-route-aa.js',
+			'import{a}from"/assets/index-main.js";import{b}from"/assets/index-own.js";import("/assets/index-later.js")',
+		],
+		['index-own.js', 'import{c}from"/assets/index-deep.js";'],
+		['index-deep.js', 'import{a}from"/assets/index-shared.js";'],
+		['index-later.js', ''],
+		['terms-route-bb.js', ''],
+		['order-route-cc.js', ''],
+		['new-order-route-dd.js', ''],
+	])
+
+	it('are its module and what that imports, without what the entry loads', () => {
+		expect(routeChunks(routes, code, 'index-main.js')).toEqual(
+			new Map([
+				['home', ['home-route-aa.js', 'index-own.js', 'index-deep.js']],
+				['legal/terms', ['terms-route-bb.js']],
+				['order', ['order-route-cc.js']],
+			]),
+		)
+	})
+
+	it('fail the build when a screen has no chunk of its own', () => {
+		expect(() =>
+			routeChunks({ gone: { path: 'gone' } }, code, 'index-main.js'),
+		).toThrow('0 chunks for the screen gone')
+	})
+
+	it('are lines only the web server fills in, last in the head', () => {
+		const html = '<head><script></script></head><body></body>'
+		const page = withRoutePreloads(
+			html,
+			{ home: routes.home, order: routes.order },
+			'home',
+			new Map([
+				['home', ['a.js']],
+				['order', ['b.js']],
+			]),
+		)
+
+		expect(page).toBe(
+			[
+				'<head><script></script>',
+				'<!--{{if regexMatch `^/home/?$|^/$` .OriginalReq.URL.Path}}-->',
+				'<!--{{`<link rel="modulepreload" crossorigin href="/assets/a.js">`}}-->',
+				'<!--{{end}}-->',
+				'<!--{{if regexMatch `^/orders/[^/]+/?$` .OriginalReq.URL.Path}}-->',
+				'<!--{{`<link rel="modulepreload" crossorigin href="/assets/b.js">`}}-->',
+				'<!--{{end}}-->',
+				'</head><body></body>',
+			].join('\n'),
+		)
+		expect(offlinePage(page)).not.toContain('/assets/')
 	})
 })

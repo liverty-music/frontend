@@ -23,6 +23,8 @@
  *     the release in `index.html`; without it, deletes them at once, so the
  *     image holds none;
  *   - deletes the stylesheets nothing loads (`unusedStylesheets`);
+ *   - has the fan app's page preload the chunks of the opened screen
+ *     (`withRoutePreloads`);
  *   - writes the page the service worker answers offline with under `assets/`;
  *   - builds the start guard, the classic script the pages load first
  *     (`start-guard.lib.ts`);
@@ -47,15 +49,18 @@ import {
 } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 
+import { ROOT_SCREEN, ROUTE_SPECS } from '../src/route-specs'
 import {
 	CLASSIC_SCRIPTS,
 	contentName,
 	FILE_LOADERS,
 	leakedSource,
 	offlinePage,
+	routeChunks,
 	stripSourceMapReference,
 	unusedStylesheets,
 	withBuildId,
+	withRoutePreloads,
 	workerScripts,
 } from './build.lib'
 import { viteEquivalents } from './bun-plugins'
@@ -194,6 +199,7 @@ writeFileSync(
 )
 nameBuild()
 nameClassicScripts()
+preloadRoutes()
 await buildServiceWorker(writeOfflinePage())
 rmSync(stage, { recursive: true, force: true })
 
@@ -292,6 +298,29 @@ function nameClassicScripts(): void {
 		}
 		if (pages === 0) throw new Error(`No entry page loads ${script}`)
 	}
+}
+
+/** Has the fan app's page preload the chunks of the screen it is opened on. */
+function preloadRoutes(): void {
+	const page = join(dist, 'index.html')
+	const html = readFileSync(page, 'utf8')
+	const entry = html.match(/<script type="module"[^>]* src="\/assets\/([^"]+)"/)
+	if (!entry) throw new Error('The entry page names no module script')
+	const assets = join(dist, 'assets')
+	const chunks = new Map(
+		readdirSync(assets)
+			.filter((name) => name.endsWith('.js'))
+			.map((name) => [name, readFileSync(join(assets, name), 'utf8')]),
+	)
+	writeFileSync(
+		page,
+		withRoutePreloads(
+			html,
+			ROUTE_SPECS,
+			ROOT_SCREEN,
+			routeChunks(ROUTE_SPECS, chunks, entry[1]),
+		),
+	)
 }
 
 /** Writes the fan app's offline page and returns its URL. */

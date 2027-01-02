@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto'
 import { basename, dirname, extname, join, resolve } from 'node:path'
 
+import { chunkImports } from './chunk-imports.lib'
+
 /**
  * The classic scripts that the entry pages load before their module script: the
  * start guard, which the build writes (`start-guard.lib.ts`), and
@@ -151,5 +153,76 @@ export function withBuildId(html: string, id: string): string {
 		(head) => `${head}<meta name="app-build" content="${id}">`,
 	)
 	if (named === html) throw new Error('The entry page has no <head>')
+	return named
+}
+
+/** A routed screen: its name and address pattern (`ROUTE_SPECS`). */
+type Routes = Readonly<Record<string, { readonly path: string }>>
+
+/** `concerts/:id/checkout` as a regular expression of a request path. */
+function addressPattern(path: string): string {
+	return `^/${path.replace(/:\w+/g, '[^/]+')}/?$`
+}
+
+/**
+ * The chunks each screen needs besides the entry's own: its route module and
+ * what that imports statically. `chunks` maps a script's name under `assets/`
+ * to its code, and `entry` names the script the page starts.
+ */
+export function routeChunks(
+	routes: Routes,
+	chunks: ReadonlyMap<string, string>,
+	entry: string,
+): Map<string, string[]> {
+	const reach = (from: string): Set<string> => {
+		const found = new Set([from])
+		for (const name of found) {
+			const code = chunks.get(name)
+			if (code === undefined) throw new Error(`The build has no ${name}`)
+			for (const file of chunkImports(code, `assets/${name}`).statics) {
+				found.add(file.replace(/^assets\//, ''))
+			}
+		}
+		return found
+	}
+	const started = reach(entry)
+	return new Map(
+		Object.keys(routes).map((route) => {
+			const module = new RegExp(`^${basename(route)}-route-[\\w]+\\.js$`)
+			const own = [...chunks.keys()].filter((name) => module.test(name))
+			if (own.length !== 1) {
+				throw new Error(`${own.length} chunks for the screen ${route}`)
+			}
+			return [route, [...reach(own[0]).difference(started)]]
+		}),
+	)
+}
+
+/**
+ * The entry page with a module preload for each chunk of the screen it is
+ * opened on. The entry script imports a screen's module only once the router
+ * runs, so without these a first visit waits a round trip more, after the
+ * entry has loaded and started. The web server picks the lines by the request
+ * path (`Caddyfile` templates); no other screen's file is named (spec
+ * page-delivery, "The app starts with the files of the opened screen only").
+ * They come last in the head, after the entry script. The root address (`/`)
+ * leads to the screen `root`.
+ */
+export function withRoutePreloads(
+	html: string,
+	routes: Routes,
+	root: string,
+	chunks: ReadonlyMap<string, readonly string[]>,
+): string {
+	const lines = Object.entries(routes).flatMap(([route, { path }]) => [
+		`<!--{{if regexMatch \`${addressPattern(path)}${route === root ? '|^/$' : ''}\` .OriginalReq.URL.Path}}-->`,
+		...(chunks.get(route) ?? []).map(
+			(name) =>
+				`<!--{{\`<link rel="modulepreload" crossorigin href="/assets/${name}">\`}}-->`,
+		),
+		'<!--{{end}}-->',
+	])
+	const named = html.replace('</head>', () => `\n${lines.join('\n')}\n</head>`)
+	if (named === html) throw new Error('The entry page has no </head>')
 	return named
 }
