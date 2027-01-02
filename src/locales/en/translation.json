@@ -432,8 +432,8 @@
 		"analytics": {
 			"sectionTitle": "Help improve the service",
 			"intro": "Liverty Music grows with the people who use it. How you use the app is the best clue to what we update next.",
-			"toggleLabel": "Share usage",
-			"toggleDescription": "We use it to find where people get lost and where errors happen, and fix them.\nYour name, email address and phone number are not sent.\nTurn this off to stop sending usage information. Error information is still sent, without your account or what you did just before.",
+			"toggleLabel": "Share screen usage",
+			"toggleDescription": "We use it to find where people get lost and where errors happen, and fix them.\nYour name, email address and phone number are not sent.\nTurn this off to stop sending records of the screens you see and what you do on them. Records the service keeps, such as creating your account, signing in, follows and purchases, are still used in our analysis to improve it. Error information is still sent too, without your account or what you did just before.",
 			"sessionReplayLabel": "Share screen interaction logs",
 			"sessionReplayDescription": "Records taps and scrolls with what you type and the text on screen hidden.\nWe use it to find confusing buttons and steps.\nTurning this off does not affect any other setting.",
 			"policyNotePrefix": "Our ",
@@ -458,14 +458,14 @@
 	"onboarding": {
 		"consent": {
 			"title": "How we use analytics",
-			"intro": "To make the app better, usage analytics is on from the start. While you're signed in, it's linked to your account. You can turn it off any time in Settings.",
+			"intro": "To make the app better, usage analytics is on from the start. While you're signed in, it's linked to your account. You can turn off the records of the screens you see and what you do on them any time in Settings.",
 			"processor": {
-				"label": "Processed by PostHog (EU)",
-				"description": "Usage data is sent to PostHog Cloud EU, operated by Klant Solutions B.V. in the Netherlands, for product analytics. This cross-border transfer relies on Japan’s EU adequacy designation."
+				"label": "Analyzed for us by PostHog",
+				"description": "We entrust the analysis of usage data to PostHog, Inc. in the United States. The data is stored in a data center in the EU (Germany) and may also be handled in the United States and other countries."
 			},
 			"optOut": {
-				"label": "Always opt-out, never sold",
-				"description": "No names, contacts, or sensitive information are collected, and we never sell your data. You can turn off \"Share usage\" and \"Share screen interaction logs\" in Settings any time."
+				"label": "Turn screen records off any time, never sold",
+				"description": "We do not use names, contacts or sensitive information in the analysis, and we never sell your data. You can turn off \"Share screen usage\" and \"Share screen interaction logs\" in Settings any time."
 			},
 			"actions": {
 				"acknowledge": "Got it",
@@ -835,7 +835,7 @@
 		},
 		"privacy": {
 			"title": "Privacy Policy",
-			"lastUpdated": "December 30, 2026",
+			"lastUpdated": "January 2, 2027",
 			"intro": "pannpers.dev (\"we\" or \"us\") establishes this Privacy Policy (the \"Policy\") regarding the handling of users' personal information in the application \"Liverty Music\" (the \"Service\"), as set out below. We comply with Japan's Act on the Protection of Personal Information (the \"APPI\") and other applicable laws.",
 			"sections": [
 				{
@@ -857,7 +857,7 @@
 						"- Artists you follow",
 						"- Language preference",
 						"- Push notification subscription information and device token",
-						"- Usage analytics data (interaction events; we use cookies and localStorage)",
+						"- Usage analytics data (records of the screens you see and what you do on them, for which we use cookies and localStorage, and records of creating your account, signing in, follows, ticket journeys, notification settings, lottery results, purchases, admissions and plans)",
 						"- Error reports (what failed, on which screen, and the steps just before it)",
 						"- Purchase information (orders, tickets, the full name and phone number given for identity verification, and payment reference numbers)",
 						"- Plan information (the plan you chose, its period, the payment status, and payment reference numbers)",
@@ -885,7 +885,7 @@
 					"heading": "4. Provision to Third Parties and Outsourcing",
 					"body": [
 						"In providing the Service, we entrust the handling of personal information to, or integrate with, the following external services:",
-						"- PostHog (product analytics and error reports), operated by Klant Solutions B.V. in the Netherlands",
+						"- PostHog (product analytics and error reports), operated by PostHog, Inc. in the United States",
 						"- Resend (email delivery)",
 						"- Stripe (payment processing, fraud prevention and emails about payments), run by Stripe Japan, Inc. and Stripe, LLC (United States)",
 						"- Google (push notification delivery via Firebase Cloud Messaging / Web Push)",
@@ -905,18 +905,18 @@
 				{
 					"heading": "6. Cross-Border Transfer of Personal Data",
 					"body": [
-						"The Service transfers usage analytics data and error reports to PostHog Cloud EU, operated by Klant Solutions B.V. in the Netherlands. PostHog handles this data as our processor — on our behalf and under our instructions (an entrustment of handling, not provision to an independent third party). Because the processor is located in a foreign country (the Netherlands), this cross-border transfer is subject to Article 28 of the APPI and relies on Japan's designation of the EU, which includes the Netherlands, as providing an equivalent standard of personal-data protection.",
-						"For this transfer, the categories of data transferred are interaction / usage events captured via cookies and localStorage, and error reports (what failed, on which screen, and the steps just before it); the purposes of the transfer are product analytics: improving the Service and measuring its effectiveness, and detecting and fixing defects.",
-						"While both \"Share usage\" and \"Share screen interaction logs\" are on in Settings, recordings of your screens (session replay) are also transferred to PostHog together with the usage analytics data above. In a recording, all text on screen and every input value are masked, and the checkout, lottery entry, identity verification and Settings screens are never recorded. Recordings are used to improve the Service. Turning off \"Share screen interaction logs\" in Settings stops recording.",
+						"The Service transfers usage analytics data and error reports to PostHog, Inc. in the United States. The data is stored in a data center in the EU (Germany) and may be handled in the United States and other countries. PostHog, Inc. handles this data as our processor, under our instructions. In accordance with Article 28 of the APPI, our contract with PostHog, Inc. requires it to keep taking measures equivalent to those the APPI requires. We will tell you about these measures without delay if you contact us.",
+						"For this transfer, the categories of data transferred are records of the screens you see and what you do on them, taken on your device via cookies and localStorage; records the Service keeps (creating your account, signing in, follows, ticket journeys, notification settings, lottery results, purchases, admissions and plans), with your user ID; and error reports (what failed and on which screen, and, while \"Share screen usage\" is on, the steps just before it); the purposes of the transfer are product analytics: improving the Service and measuring its effectiveness, and detecting and fixing defects.",
+						"While both \"Share screen usage\" and \"Share screen interaction logs\" are on in Settings, recordings of your screens (session replay) are also transferred to PostHog, Inc. together with the usage analytics data above. In a recording, all text on screen and every input value are masked, and the checkout, lottery entry, official resale entry, identity verification and Settings screens are never recorded. Recordings are used to improve the Service. Turning off \"Share screen interaction logs\" in Settings stops recording.",
 						"The Service transfers personal data to Stripe, LLC in the United States for processing payments, preventing fraudulent use and sending you emails about payments. The categories of data transferred are the payment details you enter (such as card details), your email address, your user ID and your billing history; the purposes of the transfer are processing payments, preventing fraudulent use and sending you emails about payments.",
 						"In addition, some of the external services above handle personal information on servers located in the United States or the United Kingdom.",
 						"We ensure the appropriate handling of personal data by confirming, through contracts and other means, that these transfer recipients have established systems conforming to the standards required by Japan's APPI."
 					]
 				},
 				{
-					"heading": "7. Withdrawing Consent",
+					"heading": "7. Stopping Usage Analysis",
 					"body": [
-						"Cooperation with usage analysis and advertising-effectiveness measurement is optional. You may withdraw your consent at any time by turning off \"Share usage\" in the Settings screen. While \"Share usage\" is off, error reports are still sent, to detect and fix defects. Those reports contain nothing that identifies you or your device, and nothing about what you did just before. To stop only the recordings of your screens, turn off \"Share screen interaction logs\"."
+						"Turning off \"Share screen usage\" in Settings stops sending records of the screens you see and what you do on them. Records of creating your account, signing in, follows, ticket journeys, notification settings, lottery results, purchases, admissions and plans are kept to provide the Service, and we use them in our analysis to improve the Service while it is off as well. While \"Share screen usage\" is off, error reports are still sent, to detect and fix defects. Those reports contain nothing that identifies you or your device, and nothing about what you did just before. To stop only the recordings of your screens, turn off \"Share screen interaction logs\"."
 					]
 				},
 				{

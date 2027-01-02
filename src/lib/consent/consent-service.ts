@@ -13,15 +13,17 @@ import { ConsentChanged } from './consent-changed'
  * record so downstream consumers (notably `AnalyticsService`) never see
  * anything richer than the user's current opt-out posture.
  *
- * Legal model (EU-adequacy opt-out, NOT a consent gate):
+ * Legal model (an opt-out, NOT a consent gate):
  *   Identified product analytics is enabled by default for authenticated
- *   users. Cross-border transfer of personal data to PostHog (Klant
- *   Solutions B.V., Netherlands) is permitted WITHOUT per-user statutory
- *   consent under APPI Article 28, because the EU has held the Personal
- *   Information Protection Commission's adequacy designation since January
- *   2019. The surviving obligation is the notification/publication of the
- *   purpose of use (利用目的の通知・公表), satisfied by the privacy policy
- *   plus an always-available opt-out — NOT by a signup consent screen.
+ *   users. Personal data is transferred to PostHog, Inc. (United States)
+ *   without per-user consent, because the signed Data Processing Agreement
+ *   holds it to measures equivalent to the APPI (Article 28). The purpose of
+ *   use is published (利用目的の通知・公表) in the Privacy Policy, not asked
+ *   on a signup consent screen.
+ *
+ * The opt-out covers what the app sends from the device. The backend's events
+ * (a follow, a purchase) are recorded whatever it says, as the Settings toggle
+ * and the Privacy Policy tell the fan.
  *
  * Field semantics (both default ON / not-opted-out):
  *   - `analytics`: covers PostHog event capture, identification with the
@@ -83,8 +85,7 @@ export const IConsentService = DI.createInterface<IConsentService>(
 )
 
 /**
- * Default-on posture: both purposes enabled. Under the EU-adequacy opt-out
- * model a fresh authenticated user with no stored decision reads as BOTH ON
+ * Default-on posture: both purposes enabled. Under the opt-out model a fresh authenticated user with no stored decision reads as BOTH ON
  * — analytics is enabled by default and the user opts out at will. This
  * replaces the former fail-closed (`false`) opt-in defaults.
  */

@@ -3,11 +3,11 @@ import { ILogger, resolve } from 'aurelia'
 
 /**
  * One-time, NON-BLOCKING analytics transparency notice. Under the
- * EU-adequacy opt-out model there is no consent gate: analytics is enabled
+ * opt-out model there is no consent gate: analytics is enabled
  * by default and the user opts out from settings at any time. This screen
  * exists solely to satisfy the 利用目的の通知・公表 (notification/publication
- * of the purpose of use) obligation — it names PostHog (Klant Solutions
- * B.V., Netherlands) and the cross-border purpose, links to the privacy
+ * of the purpose of use) obligation — it names PostHog, Inc.
+ * (United States), where the data is stored and the purpose, links to the privacy
  * policy and to the settings opt-out, and offers a single acknowledge
  * action.
  *

@@ -334,7 +334,7 @@ export const SignedInToggles = {
 			).toBeLessThanOrEqual(0.5)
 
 			// @spec components/infrastructure/fan/web/route/settings "Collapsed description with expand affordance"
-			const analytics = rowOf(rows, '利用状況を共有する')
+			const analytics = rowOf(rows, '画面の利用状況を共有する')
 			const disclosure = q(analytics, '.settings-expand')
 			const description = q(analytics, '.settings-toggle-desc')
 			const caret = q(analytics, '.settings-expand-caret')

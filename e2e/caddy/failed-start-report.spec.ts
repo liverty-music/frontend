@@ -59,7 +59,7 @@ async function open(page: Page, base: string): Promise<SentEvent[]> {
 
 const reports = (events: SentEvent[]) => named(events, '$exception')
 
-/** The fan turned 利用状況を共有する off in Settings. */
+/** The fan turned 画面の利用状況を共有する off in Settings. */
 const analyticsOff = (page: Page) =>
 	page.addInitScript(() =>
 		localStorage.setItem(

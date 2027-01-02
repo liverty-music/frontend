@@ -82,7 +82,7 @@ const PRIVACY_COLLECTED = {
 			'プランのお支払いの受付、更新、変更および解約の処理',
 			'どの紹介リンクから購入されたかの計測、および紹介コードごとの購入数の公演の主催者への報告',
 		],
-		lastUpdated: '2026年12月30日',
+		lastUpdated: '2027年1月2日',
 	},
 	en: {
 		categories: [
@@ -103,7 +103,7 @@ const PRIVACY_COLLECTED = {
 			'Taking the payment for a plan, and processing its renewal, change and cancellation',
 			'Measuring which referral links led to purchases, and reporting the number of purchases per referral code to the organizer of the event',
 		],
-		lastUpdated: 'December 30, 2026',
+		lastUpdated: 'January 2, 2027',
 	},
 } as const
 
@@ -137,7 +137,7 @@ const PRIVACY_DISCLOSURES = {
 		// copy of the music catalog (OpenSpec change mirror-musicbrainz-catalog).
 		notSent: '検索欄に入力された言葉',
 		recipients: [
-			'PostHog（プロダクト分析およびエラー情報の収集）',
+			'PostHog (プロダクト分析およびエラー情報の収集)。米国の PostHog, Inc. が運営します',
 			'Resend（メール配信）',
 			'Google（Firebase Cloud Messaging / Web Push によるプッシュ通知配信）',
 			'Google（Gemini / Vertex AI によるライブ情報の検索）',
@@ -145,19 +145,23 @@ const PRIVACY_DISCLOSURES = {
 			'送信先：Stripe (プランのお支払い、購入手続き、抽選申込および公式リセール申込の画面)',
 		],
 		crossBorder:
-			'利用状況の分析データおよびエラー情報を、オランダの Klant Solutions B.V. が運営する PostHog Cloud EU に移転します',
+			'利用状況の分析データおよびエラー情報を、米国の PostHog, Inc. に移転します',
 		posthog: [
-			'Klant Solutions B.V.',
-			'オランダ',
-			'Cookie および localStorage を通じて取得される操作・利用イベント',
+			'データは EU (ドイツ) のデータセンターに保存され、米国その他の国で取り扱われることがあります',
+			'同法が求める措置に相当する措置を PostHog, Inc. が継続して講じることを契約で定めています',
+			'この措置の内容は、お問い合わせいただいた場合に遅滞なくお知らせします',
+		],
+		transferred: [
+			'Cookie および localStorage を通じて端末で取得される、見た画面や操作の記録',
+			'本サービスが保存する記録 (アカウントの作成、ログイン、フォロー、チケット状況、通知の設定、抽選の結果、購入、入場、プランの記録。ユーザーIDを付けます)',
+			'およびエラー情報 (発生した不具合の内容、画面。「画面の利用状況を共有する」がオンの間は、その直前の操作も含みます)',
 			'本サービスの改善および効果測定を目的とするプロダクト分析',
-			'およびエラー情報（発生した不具合の内容、画面、その直前の操作）',
 			'ならびに不具合の検出と修正',
 		],
 		rights: [
-			'「利用状況を共有する」',
-			'いつでも同意を撤回できます',
-			'「利用状況を共有する」がオフの間も、不具合の検出と修正のため、エラー情報は送信します。',
+			'「画面の利用状況を共有する」をオフにすると、見た画面や操作の記録の送信を停止します',
+			'アカウントの作成、ログイン、フォロー、チケット状況、通知の設定、抽選の結果、購入、入場、プランの記録は、本サービスの提供のために保存するものであり、オフの間も本サービスの改善のための分析に利用します',
+			'「画面の利用状況を共有する」がオフの間も、不具合の検出と修正のため、エラー情報は送信します。',
 			'このエラー情報には、利用者または端末を識別する情報と、直前の操作を含めません。',
 			'開示、訂正、追加、削除、利用停止等を請求することができます',
 			'support@liverty-music.app',
@@ -166,7 +170,7 @@ const PRIVACY_DISCLOSURES = {
 	en: {
 		notSent: 'the words entered in the search field',
 		recipients: [
-			'PostHog (product analytics and error reports)',
+			'PostHog (product analytics and error reports), operated by PostHog, Inc. in the United States',
 			'Resend (email delivery)',
 			'Google (push notification delivery via Firebase Cloud Messaging / Web Push)',
 			'Google (concert information search via Gemini / Vertex AI)',
@@ -174,19 +178,23 @@ const PRIVACY_DISCLOSURES = {
 			'Recipient: Stripe (on the plan payment, checkout, lottery entry and official resale entry screens)',
 		],
 		crossBorder:
-			'transfers usage analytics data and error reports to PostHog Cloud EU',
+			'transfers usage analytics data and error reports to PostHog, Inc. in the United States',
 		posthog: [
-			'Klant Solutions B.V.',
-			'the Netherlands',
-			'interaction / usage events captured via cookies and localStorage',
+			'The data is stored in a data center in the EU (Germany) and may be handled in the United States and other countries',
+			'our contract with PostHog, Inc. requires it to keep taking measures equivalent to those the APPI requires',
+			'We will tell you about these measures without delay if you contact us',
+		],
+		transferred: [
+			'records of the screens you see and what you do on them, taken on your device via cookies and localStorage',
+			'records the Service keeps (creating your account, signing in, follows, ticket journeys, notification settings, lottery results, purchases, admissions and plans), with your user ID',
+			'and error reports (what failed and on which screen, and, while "Share screen usage" is on, the steps just before it)',
 			'product analytics: improving the Service and measuring its effectiveness',
-			'and error reports (what failed, on which screen, and the steps just before it)',
 			'and detecting and fixing defects',
 		],
 		rights: [
-			'"Share usage"',
-			'withdraw your consent at any time',
-			'While "Share usage" is off, error reports are still sent, to detect and fix defects.',
+			'Turning off "Share screen usage" in Settings stops sending records of the screens you see and what you do on them',
+			'Records of creating your account, signing in, follows, ticket journeys, notification settings, lottery results, purchases, admissions and plans are kept to provide the Service, and we use them in our analysis to improve the Service while it is off as well',
+			'While "Share screen usage" is off, error reports are still sent, to detect and fix defects.',
 			'Those reports contain nothing that identifies you or your device, and nothing about what you did just before.',
 			'disclose, correct, add to, delete, or suspend the use of your personal information',
 			'support@liverty-music.app',
@@ -206,7 +214,7 @@ describe('Privacy Policy discloses recipients, transfers and rights', () => {
 	for (const lng of ['ja', 'en'] as const) {
 		const expected = PRIVACY_DISCLOSURES[lng]
 
-		it(`names the third-party recipients and the PostHog Cloud EU transfer in ${lng}`, async () => {
+		it(`names the third-party recipients and the PostHog transfer in ${lng}`, async () => {
 			// @spec components/infrastructure/fan/web/global/legal-document "Third-party transfer and cross-border processing are disclosed"
 			const text = await privacyText(lng)
 			for (const recipient of expected.recipients) {
@@ -219,7 +227,7 @@ describe('Privacy Policy discloses recipients, transfers and rights', () => {
 			expect(text).toContain(expected.crossBorder)
 		})
 
-		it(`names PostHog with its country, data categories and purpose in ${lng}`, async () => {
+		it(`names PostHog's country, where the data is stored and the basis in ${lng}`, async () => {
 			// @spec components/infrastructure/fan/web/global/legal-document "PostHog is named as a cross-border recipient with country, categories, and purpose"
 			const text = await privacyText(lng)
 			for (const part of expected.posthog) {
@@ -227,7 +235,25 @@ describe('Privacy Policy discloses recipients, transfers and rights', () => {
 			}
 		})
 
-		it(`explains consent withdrawal and the contact for requests in ${lng}`, async () => {
+		it(`lists the data taken on the device and the records the service keeps in ${lng}`, async () => {
+			// @spec components/infrastructure/fan/web/global/legal-document "Both origins of the data are listed"
+			const text = await privacyText(lng)
+			for (const part of expected.transferred) {
+				expect(text).toContain(part)
+			}
+		})
+
+		it(`names no wrong company and no adequacy designation in ${lng}`, async () => {
+			// @spec components/infrastructure/fan/web/global/legal-document "No wrong company or basis"
+			const notice = { ja, en }[lng].onboarding.consent
+			for (const text of [await privacyText(lng), JSON.stringify(notice)]) {
+				expect(text).not.toMatch(
+					/klant|netherlands|オランダ|adequacy|十分性|equivalent standard/i,
+				)
+			}
+		})
+
+		it(`explains what the setting stops and the contact for requests in ${lng}`, async () => {
 			// @spec components/infrastructure/fan/web/global/legal-document "Consent withdrawal and rights are explained"
 			const text = await privacyText(lng)
 			for (const part of expected.rights) {
@@ -240,16 +266,16 @@ describe('Privacy Policy discloses recipients, transfers and rights', () => {
 // What the Privacy Policy says about session recordings, per language.
 const RECORDING_DISCLOSURES = {
 	ja: [
-		'画面操作の記録（セッションリプレイ）も上記の利用状況の分析データとともに PostHog に移転します',
+		'画面操作の記録（セッションリプレイ）も上記の利用状況の分析データとともに PostHog, Inc. に移転します',
 		'画面上のすべての文字と入力内容を伏せ字にし',
-		'購入手続き、抽選申込、本人確認および設定の各画面は記録しません',
+		'購入手続き、抽選申込、公式リセール申込、本人確認および設定の各画面は記録しません',
 		'記録の目的は本サービスの改善です',
 		'設定画面の「画面操作ログを共有する」をオフにすると、記録は停止します',
 	],
 	en: [
-		'recordings of your screens (session replay) are also transferred to PostHog',
+		'recordings of your screens (session replay) are also transferred to PostHog, Inc.',
 		'all text on screen and every input value are masked',
-		'the checkout, lottery entry, identity verification and Settings screens are never recorded',
+		'the checkout, lottery entry, official resale entry, identity verification and Settings screens are never recorded',
 		'Recordings are used to improve the Service',
 		'Turning off "Share screen interaction logs" in Settings stops recording',
 	],

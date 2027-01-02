@@ -62,7 +62,7 @@ import { IVisitorSession } from './visitor-session'
  * the nil-config / pre-init / opted-out branches the *only* code paths that
  * ever observe the wrapped SDK directly.
  *
- * Operates under the EU-adequacy opt-out model: identified analytics is
+ * Operates under an opt-out model: identified analytics is
  * enabled by default for authenticated users; the user opts out from
  * settings. There is NO pre-collection consent gate.
  */
