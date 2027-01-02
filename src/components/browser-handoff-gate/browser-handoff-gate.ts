@@ -22,7 +22,12 @@ export class BrowserHandoffGate {
 
 	/** The menu button of the in-app browser, as its platform draws it. */
 	public get menuGlyph(): string {
-		return this.gate?.browser.platform === 'ios' ? '⋯' : '⋮'
+		return this.gate?.browser.platform === 'ios' ? '…' : '⋮'
+	}
+
+	/** The browser most visitors have on this platform. */
+	public get usualBrowser(): string {
+		return this.gate?.browser.platform === 'ios' ? 'Safari' : 'Chrome'
 	}
 
 	public attached(): void {

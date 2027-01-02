@@ -1532,10 +1532,18 @@
 		"settings": "設定"
 	},
 	"browserHandoff": {
+		"why": "最高の体験のために",
+		"ask": "{{browser}} で開いてください",
 		"open": "ブラウザで開く",
-		"menu": "右上のメニューボタン",
+		"menu": "メニュー <b>{{glyph}}</b> をタップ",
+		"menuNote": "画面の上か下のはしにあります",
+		"choose": "<b>ブラウザで開く</b> をタップ",
+		"chooseNote": "「{{browser}} で開く」などのこともあります",
+		"noMenu": "メニューが見つからないときは、",
+		"notOpened": "開かないときは、",
+		"copyAndOpen": "URL をコピーして {{browser}} で開いてください",
 		"copy": "URL をコピー",
-		"copied": "コピーしたよ"
+		"copied": "コピーしました"
 	},
 	"sharePreview": {
 		"share": "Share",

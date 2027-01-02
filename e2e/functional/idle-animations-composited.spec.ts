@@ -70,7 +70,7 @@ test.describe('the browser handoff screen', () => {
 		hasTouch: true,
 	})
 
-	test(`@spec ${HANDOFF} "X on Android points to the menu at the bottom" moves its pointer on the compositor`, async ({
+	test(`@spec ${HANDOFF} "First sight on Android" moves on the compositor only`, async ({
 		page,
 	}) => {
 		await page.addInitScript(() => localStorage.setItem('language', 'ja'))
@@ -82,16 +82,11 @@ test.describe('the browser handoff screen', () => {
 			}),
 		)
 		await page.goto('/')
-		await expect(page.getByTestId('browser-handoff-pointer')).toBeVisible({
+		await expect(page.getByTestId('browser-handoff-steps')).toBeVisible({
 			timeout: 60_000,
 		})
 		const moving = (await endlessAnimations(page)).map((a) => a.name)
-		expect(moving).toContain('handoff-hit')
-		// The spark runs along the trail by its stroke, which repaints that one
-		// drawing and lays nothing out.
-		const costly = (await heavy(page)).filter(
-			(h) => !h.startsWith('handoff-spark'),
-		)
-		expect(costly).toEqual([])
+		expect(moving).toContain('handoff-float')
+		expect(await heavy(page)).toEqual([])
 	})
 })

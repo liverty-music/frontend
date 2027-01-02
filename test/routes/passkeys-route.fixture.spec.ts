@@ -72,7 +72,10 @@ describe('Passkey management requires a recent sign-in', () => {
 			Registration.instance(IPasskeyClient, {
 				list: vi.fn(async () => [IPHONE]),
 			}),
-			Registration.instance(IDocumentLocation, { assign: vi.fn() }),
+			Registration.instance(IDocumentLocation, {
+				assign: vi.fn(),
+				replace: vi.fn(),
+			}),
 			Registration.instance(IPasskeyRpcClient, { list: vi.fn(async () => []) }),
 		)
 		container.register(FreshSignInService)

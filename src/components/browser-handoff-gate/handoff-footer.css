@@ -7,13 +7,22 @@
 			position: relative;
 
 			display: flex;
-			flex: 1;
 			flex-direction: column;
-			gap: var(--space-2xs);
+			gap: var(--space-s);
 			align-items: center;
-			justify-content: flex-end;
 
-			padding-block-start: var(--space-m);
+			padding-block-start: var(--space-l);
+		}
+
+		/* When to copy, then what to do with it: a line each. */
+		.handoff-otherwise {
+			text-align: center;
+			text-wrap: balance;
+			word-break: auto-phrase;
+
+			& span {
+				display: block;
+			}
 		}
 
 		/* One tap selects the whole address, where the app blocks the copy. */

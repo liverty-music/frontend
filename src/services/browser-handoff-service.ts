@@ -16,22 +16,22 @@ import { Events, IAnalyticsService } from '../lib/analytics/analytics-service'
 const ANDROID_APPS_THAT_OPEN_INTENTS: ReadonlySet<string> = new Set(['youtube'])
 
 /**
- * Android in-app browsers whose menu button sits in a bar at the bottom; the
- * others have it at the top right. Seen on a real phone (X, 2026-12-11).
+ * What a URL carries to have LINE open it in the external browser, on Android
+ * and iOS ("Opening a URL in an external browser",
+ * https://developers.line.biz/en/docs/line-login/using-line-url-scheme/).
  */
-const ANDROID_APPS_WITH_THE_MENU_AT_THE_BOTTOM: ReadonlySet<string> = new Set([
-	'twitter',
-])
+const LINE_EXTERNAL_BROWSER = 'openExternalBrowser=1'
 
 /** What the entrance screen shows. */
 export interface BrowserHandoffGate {
 	readonly browser: InAppBrowser
 	/** The address the visitor arrived with, campaign values included. */
 	readonly address: string
-	/** True where the app can open the browser; elsewhere the visitor does. */
-	readonly opensBrowser: boolean
-	/** Where the in-app browser's menu button is. */
-	readonly menuAt: 'top' | 'bottom'
+	/**
+	 * Where the page goes to have the usual browser opened, or null where it
+	 * cannot and the visitor opens it by hand.
+	 */
+	readonly opener: string | null
 }
 
 export const IBrowserHandoffService =
@@ -88,28 +88,36 @@ export class BrowserHandoffService {
 			return true
 		}
 
-		const opensBrowser =
-			browser.platform === 'android' &&
-			ANDROID_APPS_THAT_OPEN_INTENTS.has(browser.app)
 		this.logger.info('Handing over to the usual browser', { app: browser.app })
 		this.analytics.capture(Events.BrowserHandoffShown, { app: browser.app })
-		const menuAt =
-			browser.platform === 'android' &&
-			ANDROID_APPS_WITH_THE_MENU_AT_THE_BOTTOM.has(browser.app)
-				? 'bottom'
-				: 'top'
-		this.gate = { browser, address: this.arrival, opensBrowser, menuAt }
-		if (opensBrowser) this.location.assign(androidIntentUrl(this.arrival))
+		const opener = openerFor(browser, this.arrival)
+		this.gate = {
+			browser,
+			address: withoutLineRequest(this.arrival),
+			opener,
+		}
+		this.open(this.gate)
 		return true
 	}
 
 	/** The visitor's tap on the button that opens the default browser. */
 	public openInBrowser(): void {
-		if (!this.gate?.opensBrowser) return
+		if (!this.gate?.opener) return
 		this.analytics.capture(Events.BrowserHandoffChosen, {
 			choice: 'open_in_browser',
 		})
-		this.location.assign(androidIntentUrl(this.gate.address))
+		this.open(this.gate)
+	}
+
+	/**
+	 * Goes where the usual browser is opened from. LINE may answer by loading the
+	 * page again, so its request takes this page's place in the history: back
+	 * would otherwise return here and ask once more.
+	 */
+	private open({ browser, opener }: BrowserHandoffGate): void {
+		if (!opener) return
+		if (browser.app === 'line') this.location.replace(opener)
+		else this.location.assign(opener)
 	}
 
 	public recordCopy(): void {
@@ -117,6 +125,48 @@ export class BrowserHandoffService {
 			choice: 'copy_address',
 		})
 	}
+}
+
+/**
+ * The address that has the in-app browser open `arrival` in the usual browser,
+ * or null where none does. LINE answers by opening the browser; where it loads
+ * the page again instead, the request is in the arrival address, and asking
+ * once more would go round in circles.
+ */
+function openerFor(browser: InAppBrowser, arrival: string): string | null {
+	if (browser.app === 'line') {
+		return hasLineRequest(arrival) ? null : withLineRequest(arrival)
+	}
+	const passesIntents =
+		browser.platform === 'android' &&
+		ANDROID_APPS_THAT_OPEN_INTENTS.has(browser.app)
+	return passesIntents ? androidIntentUrl(arrival) : null
+}
+
+// The query is edited as text: URLSearchParams would write the visitor's own
+// values anew (`%20` as `+`).
+function queryParts(url: URL): string[] {
+	return url.search.slice(1).split('&').filter(Boolean)
+}
+
+function hasLineRequest(href: string): boolean {
+	return queryParts(new URL(href)).includes(LINE_EXTERNAL_BROWSER)
+}
+
+function withLineRequest(href: string): string {
+	const url = new URL(href)
+	url.search = [...queryParts(url), LINE_EXTERNAL_BROWSER].join('&')
+	return url.href
+}
+
+/** The address without what the app added to it to ask LINE. */
+function withoutLineRequest(href: string): string {
+	if (!hasLineRequest(href)) return href
+	const url = new URL(href)
+	url.search = queryParts(url)
+		.filter((part) => part !== LINE_EXTERNAL_BROWSER)
+		.join('&')
+	return url.href
 }
 
 /**

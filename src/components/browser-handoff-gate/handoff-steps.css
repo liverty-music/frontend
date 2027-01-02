@@ -1,0 +1,74 @@
+/* stylelint-disable no-unknown-custom-properties -- the --_ colours are set on .handoff (browser-handoff-gate.css) */
+
+/* The steps to the usual browser where the visitor opens it by hand: 16px from
+   step to step, 4px from a step to its note. */
+@layer block {
+	@scope (browser-handoff-gate) {
+		.handoff-steps {
+			counter-reset: handoff-step;
+			display: grid;
+			gap: var(--space-s);
+		}
+
+		.handoff-step {
+			counter-increment: handoff-step;
+
+			display: grid;
+			grid-template:
+				"number do" auto
+				". note" auto / 1.75rem 1fr;
+			gap: var(--space-3xs) var(--space-xs);
+			align-items: center;
+
+			&::before {
+				content: counter(handoff-step);
+
+				display: grid;
+				grid-area: number;
+				place-items: center;
+
+				block-size: 1.75rem;
+				border-radius: 50%;
+
+				font-size: 0.875rem;
+				font-weight: 800;
+				color: var(--_light);
+
+				background: var(--_ink);
+			}
+		}
+
+		/* One line at every phone width, like the request above it. */
+		.handoff-do {
+			grid-area: do;
+
+			font-size: min(1rem, 6cqi);
+			font-weight: 700;
+			line-height: 2rem;
+			white-space: nowrap;
+
+			/* What to look for in the app, as the app draws it: flat, because
+			   nothing happens when it is pressed here. */
+			& b {
+				display: inline-block;
+
+				min-inline-size: 2rem;
+				padding-inline: 0.5em;
+				border: 1px solid color-mix(in oklab, var(--_ink) 40%, var(--_clear));
+				border-radius: 0.4rem;
+
+				font-weight: inherit;
+				line-height: 1.6;
+				text-align: center;
+
+				background: var(--_light);
+			}
+		}
+
+		.handoff-note {
+			grid-area: note;
+			color: color-mix(in oklab, var(--_ink) 82%, var(--_light));
+			word-break: auto-phrase;
+		}
+	}
+}

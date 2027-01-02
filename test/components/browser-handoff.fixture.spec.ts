@@ -59,7 +59,7 @@ async function arrive(userAgent: string, path = '/') {
 	vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(userAgent)
 	window.history.replaceState(null, '', path)
 	const analytics = createMockAnalytics()
-	const location = { assign: vi.fn() }
+	const location = { assign: vi.fn(), replace: vi.fn() }
 	const fixture = await createFixture
 		.html('<browser-handoff-gate></browser-handoff-gate>')
 		.deps(
@@ -78,11 +78,16 @@ async function arrive(userAgent: string, path = '/') {
 	const hook = fixture.container.invoke(BrowserHandoffHook)
 	const q = (testId: string) =>
 		fixture.appHost.querySelector<HTMLElement>(`[data-testid="${testId}"]`)
+	const words = (element: Element | null | undefined) =>
+		element?.textContent?.replace(/\s+/g, ' ').trim()
 	return {
 		analytics,
 		location,
 		handoff: fixture.container.get(IBrowserHandoffService),
 		q,
+		/** What an element says, each run of white space as one space. */
+		text: (testId: string) => words(q(testId)),
+		steps: () => [...(q('browser-handoff-steps')?.children ?? [])].map(words),
 		/** Whether the screen of a route with this data may load. */
 		async navigate(data: Record<string, unknown> = {}): Promise<boolean> {
 			const allowed = hook.canLoad({}, {}, { data } as never)
@@ -197,22 +202,36 @@ describe('Browser handoff', () => {
 		}
 	})
 
-	it(`@spec ${SPEC} "First sight"`, async () => {
+	it(`@spec ${SPEC} "First sight on Android"`, async () => {
 		const app = await arrive(USER_AGENTS.androidX)
 
 		await app.navigate()
 
-		const text = app.q('browser-handoff')?.textContent?.replace(/\s+/g, ' ')
+		const text = app.text('browser-handoff')
 		expect(text).toContain('Liverty Music')
 		expect(text).toContain('Welcome to Your GreatestLive Experience!!')
-		expect(app.q('browser-handoff-steps')).not.toBeNull()
-		expect(app.q('browser-handoff-copy')?.textContent?.trim()).toBe(
-			'URL をコピー',
-		)
+		expect(text).toContain('最高の体験のために Chrome で開いてください')
+		expect(app.text('browser-handoff-copy')).toBe('URL をコピー')
 		// Nothing leads on into the app.
 		expect(
 			app.q('browser-handoff')?.querySelectorAll('button, a'),
 		).toHaveLength(1)
+	})
+
+	it(`@spec ${SPEC} "First sight on an iPhone"`, async () => {
+		for (const userAgent of [USER_AGENTS.iphoneX, USER_AGENTS.ipadInstagram]) {
+			Object.defineProperty(navigator, 'maxTouchPoints', {
+				configurable: true,
+				value: 5,
+			})
+			const app = await arrive(userAgent)
+
+			await app.navigate()
+
+			expect(app.text('browser-handoff')).toContain(
+				'最高の体験のために Safari で開いてください',
+			)
+		}
 	})
 
 	it(`@spec ${SPEC} "YouTube on Android opens the browser by itself"`, async () => {
@@ -228,29 +247,95 @@ describe('Browser handoff', () => {
 		expect(app.q('browser-handoff-open')?.textContent?.trim()).toBe(
 			'ブラウザで開く',
 		)
-		expect(app.q('browser-handoff-pointer')).toBeNull()
+		expect(app.q('browser-handoff-steps')).toBeNull()
 	})
 
-	it(`@spec ${SPEC} "Other in-app browsers show the steps"`, async () => {
-		for (const [userAgent, menuAt] of [
-			[USER_AGENTS.androidInstagram, 'top'],
-			[USER_AGENTS.iphoneX, 'top'],
-			[USER_AGENTS.androidX, 'bottom'],
+	it(`@spec ${SPEC} "LINE opens the browser"`, async () => {
+		for (const userAgent of [USER_AGENTS.androidLine, USER_AGENTS.iphoneLine]) {
+			const app = await arrive(userAgent, `${CONCERT}?utm_campaign=a%20b`)
+
+			await app.navigate()
+
+			expect(app.location.replace).toHaveBeenCalledExactlyOnceWith(
+				`${window.location.origin}${CONCERT}?utm_campaign=a%20b&openExternalBrowser=1`,
+			)
+			expect(app.text('browser-handoff-open')).toBe('ブラウザで開く')
+			expect(app.q('browser-handoff-steps')).toBeNull()
+
+			await app.tap('browser-handoff-open')
+			expect(app.location.replace).toHaveBeenCalledTimes(2)
+		}
+	})
+
+	// LINE answered by loading the page again: asking once more would go round
+	// in circles.
+	it(`@spec ${SPEC} "LINE keeps the page"`, async () => {
+		const writeText = vi.fn(async () => {})
+		stubClipboard(writeText)
+		for (const [asked, arrived] of [
+			[`${CONCERT}?openExternalBrowser=1`, CONCERT],
+			[
+				`${CONCERT}?utm_campaign=a%20b&openExternalBrowser=1`,
+				`${CONCERT}?utm_campaign=a%20b`,
+			],
+		]) {
+			const app = await arrive(USER_AGENTS.androidLine, asked)
+
+			await app.navigate()
+
+			expect(app.location.replace).not.toHaveBeenCalled()
+			expect(app.location.assign).not.toHaveBeenCalled()
+			expect(app.q('browser-handoff-steps')).not.toBeNull()
+			expect(app.q('browser-handoff-open')).toBeNull()
+			await app.tap('browser-handoff-copy')
+			expect(writeText).toHaveBeenLastCalledWith(
+				`${window.location.origin}${arrived}`,
+			)
+		}
+	})
+
+	it(`@spec ${SPEC} "Steps on Android"`, async () => {
+		for (const userAgent of [
+			USER_AGENTS.androidX,
+			USER_AGENTS.androidInstagram,
 		]) {
 			const app = await arrive(userAgent)
 
 			await app.navigate()
 
-			expect(app.q('browser-handoff-steps')?.textContent).toContain(
-				'ブラウザで開く',
-			)
-			expect(
-				app.q('browser-handoff-pointer')?.closest<HTMLElement>('[data-menu]')
-					?.dataset.menu,
-			).toBe(menuAt)
+			expect(app.steps()).toEqual([
+				'メニュー ⋮ をタップ 画面の上か下のはしにあります',
+				'ブラウザで開く をタップ 「Chrome で開く」などのこともあります',
+			])
 			expect(app.q('browser-handoff-open')).toBeNull()
 			expect(app.location.assign).not.toHaveBeenCalled()
+			expect(app.location.replace).not.toHaveBeenCalled()
 		}
+	})
+
+	it(`@spec ${SPEC} "Steps on an iPhone"`, async () => {
+		const app = await arrive(USER_AGENTS.iphoneX)
+
+		await app.navigate()
+
+		expect(app.steps()).toEqual([
+			'メニュー … をタップ 画面の上か下のはしにあります',
+			'ブラウザで開く をタップ 「Safari で開く」などのこともあります',
+		])
+	})
+
+	it(`@spec ${SPEC} "What the copy is for"`, async () => {
+		const byHand = await arrive(USER_AGENTS.androidX)
+		await byHand.navigate()
+		expect(byHand.text('browser-handoff-otherwise')).toBe(
+			'メニューが見つからないときは、 URL をコピーして Chrome で開いてください',
+		)
+
+		const oneTap = await arrive(USER_AGENTS.androidYouTube)
+		await oneTap.navigate()
+		expect(oneTap.text('browser-handoff-otherwise')).toBe(
+			'開かないときは、 URL をコピーして Chrome で開いてください',
+		)
 	})
 
 	it(`@spec ${SPEC} "Copy the address"`, async () => {
@@ -267,7 +352,7 @@ describe('Browser handoff', () => {
 
 		expect(writeText).toHaveBeenCalledExactlyOnceWith(arrival)
 		expect(app.q('browser-handoff-copy')?.textContent?.trim()).toBe(
-			'コピーしたよ',
+			'コピーしました',
 		)
 	})
 

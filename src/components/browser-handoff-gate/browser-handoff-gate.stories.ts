@@ -12,11 +12,14 @@ import {
 } from '../../services/browser-handoff-service'
 import { BrowserHandoffGate } from './browser-handoff-gate'
 
-const gate = (app: string, menuAt: Gate['menuAt'] = 'top'): Gate => ({
-	browser: { app, platform: 'android' },
+const gate = (
+	app: string,
+	platform: Gate['browser']['platform'] = 'android',
+): Gate => ({
+	browser: { app, platform },
 	address: 'https://liverty-music.app/welcome?utm_source=x',
-	opensBrowser: app === 'youtube',
-	menuAt,
+	opener:
+		app === 'youtube' ? 'https://liverty-music.app/#opens-the-browser' : null,
 })
 
 const meta = {
@@ -25,8 +28,8 @@ const meta = {
 	globals: { viewport: { value: 'mobile1' } },
 	parameters: {
 		layout: 'fullscreen',
-		// The spotlights, the pointer's glow and the foil reach past the screen on
-		// purpose; the screen clips them.
+		// The spotlights and the foil reach past the screen on purpose; the screen
+		// clips them.
 		fitsScreen: { disable: 'decorative light runs past the edges' },
 	},
 } satisfies Meta<typeof BrowserHandoffGate>
@@ -53,38 +56,38 @@ async function openScreen(canvasElement: HTMLElement) {
 	return within(await waitFor(() => within(canvasElement).getByRole('dialog')))
 }
 
-/** Most apps: the visitor uses the app's own menu, which the pointer shows. */
+/** Most apps: the visitor follows the steps in the app's own menu. */
 export const ByHand: Story = {
-	render: render(gate('instagram')),
+	render: render(gate('twitter')),
 	play: async ({ canvasElement }) => {
 		const screen = await openScreen(canvasElement)
 
 		await expect(screen.getByTestId('browser-handoff-steps')).toBeVisible()
-		await expect(screen.getByTestId('browser-handoff-pointer')).toBeVisible()
 		await expect(screen.getByTestId('browser-handoff-copy')).toBeVisible()
+		await expect(screen.queryByTestId('browser-handoff-open')).toBeNull()
 	},
 }
 
-/** X on Android: its menu is in a bar at the bottom, so the pointer goes down. */
-export const MenuBelow: Story = {
-	render: render(gate('twitter', 'bottom')),
+/** The same on an iPhone: Safari, and the menu as iOS draws it. */
+export const ByHandOnIphone: Story = {
+	render: render(gate('twitter', 'ios')),
 	play: async ({ canvasElement }) => {
 		const screen = await openScreen(canvasElement)
-		const steps = screen.getByTestId('browser-handoff-steps')
 
-		await expect(
-			screen.getByTestId('browser-handoff-pointer').getBoundingClientRect().top,
-		).toBeGreaterThan(steps.getBoundingClientRect().bottom)
+		await expect(screen.getByRole('heading', { name: /Safari/ })).toBeVisible()
+		await expect(screen.getByTestId('browser-handoff-steps')).toHaveTextContent(
+			'…',
+		)
 	},
 }
 
-/** YouTube on Android: one button, which opens the default browser. */
+/** YouTube on Android, and LINE: one button, which opens the usual browser. */
 export const OneTap: Story = {
 	render: render(gate('youtube')),
 	play: async ({ canvasElement }) => {
 		const screen = await openScreen(canvasElement)
 
 		await expect(screen.getByTestId('browser-handoff-open')).toBeVisible()
-		await expect(screen.queryByTestId('browser-handoff-pointer')).toBeNull()
+		await expect(screen.queryByTestId('browser-handoff-steps')).toBeNull()
 	},
 }
