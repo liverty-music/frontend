@@ -15,8 +15,8 @@ import type { ILogger } from 'aurelia'
  *
  * NOTE: this prevents the system from *knowing* a user is a minor; it does
  * NOT *exclude* minors from default-on capture. Whether default-on (opt-out)
- * capture of the minor segment is acceptable under the APPI EU-adequacy
- * posture is a legal determination deferred to legal counsel — this filter
+ * capture of the minor segment is acceptable under the APPI
+ * is a legal determination deferred to legal counsel — this filter
  * satisfies only the sensitive-category exclusion rule.
  */
 

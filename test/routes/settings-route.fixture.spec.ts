@@ -605,18 +605,59 @@ describe('Consent wording', () => {
 		expect(en.onboarding.consent.intro).toMatch(/account/i)
 	})
 
+	it('@spec components/infrastructure/fan/web/route/settings "Consent notice promises only what the setting does"', () => {
+		const notices = {
+			ja: ja.onboarding.consent,
+			en: en.onboarding.consent,
+		}
+		expect(notices.ja.intro).toContain(
+			'見た画面や操作の記録は、設定からいつでもオフにできます',
+		)
+		expect(notices.en.intro).toContain(
+			'You can turn off the records of the screens you see and what you do on them any time in Settings',
+		)
+		expect(notices.ja.optOut.label).toContain('画面の記録は')
+		expect(notices.en.optOut.label).toMatch(/screen records/i)
+		// The toggles it names are the ones Settings shows.
+		for (const [notice, words] of [
+			[notices.ja, ja.settings.analytics],
+			[notices.en, en.settings.analytics],
+		] as const) {
+			expect(notice.optOut.description).toContain(words.toggleLabel)
+			expect(notice.optOut.description).toContain(words.sessionReplayLabel)
+		}
+	})
+
+	it('@spec components/infrastructure/fan/web/route/settings "Consent notice names the recipient"', () => {
+		const { processor: inJapanese } = ja.onboarding.consent
+		for (const part of [
+			'米国の PostHog, Inc. に分析を委託',
+			'EU (ドイツ)',
+			'米国などで取り扱われる',
+		])
+			expect(inJapanese.description).toContain(part)
+		const { processor: inEnglish } = en.onboarding.consent
+		for (const part of [
+			'PostHog, Inc. in the United States',
+			'the EU (Germany)',
+			'may also be handled in the United States',
+		])
+			expect(inEnglish.description).toContain(part)
+	})
+
 	it('@spec components/infrastructure/fan/web/route/settings "Analytics toggle is labeled by its purpose"', async () => {
 		const r = await render(makeUserStore({ id: 'user-1' }))
 		const section = r.host.querySelector(
 			'section[aria-labelledby="analytics-title"]',
 		)
 		expect(section?.textContent).toContain(ja.settings.analytics.intro)
-		expect(section?.textContent).toContain('利用状況を共有する')
+		expect(section?.textContent).toContain('画面の利用状況を共有する')
 		for (const sentence of [
 			'どの画面で迷ったか、どこでエラーが起きたかを知って',
 			'名前・メールアドレス・電話番号などは送りません。',
-			'オフにすると、利用状況を送らなくなります。',
-			'エラーの情報はオフでも送りますが、アカウントや直前の操作の情報は付けません。',
+			'オフにすると、見た画面や操作の記録を送らなくなります。',
+			'アカウントの作成、ログイン、フォロー、購入など、サービスに保存される記録は、オフでも改善のための分析に使います。',
+			'エラーの情報もオフでも送りますが、アカウントや直前の操作の情報は付けません。',
 		]) {
 			expect(section?.textContent).toContain(sentence)
 		}
