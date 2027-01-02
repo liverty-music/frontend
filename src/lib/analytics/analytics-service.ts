@@ -183,9 +183,9 @@ type QueuedStep = { step: string; props: Readonly<Record<string, unknown>> }
 type QueuedEntry = QueuedCapture | QueuedException | QueuedStep
 
 /**
- * Upper bound on the pre-init queue. Init starts at the next idle slot (at
- * most ~2s, the timeout below), or on Discovery only after the first artist
- * name (at most 10s more), so realistic pre-init traffic is a handful of
+ * Upper bound on the pre-init queue. Init starts at the first idle slot (at
+ * most ~2s, the timeout below) after the first screen shows its content (at
+ * most 10s), so realistic pre-init traffic is a handful of
  * events. 100 leaves comfortable headroom while preventing a runaway page from
  * flooding memory if init somehow stalls.
  */
@@ -199,8 +199,8 @@ const PRE_INIT_QUEUE_LIMIT = 100
 const INIT_IDLE_TIMEOUT_MS = 2_000
 
 /**
- * How long an app opened on Discovery waits for the first artist name before it
- * loads the SDK anyway (a screen that shows no names, a failed load).
+ * How long the SDK waits for the first screen's content before it loads anyway
+ * (Discovery without an artist name, a screen whose data does not arrive).
  */
 const FIRST_CONTENT_TIMEOUT_MS = 10_000
 
@@ -281,7 +281,7 @@ export class AnalyticsService implements IAnalyticsService {
 	private readonly consentSubscription: IDisposable
 	private readonly signedOutSubscription: IDisposable
 	private readonly authStartedSubscription: IDisposable
-	private readonly navigationSubscription: IDisposable
+	private readonly navigationSubscriptions: readonly IDisposable[]
 	// The recording posture last given to the SDK, so a navigation that does
 	// not change it does not reconfigure the SDK.
 	private recordingDisabled: boolean | null = null
@@ -289,7 +289,7 @@ export class AnalyticsService implements IAnalyticsService {
 	// it has settled.
 	private recorderLoad: Promise<void> | null = null
 	private recorderLoaded = false
-	// Set while init waits for Discovery's first artist name.
+	// Set while init waits for the first screen's content.
 	private endFirstContentWait: (() => void) | null = null
 
 	public constructor() {
@@ -315,19 +315,25 @@ export class AnalyticsService implements IAnalyticsService {
 			AuthStarted,
 			(event: AuthStarted) => this.handleAuthStarted(event),
 		)
-		// Recording stops on a screen that is never recorded and resumes on
-		// the next one.
-		this.navigationSubscription = this.routerEvents.subscribe(
-			'au:router:navigation-end',
-			() => {
-				// Nothing is left to wait for once the fan is on another screen.
-				if (!onDiscovery()) this.endFirstContentWait?.()
+		// A navigation that ended shows its screen; one that was refused (the
+		// entrance screen of an in-app browser) or failed shows none. Discovery
+		// draws its content later, and says when.
+		const onNavigated = (): void => {
+			if (!onDiscovery()) this.endFirstContentWait?.()
+		}
+		this.navigationSubscriptions = [
+			this.routerEvents.subscribe('au:router:navigation-end', () => {
+				onNavigated()
+				// Recording stops on a screen that is never recorded and resumes
+				// on the next one.
 				this.applySessionReplayToSdk(
 					this.consent.sessionReplay,
 					this.analyticsEnabled(),
 				)
-			},
-		)
+			}),
+			this.routerEvents.subscribe('au:router:navigation-cancel', onNavigated),
+			this.routerEvents.subscribe('au:router:navigation-error', onNavigated),
+		]
 		// Kept on the device too, in case the page is left before the SDK
 		// loads. Nothing is kept with Analytics off.
 		if (this.isEnabled() && this.consent.analytics) {
@@ -573,10 +579,11 @@ export class AnalyticsService implements IAnalyticsService {
 	 * path so it cannot regress INP / LCP. Safari has no
 	 * `requestIdleCallback`; fall back to `setTimeout(0)`.
 	 *
-	 * The main thread is idle while the first screen's data downloads, so an
-	 * app opened on Discovery also waits for its first artist name: the SDK and
-	 * the recorder (about 210 kB) delayed that name by 1.2 s on Slow 4G.
-	 * Events captured meanwhile are queued.
+	 * The main thread is idle while the first screen's files and data download,
+	 * so the slot alone is not late enough: the SDK and the recorder (about
+	 * 210 kB) delayed Discovery's first artist name by 1.2 s on Slow 4G. Init
+	 * waits for the first screen's content first. Events captured meanwhile are
+	 * queued.
 	 */
 	private scheduleInit(): void {
 		if (this.initStarted) return
@@ -600,15 +607,14 @@ export class AnalyticsService implements IAnalyticsService {
 				setTimeout(run, 0)
 			}
 		}
-		if (onDiscovery()) {
-			this.afterFirstArtistName(whenIdle)
-		} else {
-			whenIdle()
-		}
+		this.afterFirstContent(whenIdle)
 	}
 
-	/** Runs `then` once: at Discovery's first artist name, or after a while. */
-	private afterFirstArtistName(then: () => void): void {
+	/**
+	 * Runs `then` once: when the first screen is shown (on Discovery, when it
+	 * draws its first artist name), or after a while.
+	 */
+	private afterFirstContent(then: () => void): void {
 		const done = (): void => {
 			clearTimeout(timeout)
 			document.removeEventListener('reveal-mark', onMark)
@@ -1194,7 +1200,9 @@ export class AnalyticsService implements IAnalyticsService {
 		this.consentSubscription.dispose()
 		this.signedOutSubscription.dispose()
 		this.authStartedSubscription.dispose()
-		this.navigationSubscription.dispose()
+		for (const subscription of this.navigationSubscriptions) {
+			subscription.dispose()
+		}
 		window.removeEventListener('pagehide', this.sendQueueOnLeave)
 		document.removeEventListener('visibilitychange', this.sendQueueOnHide)
 	}
