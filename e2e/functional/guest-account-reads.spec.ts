@@ -31,6 +31,13 @@ const clientOf = (method: string): string =>
 		.replace(/(?<=[a-z])[A-Z]/g, '-$&')
 		.toLowerCase()
 
+/** The client whose module is at `address`, on the dev server or in a build. */
+const clientLoadedFrom = (address: string): string | undefined =>
+	/\/rpc\/client\/([\w-]+)-client\.ts|\/assets\/([\w-]+)-client-\w+\.js/
+		.exec(address)
+		?.slice(1)
+		.find((name) => name)
+
 const ID = '019a0000-0000-7000-8000-0000000000e1'
 
 // The sign-in and passkey callbacks finish a redirect of the identity
@@ -67,9 +74,7 @@ for (const name of Object.keys(ROUTE_SPECS) as RouteName[]) {
 		// module has loaded: on the dev server, file by file, that takes a while.
 		const loaded = new Set<string>()
 		page.on('request', (request) => {
-			const client = /\/rpc\/client\/([\w-]+)-client\.ts/.exec(
-				request.url(),
-			)?.[1]
+			const client = clientLoadedFrom(request.url())
 			if (client) loaded.add(client)
 		})
 		await page.goto(address)
