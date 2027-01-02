@@ -43,7 +43,15 @@ test(`@spec ${BAR} "A signed-in fan opens the root address"`, async ({
 }) => {
 	await seedSignedInFan(page)
 	const bars = await countBars(page)
-	await page.goto('/')
+	// Welcome's file is held back, so no screen can have asked for the bar yet.
+	const welcome = Promise.withResolvers<void>()
+	await page.route(/\/welcome-route[-.]/, async (route) => {
+		await welcome.promise
+		await route.continue()
+	})
+	await page.goto('/', { waitUntil: 'commit' })
+	await expect(page.locator('bottom-nav-bar')).toBeAttached({ timeout: 30_000 })
+	welcome.resolve()
 	await expect(page).toHaveURL(/\/timetable/)
 	await expect(page.locator('timetable-route')).toBeAttached()
 	expect(await bars()).toBe(1)
