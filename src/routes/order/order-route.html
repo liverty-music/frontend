@@ -67,14 +67,14 @@
 				</div>
 			</article>
 
-			<article
-				class="[ order-panel card ] [ flow wrapper ]"
+			<page-error
 				if.bind="eventState === 'unavailable'"
+				part.bind="true"
+				cause.bind="eventCause"
+				heading.bind="'order.event.unavailable' | t"
+				retry-action.bind="() => loadEvent()"
 				data-testid="order-event-unavailable"
-			>
-				<output class="md-typescale-body-medium" t="order.event.unavailable"></output>
-				<button type="button" class="[ button order-action ] [ state-layer ]" data-variant="outlined" click.trigger="loadEvent()" t="failure.retry"></button>
-			</article>
+			></page-error>
 		</template>
 
 		<!-- §5.1 Payment result card -->

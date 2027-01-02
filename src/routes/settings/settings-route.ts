@@ -751,7 +751,7 @@ export class SettingsRoute {
 			// — the selector only forwards values from `supportedLanguages`
 			// — so any TypeError reaching here indicates a programmer error
 			// (e.g. the constant was edited inconsistently with the
-			// validation). Surface it to the global error boundary WITHOUT
+			// validation). Rethrow it, for the error report, WITHOUT
 			// closing the sheet, so the failure is not masked as a successful
 			// dismissal with the row still showing the old language. Snack is
 			// only for genuine network / server-side failures (ConnectError).

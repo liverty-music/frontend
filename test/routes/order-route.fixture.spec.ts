@@ -19,10 +19,13 @@ import {
 	IOrderRpcClient,
 	ITicketRpcClient,
 } from '../../src/adapter/rpc/clients'
+import { BusyOnClickCustomAttribute } from '../../src/custom-attributes/busy-on-click'
 import en from '../../src/locales/en/translation.json'
 import { OrderRoute } from '../../src/routes/order/order-route'
+import { IAuthService } from '../../src/services/auth-service'
 import { IUserStore } from '../../src/services/user-store'
 import { orderOf, ticketOf } from '../helpers/entities'
+import { createMockAuth } from '../helpers/mock-auth'
 
 const ORDER_ID = 'order-7f3a'
 const TICKET_IDS = ['ticket-91bc', 'ticket-d204']
@@ -105,6 +108,11 @@ async function renderOrder(
 				current: undefined,
 				currentLanguage: 'en',
 			}),
+			Registration.instance(
+				IAuthService,
+				createMockAuth({ isAuthenticated: true }),
+			),
+			BusyOnClickCustomAttribute,
 			OrderRoute,
 		)
 		.build().started
@@ -241,12 +249,40 @@ describe('OrderRoute (fixture)', () => {
 		const message = await shown('order-event-unavailable')
 
 		expect(message.textContent).toContain(en.order.event.unavailable)
+		expect(message.textContent).toContain('Your device is fine.')
 		expect(message.querySelector('button')?.textContent?.trim()).toBe(
 			en.failure.retry,
 		)
 		expect($('order-event-loading')).toBeNull()
 		expectOrderShown(text())
 		expectNoIds(text())
+
+		await fixture.stop(true)
+	})
+
+	it('keeps the reason while it tries again, and then shows the new one', async () => {
+		let attempts = 0
+		const { fixture, $, shown, text } = await renderOrder({
+			get: async () => {
+				attempts++
+				throw attempts === 1
+					? new TypeError('Failed to fetch')
+					: new Error('unavailable')
+			},
+		})
+		const message = await shown('order-event-unavailable')
+		expect(message.textContent).toContain('The signal is weak')
+
+		message.querySelector('button')?.click()
+		await vi.waitFor(() => expect(attempts).toBe(2))
+		await tasksSettled()
+		expect($('order-event-loading')).toBeNull()
+		expect($('order-event-unavailable')).toBe(message)
+
+		await vi.waitFor(() =>
+			expect(message.textContent).toContain('Your device is fine.'),
+		)
+		expectOrderShown(text())
 
 		await fixture.stop(true)
 	})

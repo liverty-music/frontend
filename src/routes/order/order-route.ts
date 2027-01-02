@@ -79,6 +79,8 @@ export class OrderRoute {
 	public step: OrderViewStep = 'loading'
 	/** Why the last read failed, for the page error. */
 	public cause: FailureCause = 'service'
+	/** Why the Event's own read failed, for the page error in its place. */
+	public eventCause: FailureCause = 'service'
 	public order: Order | null = null
 	public tickets: OrderTicketView[] = []
 	public eventState: OrderEventState = 'loading'
@@ -116,6 +118,7 @@ export class OrderRoute {
 		if (this.step !== 'error') this.step = 'loading'
 		this.eventId = ''
 		this.event = null
+		this.eventState = 'loading'
 		try {
 			// Fetch order and tickets in parallel to minimize latency.
 			const [order, allTickets] = await Promise.all([
@@ -147,7 +150,8 @@ export class OrderRoute {
 	 * payment and the tickets stay shown.
 	 */
 	public async loadEvent(): Promise<void> {
-		this.eventState = 'loading'
+		// Its page error stays while it tries again.
+		if (this.eventState !== 'unavailable') this.eventState = 'loading'
 		const signal = this.abortController?.signal
 		try {
 			const event = eventFromConcert(
@@ -156,10 +160,12 @@ export class OrderRoute {
 			// A later activation owns the view now.
 			if (signal?.aborted) return
 			this.event = event
+			this.eventCause = 'service'
 			this.eventState = event ? 'loaded' : 'unavailable'
 		} catch (err) {
 			if (signal?.aborted) return
 			this.logger.warn('Event read failed', { error: err })
+			this.eventCause = failureCause(err)
 			this.eventState = 'unavailable'
 		}
 	}

@@ -24,6 +24,7 @@ import {
 	SIGN_ALGORITHM,
 } from '../../shared/lib/admission-code/admission-code'
 import { concertResolver } from '../../shared/lib/concert/resolve-concert'
+import { Snack } from '../../shared/ui/snack-bar/snack'
 import { IScreenWakeLock } from '../../src/adapter/browser/screen-wake-lock'
 import {
 	IConcertRpcClient,
@@ -668,7 +669,10 @@ describe('TicketsRoute', () => {
 			sut.askToUseThisDevice()
 			await sut.confirmUseThisDevice()
 
-			expect(sut.moveFailed).toBe(true)
+			expect(sut.moveFailure).toMatchObject({
+				what: 'tickets.device.moveFailed',
+				reason: 'failure.service.reason',
+			})
 			expect(ja.tickets.device.moveFailed).toContain('切り替えられませんでした')
 			// The confirmation stays open, so the fan can try again.
 			expect(sut.confirmingMove).toBe(true)
@@ -681,9 +685,29 @@ describe('TicketsRoute', () => {
 
 			// Trying again works.
 			await sut.confirmUseThisDevice()
-			expect(sut.moveFailed).toBe(false)
+			expect(sut.moveFailure).toBeNull()
 			expect(sut.device).toBe('ready')
 			expect(sut.movedToThisDevice).toBe(true)
+		})
+
+		it('says why this device could not be checked, and checks it again', async () => {
+			ticketClient.list.mockResolvedValue([fanTicket(1)])
+			keyClient.get.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+			const sut = await open()
+			expect(sut.device).toBe('failed')
+			expect(sut.deviceCause).toBe('noAnswer')
+			expect(sut.canShowCode).toBe(false)
+
+			keyClient.get.mockRejectedValueOnce(
+				new ConnectError('internal', Code.Internal),
+			)
+			await sut.checkDeviceAgain()
+			expect(sut.device).toBe('failed')
+			expect(sut.deviceCause).toBe('service')
+
+			await sut.checkDeviceAgain()
+			expect(sut.device).toBe('ready')
+			expect(ticketClient.list).toHaveBeenCalledTimes(1)
 		})
 
 		it('says a connection is needed once when opened offline on an unprepared phone', async () => {
@@ -1489,18 +1513,46 @@ describe('TicketsRoute', () => {
 				true,
 			)
 			expect(art).toBeNull()
-			expect(sut.shareFailed).toBe(false)
+			expect(sut.shareFailure).toBeNull()
 
 			shareImage.share.mockRejectedValueOnce(new Error('decode failed'))
 			analytics.capture.mockClear()
 			await sut.shareTicket()
 			await tasksSettled()
-			expect(sut.shareFailed).toBe(true)
 			// An image that could not be made was not shared.
 			expect(analytics.capture).not.toHaveBeenCalled()
-			expect($('tickets-virtual')?.textContent).toContain(
-				ja.tickets.virtual.shareFailed,
+			const note = $('tickets-virtual')?.querySelector('failure-note')
+			expect(note?.textContent).toContain(ja.sharePreview.shareFailed)
+			expect(note?.textContent).toContain(ja.failure.service.reason)
+			await fixture.stop(true)
+		})
+
+		it('tells a failed share in a snack when the ticket was closed meanwhile', async () => {
+			ticketClient.list.mockResolvedValue([fanTicket(1)])
+			const { fixture, sut } = await render()
+			const snacks: Snack[] = []
+			fixture.container
+				.get(IEventAggregator)
+				.subscribe(Snack, (snack) => snacks.push(snack))
+			await sut.openTicket(sut.groups[0], sut.groups[0].tickets[0])
+			await tasksSettled()
+			let fail = (_: Error) => {}
+			shareImage.share.mockReturnValueOnce(
+				new Promise((_, reject) => {
+					fail = reject
+				}),
 			)
+
+			const shared = sut.shareTicket()
+			await vi.waitFor(() => expect(shareImage.share).toHaveBeenCalled())
+			sut.closeTicket()
+			fail(new Error('decode failed'))
+			await shared
+
+			expect(sut.shareFailure).toBeNull()
+			expect(snacks.map((s) => s.message)).toEqual([
+				ja.sharePreview.shareFailed,
+			])
 			await fixture.stop(true)
 		})
 		it.each([

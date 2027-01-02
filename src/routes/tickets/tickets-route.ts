@@ -23,7 +23,9 @@ import {
 	RESALE_FEE_PERCENT,
 	type ResaleListing,
 } from '../../entities/resale-listing'
+import { type ActionFailure, actionFailure } from '../../failure/action-failure'
 import { type FailureCause, failureCause } from '../../failure/failure-cause'
+import { IFailureSnack } from '../../failure/failure-snack'
 import {
 	Events,
 	IAnalyticsService,
@@ -131,6 +133,7 @@ export class TicketsRoute {
 	private readonly saleClient = resolve(ITicketSaleRpcClient)
 	private readonly orderClient = resolve(IOrderRpcClient)
 	private readonly shareImage = resolve(IShareImage)
+	private readonly failureSnack = resolve(IFailureSnack)
 	private readonly analytics = resolve(IAnalyticsService)
 	public readonly animation = resolve(IAnimationPreference)
 
@@ -166,14 +169,16 @@ export class TicketsRoute {
 
 	// ── Device state ─────────────────────────────────────────────────────────
 	public device: DeviceState = 'checking'
+	/** Why this device could not be checked or registered, while `failed`. */
+	public deviceCause: FailureCause = 'service'
 	/** Registering on this visit moved the fan's key here from another device. */
 	public movedToThisDevice = false
 	/** The fan asked to use this device and is being asked to confirm. */
 	public confirmingMove = false
 	/** Registering this device is in flight. */
 	public moving = false
-	/** Using this device failed; a retry is offered. */
-	public moveFailed = false
+	/** Using this device failed: what and why. The buttons stay, to try again. */
+	public moveFailure: ActionFailure | null = null
 
 	// ── Admission code state ─────────────────────────────────────────────────
 	public codeGroup: WalletEventGroup | null = null
@@ -201,8 +206,8 @@ export class TicketsRoute {
 	public virtualTicket?: VirtualTicket
 	/** The share image is being made. */
 	public sharing = false
-	/** The share image could not be made. */
-	public shareFailed = false
+	/** The image could not be shared: what and why. */
+	public shareFailure: ActionFailure | null = null
 
 	private abortController: AbortController | null = null
 	private pollTimer: ReturnType<typeof setInterval> | null = null
@@ -286,8 +291,7 @@ export class TicketsRoute {
 		}
 		if (signal.aborted) return
 		this.groups = live
-		this.device = check.readiness
-		this.movedToThisDevice = check.replacedOtherKey
+		this.showDevice(check)
 		this.offline = false
 		this.saveTime = null
 		this.savedPersonalDetails = saved?.personalDetails ?? null
@@ -446,6 +450,19 @@ export class TicketsRoute {
 
 	// ── Entry device ─────────────────────────────────────────────────────────
 
+	private showDevice(check: DeviceCheck): void {
+		this.device = check.readiness
+		this.movedToThisDevice = check.replacedOtherKey
+		if (check.error !== undefined) this.deviceCause = failureCause(check.error)
+	}
+
+	/** Check this device again, after the check failed. */
+	public async checkDeviceAgain(): Promise<void> {
+		const signal = this.abortController?.signal
+		const check = await this.wallet.checkDevice(true, signal)
+		if (!signal?.aborted) this.showDevice(check)
+	}
+
 	/**
 	 * Whether to offer moving the entry QR code here: only on a device that is
 	 * not the entry device, and only with a connection.
@@ -473,7 +490,7 @@ export class TicketsRoute {
 	/** Offer to move the entry QR code to this device (asks first). */
 	public askToUseThisDevice(): void {
 		if (!this.canOfferMove) return
-		this.moveFailed = false
+		this.moveFailure = null
 		this.confirmingMove = true
 	}
 
@@ -492,10 +509,16 @@ export class TicketsRoute {
 			const result = await this.wallet.useThisDevice(
 				this.abortController?.signal,
 			)
-			this.device = result.readiness
-			this.movedToThisDevice = result.replacedOtherKey
-			this.moveFailed = result.failed === true
-			if (!result.failed) this.confirmingMove = false
+			this.showDevice(result)
+			if (result.error === undefined) {
+				this.moveFailure = null
+				this.confirmingMove = false
+			} else {
+				this.moveFailure = actionFailure(
+					'tickets.device.moveFailed',
+					result.error,
+				)
+			}
 		} finally {
 			this.moving = false
 		}
@@ -713,7 +736,7 @@ export class TicketsRoute {
 		ticket: TicketView,
 	): Promise<void> {
 		const stamped = await this.wallet.stampedIds()
-		this.shareFailed = false
+		this.shareFailure = null
 		this.pressStamp = ticket.state === 'entered' && !stamped.has(ticket.id)
 		this.ticketPreset = loadTicketPreset(ticket.id)
 		this.opened = { group, ticket }
@@ -766,8 +789,9 @@ export class TicketsRoute {
 		const face = ticket?.face
 		const eventId = this.ticketGroup?.eventId
 		if (!ticket || !face || !eventId || this.sharing) return
+		const opened = this.opened
 		this.sharing = true
-		this.shareFailed = false
+		this.shareFailure = null
 		try {
 			const outcome = await this.shareImage.share(
 				face,
@@ -779,7 +803,10 @@ export class TicketsRoute {
 			})
 		} catch (err) {
 			this.logger.warn('Sharing the ticket image failed', { error: err })
-			this.shareFailed = true
+			this.shareFailure = this.failureSnack.beside(
+				this.opened === opened,
+				actionFailure('sharePreview.shareFailed', err),
+			)
 		} finally {
 			this.sharing = false
 		}

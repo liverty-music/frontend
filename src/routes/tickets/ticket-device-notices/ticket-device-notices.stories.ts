@@ -3,8 +3,12 @@ import {
 	type Meta,
 	type StoryObj,
 } from '@aurelia/storybook'
-import { expect, within } from 'storybook/test'
+import { Registration } from 'aurelia'
+import { expect, waitFor, within } from 'storybook/test'
 
+import { BusyOnClickCustomAttribute } from '../../../custom-attributes/busy-on-click'
+import ja from '../../../locales/ja/translation.json'
+import { IAuthService } from '../../../services/auth-service'
 import { TicketDeviceNotices } from './ticket-device-notices'
 
 const meta = {
@@ -41,7 +45,9 @@ const meta = {
 		canOfferMove: false,
 		confirming: false,
 		moving: false,
-		moveFailed: false,
+		moveFailure: null,
+		cause: 'service',
+		checkAgain: async () => {},
 	},
 } satisfies Meta<typeof TicketDeviceNotices>
 
@@ -61,11 +67,17 @@ const render: Story['render'] = (args) =>
 				can-offer-move.bind="canOfferMove"
 				confirming.bind="confirming"
 				moving.bind="moving"
-				move-failed.bind="moveFailed"
+				move-failure.bind="moveFailure"
+				cause.bind="cause"
+				check-again.bind="checkAgain"
 			></ticket-device-notices>
 		</div>`,
 		props: args,
-		register: [TicketDeviceNotices],
+		register: [
+			TicketDeviceNotices,
+			BusyOnClickCustomAttribute,
+			Registration.instance(IAuthService, { isAuthenticated: true }),
+		],
 	})
 
 /** Offline: the list shown is the copy saved at a time. */
@@ -96,11 +108,16 @@ export const ConfirmingMove = {
 		device: 'other-device',
 		canOfferMove: true,
 		confirming: true,
-		moveFailed: true,
+		moveFailure: {
+			what: 'tickets.device.moveFailed',
+			reason: 'failure.noAnswer.title',
+		},
 	},
 	play: async ({ canvasElement }) => {
 		await expect(within(canvasElement).getAllByRole('button')).toHaveLength(2)
-		await expect(canvasElement.querySelector('.tickets-error')).not.toBe(null)
+		const note = within(canvasElement).getByRole('alert')
+		await expect(note).toHaveTextContent(ja.tickets.device.moveFailed)
+		await expect(note).toHaveTextContent(ja.failure.noAnswer.title)
 	},
 } satisfies Story
 
@@ -115,13 +132,19 @@ export const MovedHere = {
 	},
 } satisfies Story
 
-/** The device check failed: a warning notice. */
+/** The device check failed: why, and a button that checks again. */
 export const DeviceFailed = {
 	render,
-	args: { device: 'failed' },
+	args: { device: 'failed', cause: 'noAnswer' },
 	play: async ({ canvasElement }) => {
-		const notices = canvasElement.querySelectorAll('.tickets-notice')
-		await expect(notices).toHaveLength(1)
-		await expect(notices[0]).toHaveAttribute('data-tone', 'warning')
+		const canvas = within(canvasElement)
+		const alert = canvas.getByRole('alert')
+		await expect(alert).toHaveTextContent(ja.tickets.device.failed)
+		await expect(alert).toHaveTextContent(
+			ja.failure.noAnswer.body.split('\n')[0],
+		)
+		// It fades in.
+		const button = canvas.getByRole('button', { name: ja.failure.retry })
+		await waitFor(() => expect(button).toBeVisible())
 	},
 } satisfies Story

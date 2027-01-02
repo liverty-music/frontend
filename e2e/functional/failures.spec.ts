@@ -7,6 +7,7 @@ import {
 	openFailingServer,
 	TOO_MANY,
 } from '../support/failing-server'
+import { connectError } from '../support/fan-auth'
 import { enableAnalytics, named, recordPostHog } from '../support/posthog'
 import { expect, type Page, test } from '../support/test'
 
@@ -203,6 +204,82 @@ test.describe('trying again', () => {
 		await retry(page).click()
 		await expect(rows(page)).toHaveCount(1)
 		expect(server.count('FollowService/List')).toBeGreaterThan(reads)
+	})
+})
+
+test.describe('a part of a screen, when the connection returns', () => {
+	const ORDER_ID = '00000000-0000-4000-8000-000000000001'
+	const TICKETS = {
+		'OrderService/Get': {
+			order: {
+				id: { value: ORDER_ID },
+				status: 'ORDER_STATUS_PAID',
+				amount: '16000',
+				currency: 'JPY',
+			},
+		},
+		'TicketService/List': {
+			tickets: [
+				{
+					id: { value: '00000000-0000-4000-8000-000000000003' },
+					orderId: { value: ORDER_ID },
+					eventId: { value: CONCERT_ID },
+					status: 'TICKET_STATUS_ISSUED',
+				},
+			],
+		},
+		'WalletPublicKeyService/Get': () => connectError('not_found', 404),
+		'WalletPublicKeyService/Register': { replacedOtherKey: false },
+	}
+
+	/** What is missing, and the cause's advice: the rest of the screen is there. */
+	async function expectPart(page: Page, title: string): Promise<void> {
+		const alert = pageError(page).getByRole('alert')
+		await expect(alert.getByRole('heading')).toHaveText(title, {
+			timeout: 30_000,
+		})
+		await expect(alert.locator('p')).toHaveText(ja.failure.noAnswer.body)
+	}
+
+	async function reconnect(page: Page): Promise<void> {
+		await page.context().setOffline(true)
+		await page.context().setOffline(false)
+	}
+
+	// @spec components/infrastructure/fan/web/global/ui-primitives "The title names the missing part"
+	test('the Event of an Order is read again, and the payment stays', async ({
+		page,
+	}) => {
+		const server = await openFailingServer(page, { answers: TICKETS })
+		server.fail('no answer', 'ConcertService/Get')
+		await page.goto(`/orders/${ORDER_ID}`)
+		await expectPart(page, ja.order.event.unavailable)
+		await expect(page.getByText('￥16,000')).toBeVisible()
+
+		server.recover()
+		await reconnect(page)
+		await expect(page.getByTestId('order-event')).toBeVisible()
+		await expect(pageError(page)).toHaveCount(0)
+		expect(server.count('OrderService/Get')).toBe(1)
+	})
+
+	// @spec components/infrastructure/fan/web/route/tickets "The check gets no answer"
+	// @spec components/infrastructure/fan/web/route/tickets "The connection returns"
+	test('the entry device is checked again, and the tickets stay', async ({
+		page,
+	}) => {
+		const server = await openFailingServer(page, { answers: TICKETS })
+		server.fail('no answer', 'WalletPublicKeyService/Get')
+		await page.goto('/tickets')
+		await expectPart(page, ja.tickets.device.failed)
+		await expect(page.locator('ticket-event')).toBeVisible()
+
+		server.recover()
+		await reconnect(page)
+		await expect(pageError(page)).toHaveCount(0)
+		await expect(
+			page.getByRole('button', { name: ja.tickets.code.show }),
+		).toBeEnabled()
 	})
 })
 

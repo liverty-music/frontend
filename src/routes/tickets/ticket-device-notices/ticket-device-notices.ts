@@ -1,5 +1,7 @@
 import { bindable, INode, resolve } from 'aurelia'
 
+import type { ActionFailure } from '../../../failure/action-failure'
+import type { FailureCause } from '../../../failure/failure-cause'
 import type { DeviceState } from '../tickets-route'
 
 /**
@@ -22,7 +24,10 @@ export class TicketDeviceNotices {
 	/** True while the fan is asked to confirm the move. */
 	@bindable public confirming = false
 	@bindable public moving = false
-	@bindable public moveFailed = false
+	@bindable public moveFailure: ActionFailure | null = null
+	/** Why the device is `failed`, and the read that tries again. */
+	@bindable public cause: FailureCause = 'service'
+	@bindable public checkAgain: (() => Promise<unknown>) | undefined
 
 	private readonly host = resolve(INode) as HTMLElement
 

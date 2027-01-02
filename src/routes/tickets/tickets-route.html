@@ -5,6 +5,7 @@
 <import from="./ticket-device-notices/ticket-device-notices"></import>
 <import from="./ticket-resale-confirm/ticket-resale-confirm"></import>
 <import from="../../components/page-error/page-error"></import>
+<import from="../../components/failure-note/failure-note"></import>
 
 <template role="main" class="[ tickets-route ] [ flow page ]">
 
@@ -20,7 +21,9 @@
 		can-offer-move.bind="canOfferMove"
 		confirming.bind="confirmingMove"
 		moving.bind="moving"
-		move-failed.bind="moveFailed"
+		move-failure.bind="moveFailure"
+		cause.bind="deviceCause"
+		check-again.bind="() => checkDeviceAgain()"
 		use-this-device.trigger="askToUseThisDevice()"
 		move-confirm.trigger="confirmUseThisDevice()"
 		move-cancel.trigger="cancelMove()"
@@ -99,7 +102,7 @@
 					click.trigger="shareTicket()"
 					t="tickets.virtual.share"
 				></button>
-				<output class="[ tickets-error ] [ md-typescale-body-medium ]" if.bind="shareFailed" t="tickets.virtual.shareFailed"></output>
+				<failure-note failure.bind="shareFailure"></failure-note>
 
 				<!-- Official resale (公式リセール) of this ticket -->
 				<template switch.bind="shownState(openedTicket)">

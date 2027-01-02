@@ -1,4 +1,6 @@
 <import from="./ticket-device-notices.css"></import>
+<import from="../../../components/failure-note/failure-note"></import>
+<import from="../../../components/page-error/page-error"></import>
 
 <!-- Saved list shown without a connection -->
 <output class="[ tickets-notice card ] [ wrapper ] [ md-typescale-body-medium ]" if.bind="offline && loaded">
@@ -12,12 +14,14 @@
 	if.bind="device === 'needs-connection' && loaded"
 	t="tickets.device.needsConnection"
 ></output>
-<output
-	class="[ tickets-notice card ] [ wrapper ] [ md-typescale-body-medium ]"
-	data-tone="warning"
+<!-- It stands for the entry QR code, which the tickets below lack. -->
+<page-error
 	if.bind="device === 'failed' && loaded"
-	t="tickets.device.failed"
-></output>
+	part.bind="true"
+	cause.bind="cause"
+	heading.bind="'tickets.device.failed' | t"
+	retry-action.bind="checkAgain"
+></page-error>
 <output
 	class="[ tickets-notice card ] [ wrapper ] [ md-typescale-body-medium ]"
 	if.bind="movedHere"
@@ -42,7 +46,7 @@
 	></button>
 	<template if.bind="canOfferMove && confirming">
 		<p t="tickets.device.confirmMove"></p>
-		<output class="[ tickets-error ] [ md-typescale-body-medium ]" if.bind="moveFailed" t="tickets.device.moveFailed"></output>
+		<failure-note failure.bind="moveFailure"></failure-note>
 		<div class="cluster">
 			<button
 				type="button"

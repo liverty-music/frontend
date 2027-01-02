@@ -41,8 +41,8 @@ export interface DeviceCheck {
 	readonly readiness: DeviceReadiness
 	/** True when registering moved the fan's key here from another device. */
 	readonly replacedOtherKey: boolean
-	/** True when a registration was attempted and failed. */
-	readonly failed?: boolean
+	/** What a read or a registration that failed threw. */
+	readonly error?: unknown
 }
 
 function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
@@ -120,7 +120,11 @@ export class TicketWallet {
 		} catch (err) {
 			this.logger.warn('Reading the entry device failed', { error: err })
 			// The last online check still tells whether codes from here count.
-			return { readiness: fallbackReadiness(record), replacedOtherKey: false }
+			return {
+				readiness: fallbackReadiness(record),
+				replacedOtherKey: false,
+				error: err,
+			}
 		}
 
 		if (fanKey === null) {
@@ -240,7 +244,7 @@ export class TicketWallet {
 			return {
 				readiness: fallbackReadiness(record),
 				replacedOtherKey: false,
-				failed: true,
+				error: err,
 			}
 		}
 	}
