@@ -147,6 +147,7 @@ export class PasskeysRoute {
 		} catch (err) {
 			if (!(err instanceof PasskeyRequestError)) throw err
 			this.logger.warn('Failed to list passkeys', { failure: err.failure })
+			if (this.left) return
 			if (err.failure === 'unauthenticated') {
 				await this.reauthenticate()
 				return
@@ -241,13 +242,14 @@ export class PasskeysRoute {
 			this.removing = false
 			if (!(err instanceof PasskeyRequestError)) throw err
 			this.logger.warn('Failed to remove a passkey', { failure: err.failure })
-			if (err.failure === 'unauthenticated') {
+			// Only a fan who is still here is sent to the hosted login.
+			if (err.failure === 'unauthenticated' && !this.left) {
 				await this.reauthenticate()
 				return
 			}
 			// The list stays as it was; the sheet offers to try again.
 			this.removalFailure = this.failureSnack.beside(
-				this.pendingRemoval === passkey,
+				!this.left && this.pendingRemoval === passkey,
 				actionFailure('passkeys.confirm.failed', err),
 			)
 			return

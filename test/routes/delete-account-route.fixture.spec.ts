@@ -533,6 +533,39 @@ describe('Withdrawal screen (fixture)', () => {
 		expect(back.q('delete-account-delete')).not.toBeNull()
 	})
 
+	it('tells only the latest attempt when the fan comes back without signing in', async () => {
+		const app = setup(async () => [])
+		await confirmFromScreen(app)
+		app.manager.signInAs(FAN_SUB)
+		await app.callback()
+		app.users.delete.mockRejectedValueOnce(
+			new ConnectError('down', Code.Unavailable),
+		)
+		// The first screen is gone once the callback opens the next one.
+		await mounted.pop()?.stop(true)
+		const screen = await confirmFromScreen(app)
+		expect(screen.q('failure-note')).toBeNull()
+
+		window.dispatchEvent(
+			new PageTransitionEvent('pageshow', { persisted: true }),
+		)
+		await settle()
+		expect(screen.q('delete-account-not-deleted')).not.toBeNull()
+		expect(screen.q('failure-note')).toBeNull()
+	})
+
+	it('says so when the sign-in before the deletion cannot be started', async () => {
+		const app = setup(async () => [])
+		app.manager.signinRedirect.mockRejectedValueOnce(
+			new TypeError('Failed to fetch'),
+		)
+		const screen = await confirmFromScreen(app)
+		expect(screen.q('failure-note')?.textContent).toContain(
+			ja.deleteAccount.deleteFailed,
+		)
+		expect(screen.q('delete-account-delete')).not.toBeNull()
+	})
+
 	it('drops the proof when the fan leaves the screen', async () => {
 		const app = setup(async () => [])
 		app.manager.signInAs(FAN_SUB)

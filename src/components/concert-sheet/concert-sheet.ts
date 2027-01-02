@@ -956,6 +956,11 @@ export class ConcertSheet {
 		}
 	}
 
+	/** An action still running has no sheet to tell its failure in. */
+	public unbinding(): void {
+		this.isOpen = false
+	}
+
 	/** Unconditional cleanup on component detach to prevent listener leaks */
 	public detaching(): void {
 		window.removeEventListener('popstate', this.onPopstate)

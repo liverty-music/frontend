@@ -444,28 +444,34 @@ describe('ConcertSheet ticket section (fixture)', () => {
 	)
 
 	// @spec components/infrastructure/fan/web/global/snack-bar "The screen shows the saved value again"
-	it('says in a snack that a status failed once the fan has left the sheet', async () => {
-		const fixture = await render(event(), {
-			signedIn: true,
-			status: 'tracking',
-			journeyWriteFails: true,
-		})
-		const published: Snack[] = []
-		fixture.container
-			.get(IEventAggregator)
-			.subscribe(Snack, (snack) => published.push(snack))
-		fixture.component.sheet.isOpen = false
+	it.each([
+		['closed the sheet', (sheet: ConcertSheet) => sheet.close()],
+		['left the screen', (sheet: ConcertSheet) => sheet.unbinding()],
+	])(
+		'says in a snack that a status failed once the fan has %s',
+		async (_, leave) => {
+			const fixture = await render(event(), {
+				signedIn: true,
+				status: 'tracking',
+				journeyWriteFails: true,
+			})
+			const published: Snack[] = []
+			fixture.container
+				.get(IEventAggregator)
+				.subscribe(Snack, (snack) => published.push(snack))
+			leave(fixture.component.sheet)
 
-		await press(fixture.appHost, statusButton('applied'))
+			await press(fixture.appHost, statusButton('applied'))
 
-		expect(harness.journey.get('ev-1')).toBe('tracking')
-		expect(
-			published.map((s) => [s.message, s.options?.detail, s.severity]),
-		).toEqual([
-			['concertSheet.ticketStatusFailed', 'failure.service.reason', 'error'],
-		])
-		await fixture.stop(true)
-	})
+			expect(harness.journey.get('ev-1')).toBe('tracking')
+			expect(
+				published.map((s) => [s.message, s.options?.detail, s.severity]),
+			).toEqual([
+				['concertSheet.ticketStatusFailed', 'failure.service.reason', 'error'],
+			])
+			await fixture.stop(true)
+		},
+	)
 
 	// @spec components/infrastructure/fan/web/global/concert-sheet "After losing"
 	it('offers the next sale after losing', async () => {

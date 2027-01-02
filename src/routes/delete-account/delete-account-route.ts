@@ -188,10 +188,14 @@ export class DeleteAccountRoute {
 		if (!this.canDelete) return
 		const confirmed = (await this.confirmDialog?.ask()) ?? false
 		if (!confirmed || !this.canDelete) return
+		// What is told from here on is about this attempt.
+		this.deletionState = 'idle'
+		this.deletionFailure = null
 		try {
 			await this.signInAgain()
 		} catch (err) {
 			this.logger.warn('Failed to start the fresh sign-in', { error: err })
+			this.deletionFailure = actionFailure('deleteAccount.deleteFailed', err)
 		}
 	}
 
