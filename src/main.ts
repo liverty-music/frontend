@@ -17,14 +17,16 @@ import { isReloading } from '../shared/pwa/reload-for-missing-files'
 import { IEarlySnacks } from '../shared/ui/snack-bar/early-snacks'
 import { Snack } from '../shared/ui/snack-bar/snack'
 import { showStartupError } from '../shared/ui/startup-error/startup-error'
-import { IArtistRpcClient } from './adapter/rpc/client/artist-client'
-import { IConcertRpcClient } from './adapter/rpc/client/concert-client'
-import { IFollowRpcClient } from './adapter/rpc/client/follow-client'
-import { IIdentityVerificationRpcClient } from './adapter/rpc/client/identity-verification-client'
-import { ILotteryEntryRpcClient } from './adapter/rpc/client/lottery-entry-client'
-import { IPushSubscriptionRpcClient } from './adapter/rpc/client/push-subscription-client'
-import { ITicketJourneyRpcClient } from './adapter/rpc/client/ticket-journey-client'
-import { IUserRpcClient } from './adapter/rpc/client/user-client'
+import {
+	IArtistRpcClient,
+	IConcertRpcClient,
+	IFollowRpcClient,
+	IIdentityVerificationRpcClient,
+	ILotteryEntryRpcClient,
+	IPushSubscriptionRpcClient,
+	ITicketJourneyRpcClient,
+	IUserRpcClient,
+} from './adapter/rpc/clients'
 import { ILocalStorage } from './adapter/storage/local-storage'
 import { chooseOnboardingStory } from './adapter/storage/onboarding-story-storage'
 import { AppShell } from './app-shell'

@@ -55,7 +55,7 @@ vi.mock('aurelia', async (importOriginal) => {
 	}
 })
 
-vi.mock('../adapter/rpc/client/push-subscription-client', () => ({
+vi.mock('../adapter/rpc/clients', () => ({
 	IPushSubscriptionRpcClient: { friendlyName: 'IPushSubscriptionRpcClient' },
 }))
 vi.mock('../config/app-config', () => ({

@@ -1,7 +1,7 @@
 import type { TicketJourney } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/ticket_journey_pb.js'
 import { TicketJourneyService } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/rpc/ticket_journey/v1/ticket_journey_service_pb.js'
 import { type Client, createClient } from '@connectrpc/connect'
-import { DI, ILogger, resolve } from 'aurelia'
+import { ILogger, resolve } from 'aurelia'
 
 import { IAppConfig } from '../../../config/app-config'
 import type { JourneyStatus } from '../../../entities/concert'
@@ -11,13 +11,6 @@ import {
 	journeyStatusFrom,
 	journeyStatusTo,
 } from '../mapper/ticket-journey-mapper'
-
-export const ITicketJourneyRpcClient =
-	DI.createInterface<ITicketJourneyRpcClient>('ITicketJourneyRpcClient', (x) =>
-		x.singleton(TicketJourneyRpcClient),
-	)
-
-export interface ITicketJourneyRpcClient extends TicketJourneyRpcClient {}
 
 export class TicketJourneyRpcClient {
 	private readonly logger = resolve(ILogger).scopeTo('TicketJourneyRpcClient')

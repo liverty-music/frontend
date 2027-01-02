@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { Snack } from '../../shared/ui/snack-bar/snack'
 import { IDocumentLocation } from '../../src/adapter/browser/document-location'
-import { IPasskeyRpcClient } from '../../src/adapter/rpc/client/passkey-client'
+import { IPasskeyRpcClient } from '../../src/adapter/rpc/clients'
 import { takePasskeyReturn } from '../../src/adapter/storage/passkey-return-storage'
 import {
 	IPasskeyClient,

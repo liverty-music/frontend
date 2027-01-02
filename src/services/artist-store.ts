@@ -1,7 +1,9 @@
 import { DI, resolve } from 'aurelia'
 
-import { IArtistRpcClient } from '../adapter/rpc/client/artist-client'
-import { ICatalogArtistRpcClient } from '../adapter/rpc/client/catalog-artist-client'
+import {
+	IArtistRpcClient,
+	ICatalogArtistRpcClient,
+} from '../adapter/rpc/clients'
 import type { Artist } from '../entities/artist'
 import type { CatalogArtist } from '../entities/catalog-artist'
 import { CachedResource } from './cache/cached-resource'

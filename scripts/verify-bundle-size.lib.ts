@@ -15,8 +15,8 @@ export const START_UP_ROUTES = [
 	'timetable-route',
 ]
 
-// 410 kB when the budget was set (frontend#1224), with 5% to spare.
-export const BUDGET_BYTES = 430_000
+// 344 kB when the budget was set (frontend#962), with 5% to spare.
+export const BUDGET_BYTES = 360_000
 
 // 32 kB when the budget was set: the CSS of every screen (see
 // `unusedStylesheets` in build.lib.ts). Fonts and images do not fit in it.
@@ -82,15 +82,30 @@ export function embedsBase64(source: string, text: string): boolean {
 }
 
 /**
- * The descriptor of `buf/validate/validate.proto` is for the validator, which
- * loads on the first RPC; the start-up files carry only the stub of
- * `scripts/vite-plugin-validate-descriptor.ts`. `FieldRules` is a message only
- * the real descriptor defines.
+ * Generated descriptors the start-up files must not hold, each found by a name
+ * only it contains: what the first RPC needs is loaded with the first RPC.
  */
-export function validateDescriptorProblems(sources: string[]): string[] {
-	return sources.some((s) => embedsBase64(s, 'buf.validate.FieldRules'))
-		? ['the descriptor of buf/validate/validate.proto is in the start-up files']
-		: []
+const DEFERRED_DESCRIPTORS = [
+	{
+		// For the validator; the clients carry only the stub of
+		// `scripts/vite-plugin-validate-descriptor.ts`, and `FieldRules` is a
+		// message only the real descriptor defines.
+		what: 'the descriptor of buf/validate/validate.proto',
+		text: 'buf.validate.FieldRules',
+	},
+	{
+		// For the clients of `src/adapter/rpc/clients.ts`, each loaded at its first
+		// call. Every descriptor of the backend's API names its package.
+		what: "the generated code of the backend's API",
+		text: 'liverty_music.',
+	},
+]
+
+/** The deferred descriptors a build's start-up files hold. */
+export function descriptorProblems(sources: string[]): string[] {
+	return DEFERRED_DESCRIPTORS.filter(({ text }) =>
+		sources.some((source) => embedsBase64(source, text)),
+	).map(({ what }) => `${what} is in the start-up files`)
 }
 
 /** Whether the size is within the budget, and a line that says both. */

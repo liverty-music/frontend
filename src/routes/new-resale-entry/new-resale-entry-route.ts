@@ -1,5 +1,5 @@
 import type { IRouteViewModel, Params, RouteNode } from '@aurelia/router'
-import { Code, ConnectError } from '@connectrpc/connect'
+import { Code } from '@connectrpc/connect'
 import type {
 	Stripe,
 	StripeElements,
@@ -7,12 +7,13 @@ import type {
 } from '@stripe/stripe-js'
 import { computed, ILogger, resolve } from 'aurelia'
 
-import { IConcertRpcClient } from '../../adapter/rpc/client/concert-client'
+import type { ResaleCardAuthorization } from '../../adapter/rpc/client/resale-entry-client'
 import {
+	IConcertRpcClient,
 	IResaleEntryRpcClient,
-	type ResaleCardAuthorization,
-} from '../../adapter/rpc/client/resale-entry-client'
-import { ITicketSaleRpcClient } from '../../adapter/rpc/client/ticket-sale-client'
+	ITicketSaleRpcClient,
+} from '../../adapter/rpc/clients'
+import { rpcErrorCode } from '../../adapter/rpc/rpc-error'
 import { referralCodeForSeries } from '../../adapter/storage/referral-storage'
 import type { ResaleEntry } from '../../entities/resale-entry'
 import {
@@ -196,7 +197,7 @@ export class NewResaleEntryRoute implements IRouteViewModel {
 			this.stock = tickets.stocks.find((s) => s.id === this.stockId) ?? null
 		} catch (err) {
 			if (signal.aborted) return
-			if (ConnectError.from(err).code === Code.NotFound) {
+			if (rpcErrorCode(err) === Code.NotFound) {
 				this.step = 'not-found'
 				return
 			}
@@ -437,7 +438,7 @@ export class NewResaleEntryRoute implements IRouteViewModel {
 			queueMicrotask(() => this.mountPaymentElement())
 		} catch (err) {
 			if (this.signal?.aborted) return
-			const code = ConnectError.from(err).code
+			const code = rpcErrorCode(err)
 			if (code === Code.InvalidArgument) {
 				// The count was checked before sending, so the name or phone
 				// number was refused. Only the code is logged: the request
@@ -528,7 +529,7 @@ export class NewResaleEntryRoute implements IRouteViewModel {
 			this.step = 'done'
 		} catch (err) {
 			if (this.signal?.aborted) return
-			const code = ConnectError.from(err).code
+			const code = rpcErrorCode(err)
 			if (code === Code.FailedPrecondition || code === Code.InvalidArgument) {
 				await this.explainRefusal(err)
 				return

@@ -1,6 +1,6 @@
 import { DI, IEventAggregator, ILogger, observable, resolve } from 'aurelia'
 
-import { INotificationRpcClient } from '../adapter/rpc/client/notification-client'
+import { INotificationRpcClient } from '../adapter/rpc/clients'
 import type { Notification } from '../entities/notification'
 import { type FailureCause, failureCause } from '../failure/failure-cause'
 import { IAuthService } from './auth-service'

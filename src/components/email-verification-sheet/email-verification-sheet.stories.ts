@@ -9,7 +9,7 @@ import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { atEveryPhoneWidthAndLanguage } from '../../../.storybook/phone-widths'
 import { transitionsEnded } from '../../../.storybook/transitions-ended'
-import { IEmailVerificationRpcClient } from '../../adapter/rpc/client/email-verification-client'
+import { IEmailVerificationRpcClient } from '../../adapter/rpc/clients'
 import type { EmailVerificationResume } from '../../adapter/storage/email-verification-storage'
 import { BusyOnClickCustomAttribute } from '../../custom-attributes/busy-on-click'
 import type { EmailVerification } from '../../entities/email-verification'

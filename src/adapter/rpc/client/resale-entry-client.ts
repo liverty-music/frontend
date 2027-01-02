@@ -1,6 +1,6 @@
 import { ResaleEntryService } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/rpc/resale_entry/v1/resale_entry_service_pb.js'
 import { type Client, createClient } from '@connectrpc/connect'
-import { DI, ILogger, resolve } from 'aurelia'
+import { ILogger, resolve } from 'aurelia'
 
 import { IAppConfig } from '../../../config/app-config'
 import type { ResaleEntry } from '../../../entities/resale-entry'
@@ -12,13 +12,6 @@ import {
 	resaleEntryFrom,
 } from '../mapper/resale-entry-mapper'
 import { ticketStockFrom } from '../mapper/ticket-sale-mapper'
-
-export const IResaleEntryRpcClient = DI.createInterface<IResaleEntryRpcClient>(
-	'IResaleEntryRpcClient',
-	(x) => x.singleton(ResaleEntryRpcClient),
-)
-
-export interface IResaleEntryRpcClient extends ResaleEntryRpcClient {}
 
 /** A card authorization AuthorizeCard opened, for Confirm to make the entry from. */
 export interface ResaleCardAuthorization {

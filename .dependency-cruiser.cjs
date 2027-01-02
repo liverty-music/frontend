@@ -102,6 +102,20 @@ module.exports = {
 			from: { path: '^(src|admin|organizer)/' },
 			to: { path: '^reception/' },
 		},
+		// A client's module holds its service's generated code, which a slow phone
+		// takes long to run, so it is loaded at the client's first call.
+		{
+			name: 'rpc-client-loaded-at-first-call',
+			comment:
+				"Consumer code (src/) must not import an RPC client's module statically: resolve the client by its token in src/adapter/rpc/clients.ts. Importing its types is fine.",
+			severity: 'error',
+			from: { path: '^src/', pathNot: '^src/adapter/rpc/client/' },
+			to: {
+				path: '^src/adapter/rpc/client/',
+				dynamic: false,
+				dependencyTypesNot: ['type-only'],
+			},
+		},
 		// Tests live under test/ (mirroring src/) and test/admin/ (admin-side).
 		// Enforce the same boundary there so erosion can't re-enter via the test
 		// tree: a consumer-side test must not reach into admin/, and an

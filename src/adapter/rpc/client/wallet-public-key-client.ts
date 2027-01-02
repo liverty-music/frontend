@@ -5,19 +5,11 @@ import {
 	ConnectError,
 	createClient,
 } from '@connectrpc/connect'
-import { DI, ILogger, resolve } from 'aurelia'
+import { ILogger, resolve } from 'aurelia'
 
 import { IAppConfig } from '../../../config/app-config'
 import { IAuthService } from '../../../services/auth-service'
 import { createTransport } from '../../../services/grpc-transport'
-
-export const IWalletPublicKeyRpcClient =
-	DI.createInterface<IWalletPublicKeyRpcClient>(
-		'IWalletPublicKeyRpcClient',
-		(x) => x.singleton(WalletPublicKeyRpcClient),
-	)
-
-export interface IWalletPublicKeyRpcClient extends WalletPublicKeyRpcClient {}
 
 /**
  * WalletPublicKeyRpcClient reads and sets the signed-in fan's WalletPublicKey:

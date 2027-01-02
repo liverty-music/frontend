@@ -5,7 +5,7 @@ import { Code, ConnectError } from '@connectrpc/connect'
 import { Registration } from 'aurelia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { IUserRpcClient } from '../../src/adapter/rpc/client/user-client'
+import { IUserRpcClient } from '../../src/adapter/rpc/clients'
 import { BusyOnClickCustomAttribute } from '../../src/custom-attributes/busy-on-click'
 import ja from '../../src/locales/ja/translation.json'
 import { SignInHelpRoute } from '../../src/routes/sign-in-help/sign-in-help-route'

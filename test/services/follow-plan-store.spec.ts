@@ -1,7 +1,7 @@
 import { IEventAggregator, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { IFollowPlanRpcClient } from '../../src/adapter/rpc/client/follow-plan-client'
+import { IFollowPlanRpcClient } from '../../src/adapter/rpc/clients'
 import type { FollowPlan } from '../../src/entities/follow-plan'
 import { IAuthService } from '../../src/services/auth-service'
 import {

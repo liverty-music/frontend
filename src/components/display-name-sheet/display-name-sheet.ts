@@ -1,6 +1,6 @@
-import { ConnectError } from '@connectrpc/connect'
 import { ILogger, resolve } from 'aurelia'
 
+import { isRpcError } from '../../adapter/rpc/rpc-error'
 import {
 	type DisplayNameProblem,
 	displayNameProblem,
@@ -70,7 +70,7 @@ export class DisplayNameSheet {
 		try {
 			await this.userStore.saveDisplayName(name || null)
 		} catch (err) {
-			if (!(err instanceof ConnectError)) throw err
+			if (!isRpcError(err)) throw err
 			this.logger.error('Failed to save the display name', { error: err })
 			this.saveFailure = this.failureSnack.beside(
 				this.isOpen,

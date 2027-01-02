@@ -15,7 +15,9 @@
  * opt-out / nil-config gate, the flush cadence, and delivery.
  */
 
-import { Code, ConnectError } from '@connectrpc/connect'
+import { Code } from '@connectrpc/connect'
+
+import { isRpcError } from '../../adapter/rpc/rpc-error'
 
 /** Terminal outcome of an RPC call, from the client's perspective. */
 export type RpcOutcome = 'ok' | 'deadline_exceeded' | 'canceled' | 'error'
@@ -93,7 +95,7 @@ export interface RpcTelemetrySnapshot {
 export function classifyRpcOutcome(err: unknown): RpcOutcome {
 	if (err instanceof DOMException && err.name === 'AbortError')
 		return 'canceled'
-	if (err instanceof ConnectError) {
+	if (isRpcError(err)) {
 		if (err.code === Code.Canceled) return 'canceled'
 		if (err.code === Code.DeadlineExceeded) return 'deadline_exceeded'
 	}

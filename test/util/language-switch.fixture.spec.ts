@@ -4,8 +4,10 @@ import { createFixture } from '@aurelia/testing'
 import { Registration } from 'aurelia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { IEmailVerificationRpcClient } from '../../src/adapter/rpc/client/email-verification-client'
-import { IUserRpcClient } from '../../src/adapter/rpc/client/user-client'
+import {
+	IEmailVerificationRpcClient,
+	IUserRpcClient,
+} from '../../src/adapter/rpc/clients'
 import { ILocalStorage } from '../../src/adapter/storage/local-storage'
 import { StorageKeys } from '../../src/constants/storage-keys'
 import type { User } from '../../src/entities/user'

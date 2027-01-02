@@ -1,19 +1,12 @@
 import { ArtistService } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/rpc/artist/v1/artist_service_pb.js'
 import { type Client, createClient } from '@connectrpc/connect'
-import { DI, ILogger, resolve } from 'aurelia'
+import { ILogger, resolve } from 'aurelia'
 
 import { IAppConfig } from '../../../config/app-config'
 import type { Artist } from '../../../entities/artist'
 import { IAuthService } from '../../../services/auth-service'
 import { createTransport } from '../../../services/grpc-transport'
 import { artistFrom } from '../mapper/artist-mapper'
-
-export const IArtistRpcClient = DI.createInterface<IArtistRpcClient>(
-	'IArtistRpcClient',
-	(x) => x.singleton(ArtistRpcClient),
-)
-
-export interface IArtistRpcClient extends ArtistRpcClient {}
 
 export class ArtistRpcClient {
 	private readonly logger = resolve(ILogger).scopeTo('ArtistRpcClient')

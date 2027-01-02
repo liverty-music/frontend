@@ -9,7 +9,7 @@ import { expect, userEvent, waitFor } from 'storybook/test'
 
 import { transitionsEnded } from '../../../.storybook/transitions-ended'
 import { atWidth } from '../../../.storybook/viewport'
-import { IEmailVerificationRpcClient } from '../../adapter/rpc/client/email-verification-client'
+import { IEmailVerificationRpcClient } from '../../adapter/rpc/clients'
 import { ILocalStorage } from '../../adapter/storage/local-storage'
 import { ConfirmDialog } from '../../components/confirm-dialog/confirm-dialog'
 import { HomeAreaSelector } from '../../components/home-area-selector/home-area-selector'

@@ -9,19 +9,33 @@
  * `components/infrastructure/fan/web/`, or `null` for a screen with no spec
  * of its own. `path` is copied from the requirement of that spec that states
  * the address (OpenSpec change `unify-fan-web-naming`, design D2), so a spec
- * change that moves an address changes this file too.
+ * change that moves an address changes this file too. `rpcClients` names the
+ * clients (`./adapter/rpc/client/<name>-client`) a guest's screen calls while
+ * it opens: each is loaded at its first call, so the page has the browser
+ * preload it with the screen (`routeChunks` in `scripts/build.lib.ts`).
+ * `e2e/functional/guest-account-reads.spec.ts` fails when the list differs from
+ * the calls. A signed-in fan's calls are not listed: their device has the app's
+ * files from an earlier visit.
  *
  * `app-shell.ts` takes each route's path from here, and `route-specs.spec.ts`
  * fails when the route table drifts from it.
  */
 export const ROUTE_SPECS = {
-	welcome: { spec: 'route/welcome', path: 'welcome' },
+	welcome: {
+		spec: 'route/welcome',
+		path: 'welcome',
+		rpcClients: ['concert'],
+	},
 	'sign-in-callback': { spec: null, path: 'auth/callback' },
 	'passkeys-callback': { spec: null, path: 'auth/passkeys-callback' },
 	'sign-in-help': { spec: 'route/sign-in-help', path: 'sign-in-help' },
 	timetable: { spec: 'route/timetable', path: 'timetable' },
 	'timetable-pick': { spec: 'route/timetable', path: 'timetable/pick' },
-	concert: { spec: 'route/concert', path: 'concerts/:id' },
+	concert: {
+		spec: 'route/concert',
+		path: 'concerts/:id',
+		rpcClients: ['concert'],
+	},
 	checkout: { spec: 'route/checkout', path: 'concerts/:id/checkout' },
 	'new-lottery-entry': {
 		spec: 'route/new-lottery-entry',
@@ -32,7 +46,11 @@ export const ROUTE_SPECS = {
 		spec: 'route/new-resale-entry',
 		path: 'concerts/:id/resale-entries/new',
 	},
-	discovery: { spec: 'route/discovery', path: 'discovery' },
+	discovery: {
+		spec: 'route/discovery',
+		path: 'discovery',
+		rpcClients: ['artist'],
+	},
 	'my-artists': { spec: 'route/my-artists', path: 'my-artists' },
 	consent: { spec: null, path: 'consent' },
 	'identity-verification-callback': { spec: null, path: 'verify/callback' },
@@ -54,7 +72,14 @@ export const ROUTE_SPECS = {
 		spec: 'route/legal',
 		path: 'legal/commercial-transactions',
 	},
-} as const satisfies Record<string, { spec: string | null; path: string }>
+} as const satisfies Record<
+	string,
+	{
+		spec: string | null
+		path: string
+		rpcClients?: readonly string[]
+	}
+>
 
 /** The name of a routed fan screen. */
 export type RouteName = keyof typeof ROUTE_SPECS

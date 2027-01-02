@@ -1,7 +1,8 @@
 import { IRouter } from '@aurelia/router'
-import { Code, ConnectError } from '@connectrpc/connect'
+import { Code } from '@connectrpc/connect'
 import { ILogger, resolve } from 'aurelia'
 
+import { isRpcError } from '../../adapter/rpc/rpc-error'
 import type {
 	CompleteOutcome,
 	VerificationFailure,
@@ -90,7 +91,7 @@ export function failureOf(
 		case 'sessionMismatch':
 			return 'sessionMismatch'
 		case 'verificationFailed':
-			if (!(outcome.error instanceof ConnectError)) return 'generic'
+			if (!isRpcError(outcome.error)) return 'generic'
 			switch (outcome.error.code) {
 				case Code.Unavailable:
 					return 'unavailable'

@@ -1,15 +1,15 @@
 import type { Params } from '@aurelia/router'
-import type { Order } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/order_pb.js'
-import { OrderStatus } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/order_pb.js'
-import type { Ticket } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/ticket_pb.js'
-import { TicketStatus } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/ticket_pb.js'
-import { timestampDate } from '@bufbuild/protobuf/wkt'
-import { Code, ConnectError } from '@connectrpc/connect'
+import { Code } from '@connectrpc/connect'
 import { computed, ILogger, resolve } from 'aurelia'
 
-import { IConcertRpcClient } from '../../adapter/rpc/client/concert-client'
-import { IOrderRpcClient } from '../../adapter/rpc/client/order-client'
-import { ITicketRpcClient } from '../../adapter/rpc/client/ticket-client'
+import {
+	IConcertRpcClient,
+	IOrderRpcClient,
+	ITicketRpcClient,
+} from '../../adapter/rpc/clients'
+import { rpcErrorCode } from '../../adapter/rpc/rpc-error'
+import type { Order } from '../../entities/order'
+import type { Ticket } from '../../entities/ticket'
 import { type FailureCause, failureCause } from '../../failure/failure-cause'
 import {
 	displayLanguage,
@@ -35,34 +35,6 @@ export type OrderViewStep = 'loading' | 'notfound' | 'error' | 'loaded'
 
 /** The state of the Event's own read, which never holds back the order. */
 export type OrderEventState = 'loading' | 'loaded' | 'unavailable'
-
-/**
- * The visual bucket for order status used by the template. Derived from
- * `OrderStatus`:
- *   - `paid`      — ORDER_STATUS_PAID (normal, tickets issued)
- *   - `refunded`  — ORDER_STATUS_REFUNDED (event cancelled / refund issued)
- *   - `failed`    — ORDER_STATUS_FAILED (issuance failed, refunded automatically)
- */
-export type OrderStatusKind =
-	'paid' | 'refunded' | 'pending' | 'void' | 'unknown'
-
-/**
- * Plain view model for the order's payment details. Proto objects are mapped
- * here — the template does not leak proto API calls.
- */
-export interface OrderView {
-	id: string
-	statusKind: OrderStatusKind
-	/** Total amount in `currency`. */
-	amount: number
-	/** E.g. "JPY" */
-	currency: string
-	/** Displayable card brand, e.g. "visa" — empty string when unavailable. */
-	cardBrand: string
-	/** Last four digits of the card — empty string when unavailable. */
-	cardLast4: string
-	payTime: Date | null
-}
 
 /**
  * Plain view model for a single issued ticket colocated with this order.
@@ -93,14 +65,11 @@ export interface OrderTicketView {
  *   - **The Event** the tickets admit to, read after the order. An Order is of
  *     one TicketStock, so all its tickets have the same Event.
  *   - **§5.1 Payment result**: tax-inclusive (税込) total, payment status
- *     (支払済み / 返金済み / 失敗), card brand + •••• last4, paid date.
+ *     (支払済み / 返金済み …), card brand + •••• last4, paid date.
  *   - **§5.1 Issued tickets**: per-ticket full name, issued date, status,
  *     特定興行入場券 resale-prohibition notice. Voided tickets de-emphasised.
  *   - **§5.2 Refund/cancellation status**: prominent 返金済み banner when
- *     ORDER_STATUS_REFUNDED; distinct 失敗 state when ORDER_STATUS_FAILED.
- *
- * Note: `Order.amount` is a bigint (proto int64 in JPY). It is safely
- * converted to Number for display (JPY yen values fit within Number.MAX_SAFE_INTEGER).
+ *     the Order is refunded.
  */
 export class OrderRoute {
 	// ── Route params ──────────────────────────────────────────────────────────
@@ -110,7 +79,7 @@ export class OrderRoute {
 	public step: OrderViewStep = 'loading'
 	/** Why the last read failed, for the page error. */
 	public cause: FailureCause = 'service'
-	public order: OrderView | null = null
+	public order: Order | null = null
 	public tickets: OrderTicketView[] = []
 	public eventState: OrderEventState = 'loading'
 	public event: ConcertPageConcert | null = null
@@ -149,21 +118,19 @@ export class OrderRoute {
 		this.event = null
 		try {
 			// Fetch order and tickets in parallel to minimize latency.
-			const [rawOrder, allTickets] = await Promise.all([
+			const [order, allTickets] = await Promise.all([
 				this.orderClient.get(this.orderId, this.abortController?.signal),
 				this.ticketClient.list(this.abortController?.signal),
 			])
-			this.order = this.toOrderView(rawOrder)
-			const tickets = allTickets.filter(
-				(t) => t.orderId?.value === this.orderId,
-			)
+			this.order = order
+			const tickets = allTickets.filter((t) => t.orderId === this.orderId)
 			this.tickets = tickets.map((t) => this.toTicketView(t))
-			this.eventId = tickets[0]?.eventId?.value ?? ''
+			this.eventId = tickets[0]?.eventId ?? ''
 			this.step = 'loaded'
 			if (this.eventId) void this.loadEvent()
 		} catch (err) {
 			if ((err as Error).name === 'AbortError') return
-			if (err instanceof ConnectError && err.code === Code.NotFound) {
+			if (rpcErrorCode(err) === Code.NotFound) {
 				// Non-revealing: the order either does not exist or does not belong
 				// to the caller. Show a generic "not found" state.
 				this.step = 'notfound'
@@ -223,49 +190,16 @@ export class OrderRoute {
 		return { time: start, zone }
 	}
 
-	private toOrderView(o: Order): OrderView {
-		return {
-			id: o.id?.value ?? '',
-			statusKind: this.orderStatusKind(o.status),
-			// JPY yen values are whole numbers well within Number.MAX_SAFE_INTEGER.
-			amount: Number(o.amount),
-			currency: o.currency,
-			cardBrand: o.payment?.cardBrand ?? '',
-			cardLast4: o.payment?.cardLast4 ?? '',
-			payTime: o.payTime ? timestampDate(o.payTime) : null,
-		}
-	}
-
 	private toTicketView(t: Ticket): OrderTicketView {
 		const user = this.userStore.current
 		return {
-			id: t.id?.value ?? '',
+			id: t.id,
 			fullName: user?.fullName ?? '',
 			phoneNumber: user?.phoneNumber ? toDomesticDisplay(user.phoneNumber) : '',
-			issueTime: t.issueTime ? timestampDate(t.issueTime) : null,
-			isIssued: t.status === TicketStatus.ISSUED,
-			isVoided: t.status === TicketStatus.VOIDED,
+			issueTime: t.issueTime,
+			isIssued: t.status === 'issued',
+			isVoided: t.status === 'voided',
 			resaleWithoutConsentProhibited: t.resaleWithoutConsentProhibited,
-		}
-	}
-
-	private orderStatusKind(status: OrderStatus): OrderStatusKind {
-		// Fail SAFE: only an explicit PAID renders as paid. Anything else —
-		// REFUNDED, PENDING, VOID, the proto3 zero value ORDER_STATUS_UNSPECIFIED (the
-		// decode default for an unset/unknown field), or a future backend status —
-		// must NOT render the "支払済み" badge, so an unconfirmed order never looks
-		// paid (mirrors the unverified-degrade convention in identity-verification-mapper).
-		switch (status) {
-			case OrderStatus.PAID:
-				return 'paid'
-			case OrderStatus.REFUNDED:
-				return 'refunded'
-			case OrderStatus.PENDING:
-				return 'pending'
-			case OrderStatus.VOID:
-				return 'void'
-			default:
-				return 'unknown'
 		}
 	}
 
@@ -289,7 +223,7 @@ export class OrderRoute {
 	 * Translation key of the order status label; empty before the order is read.
 	 */
 	public get statusKey(): string {
-		return this.order ? `order.status.${this.order.statusKind}` : ''
+		return this.order ? `order.status.${this.order.status}` : ''
 	}
 
 	/**
@@ -297,7 +231,7 @@ export class OrderRoute {
 	 * void order failed, and every other state needs nothing from the fan.
 	 */
 	public get statusTone(): 'positive' | 'error' | 'neutral' {
-		switch (this.order?.statusKind) {
+		switch (this.order?.status) {
 			case 'paid':
 				return 'positive'
 			case 'void':

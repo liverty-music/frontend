@@ -7,13 +7,13 @@ import { afterAll, describe, expect, it } from 'vitest'
 import {
 	BUDGET_BYTES,
 	deferredChunkProblems,
+	descriptorProblems,
 	embedsBase64,
 	judge,
 	START_UP_ROUTES,
 	startUpScripts,
 	startUpStylesheets,
 	STYLESHEET_BUDGET_BYTES,
-	validateDescriptorProblems,
 } from './verify-bundle-size.lib'
 
 const SPEC = 'components/infrastructure/fan/web/global/page-delivery'
@@ -59,7 +59,7 @@ describe('judge', () => {
 	it(`@spec ${SPEC} "The start-up code of a build"`, () => {
 		expect(judge(BUDGET_BYTES + 1000, BUDGET_BYTES)).toEqual({
 			ok: false,
-			report: '431.0 kB brotli (budget 430.0 kB)',
+			report: '361.0 kB brotli (budget 360.0 kB)',
 		})
 		expect(judge(BUDGET_BYTES, BUDGET_BYTES).ok).toBe(true)
 	})
@@ -132,7 +132,7 @@ describe('deferredChunkProblems', () => {
 	})
 })
 
-describe('validateDescriptorProblems', () => {
+describe('descriptorProblems', () => {
 	const real = (pad: number) =>
 		`fileDesc("${Buffer.from(`${' '.repeat(pad)}..buf.validate.FieldRules..`).toString('base64')}")`
 
@@ -141,12 +141,22 @@ describe('validateDescriptorProblems', () => {
 		for (const pad of [0, 1, 2, 3, 4]) {
 			expect(embedsBase64(real(pad), 'buf.validate.FieldRules')).toBe(true)
 		}
-		expect(validateDescriptorProblems([real(1)])).toEqual([
+		expect(descriptorProblems([real(1)])).toEqual([
 			'the descriptor of buf/validate/validate.proto is in the start-up files',
 		])
 		// The stub names the file and nothing else.
-		expect(
-			validateDescriptorProblems(['name:"buf/validate/validate.proto"']),
-		).toEqual([])
+		expect(descriptorProblems(['name:"buf/validate/validate.proto"'])).toEqual(
+			[],
+		)
+	})
+
+	it(`@spec ${SPEC} "The backend's generated code is not in the start-up code"`, () => {
+		const generated = `fileDesc("${Buffer.from('.entity/v1/artist.proto..liverty_music.entity.v1').toString('base64')}")`
+
+		expect(descriptorProblems(['', generated])).toEqual([
+			"the generated code of the backend's API is in the start-up files",
+		])
+		// An address in the code (`Service/Method` names) is no descriptor.
+		expect(descriptorProblems(['"liverty_music.rpc.artist.v1"'])).toEqual([])
 	})
 })

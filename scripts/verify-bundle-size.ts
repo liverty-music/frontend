@@ -14,18 +14,18 @@ import { argv, exit } from 'node:process'
 import {
 	BUDGET_BYTES,
 	deferredChunkProblems,
+	descriptorProblems,
 	judge,
 	startUpScripts,
 	startUpStylesheets,
 	STYLESHEET_BUDGET_BYTES,
-	validateDescriptorProblems,
 } from './verify-bundle-size.lib'
 
 const dist = argv[2] ?? 'dist'
 const { files, bytes } = startUpScripts(dist)
 const stylesheets = startUpStylesheets(dist)
 const problems = [
-	...validateDescriptorProblems(
+	...descriptorProblems(
 		files.map((f) => readFileSync(join(dist, 'assets', f), 'utf8')),
 	),
 	...deferredChunkProblems(

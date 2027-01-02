@@ -8,12 +8,12 @@ import { create } from '@bufbuild/protobuf'
 import { Registration } from 'aurelia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type { ProximityGroup } from '../../src/adapter/rpc/client/concert-client'
 import {
 	IConcertRpcClient,
-	type ProximityGroup,
-} from '../../src/adapter/rpc/client/concert-client'
-import { IFollowRpcClient } from '../../src/adapter/rpc/client/follow-client'
-import { ITicketJourneyRpcClient } from '../../src/adapter/rpc/client/ticket-journey-client'
+	IFollowRpcClient,
+	ITicketJourneyRpcClient,
+} from '../../src/adapter/rpc/clients'
 import type { JourneyStatus } from '../../src/entities/concert'
 import type { FollowedArtist } from '../../src/entities/follow'
 import { TimetableRoute } from '../../src/routes/timetable/timetable-route'

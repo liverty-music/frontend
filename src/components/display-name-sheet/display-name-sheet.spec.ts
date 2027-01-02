@@ -6,8 +6,10 @@ import { CustomElement, Registration } from 'aurelia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createMockAnalytics } from '../../../test/helpers/mock-analytics'
-import { IEmailVerificationRpcClient } from '../../adapter/rpc/client/email-verification-client'
-import { IUserRpcClient } from '../../adapter/rpc/client/user-client'
+import {
+	IEmailVerificationRpcClient,
+	IUserRpcClient,
+} from '../../adapter/rpc/clients'
 import { BusyOnClickCustomAttribute } from '../../custom-attributes/busy-on-click'
 import { IAnalyticsService } from '../../lib/analytics/analytics-service'
 import ja from '../../locales/ja/translation.json'

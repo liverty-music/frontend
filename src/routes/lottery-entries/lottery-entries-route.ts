@@ -1,8 +1,10 @@
 import type { IRouteViewModel, Params, RouteNode } from '@aurelia/router'
 import { ILogger, resolve } from 'aurelia'
 
-import { ILotteryEntryRpcClient } from '../../adapter/rpc/client/lottery-entry-client'
-import { ITicketSaleRpcClient } from '../../adapter/rpc/client/ticket-sale-client'
+import {
+	ILotteryEntryRpcClient,
+	ITicketSaleRpcClient,
+} from '../../adapter/rpc/clients'
 import type {
 	LotteryEntry,
 	LotteryEntryState,

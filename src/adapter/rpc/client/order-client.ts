@@ -1,18 +1,12 @@
-import type { Order } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/order_pb.js'
 import { OrderService } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/rpc/order/v1/order_service_pb.js'
 import { type Client, createClient } from '@connectrpc/connect'
-import { DI, ILogger, resolve } from 'aurelia'
+import { ILogger, resolve } from 'aurelia'
 
 import { IAppConfig } from '../../../config/app-config'
+import type { Order } from '../../../entities/order'
 import { IAuthService } from '../../../services/auth-service'
 import { createTransport } from '../../../services/grpc-transport'
-
-export const IOrderRpcClient = DI.createInterface<IOrderRpcClient>(
-	'IOrderRpcClient',
-	(x) => x.singleton(OrderRpcClient),
-)
-
-export interface IOrderRpcClient extends OrderRpcClient {}
+import { orderFrom } from '../mapper/order-mapper'
 
 /** The signed-in fan's own Orders (`OrderService`): their payment results. */
 export class OrderRpcClient {
@@ -38,7 +32,7 @@ export class OrderRpcClient {
 				{ signal },
 			)
 			if (!response.order) throw new Error('Get returned no order')
-			return response.order
+			return orderFrom(response.order)
 		} catch (err) {
 			this.logger.warn('Order get failed', { orderId, error: err })
 			throw err

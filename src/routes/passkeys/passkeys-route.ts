@@ -1,12 +1,12 @@
 import { I18N } from '@aurelia/i18n'
 import type { NavigationInstruction } from '@aurelia/router'
 import { tasksSettled } from '@aurelia/runtime'
-import { ConnectError } from '@connectrpc/connect'
 import { IEventAggregator, ILogger, resolve } from 'aurelia'
 
 import { Snack } from '../../../shared/ui/snack-bar/snack'
 import { IDocumentLocation } from '../../adapter/browser/document-location'
-import { IPasskeyRpcClient } from '../../adapter/rpc/client/passkey-client'
+import { IPasskeyRpcClient } from '../../adapter/rpc/clients'
+import { isRpcError } from '../../adapter/rpc/rpc-error'
 import {
 	savePasskeyIdsBeforeAdd,
 	savePasskeyReturn,
@@ -189,7 +189,7 @@ export class PasskeysRoute {
 		try {
 			return await this.records.list()
 		} catch (err) {
-			if (!(err instanceof ConnectError)) throw err
+			if (!isRpcError(err)) throw err
 			this.logger.warn('Failed to read passkey records', { code: err.code })
 			return []
 		}
@@ -311,7 +311,7 @@ export class PasskeysRoute {
 			const user = this.userStore.current ?? (await this.userStore.refresh())
 			if (user) return user.email
 		} catch (err) {
-			if (!(err instanceof ConnectError)) throw err
+			if (!isRpcError(err)) throw err
 			this.logger.warn('Failed to read the User', { code: err.code })
 			failure = err
 		}

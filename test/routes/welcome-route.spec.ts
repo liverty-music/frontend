@@ -258,7 +258,7 @@ describe('WelcomeRoute', () => {
 				typeof import('../../src/services/concert-store')
 			>('../../src/services/concert-store')
 			const { IConcertRpcClient } =
-				await import('../../src/adapter/rpc/client/concert-client')
+				await import('../../src/adapter/rpc/clients')
 			const store = createTestContainer(
 				Registration.instance(mockIAuthService, mockAuth),
 				Registration.instance(mockIUserStore, mockUserStore),

@@ -1,7 +1,3 @@
-import type { Ticket } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/ticket_pb.js'
-import { TicketStatus } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/ticket_pb.js'
-import { timestampDate } from '@bufbuild/protobuf/wkt'
-
 import { MAX_TICKETS_PER_CODE } from '../../../shared/lib/admission-code/admission-code'
 import {
 	parseDateKey,
@@ -9,6 +5,7 @@ import {
 	type WallTime,
 } from '../../../shared/lib/zoned-time/zoned-time'
 import type { ResaleListing } from '../../entities/resale-listing'
+import type { Ticket } from '../../entities/ticket'
 import { type CivilDate, todayAtVenue } from '../../lib/time-format/time-format'
 import {
 	type ConcertPageConcert,
@@ -117,21 +114,20 @@ export interface WalletSnapshot {
 	readonly personalDetails?: WalletPersonalDetails
 }
 
-/** Map a proto Ticket to the screen's ticket. */
-export function ticketViewFromProto(t: Ticket): TicketView {
-	const admitTime = t.admitTime ? timestampDate(t.admitTime) : null
+/** A Ticket as the screen shows it. */
+export function ticketViewOf(t: Ticket): TicketView {
 	let state: TicketState
-	if (t.status === TicketStatus.VOIDED) state = 'void'
-	else if (admitTime) state = 'entered'
+	if (t.status === 'voided') state = 'void'
+	else if (t.admitTime) state = 'entered'
 	else state = 'not-entered'
 	return {
-		id: t.id?.value ?? '',
-		eventId: t.eventId?.value ?? '',
-		orderId: t.orderId?.value ?? '',
-		userId: t.userId?.value ?? '',
+		id: t.id,
+		eventId: t.eventId,
+		orderId: t.orderId,
+		userId: t.userId,
 		resaleWithoutConsentProhibited: t.resaleWithoutConsentProhibited,
 		state,
-		admitTime,
+		admitTime: t.admitTime,
 	}
 }
 

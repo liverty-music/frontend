@@ -24,6 +24,13 @@ const methodOf = (address: string): string =>
 const needsAccount = (method: string): boolean =>
 	method !== '' && !PUBLIC_METHODS.has(method)
 
+/** The client of a method, as `rpcClients` names it: `CatalogArtistService/Get` → `catalog-artist`. */
+const clientOf = (method: string): string =>
+	method
+		.replace(/Service\/.*$/, '')
+		.replace(/(?<=[a-z])[A-Z]/g, '-$&')
+		.toLowerCase()
+
 const ID = '019a0000-0000-7000-8000-0000000000e1'
 
 // The sign-in and passkey callbacks finish a redirect of the identity
@@ -56,6 +63,15 @@ for (const name of Object.keys(ROUTE_SPECS) as RouteName[]) {
 			localStorage.setItem('language', 'ja')
 		})
 		const calls = await mockFanRpc(page)
+		// A client's module is requested at its first call, which is sent once the
+		// module has loaded: on the dev server, file by file, that takes a while.
+		const loaded = new Set<string>()
+		page.on('request', (request) => {
+			const client = /\/rpc\/client\/([\w-]+)-client\.ts/.exec(
+				request.url(),
+			)?.[1]
+			if (client) loaded.add(client)
+		})
 		await page.goto(address)
 		const sentTo = SENT_TO[name]
 		if (sentTo) await page.waitForURL((url) => url.pathname === sentTo)
@@ -70,6 +86,18 @@ for (const name of Object.keys(ROUTE_SPECS) as RouteName[]) {
 				timeout: 1_000,
 			}),
 		).rejects.toThrow()
+		await expect
+			.poll(() =>
+				[...loaded].filter((c) => !calls.some((x) => clientOf(x.method) === c)),
+			)
+			.toEqual([])
 		expect(calls.map((c) => c.method).filter(needsAccount)).toEqual([])
+		// The page preloads exactly the clients this screen calls while it opens.
+		if (!sentTo) {
+			const screen: { path: string; rpcClients?: readonly string[] } =
+				ROUTE_SPECS[name]
+			const listed = screen.rpcClients ?? []
+			expect([...loaded].sort()).toEqual([...listed].sort())
+		}
 	})
 }

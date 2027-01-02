@@ -4,11 +4,11 @@ import { createFixture } from '@aurelia/testing'
 import { IEventAggregator, Registration } from 'aurelia'
 import { describe, expect, it, vi } from 'vitest'
 
-import { AlreadyPayingError } from '../../../src/adapter/rpc/client/follow-plan-client'
 import { FollowLimitSheet } from '../../../src/components/follow-limit-sheet/follow-limit-sheet'
 import { PlanList } from '../../../src/components/plan-list/plan-list'
 import type { Artist } from '../../../src/entities/artist'
 import {
+	AlreadyPayingError,
 	type FollowPlanTier,
 	tierSpec,
 } from '../../../src/entities/follow-plan'

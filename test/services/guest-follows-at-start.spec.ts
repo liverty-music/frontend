@@ -1,7 +1,7 @@
 import { type IContainer, Registration } from 'aurelia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { IFollowRpcClient } from '../../src/adapter/rpc/client/follow-client'
+import { IFollowRpcClient } from '../../src/adapter/rpc/clients'
 import { saveFollows } from '../../src/adapter/storage/guest-storage'
 import type { Artist } from '../../src/entities/artist'
 import { IArtistBubbleStore } from '../../src/services/artist-bubble-store'

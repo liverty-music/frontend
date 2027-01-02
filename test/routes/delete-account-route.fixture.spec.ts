@@ -6,7 +6,7 @@ import { CustomElement, Registration } from 'aurelia'
 import { UserManager } from 'oidc-client-ts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { IUserRpcClient } from '../../src/adapter/rpc/client/user-client'
+import { IUserRpcClient } from '../../src/adapter/rpc/clients'
 import { BusyOnClickCustomAttribute } from '../../src/custom-attributes/busy-on-click'
 import type { DeletionBlocker } from '../../src/entities/deletion-blocker'
 import type { FollowPlanTier } from '../../src/entities/follow-plan'

@@ -18,14 +18,12 @@ import {
 	decodeAdmissionCode,
 	SIGN_ALGORITHM,
 } from '../../shared/lib/admission-code/admission-code'
+import { TicketRpcClient } from '../../src/adapter/rpc/client/ticket-client'
+import { WalletPublicKeyRpcClient } from '../../src/adapter/rpc/client/wallet-public-key-client'
 import {
 	ITicketRpcClient,
-	TicketRpcClient,
-} from '../../src/adapter/rpc/client/ticket-client'
-import {
 	IWalletPublicKeyRpcClient,
-	WalletPublicKeyRpcClient,
-} from '../../src/adapter/rpc/client/wallet-public-key-client'
+} from '../../src/adapter/rpc/clients'
 import {
 	IndexedDbWalletStorage,
 	IWalletStorage,

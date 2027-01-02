@@ -1,5 +1,6 @@
-import { Code, ConnectError } from '@connectrpc/connect'
+import { Code } from '@connectrpc/connect'
 
+import { isRpcError, rpcErrorCode } from '../adapter/rpc/rpc-error'
 import type { AccountLoadErrorKind } from '../services/events/account-load-failed'
 
 /**
@@ -22,7 +23,7 @@ const NOT_FETCHED =
 /** A client wraps what `fetch` threw in its own error, as its `cause`. */
 function gotNoAnswer(err: unknown): boolean {
 	if (!(err instanceof Error)) return false
-	if (err instanceof ConnectError) {
+	if (isRpcError(err)) {
 		if (err.code === Code.DeadlineExceeded) return true
 		if (err.cause instanceof TypeError) return true
 	}
@@ -39,7 +40,7 @@ export function failureCause(
 	err: unknown,
 	onLine: boolean = navigator.onLine,
 ): FailureCause {
-	if (err instanceof ConnectError && err.code === Code.ResourceExhausted) {
+	if (rpcErrorCode(err) === Code.ResourceExhausted) {
 		return 'tooMany'
 	}
 	if (gotNoAnswer(err)) return onLine ? 'noAnswer' : 'offline'

@@ -7,7 +7,7 @@ import { CustomElement, IEventAggregator, Registration } from 'aurelia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { Snack } from '../../shared/ui/snack-bar/snack'
-import { IUserRpcClient } from '../../src/adapter/rpc/client/user-client'
+import { IUserRpcClient } from '../../src/adapter/rpc/clients'
 import { IAppConfig } from '../../src/config/app-config'
 import { StorageKeys } from '../../src/constants/storage-keys'
 import { BusyOnClickCustomAttribute } from '../../src/custom-attributes/busy-on-click'

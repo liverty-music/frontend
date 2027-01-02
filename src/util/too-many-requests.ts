@@ -1,4 +1,6 @@
-import { Code, ConnectError } from '@connectrpc/connect'
+import { Code } from '@connectrpc/connect'
+
+import { rpcErrorCode } from '../adapter/rpc/rpc-error'
 
 /**
  * The server refused the call because too many were made (ResourceExhausted).
@@ -6,4 +8,4 @@ import { Code, ConnectError } from '@connectrpc/connect'
  * later.
  */
 export const isTooManyRequests = (err: unknown): boolean =>
-	err instanceof ConnectError && err.code === Code.ResourceExhausted
+	rpcErrorCode(err) === Code.ResourceExhausted

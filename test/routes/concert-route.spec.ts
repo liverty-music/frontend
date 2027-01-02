@@ -11,11 +11,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
 	concertResolver,
-	IConcertRpcClient,
 	type ResolvedConcert,
-} from '../../src/adapter/rpc/client/concert-client'
-import { IResaleEntryRpcClient } from '../../src/adapter/rpc/client/resale-entry-client'
-import { ITicketSaleRpcClient } from '../../src/adapter/rpc/client/ticket-sale-client'
+} from '../../shared/lib/concert/resolve-concert'
+import {
+	IConcertRpcClient,
+	IResaleEntryRpcClient,
+	ITicketSaleRpcClient,
+} from '../../src/adapter/rpc/clients'
 import type { Artist } from '../../src/entities/artist'
 import {
 	type EventTicketSales,

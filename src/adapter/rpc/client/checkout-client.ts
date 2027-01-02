@@ -1,19 +1,12 @@
 import { CheckoutService } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/rpc/checkout/v1/checkout_service_pb.js'
 import { createClient } from '@connectrpc/connect'
-import { DI, ILogger, resolve } from 'aurelia'
+import { ILogger, resolve } from 'aurelia'
 
 import { IAppConfig } from '../../../config/app-config'
 import type { Checkout } from '../../../entities/checkout'
 import { IAuthService } from '../../../services/auth-service'
 import { createTransport } from '../../../services/grpc-transport'
 import { checkoutFrom } from '../mapper/checkout-mapper'
-
-export const ICheckoutRpcClient = DI.createInterface<ICheckoutRpcClient>(
-	'ICheckoutRpcClient',
-	(x) => x.singleton(CheckoutRpcClient),
-)
-
-export interface ICheckoutRpcClient extends CheckoutRpcClient {}
 
 /**
  * The signed-in fan's first-come checkout (`CheckoutService`). The fan is the

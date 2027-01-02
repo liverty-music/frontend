@@ -1,14 +1,12 @@
 import { DI, IEventAggregator, ILogger, observable, resolve } from 'aurelia'
 
-import {
-	IFollowPlanRpcClient,
-	type TierChange,
-} from '../adapter/rpc/client/follow-plan-client'
+import { IFollowPlanRpcClient } from '../adapter/rpc/clients'
 import {
 	type FollowPlan,
 	type FollowPlanQuote,
 	type FollowPlanTier,
 	GUEST_FOLLOW_LIMIT,
+	type TierChange,
 	tierSpec,
 } from '../entities/follow-plan'
 import { IAuthService } from './auth-service'

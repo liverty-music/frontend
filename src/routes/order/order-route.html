@@ -31,8 +31,8 @@
 		<output
 			class="[ order-status-banner card ] [ stack wrapper ]"
 			data-variant="filled"
-			data-kind.bind="order.statusKind"
-			if.bind="order.statusKind === 'refunded'"
+			data-kind.bind="order.status"
+			if.bind="order.status === 'refunded'"
 		>
 			<span class="[ order-status-banner-label ] [ md-typescale-title-large-emphasized ]" t.bind="statusKey"></span>
 			<p class="[ order-status-banner-desc ] [ md-typescale-body-medium ]" t="order.status.refundedDesc"></p>

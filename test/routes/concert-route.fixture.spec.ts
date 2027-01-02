@@ -11,12 +11,12 @@ import { create } from '@bufbuild/protobuf'
 import { observable, Registration } from 'aurelia'
 import { describe, expect, it, vi } from 'vitest'
 
+import { concertResolver } from '../../shared/lib/concert/resolve-concert'
 import {
-	concertResolver,
 	IConcertRpcClient,
-} from '../../src/adapter/rpc/client/concert-client'
-import { IResaleEntryRpcClient } from '../../src/adapter/rpc/client/resale-entry-client'
-import { ITicketSaleRpcClient } from '../../src/adapter/rpc/client/ticket-sale-client'
+	IResaleEntryRpcClient,
+	ITicketSaleRpcClient,
+} from '../../src/adapter/rpc/clients'
 import { ConcertDateTabs } from '../../src/components/concert-date-tabs/concert-date-tabs'
 import { SvgIcon } from '../../src/components/svg-icon/svg-icon'
 import type { Artist } from '../../src/entities/artist'

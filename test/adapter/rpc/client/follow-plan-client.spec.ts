@@ -3,11 +3,11 @@ import { timestampFromDate } from '@bufbuild/protobuf/wkt'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { describe, expect, it, vi } from 'vitest'
 
+import { FollowPlanRpcClient } from '../../../../src/adapter/rpc/client/follow-plan-client'
 import {
 	AlreadyPayingError,
-	FollowPlanRpcClient,
 	QuoteExpiredError,
-} from '../../../../src/adapter/rpc/client/follow-plan-client'
+} from '../../../../src/entities/follow-plan'
 
 /** The client with its Connect client replaced. */
 function clientWith(subscribe: () => Promise<unknown>) {

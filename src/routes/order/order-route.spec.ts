@@ -1,14 +1,9 @@
-import {
-	OrderSchema,
-	OrderStatus,
-} from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/order_pb.js'
-import {
-	TicketSchema,
-	TicketStatus,
-} from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/ticket_pb.js'
-import { create } from '@bufbuild/protobuf'
+import { OrderStatus } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/order_pb.js'
+import { TicketStatus } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/ticket_pb.js'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { orderOf, ticketOf } from '../../../test/helpers/entities'
 
 // ── Mocks ──────────────────────────────────────────────────────────────────
 
@@ -65,10 +60,17 @@ import { OrderRoute } from './order-route'
 const flush = () => new Promise((r) => setTimeout(r, 0))
 
 /**
- * Build a minimal proto Order for testing.
+ * The Order of a minimal message.
  */
-function makeOrder(overrides: Partial<Parameters<typeof create>[1]> = {}) {
-	return create(OrderSchema, {
+function makeOrder(
+	overrides: {
+		id?: { value: string }
+		status?: OrderStatus
+		amount?: bigint
+		payment?: { cardBrand: string; cardLast4: string }
+	} = {},
+) {
+	return orderOf({
 		id: { value: 'order-1' },
 		status: OrderStatus.PAID,
 		amount: BigInt(10000),
@@ -101,33 +103,33 @@ describe('OrderRoute', () => {
 			mockOrderClient.get.mockResolvedValue(makeOrder())
 			const sut = await makeSut()
 			expect(sut.step).toBe('loaded')
-			expect(sut.order?.statusKind).toBe('paid')
+			expect(sut.order?.status).toBe('paid')
 		})
 
-		it('shows loaded with refunded statusKind when ORDER_STATUS_REFUNDED', async () => {
+		it('shows loaded with refunded status when ORDER_STATUS_REFUNDED', async () => {
 			mockOrderClient.get.mockResolvedValue(
 				makeOrder({ status: OrderStatus.REFUNDED }),
 			)
 			const sut = await makeSut()
 			expect(sut.step).toBe('loaded')
-			expect(sut.order?.statusKind).toBe('refunded')
+			expect(sut.order?.status).toBe('refunded')
 		})
 
-		it('shows loaded with void statusKind when ORDER_STATUS_VOID', async () => {
+		it('shows loaded with void status when ORDER_STATUS_VOID', async () => {
 			mockOrderClient.get.mockResolvedValue(
 				makeOrder({ status: OrderStatus.VOID }),
 			)
 			const sut = await makeSut()
 			expect(sut.step).toBe('loaded')
-			expect(sut.order?.statusKind).toBe('void')
+			expect(sut.order?.status).toBe('void')
 		})
 
-		it('shows loaded with pending statusKind when ORDER_STATUS_PENDING', async () => {
+		it('shows loaded with pending status when ORDER_STATUS_PENDING', async () => {
 			mockOrderClient.get.mockResolvedValue(
 				makeOrder({ status: OrderStatus.PENDING }),
 			)
 			const sut = await makeSut()
-			expect(sut.order?.statusKind).toBe('pending')
+			expect(sut.order?.status).toBe('pending')
 		})
 
 		it('fails safe: UNSPECIFIED/unknown status is NOT rendered as paid', async () => {
@@ -136,8 +138,8 @@ describe('OrderRoute', () => {
 			)
 			const sut = await makeSut()
 			expect(sut.step).toBe('loaded')
-			expect(sut.order?.statusKind).toBe('unknown')
-			expect(sut.order?.statusKind).not.toBe('paid')
+			expect(sut.order?.status).toBe('unknown')
+			expect(sut.order?.status).not.toBe('paid')
 		})
 
 		it('shows notfound when getOrder throws ConnectError NotFound', async () => {
@@ -162,14 +164,14 @@ describe('OrderRoute', () => {
 		it('includes only tickets whose orderId matches the current orderId', async () => {
 			mockOrderClient.get.mockResolvedValue(makeOrder())
 			const rawTickets = [
-				create(TicketSchema, {
+				ticketOf({
 					id: { value: 't-1' },
 					orderId: { value: 'order-1' },
 					eventId: { value: 'event-1' },
 					status: TicketStatus.ISSUED,
 					resaleWithoutConsentProhibited: true,
 				}),
-				create(TicketSchema, {
+				ticketOf({
 					id: { value: 't-2' },
 					orderId: { value: 'order-OTHER' },
 					eventId: { value: 'event-2' },
@@ -189,7 +191,7 @@ describe('OrderRoute', () => {
 				makeOrder({ status: OrderStatus.REFUNDED }),
 			)
 			const rawTickets = [
-				create(TicketSchema, {
+				ticketOf({
 					id: { value: 't-voided' },
 					orderId: { value: 'order-1' },
 					eventId: { value: 'event-1' },
@@ -200,7 +202,7 @@ describe('OrderRoute', () => {
 			mockTicketClient.list.mockResolvedValue(rawTickets)
 			const sut = await makeSut('order-1')
 			expect(sut.step).toBe('loaded')
-			expect(sut.order?.statusKind).toBe('refunded')
+			expect(sut.order?.status).toBe('refunded')
 			expect(sut.tickets).toHaveLength(1)
 			expect(sut.tickets[0].isVoided).toBe(true)
 		})
@@ -208,7 +210,7 @@ describe('OrderRoute', () => {
 		it("shows the User's current full name and phone number on each ticket", async () => {
 			mockOrderClient.get.mockResolvedValue(makeOrder())
 			mockTicketClient.list.mockResolvedValue([
-				create(TicketSchema, {
+				ticketOf({
 					id: { value: 't-1' },
 					orderId: { value: 'order-1' },
 					status: TicketStatus.ISSUED,
@@ -249,7 +251,7 @@ describe('OrderRoute', () => {
 		})
 
 		it('sets empty cardLast4 when payment is absent', async () => {
-			const orderNoPayment = create(OrderSchema, {
+			const orderNoPayment = orderOf({
 				id: { value: 'order-1' },
 				status: OrderStatus.PAID,
 				amount: BigInt(5000),

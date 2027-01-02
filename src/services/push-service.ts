@@ -1,7 +1,8 @@
-import { Code, ConnectError } from '@connectrpc/connect'
+import { Code } from '@connectrpc/connect'
 import { DI, IEventAggregator, ILogger, resolve } from 'aurelia'
 
-import { IPushSubscriptionRpcClient } from '../adapter/rpc/client/push-subscription-client'
+import { IPushSubscriptionRpcClient } from '../adapter/rpc/clients'
+import { rpcErrorCode } from '../adapter/rpc/rpc-error'
 import {
 	loadPushTurnedOff,
 	savePushTurnedOff,
@@ -262,7 +263,7 @@ export class PushServiceClient {
 			this.confirm(endpoint)
 			return true
 		} catch (err) {
-			if (err instanceof ConnectError && err.code === Code.NotFound) {
+			if (rpcErrorCode(err) === Code.NotFound) {
 				this.deny(endpoint)
 				return false
 			}

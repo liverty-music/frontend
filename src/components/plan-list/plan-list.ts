@@ -1,6 +1,6 @@
 import { I18N } from '@aurelia/i18n'
 import { IRouter } from '@aurelia/router'
-import { Code, ConnectError } from '@connectrpc/connect'
+import { Code } from '@connectrpc/connect'
 import type {
 	Stripe,
 	StripeElements,
@@ -16,17 +16,16 @@ import {
 } from 'aurelia'
 
 import { Snack } from '../../../shared/ui/snack-bar/snack'
-import {
-	AlreadyPayingError,
-	QuoteExpiredError,
-} from '../../adapter/rpc/client/follow-plan-client'
+import { rpcErrorCode } from '../../adapter/rpc/rpc-error'
 import { IAppConfig } from '../../config/app-config'
 import {
+	AlreadyPayingError,
 	FOLLOW_PLAN_TIERS,
 	type FollowPlan,
 	type FollowPlanQuote,
 	type FollowPlanTier,
 	type FollowPlanTierSpec,
+	QuoteExpiredError,
 	tierRank,
 	tierSpec,
 } from '../../entities/follow-plan'
@@ -546,7 +545,7 @@ function paymentFailureKey(
 	if (isTooManyRequests(err)) return 'common.tooMany'
 	// Subscribe gives up waiting for the payment provider; sent again, it
 	// continues with the subscription under way.
-	if (err instanceof ConnectError && err.code === Code.Unavailable) {
+	if (rpcErrorCode(err) === Code.Unavailable) {
 		return 'payment.error.notStarted'
 	}
 	return 'payment.error.failed'

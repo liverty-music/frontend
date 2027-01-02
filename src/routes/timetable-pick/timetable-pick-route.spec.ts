@@ -4,7 +4,7 @@ import { DI, IEventAggregator, ILogger, INode, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createMockAnalytics } from '../../../test/helpers/mock-analytics'
-import { ITicketJourneyRpcClient } from '../../adapter/rpc/client/ticket-journey-client'
+import { ITicketJourneyRpcClient } from '../../adapter/rpc/clients'
 import type { Concert } from '../../entities/concert'
 import { IAnalyticsService } from '../../lib/analytics/analytics-service'
 import { IShareDevice } from '../../lib/share/share-device'

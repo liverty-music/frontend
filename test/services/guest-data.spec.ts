@@ -11,8 +11,7 @@ import { IEventAggregator, INode, Registration } from 'aurelia'
 import { UserManager } from 'oidc-client-ts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { IFollowRpcClient } from '../../src/adapter/rpc/client/follow-client'
-import { IUserRpcClient } from '../../src/adapter/rpc/client/user-client'
+import { IFollowRpcClient, IUserRpcClient } from '../../src/adapter/rpc/clients'
 import {
 	loadHypeSnackSeen,
 	saveHypeSnackSeen,

@@ -1,14 +1,11 @@
-import {
-	TicketSchema,
-	TicketStatus,
-} from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/ticket_pb.js'
-import { create } from '@bufbuild/protobuf'
+import { TicketStatus } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/ticket_pb.js'
 import { describe, expect, it } from 'vitest'
 
 import { countIssuedByEvent } from '../../src/services/purchased-ticket-store'
+import { ticketOf } from '../helpers/entities'
 
 function ticket(eventId: string, status: TicketStatus) {
-	return create(TicketSchema, { eventId: { value: eventId }, status })
+	return ticketOf({ eventId: { value: eventId }, status })
 }
 
 describe('countIssuedByEvent', () => {

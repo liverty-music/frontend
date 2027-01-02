@@ -88,8 +88,8 @@ describe('TicketRpcClient', () => {
 			const tickets = await client.list()
 
 			expect(tickets).toHaveLength(2)
-			expect(tickets[0].id?.value).toBe('t-1')
-			expect(tickets[0].status).toBe(TicketStatus.ISSUED)
+			expect(tickets[0].id).toBe('t-1')
+			expect(tickets[0].status).toBe('issued')
 			expect(tickets[1].resaleWithoutConsentProhibited).toBe(true)
 		})
 

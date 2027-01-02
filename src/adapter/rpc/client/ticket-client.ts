@@ -1,18 +1,12 @@
-import type { Ticket } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/ticket_pb.js'
 import { TicketService } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/rpc/ticket/v1/ticket_service_pb.js'
 import { type Client, createClient } from '@connectrpc/connect'
-import { DI, ILogger, resolve } from 'aurelia'
+import { ILogger, resolve } from 'aurelia'
 
 import { IAppConfig } from '../../../config/app-config'
+import type { Ticket } from '../../../entities/ticket'
 import { IAuthService } from '../../../services/auth-service'
 import { createTransport } from '../../../services/grpc-transport'
-
-export const ITicketRpcClient = DI.createInterface<ITicketRpcClient>(
-	'ITicketRpcClient',
-	(x) => x.singleton(TicketRpcClient),
-)
-
-export interface ITicketRpcClient extends TicketRpcClient {}
+import { ticketFrom } from '../mapper/ticket-mapper'
 
 /**
  * TicketRpcClient is the fan-facing read surface over the caller's issued,
@@ -41,7 +35,7 @@ export class TicketRpcClient {
 		this.logger.info('Listing my tickets')
 		try {
 			const response = await this.client.list({}, { signal })
-			return response.tickets
+			return response.tickets.map(ticketFrom)
 		} catch (err) {
 			this.logger.warn('List failed', { error: err })
 			throw err

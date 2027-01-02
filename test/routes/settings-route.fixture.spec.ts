@@ -6,7 +6,7 @@ import { Code, ConnectError } from '@connectrpc/connect'
 import { CustomElement, IEventAggregator, Registration } from 'aurelia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { IEmailVerificationRpcClient } from '../../src/adapter/rpc/client/email-verification-client'
+import { IEmailVerificationRpcClient } from '../../src/adapter/rpc/clients'
 import {
 	loadEmailVerificationResume,
 	saveEmailVerificationResume,

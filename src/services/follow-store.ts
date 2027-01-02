@@ -1,9 +1,10 @@
 import { I18N } from '@aurelia/i18n'
-import { Code, ConnectError } from '@connectrpc/connect'
+import { Code } from '@connectrpc/connect'
 import { DI, IEventAggregator, ILogger, observable, resolve } from 'aurelia'
 
 import { Snack } from '../../shared/ui/snack-bar/snack'
-import { IFollowRpcClient } from '../adapter/rpc/client/follow-client'
+import { IFollowRpcClient } from '../adapter/rpc/clients'
+import { isRpcError, rpcErrorCode } from '../adapter/rpc/rpc-error'
 import {
 	clearKeptFollows,
 	loadKeptFollows,
@@ -307,7 +308,7 @@ export class FollowStore {
 			})
 			return outcome
 		} catch (err) {
-			if (err instanceof ConnectError) {
+			if (isRpcError(err)) {
 				if (err.code === Code.FailedPrecondition) {
 					this.logger.info('Server refused the follow at the plan limit', {
 						artist: artist.name,
@@ -653,10 +654,7 @@ export class FollowStore {
 				if (!followSent) continue
 				sent = true
 			} catch (err) {
-				if (
-					err instanceof ConnectError &&
-					err.code === Code.FailedPrecondition
-				) {
+				if (rpcErrorCode(err) === Code.FailedPrecondition) {
 					this.logger.info('Guest follow dropped at the account limit', {
 						id,
 						name,

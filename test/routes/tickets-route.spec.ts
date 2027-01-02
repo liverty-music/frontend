@@ -7,11 +7,7 @@ import {
 	PublishState,
 	SeriesSchema,
 } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/series_pb.js'
-import {
-	type Ticket,
-	TicketSchema,
-	TicketStatus,
-} from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/ticket_pb.js'
+import { TicketStatus } from '@buf/liverty-music_schema.bufbuild_es/liverty_music/entity/v1/ticket_pb.js'
 import { create } from '@bufbuild/protobuf'
 import { timestampFromDate } from '@bufbuild/protobuf/wkt'
 import { Code, ConnectError } from '@connectrpc/connect'
@@ -27,16 +23,16 @@ import {
 	decodeAdmissionCode,
 	SIGN_ALGORITHM,
 } from '../../shared/lib/admission-code/admission-code'
+import { concertResolver } from '../../shared/lib/concert/resolve-concert'
 import { IScreenWakeLock } from '../../src/adapter/browser/screen-wake-lock'
 import {
-	concertResolver,
 	IConcertRpcClient,
-} from '../../src/adapter/rpc/client/concert-client'
-import { IOrderRpcClient } from '../../src/adapter/rpc/client/order-client'
-import { IResaleListingRpcClient } from '../../src/adapter/rpc/client/resale-listing-client'
-import { ITicketRpcClient } from '../../src/adapter/rpc/client/ticket-client'
-import { ITicketSaleRpcClient } from '../../src/adapter/rpc/client/ticket-sale-client'
-import { IWalletPublicKeyRpcClient } from '../../src/adapter/rpc/client/wallet-public-key-client'
+	IOrderRpcClient,
+	IResaleListingRpcClient,
+	ITicketRpcClient,
+	ITicketSaleRpcClient,
+	IWalletPublicKeyRpcClient,
+} from '../../src/adapter/rpc/clients'
 import {
 	clearTicketPresets,
 	loadTicketPreset,
@@ -44,6 +40,7 @@ import {
 import { IWalletStorage } from '../../src/adapter/storage/wallet-storage'
 import { StorageKeys } from '../../src/constants/storage-keys'
 import type { ResaleListing } from '../../src/entities/resale-listing'
+import type { Ticket } from '../../src/entities/ticket'
 import {
 	type EventTicketSales,
 	NO_TICKET_SALES,
@@ -63,6 +60,7 @@ import { SignedOut } from '../../src/services/events/signed-out'
 import { ITicketWallet, TicketWallet } from '../../src/services/ticket-wallet'
 import { IUserStore } from '../../src/services/user-store'
 import { createTestContainer } from '../helpers/create-container'
+import { ticketOf } from '../helpers/entities'
 import { FakeWalletStorage } from '../helpers/fake-wallet-storage'
 import { createMockAuth } from '../helpers/mock-auth'
 import { tokyoTimeOfDay } from '../helpers/tokyo-time'
@@ -98,8 +96,8 @@ interface TicketOpts {
 	admitted?: Date
 }
 
-function protoTicket(i: number, o: TicketOpts = {}): Ticket {
-	return create(TicketSchema, {
+function fanTicket(i: number, o: TicketOpts = {}): Ticket {
+	return ticketOf({
 		id: { value: ticketId(i) },
 		eventId: { value: o.event ?? EVENT },
 		orderId: { value: 'order-1' },
@@ -343,8 +341,8 @@ describe('TicketsRoute', () => {
 		saleClient = { listByEvent: vi.fn().mockResolvedValue(NO_TICKET_SALES) }
 		orderClient = {
 			get: vi.fn(async (id: string) => ({
-				id: { value: id },
-				ticketStockId: { value: 'stock-s' },
+				id,
+				ticketStockId: 'stock-s',
 			})),
 		}
 		shareImage = { share: vi.fn().mockResolvedValue('shared') }
@@ -369,9 +367,9 @@ describe('TicketsRoute', () => {
 	describe('tickets grouped by event', () => {
 		it('reads one event with its three tickets, each S席 and 未入場', async () => {
 			ticketClient.list.mockResolvedValue([
-				protoTicket(1),
-				protoTicket(2),
-				protoTicket(3),
+				fanTicket(1),
+				fanTicket(2),
+				fanTicket(3),
 			])
 			saleClient.listByEvent.mockResolvedValue(
 				salesWith({ state: 'available', resaleOpen: false }),
@@ -399,9 +397,9 @@ describe('TicketsRoute', () => {
 
 		it('lists the nearest event first, past events after upcoming ones', async () => {
 			ticketClient.list.mockResolvedValue([
-				protoTicket(1, { event: PAST_EVENT }),
-				protoTicket(2, { event: LATER_EVENT }),
-				protoTicket(3, { event: EVENT }),
+				fanTicket(1, { event: PAST_EVENT }),
+				fanTicket(2, { event: LATER_EVENT }),
+				fanTicket(3, { event: EVENT }),
 			])
 			const sut = await open()
 			expect(sut.groups.map((g) => g.eventId)).toEqual([
@@ -414,9 +412,9 @@ describe('TicketsRoute', () => {
 		it('shows a refunded ticket as 無効 without a QR code', async () => {
 			// @spec components/infrastructure/fan/web/route/tickets "Refunded ticket"
 			ticketClient.list.mockResolvedValue([
-				protoTicket(1, { status: TicketStatus.VOIDED }),
-				protoTicket(2, { event: LATER_EVENT, status: TicketStatus.VOIDED }),
-				protoTicket(3, { event: LATER_EVENT }),
+				fanTicket(1, { status: TicketStatus.VOIDED }),
+				fanTicket(2, { event: LATER_EVENT, status: TicketStatus.VOIDED }),
+				fanTicket(3, { event: LATER_EVENT }),
 			])
 			const sut = await open()
 
@@ -434,7 +432,7 @@ describe('TicketsRoute', () => {
 
 		it('shows the tickets loaded earlier when opened without a connection', async () => {
 			// @spec components/infrastructure/fan/web/route/tickets "No signal in the venue"
-			ticketClient.list.mockResolvedValueOnce([protoTicket(1), protoTicket(2)])
+			ticketClient.list.mockResolvedValueOnce([fanTicket(1), fanTicket(2)])
 			const first = await open()
 			first.detaching()
 
@@ -453,7 +451,7 @@ describe('TicketsRoute', () => {
 		})
 
 		it('shows the name and phone number saved with the list before the User is read', async () => {
-			ticketClient.list.mockResolvedValueOnce([protoTicket(1)])
+			ticketClient.list.mockResolvedValueOnce([fanTicket(1)])
 			const first = await open()
 			first.detaching()
 
@@ -482,7 +480,7 @@ describe('TicketsRoute', () => {
 	describe('the entry device is chosen once and moves only when the fan asks', () => {
 		it('makes a phone the entry device without asking when the fan has none, and shows the code offline afterwards', async () => {
 			// @spec components/infrastructure/fan/web/route/tickets "First visit on a phone"
-			await prepareOnline([protoTicket(1)])
+			await prepareOnline([fanTicket(1)])
 
 			expect(keyClient.get).toHaveBeenCalledTimes(1)
 			expect(keyClient.register).toHaveBeenCalledTimes(1)
@@ -511,11 +509,11 @@ describe('TicketsRoute', () => {
 
 		it('registers nothing when reloaded on the entry device and offers the code', async () => {
 			// @spec components/infrastructure/fan/web/route/tickets "Reloading on the entry device"
-			await prepareOnline([protoTicket(1)])
+			await prepareOnline([fanTicket(1)])
 			keyClient.register.mockClear()
 			keyClient.get.mockClear()
 
-			ticketClient.list.mockResolvedValue([protoTicket(1)])
+			ticketClient.list.mockResolvedValue([fanTicket(1)])
 			const sut = await open()
 
 			expect(keyClient.get).toHaveBeenCalledTimes(1)
@@ -529,7 +527,7 @@ describe('TicketsRoute', () => {
 			// @spec components/infrastructure/fan/web/route/tickets "Viewing on another device"
 			const phoneKey = await otherDeviceKey()
 			serverKey = phoneKey
-			ticketClient.list.mockResolvedValue([protoTicket(1)])
+			ticketClient.list.mockResolvedValue([fanTicket(1)])
 
 			const pc = await open()
 
@@ -549,7 +547,7 @@ describe('TicketsRoute', () => {
 		it('says the code is set to another device again offline and offers neither the code nor the move', async () => {
 			// @spec components/infrastructure/fan/web/route/tickets "Other device without a connection"
 			serverKey = await otherDeviceKey()
-			ticketClient.list.mockResolvedValueOnce([protoTicket(1)])
+			ticketClient.list.mockResolvedValueOnce([fanTicket(1)])
 			const online = await open()
 			expect(online.device).toBe('other-device')
 			online.detaching()
@@ -571,10 +569,10 @@ describe('TicketsRoute', () => {
 
 		it('still offers the code on the entry device when the key cannot be read', async () => {
 			// @spec components/infrastructure/fan/web/route/tickets "Key cannot be read"
-			await prepareOnline([protoTicket(1)])
+			await prepareOnline([fanTicket(1)])
 			keyClient.register.mockClear()
 
-			ticketClient.list.mockResolvedValue([protoTicket(1)])
+			ticketClient.list.mockResolvedValue([fanTicket(1)])
 			keyClient.get.mockRejectedValueOnce(
 				new ConnectError('internal', Code.Internal),
 			)
@@ -592,12 +590,12 @@ describe('TicketsRoute', () => {
 		it('moves the entry device to a new phone only after the fan confirms', async () => {
 			// @spec components/infrastructure/fan/web/route/tickets "Moving to a new phone"
 			const oldPhone = storage
-			await prepareOnline([protoTicket(1)])
+			await prepareOnline([fanTicket(1)])
 			const oldKey = serverKey ?? new Uint8Array()
 
 			storage = new FakeWalletStorage()
 			keyClient.register.mockClear()
-			ticketClient.list.mockResolvedValue([protoTicket(1)])
+			ticketClient.list.mockResolvedValue([fanTicket(1)])
 			const newPhone = await open()
 			expect(newPhone.device).toBe('other-device')
 
@@ -647,7 +645,7 @@ describe('TicketsRoute', () => {
 
 		it('keeps the other device when the fan cancels', async () => {
 			serverKey = await otherDeviceKey()
-			ticketClient.list.mockResolvedValue([protoTicket(1)])
+			ticketClient.list.mockResolvedValue([fanTicket(1)])
 			const sut = await open()
 
 			sut.askToUseThisDevice()
@@ -661,7 +659,7 @@ describe('TicketsRoute', () => {
 			// @spec components/infrastructure/fan/web/route/tickets "Moving fails"
 			const phoneKey = await otherDeviceKey()
 			serverKey = phoneKey
-			ticketClient.list.mockResolvedValue([protoTicket(1)])
+			ticketClient.list.mockResolvedValue([fanTicket(1)])
 			const sut = await open()
 
 			keyClient.register.mockRejectedValueOnce(
@@ -690,7 +688,7 @@ describe('TicketsRoute', () => {
 
 		it('says a connection is needed once when opened offline on an unprepared phone', async () => {
 			// @spec components/infrastructure/fan/web/route/tickets "Not prepared and offline"
-			ticketClient.list.mockResolvedValueOnce([protoTicket(1)])
+			ticketClient.list.mockResolvedValueOnce([fanTicket(1)])
 			keyClient.get.mockRejectedValueOnce(offlineError())
 			const first = await open()
 			expect(first.device).toBe('failed')
@@ -713,9 +711,9 @@ describe('TicketsRoute', () => {
 		it('shows one code for 3名 that changes every 15 seconds', async () => {
 			// @spec components/infrastructure/fan/web/route/tickets "Whole group"
 			ticketClient.list.mockResolvedValue([
-				protoTicket(1),
-				protoTicket(2),
-				protoTicket(3),
+				fanTicket(1),
+				fanTicket(2),
+				fanTicket(3),
 			])
 			const sut = await open()
 			sut.openCode(sut.groups[0])
@@ -743,7 +741,7 @@ describe('TicketsRoute', () => {
 		it('keeps the making text while the QR encoder cannot load, and tries again at the next code', async () => {
 			// @spec components/infrastructure/fan/web/global/page-delivery "The encoder cannot be loaded"
 			const encoder = '../../shared/lib/admission-code/qr-svg'
-			ticketClient.list.mockResolvedValue([protoTicket(1)])
+			ticketClient.list.mockResolvedValue([fanTicket(1)])
 			vi.resetModules()
 			let attempted = false
 			vi.doMock(encoder, () => {
@@ -771,9 +769,9 @@ describe('TicketsRoute', () => {
 			// @spec components/infrastructure/fan/web/route/tickets "Whole group"
 			// @spec components/infrastructure/fan/web/route/tickets "No ticket left out"
 			ticketClient.list.mockResolvedValue([
-				protoTicket(1),
-				protoTicket(2),
-				protoTicket(3),
+				fanTicket(1),
+				fanTicket(2),
+				fanTicket(3),
 			])
 			const fixture = await createFixture(
 				'<tickets-route component.ref="route"></tickets-route>',
@@ -843,7 +841,7 @@ describe('TicketsRoute', () => {
 
 		it('never presents more than 10 tickets', async () => {
 			ticketClient.list.mockResolvedValue(
-				Array.from({ length: 12 }, (_, i) => protoTicket(i + 1)),
+				Array.from({ length: 12 }, (_, i) => fanTicket(i + 1)),
 			)
 			const sut = await open()
 			sut.openCode(sut.groups[0])
@@ -857,7 +855,7 @@ describe('TicketsRoute', () => {
 
 		it('makes and rotates the code without a connection', async () => {
 			// @spec components/infrastructure/fan/web/route/tickets "Shown without a connection"
-			await prepareOnline([protoTicket(1), protoTicket(2)])
+			await prepareOnline([fanTicket(1), fanTicket(2)])
 			ticketClient.list.mockRejectedValue(offlineError())
 			concertClient.get.mockRejectedValue(offlineError())
 			const sut = await open()
@@ -876,7 +874,7 @@ describe('TicketsRoute', () => {
 
 		it('keeps the display awake while the code is shown and lets it sleep on close', async () => {
 			// @spec components/infrastructure/fan/web/route/tickets "Screen stays on"
-			ticketClient.list.mockResolvedValue([protoTicket(1)])
+			ticketClient.list.mockResolvedValue([fanTicket(1)])
 			const sut = await open()
 			sut.openCode(sut.groups[0])
 			expect(wakeLock.acquire).toHaveBeenCalledTimes(1)
@@ -893,14 +891,14 @@ describe('TicketsRoute', () => {
 
 		it('shows tickets admitted while the code is shown as 入場済み with the admitted time', async () => {
 			// @spec components/infrastructure/fan/web/route/tickets "After entry"
-			ticketClient.list.mockResolvedValue([protoTicket(1), protoTicket(2)])
+			ticketClient.list.mockResolvedValue([fanTicket(1), fanTicket(2)])
 			const sut = await open()
 			sut.openCode(sut.groups[0])
 			await currentCode(sut)
 
 			ticketClient.list.mockResolvedValue([
-				protoTicket(1, { admitted: jst(10, 12, 0, 3) }),
-				protoTicket(2, { admitted: jst(10, 12, 0, 3) }),
+				fanTicket(1, { admitted: jst(10, 12, 0, 3) }),
+				fanTicket(2, { admitted: jst(10, 12, 0, 3) }),
 			])
 			await vi.advanceTimersByTimeAsync(5_000)
 			await vi.waitFor(() =>
@@ -920,7 +918,7 @@ describe('TicketsRoute', () => {
 		})
 
 		it('withdraws the code when closed or when the screen leaves', async () => {
-			ticketClient.list.mockResolvedValue([protoTicket(1)])
+			ticketClient.list.mockResolvedValue([fanTicket(1)])
 			const sut = await open()
 			sut.openCode(sut.groups[0])
 			await currentCode(sut)
@@ -994,7 +992,7 @@ describe('TicketsRoute', () => {
 		// @spec components/infrastructure/fan/web/route/tickets "Where and when"
 		// @spec components/infrastructure/fan/web/route/tickets "Ten days before"
 		it('counts the days and orders the details under the stage', async () => {
-			ticketClient.list.mockResolvedValue([protoTicket(1)])
+			ticketClient.list.mockResolvedValue([fanTicket(1)])
 			const { fixture, $ } = await render()
 
 			expect(text($('tickets-countdown'))).toBe('あと10日!')
@@ -1027,8 +1025,8 @@ describe('TicketsRoute', () => {
 		it('greets the day of the event with its wording and confetti', async () => {
 			vi.setSystemTime(jst(20, 10))
 			ticketClient.list.mockResolvedValue([
-				protoTicket(1),
-				protoTicket(2, { status: TicketStatus.VOIDED }),
+				fanTicket(1),
+				fanTicket(2, { status: TicketStatus.VOIDED }),
 			])
 			const { fixture, $, $$ } = await render()
 
@@ -1053,7 +1051,7 @@ describe('TicketsRoute', () => {
 		it('stamps an event the fan has entered', async () => {
 			vi.setSystemTime(jst(20, 20))
 			ticketClient.list.mockResolvedValue([
-				protoTicket(1, { admitted: jst(20, 18) }),
+				fanTicket(1, { admitted: jst(20, 18) }),
 			])
 			const { fixture, $ } = await render()
 
@@ -1067,7 +1065,7 @@ describe('TicketsRoute', () => {
 		it('gives no label to an event with nothing left to use', async () => {
 			vi.setSystemTime(jst(20, 10))
 			ticketClient.list.mockResolvedValue([
-				protoTicket(1, { status: TicketStatus.VOIDED }),
+				fanTicket(1, { status: TicketStatus.VOIDED }),
 			])
 			const { $ } = await render()
 
@@ -1084,8 +1082,8 @@ describe('TicketsRoute', () => {
 		// @spec components/infrastructure/fan/web/route/tickets "Two upcoming events"
 		it('moves only the nearer of two upcoming stages', async () => {
 			ticketClient.list.mockResolvedValue([
-				protoTicket(1),
-				protoTicket(2, { event: LATER_EVENT }),
+				fanTicket(1),
+				fanTicket(2, { event: LATER_EVENT }),
 			])
 			const { fixture } = await render()
 
@@ -1096,7 +1094,7 @@ describe('TicketsRoute', () => {
 		it('stands still on the day with Animation off', async () => {
 			vi.setSystemTime(jst(20, 10))
 			localStorage.setItem(StorageKeys.animation, 'off')
-			ticketClient.list.mockResolvedValue([protoTicket(1)])
+			ticketClient.list.mockResolvedValue([fanTicket(1)])
 			const { fixture, $ } = await render()
 
 			expect(motions(fixture.appHost)).toEqual(['off'])
@@ -1109,9 +1107,9 @@ describe('TicketsRoute', () => {
 			// @spec components/infrastructure/fan/web/route/tickets "Fan opens their tickets"
 			// @spec components/infrastructure/fan/web/route/tickets "The artist is named"
 			ticketClient.list.mockResolvedValue([
-				protoTicket(1),
-				protoTicket(2),
-				protoTicket(3),
+				fanTicket(1),
+				fanTicket(2),
+				fanTicket(3),
 			])
 			saleClient.listByEvent.mockResolvedValue(
 				salesWith({ state: 'available', resaleOpen: false }),
@@ -1199,7 +1197,7 @@ describe('TicketsRoute', () => {
 		it('opens the tapped ticket as a virtual ticket with the QR code button below the face', async () => {
 			// @spec components/infrastructure/fan/web/route/tickets "Fan taps a ticket"
 			// @spec components/entity/ticket "Issued ticket face"
-			ticketClient.list.mockResolvedValue([protoTicket(1), protoTicket(2)])
+			ticketClient.list.mockResolvedValue([fanTicket(1), fanTicket(2)])
 			saleClient.listByEvent.mockResolvedValue(
 				salesWith({ state: 'available', resaleOpen: false }),
 			)
@@ -1269,7 +1267,7 @@ describe('TicketsRoute', () => {
 		})
 
 		it("opens the virtual ticket from the keyboard through the row's button, named by its seat type, state, position and title", async () => {
-			ticketClient.list.mockResolvedValue([protoTicket(1), protoTicket(2)])
+			ticketClient.list.mockResolvedValue([fanTicket(1), fanTicket(2)])
 			saleClient.listByEvent.mockResolvedValue(salesWith())
 			const { fixture, sut, $$ } = await render()
 			const button = $$('tickets-open-virtual')[1]
@@ -1285,7 +1283,7 @@ describe('TicketsRoute', () => {
 
 		it('opens the entry code from the list without opening a virtual ticket', async () => {
 			// @spec components/infrastructure/fan/web/route/tickets "Tapping a button in the list"
-			ticketClient.list.mockResolvedValue([protoTicket(1)])
+			ticketClient.list.mockResolvedValue([fanTicket(1)])
 			const { fixture, sut, $ } = await render()
 
 			$('tickets-show-code')?.click()
@@ -1302,8 +1300,8 @@ describe('TicketsRoute', () => {
 			// @spec components/infrastructure/fan/web/route/tickets "Fan corrected their phone number"
 			// @spec components/entity/ticket "User corrects their details"
 			// The list is saved on this device with the old number first.
-			await prepareOnline([protoTicket(1), protoTicket(2)])
-			ticketClient.list.mockResolvedValue([protoTicket(1), protoTicket(2)])
+			await prepareOnline([fanTicket(1), fanTicket(2)])
+			ticketClient.list.mockResolvedValue([fanTicket(1), fanTicket(2)])
 			userStore.current = {
 				id: USER,
 				fullName: '山田太郎',
@@ -1332,7 +1330,7 @@ describe('TicketsRoute', () => {
 
 		it('closes the code and presses the stamp on the first ticket when every presented ticket is admitted', async () => {
 			// @spec components/infrastructure/fan/web/route/tickets "Admitted while the code is shown"
-			ticketClient.list.mockResolvedValue([protoTicket(1), protoTicket(2)])
+			ticketClient.list.mockResolvedValue([fanTicket(1), fanTicket(2)])
 			saleClient.listByEvent.mockResolvedValue(
 				salesWith({ state: 'available', resaleOpen: false }),
 			)
@@ -1341,8 +1339,8 @@ describe('TicketsRoute', () => {
 			await currentCode(sut)
 
 			await nextPoll([
-				protoTicket(1, { admitted: jst(10, 12, 0, 3) }),
-				protoTicket(2, { admitted: jst(10, 12, 0, 3) }),
+				fanTicket(1, { admitted: jst(10, 12, 0, 3) }),
+				fanTicket(2, { admitted: jst(10, 12, 0, 3) }),
 			])
 			await vi.waitFor(() => expect(sut.isTicketOpen).toBe(true))
 			await tasksSettled()
@@ -1380,18 +1378,18 @@ describe('TicketsRoute', () => {
 		it('keeps the code open for the rest when only some are admitted', async () => {
 			// @spec components/infrastructure/fan/web/route/tickets "Only some admitted"
 			ticketClient.list.mockResolvedValue([
-				protoTicket(1),
-				protoTicket(2),
-				protoTicket(3),
+				fanTicket(1),
+				fanTicket(2),
+				fanTicket(3),
 			])
 			const sut = await open()
 			sut.openCode(sut.groups[0])
 			await currentCode(sut)
 
 			await nextPoll([
-				protoTicket(1, { admitted: jst(10, 12, 0, 3) }),
-				protoTicket(2),
-				protoTicket(3),
+				fanTicket(1, { admitted: jst(10, 12, 0, 3) }),
+				fanTicket(2),
+				fanTicket(3),
 			])
 			await vi.waitFor(() => expect(sut.headCount).toBe(2))
 
@@ -1411,12 +1409,12 @@ describe('TicketsRoute', () => {
 						addEventListener: () => {},
 					}) as unknown as MediaQueryList,
 			)
-			ticketClient.list.mockResolvedValue([protoTicket(1)])
+			ticketClient.list.mockResolvedValue([fanTicket(1)])
 			const { fixture, sut, $ } = await render()
 			sut.openCode(sut.groups[0])
 			await currentCode(sut)
 
-			await nextPoll([protoTicket(1, { admitted: jst(10, 12, 0, 3) })])
+			await nextPoll([fanTicket(1, { admitted: jst(10, 12, 0, 3) })])
 			await vi.waitFor(() => expect(sut.isTicketOpen).toBe(true))
 			await tasksSettled()
 
@@ -1432,7 +1430,7 @@ describe('TicketsRoute', () => {
 			// @spec components/infrastructure/fan/web/route/tickets "Admitted without the code on screen"
 			// @spec components/infrastructure/fan/web/route/tickets "Opened again"
 			ticketClient.list.mockResolvedValue([
-				protoTicket(1, { admitted: jst(10, 11, 30) }),
+				fanTicket(1, { admitted: jst(10, 11, 30) }),
 			])
 			const sut = await open()
 			const [group] = sut.groups
@@ -1455,7 +1453,7 @@ describe('TicketsRoute', () => {
 		it('presses the stamp again after the fan signs out and in', async () => {
 			// @spec components/infrastructure/fan/web/route/tickets "Signed out and in again"
 			ticketClient.list.mockResolvedValue([
-				protoTicket(1, { admitted: jst(10, 11, 30) }),
+				fanTicket(1, { admitted: jst(10, 11, 30) }),
 			])
 			const sut = await open()
 			await sut.openTicket(sut.groups[0], sut.groups[0].tickets[0])
@@ -1477,7 +1475,7 @@ describe('TicketsRoute', () => {
 		})
 
 		it('shares the open face, and says so when the image cannot be made', async () => {
-			ticketClient.list.mockResolvedValue([protoTicket(1)])
+			ticketClient.list.mockResolvedValue([fanTicket(1)])
 			const { fixture, sut, $ } = await render()
 			$('tickets-open-virtual')?.click()
 			await vi.waitFor(() => expect(sut.isTicketOpen).toBe(true))
@@ -1513,7 +1511,7 @@ describe('TicketsRoute', () => {
 			'@spec components/infrastructure/fan/web/route/tickets "Ticket image shared" (%s)',
 			async (result, outcome) => {
 				shareImage.share.mockResolvedValue(result)
-				ticketClient.list.mockResolvedValue([protoTicket(1)])
+				ticketClient.list.mockResolvedValue([fanTicket(1)])
 				const { fixture, sut, $ } = await render()
 				$('tickets-open-virtual')?.click()
 				await vi.waitFor(() => expect(sut.isTicketOpen).toBe(true))
@@ -1531,7 +1529,7 @@ describe('TicketsRoute', () => {
 		it('keeps the design the fan picks for a ticket on this device', async () => {
 			// @spec components/infrastructure/fan/web/route/tickets "Design kept on the device"
 			localStorage.removeItem(StorageKeys.ticketPresets)
-			ticketClient.list.mockResolvedValue([protoTicket(1)])
+			ticketClient.list.mockResolvedValue([fanTicket(1)])
 			const { fixture, sut, $ } = await render()
 			const cardPreset = () =>
 				$('tickets-virtual')
@@ -1596,7 +1594,7 @@ describe('TicketsRoute', () => {
 
 		it("states the resale deadline of a show abroad at the venue's time", async () => {
 			// @spec components/infrastructure/fan/web/route/tickets "Resale deadline of an event abroad"
-			ticketClient.list.mockResolvedValue([protoTicket(1)])
+			ticketClient.list.mockResolvedValue([fanTicket(1)])
 			saleClient.listByEvent.mockResolvedValue(firstCome())
 			concertClient.get.mockImplementation(async (id: string) =>
 				protoConcert(id, 20, {
@@ -1613,7 +1611,7 @@ describe('TicketsRoute', () => {
 
 		it('lists a ticket after showing the price, fee and refund', async () => {
 			// @spec components/infrastructure/fan/web/route/tickets "Fan lists a ticket"
-			ticketClient.list.mockResolvedValue([protoTicket(1), protoTicket(2)])
+			ticketClient.list.mockResolvedValue([fanTicket(1), fanTicket(2)])
 			saleClient.listByEvent.mockResolvedValue(firstCome())
 			resaleClient.create.mockResolvedValue(listing(1))
 			const sut = await open()
@@ -1653,7 +1651,7 @@ describe('TicketsRoute', () => {
 
 		it('offers no listing for an event that never sold out and says why', async () => {
 			// @spec components/infrastructure/fan/web/route/tickets "Event not sold out"
-			ticketClient.list.mockResolvedValue([protoTicket(1)])
+			ticketClient.list.mockResolvedValue([fanTicket(1)])
 			saleClient.listByEvent.mockResolvedValue(
 				firstCome({ state: 'available', resaleOpen: false }),
 			)
@@ -1670,7 +1668,7 @@ describe('TicketsRoute', () => {
 		it('offers no listing once admission opened', async () => {
 			// @spec components/infrastructure/fan/web/route/tickets "Admission opened"
 			vi.setSystemTime(jst(20, 16))
-			ticketClient.list.mockResolvedValue([protoTicket(1)])
+			ticketClient.list.mockResolvedValue([fanTicket(1)])
 			saleClient.listByEvent.mockResolvedValue(firstCome({ resaleOpen: false }))
 			const sut = await open()
 			const group = sut.groups[0]
@@ -1684,7 +1682,7 @@ describe('TicketsRoute', () => {
 			// The event starts at 18:30: resale closed at 14:30, admission
 			// opens at 15:30.
 			vi.setSystemTime(jst(20, 15))
-			ticketClient.list.mockResolvedValue([protoTicket(1)])
+			ticketClient.list.mockResolvedValue([fanTicket(1)])
 			saleClient.listByEvent.mockResolvedValue(firstCome({ resaleOpen: false }))
 			const sut = await open()
 			const group = sut.groups[0]
@@ -1697,7 +1695,7 @@ describe('TicketsRoute', () => {
 		it('keeps a ticket being sold shown as 出品中 after the deadline', async () => {
 			// @spec components/infrastructure/fan/web/route/tickets "Sale being completed"
 			vi.setSystemTime(jst(20, 15))
-			ticketClient.list.mockResolvedValue([protoTicket(1)])
+			ticketClient.list.mockResolvedValue([fanTicket(1)])
 			saleClient.listByEvent.mockResolvedValue(firstCome({ resaleOpen: false }))
 			// A listing being sold is returned Listed, past its close time.
 			resaleClient.list.mockResolvedValue([listing(1)])
@@ -1711,7 +1709,7 @@ describe('TicketsRoute', () => {
 
 		it('shows a withdrawn ticket as 未入場 again', async () => {
 			// @spec components/infrastructure/fan/web/route/tickets "Fan withdraws"
-			ticketClient.list.mockResolvedValue([protoTicket(1)])
+			ticketClient.list.mockResolvedValue([fanTicket(1)])
 			saleClient.listByEvent.mockResolvedValue(firstCome())
 			resaleClient.list.mockResolvedValue([listing(1)])
 			resaleClient.withdraw.mockResolvedValue(
@@ -1732,7 +1730,7 @@ describe('TicketsRoute', () => {
 
 		it('says the listing can no longer be withdrawn once it is closed', async () => {
 			// @spec components/infrastructure/fan/web/route/tickets "Listing already closed"
-			ticketClient.list.mockResolvedValue([protoTicket(1)])
+			ticketClient.list.mockResolvedValue([fanTicket(1)])
 			saleClient.listByEvent.mockResolvedValue(firstCome())
 			resaleClient.list.mockResolvedValue([listing(1)])
 			resaleClient.withdraw.mockRejectedValue(
@@ -1753,7 +1751,7 @@ describe('TicketsRoute', () => {
 			// @spec components/infrastructure/fan/web/route/tickets "Resold ticket"
 			// @spec components/infrastructure/fan/web/route/tickets "Refund made"
 			ticketClient.list.mockResolvedValue([
-				protoTicket(1, { status: TicketStatus.VOIDED }),
+				fanTicket(1, { status: TicketStatus.VOIDED }),
 			])
 			saleClient.listByEvent.mockResolvedValue(firstCome())
 			resaleClient.list.mockResolvedValue([
@@ -1778,8 +1776,8 @@ describe('TicketsRoute', () => {
 		it('shows the ticket of an expired listing as 未入場 with its QR code', async () => {
 			// @spec components/infrastructure/fan/web/route/tickets "Listing expired"
 			vi.setSystemTime(jst(20, 16))
-			await prepareOnline([protoTicket(1)])
-			ticketClient.list.mockResolvedValue([protoTicket(1)])
+			await prepareOnline([fanTicket(1)])
+			ticketClient.list.mockResolvedValue([fanTicket(1)])
 			saleClient.listByEvent.mockResolvedValue(firstCome({ resaleOpen: false }))
 			resaleClient.list.mockResolvedValue([listing(1, { status: 'expired' })])
 			const sut = await open()
@@ -1839,7 +1837,7 @@ describe('TicketsRoute', () => {
 
 		it('lists and withdraws from the dialog below the ticket, which stays open', async () => {
 			// @spec components/infrastructure/fan/web/route/tickets "Resale from the dialog"
-			ticketClient.list.mockResolvedValue([protoTicket(1)])
+			ticketClient.list.mockResolvedValue([fanTicket(1)])
 			saleClient.listByEvent.mockResolvedValue(firstCome())
 			resaleClient.create.mockResolvedValue(listing(1))
 			resaleClient.withdraw.mockResolvedValue(
@@ -1907,7 +1905,7 @@ describe('TicketsRoute', () => {
 		})
 
 		it('updates the open dialog when a live read changes the ticket', async () => {
-			ticketClient.list.mockResolvedValue([protoTicket(1)])
+			ticketClient.list.mockResolvedValue([fanTicket(1)])
 			saleClient.listByEvent.mockResolvedValue(firstCome())
 			const { fixture, sut, $, openFirst } = await renderWithTicket()
 			await openFirst()
@@ -1915,7 +1913,7 @@ describe('TicketsRoute', () => {
 
 			// Admitted while the dialog is open: the next read says so.
 			ticketClient.list.mockResolvedValue([
-				protoTicket(1, { admitted: jst(10, 12) }),
+				fanTicket(1, { admitted: jst(10, 12) }),
 			])
 			await sut.refreshStates()
 			await tasksSettled()
@@ -1928,7 +1926,7 @@ describe('TicketsRoute', () => {
 
 		it('says in the dialog that official resale opens only when the seat type sells out', async () => {
 			// @spec components/infrastructure/fan/web/route/tickets "Event not sold out"
-			ticketClient.list.mockResolvedValue([protoTicket(1)])
+			ticketClient.list.mockResolvedValue([fanTicket(1)])
 			saleClient.listByEvent.mockResolvedValue(
 				firstCome({ state: 'available', resaleOpen: false }),
 			)
@@ -1946,7 +1944,7 @@ describe('TicketsRoute', () => {
 		it('shows a resold ticket as リセール済み in the list and its refund in the dialog', async () => {
 			// @spec components/infrastructure/fan/web/route/tickets "Resold ticket"
 			ticketClient.list.mockResolvedValue([
-				protoTicket(1, { status: TicketStatus.VOIDED }),
+				fanTicket(1, { status: TicketStatus.VOIDED }),
 			])
 			saleClient.listByEvent.mockResolvedValue(firstCome())
 			resaleClient.list.mockResolvedValue([
@@ -1969,7 +1967,7 @@ describe('TicketsRoute', () => {
 		})
 
 		it('keeps the listings for the offline list', async () => {
-			ticketClient.list.mockResolvedValueOnce([protoTicket(1)])
+			ticketClient.list.mockResolvedValueOnce([fanTicket(1)])
 			saleClient.listByEvent.mockResolvedValue(firstCome())
 			resaleClient.list.mockResolvedValueOnce([listing(1)])
 			const online = await open()
@@ -1999,7 +1997,7 @@ describe('TicketsRoute', () => {
 		})
 
 		it('@spec components/infrastructure/fan/web/global/app-shell "An offline fan with an expired token"', async () => {
-			await prepareOnline([protoTicket(1)])
+			await prepareOnline([fanTicket(1)])
 			auth = createMockAuth({ hasStoredSession: true })
 			ticketClient.list.mockRejectedValue(
 				new ConnectError('offline', Code.Unavailable),
@@ -2031,7 +2029,7 @@ describe('TicketsRoute', () => {
 			const loading = sut.load()
 			await vi.waitFor(() => expect(ticketClient.list).toHaveBeenCalled())
 			sut.detaching()
-			list.resolve([protoTicket(1)])
+			list.resolve([fanTicket(1)])
 			await loading
 			expect(sut.groups).toEqual([])
 			expect(sut.step).not.toBe('loaded')
@@ -2039,7 +2037,7 @@ describe('TicketsRoute', () => {
 
 		it('shows the saved list during the read and says it is the earlier one only once the read fails', async () => {
 			// @spec components/infrastructure/fan/web/route/tickets "The read fails"
-			ticketClient.list.mockResolvedValueOnce([protoTicket(1)])
+			ticketClient.list.mockResolvedValueOnce([fanTicket(1)])
 			const first = await open()
 			first.detaching()
 
@@ -2077,7 +2075,7 @@ describe('TicketsRoute', () => {
 		})
 
 		it('drops the stock reads when the screen is left before they finish', async () => {
-			ticketClient.list.mockResolvedValueOnce([protoTicket(1)])
+			ticketClient.list.mockResolvedValueOnce([fanTicket(1)])
 			const sales = deferred<EventTicketSales>()
 			saleClient.listByEvent.mockReturnValueOnce(sales.promise)
 			const sut = build()
@@ -2095,7 +2093,7 @@ describe('TicketsRoute', () => {
 			const slow = deferred<Ticket[]>()
 			ticketClient.list
 				.mockReturnValueOnce(slow.promise)
-				.mockResolvedValue([protoTicket(1), protoTicket(2)])
+				.mockResolvedValue([fanTicket(1), fanTicket(2)])
 			const sut = build()
 			const first = sut.load()
 			await vi.waitFor(() => expect(ticketClient.list).toHaveBeenCalledTimes(1))
@@ -2103,14 +2101,14 @@ describe('TicketsRoute', () => {
 			await second
 			await vi.waitFor(() => expect(sut.device).not.toBe('checking'))
 			expect(sut.groups[0].tickets).toHaveLength(2)
-			slow.resolve([protoTicket(1)])
+			slow.resolve([fanTicket(1)])
 			await first
 			expect(sut.groups[0].tickets).toHaveLength(2)
 			expect(sut.step).toBe('loaded')
 		})
 
 		it('shows the list without seat types when the order and sales reads fail', async () => {
-			ticketClient.list.mockResolvedValue([protoTicket(1)])
+			ticketClient.list.mockResolvedValue([fanTicket(1)])
 			orderClient.get.mockRejectedValue(new Error('order down'))
 			saleClient.listByEvent.mockRejectedValue(new Error('sales down'))
 			resaleClient.list.mockRejectedValue(new Error('listings down'))
@@ -2121,13 +2119,13 @@ describe('TicketsRoute', () => {
 		})
 
 		it('keeps the saved seat type and event when the live reads fail', async () => {
-			ticketClient.list.mockResolvedValueOnce([protoTicket(1)])
+			ticketClient.list.mockResolvedValueOnce([fanTicket(1)])
 			saleClient.listByEvent.mockResolvedValue(salesWith())
 			const online = await open()
 			expect(online.groups[0].tickets[0].seatTypeName).toBe('S席')
 			online.detaching()
 
-			ticketClient.list.mockResolvedValue([protoTicket(1)])
+			ticketClient.list.mockResolvedValue([fanTicket(1)])
 			concertClient.get.mockRejectedValue(new Error('concert down'))
 			orderClient.get.mockRejectedValue(new Error('order down'))
 			saleClient.listByEvent.mockRejectedValue(new Error('sales down'))
@@ -2147,7 +2145,7 @@ describe('TicketsRoute', () => {
 
 	describe('guards on actions with nothing to act on', () => {
 		it('reports a device notice for each state that needs one, and none while loading', async () => {
-			ticketClient.list.mockResolvedValue([protoTicket(1)])
+			ticketClient.list.mockResolvedValue([fanTicket(1)])
 			const sut = await open()
 			expect(sut.hasDeviceNotice).toBe(false)
 			sut.offline = true
@@ -2171,7 +2169,7 @@ describe('TicketsRoute', () => {
 		})
 
 		it('does not offer a move on the entry device, and cancel closes the question', async () => {
-			ticketClient.list.mockResolvedValue([protoTicket(1)])
+			ticketClient.list.mockResolvedValue([fanTicket(1)])
 			const sut = await open()
 			sut.askToUseThisDevice()
 			expect(sut.confirmingMove).toBe(false)
@@ -2181,7 +2179,7 @@ describe('TicketsRoute', () => {
 		})
 
 		it('ignores virtual-ticket actions while no ticket is open', async () => {
-			ticketClient.list.mockResolvedValue([protoTicket(1)])
+			ticketClient.list.mockResolvedValue([fanTicket(1)])
 			const sut = await open()
 			expect(sut.isTicketOpen).toBe(false)
 			sut.onPresetChosen(
@@ -2195,7 +2193,7 @@ describe('TicketsRoute', () => {
 		})
 
 		it('opens a ticket from its row by id, and nothing for an id it does not hold', async () => {
-			ticketClient.list.mockResolvedValue([protoTicket(1)])
+			ticketClient.list.mockResolvedValue([fanTicket(1)])
 			const sut = await open()
 			const group = sut.groups[0]
 			sut.openTicketById(group, ticketId(9))
@@ -2209,7 +2207,7 @@ describe('TicketsRoute', () => {
 		})
 
 		it('keeps the list when a state refresh fails', async () => {
-			ticketClient.list.mockResolvedValue([protoTicket(1)])
+			ticketClient.list.mockResolvedValue([fanTicket(1)])
 			const sut = await open()
 			ticketClient.list.mockRejectedValue(offlineError())
 			await sut.refreshStates()
@@ -2218,10 +2216,10 @@ describe('TicketsRoute', () => {
 		})
 
 		it('refreshes ticket states with no code open', async () => {
-			ticketClient.list.mockResolvedValue([protoTicket(1)])
+			ticketClient.list.mockResolvedValue([fanTicket(1)])
 			const sut = await open()
 			ticketClient.list.mockResolvedValue([
-				protoTicket(1, { admitted: jst(10, 11) }),
+				fanTicket(1, { admitted: jst(10, 11) }),
 			])
 			await sut.refreshStates()
 			expect(sut.groups[0].tickets[0].state).toBe('entered')

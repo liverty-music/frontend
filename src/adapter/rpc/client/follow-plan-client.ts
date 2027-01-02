@@ -6,62 +6,20 @@ import {
 	ConnectError,
 	createClient,
 } from '@connectrpc/connect'
-import { DI, ILogger, resolve } from 'aurelia'
+import { ILogger, resolve } from 'aurelia'
 
 import { IAppConfig } from '../../../config/app-config'
-import type {
-	FollowPlan,
-	FollowPlanQuote,
-	FollowPlanTier,
+import {
+	AlreadyPayingError,
+	type FollowPlan,
+	type FollowPlanQuote,
+	type FollowPlanTier,
+	QuoteExpiredError,
+	type TierChange,
 } from '../../../entities/follow-plan'
 import { IAuthService } from '../../../services/auth-service'
 import { createTransport } from '../../../services/grpc-transport'
 import { followPlanFrom, tierTo } from '../mapper/follow-plan-mapper'
-
-export const IFollowPlanRpcClient = DI.createInterface<IFollowPlanRpcClient>(
-	'IFollowPlanRpcClient',
-	(x) => x.singleton(FollowPlanRpcClient),
-)
-
-export interface IFollowPlanRpcClient extends FollowPlanRpcClient {}
-
-/**
- * Subscribe refused because the fan already pays (`FailedPrecondition`): the
- * plan is already HALL or ARENA, or the payment went through and the payment
- * provider's notice has not reached the server yet, so the plan still reads
- * LIVE HOUSE. Either way no new payment is asked for; the paid tier shows on
- * the plan.
- */
-export class AlreadyPayingError extends Error {
-	public constructor(cause: unknown) {
-		super('the fan already pays for a plan', { cause })
-		this.name = 'AlreadyPayingError'
-	}
-}
-
-/** What SetTier answered. */
-export interface TierChange {
-	/** The stored plan afterwards. */
-	readonly plan: FollowPlan
-	/**
-	 * Set when the saved card did not pay an upgrade (declined, or its issuer
-	 * asks the fan to authenticate): the payment confirmation secret the fan
-	 * completes the payment with. The plan stays at its tier until then.
-	 */
-	readonly paymentSecret?: string
-}
-
-/**
- * The quote an upgrade was confirmed with can no longer be used (`SetTier`
- * Aborted): it is over an hour old or the plan has renewed since. Nothing was
- * charged; the amounts are read again.
- */
-export class QuoteExpiredError extends Error {
-	public constructor(cause: unknown) {
-		super('the quote can no longer be used', { cause })
-		this.name = 'QuoteExpiredError'
-	}
-}
 
 /**
  * Connect client for `FollowPlanService`: the signed-in fan's follow plan.
