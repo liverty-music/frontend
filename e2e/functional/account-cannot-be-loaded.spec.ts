@@ -74,17 +74,19 @@ test(`@spec ${SPEC} "Settings"`, async ({ page }) => {
 	server.fail(INTERNAL, 'UserService/Get')
 	await page.goto('/settings')
 
-	await expect(accountError(page)).toHaveCount(2, { timeout: 30_000 })
 	const settings = page.locator('settings-route')
+	const section = (name: string) =>
+		settings.locator('section', {
+			has: page.getByRole('heading', { name }),
+		})
+	// Both sections show the User, so its one failure is told once.
+	await expect(section('アカウント')).toContainText(ja.failure.service.title, {
+		timeout: 30_000,
+	})
+	await expect(accountError(page)).toHaveCount(1)
+	await expect(section('チケットの名義')).toHaveCount(0)
 	await expect(settings).not.toContainText('未設定')
-	// The cards stand in their sections, and the rest can be used.
-	for (const heading of ['アカウント', 'チケットの名義']) {
-		await expect(
-			settings.locator('section', {
-				has: page.getByRole('heading', { name: heading }),
-			}),
-		).toContainText(ja.failure.service.title)
-	}
+	// The rest can be used.
 	const sound = settings.getByRole('switch', { name: '効果音' })
 	const was = await sound.getAttribute('aria-checked')
 	await sound.click()
@@ -96,8 +98,9 @@ test(`@spec ${SPEC} "Settings"`, async ({ page }) => {
 	).toBeEnabled()
 
 	server.recover()
-	await page.getByTestId('page-error-retry').first().click()
+	await page.getByTestId('page-error-retry').click()
 	await expect(accountError(page)).toHaveCount(0)
+	await expect(section('チケットの名義')).toBeVisible()
 })
 
 test(`@spec ${SPEC} "Screens that do not need it"`, async ({ page }) => {
