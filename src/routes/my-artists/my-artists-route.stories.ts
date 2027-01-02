@@ -65,6 +65,7 @@ function follows(count: number, hypes: Hype[] = STILL_HYPES): FollowedArtist[] {
 	return Array.from({ length: count }, (_, i) => ({
 		artist: { id: `artist-${i + 1}`, name: `Artist ${i + 1}`, mbid: '' },
 		hype: hypes[i % hypes.length],
+		hypeSetBy: 'fan',
 	}))
 }
 

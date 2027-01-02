@@ -31,6 +31,12 @@ export function nextPaint(): Promise<void> {
 	)
 }
 
+/** The element an animation moves. The DOM types put it on `KeyframeEffect`. */
+export function targetOf(animation: Animation): Element | null {
+	const { effect } = animation
+	return effect instanceof KeyframeEffect ? effect.target : null
+}
+
 export async function seekMotion(
 	animations: Animation[],
 	progress: number,

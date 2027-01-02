@@ -7,6 +7,12 @@ import { expect, fn, userEvent, within } from 'storybook/test'
 
 import { TicketResaleConfirm } from './ticket-resale-confirm'
 
+type Args = Partial<TicketResaleConfirm> & {
+	/** The parent hears the fan's choice. */
+	confirmed?: () => void
+	cancelled?: () => void
+}
+
 const meta = {
 	title: 'Routes/Tickets/TicketResaleConfirm',
 	component: TicketResaleConfirm,
@@ -27,10 +33,10 @@ const meta = {
 		busy: false,
 	},
 	globals: { viewport: { value: 'mobile1' } },
-} satisfies Meta<typeof TicketResaleConfirm>
+} satisfies Meta<Args>
 
 export default meta
-type Story = StoryObj<typeof meta>
+type Story = StoryObj<Args>
 
 const render: Story['render'] = (args) =>
 	defineAureliaStory({
@@ -85,12 +91,8 @@ export const Terms = {
 		const [confirm, cancel] = canvas.getAllByRole('button')
 		await userEvent.click(confirm)
 		await userEvent.click(cancel)
-		const spies = args as unknown as {
-			confirmed: () => void
-			cancelled: () => void
-		}
-		await expect(spies.confirmed).toHaveBeenCalledOnce()
-		await expect(spies.cancelled).toHaveBeenCalledOnce()
+		await expect(args.confirmed).toHaveBeenCalledOnce()
+		await expect(args.cancelled).toHaveBeenCalledOnce()
 	},
 } satisfies Story
 

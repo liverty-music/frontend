@@ -7,6 +7,11 @@ import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { DiscoverySearchBar } from './discovery-search-bar'
 
+interface Args {
+	query: string
+	resetting: boolean
+}
+
 const meta = {
 	title: 'Routes/Discovery/SearchBar',
 	component: DiscoverySearchBar,
@@ -23,15 +28,10 @@ const meta = {
 	},
 	args: { query: '', resetting: false },
 	globals: { viewport: { value: 'mobile1', isRotated: false } },
-} satisfies Meta<
-	typeof DiscoverySearchBar & {
-		query: string
-		resetting: boolean
-	}
->
+} satisfies Meta<Args>
 
 export default meta
-type Story = StoryObj<typeof meta>
+type Story = StoryObj<Args>
 
 /** The search controller's two ways in; nothing is really searched. */
 const submit = fn()

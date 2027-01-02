@@ -11,6 +11,7 @@ import {
 	finishMotion,
 	pausableAnimations,
 	seekMotion,
+	targetOf,
 } from '../../../.storybook/motion'
 import { IAuthService } from '../../../shared/services/auth-service'
 import { IConsoleLanguage } from '../../i18n/console-language'
@@ -95,7 +96,7 @@ export const OpensAndClosesWithAFade = {
 				(a) =>
 					a instanceof CSSTransition &&
 					a.transitionProperty === 'opacity' &&
-					a.effect?.target === menu,
+					targetOf(a) === menu,
 			)
 		const opacity = () => Number.parseFloat(getComputedStyle(menu).opacity)
 
