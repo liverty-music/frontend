@@ -514,7 +514,11 @@ test.describe('sign-up and sign-in start only where the person chooses', () => {
 			await expect
 				.poll(() => logged.filter((t) => t.includes('Auth callback error')))
 				.toHaveLength(1)
-			const signOut = page.getByRole('button', { name: 'サインアウト' })
+			// Not the same-named button of the account-load notice, which shows while
+			// the account cannot be used.
+			const signOut = page
+				.getByTestId('settings-sign-out-group')
+				.getByRole('button', { name: 'サインアウト' })
 			await page.goto('/settings')
 			await expect(signOut).toBeVisible({ timeout: 20_000 })
 
