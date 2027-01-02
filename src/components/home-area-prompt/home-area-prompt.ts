@@ -80,6 +80,7 @@ export class HomeAreaPrompt {
 			return
 		}
 		const generation = ++this.generation
+		this.selector?.leave()
 		dialog.close()
 		// The celebration waits for the prompt to be off the screen, its exit
 		// included.

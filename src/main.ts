@@ -327,8 +327,9 @@ async function bootstrap(): Promise<void> {
 		// that cannot be opened rejects it. The shell is up by then and tells it
 		// in the place of the screen; only a shell that is not there is a failed
 		// start.
-		const shell = au.root.controller.viewModel as AppShell
-		if (!shell.openFailure) throw err
+		const root = au.root.controller as typeof au.root.controller | undefined
+		const shell = root?.viewModel as AppShell | undefined
+		if (!shell?.openFailure) throw err
 	}
 	callbackLoading?.remove()
 	// After the first screen, which shows its names in Noto Sans JP until then.

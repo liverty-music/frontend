@@ -450,7 +450,6 @@ describe('app-shell', () => {
 			},
 		)
 
-		// @spec components/infrastructure/fan/web/global/error-messages "A screen fails to open"
 		// @spec components/infrastructure/fan/web/global/page-header "A failed navigation leaves identity unchanged"
 		it('keeps the previous identity when the route fails in its own loading, after the shell hook ran', async () => {
 			await go('settings')

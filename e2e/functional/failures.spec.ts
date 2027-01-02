@@ -248,10 +248,7 @@ test.describe('a screen that cannot be opened', () => {
 	/** The code of My Artists' screen, in a build and on the dev server. */
 	const MY_ARTISTS_CODE = /my-artists-route[^/]*\.(js|ts)(\?|$)/
 
-	test('the fan stays on the screen shown before', async ({
-		page,
-		context,
-	}) => {
+	test(`@spec ${SPEC} "A screen fails to open"`, async ({ page, context }) => {
 		await openFailingServer(page)
 		// Before the start, which fetches the other screens' code when idle.
 		await page.route(MY_ARTISTS_CODE, (route) => route.abort())

@@ -144,9 +144,10 @@ test('the fan app says so at once while the device is offline', async ({
 	expect(seen.documents).toBe(1)
 })
 
-// The opened screen's file is needed to start too, and the app reports it.
-// @spec components/infrastructure/fan/web/global/app-shell "A script needed to start keeps failing"
-test("the fan app says so when the opened screen's file keeps failing", async ({
+// The app itself has started by then, so it tells the failure in the place of
+// the screen (OpenSpec `global/error-messages`, "The first screen fails to
+// open").
+test("the fan app says so in the screen's place when the opened screen's file keeps failing", async ({
 	page,
 }) => {
 	const seen = await refuse(
@@ -158,7 +159,8 @@ test("the fan app says so when the opened screen's file keeps failing", async ({
 	await page.goto('/welcome')
 
 	await expect.poll(() => seen.documents).toBe(2)
-	await expect(heading(page)).toBeVisible()
+	await expect(page.getByTestId('page-error-retry')).toBeVisible()
+	await expect(heading(page)).toHaveCount(0)
 	await expectNoReload(page)
 	expect(seen.documents).toBe(2)
 })

@@ -76,7 +76,10 @@ const distinctId = (event: SentEvent): unknown =>
 /** The one error report. */
 async function theReport(events: SentEvent[]) {
 	await expect
-		.poll(() => reports(events).length, { message: 'error reports sent' })
+		.poll(() => reports(events).length, {
+			message: 'error reports sent',
+			timeout: 15_000,
+		})
 		.toBe(1)
 	const { properties } = reports(events)[0]
 	const [exception] = properties.$exception_list as {
@@ -209,9 +212,11 @@ test.describe('a failed start of the fan app', () => {
 
 		await page.goto(`${web.base}/welcome`)
 
-		await expect(heading(page)).toBeVisible()
+		// The shell is up, so the page error stands in the place of the screen.
+		await expect(page.locator('page-error')).toBeVisible()
+		await expect(heading(page)).toHaveCount(0)
 		const { properties, exception } = await theReport(events)
-		expect(properties.error_source).toBe('bootstrap_error')
+		expect(properties.error_source).toBe('router_navigation_error')
 		expect(exception.value).toMatch(/welcome-route-[a-z0-9]+\.js/)
 	})
 

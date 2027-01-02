@@ -33,13 +33,23 @@ export interface IErrorReporter extends ErrorReporter {}
 export class ErrorReporter {
 	private readonly logger = resolve(ILogger).scopeTo('ErrorReporter')
 	private readonly analytics = resolve(IAnalyticsService)
+	/** Error objects already reported. */
+	private readonly reported = new WeakSet<object>()
 
 	public constructor() {
 		setRpcFailureStepSink((label) => this.addBreadcrumb('rpc', label))
 	}
 
-	/** Reports `error`, caught at `source`. Never throws. */
+	/**
+	 * Reports `error`, caught at `source`. Never throws. An error object is
+	 * reported where it is caught first: the router announces a failed
+	 * navigation and then rejects a promise with the same error.
+	 */
 	public captureError(error: unknown, source = 'unknown'): void {
+		if (typeof error === 'object' && error !== null) {
+			if (this.reported.has(error)) return
+			this.reported.add(error)
+		}
 		this.logger.error(describe(error), {
 			context: source,
 			route: window.location.pathname,

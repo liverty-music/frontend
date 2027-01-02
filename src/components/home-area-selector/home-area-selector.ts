@@ -57,8 +57,13 @@ export class HomeAreaSelector {
 		this.selectedRegion = null
 	}
 
-	public unbinding(): void {
+	/** The container closes, its content unchanged while it leaves. */
+	public leave(): void {
 		this.opening++
+	}
+
+	public unbinding(): void {
+		this.leave()
 	}
 
 	public selectRegion(region: RegionGroup): void {

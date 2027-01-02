@@ -69,6 +69,21 @@ describe('ErrorReporter', () => {
 			})
 		})
 
+		it(`@spec ${REPORT_SPEC} "An error that is caught twice"`, () => {
+			const err = new TypeError('Failed to fetch dynamically imported module')
+			sut.captureError(err, 'router_navigation_error')
+			sut.captureError(err, 'unhandled_rejection')
+
+			expect(analytics.captureException).toHaveBeenCalledOnce()
+			expect(analytics.captureException.mock.calls[0]?.[1]).toMatchObject({
+				error_source: 'router_navigation_error',
+			})
+
+			// Another error of the same kind is a failure of its own.
+			sut.captureError(new TypeError(err.message), 'unhandled_rejection')
+			expect(analytics.captureException).toHaveBeenCalledTimes(2)
+		})
+
 		it('states that a ref key was present without its value', () => {
 			window.history.replaceState(null, '', '/concerts/e-1?ref=member-a')
 
