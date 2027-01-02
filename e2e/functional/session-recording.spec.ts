@@ -59,15 +59,18 @@ test(`@spec ${SPEC} "Masked text"`, async ({ page }) => {
 	await expect
 		.poll(() => named(events, '$pageview').length, { timeout: 20_000 })
 		.toBeGreaterThan(0)
-	// The SDK holds a recording until the visitor interacts.
-	for (let i = 0; i < 5; i++) {
-		await page.mouse.move(100 + i * 40, 300 + i * 20)
-		await page.mouse.wheel(0, 200)
-	}
+	// The recording starts some seconds after the SDK, which then holds it until
+	// the visitor interacts.
 	await expect
-		.poll(() => snapshotsOf(events).some((s) => s.type === 2), {
-			timeout: 20_000,
-		})
+		.poll(
+			async () => {
+				await page.mouse.move(100, 300)
+				await page.mouse.move(260, 380)
+				await page.mouse.wheel(0, 20)
+				return snapshotsOf(events).some((s) => s.type === 2)
+			},
+			{ timeout: 30_000 },
+		)
 		.toBe(true)
 
 	const snapshots = snapshotsOf(events)
