@@ -12,21 +12,16 @@
 		}
 
 		timetable-grid,
-		page-error,
 		state-placeholder {
 			grid-area: content;
 		}
 
 		/* Positioned, after the highway in the DOM, so they paint over it and
 		   take the tap (the highway is positioned and fills the same cell). */
-		page-error,
-		state-placeholder {
-			position: relative;
-		}
-
 		state-placeholder {
 			--skeleton-padding: var(--space-s);
 
+			position: relative;
 			place-self: center;
 		}
 

@@ -5,23 +5,25 @@
 <import from="../page-error/page-error"></import>
 
 <!-- Venue on every card; the AWAY lane is left out (two lanes). First in the
-     content cell, so the states below paint over it and take the tap. -->
+     content cell, so the placeholders below paint over it and take the tap. -->
 <timetable-grid
   date-groups.bind="dateGroups"
   show-beams.bind="false"
   show-venue-always.bind="true"
   hide-away.bind="true"
   event-selected.trigger="onEventSelected($event)"
-></timetable-grid>
+>
+  <!-- What could not be read, in the place of the concerts. -->
+  <page-error
+    au-slot="empty"
+    if.bind="loadError"
+    cause.bind="loadError"
+    retry-action.bind="() => load()"
+  ></page-error>
+</timetable-grid>
 
 <!-- Loading: content-shaped skeleton. -->
 <state-placeholder if.bind="isLoading && !loadError" loading.bind="true" rows.bind="6" data-testid="discovery-concerts-loading"></state-placeholder>
-
-<page-error
-  if.bind="loadError"
-  cause.bind="loadError"
-  retry-action.bind="() => load()"
-></page-error>
 
 <!-- Empty: nothing for this area and period. The filter stays one tap away
      in the action launcher, for a longer period or another area. -->

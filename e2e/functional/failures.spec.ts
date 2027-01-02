@@ -92,6 +92,12 @@ const CENTRED = [
 		'.pick-footer',
 	],
 	['/my-artists', 'FollowService/List', 'page-header header', '.nav-tab'],
+	[
+		'/discovery?view=concerts',
+		'ConcertService/ListByLocation',
+		'.stage-header',
+		'.nav-tab',
+	],
 	['/tickets', 'TicketService/List', 'page-header header', '.nav-tab'],
 	[
 		'/notifications',

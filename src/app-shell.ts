@@ -415,7 +415,7 @@ export const tabs: readonly NavTab[] = routes.flatMap((route) => {
 		: []
 })
 
-const notFound = onOpen(() => import('./routes/not-found/not-found-route'))
+const loadNotFound = () => import('./routes/not-found/not-found-route')
 
 /**
  * The addresses below a screen that are no screen (`/tickets/x`). The router
@@ -425,14 +425,14 @@ const notFound = onOpen(() => import('./routes/not-found/not-found-route'))
 const belowScreens = {
 	id: 'below-screens',
 	path: routes.flatMap(({ path }) => (path === '' ? [] : [`${path}/*rest`])),
-	component: notFound,
+	component: lazyRoute(loadNotFound),
 	data: { auth: false },
 }
 
 @route({
 	title: 'Liverty Music',
 	routes: [...routes, belowScreens],
-	fallback: notFound,
+	fallback: onOpen(loadNotFound),
 })
 export class AppShell {
 	protected readonly tabs = tabs
