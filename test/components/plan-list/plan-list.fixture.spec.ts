@@ -628,8 +628,8 @@ describe('PlanList', () => {
 		r.store.setTierError = refused
 		await r.tap(r.byTestId('plan-upgrade-confirm'))
 
-		expect(r.snacks.map((s) => s.message)).toEqual([
-			'操作が続いたため、受け付けられませんでした。少し時間を置いてもう一度お試しください。',
+		expect(r.snacks.map((s) => [s.message, s.detail])).toEqual([
+			['プランを変更できませんでした', translation.failure.tooMany.title],
 		])
 		await r.fixture.stop(true)
 	})
@@ -991,7 +991,7 @@ describe('PlanList', () => {
 
 		expect(r.byTestId('plan-downgrade-sheet')).toBeNull()
 		expect(r.snacks.map((s) => s.message)).toEqual([
-			'プランを変更できませんでした。もう一度お試しください。',
+			'プランを変更できませんでした',
 		])
 		await r.fixture.stop(true)
 	})

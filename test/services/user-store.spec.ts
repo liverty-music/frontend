@@ -9,6 +9,7 @@ import { IEmailVerificationRpcClient } from '../../src/adapter/rpc/client/email-
 import { IUserRpcClient } from '../../src/adapter/rpc/client/user-client'
 import type { User } from '../../src/entities/user'
 import { IAuthService } from '../../src/services/auth-service'
+import { AccountLoadFailed } from '../../src/services/events/account-load-failed'
 import { HomeChanged } from '../../src/services/events/home-changed'
 import { SignedOut } from '../../src/services/events/signed-out'
 import { UserLoaded } from '../../src/services/events/user-loaded'
@@ -578,6 +579,22 @@ describe('UserStore', () => {
 			.map(([message]) => message)
 			.filter((message) => message instanceof UserLoaded)
 		expect(loaded.map((event) => event.isNewAccount)).toEqual([isNew])
+	})
+
+	// @spec components/infrastructure/fan/web/global/analytics "Three failed tries"
+	it('tells a failed load once in a session, however often it is tried', async () => {
+		const rpc = makeRpcClient()
+		rpc.get.mockRejectedValue(new ConnectError('down', Code.Unavailable))
+		const { store, ea } = build({ auth: makeAuthWithProfile(), rpc })
+
+		for (let i = 0; i < 3; i++) {
+			await expect(store.ensureLoaded('ja')).rejects.toThrow()
+		}
+
+		expect(rpc.get).toHaveBeenCalledTimes(3)
+		expect(
+			ea.publish.mock.calls.filter(([m]) => m instanceof AccountLoadFailed),
+		).toHaveLength(1)
 	})
 
 	// A sign-in callback that cannot load or create the account leaves early and

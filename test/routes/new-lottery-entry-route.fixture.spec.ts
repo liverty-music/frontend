@@ -20,13 +20,13 @@ import { IAnalyticsService } from '../../src/lib/analytics/analytics-service'
 import en from '../../src/locales/en/translation.json'
 import ja from '../../src/locales/ja/translation.json'
 import { NewLotteryEntryRoute } from '../../src/routes/new-lottery-entry/new-lottery-entry-route'
-import { IErrorBoundaryService } from '../../src/services/error-boundary-service'
+import { IErrorReporter } from '../../src/services/error-reporter'
 import { IHeldSeatTypeService } from '../../src/services/held-seat-type-service'
 import { IIdentityVerificationService } from '../../src/services/identity-verification-service'
 import { IStripeService } from '../../src/services/stripe-service'
 import { IUserStore } from '../../src/services/user-store'
 import { createMockAnalytics } from '../helpers/mock-analytics'
-import { createMockErrorBoundary } from '../helpers/mock-error-boundary'
+import { createMockErrorReporter } from '../helpers/mock-error-reporter'
 import { routeNodeWithQuery } from '../helpers/route-node'
 
 const EVENT_ID = 'event-1'
@@ -97,7 +97,7 @@ async function render(
 		class App {},
 		[
 			// Key actions add a step for the error report.
-			Registration.instance(IErrorBoundaryService, createMockErrorBoundary()),
+			Registration.instance(IErrorReporter, createMockErrorReporter()),
 			Registration.instance(IAnalyticsService, createMockAnalytics()),
 			I18nConfiguration.customize((options) => {
 				options.initOptions = {

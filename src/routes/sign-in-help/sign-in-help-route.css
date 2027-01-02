@@ -26,10 +26,6 @@
 			--stack-gap: var(--space-3xs);
 		}
 
-		.sign-in-help-error {
-			color: var(--color-error);
-		}
-
 		.sign-in-help-sent {
 			align-items: center;
 			text-align: center;

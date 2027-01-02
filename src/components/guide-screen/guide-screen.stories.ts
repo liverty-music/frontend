@@ -48,7 +48,7 @@ const items = [
 		identify() {},
 		reset() {},
 		getFeatureFlag: (_k: string, d: unknown) => d,
-		captureException: () => false,
+		captureException: () => undefined,
 		addExceptionStep() {},
 	}),
 ]

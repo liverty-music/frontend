@@ -16,6 +16,7 @@ import {
 import { clearOnboardingSeenFlags } from '../adapter/storage/onboarding-storage'
 import { clearTicketPresets } from '../adapter/storage/ticket-preset-storage'
 import { codeToHome, type User } from '../entities/user'
+import { type FailureCause, failureCause } from '../failure/failure-cause'
 import { normalizeToSupportedLanguage } from '../util/change-locale'
 import { IAuthService } from './auth-service'
 import {
@@ -57,6 +58,8 @@ export interface IUserStore extends UserStore {}
  */
 export interface AccountLoadFailure {
 	readonly kind: AccountLoadErrorKind
+	/** Why, as the fan is told it when trying again can help. */
+	readonly cause: FailureCause
 	readonly during: AccountLoadMoment
 }
 
@@ -200,6 +203,14 @@ export class UserStore {
 	}
 
 	/**
+	 * Whether a signed-in fan's User could not be loaded: a screen that cannot
+	 * say anything right without it shows that instead of its content.
+	 */
+	public get accountFailed(): boolean {
+		return this.auth.isAuthenticated && this.loadFailure !== null
+	}
+
+	/**
 	 * Whether the person has no home area, so the Timetable and My Artists ask
 	 * for one: a guest who has not chosen one, or a signed-in fan whose account
 	 * has none. A signed-in fan whose account has not loaded is not asked; the
@@ -313,14 +324,14 @@ export class UserStore {
 			const user = await this.readOrCreate(preferredLanguage)
 			if (ended !== this.ended) return this.current
 			if (!user) {
-				this.fail('other')
+				this.fail('other', 'service')
 				return undefined
 			}
 			await this.reportLoaded(user)
 			return user
 		} catch (err) {
 			// A load the end of its session cut off says nothing about an account.
-			if (ended === this.ended) this.fail(loadErrorKind(err))
+			if (ended === this.ended) this.fail(loadErrorKind(err), failureCause(err))
 			throw err
 		}
 	}
@@ -341,9 +352,9 @@ export class UserStore {
 		return this.loaded
 	}
 
-	private fail(kind: AccountLoadErrorKind): void {
+	private fail(kind: AccountLoadErrorKind, cause: FailureCause): void {
 		const during = this.auth.signedInThisLoad ? 'sign_in' : 'start'
-		this.loadFailure = { kind, during }
+		this.loadFailure = { kind, cause, during }
 		if (this.failureReported) return
 		this.failureReported = true
 		this.ea.publish(new AccountLoadFailed(kind, during))

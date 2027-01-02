@@ -48,25 +48,26 @@ for (const viewport of [
 		})
 		await page.goto('/discovery')
 
-		const alert = page.getByTestId('discovery-load-error').getByRole('alert')
-		await expect(alert).toContainText("Couldn't load artists. Try again", {
+		const error = page.getByTestId('discovery-load-error')
+		const alert = error.getByRole('alert')
+		await expect(alert).toContainText('Something is wrong on our side', {
 			timeout: 60_000,
 		})
 		// In the middle of the bubble field.
 		const field = await page.locator('.bubble-area').boundingBox()
-		const box = await alert.boundingBox()
+		const box = await error.locator('.page-error').boundingBox()
 		if (!field || !box) throw new Error('the page error is not laid out')
 		expect(box.x + box.width / 2).toBeCloseTo(field.x + field.width / 2, 0)
 		expect(box.y + box.height / 2).toBeCloseTo(field.y + field.height / 2, 0)
 
 		serverUp = true
 		const before = callsOf(calls, 'ArtistService/ListTop').length
-		await alert.getByRole('button').click()
+		await error.getByRole('button').click()
 
 		await expect(
 			page.locator('artist-bubbles button').filter({ hasText: 'Vaundy' }),
 		).toBeAttached()
-		await expect(alert).toHaveCount(0)
+		await expect(error).toHaveCount(0)
 		expect(callsOf(calls, 'ArtistService/ListTop').length).toBe(before + 1)
 	})
 }

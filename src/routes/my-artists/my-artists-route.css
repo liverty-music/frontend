@@ -32,6 +32,7 @@
 		}
 
 		/* In the middle of the route, as the empty state is. */
+		account-error,
 		page-error {
 			flex: 1;
 			align-content: center;

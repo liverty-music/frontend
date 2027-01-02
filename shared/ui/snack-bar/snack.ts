@@ -1,4 +1,4 @@
-export type SnackSeverity = 'info' | 'warning' | 'error'
+export type SnackSeverity = 'info' | 'error'
 
 export interface SnackAction {
 	label: string
@@ -6,6 +6,8 @@ export interface SnackAction {
 }
 
 export interface SnackOptions {
+	/** A second line: why, below what the message says. */
+	detail?: string
 	duration?: number
 	action?: SnackAction
 	onDismiss?: () => void
@@ -34,8 +36,7 @@ export interface SnackOptions {
 
 const SEVERITY_ICONS: Readonly<Record<SnackSeverity, string>> = {
 	info: 'ticket',
-	warning: 'warning',
-	error: 'x-circle',
+	error: 'warning',
 }
 
 export interface SnackHandle {
@@ -66,7 +67,7 @@ export class Snack {
 	 * (about 30 characters at 8 Japanese characters a second) and long
 	 * beyond. A snack's own `duration` (e.g. `Infinity`) is kept.
 	 *
-	 * The length is the message as published. An app that publishes catalog
+	 * The length is the message, with its detail, as published. An app that publishes catalog
 	 * keys translates them where it shows them, so it gives its snacks an
 	 * explicit duration (the organizer console does).
 	 */
@@ -74,9 +75,13 @@ export class Snack {
 		const own = this.options?.duration
 		if (own !== undefined) return own
 		if (this.options?.action) return SNACK_LONG_MS
-		return [...this.message].length <= SNACK_SHORT_MAX_CHARS
-			? SNACK_SHORT_MS
-			: SNACK_LONG_MS
+		const text = [...this.message, ...(this.detail ?? '')]
+		return text.length <= SNACK_SHORT_MAX_CHARS ? SNACK_SHORT_MS : SNACK_LONG_MS
+	}
+
+	/** The second line (`SnackOptions.detail`). */
+	public get detail(): string | undefined {
+		return this.options?.detail
 	}
 
 	public get action(): SnackAction | undefined {

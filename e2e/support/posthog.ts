@@ -44,13 +44,19 @@ export async function enableAnalytics(page: Page): Promise<void> {
 
 /**
  * posthog-js drops every capture for an automation client: it reads
- * `navigator.webdriver` and `navigator.userAgentData.brands` ("HeadlessChrome").
- * Clear both so the SDK captures as it would for a fan.
+ * `navigator.webdriver`, `navigator.userAgent` and
+ * `navigator.userAgentData.brands` ("HeadlessChrome"). Clear all three so the
+ * SDK captures as it would for a fan.
  */
 export async function looksLikeABrowser(page: Page): Promise<void> {
 	await page.addInitScript(() => {
 		Object.defineProperty(navigator, 'webdriver', {
 			get: () => false,
+			configurable: true,
+		})
+		const userAgent = navigator.userAgent.replace('HeadlessChrome', 'Chrome')
+		Object.defineProperty(navigator, 'userAgent', {
+			get: () => userAgent,
 			configurable: true,
 		})
 		const nav = navigator as unknown as { userAgentData?: unknown }

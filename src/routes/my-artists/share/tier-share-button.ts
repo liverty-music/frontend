@@ -1,16 +1,10 @@
 import { I18N } from '@aurelia/i18n'
-import {
-	bindable,
-	IEventAggregator,
-	ILogger,
-	INode,
-	resolve,
-	watch,
-} from 'aurelia'
+import { bindable, ILogger, INode, resolve, watch } from 'aurelia'
 
-import { Snack } from '../../../../shared/ui/snack-bar/snack'
 import { artistHue } from '../../../adapter/view/artist-colors'
 import type { DisplayNameSheet } from '../../../components/display-name-sheet/display-name-sheet'
+import { type FailureCause, failureCause } from '../../../failure/failure-cause'
+import { IFailureSnack } from '../../../failure/failure-snack'
 import { shareAddress } from '../../../lib/share/share-address'
 import { IShareDevice } from '../../../lib/share/share-device'
 import { shareFile } from '../../../lib/share/share-file'
@@ -43,6 +37,7 @@ export class TierShareButton {
 	@bindable public excludedCount = 0
 
 	public state: 'drawing' | 'ready' | 'failed' = 'drawing'
+	public cause: FailureCause = 'service'
 	public file: File | null = null
 	private artistCount = 0
 	/** The drawn image shows a display name. */
@@ -59,7 +54,7 @@ export class TierShareButton {
 	private readonly element = resolve(INode) as HTMLElement
 	private readonly quests = resolve(IQuestStore)
 	private readonly device = resolve(IShareDevice)
-	private readonly ea = resolve(IEventAggregator)
+	private readonly failureSnack = resolve(IFailureSnack)
 	public readonly i18n = resolve(I18N)
 	private readonly logger = resolve(ILogger).scopeTo('TierShareButton')
 
@@ -89,7 +84,8 @@ export class TierShareButton {
 	public async draw(): Promise<void> {
 		const generation = ++this.generation
 		this.file = null
-		this.state = 'drawing'
+		// Trying again keeps the error shown until the image is there.
+		if (this.state !== 'failed') this.state = 'drawing'
 		const artists = this.artists.map((a) => ({
 			name: a.artist.name,
 			hue: artistHue(a.artist.name),
@@ -133,6 +129,7 @@ export class TierShareButton {
 		} catch (err) {
 			if (generation !== this.generation) return
 			this.logger.warn('Making the tier list image failed', { error: err })
+			this.cause = failureCause(err)
 			this.state = 'failed'
 		}
 	}
@@ -170,9 +167,7 @@ export class TierShareButton {
 		} catch (err) {
 			report('failed')
 			this.logger.warn('Sharing the tier list failed', { error: err })
-			this.ea.publish(
-				new Snack(this.i18n.tr('sharePreview.shareFailed'), 'error'),
-			)
+			this.failureSnack.show('sharePreview.shareFailed', err)
 		} finally {
 			this.sharing = false
 		}

@@ -312,7 +312,7 @@ test(`@spec ${STORY} "Another fan signs in afterwards"`, async ({
 
 	// The screen read what is saved, found nothing, and could not ask the server.
 	await expect(
-		page.getByRole('heading', { name: '読み込みに失敗しました' }),
+		page.getByRole('heading', { name: 'うまく通信できません' }),
 	).toBeVisible({
 		timeout: 30_000,
 	})

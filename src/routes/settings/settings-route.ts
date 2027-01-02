@@ -29,6 +29,8 @@ import {
 	verificationMethodLabelKey,
 } from '../../entities/identity-verification'
 import type { User } from '../../entities/user'
+import { type ActionFailure, actionFailure } from '../../failure/action-failure'
+import { IFailureSnack } from '../../failure/failure-snack'
 import {
 	Events,
 	IAnalyticsService,
@@ -45,7 +47,7 @@ import type { AppSharedProps } from '../../services/analytics-events'
 import { IAnimationPreference } from '../../services/animation-preference'
 import { IAudioEngine } from '../../services/audio-engine'
 import { IAuthService } from '../../services/auth-service'
-import { IErrorBoundaryService } from '../../services/error-boundary-service'
+import { IErrorReporter } from '../../services/error-reporter'
 import { IFollowPlanStore } from '../../services/follow-plan-store'
 import {
 	DELETE_ACCOUNT_PATH,
@@ -69,8 +71,13 @@ export class SettingsRoute {
 	private readonly pushService = resolve(IPushService)
 	public readonly pwaInstall = resolve(IPwaInstallService)
 	private readonly logger = resolve(ILogger).scopeTo('SettingsRoute')
-	private readonly errorBoundary = resolve(IErrorBoundaryService)
+	private readonly errorReporter = resolve(IErrorReporter)
 	private readonly ea = resolve(IEventAggregator)
+	private readonly failureSnack = resolve(IFailureSnack)
+	/** Why the last press of 保存 in the name sheet saved nothing. */
+	public personalDetailsFailure: ActionFailure | null = null
+	/** Why the last chosen language did not apply. */
+	public languageFailure: ActionFailure | null = null
 	private readonly i18n = resolve(I18N)
 	private readonly router = resolve(IRouter)
 	private readonly audio = resolve(IAudioEngine)
@@ -157,6 +164,8 @@ export class SettingsRoute {
 	}
 
 	public get currentHomeKey(): string {
+		// Not read is not the same as not set.
+		if (this.userStore.accountFailed) return ''
 		if (this.currentHome) {
 			return `homeAreaSelector.prefectures.${this.currentHome}`
 		}
@@ -286,7 +295,7 @@ export class SettingsRoute {
 	/** i18n key of the row's action: reload after a failed load, else 本人確認する. */
 	public get identityActionKey(): string {
 		return this.identityLoadFailed
-			? 'settings.identityVerification.reload'
+			? 'failure.retry'
 			: 'settings.identityVerification.verifyCta'
 	}
 
@@ -414,6 +423,7 @@ export class SettingsRoute {
 	public openPersonalDetails(): void {
 		// Re-seeded on every open, so a cancelled edit never shows up again.
 		this.seedPersonalDetails()
+		this.personalDetailsFailure = null
 		this.personalDetailsOpen = true
 	}
 
@@ -448,6 +458,7 @@ export class SettingsRoute {
 		)
 		if (!(await this.personalDetailsConfirm?.ask())) return
 
+		this.personalDetailsFailure = null
 		try {
 			await this.userStore.updatePersonalDetails(details)
 		} catch (err) {
@@ -455,8 +466,9 @@ export class SettingsRoute {
 			this.logger.error('Failed to save the name and phone number', {
 				error: err,
 			})
-			this.ea.publish(
-				new Snack(this.i18n.tr('settings.personalDetails.saveError'), 'error'),
+			this.personalDetailsFailure = this.failureSnack.beside(
+				this.personalDetailsOpen,
+				actionFailure('settings.personalDetails.saveError', err),
 			)
 			return
 		}
@@ -528,6 +540,12 @@ export class SettingsRoute {
 
 	public detaching(): void {
 		document.removeEventListener('visibilitychange', this.onVisibilityChange)
+	}
+
+	/** A save still running has no sheet to tell its failure in. */
+	public unbinding(): void {
+		this.personalDetailsOpen = false
+		this.languageSelectorOpen = false
 	}
 
 	private readonly onVisibilityChange = (): void => {
@@ -615,7 +633,7 @@ export class SettingsRoute {
 	}
 
 	private writeConsent(purpose: ConsentPurpose, enabled: boolean): void {
-		this.errorBoundary.addBreadcrumb('action', 'change_consent')
+		this.errorReporter.addBreadcrumb('action', 'change_consent')
 		if (enabled) {
 			this.consent.grant(purpose)
 		} else {
@@ -643,9 +661,7 @@ export class SettingsRoute {
 		if (state === 'error') {
 			// Non-silent: the recovery already logged the cause; reflect the
 			// failure to the user so a believed-ON state is not shown as success.
-			this.ea.publish(
-				new Snack(this.i18n.tr('settings.notificationError'), 'error'),
-			)
+			this.failureSnack.show('settings.notificationError')
 		}
 	}
 
@@ -664,10 +680,7 @@ export class SettingsRoute {
 				await this.userStore.updateHome(codeToHome(code))
 			} catch (err) {
 				this.logger.error('Failed to update home via RPC', err)
-				this.ea.publish(
-					new Snack(this.i18n.tr('homeAreaSelector.saveFailed'), 'error'),
-				)
-				// The selector stays open on the choice so it can be tried again.
+				// The choices stay open and say so, to try again.
 				throw err
 			}
 		} else {
@@ -680,11 +693,13 @@ export class SettingsRoute {
 	}
 
 	public openLanguageSelector(): void {
+		this.languageFailure = null
 		this.languageSelectorOpen = true
 	}
 
 	public async selectLanguage(lang: string): Promise<void> {
 		const previous = this.currentLocale
+		this.languageFailure = null
 		// Re-selecting the active language is a no-op: just close, no RPC.
 		if (lang === previous) {
 			this.languageSelectorOpen = false
@@ -716,12 +731,10 @@ export class SettingsRoute {
 				from: previous,
 				to: lang,
 			})
-			this.ea.publish(
-				new Snack(this.i18n.tr('settings.languageChangeError'), 'error'),
+			this.languageFailure = this.failureSnack.beside(
+				this.languageSelectorOpen,
+				actionFailure('settings.languageChangeError', err),
 			)
-			// Genuine network/server failure: close the sheet — the Snack
-			// explains why the (unchanged) row still reads the old language.
-			this.languageSelectorOpen = false
 			return
 		}
 		// Close only after the change is applied. No manual `this.currentLocale =
@@ -779,9 +792,7 @@ export class SettingsRoute {
 				return
 			}
 			this.logger.error('Failed to toggle push notifications', err)
-			this.ea.publish(
-				new Snack(this.i18n.tr('settings.notificationError'), 'error'),
-			)
+			this.failureSnack.show('settings.notificationError', err)
 		} finally {
 			this.isToggling = false
 		}
@@ -866,9 +877,7 @@ export class SettingsRoute {
 			} else {
 				report('failed')
 				this.logger.warn('Sharing the app failed', { error: err })
-				this.ea.publish(
-					new Snack(this.i18n.tr('settings.tellFriend.failed'), 'error'),
-				)
+				this.failureSnack.show('settings.tellFriend.failed', err)
 			}
 		} finally {
 			this.tellingFriend = false
@@ -892,7 +901,7 @@ export class SettingsRoute {
 
 	/** Guest auth entry — start the OIDC sign-in flow from Settings. */
 	public async signIn(): Promise<void> {
-		this.errorBoundary.addBreadcrumb('action', 'start_sign_in')
+		this.errorReporter.addBreadcrumb('action', 'start_sign_in')
 		await this.auth.signIn({
 			uiLocales: currentLanguage(this.i18n),
 			source: 'settings',
@@ -901,7 +910,7 @@ export class SettingsRoute {
 
 	/** Guest auth entry — start the OIDC sign-up flow from Settings. */
 	public async signUp(): Promise<void> {
-		this.errorBoundary.addBreadcrumb('action', 'start_sign_up')
+		this.errorReporter.addBreadcrumb('action', 'start_sign_up')
 		await this.auth.signUp({
 			uiLocales: currentLanguage(this.i18n),
 			source: 'settings',
@@ -922,7 +931,7 @@ export class SettingsRoute {
 			await this.auth.signOut()
 		} catch (err) {
 			this.logger.error('Sign-out failed', { error: err })
-			this.ea.publish(new Snack(this.i18n.tr('settings.signOutError'), 'error'))
+			this.failureSnack.show('settings.signOutError', err)
 		} finally {
 			this.signingOut = false
 		}

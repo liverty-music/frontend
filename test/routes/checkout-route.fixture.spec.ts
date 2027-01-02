@@ -24,7 +24,7 @@ import en from '../../src/locales/en/translation.json'
 import ja from '../../src/locales/ja/translation.json'
 import { CheckoutRoute } from '../../src/routes/checkout/checkout-route'
 import { IAuthService } from '../../src/services/auth-service'
-import { IErrorBoundaryService } from '../../src/services/error-boundary-service'
+import { IErrorReporter } from '../../src/services/error-reporter'
 import { IHeldSeatTypeService } from '../../src/services/held-seat-type-service'
 import { IIdentityVerificationService } from '../../src/services/identity-verification-service'
 import { INotificationManager } from '../../src/services/notification-manager'
@@ -39,7 +39,7 @@ import { stubRpcServer, unavailable } from '../helpers/fake-rpc-server'
 import { createMockAnalytics } from '../helpers/mock-analytics'
 import { createMockAppConfig } from '../helpers/mock-app-config'
 import { createMockAuth } from '../helpers/mock-auth'
-import { createMockErrorBoundary } from '../helpers/mock-error-boundary'
+import { createMockErrorReporter } from '../helpers/mock-error-reporter'
 import { routeNodeWithQuery } from '../helpers/route-node'
 
 // jsdom loads no stylesheet, so no design token resolves; the card form's
@@ -149,7 +149,7 @@ async function render(
 		class App {},
 		[
 			// Key actions add a step for the error report.
-			Registration.instance(IErrorBoundaryService, createMockErrorBoundary()),
+			Registration.instance(IErrorReporter, createMockErrorReporter()),
 			Registration.instance(IAnalyticsService, createMockAnalytics()),
 			I18nConfiguration.customize((options) => {
 				options.initOptions = {

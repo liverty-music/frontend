@@ -13,6 +13,7 @@ import { PageHeader } from '../src/components/page-header/page-header'
 import { SvgIcon } from '../src/components/svg-icon/svg-icon'
 import { IAppConfig } from '../src/config/app-config'
 import type { Artist } from '../src/entities/artist'
+import { IFailureSnack } from '../src/failure/failure-snack'
 import { ShellRouteHook } from '../src/hooks/shell-route-hook'
 import { IAnalyticsService } from '../src/lib/analytics/analytics-service'
 import ja from '../src/locales/ja/translation.json'
@@ -21,7 +22,7 @@ import { IActionMenuService } from '../src/services/action-menu-service'
 import { IAuthService } from '../src/services/auth-service'
 import { IBottomSheetTracker } from '../src/services/bottom-sheet-tracker'
 import { IConcertStore } from '../src/services/concert-store'
-import { IErrorBoundaryService } from '../src/services/error-boundary-service'
+import { IErrorReporter } from '../src/services/error-reporter'
 import { IFollowPlanStore } from '../src/services/follow-plan-store'
 import { FollowLimitReached } from '../src/services/follow-refusal'
 import { IFollowStore } from '../src/services/follow-store'
@@ -118,6 +119,7 @@ describe('app-shell', () => {
 	let fixture: Awaited<ReturnType<typeof renderShell>>
 	let router: IRouter
 	let captureError: ReturnType<typeof vi.fn>
+	let showFailure: ReturnType<typeof vi.fn>
 
 	interface ShellState {
 		isAuthenticated?: boolean
@@ -141,6 +143,7 @@ describe('app-shell', () => {
 
 	async function renderShell(state: ShellState = {}) {
 		captureError = vi.fn()
+		showFailure = vi.fn()
 		notificationStore = {
 			unreadCount: state.unreadCount ?? 0,
 			refresh: vi.fn(async () => {}),
@@ -158,7 +161,7 @@ describe('app-shell', () => {
 							(key) => shell?.container.get(I18N).tr(key) ?? key,
 						),
 				}),
-				// Child CEs in the shell template (error-banner, snack-bar, …)
+				// Child CEs in the shell template (page-error, snack-bar, …)
 				// resolve I18N at construction, so the real plugin is registered;
 				// with no resources `t` renders the key itself.
 				I18nConfiguration.customize((options) => {
@@ -183,7 +186,8 @@ describe('app-shell', () => {
 				NotificationBell,
 				SvgIcon,
 				Registration.instance(INotificationStore, notificationStore),
-				Registration.instance(IErrorBoundaryService, {
+				Registration.instance(IFailureSnack, { show: showFailure }),
+				Registration.instance(IErrorReporter, {
 					captureError,
 					addBreadcrumb: vi.fn(),
 				}),
@@ -446,7 +450,6 @@ describe('app-shell', () => {
 			},
 		)
 
-		// @spec components/infrastructure/fan/web/global/error-banner "A screen fails to open"
 		// @spec components/infrastructure/fan/web/global/page-header "A failed navigation leaves identity unchanged"
 		it('keeps the previous identity when the route fails in its own loading, after the shell hook ran', async () => {
 			await go('settings')
@@ -480,7 +483,6 @@ describe('app-shell', () => {
 			expect(host().querySelector(PAGE_HEADER)).not.toBeNull()
 			expect(host().querySelector(BOTTOM_NAV)).not.toBeNull()
 			expect(titles.has('nav.myArtists')).toBe(false)
-			// Capturing is what opens the banner (error-boundary-service.spec.ts).
 			expect(captureError).toHaveBeenCalledWith(
 				expect.anything(),
 				'router_navigation_error',
@@ -543,7 +545,7 @@ describe('app-shell', () => {
 		})
 
 		// @spec components/infrastructure/fan/web/global/page-header "Redirects and the fallback route are reflected"
-		// @spec components/infrastructure/fan/web/global/error-banner "404 fallback route"
+		// @spec components/infrastructure/fan/web/global/app-shell "404 fallback route"
 		it('reflects the not-found fallback, not the requested path', async () => {
 			await go('settings')
 			await go('no/such/page')
@@ -818,13 +820,17 @@ describe('app-shell', () => {
 		})
 	})
 
-	it('reports a failed navigation to the error boundary', async () => {
+	it('reports a failed navigation to the team and tells the fan', async () => {
 		await go('settings')
 		myArtistsGuard.fail = true
 		await go('my-artists')
 		expect(captureError).toHaveBeenCalledWith(
 			expect.anything(),
 			'router_navigation_error',
+		)
+		expect(showFailure).toHaveBeenCalledExactlyOnceWith(
+			'failure.openScreen',
+			expect.objectContaining({ message: 'guard failed' }),
 		)
 	})
 

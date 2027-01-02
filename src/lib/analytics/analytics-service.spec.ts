@@ -1426,7 +1426,7 @@ describe('AnalyticsService', () => {
 			return (config as { before_send: BeforeSend }).before_send
 		}
 
-		it('turns exception autocapture off so every report carries the Error ID', async () => {
+		it('turns exception autocapture off so no error is reported twice', async () => {
 			const sut = new AnalyticsService()
 			await sut._waitForInitForTests()
 
@@ -1501,29 +1501,21 @@ describe('AnalyticsService', () => {
 			])
 		})
 
-		it('returns true when the SDK accepts the report', async () => {
+		it('passes the error and what the report says of it to the SDK', async () => {
 			const sut = new AnalyticsService()
 			await sut._waitForInitForTests()
-			posthogStub.captureException.mockReturnValue({ uuid: 'u-1' })
 			const err = new Error('boom')
 
-			expect(sut.captureException(err, { error_id: 'ERR-1' })).toBe(true)
+			sut.captureException(err, { error_source: 'unhandled_error' })
+
 			expect(posthogStub.captureException).toHaveBeenCalledWith(err, {
-				error_id: 'ERR-1',
+				error_source: 'unhandled_error',
 			})
 		})
 
-		it('returns false when the SDK drops the report', async () => {
-			const sut = new AnalyticsService()
-			await sut._waitForInitForTests()
-			posthogStub.captureException.mockReturnValue(undefined)
-
-			expect(sut.captureException(new Error('boom'), {})).toBe(false)
-		})
-
 		describe('with analytics off', () => {
-			const BANNER_SPEC =
-				'components/infrastructure/fan/web/global/error-banner'
+			const REPORT_SPEC =
+				'components/infrastructure/fan/web/global/error-report'
 			const sendErrorReport = vi.fn()
 
 			beforeEach(() => {
@@ -1537,31 +1529,23 @@ describe('AnalyticsService', () => {
 				delete window.__sendErrorReport
 			})
 
-			it(`@spec ${ANALYTICS_SPEC} "Analytics off" @spec ${BANNER_SPEC} "Error with analytics off"`, async () => {
+			it(`@spec ${ANALYTICS_SPEC} "Analytics off" @spec ${REPORT_SPEC} "Error with analytics off"`, async () => {
 				const sut = new AnalyticsService()
 				await sut._waitForInitForTests()
 				const err = new Error('boom')
-				const onAccepted = vi.fn()
 
-				expect(
-					sut.captureException(
-						err,
-						{
-							error_id: 'ERR-1',
-							error_source: 'unhandled_error',
-							has_ref: false,
-							$trace_id: 't-1',
-							$span_id: 's-1',
-						},
-						onAccepted,
-					),
-				).toBe(false)
+				sut.captureException(err, {
+					error_source: 'unhandled_error',
+					has_ref: false,
+					$trace_id: 't-1',
+					$span_id: 's-1',
+				})
 
-				// Only the error, its source and Error ID, and where to send: no
-				// trace ID reaches the sender.
+				// Only the error, its source and where to send: no trace ID
+				// reaches the sender.
 				expect(sendErrorReport).toHaveBeenCalledWith(
 					err,
-					{ error_source: 'unhandled_error', error_id: 'ERR-1' },
+					{ error_source: 'unhandled_error' },
 					{
 						apiHost: 'https://eu.i.posthog.com',
 						projectKey: 'phc_test_key',
@@ -1569,18 +1553,6 @@ describe('AnalyticsService', () => {
 					},
 				)
 				expect(posthogStub.captureException).not.toHaveBeenCalled()
-				await vi.waitFor(() => expect(onAccepted).toHaveBeenCalledOnce())
-			})
-
-			it('does not call back when the report is not accepted', async () => {
-				sendErrorReport.mockResolvedValue(false)
-				const sut = new AnalyticsService()
-				const onAccepted = vi.fn()
-
-				sut.captureException(new Error('boom'), {}, onAccepted)
-
-				await sendErrorReport.mock.results[0].value
-				expect(onAccepted).not.toHaveBeenCalled()
 			})
 
 			it('sends before the SDK has loaded, without waiting for it', () => {
@@ -1596,9 +1568,8 @@ describe('AnalyticsService', () => {
 				mockConsent.analytics = true
 				const sut = new AnalyticsService()
 				posthogStub.init.mockImplementation(() => {})
-				const onAccepted = vi.fn()
 
-				sut.captureException(new Error('early'), {}, onAccepted)
+				sut.captureException(new Error('early'), {})
 				mockConsent.analytics = false
 				mockEa.publish(
 					new ConsentChanged({ analytics: false, sessionReplay: true }),
@@ -1607,10 +1578,9 @@ describe('AnalyticsService', () => {
 
 				expect(sendErrorReport).toHaveBeenCalledOnce()
 				expect(posthogStub.captureException).not.toHaveBeenCalled()
-				await vi.waitFor(() => expect(onAccepted).toHaveBeenCalledOnce())
 			})
 
-			it(`@spec ${BANNER_SPEC} "Analytics turned on after some steps"`, async () => {
+			it(`@spec ${REPORT_SPEC} "Analytics turned on after some steps"`, async () => {
 				const sut = new AnalyticsService()
 				// One before the SDK has loaded, which would be queued, one after.
 				sut.addExceptionStep('timetable', { type: 'navigation' })
@@ -1628,33 +1598,32 @@ describe('AnalyticsService', () => {
 			})
 		})
 
-		it('returns false in nil-config mode', () => {
+		it('sends nothing in nil-config mode', () => {
 			mockConfig.current = { posthogProjectKey: undefined }
 			const sut = new AnalyticsService()
 
-			expect(sut.captureException(new Error('boom'), {})).toBe(false)
+			sut.captureException(new Error('boom'), {})
+
+			expect(posthogStub.captureException).not.toHaveBeenCalled()
 		})
 
-		it('returns false when the SDK throws', async () => {
+		it('does not throw when the SDK throws', async () => {
 			const sut = new AnalyticsService()
 			await sut._waitForInitForTests()
 			posthogStub.captureException.mockImplementation(() => {
 				throw new Error('sdk')
 			})
 
-			expect(sut.captureException(new Error('boom'), {})).toBe(false)
+			expect(() => sut.captureException(new Error('boom'), {})).not.toThrow()
 		})
 
-		it('queues a report before init, starts init at once, and calls back when accepted', async () => {
+		// @spec components/infrastructure/fan/web/global/error-report "Error before error reporting has loaded"
+		it('queues a report before init, and starts init at once', async () => {
 			const idle = globalThis.requestIdleCallback as ReturnType<typeof vi.fn>
 			const sut = new AnalyticsService()
-			posthogStub.captureException.mockReturnValue({ uuid: 'u-1' })
-			const onAccepted = vi.fn()
 
 			sut.addExceptionStep('timetable', { type: 'navigation' })
-			expect(sut.captureException(new Error('early'), {}, onAccepted)).toBe(
-				false,
-			)
+			sut.captureException(new Error('early'), {})
 			// Init waits for neither the first screen nor an idle slot.
 			expect(idle).not.toHaveBeenCalled()
 			await vi.waitFor(() => expect(posthogStub.init).toHaveBeenCalledTimes(1))
@@ -1668,7 +1637,6 @@ describe('AnalyticsService', () => {
 			expect(
 				posthogStub.addExceptionStep.mock.invocationCallOrder[0],
 			).toBeLessThan(posthogStub.captureException.mock.invocationCallOrder[0])
-			expect(onAccepted).toHaveBeenCalledOnce()
 		})
 
 		it('forwards exception steps after init', async () => {

@@ -23,7 +23,7 @@ import { IConsentService } from '../../lib/consent/consent-service'
 import { IActionMenuService } from '../../services/action-menu-service'
 import { IAudioEngine } from '../../services/audio-engine'
 import { IAuthService } from '../../services/auth-service'
-import { IErrorBoundaryService } from '../../services/error-boundary-service'
+import { IErrorReporter } from '../../services/error-reporter'
 import { IFollowPlanStore } from '../../services/follow-plan-store'
 import { IFreshSignInService } from '../../services/fresh-sign-in-service'
 import { IIdentityVerificationService } from '../../services/identity-verification-service'
@@ -49,7 +49,7 @@ const items = [
 	Registration.instance(IPushService, {
 		resolvePushState: async () => 'disabled',
 	}),
-	Registration.instance(IErrorBoundaryService, {}),
+	Registration.instance(IErrorReporter, {}),
 	Registration.instance(IRouter, { load: async () => true }),
 	Registration.instance(IAnalyticsService, { capture: () => {} }),
 	Registration.instance(IFollowPlanStore, { plan: undefined }),
@@ -136,7 +136,7 @@ const signedInItems = [
 	Registration.instance(IEmailVerificationRpcClient, {}),
 	Registration.instance(IFreshSignInService, { discard: () => {} }),
 	Registration.instance(ILocalStorage, {}),
-	Registration.instance(IErrorBoundaryService, {}),
+	Registration.instance(IErrorReporter, {}),
 	Registration.instance(IRouter, { load: async () => true }),
 	Registration.instance(IAnalyticsService, { capture: () => {} }),
 	Registration.instance(IAudioEngine, { muted: false, volume: 1 }),

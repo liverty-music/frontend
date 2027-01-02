@@ -40,17 +40,21 @@
 	   row-by-row fade ends within 400 ms": 3 x 50 ms + 250 ms).
 	   Nothing moves: only the opacity changes, so the skeleton's space is the
 	   content's space and the layout stays put. Where `sibling-index()` is
-	   unknown the rows arrive together. */
+	   unknown the rows arrive together.
+	   What they replace may still be fading out (`fadeOutInPlace`): the parent
+	   then says how long they wait, in `--content-arrive-after`. */
 	.content-arrive {
 		animation: fade-from-clear var(--md-sys-motion-duration-medium1)
 			var(--md-sys-motion-easing-standard-decelerate) both;
+		animation-delay: var(--content-arrive-after, 0ms);
 	}
 
 	.content-arrive-rows > * {
 		animation: fade-from-clear var(--md-sys-motion-duration-medium1)
 			var(--md-sys-motion-easing-standard-decelerate) both;
 		animation-delay: calc(
-			(min(sibling-index(), 4) - 1) * var(--md-sys-motion-duration-short1)
+			var(--content-arrive-after, 0ms) + (min(sibling-index(), 4) - 1) *
+				var(--md-sys-motion-duration-short1)
 		);
 	}
 
@@ -121,7 +125,7 @@
 		.content-arrive-rows > * {
 			animation-duration: var(--md-sys-motion-duration-reduced-fade);
 			animation-timing-function: linear;
-			animation-delay: 0s;
+			animation-delay: var(--content-arrive-after, 0ms);
 		}
 	}
 }
@@ -167,9 +171,12 @@
 		animation: spin 0.8s linear infinite;
 	}
 
+	/* It keeps turning, slowly: a mark that stands still says that nothing is
+	   happening (ui-primitives "A busy button turns slowly under reduced
+	   motion"). */
 	@media (prefers-reduced-motion: reduce) {
 		[data-busy]::after {
-			animation: none;
+			animation: spin 6s linear infinite;
 		}
 	}
 }

@@ -2,6 +2,7 @@ import { I18N } from '@aurelia/i18n'
 import { DI, IEventAggregator, ILogger, resolve } from 'aurelia'
 
 import { Snack } from '../../shared/ui/snack-bar/snack'
+import { IFailureSnack } from '../failure/failure-snack'
 import type { PermissionRequestSource } from './analytics-events'
 import { INotificationManager } from './notification-manager'
 import { IPushService, SessionEndedError } from './push-service'
@@ -59,6 +60,7 @@ export class NotificationPromptService {
 	private readonly pushService = resolve(IPushService)
 	private readonly pwaInstall = resolve(IPwaInstallService)
 	private readonly ea = resolve(IEventAggregator)
+	private readonly failureSnack = resolve(IFailureSnack)
 	private readonly i18n = resolve(I18N)
 
 	/**
@@ -152,9 +154,7 @@ export class NotificationPromptService {
 			}
 			this.logger.error('Failed to register push notifications', err)
 			if (!opts.inline) {
-				this.ea.publish(
-					new Snack(this.i18n.tr('notificationPrompt.failed'), 'error'),
-				)
+				this.failureSnack.show('notificationPrompt.failed', err)
 			}
 			return 'failed'
 		}
@@ -163,9 +163,7 @@ export class NotificationPromptService {
 			this.ea.publish(new Snack(this.i18n.tr('notificationPrompt.allowed')))
 		} else if (permission === 'denied') {
 			if (!opts.inline) {
-				this.ea.publish(
-					new Snack(this.i18n.tr('notificationPrompt.blocked'), 'warning'),
-				)
+				this.failureSnack.show('notificationPrompt.blocked')
 			}
 		}
 		return permission

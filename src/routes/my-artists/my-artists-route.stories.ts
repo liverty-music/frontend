@@ -31,6 +31,7 @@ import { HomeAreaSelector } from '../../components/home-area-selector/home-area-
 import { PageHelp } from '../../components/page-help/page-help'
 import { StatePlaceholder } from '../../components/state-placeholder/state-placeholder'
 import { StorageKeys } from '../../constants/storage-keys'
+import { BusyOnClickCustomAttribute } from '../../custom-attributes/busy-on-click'
 import type { FollowedArtist, Hype } from '../../entities/follow'
 import type { FollowPlanTier } from '../../entities/follow-plan'
 import { IAnalyticsService } from '../../lib/analytics/analytics-service'
@@ -41,7 +42,7 @@ import {
 } from '../../services/action-menu-service'
 import { IAuthService } from '../../services/auth-service'
 import { IDockSlot } from '../../services/dock-slot'
-import { IErrorBoundaryService } from '../../services/error-boundary-service'
+import { IErrorReporter } from '../../services/error-reporter'
 import { IFollowPlanStore } from '../../services/follow-plan-store'
 import { IFollowStore } from '../../services/follow-store'
 import { INotificationPromptService } from '../../services/notification-prompt-service'
@@ -147,7 +148,7 @@ function items(
 			isIos: false,
 			startInstall: async () => {},
 		}),
-		Registration.instance(IErrorBoundaryService, {}),
+		Registration.instance(IErrorReporter, {}),
 		Registration.instance(IAnalyticsService, {
 			capture: (name: string, props: unknown) => {
 				captured.push([name, props])
@@ -188,6 +189,7 @@ const register = [
 	StatePlaceholder,
 	HomeAreaSelector,
 	StoryDock,
+	BusyOnClickCustomAttribute,
 ]
 
 /**
@@ -1162,9 +1164,7 @@ export const LoadFailed = {
 		const canvas = within(canvasElement)
 		// @spec components/infrastructure/fan/web/global/ui-primitives "A screen that fails to load"
 		const alert = await canvas.findByRole('alert')
-		await expect(alert).toHaveTextContent(
-			'フォロー中のアーティストを読み込めなかったよ。もう一度試してね',
-		)
+		await expect(alert).toHaveTextContent('サービスの不具合で表示できません')
 		await expect(alert).not.toHaveTextContent('upstream connect error')
 		await expect(canvas.queryByTestId('discover-link')).toBeNull()
 		await expect(canvas.queryByTestId('my-artists-swap')).toBeNull()
@@ -1173,12 +1173,12 @@ export const LoadFailed = {
 		const area = (
 			canvasElement.querySelector('main') as Element
 		).getBoundingClientRect()
-		const icon = (
-			alert.querySelector('svg-icon') as Element
+		const column = (
+			canvasElement.querySelector('.page-error') as Element
 		).getBoundingClientRect()
-		const retry = within(alert).getByRole('button')
-		const above = icon.top - area.top
-		const below = area.bottom - retry.getBoundingClientRect().bottom
+		const retry = canvas.getByRole('button', { name: 'もう一度試す' })
+		const above = column.top - area.top
+		const below = area.bottom - column.bottom
 		await expect(Math.abs(above - below)).toBeLessThanOrEqual(1)
 
 		await userEvent.click(retry)
@@ -1186,7 +1186,8 @@ export const LoadFailed = {
 		await waitFor(() =>
 			expect(canvasElement.querySelectorAll('.artist-row')).toHaveLength(3),
 		)
-		await expect(canvas.queryByRole('alert')).toBeNull()
+		// It fades out under the rows that arrive.
+		await waitFor(() => expect(canvas.queryByRole('alert')).toBeNull())
 	},
 } satisfies Story
 

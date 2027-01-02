@@ -102,7 +102,7 @@ describe('OrderRoute on a server that gives no good answer (fixture)', () => {
 		await page.after(TIME_LIMIT)
 
 		expect(page.reads()).toHaveLength(2)
-		expect(page.text()).toContain(en.order.error.load)
+		expect(page.text()).toContain(en.failure.service.title)
 		await page.fixture.stop(true)
 	})
 
@@ -121,7 +121,7 @@ describe('OrderRoute on a server that gives no good answer (fixture)', () => {
 			expect.any(Number),
 			'deadline_exceeded',
 		)
-		expect(page.text()).toContain(en.order.error.load)
+		expect(page.text()).toContain(en.failure.noAnswer.title)
 		expect(page.reads()).toHaveLength(1)
 		await page.fixture.stop(true)
 	})
@@ -146,7 +146,7 @@ describe('OrderRoute on a server that gives no good answer (fixture)', () => {
 		await page.after(TIME_LIMIT)
 
 		expect(page.text()).toContain('¥10,000')
-		expect(page.text()).not.toContain(en.order.error.load)
+		expect(page.fixture.appHost.querySelector('page-error')).toBeNull()
 		await page.fixture.stop(true)
 	})
 })

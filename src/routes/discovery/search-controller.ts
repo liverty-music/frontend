@@ -1,9 +1,8 @@
-import type { I18N } from '@aurelia/i18n'
 import { Code, ConnectError } from '@connectrpc/connect'
-import { type IEventAggregator, type ILogger, observable } from 'aurelia'
+import { type ILogger, observable } from 'aurelia'
 
-import { Snack } from '../../../shared/ui/snack-bar/snack'
 import type { Artist } from '../../entities/artist'
+import type { IFailureSnack } from '../../failure/failure-snack'
 
 export interface SearchClient {
 	search(query: string, signal: AbortSignal): Promise<Artist[]>
@@ -58,8 +57,7 @@ export class SearchController {
 
 	constructor(
 		private readonly client: SearchClient,
-		private readonly ea: Pick<IEventAggregator, 'publish'>,
-		private readonly i18n: Pick<I18N, 'tr'>,
+		private readonly failureSnack: Pick<IFailureSnack, 'show'>,
 		private readonly callbacks: SearchControllerCallbacks,
 		private readonly logger: ILogger,
 	) {}
@@ -132,11 +130,9 @@ export class SearchController {
 				this.logger.warn('Search failed', err)
 				this.searchResults = []
 				this.phase = 'failed'
-				this.ea.publish(
-					new Snack(this.i18n.tr('discovery.searchFailed'), 'warning', {
-						replaceKey: FAILURE_SNACK_KEY,
-					}),
-				)
+				this.failureSnack.show('discovery.searchFailed', err, {
+					replaceKey: FAILURE_SNACK_KEY,
+				})
 				return
 			}
 			results = []

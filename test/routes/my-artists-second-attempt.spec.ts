@@ -23,7 +23,7 @@ import {
 } from '../../src/adapter/storage/tier-excluded-storage'
 import { IAppConfig } from '../../src/config/app-config'
 import { IAnalyticsService } from '../../src/lib/analytics/analytics-service'
-import { IErrorBoundaryService } from '../../src/services/error-boundary-service'
+import { IErrorReporter } from '../../src/services/error-reporter'
 import {
 	type Answer,
 	ok,
@@ -33,7 +33,7 @@ import {
 } from '../helpers/fake-rpc-server'
 import { createMockAnalytics } from '../helpers/mock-analytics'
 import { createMockAppConfig } from '../helpers/mock-app-config'
-import { createMockErrorBoundary } from '../helpers/mock-error-boundary'
+import { createMockErrorReporter } from '../helpers/mock-error-reporter'
 import { createMockI18n } from '../helpers/mock-i18n'
 import { createMockFollowPlanStore } from '../helpers/mock-rpc-clients'
 
@@ -146,7 +146,7 @@ describe('MyArtistsRoute, saving through the transport', () => {
 			Registration.instance(I18N, createMockI18n()),
 			Registration.instance(IAppConfig, createMockAppConfig()),
 			Registration.instance(IAnalyticsService, createMockAnalytics()),
-			Registration.instance(IErrorBoundaryService, createMockErrorBoundary()),
+			Registration.instance(IErrorReporter, createMockErrorReporter()),
 			Registration.instance(mockIFollowPlanStore, createMockFollowPlanStore()),
 			Registration.instance(mockIRouter, { load: vi.fn() }),
 			Registration.instance(mockIOnboardingService, {
@@ -197,6 +197,7 @@ describe('MyArtistsRoute, saving through the transport', () => {
 			store: container.get(IFollowStore),
 			names: () => sut.artists.map((a) => a.artist.name),
 			messages: () => snacks.map((s) => s.message),
+			details: () => snacks.map((s) => s.detail),
 			/** The levels sent to the server, in order. */
 			levels: () =>
 				server
@@ -333,17 +334,19 @@ describe('MyArtistsRoute, saving through the transport', () => {
 		[
 			'a Hype change',
 			'FollowService/SetHype',
+			'myArtists.failedHype',
 			(page: Awaited<ReturnType<typeof open>>) =>
 				page.sut.onHypeInput(page.sut.artists[0], 'away'),
 		],
 		[
 			'an unfollow',
 			'FollowService/Unfollow',
+			'myArtists.failedUnfollow',
 			(page: Awaited<ReturnType<typeof open>>) => page.remove(2),
 		],
 	])(
-		'sends %s refused for too many calls once and says to try later',
-		async (_, method, act) => {
+		'sends %s refused for too many calls once and says why',
+		async (_, method, what, act) => {
 			const page = await open({ [method]: [tooMany] })
 
 			act(page)
@@ -351,7 +354,8 @@ describe('MyArtistsRoute, saving through the transport', () => {
 			await settle()
 
 			expect(page.server.to(method)).toHaveLength(1)
-			expect(page.messages().at(-1)).toBe('common.tooMany')
+			expect(page.messages().at(-1)).toContain(what)
+			expect(page.details().at(-1)).toBe('failure.tooMany.title')
 			expect(page.sut.artists).toHaveLength(3)
 			expect(page.sut.artists[0].hype).toBe('home')
 		},

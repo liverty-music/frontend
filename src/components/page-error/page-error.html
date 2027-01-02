@@ -1,20 +1,25 @@
 <import from="./page-error.css"></import>
+<import from="../failure-illustration/failure-illustration"></import>
 
-<!-- The one page error: what stands in for a screen's content that failed to
-     load, on the shared state placeholder (shared/styles/state-placeholder.css).
-     The action is the screen's own (slotted), else a retry button when
-     `retry-action` is set. -->
-<section class="[ state-placeholder ] [ content-arrive ]" role="alert">
-  <svg-icon name="info" size="xl" aria-hidden="true"></svg-icon>
-  <h2 if.bind="heading" class="[ state-placeholder-title ] [ md-typescale-title-large-emphasized ]">${heading}</h2>
-  <p class="[ md-typescale-body-medium ]">${message}</p>
-  <au-slot>
-    <button
-      if.bind="retryAction"
-      type="button"
-      click.trigger="retry()"
-      class="[ button ] [ state-layer ]"
-      t="common.retry"
-    ></button>
-  </au-slot>
+<section class="[ page-error ] [ content-arrive ]" data-part.bind="part">
+  <failure-illustration cause.bind="shown" class="page-error-illustration"></failure-illustration>
+  <!-- Only the words are the announcement, not the button. -->
+  <div class="page-error-text" role="alert">
+    <h2 class="page-error-title" md-typescale-title-medium.class="part" md-typescale-title-large-emphasized.class="!part"><template if.bind="heading">${heading}</template><template else>${titleKey | t}</template></h2>
+    <p class="[ page-error-body ] [ md-typescale-body-medium ]"><template if.bind="message">${message}</template><template else>${bodyKey | t}</template></p>
+  </div>
+  <div class="page-error-action">
+    <au-slot>
+      <button
+        if.bind="retryAction"
+        ref="button"
+        type="button"
+        busy-on-click.bind="() => retry()"
+        class="[ button ] [ state-layer ]"
+        t="failure.retry"
+        data-testid="page-error-retry"
+      ></button>
+    </au-slot>
+  </div>
+  <p if.bind="retryAction" class="[ page-error-tried ] [ md-typescale-body-small ]" role="status"><template if.bind="triedAt">${'failure.tried' | t:{ time: triedAt }}</template></p>
 </section>

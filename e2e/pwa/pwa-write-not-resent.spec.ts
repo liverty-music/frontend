@@ -1,3 +1,4 @@
+import en from '../../src/locales/en/translation.json' with { type: 'json' }
 import { concertWire } from '../support/concert-wire'
 import { fakeId } from '../support/fake-id'
 import { seedSignedInFan } from '../support/fan-shell'
@@ -66,7 +67,7 @@ test('@spec components/infrastructure/fan/web/global/app-shell "Connection lost 
 	await button.click()
 	await expect(
 		page.locator('snack-bar .snack-item', {
-			hasText: 'Could not update the follow',
+			hasText: en.concert.follow.failed,
 		}),
 	).toBeVisible()
 

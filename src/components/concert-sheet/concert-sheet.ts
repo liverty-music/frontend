@@ -21,14 +21,20 @@ import {
 	JOURNEY_STATUS_CONFIG_MAP,
 	type JourneyStatusConfig,
 } from '../../entities/ticket-journey'
+import { type ActionFailure, actionFailure } from '../../failure/action-failure'
+import { IFailureSnack } from '../../failure/failure-snack'
 import {
 	Events,
 	IAnalyticsService,
 } from '../../lib/analytics/analytics-service'
 import type { EventSource } from '../../services/analytics-events'
 import { IAuthService } from '../../services/auth-service'
-import { IErrorBoundaryService } from '../../services/error-boundary-service'
-import { reportFollowRefusal } from '../../services/follow-refusal'
+import { IErrorReporter } from '../../services/error-reporter'
+import {
+	DailyFollowCapError,
+	FollowLimitReached,
+	FollowLimitReachedError,
+} from '../../services/follow-refusal'
 import { IFollowStore } from '../../services/follow-store'
 import { IGuideService } from '../../services/guide-service'
 import {
@@ -42,7 +48,6 @@ import {
 	CONCERT_QUERY_PARAM,
 	withoutConcertParam,
 } from '../../util/concert-sheet-link'
-import { isTooManyRequests } from '../../util/too-many-requests'
 import type { ConfirmDialog } from '../confirm-dialog/confirm-dialog'
 import {
 	eventCalendarUrl,
@@ -52,6 +57,13 @@ import {
 	eventZoneText,
 	type HeroImageSources,
 } from './concert-sheet-utils'
+
+/** The button of the sheet a failure is told beside. */
+type FailurePlace = 'follow' | 'hype' | 'status'
+
+interface PlacedFailure extends ActionFailure {
+	readonly place: FailurePlace
+}
 
 /**
  * How long after the calendar link the page must have become hidden to count
@@ -138,6 +150,8 @@ export class ConcertSheet {
 	@bindable public actionsHint?: string
 
 	public isOpen = false
+	/** The last failed action, told beside the button that was pressed. */
+	public failure: PlacedFailure | null = null
 	/** The guest's sign-up dialog of the notification button. */
 	public signUpDialog?: ConfirmDialog
 	public journeyUpdating = false
@@ -161,7 +175,7 @@ export class ConcertSheet {
 	private widening: { eventId: string; from: HypeLevel } | null = null
 
 	private readonly logger = resolve(ILogger).scopeTo('ConcertSheet')
-	private readonly errorBoundary = resolve(IErrorBoundaryService)
+	private readonly errorReporter = resolve(IErrorReporter)
 	private readonly journeyStore = resolve(ITicketJourneyStore)
 	private readonly authService = resolve(IAuthService)
 	private readonly followStore = resolve(IFollowStore)
@@ -174,6 +188,7 @@ export class ConcertSheet {
 	private returnUrl = '/timetable'
 	private readonly analytics = resolve(IAnalyticsService)
 	private readonly ea = resolve(IEventAggregator)
+	private readonly failureSnack = resolve(IFailureSnack)
 	private readonly i18n = resolve(I18N)
 	/** Releases the wait for the fan's return from the calendar, if armed. */
 	private releaseReturnWatch: () => void = () => {}
@@ -239,8 +254,9 @@ export class ConcertSheet {
 	public async follow(): Promise<void> {
 		if (this.followUpdating || this.isFollowed || !this.isAuthenticated) return
 
-		const artist = this.event?.artist
-		if (!artist) {
+		const event = this.event
+		const artist = event?.artist
+		if (!event || !artist) {
 			// Unresolved performer: the button is already hidden by showFollowAction,
 			// but guard the write path so a stale invocation cannot throw.
 			this.logger.warn(
@@ -252,6 +268,7 @@ export class ConcertSheet {
 			return
 		}
 
+		this.failure = null
 		this.followUpdating = true
 		this.followedHere = true
 		try {
@@ -261,16 +278,22 @@ export class ConcertSheet {
 			})
 		} catch (err) {
 			// The store rolled the follow back, so the button reads 「Follow」
-			// again; a refusal at the limit or the daily cap says why.
-			if (reportFollowRefusal(err, artist, this.ea, this.i18n)) return
+			// again.
+			if (err instanceof FollowLimitReachedError) {
+				this.ea.publish(new FollowLimitReached(artist))
+				return
+			}
+			if (err instanceof DailyFollowCapError) {
+				this.tell('follow', event, actionFailure('followLimit.dailyCap'))
+				return
+			}
 			this.logger.warn('Failed to follow artist from the Concerts view', {
 				error: err,
 			})
-			this.ea.publish(
-				new Snack(
-					this.i18n.tr('discovery.followFailed', { name: artist.name }),
-					'error',
-				),
+			this.tell(
+				'follow',
+				event,
+				actionFailure('discovery.followFailed', err, { name: artist.name }),
 			)
 		} finally {
 			this.followUpdating = false
@@ -427,9 +450,7 @@ export class ConcertSheet {
 			await this.journeyStore.delete(eventId)
 		} catch (err) {
 			this.logger.warn('Failed to undo the inferred tracking', { error: err })
-			this.ea.publish(
-				new Snack(this.i18n.tr('concertSheet.undoFailed'), 'error'),
-			)
+			this.failureSnack.show('concertSheet.undoFailed', err)
 		}
 	}
 
@@ -439,6 +460,7 @@ export class ConcertSheet {
 		isConcertsView = false,
 	): void {
 		this.event = event
+		this.failure = null
 		// A hero that failed for an earlier event is tried again for this one.
 		this.failedHeroUrl = undefined
 		this.isConcertsView = isConcertsView
@@ -473,7 +495,7 @@ export class ConcertSheet {
 
 		this.requestNotifyMoment()
 
-		this.errorBoundary.addBreadcrumb('action', 'open_event_detail')
+		this.errorReporter.addBreadcrumb('action', 'open_event_detail')
 		// Fire after the sheet state flips — listeners observe consistent state.
 		this.analytics.capture(Events.ConcertDetailViewed, {
 			event_id: event.id,
@@ -587,7 +609,7 @@ export class ConcertSheet {
 	private startTrackingSignUp(): void {
 		const event = this.event
 		if (!event) return
-		this.errorBoundary.addBreadcrumb('action', 'start_sign_up')
+		this.errorReporter.addBreadcrumb('action', 'start_sign_up')
 		void this.authService.signUp({
 			uiLocales: currentLanguage(this.i18n),
 			source: 'ticket_notify',
@@ -664,7 +686,7 @@ export class ConcertSheet {
 	}
 
 	private startSignUp(): void {
-		this.errorBoundary.addBreadcrumb('action', 'start_sign_up')
+		this.errorReporter.addBreadcrumb('action', 'start_sign_up')
 		void this.authService.signUp({
 			uiLocales: currentLanguage(this.i18n),
 			source: 'ticket_notify',
@@ -747,6 +769,7 @@ export class ConcertSheet {
 		const target = LOWEST_MATCHING_HYPE[lane]
 		const from = this.followStore.hypeByArtist.get(event.artistId)
 		this.widening = from ? { eventId: event.id, from } : null
+		this.failure = null
 		this.hypeUpdating = true
 		try {
 			const outcome = await this.followStore.setHype(event.artistId, target)
@@ -754,15 +777,10 @@ export class ConcertSheet {
 			this.widened = { eventId: event.id, hype: target }
 		} catch (err) {
 			this.logger.warn('Failed to widen the hype level', { error: err })
-			this.ea.publish(
-				new Snack(
-					this.i18n.tr(
-						isTooManyRequests(err)
-							? 'common.tooMany'
-							: 'concertSheet.outOfRange.failed',
-					),
-					'error',
-				),
+			this.tell(
+				'hype',
+				event,
+				actionFailure('concertSheet.outOfRange.failed', err),
 			)
 		} finally {
 			this.widening = null
@@ -785,6 +803,7 @@ export class ConcertSheet {
 		// Capture the event so a sheet reopen on a different concert mid-request
 		// cannot redirect the write to the wrong event after the await.
 		const event = this.event
+		this.failure = null
 		this.journeyUpdating = true
 		// The fan's own status replaces the inferred one, so its undo no longer
 		// applies.
@@ -803,7 +822,7 @@ export class ConcertSheet {
 			await this.journeyStore.setStatus(event.id, status)
 		} catch (err) {
 			this.logger.warn('Failed to set journey status', { error: err })
-			this.reportTicketStatusFailure()
+			this.tellStatusFailure(event, err)
 			return
 		} finally {
 			this.journeyUpdating = false
@@ -814,10 +833,26 @@ export class ConcertSheet {
 	}
 
 	/** The store keeps the shown status, so the fan is told nothing changed. */
-	private reportTicketStatusFailure(): void {
-		this.ea.publish(
-			new Snack(this.i18n.tr('concertSheet.ticketStatusFailed'), 'error'),
+	private tellStatusFailure(event: Concert, err: unknown): void {
+		this.tell(
+			'status',
+			event,
+			actionFailure('concertSheet.ticketStatusFailed', err),
 		)
+	}
+
+	/**
+	 * Tell a failure beside the button the fan pressed, or in a snack once the
+	 * fan has left the sheet of that concert.
+	 */
+	private tell(
+		place: FailurePlace,
+		event: Concert,
+		failure: ActionFailure,
+	): void {
+		const open = this.isOpen && this.event === event
+		const shown = this.failureSnack.beside(open, failure)
+		if (shown) this.failure = { ...shown, place }
 	}
 
 	/** The artist's hype level on the server, or undefined when unreadable. */
@@ -902,31 +937,28 @@ export class ConcertSheet {
 			await this.followStore.setHype(artistId, previous)
 		} catch (err) {
 			this.logger.warn('Failed to undo the hype raise', { error: err })
-			this.ea.publish(
-				new Snack(
-					this.i18n.tr(
-						isTooManyRequests(err)
-							? 'common.tooMany'
-							: 'concertSheet.undoFailed',
-					),
-					'error',
-				),
-			)
+			this.failureSnack.show('concertSheet.undoFailed', err)
 		}
 	}
 
 	public async removeJourney(): Promise<void> {
 		if (!this.event || this.journeyUpdating) return
 		const event = this.event
+		this.failure = null
 		this.journeyUpdating = true
 		try {
 			await this.journeyStore.delete(event.id)
 		} catch (err) {
 			this.logger.warn('Failed to remove journey', { error: err })
-			this.reportTicketStatusFailure()
+			this.tellStatusFailure(event, err)
 		} finally {
 			this.journeyUpdating = false
 		}
+	}
+
+	/** An action still running has no sheet to tell its failure in. */
+	public unbinding(): void {
+		this.isOpen = false
 	}
 
 	/** Unconditional cleanup on component detach to prevent listener leaks */

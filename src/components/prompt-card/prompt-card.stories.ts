@@ -25,7 +25,7 @@ import { IAnalyticsService } from '../../lib/analytics/analytics-service'
 import en from '../../locales/en/translation.json'
 import ja from '../../locales/ja/translation.json'
 import { IAuthService } from '../../services/auth-service'
-import { IErrorBoundaryService } from '../../services/error-boundary-service'
+import { IErrorReporter } from '../../services/error-reporter'
 import { IPromptCardService } from '../../services/prompt-card-service'
 import { IPwaInstallService } from '../../services/pwa-install-service'
 import { PromptCard } from './prompt-card'
@@ -71,7 +71,7 @@ function stand(setup: Setup) {
 				startInstall,
 			}),
 			Registration.instance(IAnalyticsService, { capture }),
-			Registration.instance(IErrorBoundaryService, { addBreadcrumb }),
+			Registration.instance(IErrorReporter, { addBreadcrumb }),
 		],
 	}
 }

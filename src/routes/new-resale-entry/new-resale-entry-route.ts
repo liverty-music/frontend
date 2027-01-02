@@ -21,13 +21,14 @@ import {
 	NO_TICKET_SALES,
 	type TicketStock,
 } from '../../entities/ticket-sale'
+import { type FailureCause, failureCause } from '../../failure/failure-cause'
 import { formatYenAmount } from '../../lib/format-currency'
 import {
 	displayLanguage,
 	formatInstantAtVenue,
 } from '../../lib/time-format/time-format'
 import { toDomesticDisplay, toE164 } from '../../lib/to-e164'
-import { IErrorBoundaryService } from '../../services/error-boundary-service'
+import { IErrorReporter } from '../../services/error-reporter'
 import { IHeldSeatTypeService } from '../../services/held-seat-type-service'
 import {
 	CARD_FORM_OPTIONS,
@@ -102,7 +103,7 @@ export interface ResaleEntryMessage {
  */
 export class NewResaleEntryRoute implements IRouteViewModel {
 	private readonly logger = resolve(ILogger).scopeTo('NewResaleEntryRoute')
-	private readonly errorBoundary = resolve(IErrorBoundaryService)
+	private readonly errorReporter = resolve(IErrorReporter)
 	private readonly concertClient = resolve(IConcertRpcClient)
 	private readonly saleClient = resolve(ITicketSaleRpcClient)
 	private readonly entryClient = resolve(IResaleEntryRpcClient)
@@ -111,6 +112,8 @@ export class NewResaleEntryRoute implements IRouteViewModel {
 	private readonly heldSeatTypes = resolve(IHeldSeatTypeService)
 
 	public step: ResaleEntryStep = 'loading'
+	/** Why the last read failed, for the page error. */
+	public cause: FailureCause = 'service'
 	public event: ConcertPageConcert | null = null
 	/** The TicketStock this screen applies for: one seat type of the event. */
 	public stock: TicketStock | null = null
@@ -174,7 +177,8 @@ export class NewResaleEntryRoute implements IRouteViewModel {
 		this.abortController?.abort()
 		this.abortController = new AbortController()
 		const { signal } = this.abortController
-		this.step = 'loading'
+		// A page error stays while it tries again.
+		if (this.step !== 'error') this.step = 'loading'
 
 		if (!this.stripe.isConfigured) {
 			this.step = 'unavailable'
@@ -200,6 +204,7 @@ export class NewResaleEntryRoute implements IRouteViewModel {
 				eventId: this.eventId,
 				error: err,
 			})
+			this.cause = failureCause(err)
 			this.step = 'error'
 			return
 		}
@@ -495,7 +500,7 @@ export class NewResaleEntryRoute implements IRouteViewModel {
 			this.message = { key: 'newResaleEntry.error.payment' }
 			return
 		}
-		this.errorBoundary.addBreadcrumb('action', 'submit_resale_entry')
+		this.errorReporter.addBreadcrumb('action', 'submit_resale_entry')
 		this.message = null
 		this.cardError = ''
 		this.step = 'submitting'

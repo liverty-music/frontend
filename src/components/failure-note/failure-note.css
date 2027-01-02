@@ -1,0 +1,18 @@
+@layer block {
+	@scope (failure-note) {
+		:scope {
+			display: block;
+		}
+
+		/* Nothing to tell takes no room, and no gap, in the sheet's stack. */
+		:scope:not(:has(> p)) {
+			display: none;
+		}
+
+		.failure-note-what,
+		.failure-note-reason {
+			display: block;
+			word-break: auto-phrase;
+		}
+	}
+}

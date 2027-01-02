@@ -1,7 +1,87 @@
+/* The page error. As a page: one centred column. As a part: a Material 3
+   outlined card (https://m3.material.io/components/cards/specs: outline-variant
+   border, corner medium, 16px sides) with the picture beside the words. */
 @layer block {
 	@scope (page-error) {
 		:scope {
 			display: block;
+		}
+
+		.page-error {
+			display: grid;
+			gap: var(--space-xs);
+			justify-items: center;
+
+			padding: var(--space-l) var(--space-m);
+
+			text-align: center;
+		}
+
+		.page-error-text {
+			display: grid;
+			gap: var(--space-xs);
+			justify-items: center;
+		}
+
+		/* Lines of even length that break between phrases, not inside a word. */
+		.page-error-title,
+		.page-error-body {
+			text-wrap: balance;
+			word-break: auto-phrase;
+		}
+
+		.page-error-title {
+			color: var(--md-sys-color-on-surface);
+		}
+
+		/* One sentence on each line: the catalog breaks the line between them. */
+		.page-error-body {
+			max-inline-size: 23em;
+			color: var(--md-sys-color-on-surface-variant);
+			white-space: pre-line;
+		}
+
+		.page-error-action {
+			display: grid;
+			justify-items: center;
+			padding-block-start: var(--space-xs);
+		}
+
+		.page-error-action:not(:has(*)) {
+			display: none;
+		}
+
+		/* Its room is kept, so the button stays where it was when it appears. */
+		.page-error-tried {
+			min-block-size: 1lh;
+			color: var(--md-sys-color-on-surface-variant);
+		}
+
+		.page-error[data-part="true"] {
+			grid-template-columns: 5.5rem [words] minmax(0, 1fr);
+			gap: var(--space-3xs) var(--space-xs);
+			place-items: start;
+
+			padding: var(--space-s);
+			border: 1px solid var(--md-sys-color-outline-variant);
+			border-radius: var(--md-sys-shape-corner-medium);
+
+			text-align: start;
+
+			.page-error-illustration {
+				inline-size: 5.5rem;
+			}
+
+			.page-error-text {
+				gap: var(--space-3xs);
+				justify-items: start;
+			}
+
+			.page-error-action,
+			.page-error-tried {
+				grid-column: words;
+				justify-items: start;
+			}
 		}
 	}
 }

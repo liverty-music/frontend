@@ -6,6 +6,7 @@ import { Snack } from '../../../shared/ui/snack-bar/snack'
 import { IAppConfig } from '../../config/app-config'
 import type { Artist } from '../../entities/artist'
 import { type FollowPlan, tierSpec } from '../../entities/follow-plan'
+import { IFailureSnack } from '../../failure/failure-snack'
 import {
 	Events,
 	IAnalyticsService,
@@ -63,6 +64,7 @@ export class FollowLimitSheet {
 	private readonly followPlan = resolve(IFollowPlanStore)
 	private readonly followStore = resolve(IFollowStore)
 	private readonly ea = resolve(IEventAggregator)
+	private readonly failureSnack = resolve(IFailureSnack)
 	private readonly i18n = resolve(I18N)
 	private readonly router = resolve(IRouter)
 	private readonly routerEvents = resolve(IRouterEvents)
@@ -146,7 +148,7 @@ export class FollowLimitSheet {
 			this.logger.warn('Reading the follow plan failed', { error: err })
 			if (!this.plan) {
 				if (this.artist === artist) this.close()
-				this.ea.publish(new Snack(this.i18n.tr('plan.loadFailed'), 'error'))
+				this.failureSnack.show('followLimit.loadFailed', err)
 				return
 			}
 		}
@@ -248,13 +250,10 @@ export class FollowLimitSheet {
 	}
 
 	private reportFailure(err: unknown, artist: Artist): void {
-		if (reportFollowRefusal(err, artist, this.ea, this.i18n)) return
-		this.ea.publish(
-			new Snack(
-				this.i18n.tr('discovery.followFailed', { name: artist.name }),
-				'error',
-			),
-		)
+		if (reportFollowRefusal(err, artist, this.ea, this.failureSnack)) return
+		this.failureSnack.show('discovery.followFailed', err, {
+			params: { name: artist.name },
+		})
 	}
 
 	private announceFollowed(artist: Artist): void {

@@ -2,16 +2,13 @@ import { IAppTask } from '@aurelia/runtime-html'
 import { DI, Registration } from 'aurelia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import {
-	AppError,
-	IErrorBoundaryService,
-} from '../../src/services/error-boundary-service'
+import { IErrorReporter } from '../../src/services/error-reporter'
 import {
 	GlobalErrorHandlingTask,
 	isExtensionError,
 } from '../../src/services/global-error-handler'
 
-const BANNER_SPEC = 'components/infrastructure/fan/web/global/error-banner'
+const REPORT_SPEC = 'components/infrastructure/fan/web/global/error-report'
 
 describe('GlobalErrorHandlingTask', () => {
 	let captureError: ReturnType<typeof vi.fn>
@@ -21,9 +18,7 @@ describe('GlobalErrorHandlingTask', () => {
 	/** Runs the AppTask the way Aurelia does at `creating`. */
 	function start(): void {
 		const container = DI.createContainer()
-		container.register(
-			Registration.instance(IErrorBoundaryService, { captureError }),
-		)
+		container.register(Registration.instance(IErrorReporter, { captureError }))
 		GlobalErrorHandlingTask.register(container)
 		for (const task of container.getAll(IAppTask)) void task.run()
 	}
@@ -72,7 +67,7 @@ describe('GlobalErrorHandlingTask', () => {
 		vi.restoreAllMocks()
 	})
 
-	it(`@spec ${BANNER_SPEC} "Unhandled synchronous error is caught"`, () => {
+	it(`@spec ${REPORT_SPEC} "Unhandled synchronous error is caught"`, () => {
 		start()
 		const err = new Error('boom')
 
@@ -81,11 +76,9 @@ describe('GlobalErrorHandlingTask', () => {
 		expect(captureError).toHaveBeenCalledWith(err, 'unhandled_error')
 		// `false` keeps the browser's own console log.
 		expect(handled).toBe(false)
-		// The Error ID is generated from the captured value.
-		expect(new AppError(err, 'unhandled_error').id).toMatch(/^ERR-[0-9a-f]{8}$/)
 	})
 
-	it(`@spec ${BANNER_SPEC} "Unhandled promise rejection is caught"`, () => {
+	it(`@spec ${REPORT_SPEC} "Unhandled promise rejection is caught"`, () => {
 		start()
 		const reason = { code: 3 }
 
@@ -97,7 +90,7 @@ describe('GlobalErrorHandlingTask', () => {
 		expect(event.defaultPrevented).toBe(false)
 	})
 
-	it(`@spec ${BANNER_SPEC} "An earlier error handler keeps working"`, () => {
+	it(`@spec ${REPORT_SPEC} "An earlier error handler keeps working"`, () => {
 		const earlier = vi.fn()
 		window.onerror = earlier
 		start()
@@ -127,7 +120,7 @@ describe('GlobalErrorHandlingTask', () => {
 		expect(captureError).toHaveBeenCalledOnce()
 	})
 
-	it(`@spec ${BANNER_SPEC} "Error without an error object keeps its location"`, () => {
+	it(`@spec ${REPORT_SPEC} "Error without an error object keeps its location"`, () => {
 		start()
 
 		raise('Script error.', 'https://cdn.example/lib.js')
@@ -141,12 +134,9 @@ describe('GlobalErrorHandlingTask', () => {
 			lineno: 12,
 			colno: 34,
 		})
-		const appError = new AppError(value, 'unhandled_error')
-		expect(appError.message).toBe('Script error.')
-		expect(appError.stack).toBe('at https://cdn.example/lib.js:12:34')
 	})
 
-	it(`@spec ${BANNER_SPEC} "Error raised by a browser extension"`, () => {
+	it(`@spec ${REPORT_SPEC} "Error raised by a browser extension"`, () => {
 		start()
 		const fromExtension = new Error('ext')
 		fromExtension.stack =

@@ -483,13 +483,13 @@ describe('ConcertRoute', () => {
 				expect(sut.isFollowed(performer)).toBe(false)
 				expect(limitSheets()).toEqual([])
 				expect(ea.published.map((x) => [x.message, x.severity])).toEqual([
-					['followLimit.dailyCap', 'info'],
+					['followLimit.dailyCap', 'error'],
 				])
 			})
 		})
 	})
 
-	it('says to try later when an unfollow is refused for too many calls', async () => {
+	it('says why an unfollow is refused for too many calls', async () => {
 		auth = createMockAuth({ isAuthenticated: true })
 		const sut = build()
 		await open(sut)
@@ -501,7 +501,9 @@ describe('ConcertRoute', () => {
 
 		await sut.toggleFollow(performer)
 
-		expect(ea.published.map((x) => x.message)).toEqual(['common.tooMany'])
+		expect(ea.published.map((x) => [x.message, x.detail])).toEqual([
+			['concert.follow.failed', 'failure.tooMany.title'],
+		])
 	})
 
 	describe('date tabs', () => {
@@ -1011,7 +1013,7 @@ describe('ConcertRoute', () => {
 			await open(sut)
 			expect(sut.state).toBe('error')
 
-			sut.retry()
+			void sut.load()
 			await vi.waitFor(() => expect(sut.state).toBe('ready'))
 			expect(sut.event?.id).toBe(EVENT_ID)
 		})
@@ -1055,7 +1057,7 @@ describe('ConcertRoute', () => {
 			await open(sut)
 			expect(views()).toEqual([])
 
-			sut.retry()
+			void sut.load()
 			await vi.waitFor(() => expect(sut.state).toBe('ready'))
 
 			expect(views()).toEqual([view(EVENT_ID)])

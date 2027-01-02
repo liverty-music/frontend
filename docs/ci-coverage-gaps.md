@@ -123,7 +123,7 @@ exclusion comment as a claim to check, not as a fact.
 
   The spec had rotted while unrun and needed three repairs: the help trigger had
   moved from the page header into the FAB launcher, `.sheet-body` had become
-  ambiguous (`error-banner` mounts its own `bottom-sheet`), and the first-visit
+  ambiguous (the error banner of the time mounted its own `bottom-sheet`), and the first-visit
   help auto-open had to be suppressed to reach the state under test.
 
 ## Open defect

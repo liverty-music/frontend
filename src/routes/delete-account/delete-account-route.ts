@@ -10,6 +10,8 @@ import type {
 	DeletionBlockerKind,
 } from '../../entities/deletion-blocker'
 import { tierSpec } from '../../entities/follow-plan'
+import { type ActionFailure, actionFailure } from '../../failure/action-failure'
+import { type FailureCause, failureCause } from '../../failure/failure-cause'
 import {
 	Events,
 	IAnalyticsService,
@@ -30,8 +32,7 @@ export type BlockersState = 'loading' | 'ready' | 'error'
  * Where the deletion stands: not asked yet, the call in flight, the fresh
  * sign-in or the call did not delete the account, or it is deleted.
  */
-export type DeletionState =
-	'idle' | 'deleting' | 'notDeleted' | 'failed' | 'deleted'
+export type DeletionState = 'idle' | 'deleting' | 'notDeleted' | 'deleted'
 
 /** The catalog key of each blocker kind's line ("… {{count}} 枚"). */
 const BLOCKER_KEYS: Record<DeletionBlockerKind, string> = {
@@ -75,6 +76,10 @@ export class DeleteAccountRoute {
 	public blockersState: BlockersState = 'loading'
 	public blockers: ListedBlocker[] = []
 	public deletionState: DeletionState = 'idle'
+	/** The deletion that failed; the delete control is offered again. */
+	public deletionFailure: ActionFailure | null = null
+	/** Why the read of the blockers failed. */
+	public blockersCause: FailureCause = 'service'
 
 	/** Bound via `component.ref` to the confirmation dialog. */
 	public confirmDialog?: ConfirmDialog
@@ -149,7 +154,8 @@ export class DeleteAccountRoute {
 	 * retry of a failed read.
 	 */
 	public async loadBlockers(): Promise<void> {
-		this.blockersState = 'loading'
+		// A page error stays while it tries again.
+		if (this.blockersState !== 'error') this.blockersState = 'loading'
 		try {
 			// The plan only picks the paid-plan statement: a failed read shows the
 			// one read before, or says it for any paid plan, and never blocks
@@ -167,6 +173,7 @@ export class DeleteAccountRoute {
 			this.logger.warn('Failed to read the deletion blockers', {
 				code: err.code,
 			})
+			this.blockersCause = failureCause(err)
 			this.blockersState = 'error'
 		}
 	}
@@ -181,16 +188,15 @@ export class DeleteAccountRoute {
 		if (!this.canDelete) return
 		const confirmed = (await this.confirmDialog?.ask()) ?? false
 		if (!confirmed || !this.canDelete) return
+		// What is told from here on is about this attempt.
+		this.deletionState = 'idle'
+		this.deletionFailure = null
 		try {
 			await this.signInAgain()
 		} catch (err) {
 			this.logger.warn('Failed to start the fresh sign-in', { error: err })
+			this.deletionFailure = actionFailure('deleteAccount.deleteFailed', err)
 		}
-	}
-
-	/** Retry of a failed deletion: the proof was dropped, so sign in again. */
-	public async retryDelete(): Promise<void> {
-		await this.signInAgain()
 	}
 
 	private async signInAgain(): Promise<void> {
@@ -219,8 +225,10 @@ export class DeleteAccountRoute {
 			this.logger.warn('Account deletion failed', { code: err.code })
 			// Something started meanwhile (e.g. a ticket bought in another tab):
 			// show what blocks deletion now.
-			this.deletionState =
-				err.code === Code.FailedPrecondition ? 'idle' : 'failed'
+			this.deletionState = 'idle'
+			if (err.code !== Code.FailedPrecondition) {
+				this.deletionFailure = actionFailure('deleteAccount.deleteFailed', err)
+			}
 			await this.loadBlockers()
 			return
 		} finally {

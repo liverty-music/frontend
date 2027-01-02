@@ -1,0 +1,20 @@
+@layer block {
+	@scope (snack-item) {
+		/* A two-line message breaks between phrases, never inside a word, and
+		   balances its lines (graceful no-op where unsupported). */
+		.snack-message {
+			flex: 1;
+			text-wrap: balance;
+			word-break: auto-phrase;
+
+			/* A message may also give its two lines itself, split by a newline. */
+			white-space: pre-line;
+		}
+
+		/* Why, below what failed. */
+		.snack-detail {
+			display: block;
+			text-wrap: balance;
+		}
+	}
+}

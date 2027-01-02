@@ -20,11 +20,10 @@
   <!-- Any other failure: retry -->
   <page-error
     if.bind="state === 'error'"
-    message.bind="'concert.error.body' | t"
+    cause.bind="cause"
+    retry-action.bind="() => load()"
     data-testid="event-error"
-  >
-    <button type="button" class="[ button ] [ state-layer ]" click.trigger="retry()" t="concert.error.retry"></button>
-  </page-error>
+  ></page-error>
 
   <template if.bind="state === 'ready' && event">
     <!-- Cover image, or the brand placeholder -->

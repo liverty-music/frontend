@@ -5,11 +5,10 @@
 
 	<page-error
 		if.bind="state === 'error'"
-		message.bind="'resaleEntries.error' | t"
+		cause.bind="cause"
+		retry-action.bind="() => load()"
 		data-testid="resale-entries-error"
-	>
-		<button type="button" class="[ button ] [ state-layer ]" click.trigger="load()" t="resaleEntries.retry"></button>
-	</page-error>
+	></page-error>
 
 	<p if.bind="state === 'ready' && rows.length === 0" class="[ resale-entries-lead ] [ md-typescale-body-medium ]" data-testid="resale-entries-empty" t="resaleEntries.empty"></p>
 

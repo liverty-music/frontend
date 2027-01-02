@@ -21,8 +21,9 @@ export class PasskeyRequestError extends Error {
 	constructor(
 		public readonly failure: PasskeyRequestFailure,
 		message: string,
+		options?: ErrorOptions,
 	) {
-		super(message)
+		super(message, options)
 		this.name = 'PasskeyRequestError'
 	}
 }
@@ -125,7 +126,9 @@ export class PasskeyClient {
 				},
 			})
 		} catch (err) {
-			throw new PasskeyRequestError('failed', `network error: ${String(err)}`)
+			throw new PasskeyRequestError('failed', `network error: ${String(err)}`, {
+				cause: err,
+			})
 		}
 		if (resp.status === 401) {
 			throw new PasskeyRequestError('unauthenticated', 'token rejected')

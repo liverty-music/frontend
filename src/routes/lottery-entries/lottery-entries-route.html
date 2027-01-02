@@ -9,11 +9,10 @@
 
 	<page-error
 		if.bind="step === 'error'"
-		message.bind="messageKey | t"
+		cause.bind="cause"
+		retry-action.bind="() => load()"
 		data-testid="lottery-entry-status-error"
-	>
-		<button type="button" class="[ button ] [ state-layer ]" click.trigger="load()" t="lotteryEntries.reload"></button>
-	</page-error>
+	></page-error>
 
 	<section class="[ lottery-entry-status-panel card ] [ flow wrapper ] [ content-arrive ]" if.bind="step === 'loaded'" data-testid="lottery-entry-status-entry">
 		<output class="[ lottery-entry-status-result ] [ md-typescale-headline-small ]" data-tone.bind="resultTone" t.bind="stateLabelKey"></output>

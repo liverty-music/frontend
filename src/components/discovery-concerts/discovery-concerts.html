@@ -15,11 +15,11 @@
 ></timetable-grid>
 
 <!-- Loading: content-shaped skeleton. -->
-<state-placeholder if.bind="isLoading" loading.bind="true" rows.bind="6" data-testid="discovery-concerts-loading"></state-placeholder>
+<state-placeholder if.bind="isLoading && !loadError" loading.bind="true" rows.bind="6" data-testid="discovery-concerts-loading"></state-placeholder>
 
 <page-error
   if.bind="loadError"
-  message.bind="i18n.tr('timetable.error.load')"
+  cause.bind="loadError"
   retry-action.bind="() => load()"
 ></page-error>
 

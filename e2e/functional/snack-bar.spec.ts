@@ -104,7 +104,7 @@ async function mockRpcRoutes(page: Page): Promise<void> {
 async function publishSnackDirect(
 	page: Page,
 	message: string,
-	severity: 'info' | 'warning' | 'error' = 'info',
+	severity: 'info' | 'error' = 'info',
 	durationMs = 2500,
 ): Promise<void> {
 	// The DEV bridge is attached only after `au.start()` resolves (main.ts),

@@ -76,7 +76,10 @@ const distinctId = (event: SentEvent): unknown =>
 /** The one error report. */
 async function theReport(events: SentEvent[]) {
 	await expect
-		.poll(() => reports(events).length, { message: 'error reports sent' })
+		.poll(() => reports(events).length, {
+			message: 'error reports sent',
+			timeout: 15_000,
+		})
 		.toBe(1)
 	const { properties } = reports(events)[0]
 	const [exception] = properties.$exception_list as {
@@ -209,9 +212,11 @@ test.describe('a failed start of the fan app', () => {
 
 		await page.goto(`${web.base}/welcome`)
 
-		await expect(heading(page)).toBeVisible()
+		// The shell is up, so the page error stands in the place of the screen.
+		await expect(page.locator('page-error')).toBeVisible()
+		await expect(heading(page)).toHaveCount(0)
 		const { properties, exception } = await theReport(events)
-		expect(properties.error_source).toBe('bootstrap_error')
+		expect(properties.error_source).toBe('router_navigation_error')
 		expect(exception.value).toMatch(/welcome-route-[a-z0-9]+\.js/)
 	})
 
@@ -310,10 +315,10 @@ test.describe('a failed start of the fan app', () => {
 		}
 	})
 
-	// @spec components/infrastructure/fan/web/global/error-banner "Analytics off still sends the report"
-	// @spec components/infrastructure/fan/web/global/error-banner "Two errors of one fan with analytics off"
-	// @spec components/infrastructure/fan/web/global/error-banner "An error that repeats without end"
-	// @spec components/infrastructure/fan/web/global/error-banner "Tokens are redacted from the report"
+	// @spec components/infrastructure/fan/web/global/error-report "Analytics off still sends the report"
+	// @spec components/infrastructure/fan/web/global/error-report "Two errors of one fan with analytics off"
+	// @spec components/infrastructure/fan/web/global/error-report "An error that repeats without end"
+	// @spec components/infrastructure/fan/web/global/error-report "Tokens are redacted from the report"
 	test('an error of the running app is reported without IDs and steps when the fan turned analytics off', async ({
 		page,
 	}) => {
@@ -348,7 +353,6 @@ test.describe('a failed start of the fan app', () => {
 			$current_url: `${web.base}/welcome`,
 			$process_person_profile: false,
 		})
-		expect(properties.error_id).toEqual(expect.any(String))
 		for (const name of IDENTIFYING) {
 			expect(properties, name).not.toHaveProperty(name)
 		}

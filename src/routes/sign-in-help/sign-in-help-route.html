@@ -1,3 +1,4 @@
+<import from="../../components/failure-note/failure-note"></import>
 <!-- The page title is owned by the shell-hosted <page-header> (data.titleKey). -->
 <main class="[ sign-in-help ] [ stack page ]">
   <p t="signInHelp.lead" class="[ sign-in-help-lead ] [ md-typescale-body-large ]"></p>
@@ -31,8 +32,7 @@
       />
     </label>
     <p id="sign-in-help-email-error" if.bind="emailInvalid" class="[ field-error ] [ md-typescale-body-medium ]" role="alert"><svg-icon name="warning" size="sm" aria-hidden="true"></svg-icon><span t="signInHelp.emailInvalid"></span></p>
-    <p if.bind="error === 'tooMany'" role="alert" t="signInHelp.tooMany" class="[ sign-in-help-error ] [ md-typescale-body-medium ]" data-testid="sign-in-help-too-many"></p>
-    <p if.bind="error === 'failed'" role="alert" t="signInHelp.failed" class="[ sign-in-help-error ] [ md-typescale-body-medium ]" data-testid="sign-in-help-failed"></p>
+    <failure-note failure.bind="failure"></failure-note>
     <button
       type="submit"
       aria-busy.bind="sending"
@@ -40,7 +40,7 @@
       class="[ button ] [ state-layer ]"
       data-testid="sign-in-help-send"
     >
-      <span if.bind="error === 'failed'" t="signInHelp.retry"></span>
+      <span if.bind="failure" t="signInHelp.retry"></span>
       <span else t="signInHelp.send"></span>
     </button>
   </form>

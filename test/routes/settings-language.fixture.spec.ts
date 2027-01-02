@@ -249,7 +249,7 @@ describe('Settings language and home area (fixture)', () => {
 
 	// @spec components/infrastructure/fan/web/route/settings "Language change RPC failure"
 	// @spec components/infrastructure/fan/web/global/i18n "Authenticated language switch RPC failure"
-	it('keeps the language and says so with a Snack when the save fails', async () => {
+	it('keeps the language and says so in the open sheet when the save fails', async () => {
 		const r = await render({
 			authenticated: true,
 			lng: 'ja',
@@ -266,8 +266,44 @@ describe('Settings language and home area (fixture)', () => {
 		expect(r.rpc.setPreferredLanguage).toHaveBeenCalledOnce()
 		expect(r.i18n.getLocale()).toBe('ja')
 		expect(r.languageRow()).toBe('日本語')
-		expect(r.snacks).toHaveLength(1)
-		expect(r.snacks[0].message).toBe(ja.settings.languageChangeError)
+		expect(r.vm.languageSelectorOpen).toBe(true)
+		const note = r.host.querySelector('failure-note p')
+		expect(note?.textContent).toContain(ja.settings.languageChangeError)
+		expect(note?.textContent).toContain(ja.failure.service.reason)
+		expect(r.snacks).toEqual([])
+
+		// Opened again, the sheet has nothing to say yet.
+		r.vm.languageSelectorOpen = false
+		r.vm.openLanguageSelector()
+		await tasksSettled()
+		expect(r.host.querySelector('failure-note p')).toBeNull()
+		await r.fixture.stop(true)
+	})
+
+	// @spec components/infrastructure/fan/web/global/error-messages "An action fails after its sheet was closed"
+	it('tells in a snack a language that could not be saved after the sheet was closed', async () => {
+		let fail!: (err: Error) => void
+		const r = await render({
+			authenticated: true,
+			lng: 'ja',
+			preferredLanguage: 'ja',
+			setPreferredLanguage: () =>
+				new Promise<never>((_, reject) => {
+					fail = reject
+				}),
+		})
+		r.vm.openLanguageSelector()
+		await tasksSettled()
+		await r.choose('English')
+
+		r.vm.languageSelectorOpen = false
+		fail(new ConnectError('unavailable', Code.Unavailable))
+
+		await vi.waitFor(() =>
+			expect(r.snacks.map((snack) => snack.message)).toEqual([
+				ja.settings.languageChangeError,
+			]),
+		)
 		await r.fixture.stop(true)
 	})
 

@@ -31,7 +31,7 @@ import { DiscoverySearchResults } from './routes/discovery/discovery-search-resu
 import { MyArtistsRoute } from './routes/my-artists/my-artists-route'
 import type { MenuAction } from './services/action-menu-service'
 import { IAuthService } from './services/auth-service'
-import { IErrorBoundaryService } from './services/error-boundary-service'
+import { IErrorReporter } from './services/error-reporter'
 import { IFollowPlanStore } from './services/follow-plan-store'
 import { IFollowStore } from './services/follow-store'
 import { IHomeAreaPromptService } from './services/home-area-prompt-service'
@@ -170,8 +170,8 @@ function shell({
 		// The shell hosts the follow-limit sheet, closed in these stories.
 		followPlan: [IFollowPlanStore, { plan: undefined }],
 		follow: [IFollowStore, { followedCount: 0 }],
-		errorBoundary: [
-			IErrorBoundaryService,
+		errorReporter: [
+			IErrorReporter,
 			{ captureError: noop, addBreadcrumb: noop, currentError: null },
 		],
 	}
@@ -379,7 +379,7 @@ export const TabPage = {
 			const grid = getComputedStyle(root)
 			await expect(grid.display).toBe('grid')
 			await expect(grid.gridTemplateAreas).toBe(
-				'"header" "notice" "viewport" "dock" "nav"',
+				'"header" "viewport" "dock" "nav"',
 			)
 			await expect(box(root).height).toBe(innerHeight)
 			const viewport = one(canvasElement, 'au-viewport')
@@ -495,13 +495,12 @@ export const SnackSinksTheFab = {
 
 			// @spec components/infrastructure/fan/web/global/snack-bar "Same placement for every severity"
 			const bottoms: number[] = []
-			for (const severity of ['info', 'warning', 'error'] as const) {
+			for (const severity of ['info', 'error'] as const) {
 				const snack = await openSnack(canvasElement, severity)
 				bottoms.push(box(one(canvasElement, '.snack-item')).bottom)
 				await closeSnack(canvasElement, snack)
 			}
 			await expect(Math.abs(bottoms[1] - bottoms[0])).toBeLessThan(1)
-			await expect(Math.abs(bottoms[2] - bottoms[0])).toBeLessThan(1)
 		})
 	},
 } satisfies Story

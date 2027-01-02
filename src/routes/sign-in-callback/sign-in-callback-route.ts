@@ -3,6 +3,7 @@ import type { NavigationInstruction, Params, RouteNode } from '@aurelia/router'
 import { ILogger, resolve } from 'aurelia'
 
 import { takeAuthAttempt } from '../../adapter/storage/auth-attempt-storage'
+import { type FailureCause, failureCause } from '../../failure/failure-cause'
 import {
 	Events,
 	IAnalyticsService,
@@ -34,6 +35,7 @@ export class SignInCallbackRoute {
 	 * fixed catalog copy; the error itself goes only to the console log.
 	 */
 	public failed = false
+	public cause: FailureCause = 'service'
 
 	private readonly authService = resolve(IAuthService)
 	private readonly userStore = resolve(IUserStore)
@@ -111,6 +113,7 @@ export class SignInCallbackRoute {
 			// a later, unrelated successful sign-in.
 			this.authService.takeReturnTo()
 			// Let the component render the fixed failure copy.
+			this.cause = failureCause(err)
 			this.failed = true
 			this.analytics.capture(Events.AuthFailed, {
 				flow: attempt?.kind ?? 'unknown',

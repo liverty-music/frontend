@@ -251,14 +251,14 @@ describe('Withdrawal screen (fixture)', () => {
 		const { q, blockerLines } = await app.open()
 
 		expect(q('delete-account-load-error')?.textContent).toContain(
-			ja.deleteAccount.loadFailed,
+			ja.failure.service.title,
 		)
-		expect(q('delete-account-retry-load')).not.toBeNull()
+		expect(q('page-error-retry')).not.toBeNull()
 		expect(q('delete-account-delete')).toBeNull()
 
 		// Retrying reads again.
 		app.users.listDeletionBlockers.mockResolvedValueOnce(TWO_UPCOMING_TICKETS)
-		q<HTMLButtonElement>('delete-account-retry-load')?.click()
+		q<HTMLButtonElement>('page-error-retry')?.click()
 		await settle()
 		expect(app.users.listDeletionBlockers).toHaveBeenCalledTimes(2)
 		expect(blockerLines()).toEqual(['開催前の公演のチケット 2 枚'])
@@ -505,7 +505,8 @@ describe('Withdrawal screen (fixture)', () => {
 		expect(app.freshSignIn.sessionFor('deleteAccount')).toBeNull()
 	})
 
-	it('shows any other failure with a retry that signs in again, and keeps the fan signed in', async () => {
+	// @spec components/infrastructure/fan/web/route/delete-account "Deletion fails"
+	it('says why any other failure deleted nothing, keeps the fan signed in and offers the delete control again', async () => {
 		const app = setup(async () => [])
 		await confirmFromScreen(app)
 		app.manager.signInAs(FAN_SUB)
@@ -518,15 +519,51 @@ describe('Withdrawal screen (fixture)', () => {
 		expect(back.q('delete-account-failed')?.textContent).toContain(
 			ja.deleteAccount.deleteFailed,
 		)
+		expect(back.q('delete-account-failed')?.textContent).toContain(
+			ja.failure.service.reason,
+		)
 		expect(app.auth.signOutLocally).not.toHaveBeenCalled()
 		expect(app.analytics.reset).not.toHaveBeenCalled()
 
-		back.q<HTMLButtonElement>('delete-account-retry-delete')?.click()
+		// Deleting is never tried again by itself, only from its own control.
+		window.dispatchEvent(new Event('online'))
 		await settle()
-		expect(app.manager.signinRedirect).toHaveBeenCalledTimes(2)
-		expect(app.manager.signinRedirect).toHaveBeenLastCalledWith(
-			expect.objectContaining({ state: { returnTo: 'deleteAccount' } }),
+		expect(app.manager.signinRedirect).toHaveBeenCalledTimes(1)
+		expect(back.q('page-error-retry')).toBeNull()
+		expect(back.q('delete-account-delete')).not.toBeNull()
+	})
+
+	it('tells only the latest attempt when the fan comes back without signing in', async () => {
+		const app = setup(async () => [])
+		await confirmFromScreen(app)
+		app.manager.signInAs(FAN_SUB)
+		await app.callback()
+		app.users.delete.mockRejectedValueOnce(
+			new ConnectError('down', Code.Unavailable),
 		)
+		// The first screen is gone once the callback opens the next one.
+		await mounted.pop()?.stop(true)
+		const screen = await confirmFromScreen(app)
+		expect(screen.q('failure-note')).toBeNull()
+
+		window.dispatchEvent(
+			new PageTransitionEvent('pageshow', { persisted: true }),
+		)
+		await settle()
+		expect(screen.q('delete-account-not-deleted')).not.toBeNull()
+		expect(screen.q('failure-note')).toBeNull()
+	})
+
+	it('says so when the sign-in before the deletion cannot be started', async () => {
+		const app = setup(async () => [])
+		app.manager.signinRedirect.mockRejectedValueOnce(
+			new TypeError('Failed to fetch'),
+		)
+		const screen = await confirmFromScreen(app)
+		expect(screen.q('failure-note')?.textContent).toContain(
+			ja.deleteAccount.deleteFailed,
+		)
+		expect(screen.q('delete-account-delete')).not.toBeNull()
 	})
 
 	it('drops the proof when the fan leaves the screen', async () => {

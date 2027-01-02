@@ -13,7 +13,7 @@ import type { Artist } from '../../../src/entities/artist'
 import type { Concert } from '../../../src/entities/concert'
 import { IAnalyticsService } from '../../../src/lib/analytics/analytics-service'
 import { IAuthService } from '../../../src/services/auth-service'
-import { IErrorBoundaryService } from '../../../src/services/error-boundary-service'
+import { IErrorReporter } from '../../../src/services/error-reporter'
 import {
 	DailyFollowCapError,
 	FollowLimitReached,
@@ -28,7 +28,7 @@ import { ITicketJourneyStore } from '../../../src/services/ticket-journey-store'
 import { IUserStore } from '../../../src/services/user-store'
 import { DateValueConverter } from '../../../src/value-converters/date'
 import { createMockAuth } from '../../helpers/mock-auth'
-import { createMockErrorBoundary } from '../../helpers/mock-error-boundary'
+import { createMockErrorReporter } from '../../helpers/mock-error-reporter'
 import { createMockHistory } from '../../helpers/mock-history'
 
 /**
@@ -100,7 +100,7 @@ async function render(ev: Concert, isConcertsView: boolean, o: Options = {}) {
 		},
 		[
 			// Key actions add a step for the error report.
-			Registration.instance(IErrorBoundaryService, createMockErrorBoundary()),
+			Registration.instance(IErrorReporter, createMockErrorReporter()),
 			I18nConfiguration.customize((opts) => {
 				opts.initOptions = {
 					lng: 'en',
@@ -282,8 +282,10 @@ describe('ConcertSheet follow CTA (fixture)', () => {
 		await tasksSettled()
 
 		expect(button()?.textContent).toBe('discoveryConcerts.follow.action')
-		const snack = published.find((m) => m instanceof Snack) as Snack
-		expect(snack.message).toBe('followLimit.dailyCap')
+		// The pressed button is in the open sheet, so it is told beside it.
+		const note = fixture.appHost.querySelector('failure-note')
+		expect(note?.textContent?.trim()).toBe('followLimit.dailyCap')
+		expect(published.some((m) => m instanceof Snack)).toBe(false)
 		expect(published.some((m) => m instanceof FollowLimitReached)).toBe(false)
 		await fixture.stop(true)
 	})
@@ -298,9 +300,10 @@ describe('ConcertSheet follow CTA (fixture)', () => {
 		await tasksSettled()
 
 		expect(button()?.textContent).toBe('discoveryConcerts.follow.action')
-		const snack = published.find((m) => m instanceof Snack) as Snack
-		expect(snack.message).toBe('discovery.followFailed')
-		expect(snack.severity).toBe('error')
+		const note = fixture.appHost.querySelector('failure-note')
+		expect(note?.textContent).toContain('discovery.followFailed')
+		expect(note?.textContent).toContain('failure.service.reason')
+		expect(published.some((m) => m instanceof Snack)).toBe(false)
 		await fixture.stop(true)
 	})
 })

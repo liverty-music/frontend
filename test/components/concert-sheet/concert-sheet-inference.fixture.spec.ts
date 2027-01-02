@@ -456,9 +456,7 @@ describe('a hype level raised by a journey change is shown with undo', () => {
 
 		await vi.waitFor(() => expect(snacks).toHaveLength(2))
 		expect(snacks[1].severity).toBe('error')
-		expect(snacks[1].message).toBe(
-			'取り消せませんでした。もう一度お試しください。',
-		)
+		expect(snacks[1].message).toBe('取り消せませんでした')
 		expect(followStore.hypeByArtist.get('a1')).toBe('away')
 		await fixture.stop(true)
 	})

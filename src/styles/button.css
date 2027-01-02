@@ -104,8 +104,11 @@
 	}
 
 	.button[data-variant="on-container"] {
-		border-color: color-mix(in oklch, var(--color-white) 62%, transparent);
-		color: var(--color-white);
-		background: color-mix(in oklch, var(--color-white) 18%, transparent);
+		/* The text colour of whatever it lies on. */
+		--_on: currentcolor;
+
+		border-color: color-mix(in oklch, var(--_on) 62%, transparent);
+		color: inherit;
+		background: color-mix(in oklch, var(--_on) 18%, transparent);
 	}
 }

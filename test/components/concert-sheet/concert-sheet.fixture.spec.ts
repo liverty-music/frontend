@@ -15,7 +15,7 @@ import type { Concert, JourneyStatus } from '../../../src/entities/concert'
 import { IAnalyticsService } from '../../../src/lib/analytics/analytics-service'
 import ja from '../../../src/locales/ja/translation.json'
 import { IAuthService } from '../../../src/services/auth-service'
-import { IErrorBoundaryService } from '../../../src/services/error-boundary-service'
+import { IErrorReporter } from '../../../src/services/error-reporter'
 import { IFollowStore } from '../../../src/services/follow-store'
 import {
 	INotificationPromptService,
@@ -25,7 +25,7 @@ import { ITicketJourneyStore } from '../../../src/services/ticket-journey-store'
 import { IUserStore } from '../../../src/services/user-store'
 import { DateValueConverter } from '../../../src/value-converters/date'
 import { createMockAuth } from '../../helpers/mock-auth'
-import { createMockErrorBoundary } from '../../helpers/mock-error-boundary'
+import { createMockErrorReporter } from '../../helpers/mock-error-reporter'
 import { createMockHistory } from '../../helpers/mock-history'
 
 /**
@@ -142,7 +142,7 @@ async function render(ev: Concert, opts: RenderOptions = {}) {
 			DateValueConverter,
 			GuideTargetCustomAttribute,
 			Registration.instance(IAuthService, auth),
-			Registration.instance(IErrorBoundaryService, createMockErrorBoundary()),
+			Registration.instance(IErrorReporter, createMockErrorReporter()),
 			Registration.instance(IHistory, createMockHistory()),
 			Registration.instance(IFollowStore, {
 				followedIds: new Set(opts.hype ? [ev.artistId] : []),
@@ -412,7 +412,7 @@ describe('ConcertSheet ticket section (fixture)', () => {
 		await fixture.stop(true)
 	})
 
-	// @spec components/infrastructure/fan/web/global/snack-bar "The screen shows the saved value again"
+	// @spec components/infrastructure/fan/web/global/concert-sheet "Saving fails"
 	it.each([
 		['setting', 'tracking', 'applied'],
 		['clearing', 'applied', 'applied'],
@@ -428,12 +428,46 @@ describe('ConcertSheet ticket section (fixture)', () => {
 			fixture.container
 				.get(IEventAggregator)
 				.subscribe(Snack, (snack) => published.push(snack))
+			fixture.component.sheet.isOpen = true
 
 			await press(fixture.appHost, statusButton(pressed))
 
 			expect(harness.journey.get('ev-1')).toBe(shown)
-			expect(published.map((s) => [s.message, s.severity])).toEqual([
-				['concertSheet.ticketStatusFailed', 'error'],
+			const row = fixture.appHost.querySelector('.journey-row')
+			const note = row?.nextElementSibling
+			expect(note?.localName).toBe('failure-note')
+			expect(note?.textContent).toContain('concertSheet.ticketStatusFailed')
+			expect(note?.textContent).toContain('failure.service.reason')
+			expect(published).toEqual([])
+			await fixture.stop(true)
+		},
+	)
+
+	// @spec components/infrastructure/fan/web/global/snack-bar "The screen shows the saved value again"
+	it.each([
+		['closed the sheet', (sheet: ConcertSheet) => sheet.close()],
+		['left the screen', (sheet: ConcertSheet) => sheet.unbinding()],
+	])(
+		'says in a snack that a status failed once the fan has %s',
+		async (_, leave) => {
+			const fixture = await render(event(), {
+				signedIn: true,
+				status: 'tracking',
+				journeyWriteFails: true,
+			})
+			const published: Snack[] = []
+			fixture.container
+				.get(IEventAggregator)
+				.subscribe(Snack, (snack) => published.push(snack))
+			leave(fixture.component.sheet)
+
+			await press(fixture.appHost, statusButton('applied'))
+
+			expect(harness.journey.get('ev-1')).toBe('tracking')
+			expect(
+				published.map((s) => [s.message, s.options?.detail, s.severity]),
+			).toEqual([
+				['concertSheet.ticketStatusFailed', 'failure.service.reason', 'error'],
 			])
 			await fixture.stop(true)
 		},
@@ -994,7 +1028,7 @@ describe('ConcertSheet out-of-range notice (fixture)', () => {
 		},
 	)
 
-	it('says to try later when widening the level is refused for too many calls', async () => {
+	it('says why beside the button when widening the level is refused for too many calls', async () => {
 		const fixture = await render(event({ lane: 'away', matched: false }), {
 			signedIn: true,
 			hype: 'nearby',
@@ -1007,9 +1041,14 @@ describe('ConcertSheet out-of-range notice (fixture)', () => {
 			.get(IEventAggregator)
 			.subscribe(Snack, (snack) => published.push(snack))
 
+		fixture.component.sheet.isOpen = true
+
 		await press(fixture.appHost, `${notice} .out-of-range-action`)
 
-		expect(published.map((s) => s.message)).toEqual(['common.tooMany'])
+		const note = fixture.appHost.querySelector('failure-note p')
+		expect(note?.textContent).toContain('concertSheet.outOfRange.failed')
+		expect(note?.textContent).toContain('failure.tooMany.title')
+		expect(published).toEqual([])
 		expect(harness.setHype).toHaveBeenCalledTimes(1)
 		await fixture.stop(true)
 	})

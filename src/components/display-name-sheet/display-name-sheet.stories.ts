@@ -168,9 +168,7 @@ export const SaveFailed = {
 		const content = await shown(canvasElement)
 		await save(content, 'りん')
 		await waitFor(() =>
-			expect(
-				within(content).getByTestId('display-name-save-error'),
-			).toBeVisible(),
+			expect(within(content).getByTestId('failure-note')).toBeVisible(),
 		)
 		await expectMessages(content, (m) => [m.saveFailed])
 		closeSheetsAfterTest()

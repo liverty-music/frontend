@@ -179,21 +179,26 @@
 			from var(--color-error) 95% 0.03 h
 		);
 
-		/* Snack bar containers, one gradient per severity. Each stop sits at the
-		   highest lightness at which the white message, and the on-container
-		   action on its translucent white fill, keep 4.5:1 at every point of the
-		   gradient (its oklab blend dips below the ends mid-way). Info keeps the
-		   brand hues, darker than the primary role because the action needs it
-		   mid-gradient; warning is a flat amber; error a deep red. */
+		/* The info snack's gradient. Each stop sits at the highest lightness at
+		   which the white message, and the on-container action on its
+		   translucent white fill, keep 4.5:1 at every point of the gradient
+		   (its oklab blend dips below the ends mid-way). It keeps the brand
+		   hues, darker than the primary role because the action needs it
+		   mid-gradient. */
 		--md-sys-color-snack-info-from: oklch(
 			from var(--color-brand-primary) 50.5% c h
 		);
 		--md-sys-color-snack-info-to: oklch(
 			from var(--color-brand-secondary) 48% c h
 		);
-		--md-sys-color-snack-warning: oklch(47.5% 0.16 75deg);
-		--md-sys-color-snack-error-from: oklch(40% 0.2 25deg);
-		--md-sys-color-snack-error-to: oklch(45% 0.18 25deg);
+
+		/* A surface that stands out from the dark screen, such as the error
+		   snack: Material 3's inverse roles, light here. inverse-on-surface
+		   measures 12.3:1 on inverse-surface. Material 3 defines no inverse of
+		   error; this red measures 5.2:1, for the error snack's icon. */
+		--md-sys-color-inverse-surface: oklch(92% 0.012 275deg);
+		--md-sys-color-inverse-on-surface: oklch(26% 0.04 275deg);
+		--md-sys-color-inverse-error: oklch(50% 0.2 25deg);
 
 		/* Neutral / surface roles (aliases over the physical surface + text
 		   tokens). on-surface = body text; on-surface-variant = secondary text. */

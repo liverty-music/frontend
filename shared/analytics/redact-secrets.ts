@@ -2,7 +2,7 @@
  * Replaces authentication material in free text with placeholders: Bearer
  * tokens, JWTs and the OIDC `code` / `state` / token query parameters. Shared
  * by the error report sent to the team and the report email, so neither
- * carries a credential (OpenSpec `global/error-banner`).
+ * carries a credential (OpenSpec `global/error-report`).
  */
 export function redactSecrets(text: string): string {
 	return text

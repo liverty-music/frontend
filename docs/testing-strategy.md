@@ -325,7 +325,7 @@ describe('BottomNavBar', () => {
 │ Mocks:   1 (the RPC client)                                     │
 │ Effort:  Low                                                     │
 ├──────────────────────────────────────────────────────────────────┤
-│ Tier 2: Stateful services (ErrorBoundaryService, NotifManager)   │
+│ Tier 2: Stateful services (ErrorReporter, NotifManager)          │
 │ Pattern: Verify state mutations through public API               │
 │ Focus:   Observable state changes, ring buffer limits, sanitize  │
 │ Mocks:   0-1 (mostly self-contained)                             │

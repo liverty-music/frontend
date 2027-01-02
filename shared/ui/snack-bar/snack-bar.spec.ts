@@ -351,6 +351,21 @@ describe('SnackBar', () => {
 			])
 		})
 
+		it(`@spec ${SPEC} "Two snacks that stay"`, async () => {
+			update()
+			publish('ログインの期限が切れました', {
+				duration: Number.POSITIVE_INFINITY,
+			})
+			publish('フォローできませんでした')
+			await exit()
+
+			expect(await showOrder()).toEqual([
+				'フォローできませんでした',
+				'ログインの期限が切れました',
+				'新しいバージョンがあります',
+			])
+		})
+
 		it('does not come back once dismissed while aside', async () => {
 			const snack = update()
 			publish('one')

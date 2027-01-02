@@ -1,8 +1,7 @@
-import type { I18N } from '@aurelia/i18n'
 import type { IEventAggregator } from 'aurelia'
 
-import { Snack } from '../../shared/ui/snack-bar/snack'
 import type { Artist } from '../entities/artist'
+import type { IFailureSnack } from '../failure/failure-snack'
 
 /**
  * The fan already follows as many artists as the plan allows (a guest: 30):
@@ -49,14 +48,14 @@ export function reportFollowRefusal(
 	err: unknown,
 	artist: Artist,
 	ea: IEventAggregator,
-	i18n: I18N,
+	failureSnack: IFailureSnack,
 ): boolean {
 	if (err instanceof FollowLimitReachedError) {
 		ea.publish(new FollowLimitReached(artist))
 		return true
 	}
 	if (err instanceof DailyFollowCapError) {
-		ea.publish(new Snack(i18n.tr('followLimit.dailyCap'), 'info'))
+		failureSnack.show('followLimit.dailyCap')
 		return true
 	}
 	return false

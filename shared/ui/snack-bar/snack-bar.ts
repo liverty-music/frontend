@@ -14,8 +14,9 @@ import type { SnackLeavingDetail } from './snack-item'
  * its exit motion. A snack with the `replaceKey` of a shown snack dismisses it
  * and appears next; one with the key of a waiting snack takes its place in the
  * wait. A snack that stays until the person acts (`duration: Infinity`, the
- * fan app's update snack) gives way to any other: it leaves without being
- * dismissed and is shown again once nothing else is shown or waiting.
+ * fan app's offer of an update and its expired sign-in) gives way to any
+ * other: it leaves without being dismissed and is shown again once nothing
+ * else is shown or waiting.
  *
  * Each snack carries its own duration (`SnackOptions.duration`); without one
  * it follows the Material 3 durations (`Snack.durationMs`). The shown snack's
@@ -60,8 +61,11 @@ export class SnackBar {
 
 	/** Snacks waiting to be shown, oldest first. */
 	private queue: Snack[] = []
-	/** A snack that stays until the person acts, set aside for the others. */
-	private parked: Snack | null = null
+	/**
+	 * Snacks that stay until the person acts, set aside for the others; the
+	 * last one set aside is the first to come back.
+	 */
+	private parked: Snack[] = []
 	/** Snacks whose dismissal has been handled (`onDismiss` called). */
 	private readonly settled = new WeakSet<Snack>()
 	private subscription!: IDisposable
@@ -162,12 +166,11 @@ export class SnackBar {
 		if (
 			shown === null ||
 			this.queue.length === 0 ||
-			this.parked !== null ||
 			Number.isFinite(shown.durationMs)
 		) {
 			return
 		}
-		this.parked = shown
+		this.parked.push(shown)
 		this.hide()
 	}
 
@@ -176,22 +179,13 @@ export class SnackBar {
 		let next = this.queue.shift()
 		// A snack that stays until the person acts waits aside while others
 		// wait behind it, instead of appearing only to give way at once.
-		while (
-			next &&
-			!Number.isFinite(next.durationMs) &&
-			this.queue.length > 0 &&
-			this.parked === null
-		) {
-			this.parked = next
+		while (next && !Number.isFinite(next.durationMs) && this.queue.length > 0) {
+			this.parked.push(next)
 			next = this.queue.shift()
 		}
-		if (!next && this.parked) {
-			next = this.parked
-			this.parked = null
-		}
+		next ??= this.parked.pop()
 		if (!next) return
 		this.snacks = [next]
-		this.giveWay()
 	}
 
 	private dismiss(snack: Snack): void {
@@ -204,8 +198,9 @@ export class SnackBar {
 		}
 		// A parked snack is either waiting aside or still leaving; either way
 		// it must not come back.
-		if (snack === this.parked) {
-			this.parked = null
+		const parked = this.parked.indexOf(snack)
+		if (parked !== -1) {
+			this.parked.splice(parked, 1)
 			return
 		}
 		if (snack === this.shown) this.hide()

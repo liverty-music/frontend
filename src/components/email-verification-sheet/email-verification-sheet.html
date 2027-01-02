@@ -1,5 +1,6 @@
 <import from="./email-verification-sheet.css"></import>
 <import from="../verification-mark/verification-mark"></import>
+<import from="../failure-note/failure-note"></import>
 
 <!-- The sheet in which a fan confirms an email address. The code step
      takes the 6 digits from the email in one field, so a paste and the code a
@@ -14,9 +15,9 @@
     <state-placeholder if.bind="open && view === 'loading'" loading.bind="true" variant="card" rows="2" label.bind="'common.loading' | t"></state-placeholder>
 
     <template if.bind="view === 'loadFailed'">
-      <p role="alert" class="[ field-error ] [ md-typescale-body-medium ]"><svg-icon name="warning" size="sm" aria-hidden="true"></svg-icon><span t="emailVerification.loadFailed"></span></p>
+      <failure-note failure.bind="loadFailure"></failure-note>
       <div class="[ sheet-actions ]">
-        <button type="button" class="[ button ] [ state-layer ]" busy-on-click.bind="() => reload()" t="common.retry" data-testid="email-verification-reload"></button>
+        <button type="button" class="[ button ] [ state-layer ]" busy-on-click.bind="() => reload()" t="failure.retry" data-testid="email-verification-reload"></button>
       </div>
     </template>
 
@@ -57,8 +58,15 @@
               data-testid="email-verification-code"
             />
           </label>
+          <failure-note
+            if.bind="codeProblem === 'failed'"
+            id="email-verification-code-error"
+            failure.bind="codeFailure"
+            data-testid="email-verification-code-error"
+            data-problem="failed"
+          ></failure-note>
           <p
-            if.bind="codeProblem"
+            if.bind="codeProblem && codeProblem !== 'failed'"
             id="email-verification-code-error"
             role="alert"
             class="[ field-error ] [ md-typescale-body-medium ]"
@@ -74,8 +82,14 @@
             data-testid="email-verification-confirm-again"
           ></button>
 
+          <failure-note
+            if.bind="sendProblem === 'failed'"
+            failure.bind="sendFailure"
+            data-testid="email-verification-send-error"
+            data-problem="failed"
+          ></failure-note>
           <p
-            if.bind="sendProblem"
+            if.bind="sendProblem && sendProblem !== 'failed'"
             role="alert"
             class="[ field-error ] [ md-typescale-body-medium ]"
             data-testid="email-verification-send-error"
@@ -146,8 +160,14 @@
         />
       </label>
       <p if.bind="addressInvalid" id="email-verification-address-error" role="alert" class="[ field-error ] [ md-typescale-body-medium ]" data-testid="email-verification-address-error"><svg-icon name="warning" size="sm" aria-hidden="true"></svg-icon><span t="emailVerification.addressInvalid"></span></p>
+      <failure-note
+        if.bind="sendProblem === 'failed'"
+        failure.bind="sendFailure"
+        data-testid="email-verification-send-error"
+        data-problem="failed"
+      ></failure-note>
       <p
-        if.bind="sendProblem"
+        if.bind="sendProblem && sendProblem !== 'failed'"
         role="alert"
         class="[ field-error ] [ md-typescale-body-medium ]"
         data-testid="email-verification-send-error"

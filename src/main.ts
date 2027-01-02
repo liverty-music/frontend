@@ -62,6 +62,7 @@ import { GuideTargetCustomAttribute } from './custom-attributes/guide-target'
 import { HomeSpotCustomAttribute } from './custom-attributes/home-spot'
 import { RovingFocusCustomAttribute } from './custom-attributes/roving-focus'
 import { TileColorCustomAttribute } from './custom-attributes/tile-color'
+import { IExpiredSignIn } from './failure/expired-sign-in'
 import { AuthHook } from './hooks/auth-hook'
 import { BrowserHandoffHook } from './hooks/browser-handoff-hook'
 import { HomeAreaHook } from './hooks/home-area-hook'
@@ -91,7 +92,7 @@ import { IAuthService } from './services/auth-service'
 import { IBrowserHandoffService } from './services/browser-handoff-service'
 import { IConcertStore } from './services/concert-store'
 import { DiscoveryPrefetchTask } from './services/discovery-prefetch-task'
-import { IErrorBoundaryService } from './services/error-boundary-service'
+import { IErrorReporter } from './services/error-reporter'
 import { FollowPrefetchTask } from './services/follow-prefetch-task'
 import { IFollowStore } from './services/follow-store'
 import { GlobalErrorHandlingTask } from './services/global-error-handler'
@@ -189,7 +190,7 @@ async function bootstrap(): Promise<void> {
 		}),
 	)
 
-	au.register(IErrorBoundaryService)
+	au.register(IErrorReporter)
 	au.register(GlobalErrorHandlingTask)
 	au.register(IAuthService)
 	// Consent + analytics registered together immediately after the user
@@ -298,7 +299,7 @@ async function bootstrap(): Promise<void> {
 	au.register(TileColorCustomAttribute)
 	au.register(DateValueConverter)
 	// Everything that keeps data of the signed-in fan on the device, and what
-	// follows the first load of the User, is constructed before the stored
+	// follows the first load of the User or an expired sign-in, is constructed before the stored
 	// session is restored: a rejection at the start ends a session too, and a
 	// subscriber that came later would miss it.
 	au.register(
@@ -311,6 +312,7 @@ async function bootstrap(): Promise<void> {
 			container.get(IIdentityVerificationService)
 			container.get(IAnalyticsService)
 			container.get(IPushService)
+			container.get(IExpiredSignIn)
 			// A session that ends in one tab ends in every tab.
 			container.get(IAuthService).followOtherTabs(() => {
 				window.location.reload()
@@ -318,7 +320,17 @@ async function bootstrap(): Promise<void> {
 		}),
 	)
 	au.app(AppShell)
-	await au.start()
+	try {
+		await au.start()
+	} catch (err) {
+		// The router opens the first screen as part of the start, so a screen
+		// that cannot be opened rejects it. The shell is up by then and tells it
+		// in the place of the screen; only a shell that is not there is a failed
+		// start.
+		const root = au.root.controller as typeof au.root.controller | undefined
+		const shell = root?.viewModel as AppShell | undefined
+		if (!shell?.openFailure) throw err
+	}
 	callbackLoading?.remove()
 	// After the first screen, which shows its names in Noto Sans JP until then.
 	void import('./styles/brand-typeface/brand-typeface').catch((err) =>
@@ -368,7 +380,7 @@ async function bootstrap(): Promise<void> {
 			},
 		) => {
 			ea.publish(
-				new Snack(message, severity as 'info' | 'warning' | 'error', {
+				new Snack(message, severity as 'info' | 'error', {
 					duration: durationMs,
 					icon: options?.icon,
 					attention: options?.attention,

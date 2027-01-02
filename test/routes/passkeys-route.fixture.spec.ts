@@ -269,6 +269,7 @@ async function renderManagement(
 		vm,
 		container: fixture.container,
 		client,
+		passkeyAuth,
 		location,
 		names,
 		removeButtons,
@@ -633,11 +634,9 @@ describe('Passkey management lists, adds and removes passkeys (fixture)', () => 
 		q<HTMLButtonElement>('passkeys-confirm-remove')?.click()
 		await settle()
 
-		expect(q('passkeys-removal-error')?.textContent).toBe(
-			ja.passkeys.confirm.failed,
-		)
+		expect(q('failure-note')?.textContent).toContain(ja.passkeys.confirm.failed)
 		expect(q('passkeys-confirm-remove')?.textContent?.trim()).toBe(
-			ja.passkeys.retry,
+			ja.failure.retry,
 		)
 		expect(names()).toEqual([
 			'Apple iPhone, iOS, Mobile Safari',
@@ -651,6 +650,43 @@ describe('Passkey management lists, adds and removes passkeys (fixture)', () => 
 		expect(names()).toEqual(['Apple iPhone, iOS, Mobile Safari'])
 	})
 
+	it.each(['failed', 'unauthenticated'] as const)(
+		'tells a removal that fails (%s) after the fan left the screen in a snack',
+		async (failure) => {
+			const screen = await renderManagement([IPHONE, WINDOWS])
+			let refuse: (err: Error) => void = () => {}
+			screen.client.remove.mockImplementationOnce(
+				() =>
+					new Promise((_, reject) => {
+						refuse = reject
+					}),
+			)
+			screen.removeButtons()[1]?.click()
+			await screen.settle()
+			screen.q<HTMLButtonElement>('passkeys-confirm-remove')?.click()
+
+			screen.vm.unloading()
+			refuse(new PasskeyRequestError(failure, 'HTTP error'))
+			await screen.settle()
+
+			expect(screen.snacks.map((s) => s.message)).toEqual([
+				ja.passkeys.confirm.failed,
+			])
+			expect(screen.passkeyAuth.start).not.toHaveBeenCalled()
+		},
+	)
+
+	it('asks nobody to sign in when the list is refused after the fan left', async () => {
+		const screen = await renderManagement([IPHONE])
+		screen.client.list.mockRejectedValueOnce(
+			new PasskeyRequestError('unauthenticated', 'HTTP 401'),
+		)
+		const read = screen.vm.load()
+		screen.vm.unloading()
+		await read
+		expect(screen.passkeyAuth.start).not.toHaveBeenCalled()
+	})
+
 	it('says the list could not be read and offers to try again', async () => {
 		const { client, vm, q, settle, names } = await renderManagement([IPHONE])
 		client.list.mockRejectedValueOnce(
@@ -659,7 +695,7 @@ describe('Passkey management lists, adds and removes passkeys (fixture)', () => 
 		await vm.load()
 		await settle()
 		expect(q('passkeys-list-error')?.textContent).toContain(
-			ja.passkeys.listFailed,
+			ja.failure.service.title,
 		)
 		await vm.load()
 		await settle()

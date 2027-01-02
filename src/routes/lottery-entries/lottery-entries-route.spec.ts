@@ -135,7 +135,7 @@ describe('LotteryEntriesRoute', () => {
 		mockEntry.listByTicketSale.mockRejectedValue(new Error('offline'))
 		const sut = await open()
 		expect(sut.step).toBe('error')
-		expect(sut.messageKey).toBe('lotteryEntries.error')
+		expect(sut.cause).toBe('service')
 	})
 })
 

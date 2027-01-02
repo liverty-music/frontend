@@ -5,6 +5,8 @@ import {
 	REGION_GROUPS,
 	type RegionGroup,
 } from '../../constants/iso3166'
+import { type ActionFailure, actionFailure } from '../../failure/action-failure'
+import { IFailureSnack } from '../../failure/failure-snack'
 import { IViewTransitionService } from '../../services/view-transition-service'
 
 /**
@@ -36,14 +38,32 @@ export class HomeAreaSelector {
 
 	private readonly transitions = resolve(IViewTransitionService)
 
+	private readonly failureSnack = resolve(IFailureSnack)
 	private readonly logger = resolve(ILogger).scopeTo('HomeAreaSelector')
 
 	/** A choice is being handed to the caller (saving the home). */
 	private saving = false
 
-	/** Start again from the first step, when the container opens. */
+	/** Why the last choice could not be saved. */
+	public failure: ActionFailure | null = null
+
+	/** Counts the openings: a save that fails after its own is told in a snack. */
+	private opening = 0
+
+	/** Start again from the first step, when the container opens or closes. */
 	public reset(): void {
+		this.opening++
+		this.failure = null
 		this.selectedRegion = null
+	}
+
+	/** The container closes, its content unchanged while it leaves. */
+	public leave(): void {
+		this.opening++
+	}
+
+	public unbinding(): void {
+		this.leave()
 	}
 
 	public selectRegion(region: RegionGroup): void {
@@ -95,20 +115,25 @@ export class HomeAreaSelector {
 
 	/**
 	 * Hand the choice to the caller, which closes its container once it has
-	 * handled it. When the caller rejects (saving the home failed and it has said
-	 * so), the choice stays so the person can try again; the button shows its
-	 * busy state meanwhile (`busy-on-click`).
+	 * handled it. When the caller rejects, saving the home failed: the choices
+	 * stay, and say so, so the person can try again; the button shows its busy
+	 * state meanwhile (`busy-on-click`).
 	 */
 	private async confirmSelection(code: string): Promise<void> {
 		// One choice at a time: a tap on another area while the caller is still
 		// saving the first is ignored, so the saves cannot race.
 		if (this.saving) return
 		this.saving = true
+		this.failure = null
+		const opening = this.opening
 		this.logger.info('Home area selected', { code })
 		try {
 			await this.onHomeSelected?.(code)
-		} catch {
-			// The caller has said what failed.
+		} catch (err) {
+			this.failure = this.failureSnack.beside(
+				this.opening === opening,
+				actionFailure('homeAreaSelector.saveFailed', err),
+			)
 		} finally {
 			this.saving = false
 		}

@@ -34,7 +34,7 @@
 		</div>
 		<page-error
 			if.bind="state === 'failed'"
-			message.bind="i18n.tr('timetablePick.loadFailed')"
+			cause.bind="cause"
 			retry-action.bind="() => read()"
 		></page-error>
 
@@ -58,7 +58,8 @@
 			<img if.bind="posterUrl" class="pick-poster-image" src.bind="posterUrl" alt.bind="'timetablePick.posterAlt' & t" width="1080" height="1350">
 			<page-error
 				if.bind="posterFailed"
-				message.bind="i18n.tr('sharePreview.failed')"
+				cause.bind="cause"
+				heading.bind="'sharePreview.failed' | t"
 				retry-action.bind="() => draw()"
 			></page-error>
 			<div if.bind="!posterUrl && !posterFailed" class="[ pick-poster-image ] [ skeleton ]" aria-busy="true">

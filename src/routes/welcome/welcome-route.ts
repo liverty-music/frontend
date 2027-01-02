@@ -7,16 +7,8 @@ import {
 	type RouteNode,
 } from '@aurelia/router'
 import { tasksSettled } from '@aurelia/runtime'
-import {
-	IEventAggregator,
-	ILogger,
-	INode,
-	observable,
-	resolve,
-	watch,
-} from 'aurelia'
+import { ILogger, INode, observable, resolve, watch } from 'aurelia'
 
-import { Snack } from '../../../shared/ui/snack-bar/snack'
 import { ILocalStorage } from '../../adapter/storage/local-storage'
 import { takePasskeyReturn } from '../../adapter/storage/passkey-return-storage'
 import { artistHue } from '../../adapter/view/artist-colors'
@@ -29,6 +21,7 @@ import {
 import type { Artist } from '../../entities/artist'
 import type { Concert, DateGroup } from '../../entities/concert'
 import type { Hype } from '../../entities/follow'
+import { IFailureSnack } from '../../failure/failure-snack'
 import {
 	Events,
 	IAnalyticsService,
@@ -42,7 +35,7 @@ import {
 	IConcertStore,
 	type ProximityGroup,
 } from '../../services/concert-store'
-import { IErrorBoundaryService } from '../../services/error-boundary-service'
+import { IErrorReporter } from '../../services/error-reporter'
 import { IUserStore } from '../../services/user-store'
 import {
 	changeLocale,
@@ -90,8 +83,8 @@ export class WelcomeRoute implements IRouteViewModel {
 	private readonly router = resolve(IRouter)
 	private readonly logger = resolve(ILogger).scopeTo('WelcomeRoute')
 	private readonly animation = resolve(IAnimationPreference)
-	private readonly errorBoundary = resolve(IErrorBoundaryService)
-	private readonly ea = resolve(IEventAggregator)
+	private readonly errorReporter = resolve(IErrorReporter)
+	private readonly failureSnack = resolve(IFailureSnack)
 	private readonly i18n = resolve(I18N)
 	private readonly concertService = resolve(IConcertStore)
 	private readonly host = resolve(INode) as HTMLElement
@@ -583,8 +576,8 @@ export class WelcomeRoute implements IRouteViewModel {
 		try {
 			await this.router.load('discovery')
 		} catch (err) {
+			// The shell tells every screen that cannot be opened.
 			this.logger.error('Failed to navigate to discovery', { error: err })
-			this.ea.publish(new Snack(this.i18n.tr('welcome.error.navigation')))
 		}
 	}
 
@@ -594,7 +587,7 @@ export class WelcomeRoute implements IRouteViewModel {
 		// and the Settings [Log In]: the auth callback merges them into the
 		// account and then clears the guest slices (spec stories/sign-up-or-sign-in,
 		// "Guest follows and hype levels are merged after the account is resolved").
-		this.errorBoundary.addBreadcrumb('action', 'start_sign_in')
+		this.errorReporter.addBreadcrumb('action', 'start_sign_in')
 		try {
 			await this.authService.signIn({
 				uiLocales: currentLanguage(this.i18n),
@@ -602,7 +595,7 @@ export class WelcomeRoute implements IRouteViewModel {
 			})
 		} catch (err) {
 			this.logger.error('Failed to start sign-in flow', { error: err })
-			this.ea.publish(new Snack(this.i18n.tr('welcome.error.login')))
+			this.failureSnack.show('welcome.error.login', err)
 		}
 	}
 }

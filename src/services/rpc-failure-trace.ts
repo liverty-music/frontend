@@ -1,9 +1,9 @@
 /**
  * Module-level seam between the shared transport and the error report
- * (OpenSpec `global/error-banner`, design D6).
+ * (OpenSpec `global/error-report`, design D6).
  *
  * The transport records the span of a failed RPC against the thrown error and
- * a failed-request step; the DI-owned ErrorBoundaryService reads the span when
+ * a failed-request step; the DI-owned ErrorReporter reads the span when
  * the error reaches it and installs itself as the step sink at construction.
  * Like `setRpcTelemetrySink`, this keeps the transport free of the DI graph.
  */

@@ -78,7 +78,7 @@ describe('createErrorReporter', () => {
 		})
 	})
 
-	// @spec components/infrastructure/fan/web/global/error-banner "Error on a filtered timetable with analytics off"
+	// @spec components/infrastructure/fan/web/global/error-report "Error on a filtered timetable with analytics off"
 	it('keeps no part of a filtered timetable after its path', async () => {
 		window.history.replaceState(
 			null,
@@ -107,7 +107,7 @@ describe('createErrorReporter', () => {
 
 	// A route that names a record of the fan in its path has to be masked in
 	// the sender; the ID of a concert names a public Event.
-	// @spec components/infrastructure/fan/web/global/error-banner "Error on an order's page with analytics off"
+	// @spec components/infrastructure/fan/web/global/error-report "Error on an order's page with analytics off"
 	it('keeps the ID of no record of the fan in an address of the app', async () => {
 		const paths = Object.values(ROUTE_SPECS)
 			.map(({ path }) => path)
@@ -129,7 +129,7 @@ describe('createErrorReporter', () => {
 		}
 	})
 
-	// @spec components/infrastructure/fan/web/global/error-banner "Tokens are redacted from the report"
+	// @spec components/infrastructure/fan/web/global/error-report "Tokens are redacted from the report"
 	it('redacts a token in the message and in the cause', async () => {
 		const jwt = `eyJ${'a'.repeat(20)}.payload.signature`
 
@@ -245,7 +245,7 @@ describe('createErrorReporter', () => {
 		).resolves.toBe(false)
 	})
 
-	// @spec components/infrastructure/fan/web/global/error-banner "Two errors of one fan with analytics off"
+	// @spec components/infrastructure/fan/web/global/error-report "Two errors of one fan with analytics off"
 	it('gives two reports no ID in common', async () => {
 		const report = createErrorReporter()
 
@@ -255,7 +255,7 @@ describe('createErrorReporter', () => {
 		expect(sent(0).distinct_id).not.toBe(sent(1).distinct_id)
 	})
 
-	// @spec components/infrastructure/fan/web/global/error-banner "An error that repeats without end"
+	// @spec components/infrastructure/fan/web/global/error-report "An error that repeats without end"
 	it('sends at most 10 reports within one minute', async () => {
 		vi.useFakeTimers()
 		const report = createErrorReporter()

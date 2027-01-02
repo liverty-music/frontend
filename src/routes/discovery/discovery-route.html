@@ -67,8 +67,8 @@
            from the search still flies into its orb. -->
       <page-error
         if.bind="bubbleStore.loadFailed"
-        message.bind="'discovery.loadFailed' | t"
-        retry-action.bind="() => retryField()"
+        cause.bind="loadCause"
+        retry-action.bind="() => refreshField()"
         data-testid="discovery-load-error"
       ></page-error>
     </div>

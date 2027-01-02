@@ -322,7 +322,7 @@ describe('SettingsRoute', () => {
 			expect(sut.languageSelectorOpen).toBe(false)
 		})
 
-		it('publishes a Snack and leaves locale unchanged on ConnectError', async () => {
+		it('says so in the sheet and leaves the locale unchanged on ConnectError', async () => {
 			await sut.loading()
 			mockUser.updatePreferredLanguage.mockRejectedValueOnce(
 				new ConnectError('rate limited', Code.ResourceExhausted),
@@ -331,9 +331,13 @@ describe('SettingsRoute', () => {
 
 			await sut.selectLanguage('en')
 
-			expect(mockEa.publish).toHaveBeenCalledTimes(1)
+			expect(sut.languageFailure).toMatchObject({
+				what: 'settings.languageChangeError',
+				reason: 'failure.tooMany.title',
+			})
+			expect(mockEa.publish).not.toHaveBeenCalled()
 			expect(sut.currentLocale).toBe('ja') // unchanged
-			expect(sut.languageSelectorOpen).toBe(false)
+			expect(sut.languageSelectorOpen).toBe(true)
 		})
 
 		// @spec components/infrastructure/fan/web/route/settings "The change fails unexpectedly"
@@ -416,16 +420,14 @@ describe('SettingsRoute', () => {
 		})
 
 		// @spec components/infrastructure/fan/web/route/settings "The home area cannot be saved"
-		it('says so and rejects when SetHome fails, so the selector stays open', async () => {
+		it('rejects when SetHome fails, so the selector tells it and stays open', async () => {
 			mockAuth.isAuthenticated = true
 			const updateHome = vi.fn().mockRejectedValue(new Error('unavailable'))
 			Object.assign(mockUserStore, { updateHome })
 
 			await expect(sut.onHomeSelected('JP-13')).rejects.toThrow('unavailable')
 
-			expect(mockEa.publish).toHaveBeenCalledWith(
-				expect.objectContaining({ severity: 'error' }),
-			)
+			expect(mockEa.publish).not.toHaveBeenCalled()
 		})
 
 		// @spec components/infrastructure/fan/web/route/settings "A guest changes the home area"

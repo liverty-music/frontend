@@ -345,7 +345,7 @@ describe('plan changes: smaller tiers', () => {
 			await r.tap('plan-downgrade-confirm')
 
 			expect(r.snacks.map((s) => s.message)).toEqual([
-				'プランを変更できませんでした。もう一度お試しください。',
+				'プランを変更できませんでした',
 			])
 			expect(r.store.plan).toEqual(state.plan)
 			await r.fixture.stop(true)

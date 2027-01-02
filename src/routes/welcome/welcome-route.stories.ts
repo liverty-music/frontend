@@ -20,7 +20,7 @@ import { IAnalyticsService } from '../../lib/analytics/analytics-service'
 import { IAudioEngine } from '../../services/audio-engine'
 import { IAuthService } from '../../services/auth-service'
 import { IConcertStore } from '../../services/concert-store'
-import { IErrorBoundaryService } from '../../services/error-boundary-service'
+import { IErrorReporter } from '../../services/error-reporter'
 import { IFollowStore } from '../../services/follow-store'
 import { INotificationPromptService } from '../../services/notification-prompt-service'
 import { ITicketJourneyStore } from '../../services/ticket-journey-store'
@@ -44,7 +44,7 @@ const items = [
 	Registration.instance(ILocalStorage, {}),
 	Registration.instance(IFollowStore, {}),
 	Registration.instance(IRouter, { load: async () => true }),
-	Registration.instance(IErrorBoundaryService, {}),
+	Registration.instance(IErrorReporter, {}),
 	Registration.instance(IConcertStore, {}),
 	Registration.instance(IAnalyticsService, { capture: () => {} }),
 	Registration.instance(IAudioEngine, { muted: true }),
@@ -415,7 +415,7 @@ export const CardOpensTheDetailView = {
 				),
 				standInFilm,
 				atAddress('beam'),
-				Registration.instance(IErrorBoundaryService, {
+				Registration.instance(IErrorReporter, {
 					addBreadcrumb() {},
 				}),
 				Registration.instance(IAuthService, {

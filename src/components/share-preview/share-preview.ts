@@ -1,7 +1,8 @@
-import { I18N } from '@aurelia/i18n'
-import { IEventAggregator, ILogger, resolve } from 'aurelia'
+import { ILogger, resolve } from 'aurelia'
 
-import { Snack } from '../../../shared/ui/snack-bar/snack'
+import { type ActionFailure, actionFailure } from '../../failure/action-failure'
+import { type FailureCause, failureCause } from '../../failure/failure-cause'
+import { IFailureSnack } from '../../failure/failure-snack'
 import {
 	Events,
 	IAnalyticsService,
@@ -86,6 +87,10 @@ export class SharePreview {
 	 * the page, where a loading placeholder would read as the page still loading.
 	 */
 	public state: 'idle' | 'loading' | 'ready' | 'empty' | 'failed' = 'idle'
+	/** Why the images could not be made, for the page error. */
+	public cause: FailureCause = 'service'
+	/** Why the last press of Share shared nothing. */
+	public shareFailure: ActionFailure | null = null
 	public heading = ''
 	public images: DrawnImage[] = []
 	public emptyMessage = ''
@@ -107,8 +112,7 @@ export class SharePreview {
 	private readonly quests = resolve(IQuestStore)
 	private readonly device = resolve(IShareDevice)
 	private readonly analytics = resolve(IAnalyticsService)
-	private readonly ea = resolve(IEventAggregator)
-	public readonly i18n = resolve(I18N)
+	private readonly failureSnack = resolve(IFailureSnack)
 	private readonly logger = resolve(ILogger).scopeTo('SharePreview')
 
 	public get selectedCount(): number {
@@ -156,7 +160,8 @@ export class SharePreview {
 		if (!request) return
 		const generation = ++this.generation
 		this.placeholders = 0
-		this.state = 'loading'
+		// A page error stays while it tries again.
+		if (this.state !== 'failed') this.state = 'loading'
 		try {
 			const content = await request.load()
 			if (generation !== this.generation) return
@@ -196,6 +201,7 @@ export class SharePreview {
 		} catch (err) {
 			if (generation !== this.generation) return
 			this.logger.warn('Making the share images failed', { error: err })
+			this.cause = failureCause(err)
 			this.state = 'failed'
 		}
 	}
@@ -206,6 +212,7 @@ export class SharePreview {
 		const chosen = this.images.filter((image) => image.selected)
 		if (!request || !this.canShare || this.sharing) return
 		this.sharing = true
+		this.shareFailure = null
 		this.quests.recordShare(
 			request.kind === 'tier' ? 'share-tier-list' : 'share-lineup',
 		)
@@ -226,8 +233,9 @@ export class SharePreview {
 		} catch (err) {
 			report('failed')
 			this.logger.warn('Sharing the images failed', { error: err })
-			this.ea.publish(
-				new Snack(this.i18n.tr('sharePreview.shareFailed'), 'error'),
+			this.shareFailure = this.failureSnack.beside(
+				this.isOpen,
+				actionFailure('sharePreview.shareFailed', err),
 			)
 		} finally {
 			this.sharing = false
@@ -235,6 +243,7 @@ export class SharePreview {
 	}
 
 	private release(): void {
+		this.shareFailure = null
 		for (const image of this.images) URL.revokeObjectURL(image.url)
 		this.images = []
 		this.placeholders = 0

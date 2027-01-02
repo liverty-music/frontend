@@ -17,6 +17,7 @@ import {
 	type EmailVerification,
 } from '../../entities/email-verification'
 import type { User } from '../../entities/user'
+import { type ActionFailure, actionFailure } from '../../failure/action-failure'
 import {
 	Events,
 	IAnalyticsService,
@@ -73,6 +74,10 @@ export class EmailVerificationSheet {
 	/** The address just verified, for the last step. */
 	public verifiedAddress = ''
 	public codeProblem: CodeProblem | null = null
+	/** Why the last read, check of a code and send failed, when nothing else says it. */
+	public loadFailure: ActionFailure | null = null
+	public codeFailure: ActionFailure | null = null
+	public sendFailure: ActionFailure | null = null
 
 	/** The address typed in the address step. */
 	public address = ''
@@ -202,12 +207,12 @@ export class EmailVerificationSheet {
 		} catch (err) {
 			if (!(err instanceof ConnectError)) throw err
 			this.logger.warn('Failed to read the verification', { code: err.code })
-			if (this.opening === opening) this.view = 'loadFailed'
+			if (this.opening === opening) this.showLoadFailed(err)
 			return
 		}
 		if (this.opening !== opening) return
 		if (!user) {
-			this.view = 'loadFailed'
+			this.showLoadFailed()
 			return
 		}
 		this.user = user
@@ -218,6 +223,11 @@ export class EmailVerificationSheet {
 		} else {
 			await this.sendFirstCode(opening)
 		}
+	}
+
+	private showLoadFailed(err?: unknown): void {
+		this.loadFailure = actionFailure('emailVerification.loadFailed', err)
+		this.view = 'loadFailed'
 	}
 
 	/** The retry after a failed read. */
@@ -254,7 +264,7 @@ export class EmailVerificationSheet {
 				this.view = 'code'
 				this.sendProblem = 'tooMany'
 			} else {
-				this.view = 'loadFailed'
+				this.showLoadFailed(err)
 			}
 		}
 	}
@@ -311,22 +321,30 @@ export class EmailVerificationSheet {
 			this.logger.warn('The code was not confirmed', { code: err.code })
 			// A new code may have gone out meanwhile: the refusal is the old one's.
 			if (this.opening === opening && this.verification === verification) {
-				await this.refuse(err.code)
+				await this.refuse(err)
 			}
 		} finally {
 			if (this.opening === opening) this.confirming = false
 		}
 	}
 
-	private async refuse(code: Code): Promise<void> {
-		this.codeProblem = codeProblemOf(code)
-		if (this.codeProblem === 'failed') return
+	private async refuse(err: ConnectError): Promise<void> {
+		this.codeProblem = codeProblemOf(err.code)
+		if (this.codeProblem === 'failed') {
+			this.codeFailure = actionFailure('emailVerification.code.failed', err)
+			return
+		}
 		this.code = ''
 		if (this.codeInput) this.codeInput.value = ''
 		if (this.codeProblem === 'wrong') {
 			await tasksSettled()
 			this.codeInput?.focus()
 		}
+	}
+
+	private refuseSend(problem: SendProblem, err: unknown): void {
+		this.sendProblem = problem
+		this.sendFailure = actionFailure('emailVerification.send.failed', err)
 	}
 
 	/** Another code to the same address, the User's email or a new one. */
@@ -351,8 +369,10 @@ export class EmailVerificationSheet {
 				await this.showVerifiedElsewhere(opening, 'code')
 				return
 			}
-			this.sendProblem =
-				err.code === Code.ResourceExhausted ? 'tooMany' : 'failed'
+			this.refuseSend(
+				err.code === Code.ResourceExhausted ? 'tooMany' : 'failed',
+				err,
+			)
 		} finally {
 			if (this.opening === opening) this.sending = false
 		}
@@ -450,7 +470,7 @@ export class EmailVerificationSheet {
 					await this.signInAgain(email)
 					return
 				}
-				this.sendProblem = sendProblemOf(err.code)
+				this.refuseSend(sendProblemOf(err.code), err)
 			}
 		} finally {
 			if (this.opening === opening) this.sending = false
@@ -485,7 +505,7 @@ export class EmailVerificationSheet {
 		} catch (err) {
 			this.logger.warn('Failed to start the fresh sign-in', { error: err })
 			clearEmailVerificationResume()
-			this.sendProblem = 'failed'
+			this.refuseSend('failed', err)
 		}
 	}
 

@@ -1,0 +1,18 @@
+@layer block {
+	@scope (account-error) {
+		:scope {
+			display: block;
+		}
+
+		.account-error-mail {
+			gap: var(--space-2xs);
+
+			/* Keeps an address on two lines clear of the button above. */
+			padding-block: var(--space-2xs);
+		}
+
+		.account-error-domain {
+			white-space: nowrap;
+		}
+	}
+}

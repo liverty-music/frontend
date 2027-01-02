@@ -10,6 +10,7 @@ import { computed, ILogger, resolve } from 'aurelia'
 import { IConcertRpcClient } from '../../adapter/rpc/client/concert-client'
 import { IOrderRpcClient } from '../../adapter/rpc/client/order-client'
 import { ITicketRpcClient } from '../../adapter/rpc/client/ticket-client'
+import { type FailureCause, failureCause } from '../../failure/failure-cause'
 import {
 	displayLanguage,
 	formatEventDay,
@@ -27,7 +28,7 @@ import {
  * Discrete UI phases of the Order detail view.
  *   - `loading`   — the initial round-trips are in flight.
  *   - `notfound`  — the order does not belong to the caller (non-revealing).
- *   - `error`     — the load failed; `errorKey` names the message.
+ *   - `error`     — the load failed; `cause` says why.
  *   - `loaded`    — the order + its tickets are present; drives the render.
  */
 export type OrderViewStep = 'loading' | 'notfound' | 'error' | 'loaded'
@@ -107,7 +108,8 @@ export class OrderRoute {
 
 	// ── View state ────────────────────────────────────────────────────────────
 	public step: OrderViewStep = 'loading'
-	public errorKey = ''
+	/** Why the last read failed, for the page error. */
+	public cause: FailureCause = 'service'
 	public order: OrderView | null = null
 	public tickets: OrderTicketView[] = []
 	public eventState: OrderEventState = 'loading'
@@ -141,8 +143,8 @@ export class OrderRoute {
 	 * On success the view objects are populated and step flips to `loaded`.
 	 */
 	public async load(): Promise<void> {
-		this.step = 'loading'
-		this.errorKey = ''
+		// A page error stays while it tries again.
+		if (this.step !== 'error') this.step = 'loading'
 		this.eventId = ''
 		this.event = null
 		try {
@@ -168,7 +170,7 @@ export class OrderRoute {
 				return
 			}
 			this.logger.error('Order / ticket read failed', { error: err })
-			this.errorKey = 'order.error.load'
+			this.cause = failureCause(err)
 			this.step = 'error'
 		}
 	}

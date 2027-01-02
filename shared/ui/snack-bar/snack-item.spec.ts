@@ -83,6 +83,21 @@ describe('SnackItem', () => {
 			expect(dismissedAround(10000)).toEqual([false, true])
 		})
 
+		it(`@spec ${SPEC} "Two short lines"`, () => {
+			show('シェアできませんでした', {
+				detail: 'サービスに不具合が起きています',
+			})
+			expect(dismissedAround(4000)).toEqual([false, true])
+		})
+
+		it(`@spec ${SPEC} "Two lines that are long together"`, () => {
+			// Each line alone is short enough for 4 s.
+			show('Hype を変更できませんでした', {
+				detail: 'インターネットにつながっていません',
+			})
+			expect(dismissedAround(10000)).toEqual([false, true])
+		})
+
 		it('counts characters as shown, not UTF-16 units', () => {
 			// 30 emoji are 60 UTF-16 units but 30 characters.
 			show('🎫'.repeat(30))

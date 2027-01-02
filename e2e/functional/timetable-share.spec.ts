@@ -250,7 +250,7 @@ test(`@spec ${ROUTE} "The third stub"`, { tag: '@flow' }, async ({ page }) => {
 
 // The stage's size sets the tickets' scale. Were the scale to change the stage's
 // size in turn, the browser would report "ResizeObserver loop completed with
-// undelivered notifications" as an error, and the error banner would open.
+// undelivered notifications" as an error, which the app reports to the team.
 for (const [width, height] of [
 	[1280, 632],
 	[375, 667],
@@ -281,7 +281,6 @@ for (const [width, height] of [
 					() => (window as { errorEvents?: string[] }).errorEvents ?? [],
 				),
 			).toEqual([])
-			await expect(page.locator('error-banner .error-content')).toBeHidden()
 		})
 	})
 }

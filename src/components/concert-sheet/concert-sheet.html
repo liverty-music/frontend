@@ -9,6 +9,7 @@
   <import from="./journey-status-row"></import>
   <import from="./concert-follow-cta"></import>
   <import from="../confirm-dialog/confirm-dialog"></import>
+  <import from="../failure-note/failure-note"></import>
   <import from="../concert-details/concert-details"></import>
 
   <bottom-sheet
@@ -48,6 +49,7 @@
             follow.trigger="follow()"
           ></div>
         </div>
+        <failure-note failure.bind="failure.place === 'follow' ? failure : null"></failure-note>
       </header>
 
       <!-- Date and times with the add-to-calendar link, then the venue with
@@ -77,6 +79,7 @@
         push-action.bind="pushAction"
         widen.trigger="widenHype()"
       ></section>
+      <failure-note failure.bind="failure.place === 'hype' ? failure : null"></failure-note>
 
       <!-- Optional inline hint (landing page only). A real coach-mark overlay
            can't point into this top-layer dialog, so the guidance rides inline,
@@ -121,6 +124,7 @@
           disabled.bind="journeyUpdating"
           status-pressed.trigger="onStatusPressed($event.detail)"
         ></div>
+        <failure-note failure.bind="failure.place === 'status' ? failure : null"></failure-note>
 
         <p if.bind="pushLine" class="[ push-line ] [ cluster ] [ md-typescale-body-medium ]" data-testid="push-line">
           <span t.bind="pushLine.key"></span>

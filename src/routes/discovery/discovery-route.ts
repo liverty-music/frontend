@@ -33,6 +33,8 @@ import {
 } from '../../components/discovery-concerts/discovery-concerts'
 import type { PageHelp } from '../../components/page-help/page-help'
 import type { Artist } from '../../entities/artist'
+import { type FailureCause, failureCause } from '../../failure/failure-cause'
+import { IFailureSnack } from '../../failure/failure-snack'
 import {
 	Events,
 	IAnalyticsService,
@@ -60,7 +62,6 @@ import { IStartUpGate } from '../../services/start-up-gate'
 import { ITimetableReadinessService } from '../../services/timetable-readiness-service'
 import { IUserStore } from '../../services/user-store'
 import { IViewTransitionService } from '../../services/view-transition-service'
-import { isTooManyRequests } from '../../util/too-many-requests'
 import type { NamesakeSheet } from './namesake-sheet'
 import { detectRevealEntry, RevealTiming } from './reveal-timing'
 import { SearchController } from './search-controller'
@@ -71,6 +72,7 @@ export class DiscoveryRoute {
 	private readonly followStore = resolve(IFollowStore)
 	private readonly onboarding = resolve(IOnboardingService)
 	private readonly ea = resolve(IEventAggregator)
+	private readonly failureSnack = resolve(IFailureSnack)
 	private readonly concertService = resolve(IConcertStore)
 	private readonly timetableReadiness = resolve(ITimetableReadinessService)
 	private readonly analytics = resolve(IAnalyticsService)
@@ -135,6 +137,9 @@ export class DiscoveryRoute {
 	/** The bubble field has drawn its first artist name on this visit. */
 	private firstNameShown = false
 
+	/** Why the bubbles could not be loaded, for the page error. */
+	public loadCause: FailureCause = 'service'
+
 	/** Help sheet ref; its trigger lives in the FAB launcher. */
 	public pageHelp: PageHelp | undefined
 	/** The sheet that asks which namesake a fan means. */
@@ -158,8 +163,7 @@ export class DiscoveryRoute {
 	// Controllers
 	public readonly search = new SearchController(
 		this.artistClient,
-		this.ea,
-		this.i18n,
+		this.failureSnack,
 		{
 			onEnterSearchMode: () => this.pauseField(),
 			onExitSearchMode: () => this.artistBubbles?.resume(),
@@ -375,15 +379,10 @@ export class DiscoveryRoute {
 			// No field will be drawn: nothing is left to protect.
 			this.endReveal()
 			if (this.abortController.signal.aborted) return
+			this.loadCause = failureCause(err)
 			if (this.bubbleStore.loadFailed) return
-			this.ea.publish(new Snack(this.i18n.tr('discovery.loadFailed'), 'error'))
+			this.failureSnack.show('discovery.loadFailed', err)
 		}
-	}
-
-	/** The page error's retry: the ghosts show again while the field loads. */
-	public retryField(): Promise<void> {
-		this.bubbleStore.prepareEntry()
-		return this.refreshField()
 	}
 
 	public attached(): void {
@@ -608,7 +607,7 @@ export class DiscoveryRoute {
 			await this.bubbleStore.reset()
 		} catch (err) {
 			this.logger.error('Failed to reset discovery bubbles', err)
-			this.ea.publish(new Snack(this.i18n.tr('discovery.resetFailed'), 'error'))
+			this.failureSnack.show('discovery.resetFailed', err)
 		} finally {
 			this.resetting = false
 		}
@@ -652,8 +651,8 @@ export class DiscoveryRoute {
 		} catch (err) {
 			// Rollback: re-add at the tap position (reconcile pops it back in).
 			this.bubbleStore.restore(artist, position)
-			if (!reportFollowRefusal(err, artist, this.ea, this.i18n)) {
-				this.publishFollowFailed(artist)
+			if (!reportFollowRefusal(err, artist, this.ea, this.failureSnack)) {
+				this.tellFollowFailed(artist, err)
 			}
 			return
 		}
@@ -719,16 +718,9 @@ export class DiscoveryRoute {
 			}
 		} catch (err) {
 			this.logger.warn('Failed to load similar artists', err)
-			this.ea.publish(
-				new Snack(
-					isTooManyRequests(err)
-						? this.i18n.tr('common.tooMany')
-						: this.i18n.tr('discovery.similarArtistsError', {
-								name: artistName,
-							}),
-					'warning',
-				),
-			)
+			this.failureSnack.show('discovery.similarArtistsError', err, {
+				params: { name: artistName },
+			})
 		}
 	}
 
@@ -753,8 +745,8 @@ export class DiscoveryRoute {
 		} catch (err) {
 			// The store rolled the follow back; stay in search mode so the fan
 			// can try again from the same results.
-			if (!reportFollowRefusal(err, artist, this.ea, this.i18n)) {
-				this.publishFollowFailed(artist)
+			if (!reportFollowRefusal(err, artist, this.ea, this.failureSnack)) {
+				this.tellFollowFailed(artist, err)
 			}
 			return
 		}
@@ -797,18 +789,15 @@ export class DiscoveryRoute {
 				artistId: result.id,
 				error: err,
 			})
-			this.publishFollowFailed(result)
+			this.tellFollowFailed(result, err)
 			return null
 		}
 	}
 
-	private publishFollowFailed(artist: Artist): void {
-		this.ea.publish(
-			new Snack(
-				this.i18n.tr('discovery.followFailed', { name: artist.name }),
-				'error',
-			),
-		)
+	private tellFollowFailed(artist: Artist, err: unknown): void {
+		this.failureSnack.show('discovery.followFailed', err, {
+			params: { name: artist.name },
+		})
 	}
 
 	/**
