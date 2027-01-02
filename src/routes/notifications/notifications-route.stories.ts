@@ -8,6 +8,7 @@ import { Registration } from 'aurelia'
 import { expect, waitFor, within } from 'storybook/test'
 
 import type { Notification } from '../../entities/notification'
+import { IAnalyticsService } from '../../lib/analytics/analytics-service'
 import { IAuthService } from '../../services/auth-service'
 import { INotificationStore } from '../../services/notification-store'
 import { NotificationsRoute } from './notifications-route'
@@ -66,6 +67,7 @@ const renderWith =
 					refresh: async () => {},
 					markRead: async () => {},
 				}),
+				Registration.instance(IAnalyticsService, { capture: () => {} }),
 				Registration.instance(IRouter, { load: async () => true }),
 				Registration.instance(IAuthService, {
 					isAuthenticated: true,
