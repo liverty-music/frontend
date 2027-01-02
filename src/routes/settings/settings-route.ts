@@ -514,12 +514,15 @@ export class SettingsRoute {
 		// The badge reads the current state on opening, and again whenever the
 		// fan returns to the tab (e.g. after verifying on their phone).
 		void this.refreshUser()
-		// The Plan row shows the tier once the plan is read.
-		if (this.auth.isAuthenticated) {
-			this.followPlan.ensureLoaded().catch((err: unknown) => {
-				this.logger.warn('Reading the follow plan failed', { error: err })
-			})
-		}
+		this.loadPlan()
+	}
+
+	/** The Plan row shows the tier once the plan is read. */
+	private loadPlan(): void {
+		if (!this.auth.isAuthenticated) return
+		this.followPlan.ensureLoaded().catch((err: unknown) => {
+			this.logger.warn('Reading the follow plan failed', { error: err })
+		})
 	}
 
 	/** The fan's tier for the Plan row; empty until the plan is read. */
@@ -534,18 +537,29 @@ export class SettingsRoute {
 
 	public attached(): void {
 		document.addEventListener('visibilitychange', this.onVisibilityChange)
+		window.addEventListener('online', this.onOnline)
 		this.announceIdentityVerified()
 		void this.reopenEmailVerification()
 	}
 
 	public detaching(): void {
 		document.removeEventListener('visibilitychange', this.onVisibilityChange)
+		window.removeEventListener('online', this.onOnline)
 	}
 
 	/** A save still running has no sheet to tell its failure in. */
 	public unbinding(): void {
 		this.personalDetailsOpen = false
 		this.languageSelectorOpen = false
+	}
+
+	/**
+	 * The connection is back: the rows that could not be read are read again, as
+	 * the page errors of this screen are.
+	 */
+	private readonly onOnline = (): void => {
+		if (this.identityLoadFailed) void this.loadIdentityVerification()
+		this.loadPlan()
 	}
 
 	private readonly onVisibilityChange = (): void => {

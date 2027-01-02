@@ -1172,6 +1172,42 @@ describe('SettingsRoute identity verification result (fixture)', () => {
 		await fixture.stop(true)
 	})
 
+	// @spec components/infrastructure/fan/web/global/error-messages "A row of Settings that could not be read"
+	it('reads the status and the plan again when the connection returns', async () => {
+		const identityVerifications = makeIdentityVerifications(
+			null,
+			undefined,
+			vi
+				.fn<() => Promise<IdentityVerification | undefined>>()
+				.mockRejectedValueOnce(
+					new ConnectError('unavailable', Code.Unavailable),
+				)
+				.mockResolvedValue(undefined),
+		)
+		const { fixture, host, vm } = await render(
+			makeUserStore({ id: 'user-1' }),
+			makeAuth(),
+			identityVerifications,
+		)
+		vm.loading()
+		const badge = () =>
+			host.querySelector('#identity-verification-status')?.textContent?.trim()
+		await vi.waitFor(() =>
+			expect(badge()).toBe(ja.settings.identityVerification.loadFailed),
+		)
+
+		window.dispatchEvent(new Event('online'))
+		await vi.waitFor(() =>
+			expect(badge()).toBe(ja.settings.identityVerification.unverified),
+		)
+
+		// A status that is known is not read again.
+		window.dispatchEvent(new Event('online'))
+		await tasksSettled()
+		expect(identityVerifications.get).toHaveBeenCalledTimes(2)
+		await fixture.stop(true)
+	})
+
 	it('shows the reason and 本人確認する once the verification loads as unverified', async () => {
 		const identityVerifications = makeIdentityVerifications(
 			'sessionMismatch',
