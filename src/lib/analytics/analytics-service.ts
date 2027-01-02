@@ -204,6 +204,13 @@ const INIT_IDLE_TIMEOUT_MS = 2_000
  */
 const FIRST_CONTENT_TIMEOUT_MS = 10_000
 
+/**
+ * How long after the SDK is ready the session recorder starts. Its start holds
+ * the main thread for 0.4 s on a slow phone, so it stays out of the seconds in
+ * which the fan taps the first screen; a recording lacks those seconds.
+ */
+const RECORDER_DELAY_MS = 5_000
+
 const onDiscovery = (): boolean =>
 	window.location.pathname === `/${pathOf('discovery')}`
 
@@ -284,11 +291,14 @@ export class AnalyticsService implements IAnalyticsService {
 	private readonly navigationSubscriptions: readonly IDisposable[]
 	// The recording posture last given to the SDK, so a navigation that does
 	// not change it does not reconfigure the SDK.
-	private recordingDisabled: boolean | null = null
+	private recordingDisabled = true
 	// The bundled session recorder (`loadRecorder`): its import, and whether
 	// it has settled.
 	private recorderLoad: Promise<void> | null = null
 	private recorderLoaded = false
+	// False until the recorder's delay after the SDK's start is over.
+	private recorderDue = false
+	private recorderTimer: ReturnType<typeof setTimeout> | undefined
 	// Set while init waits for the first screen's content.
 	private endFirstContentWait: (() => void) | null = null
 
@@ -602,23 +612,22 @@ export class AnalyticsService implements IAnalyticsService {
 		if (!this.isEnabled()) {
 			return
 		}
+		this.afterFirstContent(() => this.whenIdle(() => void this.init()))
+	}
+
+	/** Runs `then` in the next idle slot, which a busy page may put off. */
+	private whenIdle(then: () => void): void {
 		const win = globalThis as typeof globalThis & {
 			requestIdleCallback?: (
 				cb: () => void,
 				opts?: { timeout: number },
 			) => unknown
 		}
-		const run = (): void => {
-			void this.init()
+		if (typeof win.requestIdleCallback === 'function') {
+			win.requestIdleCallback(then, { timeout: INIT_IDLE_TIMEOUT_MS })
+		} else {
+			setTimeout(then, 0)
 		}
-		const whenIdle = (): void => {
-			if (typeof win.requestIdleCallback === 'function') {
-				win.requestIdleCallback(run, { timeout: INIT_IDLE_TIMEOUT_MS })
-			} else {
-				setTimeout(run, 0)
-			}
-		}
-		this.afterFirstContent(whenIdle)
 	}
 
 	/**
@@ -662,13 +671,7 @@ export class AnalyticsService implements IAnalyticsService {
 
 	private async loadAndInit(): Promise<void> {
 		try {
-			// A fan whose recording is on gets the recorder alongside the SDK.
-			const recorder =
-				this.consent.analytics && this.consent.sessionReplay
-					? this.loadRecorder()
-					: null
 			const module = await import('posthog-js')
-			await recorder
 			// Whether anyone is signed in decides, before the first event, whose
 			// visit this is (`forgetAnotherAccount`).
 			const signedOut = !(await this.session.hasStoredSession())
@@ -705,12 +708,8 @@ export class AnalyticsService implements IAnalyticsService {
 				// path only). Leaving the app sends a page leave.
 				capture_pageview: 'history_change',
 				capture_pageleave: true,
-				// Recording needs both Analytics and Session replay on, a screen
-				// that is recorded and the bundled recorder;
-				// `applySessionReplayToSdk` reapplies it.
-				disable_session_recording:
-					this.recordingOff(this.consent.sessionReplay, analyticsEnabled) ||
-					!this.recorderLoaded,
+				// `applySessionReplayToSdk` starts it, once it is due.
+				disable_session_recording: true,
 				session_recording: sessionRecordingOptions(origin),
 				// Console output is not masked text: the app's logs name artists,
 				// ids and errors. The project's console-log setting must not add
@@ -742,7 +741,10 @@ export class AnalyticsService implements IAnalyticsService {
 			}
 			posthog.init(this.config.posthogProjectKey, initConfig)
 			this.posthog = posthog
-			this.recordingDisabled = initConfig.disable_session_recording ?? null
+			this.recorderTimer = setTimeout(
+				() => this.whenIdle(() => this.startRecorder()),
+				RECORDER_DELAY_MS,
+			)
 			// Before anything is captured, the opt-in below included.
 			if (this.pendingReset) {
 				this.pendingReset = false
@@ -759,7 +761,6 @@ export class AnalyticsService implements IAnalyticsService {
 				// the opt flag, so a returning user who opted out then back in
 				// needs an explicit opt_in_capturing).
 				posthog.opt_in_capturing()
-				this.applySessionReplayToSdk(this.consent.sessionReplay)
 			} else {
 				// Opted out: suppress all capture and revert to memory-only.
 				this.applyAnalyticsOptOutToSdk()
@@ -1083,12 +1084,21 @@ export class AnalyticsService implements IAnalyticsService {
 		return this.recorderLoad
 	}
 
+	private startRecorder(): void {
+		this.recorderDue = true
+		this.applySessionReplayToSdk(
+			this.consent.sessionReplay,
+			this.analyticsEnabled(),
+		)
+	}
+
 	/** True when nothing may be recorded now. */
 	private recordingOff(
 		sessionReplay: boolean,
 		analyticsEnabled: boolean,
 	): boolean {
 		return (
+			!this.recorderDue ||
 			!(analyticsEnabled && sessionReplay) ||
 			isUnrecordedPath(window.location.pathname)
 		)
@@ -1208,6 +1218,7 @@ export class AnalyticsService implements IAnalyticsService {
 	 * tests use it to release the IEventAggregator subscriptions.
 	 */
 	public dispose(): void {
+		clearTimeout(this.recorderTimer)
 		this.consentSubscription.dispose()
 		this.signedOutSubscription.dispose()
 		this.authStartedSubscription.dispose()

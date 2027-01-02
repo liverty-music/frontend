@@ -2,8 +2,10 @@ import { mockFanRpc } from '../support/fan-auth'
 import {
 	enableAnalytics,
 	named,
+	recordingStarts,
 	recordPostHog,
 	snapshotsOf,
+	stringsUnder,
 } from '../support/posthog'
 import { expect, test } from '../support/test'
 
@@ -16,23 +18,6 @@ test.describe.configure({ timeout: 60_000 })
  */
 
 const SPEC = 'components/infrastructure/fan/web/global/analytics'
-
-/** Every string of a serialized rrweb node tree under `key`. */
-function stringsUnder(
-	value: unknown,
-	key: string,
-	out: string[] = [],
-): string[] {
-	if (Array.isArray(value)) {
-		for (const item of value) stringsUnder(item, key, out)
-	} else if (value && typeof value === 'object') {
-		for (const [k, v] of Object.entries(value)) {
-			if (k === key && typeof v === 'string') out.push(v)
-			else stringsUnder(v, key, out)
-		}
-	}
-	return out
-}
 
 /** Every attribute value of a serialized rrweb node tree, by name. */
 function attributes(value: unknown, out = new Map<string, string[]>()) {
@@ -59,16 +44,7 @@ test(`@spec ${SPEC} "Masked text"`, async ({ page }) => {
 	await expect
 		.poll(() => named(events, '$pageview').length, { timeout: 20_000 })
 		.toBeGreaterThan(0)
-	// The SDK holds a recording until the visitor interacts.
-	for (let i = 0; i < 5; i++) {
-		await page.mouse.move(100 + i * 40, 300 + i * 20)
-		await page.mouse.wheel(0, 200)
-	}
-	await expect
-		.poll(() => snapshotsOf(events).some((s) => s.type === 2), {
-			timeout: 20_000,
-		})
-		.toBe(true)
+	await recordingStarts(page, events)
 
 	const snapshots = snapshotsOf(events)
 	const recorded = JSON.stringify(snapshots)

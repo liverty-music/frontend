@@ -1000,12 +1000,53 @@ describe('AnalyticsService', () => {
 				?.disable_session_recording
 		}
 
-		it(`@spec ${SPEC} "Masked text"`, async () => {
+		/** The app is open and the SDK ready; the recorder's delay runs. */
+		async function openApp(): Promise<AnalyticsService> {
 			const sut = new AnalyticsService()
-			await sut._waitForInitForTests()
+			const ready = sut._waitForInitForTests()
+			await vi.advanceTimersByTimeAsync(0)
+			await ready
+			return sut
+		}
+
+		/** The delay is over, the page idle and the recorder's file there. */
+		async function recorderStarts(): Promise<void> {
+			const idle = globalThis.requestIdleCallback as ReturnType<typeof vi.fn>
+			idle.mockClear()
+			vi.advanceTimersByTime(5_000)
+			idle.mock.calls[0]?.[0]()
+			await vi.dynamicImportSettled()
+		}
+
+		beforeEach(() => {
+			vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+		})
+
+		afterEach(() => {
+			vi.useRealTimers()
+		})
+
+		it(`@spec ${SPEC} "A fan starts using the app"`, async () => {
+			expectRecorderImportFresh()
+			const sut = await openApp()
+
+			navigate('/timetable')
+			vi.advanceTimersByTime(4_999)
+			expect(initConfig()).toMatchObject({ disable_session_recording: true })
+			expect(recorderImported).not.toHaveBeenCalled()
+			expect(lastRecordingSetting()).toBeUndefined()
+
+			await recorderStarts()
+			// From the app's bundle, so the SDK never fetches its own copy.
+			expect(recorderImported).toHaveBeenCalledTimes(1)
+			expect(lastRecordingSetting()).toBe(false)
+			sut.dispose()
+		})
+
+		it(`@spec ${SPEC} "Masked text"`, async () => {
+			await openApp()
 
 			expect(initConfig()).toMatchObject({
-				disable_session_recording: false,
 				// Console logs bypass masking.
 				enable_recording_console_log: false,
 				session_recording: {
@@ -1042,8 +1083,7 @@ describe('AnalyticsService', () => {
 		})
 
 		it(`@spec ${SPEC} "Screen that is never recorded"`, async () => {
-			const sut = new AnalyticsService()
-			await sut._waitForInitForTests()
+			await openApp()
 
 			const options = initConfig().session_recording as {
 				blockSelector: string
@@ -1083,9 +1123,9 @@ describe('AnalyticsService', () => {
 		it('stops recording on a screen that is never recorded and resumes after it', async () => {
 			// @spec components/infrastructure/fan/web/global/analytics "Screen that is never recorded"
 			navigate('/timetable')
-			const sut = new AnalyticsService()
-			await sut._waitForInitForTests()
-			expect(initConfig()).toMatchObject({ disable_session_recording: false })
+			const sut = await openApp()
+			await recorderStarts()
+			expect(lastRecordingSetting()).toBe(false)
 
 			for (const path of [
 				'/concerts/e-1/checkout',
@@ -1107,18 +1147,19 @@ describe('AnalyticsService', () => {
 
 		it('does not start recording when the app opens on a screen never recorded', async () => {
 			navigate('/concerts/e-1/checkout')
-			const sut = new AnalyticsService()
-			await sut._waitForInitForTests()
+			const sut = await openApp()
 
-			expect(initConfig()).toMatchObject({ disable_session_recording: true })
+			await recorderStarts()
+
+			expect(lastRecordingSetting()).toBeUndefined()
 			sut.dispose()
 			navigate('/')
 		})
 
 		it('does not reconfigure the SDK when the posture stays the same', async () => {
 			navigate('/timetable')
-			const sut = new AnalyticsService()
-			await sut._waitForInitForTests()
+			const sut = await openApp()
+			await recorderStarts()
 			posthogStub.set_config.mockReset()
 
 			navigate('/discovery')
@@ -1132,8 +1173,8 @@ describe('AnalyticsService', () => {
 			// The SDK half: recording stops, events and the identity stay. That
 			// the Settings toggle publishes this event is checked in
 			// test/routes/settings-route.spec.ts.
-			const sut = new AnalyticsService()
-			await sut._waitForInitForTests()
+			const sut = await openApp()
+			await recorderStarts()
 			posthogStub.set_config.mockReset()
 			posthogStub.opt_out_capturing.mockReset()
 			posthogStub.reset.mockReset()
@@ -1154,16 +1195,18 @@ describe('AnalyticsService', () => {
 		})
 
 		it('does not record at boot when Session replay is off', async () => {
+			expectRecorderImportFresh()
 			mockConsent.sessionReplay = false
-			const sut = new AnalyticsService()
-			await sut._waitForInitForTests()
+			await openApp()
+			await recorderStarts()
 
-			expect(initConfig()).toMatchObject({ disable_session_recording: true })
+			expect(recorderImported).not.toHaveBeenCalled()
+			expect(lastRecordingSetting()).toBeUndefined()
 		})
 
 		it('stops recording when Analytics is turned off', async () => {
-			const sut = new AnalyticsService()
-			await sut._waitForInitForTests()
+			await openApp()
+			await recorderStarts()
 			posthogStub.set_config.mockReset()
 
 			mockConsent.analytics = false
@@ -1177,8 +1220,8 @@ describe('AnalyticsService', () => {
 		it('starts recording when Session replay is turned back on', async () => {
 			expectRecorderImportFresh()
 			mockConsent.sessionReplay = false
-			const sut = new AnalyticsService()
-			await sut._waitForInitForTests()
+			await openApp()
+			await recorderStarts()
 			posthogStub.set_config.mockReset()
 
 			mockConsent.sessionReplay = true
@@ -1189,17 +1232,9 @@ describe('AnalyticsService', () => {
 			// The recorder is loaded from the app's bundle first, so the SDK
 			// never fetches its own copy.
 			expect(lastRecordingSetting()).toBeUndefined()
-			await vi.waitFor(() => expect(lastRecordingSetting()).toBe(false))
+			await vi.dynamicImportSettled()
+			expect(lastRecordingSetting()).toBe(false)
 			expect(recorderImported).toHaveBeenCalled()
-		})
-
-		it('loads the recorder from the bundle before the SDK starts recording', async () => {
-			expectRecorderImportFresh()
-			const sut = new AnalyticsService()
-			await sut._waitForInitForTests()
-
-			expect(recorderImported).toHaveBeenCalled()
-			expect(initConfig()).toMatchObject({ disable_session_recording: false })
 		})
 	})
 

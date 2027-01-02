@@ -55,6 +55,10 @@ export function sessionRecordingOptions(
 	origin: string,
 ): SessionRecordingOptions {
 	return {
+		// The app's stylesheet goes into the recording in idle slices after the
+		// start: written at once, it was a third of the time the start holds
+		// the main thread. 0 would mean no limit.
+		inlineStylesheetBudgetRules: 1,
 		maskAllInputs: true,
 		maskInputOptions: { password: true },
 		maskTextSelector: '*',
