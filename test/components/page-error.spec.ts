@@ -13,16 +13,17 @@ import { BusyOnClickCustomAttribute } from '../../src/custom-attributes/busy-on-
 import ja from '../../src/locales/ja/translation.json'
 import { createMockAuth } from '../helpers/mock-auth'
 
-async function render(auth = createMockAuth()) {
+async function render(auth = createMockAuth(), asFan = true) {
 	const read = vi.fn()
 	const fixture = await createFixture
 		.html(
-			'<page-error cause.bind="cause" retry-action.bind="() => read()"></page-error>',
+			'<page-error cause.bind="cause" retry-action.bind="() => read()" as-fan.bind="asFan"></page-error>',
 		)
 		.component(
 			class {
 				public readonly cause = 'offline'
 				public readonly read = read
+				public readonly asFan = asFan
 			},
 		)
 		.deps(
@@ -93,6 +94,16 @@ describe('page error, after the access token expired', () => {
 		const { auth, fixture, read } = await render(
 			createMockAuth({ isAuthenticated: true }),
 		)
+
+		fixture.appHost.querySelector('button')?.click()
+
+		expect(read).toHaveBeenCalledOnce()
+		expect(auth.renewSession).not.toHaveBeenCalled()
+		await fixture.stop(true)
+	})
+
+	it('reloads the app without asking for a session', async () => {
+		const { auth, fixture, read } = await render(createMockAuth(), false)
 
 		fixture.appHost.querySelector('button')?.click()
 

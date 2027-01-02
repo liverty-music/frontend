@@ -426,7 +426,8 @@ const belowScreens = {
 	id: 'below-screens',
 	path: routes.flatMap(({ path }) => (path === '' ? [] : [`${path}/*rest`])),
 	component: lazyRoute(loadNotFound),
-	data: { auth: false },
+	// The router takes the data of a lazy route from here, not from the screen.
+	data: { auth: false, header: false, titleKey: 'nav.notFound' },
 }
 
 @route({

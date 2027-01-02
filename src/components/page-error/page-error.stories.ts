@@ -317,7 +317,8 @@ export const TriedAgain = {
 
 /**
  * A screen whose skeleton gives way to the page error, one fade after the
- * other. The fades are read while they run, each held so no frame is missed.
+ * other, also when it stands in the list of the content, as on the Concerts view
+ * of Discovery. The fades are read while they run, each held so no frame is missed.
  */
 export const SkeletonGivesWay = {
 	tags: ['reduced-motion'],
@@ -327,7 +328,7 @@ export const SkeletonGivesWay = {
 				<button type="button" click.trigger="failed = true">Fail</button>
 				<div style="position: relative">
 					<state-placeholder if.bind="!failed" loading.bind="true"></state-placeholder>
-					<page-error if.bind="failed" cause="service"></page-error>
+					<ol><li><page-error if.bind="failed" cause="service"></page-error></li></ol>
 				</div>`,
 			props: { failed: false },
 			register: [PageError, StatePlaceholder],

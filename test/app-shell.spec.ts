@@ -558,6 +558,7 @@ describe('app-shell', () => {
 				expect(displayedRoute()).toBe('not-found-route')
 				const page = host().querySelector('au-viewport > *')
 				expect(page?.querySelector('h1')?.textContent).toBe('404')
+				expect(document.title).toContain('nav.notFound')
 				expect(page?.querySelector('a')?.pathname).toBe('/timetable')
 				expect(host().querySelector(PAGE_HEADER)).toBeNull()
 				expect(host().querySelector(BOTTOM_NAV)).not.toBeNull()
